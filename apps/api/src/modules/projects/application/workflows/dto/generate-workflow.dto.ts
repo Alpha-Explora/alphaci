@@ -10,6 +10,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import type { GenerateWorkflowRequest } from '@alphaci/api-contracts';
 
 /** Provider ids are supplied by runtime plugins rather than a closed union. */
 export type DeploymentProvider = string;
@@ -29,7 +30,7 @@ export interface DeploymentWorkflowTarget {
   secretNames?: Record<string, string>;
 }
 
-export class GenerateWorkflowDto {
+export class GenerateWorkflowDto implements GenerateWorkflowRequest {
   @IsString()
   @Matches(/^[a-z0-9-]+$/)
   templateId!: string;

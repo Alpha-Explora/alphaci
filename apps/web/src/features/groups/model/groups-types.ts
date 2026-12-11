@@ -25,7 +25,4 @@ export type {
   TeamProjectChoice,
   UpdateGroupRequest,
 } from '@/features/groups/data/hierarchy-contracts';
-export type {
-  AuthMeResponse,
-  ProvisionedProject,
-} from '@/shared/api/contracts';
+export type { ProvisionedProject } from '@/shared/api/contracts';

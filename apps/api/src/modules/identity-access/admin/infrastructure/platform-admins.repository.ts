@@ -1,3 +1,8 @@
+import type {
+  AppRole,
+  AppRoleSource,
+  PlatformRole,
+} from '@alphaci/api-contracts';
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
@@ -6,20 +11,17 @@ import {
   type SpecialAccess,
 } from '#kernel/rules/special-access.rules';
 
-export type PlatformRole = 'super_admin';
-
-/** Global hierarchy role — single source of truth for group capabilities. */
-export type AppRole = 'admin' | 'lead' | 'qa' | 'member';
-
-/**
- * Provenance of app_role.
- *  - 'github_team' — derived from GitHub org team membership; re-evaluated on
- *    every login (and by the membership webhook) under GITHUB_TEAM_ROLE_SYNC
- *    = 'enforce'.
- *  - 'manual' — pinned by an Admin Console edit. Automatic sync skips these
- *    users entirely until an admin resets them.
+/*
+ * The role vocabulary is defined in @alphaci/api-contracts (GET /auth/me sends
+ * it). app_role is re-evaluated from GitHub org teams on every login, and by
+ * the membership webhook, under GITHUB_TEAM_ROLE_SYNC = 'enforce', unless its
+ * source is 'manual'.
  */
-export type AppRoleSource = 'github_team' | 'manual';
+export type {
+  AppRole,
+  AppRoleSource,
+  PlatformRole,
+} from '@alphaci/api-contracts';
 
 export interface PlatformAdminRecord {
   userId: string;

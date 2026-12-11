@@ -259,7 +259,9 @@ export function run(
           friendlyMessages: [],
           githubRunUrl: '',
           updatedAt: startedAt,
-          results: verify.tests ? { tests: verify.tests } : undefined,
+          rawLogs: null,
+          checks: [],
+          ...(verify.tests && { results: { tests: verify.tests } }),
         },
       ]
     : [];

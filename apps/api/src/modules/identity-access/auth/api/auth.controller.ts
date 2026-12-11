@@ -13,6 +13,11 @@ import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 
+import type {
+  AuthMeResponse,
+  PendingAccountResponse,
+} from '@alphaci/api-contracts';
+
 import type { AppConfig } from '#kernel/config/app.config';
 import { DevOnlyGuard } from '#kernel/auth/dev-only.guard';
 import { DevQuickLoginGuard } from '#kernel/auth/dev-quick-login.guard';
@@ -23,6 +28,7 @@ import {
 } from '#kernel/auth/subscription-access.port';
 import { PlatformAdminAccessService } from '#modules/identity-access/admin/index.js';
 import { AuthService } from '../application/auth.service';
+import { unauthorized } from '#kernel/http/coded-errors';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
 @Throttle({ default: { ttl: 60_000, limit: 10 } })
@@ -105,12 +111,12 @@ export class AuthController {
   @SkipThrottle()
   @UseGuards(SessionAuthGuard)
   @Get('me')
-  async me(@Req() req: Request) {
+  async me(@Req() req: Request): Promise<AuthMeResponse> {
     const user = await this.authService.getSessionUser(req);
+    // SessionAuthGuard has already refused a request without a session, so
+    // there is no signed-out answer: a client reads a 401 as signed out.
     if (!user) {
-      return {
-        authenticated: false,
-      };
+      throw unauthorized('AUTHENTICATION_REQUIRED', 'Authentication required');
     }
 
     // Role + provenance in one round-trip.
@@ -204,7 +210,9 @@ export class AuthController {
    */
   @SkipThrottle()
   @Get('account/pending')
-  async getPendingArchivedAccount(@Req() req: Request) {
+  async getPendingArchivedAccount(
+    @Req() req: Request,
+  ): Promise<PendingAccountResponse> {
     return this.authService.getPendingArchivedAccount(req);
   }
 

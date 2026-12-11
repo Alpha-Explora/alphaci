@@ -199,15 +199,15 @@ describe('GithubController', () => {
   });
 
   describe('createRepo', () => {
-    it('returns an error contract when OAuth token is missing', async () => {
+    it('refuses with 400 GITHUB_TOKEN_MISSING when the OAuth token is missing', async () => {
       await expect(
         controller.createRepo(makeRequest(), {
           repoName: 'orders-api',
           private: true,
         }),
-      ).resolves.toEqual({
-        error:
-          'GitHub access token not found. Re-authenticate via GitHub OAuth.',
+      ).rejects.toMatchObject({
+        status: 400,
+        response: expect.objectContaining({ code: 'GITHUB_TOKEN_MISSING' }),
       });
       expect(service.createRepo).not.toHaveBeenCalled();
     });

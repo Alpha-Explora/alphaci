@@ -31,24 +31,18 @@ import type { FriendlyMessage } from './translate-results';
  * `export ... from` leaves nothing local for that mapped type to close over.
  */
 import { stageRunsOnBranch } from '#kernel/config/pipeline-branches';
+import type { StageStatus } from '@alphaci/api-contracts';
 import { STAGE_ORDER, type StageId } from './stages';
 
 export { STAGE_ORDER, type StageId };
 
-export type StageStatus =
-  | 'success'
-  | 'failure'
-  | 'running'
-  | 'cancelled'
-  | 'pending'
-  | 'blocked'
-  | 'stalled'
-  /**
-   * The generated pipeline does not run this stage on this branch, by design:
-   * verify on dev, where nothing is hosted. Neither a pass nor a failure, and
-   * never the cause of one.
-   */
-  | 'not_applicable';
+/*
+ * StageStatus is the wire type in @alphaci/api-contracts. `not_applicable`
+ * is a stage the generated pipeline does not run on this branch, by design
+ * (verify on dev, where nothing is hosted): neither a pass nor a failure, and
+ * never the cause of one.
+ */
+export type { StageStatus };
 
 /**
  * How long a stage may stay silent after the one before it succeeded.

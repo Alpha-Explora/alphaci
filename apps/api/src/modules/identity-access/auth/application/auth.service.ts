@@ -84,13 +84,12 @@ type AccountState =
       reason: UnauthorizedAuthReason;
     };
 
-export interface PendingAccountInfo {
-  pending: true;
-  login: string;
-  archivedAt: string;
-  purgeAt: string;
-  retentionDays: number;
-}
+import type { PendingArchivedAccount as PendingAccountInfo } from '@alphaci/api-contracts';
+
+export type {
+  PendingAccountResponse,
+  PendingArchivedAccount as PendingAccountInfo,
+} from '@alphaci/api-contracts';
 
 @Injectable()
 export class AuthService {

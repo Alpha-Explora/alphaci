@@ -6,6 +6,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import type { DisconnectProjectRequest } from '@alphaci/api-contracts';
 
 /**
  * Body for DELETE /api/v1/projects/:id.
@@ -17,7 +18,7 @@ import {
  * repository. Requires confirmRepoName to exactly match the project's
  * repo_full_name (e.g. "my-org/my-repo", the same string shown in the FE
  * confirmation dialog) — this is re-validated server-side in
- * ProjectsService.disconnectProject and is NOT trusted from the client
+ * ProjectLifecycleService.disconnectProject and is NOT trusted from the client
  * alone. A mismatch throws BadRequestException before any GitHub call is
  * made.
  *
@@ -30,7 +31,7 @@ import {
  * Both are owner/admin-only, like deleteGithubRepo, and follow its rule: if
  * the deletion fails, the project is kept and the request fails with 409.
  */
-export class DisconnectProjectDto {
+export class DisconnectProjectDto implements DisconnectProjectRequest {
   @IsOptional()
   @IsBoolean()
   deleteGithubRepo?: boolean;

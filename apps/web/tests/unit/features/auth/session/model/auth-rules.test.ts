@@ -11,6 +11,7 @@ const baseSession: AuthSession = {
     id: 'user-1',
     login: 'tone',
     onboardingCompleted: true,
+    isInternal: false,
   },
   subscription: {
     plan: 'pro',
@@ -18,6 +19,10 @@ const baseSession: AuthSession = {
     provider: 'mock',
     updatedAt: '2026-01-01T00:00:00.000Z',
   },
+  platformRole: null,
+  appRole: 'member',
+  appRoleSource: 'github_team',
+  specialAccess: [],
 };
 
 function buildSession(overrides: Partial<AuthSession> = {}): AuthSession {
@@ -39,10 +44,6 @@ describe('isGuest', () => {
   it('returns true for null or undefined session', () => {
     expect(isGuest(null)).toBe(true);
     expect(isGuest(undefined)).toBe(true);
-  });
-
-  it('returns true for unauthenticated session', () => {
-    expect(isGuest(buildSession({ authenticated: false }))).toBe(true);
   });
 
   it('returns false for authenticated users even when subscription is not active', () => {
@@ -155,14 +156,5 @@ describe('getAuthenticatedRedirectPath', () => {
         '/home',
       ),
     ).toBe('/home');
-  });
-
-  it('returns null for unauthenticated users', () => {
-    expect(
-      getAuthenticatedRedirectPath(
-        buildSession({ authenticated: false }),
-        '/home',
-      ),
-    ).toBeNull();
   });
 });

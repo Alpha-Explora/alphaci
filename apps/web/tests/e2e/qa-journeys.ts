@@ -2343,6 +2343,7 @@ class QaMockBackend {
         name: person.name,
         email: person.email,
         onboardingCompleted: true,
+        isInternal: false,
       },
       subscription: {
         plan: 'pro',
@@ -2353,6 +2354,7 @@ class QaMockBackend {
       platformRole: null,
       appRole: this.role,
       appRoleSource: 'github_team',
+      specialAccess: [],
     };
   }
 

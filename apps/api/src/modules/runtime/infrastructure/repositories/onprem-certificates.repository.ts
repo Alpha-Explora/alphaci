@@ -1,19 +1,10 @@
 import { ConflictException, Injectable } from '@nestjs/common';
+import type { OnpremCertificate } from '@alphaci/api-contracts';
+
 import { DatabaseService } from '#kernel/db/database.service';
 
-/** A workspace certificate as the API lists it; never the key. */
-export interface OnpremCertificate {
-  id: string;
-  name: string;
-  hostnames: string[];
-  issuer: string;
-  notBefore: string;
-  notAfter: string;
-  sha256: string;
-  createdAt: string;
-  /** Active assignments whose bound address uses it. */
-  inUse: number;
-}
+/* The certificate summary is a wire type in @alphaci/api-contracts. */
+export type { OnpremCertificate } from '@alphaci/api-contracts';
 
 interface CertificateRow {
   id: string;

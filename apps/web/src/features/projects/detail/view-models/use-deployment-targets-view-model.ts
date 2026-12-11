@@ -17,6 +17,7 @@ import {
   reinstallSecretsSuccessMessage,
   targetDetachMessage,
   targetSyncMessage,
+  withKnownLinks,
 } from '../model/project-detail-tab-rules';
 import { workspacePermissionErrorMessage } from '../model/workspace-permission-errors';
 import {
@@ -139,10 +140,13 @@ export function useDeploymentTargetsViewModel(options: {
     setMessage(null);
     setStatus('loading');
     try {
-      const updatedTarget = await projectsRepository.updateDeploymentTarget(
-        projectId,
-        targetId,
-        trimmedTargetValues(values),
+      const updatedTarget = withKnownLinks(
+        targets.find((target) => target.id === targetId),
+        await projectsRepository.updateDeploymentTarget(
+          projectId,
+          targetId,
+          trimmedTargetValues(values),
+        ),
       );
       onTargetChanged(updatedTarget);
       setMessage('Target metadata updated.');
@@ -173,10 +177,11 @@ export function useDeploymentTargetsViewModel(options: {
         projectId,
         target.id,
       );
-      onTargetChanged(response.target);
+      const synced = withKnownLinks(target, response.target);
+      onTargetChanged(synced);
       setMessage(targetSyncMessage(response));
       setStatus('ready');
-      return response.target;
+      return synced;
     } catch (error) {
       setMessage(
         workspacePermissionErrorMessage(

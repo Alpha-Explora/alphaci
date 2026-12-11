@@ -33,6 +33,8 @@ function stage(
     friendlyMessages: messages,
     githubRunUrl: '',
     updatedAt: '2026-10-13T00:00:00Z',
+    rawLogs: null,
+    checks: [],
   };
 }
 

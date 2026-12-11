@@ -10,6 +10,16 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
+import type {
+  CreateGithubRepoResponse,
+  GithubAppInstallUrlResponse,
+  GithubInstallationAccountsResponse,
+  GitHubReposResponse,
+  LinkedGitHubReposResponse,
+  LinkGithubInstallationResponse,
+} from '@alphaci/api-contracts';
+import { badRequest } from '#kernel/http/coded-errors';
+
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import {
   APP_ROLE_LOOKUP,
@@ -49,7 +59,7 @@ export class GithubController {
 
   /** GET /github/app/install-url — returns the GitHub App installation URL */
   @Get('app/install-url')
-  getAppInstallUrl() {
+  getAppInstallUrl(): GithubAppInstallUrlResponse {
     return {
       installUrl: this.githubService.getAppInstallUrl(),
       appSlug: this.githubService.getAppSlug(),
@@ -61,7 +71,7 @@ export class GithubController {
   async linkInstallation(
     @Req() req: Request,
     @Body() body: LinkInstallationDto,
-  ) {
+  ): Promise<LinkGithubInstallationResponse> {
     // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
     // The caller's own OAuth token must be able to see the installation;
@@ -75,7 +85,9 @@ export class GithubController {
 
   /** GET /github/installations/repos — list repos linked via GitHub App */
   @Get('installations/repos')
-  async listLinkedRepos(@Req() req: Request) {
+  async listLinkedRepos(
+    @Req() req: Request,
+  ): Promise<LinkedGitHubReposResponse> {
     // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
     const repos = await this.githubService.listLinkedRepos(userId);
@@ -84,7 +96,9 @@ export class GithubController {
 
   /** GET /github/installations/accounts — list GitHub App installation accounts */
   @Get('installations/accounts')
-  async listInstallationAccounts(@Req() req: Request) {
+  async listInstallationAccounts(
+    @Req() req: Request,
+  ): Promise<GithubInstallationAccountsResponse> {
     // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
     const installations =
@@ -135,7 +149,7 @@ export class GithubController {
   // ─── OAuth repos (existing) ─────────────────────────────────────────────
 
   @Get('repos')
-  async repos(@Req() req: Request) {
+  async repos(@Req() req: Request): Promise<GitHubReposResponse> {
     const accessToken = req.session.githubAccessToken;
     if (!accessToken) {
       return { repos: [] };
@@ -147,7 +161,10 @@ export class GithubController {
 
   /** POST /github/repos — create a new GitHub repository with branch structure */
   @Post('repos')
-  async createRepo(@Req() req: Request, @Body() body: CreateRepoDto) {
+  async createRepo(
+    @Req() req: Request,
+    @Body() body: CreateRepoDto,
+  ): Promise<CreateGithubRepoResponse> {
     // Creating a bare repository has no Project to file it under, so only an
     // admin may do it; Developers create repositories inside a Project and
     // Product owners create Projects. Unresolved role -> 'qa' (least
@@ -163,10 +180,10 @@ export class GithubController {
 
     const accessToken = req.session.githubAccessToken;
     if (!accessToken) {
-      return {
-        error:
-          'GitHub access token not found. Re-authenticate via GitHub OAuth.',
-      };
+      throw badRequest(
+        'GITHUB_TOKEN_MISSING',
+        'GitHub access token not found. Re-authenticate via GitHub OAuth.',
+      );
     }
 
     const { repoUrl, cloneUrl, ownerLogin, repoName } =

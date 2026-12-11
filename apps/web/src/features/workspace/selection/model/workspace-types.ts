@@ -1,24 +1,30 @@
-import { APP_ROLE_BADGE_LABELS, type AppRole } from '@/shared/api/contracts';
+import {
+  APP_ROLE_BADGE_LABELS,
+  type AppRole,
+  type WorkspaceRole,
+  type WorkspaceSummary,
+  type WorkspacesMeResponse,
+} from '@/shared/api/contracts';
 
-export type WorkspaceRole = 'admin' | 'delegated_lead' | 'member' | 'viewer';
+export type {
+  WorkspaceRole,
+  WorkspaceSummary,
+  WorkspacesMeResponse,
+} from '@/shared/api/contracts';
 
-export interface WorkspaceSummary {
-  id: string;
-  name: string;
-  kind: 'personal' | 'team';
-  role: WorkspaceRole;
-}
-
-export interface WorkspacesMeResponse {
-  enabled: boolean;
-  items: WorkspaceSummary[];
-}
+/**
+ * The header's team list: the API's answer, or the empty list this app holds
+ * when workspaces are off or the read failed. The API never sends
+ * `enabled: false`; with the capability off, `/workspaces/me` answers 404.
+ */
+export type WorkspaceList =
+  WorkspacesMeResponse | { enabled: false; items: WorkspaceSummary[] };
 
 /**
  * The list while the API reports workspaces off. `/workspaces/me` answers 404
  * then, so this is never fetched: the header renders its "disabled" slot.
  */
-export const WORKSPACES_OFF: WorkspacesMeResponse = {
+export const WORKSPACES_OFF: WorkspaceList = {
   enabled: false,
   items: [],
 };
@@ -45,7 +51,7 @@ export type WorkspaceSwitcherKind =
  */
 export function workspaceSwitcherKind(
   status: 'idle' | 'loading' | 'ready' | 'error',
-  workspaces: WorkspacesMeResponse | null,
+  workspaces: WorkspaceList | null,
   /** Every selectable team, an admin's other teams included. */
   itemCount: number,
   canCreate: boolean,
@@ -106,7 +112,7 @@ export function adminOtherTeams(
 
 /** Every team the header can select: the caller's own, then an admin's others. */
 export function selectableWorkspaces(
-  workspaces: WorkspacesMeResponse | null,
+  workspaces: WorkspaceList | null,
   otherTeams: readonly WorkspaceSummary[],
 ): WorkspaceSummary[] {
   return [...(workspaces?.items ?? []), ...otherTeams];

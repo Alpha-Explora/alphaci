@@ -11,6 +11,7 @@ import type { DeploymentLogFocus } from '../../../../../../src/features/projects
 import type {
   AppRole,
   DeploymentTarget,
+  DeploymentTargetActionsResponse,
 } from '../../../../../../src/shared/api/contracts';
 import { FakeEventSource } from '../../deployment-logs/log-fixtures';
 
@@ -48,22 +49,24 @@ function target(overrides: Partial<DeploymentTarget> = {}): DeploymentTarget {
     buildCommand: 'npm run build',
     startCommand: null,
     environmentMap: {},
+    deploymentStrategy: 'render_git_connected',
+    providerMetadata: {},
     status: 'active',
     ...overrides,
   };
 }
 
-function actionsResponse(enabled: boolean) {
+function actionsResponse(enabled: boolean): DeploymentTargetActionsResponse {
   return {
     targetId: 'target-1',
     provider: 'render' as const,
     actions: {
       sync: { enabled: true, mode: 'local_metadata' as const },
       detach: { enabled: true },
-      reinstallDeploymentSecrets: {
-        enabled,
-        ...(enabled ? {} : { reason: 'Provider activation required' }),
-      },
+      reinstallDeploymentSecrets: enabled
+        ? { enabled: true }
+        : { enabled: false, reason: 'Provider activation required' },
+      rollback: { enabled: false, resumable: false },
       openProviderDashboard: { enabled: true, url: null },
       openProviderConsole: { enabled: true, url: null },
     },

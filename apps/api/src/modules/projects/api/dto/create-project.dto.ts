@@ -24,11 +24,21 @@ import {
   WORKFLOW_SERVICE_PATH,
   WORKFLOW_SERVICE_PATH_MESSAGE,
 } from './workflow-values';
+import type {
+  CreateProjectRequest,
+  DeploymentProvisioningEnvSet,
+  DeploymentProvisioningEnvVar,
+  DeploymentProvisioningRequest,
+  DeploymentProvisioningTarget,
+  DeploymentProvisioningVariableGroup,
+  MicroserviceSlotConfig,
+  MicroservicesConfig,
+} from '@alphaci/api-contracts';
 
 /** Rejects C0/C1 control characters (incl. newlines and tabs). */
 export const PROJECT_NAME_PATTERN = /^[^\p{Cc}]*$/u;
 
-export class DeploymentProvisioningEnvVarDto {
+export class DeploymentProvisioningEnvVarDto implements DeploymentProvisioningEnvVar {
   @IsString()
   @MinLength(2)
   @MaxLength(128)
@@ -39,7 +49,7 @@ export class DeploymentProvisioningEnvVarDto {
   value!: string;
 }
 
-export class DeploymentProvisioningEnvSetDto {
+export class DeploymentProvisioningEnvSetDto implements DeploymentProvisioningEnvSet {
   /**
    * Deployment lane these values apply to. `preview` is always scoped to one
    * branch; `production` carries none, because the provider resolves it from
@@ -64,7 +74,7 @@ export class DeploymentProvisioningEnvSetDto {
   vars!: DeploymentProvisioningEnvVarDto[];
 }
 
-export class DeploymentProvisioningTargetDto {
+export class DeploymentProvisioningTargetDto implements DeploymentProvisioningTarget {
   @IsOptional()
   @IsIn(['create', 'register_existing'])
   action?: 'create' | 'register_existing';
@@ -173,7 +183,7 @@ export class DeploymentProvisioningTargetDto {
   env?: DeploymentProvisioningEnvSetDto[];
 }
 
-export class DeploymentProvisioningVariableGroupDto {
+export class DeploymentProvisioningVariableGroupDto implements DeploymentProvisioningVariableGroup {
   @IsOptional()
   @IsString()
   @MaxLength(80)
@@ -197,7 +207,7 @@ export class DeploymentProvisioningVariableGroupDto {
   env!: DeploymentProvisioningEnvSetDto[];
 }
 
-export class DeploymentProvisioningRequestDto {
+export class DeploymentProvisioningRequestDto implements DeploymentProvisioningRequest {
   @IsBoolean()
   enabled!: boolean;
 
@@ -219,7 +229,7 @@ export class DeploymentProvisioningRequestDto {
   targets!: DeploymentProvisioningTargetDto[];
 }
 
-export class MicroserviceSlotDto {
+export class MicroserviceSlotDto implements MicroserviceSlotConfig {
   @IsString()
   @MinLength(1)
   @MaxLength(80)
@@ -242,7 +252,7 @@ export class MicroserviceSlotDto {
   servicePath?: string;
 }
 
-export class MicroservicesConfigDto {
+export class MicroservicesConfigDto implements MicroservicesConfig {
   @ValidateNested()
   @Type(() => MicroserviceSlotDto)
   backend!: MicroserviceSlotDto;
@@ -252,7 +262,7 @@ export class MicroservicesConfigDto {
   frontend!: MicroserviceSlotDto;
 }
 
-export class MultiRepoConfigDto {
+export class MultiRepoConfigDto implements MicroservicesConfig {
   @ValidateNested()
   @Type(() => MicroserviceSlotDto)
   backend!: MicroserviceSlotDto;
@@ -262,7 +272,7 @@ export class MultiRepoConfigDto {
   frontend!: MicroserviceSlotDto;
 }
 
-export class CreateProjectDto {
+export class CreateProjectDto implements CreateProjectRequest {
   @IsString()
   @MinLength(1)
   @MaxLength(100)

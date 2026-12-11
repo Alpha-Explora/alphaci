@@ -157,6 +157,7 @@ describe('CI run report wording', () => {
     expect(ciStageTitle('verify')).toBe('Verify');
     expect(ciStageStatusLabel('blocked')).toBe('Blocked by an earlier failure');
     expect(ciStageStatusLabel('pending')).toBe('Not run yet');
+    expect(ciStageStatusLabel('not_applicable')).toBe('Not applicable');
     expect(ciOverallLabel('partial')).toBe('Partial');
   });
 

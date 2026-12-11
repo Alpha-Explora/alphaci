@@ -28,11 +28,23 @@ jest.mock('../../../../../../src/features/auth/session/data/auth-api', () => ({
 function makeSession(appRole: 'admin' | 'lead' | 'member'): AuthMeResponse {
   return {
     authenticated: true,
-    user: { id: 'u1', login: 'ada' },
-    subscription: { plan: 'pro', status: 'active' },
+    user: {
+      id: 'u1',
+      login: 'ada',
+      onboardingCompleted: true,
+      isInternal: false,
+    },
+    subscription: {
+      plan: 'pro',
+      status: 'active',
+      provider: 'mock',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+    platformRole: null,
     appRole,
     appRoleSource: 'github_team',
-  } as unknown as AuthMeResponse;
+    specialAccess: [],
+  };
 }
 
 interface Harness {

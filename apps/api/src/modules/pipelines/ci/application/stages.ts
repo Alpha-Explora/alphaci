@@ -1,3 +1,7 @@
+import type { StageId } from '@alphaci/api-contracts';
+
+export type { StageId };
+
 /**
  * The stages a pipeline reports, in the order they run.
  *
@@ -12,11 +16,24 @@
  * translator's `FriendlyMessage`. Putting the vocabulary in either one makes
  * the pair circular; putting it under both makes it a vocabulary.
  *
+ * The type is `StageId` in @alphaci/api-contracts, which the web app reads
+ * too: add a stage there and here. `satisfies` rejects a value here that is
+ * not a StageId, and STAGE_ORDER_IS_COMPLETE a StageId missing from here.
+ *
  * Widening this list is not enough on its own. `stage` carries a CHECK
  * constraint in Postgres, so a new value has to reach
  * `workflow.ci_run_reports` in a migration before anything writes one, or the
  * insert is rejected at the database.
  */
-export const STAGE_ORDER = ['access', 'quality', 'package', 'verify'] as const;
+export const STAGE_ORDER = [
+  'access',
+  'quality',
+  'package',
+  'verify',
+] as const satisfies readonly StageId[];
 
-export type StageId = (typeof STAGE_ORDER)[number];
+type UnlistedStage = Exclude<StageId, (typeof STAGE_ORDER)[number]>;
+
+export const STAGE_ORDER_IS_COMPLETE: [UnlistedStage] extends [never]
+  ? true
+  : never = true;

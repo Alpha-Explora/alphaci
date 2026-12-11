@@ -11,7 +11,7 @@ import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import { WorkspaceProvider } from '@/features/workspace/selection';
 import { useAuthSession } from '@/features/auth/session';
-import type { AuthMeResponse } from '@/shared/api/contracts';
+import type { AuthSession } from '@/features/auth/session';
 import { isGuest } from '@/features/auth/session';
 
 /* ── Page shell ───────────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@ import { isGuest } from '@/features/auth/session';
 export function HierarchyPageShell({
   children,
 }: {
-  children: (session: AuthMeResponse) => ReactNode;
+  children: (session: AuthSession) => ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
