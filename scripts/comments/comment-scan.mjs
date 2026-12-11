@@ -23,8 +23,13 @@ const DIRECTIVE = new RegExp(
     String.raw`^\s*[#@]__(?:PURE|NO_SIDE_EFFECTS)__\s*$`,
     String.raw`^/\s*<reference\b`,
     String.raw`^\s*<reference\b`,
+  ].join('|'),
+);
+
+const GENERATED = new RegExp(
+  [
     String.raw`^\s*Generated (?:from|by)\b`,
-    String.raw`\bdo not edit\b`,
+    String.raw`\b(?:do not edit|Do not edit|DO NOT EDIT)\b`,
     String.raw`^\s*@generated\b`,
   ].join('|'),
 );
@@ -63,12 +68,12 @@ export function listSourceFiles(paths = []) {
 
 function body(raw) {
   if (raw.startsWith('//')) return raw.slice(2);
-  return raw.slice(2, -2);
+  return raw.slice(2, -2).replace(/^[ \t]*\*+/gm, '');
 }
 
 export function isDirective(raw, fileName) {
   const text = body(raw);
-  if (DIRECTIVE.test(text)) return true;
+  if (DIRECTIVE.test(text) || GENERATED.test(text)) return true;
   const isJs = !['.ts', '.tsx'].includes(extname(fileName));
   return isJs && raw.startsWith('/**') && JS_TYPE_TAG.test(text);
 }
@@ -168,6 +173,7 @@ export function scanComments(text, fileName) {
         endLine: endLine + 1,
         raw,
         directive: isDirective(raw, fileName),
+        generated: GENERATED.test(body(raw)),
         ownLines: before.trim() === '' && after.trim() === '',
       };
     });
@@ -180,8 +186,8 @@ function isLineRun(previous, next) {
     next.raw.startsWith('//') &&
     previous.ownLines &&
     next.ownLines &&
-    !previous.directive &&
-    !next.directive &&
+    (!previous.directive || previous.generated) &&
+    (!next.directive || next.generated) &&
     next.line === previous.endLine + 1
   );
 }
@@ -196,6 +202,8 @@ function mergeLineRuns(comments, text) {
         end: comment.end,
         endLine: comment.endLine,
         raw: text.slice(previous.start, comment.end),
+        directive: previous.directive || comment.directive,
+        generated: previous.generated || comment.generated,
       };
     } else {
       merged.push(comment);
