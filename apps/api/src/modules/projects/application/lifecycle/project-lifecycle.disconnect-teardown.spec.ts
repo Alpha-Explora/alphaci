@@ -75,7 +75,7 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
         );
       }),
     };
-    const auditEventsService = { recordProjectEvent: jest.fn() };
+    const auditEventsService = { recordBestEffort: jest.fn() };
 
     const service = new ProjectLifecycleService(
       {} as never,
@@ -223,7 +223,7 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
     expect(body.message).toContain('SonarCloud is down');
     expect(body.message).not.toContain('GitHub');
     expect(calls).toEqual(['sonar-delete']);
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'project_sonar_project_delete_failed',
       }),

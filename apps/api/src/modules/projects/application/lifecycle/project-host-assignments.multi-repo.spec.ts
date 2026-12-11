@@ -127,7 +127,7 @@ describe('Host assignment after creating a two-repository project', () => {
       {} as never,
       {} as never,
       { record: jest.fn() } as never,
-      { recordProjectEvent: jest.fn() } as never,
+      { recordBestEffort: jest.fn() } as never,
       {} as never,
       { deliveredByHost: () => false } as never,
       {} as never,

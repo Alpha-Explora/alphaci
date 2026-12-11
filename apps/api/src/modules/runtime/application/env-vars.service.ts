@@ -98,7 +98,7 @@ export class EnvVarsService {
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageEnvVars(role)) {
       throw forbidden(
-        'ENV_VARS_LEAD_ONLY',
+        'ENV_VARS_ROLE_FORBIDDEN',
         'Only Developers and admins can change environment variables.',
       );
     }
@@ -329,7 +329,7 @@ export class EnvVarsService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

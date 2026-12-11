@@ -131,7 +131,7 @@ function makeService(
     { assertWithinQuota: jest.fn(), assertWithinLimit: jest.fn() } as never,
     { getMyWorkspaces: jest.fn().mockResolvedValue({ items: [] }) },
     (notificationEventPublisher ?? { record: jest.fn() }) as never,
-    { recordProjectEvent: jest.fn() } as never,
+    { recordBestEffort: jest.fn() } as never,
     hierarchyProjectLinkService,
     createDefaultWorkflowFragmentRegistry(),
     { resolveDefaultCreateTarget: jest.fn() },

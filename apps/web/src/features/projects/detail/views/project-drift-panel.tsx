@@ -9,7 +9,7 @@ import type {
 } from '@/shared/api/contracts';
 import { apiErrorReason } from '../model/api-error-reason';
 import {
-  DRIFT_REPAIR_LEAD_ONLY_MESSAGE,
+  DRIFT_REPAIR_ROLE_MESSAGE,
   canRunDriftRepair,
   driftAffectedFiles,
   driftFindingTitle,
@@ -258,7 +258,7 @@ function RepairControl({
   if (!canRunDriftRepair(appRole)) {
     return (
       <small className="env-empty-state" role="note">
-        {DRIFT_REPAIR_LEAD_ONLY_MESSAGE}
+        {DRIFT_REPAIR_ROLE_MESSAGE}
       </small>
     );
   }

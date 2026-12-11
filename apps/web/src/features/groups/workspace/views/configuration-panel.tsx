@@ -1,6 +1,6 @@
 'use client';
 
-import { CONFIGURATION_LEAD_ONLY_NOTE } from '../../model/role-gate-rules';
+import { CONFIGURATION_ROLE_NOTE } from '../../model/role-gate-rules';
 import type {
   ConfigurationItemMetadata,
   ConfigurationType,
@@ -242,7 +242,7 @@ export function ConfigurationPanel({
 
       {canWrite ? null : (
         <p className="hier-subtitle" role="note" style={{ margin: 0 }}>
-          {CONFIGURATION_LEAD_ONLY_NOTE}
+          {CONFIGURATION_ROLE_NOTE}
         </p>
       )}
 

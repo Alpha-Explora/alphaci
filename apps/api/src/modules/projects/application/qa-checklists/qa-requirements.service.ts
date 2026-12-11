@@ -83,7 +83,7 @@ import {
   type TestCaseCategory,
 } from './qa-requirements.contracts';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
 const REQUIREMENT_EVENTS = {
@@ -1035,7 +1035,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: row.workspace_id,
       actorUserId,
       eventCode,

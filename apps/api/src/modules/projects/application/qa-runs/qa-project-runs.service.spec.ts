@@ -282,7 +282,7 @@ function setup({
     referencesForRun: jest.fn().mockResolvedValue(new Map()),
     isEnabled: jest.fn().mockReturnValue(true),
   } as unknown as jest.Mocked<QaRunAttachmentsService>;
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const testCases = {
     listForRun: jest.fn().mockResolvedValue([]),
@@ -407,7 +407,7 @@ describe('QaProjectRunsService.create', () => {
       requirementKind: 'functional',
       acceptanceCriteria: 'Receipt shown',
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.run.created',
         projectId: 'p-web',
@@ -431,7 +431,7 @@ describe('QaProjectRunsService.create', () => {
     const result = await service.create(DP, actor());
 
     expect(result.created).toBe(false);
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('a developer cannot start a run', async () => {
@@ -1673,7 +1673,7 @@ describe('QaProjectRunsService.acceptItem (the Product owner after QA)', () => {
       login: 'qa',
     });
     expect(runs.reopenRun).not.toHaveBeenCalled();
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.item.po_accepted' }),
     );
   });
@@ -1775,7 +1775,7 @@ describe('QaProjectRunsService.acceptItem (the Product owner after QA)', () => {
       actor: { id: 'lead-1', login: 'qa' },
       previousStatus: 'pending',
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.item.po_rejected' }),
     );
     const calls = notifications.record.mock.calls.map(

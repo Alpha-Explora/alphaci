@@ -34,7 +34,7 @@ describe('OutboxRelayService', () => {
       },
     );
     const auditEventsService = {
-      recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+      recordBestEffort: jest.fn().mockResolvedValue(undefined),
     };
     const notificationEventsService = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -49,7 +49,7 @@ describe('OutboxRelayService', () => {
     service.onModuleInit();
 
     await expect(service.processPendingOnce(10)).resolves.toBe(2);
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'project.updated' }),
     );
     expect(notificationEventsService.record).toHaveBeenCalledWith(
@@ -59,7 +59,7 @@ describe('OutboxRelayService', () => {
 
   it('rejects unknown platform event topics instead of acknowledging them', async () => {
     const auditEventsService = {
-      recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+      recordBestEffort: jest.fn().mockResolvedValue(undefined),
     };
     const notificationEventsService = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -81,13 +81,13 @@ describe('OutboxRelayService', () => {
         createdAt: '2026-08-27T00:00:00.000Z',
       }),
     ).rejects.toThrow("Unsupported platform event topic 'platform.unknown'");
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
     expect(notificationEventsService.record).not.toHaveBeenCalled();
   });
 
   it('re-delivers the same events under at-least-once semantics', async () => {
     const auditEventsService = {
-      recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+      recordBestEffort: jest.fn().mockResolvedValue(undefined),
     };
     const notificationEventsService = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -130,7 +130,7 @@ describe('OutboxRelayService', () => {
     await service.handle(notificationEvent);
     await service.handle(notificationEvent);
 
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledTimes(2);
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledTimes(2);
     expect(notificationEventsService.record).toHaveBeenCalledTimes(2);
   });
 
@@ -146,7 +146,7 @@ describe('OutboxRelayService', () => {
       const service = new OutboxRelayService(
         { processPending } as never,
         new OutboxDispatcher(),
-        { recordProjectEvent: jest.fn() } as never,
+        { recordBestEffort: jest.fn() } as never,
         { record: jest.fn() } as never,
       );
       service.onModuleInit();
@@ -182,7 +182,7 @@ describe('OutboxRelayService', () => {
       const service = new OutboxRelayService(
         { processPending } as never,
         new OutboxDispatcher(),
-        { recordProjectEvent: jest.fn() } as never,
+        { recordBestEffort: jest.fn() } as never,
         { record: jest.fn() } as never,
       );
       service.onModuleInit();

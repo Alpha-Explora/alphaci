@@ -217,7 +217,7 @@ export class ProjectBranchProtectionService {
   ): Promise<void> {
     if (result.pipelineOwners) {
       const summary = describePipelineOwners(result.pipelineOwners);
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: userId,
         workspaceId: project.workspace_id ?? null,
         projectId: project.id,
@@ -243,7 +243,7 @@ export class ProjectBranchProtectionService {
           .join('; ')}`,
       );
     }
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: userId,
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,

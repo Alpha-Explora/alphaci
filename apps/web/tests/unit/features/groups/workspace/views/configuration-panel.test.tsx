@@ -104,7 +104,7 @@ describe('ConfigurationPanel role gate', () => {
   it('shows the mapped sentence when a delete is refused', async () => {
     mockDelete.mockRejectedValue(
       new ApiError('Request failed with status 403', 403, {
-        code: 'ENV_VARS_LEAD_ONLY',
+        code: 'ENV_VARS_ROLE_FORBIDDEN',
         message: 'x',
       }),
     );
