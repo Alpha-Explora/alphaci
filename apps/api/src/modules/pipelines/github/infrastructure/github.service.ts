@@ -1,7 +1,6 @@
 import { EventEmitter } from 'node:events';
 
 import {
-  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -94,13 +93,11 @@ export class GithubService
   private readonly webhookProcessor: GithubWebhookProcessor;
 
   constructor(
-    @Inject(ConfigService)
-    private readonly configService: ConfigService | null,
-    @Inject(GithubInstallationsRepository)
-    private readonly githubInstallationsRepository: GithubInstallationsRepository | null,
+    private readonly configService: ConfigService,
+    private readonly githubInstallationsRepository: GithubInstallationsRepository,
   ) {
     super();
-    const config = this.configService?.get<AppConfig>('app');
+    const config = this.configService.get<AppConfig>('app');
     this.appId = config?.github.appId ?? '';
     this.appSlug = config?.github.appSlug?.trim() ?? '';
     this.appPrivateKey = config?.github.appPrivateKey ?? '';
@@ -154,7 +151,7 @@ export class GithubService
 
     this.webhookProcessor = new GithubWebhookProcessor({
       getWebhookSecret: () =>
-        this.configService?.get<AppConfig>('app')?.github.appWebhookSecret ??
+        this.configService.get<AppConfig>('app')?.github.appWebhookSecret ??
         this.appWebhookSecret,
       installations: this.githubInstallationsRepository,
       tokens: {
@@ -179,20 +176,19 @@ export class GithubService
 
   getAppSlug(): string {
     return (
-      this.configService?.get<AppConfig>('app')?.github.appSlug?.trim() ??
+      this.configService.get<AppConfig>('app')?.github.appSlug?.trim() ??
       this.appSlug
     );
   }
 
   getEnforcedOrg(): string {
     return (
-      this.configService?.get<AppConfig>('app')?.github.enforcedOrg?.trim() ??
-      ''
+      this.configService.get<AppConfig>('app')?.github.enforcedOrg?.trim() ?? ''
     );
   }
 
   private appSettings(): GithubAppSettings {
-    const github = this.configService?.get<AppConfig>('app')?.github;
+    const github = this.configService.get<AppConfig>('app')?.github;
     return {
       appId: github?.appId ?? this.appId,
       appPrivateKey: github?.appPrivateKey ?? this.appPrivateKey,
@@ -233,7 +229,6 @@ export class GithubService
   }
 
   async listLinkedRepos(userId: string): Promise<GithubInstallationRepo[]> {
-    if (!this.githubInstallationsRepository) return [];
     try {
       return await this.githubInstallationsRepository.findReposByUserId(userId);
     } catch (error) {
@@ -247,7 +242,6 @@ export class GithubService
   async listInstallationAccounts(
     userId: string,
   ): Promise<GithubInstallation[]> {
-    if (!this.githubInstallationsRepository) return [];
     try {
       let installations =
         await this.githubInstallationsRepository.findByUserId(userId);
@@ -289,7 +283,6 @@ export class GithubService
   }
 
   async getInstallationOwnerLogin(userId: string): Promise<string | undefined> {
-    if (!this.githubInstallationsRepository) return undefined;
     const installations =
       await this.githubInstallationsRepository.findByUserId(userId);
     const installation =

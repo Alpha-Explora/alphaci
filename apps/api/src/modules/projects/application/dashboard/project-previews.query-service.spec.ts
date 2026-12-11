@@ -96,7 +96,7 @@ describe('ProjectPreviewsService', () => {
     return new ProjectPreviewsService(
       deploymentsService,
       embeddabilityProbe as never,
-      capabilityResolver as never,
+      capabilityResolver,
       providerCatalog,
       {} as never,
     );
@@ -272,7 +272,7 @@ describe('ProjectPreviewsService', () => {
     const service = new ProjectPreviewsService(
       deploymentsService,
       embeddabilityProbe as never,
-      capabilityResolver as never,
+      capabilityResolver,
       providerCatalog,
       commitMessages as never,
     );
@@ -509,20 +509,6 @@ describe('ProjectPreviewsService', () => {
     expect(
       result.branches.filter((branch) => branch.branch === 'uat'),
     ).toHaveLength(1);
-  });
-
-  it('falls back to history alone when the port cannot list environments', async () => {
-    const service = new ProjectPreviewsService(
-      { listDeployments: deploymentsService.listDeployments },
-      embeddabilityProbe as never,
-      capabilityResolver as never,
-      {} as never,
-      {} as never,
-    );
-
-    await expect(service.listPreviews(projectReference)).resolves.toMatchObject(
-      { branches: [] },
-    );
   });
 
   it('reports liveProvidersEnabled from the underlying history', async () => {

@@ -21,7 +21,7 @@ export class GithubAppTokens {
   constructor(
     private readonly http: GithubHttp,
     private readonly logger: Logger,
-    private readonly installations: GithubInstallationsRepository | null,
+    private readonly installations: GithubInstallationsRepository,
     private readonly settings: () => GithubAppSettings,
     private readonly linkInstallation: (
       userId: string,
@@ -90,8 +90,6 @@ export class GithubAppTokens {
   async getInstallationAccessTokenForUser(
     userId: string,
   ): Promise<string | null> {
-    if (!this.installations) return null;
-
     const installations = await this.installations.findByUserId(userId);
     const installation =
       installations.find((item) => item.repositorySelection === 'all') ??
@@ -115,8 +113,6 @@ export class GithubAppTokens {
     userId: string,
     repoFullName: string,
   ): Promise<string | null> {
-    if (!this.installations) return null;
-
     const [owner] = repoFullName.split('/');
     if (!owner) return null;
 
@@ -158,7 +154,6 @@ export class GithubAppTokens {
   }
 
   async getOrganizationInstallationToken(org: string): Promise<string | null> {
-    if (!this.installations) return null;
     try {
       const installationId =
         await this.installations.findInstallationIdByAccountLogin(org);
@@ -177,12 +172,6 @@ export class GithubAppTokens {
     userId: string,
     installationId: number,
   ): Promise<{ accessToken: string; ownerLogin: string }> {
-    if (!this.installations) {
-      throw new ServiceUnavailableException(
-        'GitHub App installation records cannot be read: the database layer is not initialized on this deployment.',
-      );
-    }
-
     let installation = await this.installations.findByUserIdAndInstallationId(
       userId,
       installationId,

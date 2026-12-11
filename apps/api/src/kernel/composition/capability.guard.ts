@@ -6,7 +6,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
 
 import {
   CAPABILITY_RESOLVER,
@@ -35,11 +34,7 @@ export class CapabilityGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
-    const tenantId = request.session?.tenantId;
-    const capabilities = this.capabilityResolver.for(
-      tenantId === undefined ? {} : { tenantId },
-    );
+    const capabilities = this.capabilityResolver.deployment();
 
     if (requiredCapabilities.every((key) => capabilities.has(key))) {
       return true;

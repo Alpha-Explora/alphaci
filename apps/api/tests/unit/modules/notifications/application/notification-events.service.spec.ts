@@ -25,7 +25,7 @@ describe('NotificationEventsService', () => {
     capabilityResolver.deployment.mockReturnValueOnce(new Set());
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await service.record({
@@ -48,7 +48,7 @@ describe('NotificationEventsService', () => {
     });
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await service.record({
@@ -64,7 +64,7 @@ describe('NotificationEventsService', () => {
   it('creates notifications when enabled', async () => {
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await service.record({

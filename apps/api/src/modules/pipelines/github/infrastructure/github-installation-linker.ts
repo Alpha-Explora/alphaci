@@ -25,7 +25,7 @@ interface GitHubInstallationRepositoriesResponse {
 export interface GithubInstallationLinkerDeps {
   logger: Logger;
   http: GithubHttp;
-  installations: GithubInstallationsRepository | null;
+  installations: GithubInstallationsRepository;
   createAppJwt(): string;
   createInstallationAccessToken(installationId: number): Promise<string>;
 }
@@ -62,32 +62,30 @@ export class GithubInstallationLinker {
       );
     }
 
-    if (this.deps.installations) {
-      try {
-        const saved = await this.deps.installations.upsert(
-          userId,
+    try {
+      const saved = await this.deps.installations.upsert(
+        userId,
+        installationId,
+        accountLogin,
+        accountId,
+        accountType,
+        repositorySelection,
+        reposLinked,
+      );
+
+      if (repoFullNames.length > 0) {
+        await this.deps.installations.replaceRepos(
           installationId,
-          accountLogin,
-          accountId,
-          accountType,
-          repositorySelection,
-          reposLinked,
-        );
-
-        if (repoFullNames.length > 0) {
-          await this.deps.installations.replaceRepos(
-            installationId,
-            repoFullNames,
-          );
-        }
-
-        reposLinked = saved.reposLinked;
-        repositorySelection = saved.repositorySelection;
-      } catch (error) {
-        this.deps.logger.warn(
-          `Could not persist installation ${installationId}: ${(error as Error).message}`,
+          repoFullNames,
         );
       }
+
+      reposLinked = saved.reposLinked;
+      repositorySelection = saved.repositorySelection;
+    } catch (error) {
+      this.deps.logger.warn(
+        `Could not persist installation ${installationId}: ${(error as Error).message}`,
+      );
     }
 
     return { reposLinked, repositorySelection };

@@ -218,7 +218,7 @@ describe('DeploymentTargetsService', () => {
         auditEventsService as never,
         notificationEventsService as never,
         providerRegistry as never,
-        capabilityResolver as never,
+        capabilityResolver,
         ciSecretsInstallers,
         appRoleLookup,
         {
@@ -717,7 +717,7 @@ describe('DeploymentTargetsService', () => {
         { recordProjectEvent: jest.fn() } as never,
         { record: jest.fn() } as never,
         { find: () => undefined } as never,
-        capabilityResolver as never,
+        capabilityResolver,
         { get: () => undefined },
         { findAppRole: jest.fn().mockResolvedValue(null) },
         {
