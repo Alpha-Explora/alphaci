@@ -1,3 +1,5 @@
+import type { WorkflowStage } from './workflows.js';
+
 export type StageId = 'access' | 'quality' | 'package' | 'verify';
 
 export type StageStatus =
@@ -144,13 +146,7 @@ export interface RunsResponse {
   runs: RunGroup[];
 }
 
-export type ProjectCiRunStage =
-  | 'access_gate'
-  | 'quality'
-  | 'package'
-  | 'deploy_render'
-  | 'deploy_vercel'
-  | 'unknown';
+export type ProjectCiRunStage = WorkflowStage | 'unknown';
 
 export type ProjectCiRunStatus = 'queued' | 'in_progress' | 'completed';
 
