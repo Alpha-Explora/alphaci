@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { qaAttachmentsRepository } from '../../data/qa-attachments-repository';
 import type { QaProjectReport } from '../../model/project-report-types';
@@ -12,6 +12,7 @@ import type {
   QaAttachment,
   QaAttachmentRef,
 } from '../../model/qa-attachment-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /**
  * `none`: the report has no per-item screenshots (or no report yet), so
@@ -91,22 +92,22 @@ export function useReportEvidenceViewModel(options: {
   const [settledIds, setSettledIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!wanted) return;
-    const id = ++requestId.current;
+    const lease = requests.begin();
     qaAttachmentsRepository.listForRun(deliveryProjectId, runId).then(
       (list) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setLoaded({ key: `${deliveryProjectId}/${runId}`, list });
       },
       () => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setLoaded({ key: `${deliveryProjectId}/${runId}`, list: null });
       },
     );
-  }, [deliveryProjectId, runId, wanted]);
+  }, [deliveryProjectId, runId, wanted, requests]);
 
   const status = statusOf(wanted, loaded, key);
   const list = (status === 'ready' && loaded?.list) || [];

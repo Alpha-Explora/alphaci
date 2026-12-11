@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectQaRunsRepository } from '../../data/project-qa-runs-repository';
 import { useIterationEpoch } from '../../iteration';
@@ -11,6 +11,7 @@ import {
 import type { ProjectMyItems } from '../../model/project-run-types';
 import type { RequirementItem } from '../../model/requirement-types';
 import { errorStatus } from '../../model/wire-readers';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type ProjectMyItemsStatus =
   'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
@@ -58,7 +59,7 @@ export function useProjectMyItemsViewModel(options: {
   const { deliveryProjectId, enabled } = options;
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const active = enabled && Boolean(deliveryProjectId);
   // Keyed by Project only: a reload keeps the lists on screen until the new ones arrive.
   const key = deliveryProjectId ?? '';
@@ -67,16 +68,15 @@ export function useProjectMyItemsViewModel(options: {
 
   useEffect(() => {
     if (!active || !deliveryProjectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     projectQaRunsRepository
       .myItems(deliveryProjectId)
       .then((data) => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key, data, error: null, missing: false });
       })
       .catch((cause: unknown) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         const missing = errorStatus(cause) === 404;
         setResult({
           key,
@@ -85,7 +85,7 @@ export function useProjectMyItemsViewModel(options: {
           missing,
         });
       });
-  }, [active, deliveryProjectId, key, nonce, epoch]);
+  }, [active, deliveryProjectId, key, nonce, epoch, requests]);
 
   const current = result?.key === key ? result : null;
 

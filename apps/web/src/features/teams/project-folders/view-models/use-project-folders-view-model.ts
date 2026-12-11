@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useAuthSession } from '@/features/auth/session';
 import type { AppRole } from '@/shared/api/contracts';
@@ -23,6 +23,7 @@ import type {
   ProjectFoldersStatus,
   UnfiledProject,
 } from '../model/project-folder-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectFoldersViewModel {
   groupId: string;
@@ -130,42 +131,40 @@ export function useProjectFoldersViewModel(options: {
   const [featureCounts, setFeatureCounts] = useState<Loaded<
     Record<string, number>
   > | null>(null);
-  const foldersRequest = useRef(0);
-  const countsRequest = useRef(0);
+  const folderRequests = useLatestRequestSequence();
+  const countRequests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!groupId) return;
-    foldersRequest.current += 1;
-    const id = foldersRequest.current;
+    const lease = folderRequests.begin();
     projectFoldersRepository
       .list(groupId)
       .then((value) => {
-        if (id !== foldersRequest.current) return;
+        if (!lease.isCurrent()) return;
         setSnapshot({ groupId, value });
         setFeatureCounts(null);
         setFailure(null);
       })
       .catch((cause: unknown) => {
-        if (id !== foldersRequest.current) return;
+        if (!lease.isCurrent()) return;
         setFailure({ groupId, value: loadErrorMessage(cause) });
       });
-  }, [groupId, nonce]);
+  }, [groupId, nonce, folderRequests]);
 
   useEffect(() => {
     if (!groupId || !qaChecklistsEnabled) return;
-    countsRequest.current += 1;
-    const id = countsRequest.current;
+    const lease = countRequests.begin();
     projectFoldersRepository
       .requirementCounts(groupId)
       .then((value) => {
-        if (id === countsRequest.current) setCounts({ groupId, value });
+        if (lease.isCurrent()) setCounts({ groupId, value });
       })
       .catch(() => {
         // Counts are an extra on a usable page (and an older backend has no
         // overview): without them the cards simply show no count.
-        if (id === countsRequest.current) setCounts({ groupId, value: null });
+        if (lease.isCurrent()) setCounts({ groupId, value: null });
       });
-  }, [groupId, qaChecklistsEnabled, nonce]);
+  }, [groupId, qaChecklistsEnabled, nonce, countRequests]);
 
   const current = currentFor(snapshot, groupId);
   const error = currentFor(failure, groupId);

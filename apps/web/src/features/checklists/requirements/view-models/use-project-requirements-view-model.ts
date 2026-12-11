@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { AppRole } from '@/shared/api/contracts';
 
@@ -27,6 +27,7 @@ import type {
   RequirementsStatus,
 } from '../../model/requirement-types';
 import { errorStatus } from '../../model/wire-readers';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectRequirementsViewModel {
   /** `unavailable`: the server answered 404 (no such route yet, or no access). */
@@ -111,7 +112,7 @@ export function useProjectRequirementsViewModel(options: {
   const { deliveryProjectId, enabled, appRole } = options;
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const key = deliveryProjectId;
   // A started iteration (Iterations phase 3) reads the list again: the
   // carried items are the new iteration's requirements.
@@ -119,16 +120,15 @@ export function useProjectRequirementsViewModel(options: {
 
   useEffect(() => {
     if (!enabled || !deliveryProjectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     requirementsRepository
       .listForProject(deliveryProjectId)
       .then((data) => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key, data, error: null, missing: false });
       })
       .catch((cause: unknown) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         const missing = errorStatus(cause) === 404;
         setResult({
           key,
@@ -137,7 +137,7 @@ export function useProjectRequirementsViewModel(options: {
           missing,
         });
       });
-  }, [enabled, deliveryProjectId, key, nonce, epoch]);
+  }, [enabled, deliveryProjectId, key, nonce, epoch, requests]);
 
   const current = result?.key === key ? result : null;
   const data = current?.data ?? null;

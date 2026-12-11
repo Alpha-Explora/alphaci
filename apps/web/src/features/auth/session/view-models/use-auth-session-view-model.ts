@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 import {
   authErrorStatus,
@@ -42,24 +44,16 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const requestVersionRef = useRef(0);
+  const requests = useLatestRequestSequence();
 
   const applySession = useCallback((current: AuthSession) => {
-    if (!current.authenticated) {
-      setSession(null);
-      setStatus('signed-out');
-      setError(null);
-      return;
-    }
-
     setSession(current);
     setStatus('signed-in');
     setError(null);
   }, []);
 
   const refresh = useCallback(async () => {
-    const requestVersion = requestVersionRef.current + 1;
-    requestVersionRef.current = requestVersion;
+    const lease = requests.begin();
 
     setStatus('loading');
     setError(null);
@@ -67,13 +61,13 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
     try {
       const current = await getCurrentSession();
 
-      if (requestVersion !== requestVersionRef.current) {
+      if (!lease.isCurrent()) {
         return;
       }
 
       applySession(current);
     } catch (cause) {
-      if (requestVersion !== requestVersionRef.current) {
+      if (!lease.isCurrent()) {
         return;
       }
 
@@ -88,24 +82,22 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
       setStatus('error');
       setError(getFriendlyAuthError(cause));
     }
-  }, [applySession]);
+  }, [applySession, requests]);
 
   useEffect(() => {
-    let active = true;
-    const requestVersion = requestVersionRef.current + 1;
-    requestVersionRef.current = requestVersion;
+    const lease = requests.begin();
 
     async function loadInitialSession() {
       try {
         const current = await getCurrentSession();
 
-        if (!active || requestVersion !== requestVersionRef.current) {
+        if (!lease.isCurrent()) {
           return;
         }
 
         applySession(current);
       } catch (cause) {
-        if (!active || requestVersion !== requestVersionRef.current) {
+        if (!lease.isCurrent()) {
           return;
         }
 
@@ -124,10 +116,8 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
 
     void loadInitialSession();
 
-    return () => {
-      active = false;
-    };
-  }, [applySession]);
+    return () => lease.cancel();
+  }, [applySession, requests]);
 
   // Re-read the session when the tab regains focus.
   //
@@ -145,12 +135,11 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
     function handleFocus() {
       if (document.visibilityState === 'hidden') return;
 
-      const requestVersion = requestVersionRef.current + 1;
-      requestVersionRef.current = requestVersion;
+      const lease = requests.begin();
 
       void getCurrentSession()
         .then((current) => {
-          if (requestVersion !== requestVersionRef.current) return;
+          if (!lease.isCurrent()) return;
           applySession(current);
         })
         .catch(() => {
@@ -165,7 +154,7 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleFocus);
     };
-  }, [applySession]);
+  }, [applySession, requests]);
 
   const signOut = useCallback(async () => {
     setIsSigningOut(true);

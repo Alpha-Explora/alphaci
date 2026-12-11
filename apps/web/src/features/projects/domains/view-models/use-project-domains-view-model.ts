@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { projectsRepository } from '../../data/projects-repository';
 import { workspacePermissionErrorMessage } from '../../detail/model/workspace-permission-errors';
 import type { CustomDomain, ProjectStatus } from '../../model/projects-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectDomainsViewModel {
   domains: CustomDomain[];
@@ -40,33 +41,29 @@ export function useProjectDomainsViewModel(options: {
 
   // A counter rather than a bare flag: adding a domain reloads the list, and a
   // slower earlier read must not overwrite the newer one.
-  const req = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!enabled || !projectId) return;
 
-    req.current += 1;
-    const id = req.current;
-    let active = true;
+    const lease = requests.begin();
 
     projectsRepository
       .domains(projectId)
       .then((response) => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setDomains(response);
         setError(null);
         setStatus('ready');
       })
       .catch(() => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setError('Could not load domains. Please retry.');
         setStatus('error');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [projectId, enabled, nonce]);
+    return () => lease.cancel();
+  }, [projectId, enabled, nonce, requests]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 

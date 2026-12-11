@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { getGroups, type GroupSummary } from '@/features/groups';
+import { type GroupSummary } from '@/features/groups';
+import { getGroups } from '@/features/groups/data';
 import { useWorkspaceSelection } from '@/features/workspace/selection';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 import {
   headerTeam,
@@ -48,7 +50,7 @@ export function useCurrentProjectsViewModel(options: {
   const { loadingProjects } = options;
   const [result, setResult] = useState<GroupsResult | null>(null);
   const [loadKey, setLoadKey] = useState(0);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   const searchParams = useSearchParams();
   const { selectedWorkspaceId } = useWorkspaceSelection();
@@ -56,11 +58,10 @@ export function useCurrentProjectsViewModel(options: {
   const [link] = useState(() => readProjectsDeepLink(searchParams));
 
   useEffect(() => {
-    const requests = requestId;
-    const id = ++requests.current;
+    const lease = requests.begin();
     getGroups()
       .then((items) => {
-        if (id !== requests.current) return;
+        if (!lease.isCurrent()) return;
         setResult({
           workspaceId: selectedWorkspaceId,
           groups: items,
@@ -68,17 +69,15 @@ export function useCurrentProjectsViewModel(options: {
         });
       })
       .catch(() => {
-        if (id !== requests.current) return;
+        if (!lease.isCurrent()) return;
         setResult({
           workspaceId: selectedWorkspaceId,
           groups: [],
           failed: true,
         });
       });
-    return () => {
-      requests.current++;
-    };
-  }, [loadKey, selectedWorkspaceId]);
+    return () => lease.cancel();
+  }, [loadKey, selectedWorkspaceId, requests]);
 
   const currentResult =
     result?.workspaceId === selectedWorkspaceId ? result : null;

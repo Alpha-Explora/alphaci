@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCapabilities } from '@/features/capabilities/current';
 
 import type { AppRole } from '@/shared/api/contracts';
@@ -25,6 +25,7 @@ import type {
   QaPromotionStatus,
 } from '../../model/qa-promotion-types';
 import { errorStatus } from '../../model/wire-readers';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /** `unavailable`: this backend has no promotion route (404), so there is no card. */
 export type QaPromotionLoadStatus =
@@ -166,7 +167,7 @@ export function useQaPromotionViewModel(options: {
     useState<QaPromotionMergeState>('idle');
   const [overrideReason, setOverrideReason] = useState('');
   const [overrideError, setOverrideError] = useState<string | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   // Keyed by project only: a refresh keeps the card on screen until it answers.
   const key = projectId;
   const reload = () => setNonce((value) => value + 1);
@@ -174,12 +175,11 @@ export function useQaPromotionViewModel(options: {
 
   useEffect(() => {
     if (!enabled || !projectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     qaRunsRepository
       .promotion(projectId)
       .then((wire) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         setResult({
           key,
           nonce,
@@ -189,10 +189,10 @@ export function useQaPromotionViewModel(options: {
         });
       })
       .catch((cause: unknown) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         setResult((previous) => failedLoad(key, nonce, cause, previous));
       });
-  }, [enabled, projectId, key, nonce]);
+  }, [enabled, projectId, key, nonce, requests]);
 
   const current = result?.key === key ? result : null;
   const data = current?.data ?? null;

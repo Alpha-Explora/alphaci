@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   createDeploymentTarget,
@@ -10,7 +10,7 @@ import {
   listProviderConnections,
   provisionProjectEnvVars,
   validateProjectEnvVars,
-} from '@/features/workflows';
+} from '@/features/workflows/data';
 import type {
   CreateDeploymentTargetRequest,
   DeploymentTarget,
@@ -21,6 +21,7 @@ import type {
   ValidateEnvVarsRequest,
 } from '@/shared/api/contracts';
 import { getMyUsage } from '../data/usage-api';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /**
  * @param includeEnvMetadata Skip `GET .../env-vars` when the caller will not
@@ -46,33 +47,32 @@ export function useProjectEnvProvisioning(
   // as loading on the same render, and `load` (a handler) clears it to read again.
   const requestKey = `${projectId}|${includeEnvMetadata}`;
   const [settledKey, setSettledKey] = useState<string | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const loading = enabled && settledKey !== requestKey;
 
-  const read = useCallback(async () => {
-    requestRef.current += 1;
-    const requestId = requestRef.current;
-    try {
-      const [nextTargets, nextMetadata, nextProviderConnections] =
-        await Promise.all([
-          listDeploymentTargets(projectId),
-          includeEnvMetadata
-            ? listProjectEnvMetadata(projectId)
-            : Promise.resolve([]),
-          listProviderConnections(),
-        ]);
-      if (requestId !== requestRef.current) return;
-      setTargets(nextTargets);
-      setMetadata(nextMetadata);
-      setProviderConnections(
-        nextProviderConnections.filter(
-          (connection) => connection.status === 'active',
-        ),
-      );
-    } finally {
-      if (requestId === requestRef.current) setSettledKey(requestKey);
-    }
-  }, [includeEnvMetadata, projectId, requestKey]);
+  const read = useCallback(() => {
+    const lease = requests.begin();
+    return Promise.all([
+      listDeploymentTargets(projectId),
+      includeEnvMetadata
+        ? listProjectEnvMetadata(projectId)
+        : Promise.resolve([]),
+      listProviderConnections(),
+    ])
+      .then(([nextTargets, nextMetadata, nextProviderConnections]) => {
+        if (!lease.isCurrent()) return;
+        setTargets(nextTargets);
+        setMetadata(nextMetadata);
+        setProviderConnections(
+          nextProviderConnections.filter(
+            (connection) => connection.status === 'active',
+          ),
+        );
+      })
+      .finally(() => {
+        if (lease.isCurrent()) setSettledKey(requestKey);
+      });
+  }, [includeEnvMetadata, projectId, requestKey, requests]);
 
   useEffect(() => {
     if (enabled) void read();

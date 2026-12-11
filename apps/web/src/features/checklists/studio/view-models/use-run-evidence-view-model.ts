@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { qaAttachmentsRepository } from '../../data/qa-attachments-repository';
 import { isRunLocked } from '../../model/project-run-rules';
@@ -13,6 +13,7 @@ import {
   showsEvidence,
 } from '../../model/qa-attachment-rules';
 import type { QaAttachment } from '../../model/qa-attachment-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /**
  * `hidden`: the server has no screenshots (or storage is off), so nothing
@@ -77,18 +78,17 @@ export function useRunEvidenceViewModel(options: {
       : { status: 'ready', list: [], error: null },
   );
   const [attempt, setAttempt] = useState(0);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!shouldLoad && attempt === 0) return;
-    const id = ++requestId.current;
+    const lease = requests.begin();
     qaAttachmentsRepository.listForRun(deliveryProjectId, run.id).then(
       (list) => {
-        if (id === requestId.current)
-          setState({ status: 'ready', list, error: null });
+        if (lease.isCurrent()) setState({ status: 'ready', list, error: null });
       },
       (cause: unknown) => {
-        if (id !== requestId.current) return;
+        if (!lease.isCurrent()) return;
         setState((previous) => ({
           ...previous,
           status: 'error',
@@ -96,7 +96,7 @@ export function useRunEvidenceViewModel(options: {
         }));
       },
     );
-  }, [deliveryProjectId, run.id, shouldLoad, attempt]);
+  }, [deliveryProjectId, run.id, shouldLoad, attempt, requests]);
 
   const byItem = state.list ? attachmentsByItem(state.list) : null;
 

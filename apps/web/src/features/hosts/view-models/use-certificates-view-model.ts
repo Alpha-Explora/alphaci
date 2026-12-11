@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 import {
   deleteCertificate,
   listCertificates,
@@ -30,9 +32,9 @@ export function useCertificatesViewModel(
   const [reload, setReload] = useState(0),
     [now] = useState(() => Date.now());
   const pending = useRef(false),
-    scope = useRef<string | null>(workspaceId),
-    // Only the newest list request lands.
-    read = useRef(0);
+    scope = useRef<string | null>(workspaceId);
+  // Only the newest list request lands.
+  const reads = useLatestRequestSequence();
   useEffect(() => {
     scope.current = workspaceId;
     return () => {
@@ -41,15 +43,15 @@ export function useCertificatesViewModel(
   }, [workspaceId]);
   useEffect(() => {
     const abort = new AbortController();
-    const mine = ++read.current;
+    const lease = reads.begin();
     listCertificates(workspaceId, abort.signal)
       .then((items) => {
-        if (mine !== read.current) return;
+        if (!lease.isCurrent()) return;
         setCertificates(items);
         setStatus('ready');
       })
       .catch((cause: unknown) => {
-        if (mine !== read.current || abort.signal.aborted) return;
+        if (!lease.isCurrent() || abort.signal.aborted) return;
         setStatus('error');
         setError(
           cause instanceof Error
@@ -58,7 +60,7 @@ export function useCertificatesViewModel(
         );
       });
     return () => abort.abort();
-  }, [workspaceId, reload]);
+  }, [workspaceId, reload, reads]);
 
   async function perform(action: () => Promise<void>) {
     pending.current = true;

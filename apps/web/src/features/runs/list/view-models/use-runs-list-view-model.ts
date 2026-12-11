@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { runsRepository } from '../../data/runs-repository';
 import {
@@ -15,6 +15,7 @@ import type {
   RunsStatus,
   RunsSummary,
 } from '../../model/runs-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface RunsListViewModel {
   /** Repository filter taken from ?repoFullName, or undefined for all. */
@@ -66,7 +67,7 @@ export function useRunsListViewModel(options: {
   // Bumped on every load so a resolution from a superseded request cannot
   // overwrite a newer one. The route had no such guard: switching repository
   // filters quickly could land stale runs in state.
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const grouped = useMemo(() => groupRunsByProject(runs), [runs]);
@@ -76,28 +77,24 @@ export function useRunsListViewModel(options: {
     // Guests never fetch; `status` is derived as "idle" for them below.
     if (guest) return;
 
-    requestId.current += 1;
-    const id = requestId.current;
-    let active = true;
+    const lease = requests.begin();
 
     runsRepository
       .list(repoFullName)
       .then((loaded) => {
-        if (!active || id !== requestId.current) return;
+        if (!lease.isCurrent()) return;
         setRuns(loaded);
         setError(null);
         setFetchStatus('ready');
       })
       .catch((err: unknown) => {
-        if (!active || id !== requestId.current) return;
+        if (!lease.isCurrent()) return;
         setError(toUserError(err));
         setFetchStatus('error');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [repoFullName, guest, reloadNonce]);
+    return () => lease.cancel();
+  }, [repoFullName, guest, reloadNonce, requests]);
 
   const toggleRepo = useCallback((repo: string) => {
     setExpandedRepos((prev) => {

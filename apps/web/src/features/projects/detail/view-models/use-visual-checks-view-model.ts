@@ -26,6 +26,7 @@ import {
   type VisualReadOnlyReason,
 } from '../model/visual-check-rules';
 import type { VisualChecksResponse } from '../model/visual-check-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /** `idle` until the Verify stage is first opened: nothing has been asked for. */
 export type VisualChecksStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -92,7 +93,7 @@ export function useVisualChecksViewModel(options: {
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const requested = useRef(false);
   const downloadsInFlight = useRef(new Set<string>());
-  const ticket = useRef(0);
+  const requests = useLatestRequestSequence();
 
   /*
    * `quiet` is the refetch after an approval: a failure there keeps the list
@@ -101,21 +102,21 @@ export function useVisualChecksViewModel(options: {
   const fetchChecks = useCallback(
     (target: number | null, quiet: boolean) => {
       if (!isVisualBranch(branch)) return Promise.resolve();
-      const mine = ++ticket.current;
+      const lease = requests.begin();
       return getProjectVisualChecks(projectId, branch, target)
         .then((result) => {
-          if (mine !== ticket.current) return;
+          if (!lease.isCurrent()) return;
           setChecks(withImageUrls(result, getApiBaseUrl()));
           setError(null);
           setStored('ready');
         })
         .catch(() => {
-          if (mine !== ticket.current || quiet) return;
+          if (!lease.isCurrent() || quiet) return;
           setError(READ_ERROR);
           setStored('error');
         });
     },
-    [projectId, branch],
+    [projectId, branch, requests],
   );
 
   useEffect(() => {
