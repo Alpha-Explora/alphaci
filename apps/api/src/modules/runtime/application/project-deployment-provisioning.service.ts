@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import type {
   DeploymentProvisioningEnvSet as DeploymentProvisioningEnvSetDto,
@@ -73,10 +73,8 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     private readonly envVarsService: EnvVarsService,
     @Inject(PROVIDER_CI_SECRETS_INSTALLER_REGISTRY)
     private readonly ciSecretsInstallers: ProviderCiSecretsInstallerRegistryPort,
-    @Optional()
-    private readonly providerPolicyRegistry?: DeploymentProviderPolicyRegistry,
-    @Optional()
-    private readonly providerRegistry?: DeploymentProviderRegistry<DeploymentProvider>,
+    private readonly providerPolicyRegistry: DeploymentProviderPolicyRegistry,
+    private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
   ) {}
 
   async provisionForProject(
@@ -240,7 +238,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       // A provider whose credentials stay outside AlphaCI (an on-prem host
       // pulls its releases) has nothing to install; that is not a skip.
       if (
-        this.providerRegistry?.find(input.target.provider)?.capabilities
+        this.providerRegistry.find(input.target.provider)?.capabilities
           .credentialCustody === 'external'
       ) {
         return input.target.providerMetadata;
@@ -546,14 +544,14 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
     return (
       this.providerPolicyRegistry
-        ?.find(target.provider)
+        .find(target.provider)
         ?.provisioning?.resolveDefaultTargetRole() ?? 'backend'
     );
   }
 
   /** The lane a target serves, or null when it covers both lanes. */
   private crossLinkLane(target: ProvisionedTarget): EnvLane | null {
-    const provisioning = this.providerPolicyRegistry?.find(
+    const provisioning = this.providerPolicyRegistry.find(
       target.provider,
     )?.provisioning;
     return provisioning
@@ -570,7 +568,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
   ): string | null {
     return (
       this.providerPolicyRegistry
-        ?.find(target.provider)
+        .find(target.provider)
         ?.provisioning?.resolvePublicUrl({
           providerProjectId: target.providerProjectId,
           providerProjectName: target.providerProjectName,
@@ -665,7 +663,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     const normalizedTargets = request.targets.map((target) => {
       return (
         this.providerPolicyRegistry
-          ?.find(target.provider)
+          .find(target.provider)
           ?.provisioning?.normalizeTarget(target) ?? target
       );
     });
@@ -673,7 +671,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     return normalizedTargets.flatMap((target) => {
       return (
         this.providerPolicyRegistry
-          ?.find(target.provider)
+          .find(target.provider)
           ?.provisioning?.expandTargets({
             target,
             allTargets: normalizedTargets,
@@ -687,7 +685,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
   ): string | null {
     return (
       this.providerPolicyRegistry
-        ?.find(target.provider)
+        .find(target.provider)
         ?.provisioning?.defaultImageUrl({ repoFullName, target }) ?? null
     );
   }

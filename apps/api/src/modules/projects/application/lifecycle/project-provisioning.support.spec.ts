@@ -27,17 +27,15 @@ describe('ProjectProvisioningSupport, deploy jobs with no target', () => {
       projectsRepository: {} as never,
       ciService: {} as never,
       projectDeploymentProvisioningService: { provisionForProject } as never,
-      deploymentProvisioningDefaults: undefined,
-      configService: undefined,
-      usageQuotaService: undefined,
-      auditEventsService: undefined,
-      workspacesService: undefined,
-      notificationEventPublisher: undefined,
-      auditEventPublisher: undefined,
-      hierarchyProjectLinkService: undefined,
-      workflowFilePusher: undefined,
-      workflowFragmentRegistry: undefined,
-      requirementsReadiness: undefined,
+      deploymentProvisioningDefaults: {} as never,
+      configService: {} as never,
+      usageQuotaService: { assertWithinLimit: jest.fn() } as never,
+      workspacesService: {} as never,
+      notificationEventPublisher: {} as never,
+      auditEventPublisher: {} as never,
+      hierarchyProjectLinkService: {} as never,
+      workflowFragmentRegistry: { deliveredByHost: () => false } as never,
+      requirementsReadiness: {} as never,
     });
 
   const invoke = (support: ProjectProvisioningSupport) =>
@@ -123,7 +121,6 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
       teamIds?: string[] | Error;
       record?: jest.Mock;
       audit?: { recordProjectEvent: jest.Mock };
-      withNotifications?: boolean;
     } = {},
   ) => {
     const record = overrides.record ?? jest.fn().mockResolvedValue(undefined);
@@ -138,22 +135,17 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
       projectsRepository: { listWorkspaceLeadAndDeveloperIds } as never,
       ciService: {} as never,
       projectDeploymentProvisioningService: {} as never,
-      deploymentProvisioningDefaults: undefined,
-      configService: undefined,
-      usageQuotaService: undefined,
-      auditEventsService: undefined,
-      workspacesService: undefined,
-      notificationEventPublisher:
-        overrides.withNotifications === false
-          ? undefined
-          : ({ record } as never),
+      deploymentProvisioningDefaults: {} as never,
+      configService: {} as never,
+      usageQuotaService: { assertWithinLimit: jest.fn() } as never,
+      workspacesService: {} as never,
+      notificationEventPublisher: { record } as never,
       auditEventPublisher: (overrides.audit ?? {
         recordProjectEvent: jest.fn(),
       }) as never,
-      hierarchyProjectLinkService: undefined,
-      workflowFilePusher: undefined,
-      workflowFragmentRegistry: undefined,
-      requirementsReadiness: undefined,
+      hierarchyProjectLinkService: {} as never,
+      workflowFragmentRegistry: { deliveredByHost: () => false } as never,
+      requirementsReadiness: {} as never,
     });
     return { support, record, listWorkspaceLeadAndDeveloperIds };
   };
@@ -246,15 +238,6 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
     await expect(support.notifyProjectCreated(input)).resolves.toBeUndefined();
     warn.mockRestore();
   });
-
-  it('is a no-op for notifications when no sink is wired', async () => {
-    const { support, listWorkspaceLeadAndDeveloperIds } = build({
-      withNotifications: false,
-    });
-
-    await expect(support.notifyProjectCreated(input)).resolves.toBeUndefined();
-    expect(listWorkspaceLeadAndDeveloperIds).not.toHaveBeenCalled();
-  });
 });
 
 describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
@@ -286,19 +269,17 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
       } as never,
       ciService: {} as never,
       projectDeploymentProvisioningService: {} as never,
-      deploymentProvisioningDefaults: undefined,
+      deploymentProvisioningDefaults: {} as never,
       configService: {
         get: () => ({ github: { appId: '123456' } }),
       } as never,
-      usageQuotaService: undefined,
-      auditEventsService: undefined,
-      workspacesService: undefined,
-      notificationEventPublisher: undefined,
+      usageQuotaService: { assertWithinLimit: jest.fn() } as never,
+      workspacesService: {} as never,
+      notificationEventPublisher: {} as never,
       auditEventPublisher: publisher as never,
-      hierarchyProjectLinkService: undefined,
-      workflowFilePusher: undefined,
-      workflowFragmentRegistry: undefined,
-      requirementsReadiness: undefined,
+      hierarchyProjectLinkService: {} as never,
+      workflowFragmentRegistry: { deliveredByHost: () => false } as never,
+      requirementsReadiness: {} as never,
     });
 
   const input = {

@@ -8,7 +8,6 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
     overrides: {
       project?: unknown;
       appRole?: PlatformAppRole;
-      sonar?: null;
       sonarResult?: unknown;
     } = {},
   ) => {
@@ -22,27 +21,23 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
         ),
       findAppRole: jest.fn().mockResolvedValue(overrides.appRole ?? 'lead'),
     };
-    const sonar =
-      overrides.sonar === null
-        ? undefined
-        : {
-            disableAutomaticAnalysis: jest.fn().mockResolvedValue(
-              overrides.sonarResult ?? {
-                projectKey: 'tone_shop-fe',
-                disabled: true,
-                message: 'Automatic Analysis is disabled.',
-              },
-            ),
-          };
+    const sonar = {
+      disableAutomaticAnalysis: jest.fn().mockResolvedValue(
+        overrides.sonarResult ?? {
+          projectKey: 'tone_shop-fe',
+          disabled: true,
+          message: 'Automatic Analysis is disabled.',
+        },
+      ),
+    };
     const auditEventsService = { recordProjectEvent: jest.fn() };
     const service = new ProjectLifecycleService(
       {} as never,
       projectsRepository as never,
       {} as never,
+      { record: jest.fn() } as never,
       auditEventsService as never,
-      undefined,
-      undefined,
-      undefined,
+      {} as never,
       sonar as never,
     );
     return { service, sonar, auditEventsService };
@@ -58,9 +53,7 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
       disabled: true,
       message: 'Automatic Analysis is disabled.',
     });
-    expect(sonar!.disableAutomaticAnalysis).toHaveBeenCalledWith(
-      'tone_shop-fe',
-    );
+    expect(sonar.disableAutomaticAnalysis).toHaveBeenCalledWith('tone_shop-fe');
     expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'project_sonar_autoscan_disabled' }),
     );
@@ -93,7 +86,7 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
       await expect(
         service.disableSonarAutomaticAnalysis('project-1', 'user-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(sonar!.disableAutomaticAnalysis).not.toHaveBeenCalled();
+      expect(sonar.disableAutomaticAnalysis).not.toHaveBeenCalled();
     },
   );
 
@@ -103,17 +96,5 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
     await expect(
       service.disableSonarAutomaticAnalysis('project-x', 'user-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('says so when SonarCloud is not wired on this server', async () => {
-    const { service } = build({ sonar: null });
-
-    await expect(
-      service.disableSonarAutomaticAnalysis('project-1', 'user-1'),
-    ).resolves.toEqual({
-      projectKey: '',
-      disabled: false,
-      message: 'SonarCloud repair is not available on this server.',
-    });
   });
 });

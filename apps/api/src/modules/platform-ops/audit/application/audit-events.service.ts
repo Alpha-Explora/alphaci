@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
@@ -37,9 +37,8 @@ export class AuditEventsService
 
   constructor(
     private readonly repository: AuditEventsRepository,
-    @Optional()
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
+    private readonly capabilityResolver: CapabilityResolverPort,
   ) {}
 
   async record(input: CreateAuditEventInput): Promise<void> {
@@ -137,9 +136,6 @@ export class AuditEventsService
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('platform.audit-events') ??
-      false
-    );
+    return this.capabilityResolver.deployment().has('platform.audit-events');
   }
 }

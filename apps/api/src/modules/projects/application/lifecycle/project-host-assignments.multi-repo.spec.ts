@@ -129,17 +129,15 @@ describe('Host assignment after creating a two-repository project', () => {
       { listProjectEnvironments } as never,
       {} as never,
       {} as never,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      {} as never,
+      {} as never,
+      {} as never,
+      { record: jest.fn() } as never,
+      { recordProjectEvent: jest.fn() } as never,
+      {} as never,
+      { deliveredByHost: () => false } as never,
+      {} as never,
+      {} as never,
       {
         assignProvisionedEnvironment,
         assertAvailable: jest.fn(),
@@ -329,14 +327,14 @@ describe('Host assignment after creating a two-repository project', () => {
       { listProjectEnvironments },
       {},
       {},
-      ...Array<undefined>(11).fill(undefined),
+      ...Array<undefined>(9).fill(undefined),
       {
         assignProvisionedEnvironment,
         ensureAutomaticAssignment,
         assertAvailable: jest.fn(),
       },
     ];
-    args[13] = registry;
+    args[11] = registry;
     const withRegistry = new ProjectProvisioningApplicationService(
       ...(args as ConstructorParameters<
         typeof ProjectProvisioningApplicationService

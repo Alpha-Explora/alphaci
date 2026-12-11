@@ -24,7 +24,7 @@ const providerRegistry = {
 
 describe('LocalDeploymentHistoryProvider', () => {
   it('normalizes Vercel-like deployment statuses', () => {
-    const provider = new LocalDeploymentHistoryProvider();
+    const provider = new LocalDeploymentHistoryProvider({}, {} as never);
 
     expect(provider.normalizeStatus('READY')).toBe('ready');
     expect(provider.normalizeStatus('BUILDING')).toBe('building');
@@ -34,7 +34,7 @@ describe('LocalDeploymentHistoryProvider', () => {
   });
 
   it('normalizes Render-like deployment statuses', () => {
-    const provider = new LocalDeploymentHistoryProvider();
+    const provider = new LocalDeploymentHistoryProvider({}, {} as never);
 
     expect(provider.normalizeStatus('deactivated')).toBe('superseded');
     expect(provider.normalizeStatus('update_in_progress')).toBe('building');
@@ -49,7 +49,10 @@ describe('LocalDeploymentHistoryProvider', () => {
   });
 
   it('returns empty deployment history when fixture mode is disabled', async () => {
-    const provider = new LocalDeploymentHistoryProvider({ fixtureMode: false });
+    const provider = new LocalDeploymentHistoryProvider(
+      { fixtureMode: false },
+      {} as never,
+    );
 
     await expect(provider.listDeployments([])).resolves.toEqual([]);
   });

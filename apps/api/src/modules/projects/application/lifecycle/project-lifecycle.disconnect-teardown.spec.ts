@@ -15,7 +15,6 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
       appRole?: PlatformAppRole;
       deleteRepoForUser?: jest.Mock;
       teardownResult?: unknown;
-      teardown?: null;
       sonarResult?: unknown;
     } = {},
   ) => {
@@ -43,33 +42,28 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
           return Promise.resolve();
         }),
     };
-    const teardown =
-      overrides.teardown === null
-        ? undefined
-        : {
-            deleteProviderResourcesForProject: jest
-              .fn()
-              .mockImplementation(() => {
-                calls.push('provider-delete');
-                return Promise.resolve(
-                  overrides.teardownResult ?? {
-                    deleted: [
-                      {
-                        targetId: 't-1',
-                        provider: 'render',
-                        providerProjectName: 'orders-api',
-                      },
-                      {
-                        targetId: 't-2',
-                        provider: 'vercel',
-                        providerProjectName: 'orders-web',
-                      },
-                    ],
-                    failed: [],
-                  },
-                );
-              }),
-          };
+    const teardown = {
+      deleteProviderResourcesForProject: jest.fn().mockImplementation(() => {
+        calls.push('provider-delete');
+        return Promise.resolve(
+          overrides.teardownResult ?? {
+            deleted: [
+              {
+                targetId: 't-1',
+                provider: 'render',
+                providerProjectName: 'orders-api',
+              },
+              {
+                targetId: 't-2',
+                provider: 'vercel',
+                providerProjectName: 'orders-web',
+              },
+            ],
+            failed: [],
+          },
+        );
+      }),
+    };
     const sonar = {
       deleteProject: jest.fn().mockImplementation(() => {
         calls.push('sonar-delete');
@@ -87,9 +81,8 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
       {} as never,
       projectsRepository as never,
       githubService as never,
+      { record: jest.fn() } as never,
       auditEventsService as never,
-      undefined,
-      undefined,
       teardown,
       sonar as never,
     );
@@ -252,17 +245,6 @@ describe('ProjectLifecycleService.disconnectProject external teardown', () => {
       sonarProjectDeleted: false,
     });
     expect(projectsRepository.deleteByIdAndUser).toHaveBeenCalled();
-  });
-
-  it('keeps the project when deployment teardown is not wired', async () => {
-    const { service, projectsRepository } = build({ teardown: null });
-
-    await expect(
-      service.disconnectProject('project-1', 'user-1', {
-        deleteProviderResources: true,
-      }),
-    ).rejects.toThrow(ConflictException);
-    expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
   });
 
   it('is a 404, fail closed, when the project is not visible to this user at all', async () => {

@@ -101,6 +101,7 @@ describe('ProjectPreviewsService', () => {
       embeddabilityProbe as never,
       capabilityResolver as never,
       providerCatalog,
+      {} as never,
     );
   }
 
@@ -537,6 +538,8 @@ describe('ProjectPreviewsService', () => {
       { listDeployments: deploymentsService.listDeployments },
       embeddabilityProbe as never,
       capabilityResolver as never,
+      {} as never,
+      {} as never,
     );
 
     await expect(service.listPreviews(projectReference)).resolves.toMatchObject(

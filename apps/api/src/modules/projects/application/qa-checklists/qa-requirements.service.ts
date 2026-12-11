@@ -5,7 +5,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { badRequest, notFound } from '#kernel/http/coded-errors';
 
@@ -128,20 +127,16 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     private readonly iterations: ProjectIterationsService,
     private readonly testCases: QaTestCasesRepository,
     // Explicit tokens: the sink aliases are type aliases, which TypeScript
-    // emits as `Object` in design:paramtypes, so without @Inject Nest finds no
-    // provider and @Optional() silently injects undefined.
-    @Optional()
+    // emits as `Object` in design:paramtypes, so Nest cannot resolve them
+    // without @Inject.
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventSink,
-    @Optional()
+    private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService?: NotificationEventSink,
+    private readonly notificationEventsService: NotificationEventSink,
     // Team to-dos share the Project's lifetime: purged with its requirements.
-    @Optional()
-    private readonly todos?: ProjectTodosRepository,
-    @Optional()
+    private readonly todos: ProjectTodosRepository,
     @Inject(CAPABILITY_OPTIONS)
-    private readonly capabilityOptions?: CapabilityOptionsPort,
+    private readonly capabilityOptions: CapabilityOptionsPort,
   ) {}
 
   /**
@@ -154,8 +149,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
   ): Promise<{ removed: number }> {
     const requirements =
       await this.checklists.deleteByDeliveryProject(deliveryProjectId);
-    const todos =
-      (await this.todos?.deleteByDeliveryProject(deliveryProjectId)) ?? 0;
+    const todos = await this.todos.deleteByDeliveryProject(deliveryProjectId);
     return { removed: requirements + todos };
   }
 
@@ -1139,7 +1133,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: row.workspace_id,
       actorUserId,
       eventCode,

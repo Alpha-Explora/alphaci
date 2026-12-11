@@ -3,7 +3,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { badRequest } from '#kernel/http/coded-errors';
 
@@ -76,12 +75,10 @@ export class QaTestCasesService {
     private readonly testCases: QaTestCasesRepository,
     private readonly access: QaAccessService,
     private readonly iterations: ProjectIterationsService,
-    @Optional()
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventSink,
-    @Optional()
+    private readonly auditEventsService: AuditEventSink,
     @Inject(CAPABILITY_OPTIONS)
-    private readonly capabilityOptions?: CapabilityOptionsPort,
+    private readonly capabilityOptions: CapabilityOptionsPort,
   ) {}
 
   async importCases(
@@ -374,7 +371,7 @@ export class QaTestCasesService {
     scope: StoryScope,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: scope.requirement.workspace_id,
       actorUserId: scope.userId,
       eventCode: TEST_CASES_CHANGED_EVENT,

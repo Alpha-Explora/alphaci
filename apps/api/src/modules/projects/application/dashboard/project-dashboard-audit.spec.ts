@@ -46,13 +46,18 @@ describe('ProjectDashboardService.listProjectAuditEvents', () => {
     );
     const service = new ProjectDashboardService(
       { findByIdAndUser } as unknown as ProjectsRepository,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
       { getProjectFolder } as unknown as ProjectLinkPort,
       { listProjectEvents },
+      {} as never,
+      {} as never,
+      {} as never,
+      // Audit recording off: no GitHub activity is read before the listing.
+      { syncIfDue: jest.fn().mockResolvedValue(null) } as never,
     );
     return { service, findByIdAndUser, listProjectEvents, getProjectFolder };
   }
@@ -165,15 +170,5 @@ describe('ProjectDashboardService.listProjectAuditEvents', () => {
       limit: 20,
       before: '2026-10-01T09:00:00.000000Z',
     });
-  });
-
-  it('reports the capability state when no audit port is wired', async () => {
-    const service = new ProjectDashboardService({
-      findByIdAndUser: jest.fn().mockResolvedValue(repoRow),
-    } as unknown as ProjectsRepository);
-
-    await expect(
-      service.listProjectAuditEvents('repo-1', 'u'),
-    ).resolves.toEqual({ enabled: false, items: [], next: null });
   });
 });

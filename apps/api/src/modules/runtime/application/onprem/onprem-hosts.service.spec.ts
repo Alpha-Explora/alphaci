@@ -57,6 +57,7 @@ function fixture(installer: Record<string, string> = explicitInstaller) {
       ...installer,
     }),
     installerReleases,
+    {} as never,
   );
   return { service, repository, access, roles, installerReleases };
 }
