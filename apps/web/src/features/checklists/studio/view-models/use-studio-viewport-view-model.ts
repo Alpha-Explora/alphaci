@@ -45,60 +45,32 @@ import { useStudioResolution } from './use-studio-resolution';
 
 export interface StudioViewportViewModel
   extends StudioFullScreenState, StudioPanelState {
-  /** The previews request: loading until the environments are known. */
   status: 'loading' | 'ready' | 'error';
   error: string | null;
-  /** Set when a host could not be reached, so an empty list is not read as "nothing deployed". */
   providerError: string | null;
-  /** Only the QA branch's page deployments: QA runs are accepted nowhere else. */
   environments: StudioEnvironment[];
   environment: StudioEnvironment | null;
   selectEnvironment: (key: string) => void;
   device: DevicePreset;
   setDevice: (id: DevicePresetId) => void;
-  /** The chosen orientation; kept across devices, applied only to rotatable ones. */
   orientation: DeviceOrientation;
-  /** The size the selected device class is viewed at, before orientation (portrait for rotatable classes). */
   resolution: Resolution;
-  /** A preset id, or the custom option: switching to custom keeps the size in view. */
   setResolution: (value: string) => void;
-  /** A typed size, already validated by the caller. */
   setCustomResolution: (width: number, height: number) => void;
-  /** The viewport the page lays out at, resolution and orientation applied. */
   dimensions: DeviceDimensions;
-  /** Callback ref for the stage the device is drawn in: its size decides `scale`. */
   attachStage: (element: HTMLDivElement | null) => void;
-  /** How much the page is shrunk to fit the stage, by both axes; 1 until measured. */
   scale: number;
-  /** "73%" for the toolbar, and "Scaled to 73%" for its name; null at life size. */
   scalePercent: string | null;
   scaleLabel: string | null;
   canRotate: boolean;
-  /** Portrait ⇄ landscape. Does nothing on a device that cannot rotate. */
   rotate: () => void;
-  /** The page the frame shows, "Open in new tab" opens and "Copy link" shares: the environment's root. */
   pageUrl: string | null;
-  /** Puts `pageUrl` on the clipboard. Does nothing without one. */
   copyLink: () => Promise<void>;
-  /** Resets to idle by itself, so a "Copied" never lingers. */
   copyLinkStatus: CopyLinkStatus;
-  /** The environment's host, for the frame's title. */
   host: string | null;
-  /**
-   * The frame's sandbox, from the same rule as every other framed preview.
-   * Null until the dashboard origin is known: a sandbox is fixed when the
-   * frame first navigates, so the frame must not mount before it.
-   */
   sandbox: string | null;
-  /** True only for a confirmed-embeddable, live deployment. */
   canFrame: boolean;
-  /** Why the page is not framed, when it is not. */
   unavailableReason: string | null;
-  /**
-   * Changes whenever the frame must re-mount: a reload or a new environment.
-   * Never the device, resolution, orientation, the rail or full screen: those only
-   * restyle the frame, so the page under test keeps its state.
-   */
   frameKey: string;
   reload: () => void;
   retry: () => void;
@@ -120,7 +92,6 @@ const NO_FRAME: FrameState = {
   unavailableReason: null,
 };
 
-/** Everything the frame needs, from the chosen preview: it always opens the environment's root. */
 function frameState(
   preview: ProjectBranchPreview | null,
   origin: string | null,
@@ -147,21 +118,9 @@ function frameKeyOf(
   return `${environment?.key ?? 'none'}|${pageUrl ?? ''}|${String(nonce)}`;
 }
 
-/**
- * ViewModel for the studio's left pane and toolbar: which environment is
- * under test (only ever the QA branch), on which device, resolution and
- * orientation — and how the studio is laid out: docked or full screen, with
- * the run panel as a rail on the right edge (pinned open or opening on hover,
- * remembered per studio).
- *
- * The previews come from the same ViewModel the Overview's deployment cards
- * use, so the studio sees exactly the environments and embeddability verdicts
- * the rest of the page does.
- */
 export function useStudioViewportViewModel(options: {
   projectId: string;
   enabled: boolean;
-  /** Whose panel preference to read: QA Studio's or PO Studio's. */
   studio?: 'qa' | 'po';
 }): StudioViewportViewModel {
   const previews = useBranchPreviewsViewModel(options);
@@ -181,7 +140,6 @@ export function useStudioViewportViewModel(options: {
   const { resolution, chooseResolution, chooseCustomResolution } =
     useStudioResolution(deviceId);
   const copy = useCopyLink(frame.pageUrl);
-  // Measured here, not in the preview, so the toolbar (in the tab row) can say how far the page is shrunk.
   const stage = usePaneSize<HTMLDivElement>();
   const dimensions = resolveDeviceDimensions(device, orientation, resolution);
   const chrome = chromeSize(frameChrome(device.frame, dimensions.orientation));
@@ -195,7 +153,6 @@ export function useStudioViewportViewModel(options: {
   );
 
   function setResolution(value: string) {
-    // "Custom…" starts from the size in view, so choosing it never jumps the frame.
     chooseResolution(
       value === CUSTOM_RESOLUTION_OPTION
         ? customResolutionChoice(resolution.width, resolution.height)

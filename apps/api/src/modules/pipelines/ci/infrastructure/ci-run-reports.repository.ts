@@ -38,7 +38,7 @@ export interface CiRunReportRow {
   repo_full_name: string;
   branch: string;
   commit_sha: string;
-  run_id: string; // bigint comes back as string from pg driver
+  run_id: string;
   stage: StageId;
   status: CiRunStatus;
   results: Record<string, unknown>;
@@ -48,11 +48,6 @@ export interface CiRunReportRow {
   updated_at: string;
 }
 
-/**
- * `results.tests.passes`, or undefined when absent or malformed. A list with
- * ANY non-string entry is treated as absent rather than filtered: a partly
- * understood list would let the matcher read a missing name as "did not pass".
- */
 function readPasses(tests: Record<string, unknown>): string[] | undefined {
   const raw = tests['passes'];
   if (!Array.isArray(raw) || !raw.every((entry) => typeof entry === 'string')) {
@@ -136,7 +131,6 @@ function readCase(entry: unknown): CiTestCase | null {
   if (!title || !status) {
     return null;
   }
-  // exactOptionalPropertyTypes: absent fields are dropped below, never set to undefined.
   const optional: Record<string, unknown> = {
     file: optionalText(raw['file']),
     line: optionalCount(raw['line']),
@@ -154,11 +148,6 @@ function readCase(entry: unknown): CiTestCase | null {
   return { title, status, ...(present as Partial<CiTestCase>) };
 }
 
-/**
- * `results.tests.cases`, or undefined when absent. Unlike `passes`, a
- * malformed entry is dropped rather than voiding the list: the cases are
- * shown to people, never used to decide whether an item passed.
- */
 function readCases(tests: Record<string, unknown>): CiTestCase[] | undefined {
   const raw = tests['cases'];
   if (!Array.isArray(raw)) {
@@ -169,18 +158,11 @@ function readCases(tests: Record<string, unknown>): CiTestCase[] | undefined {
     .filter((entry): entry is CiTestCase => entry !== null);
 }
 
-/** True for a stage the pipeline skipped on purpose (`results.skipped`). */
 function isSkippedReport(results: Record<string, unknown> | null): boolean {
   const skipped = results?.['skipped'];
   return typeof skipped === 'object' && skipped !== null;
 }
 
-/**
- * Pull `results.tests` back out of the stored jsonb blob, the same
- * defensive shape as ci-reports.service.ts's readChecks: nothing the
- * database hands back is trusted, since `results` predates per-tool/test
- * reporting and an older row simply has no `tests` key.
- */
 function readTestResults(
   results: Record<string, unknown>,
 ): CiStageTestResults | null {
@@ -227,13 +209,6 @@ function readTestResults(
 export class CiRunReportsRepository implements CiStageResultsLookup {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * The newest report (highest run_id) per requested stage, for the exact
-   * (repoFullName, branch, commitSha) triple — backs CI_STAGE_RESULTS_LOOKUP
-   * (see ci-stage-results.port.ts). `DISTINCT ON (stage) ... ORDER BY
-   * stage, run_id DESC` picks exactly one, newest, row per stage; a stage
-   * with no matching row is simply absent from the result.
-   */
   async latestStageReports(
     input: CiStageResultsLookupInput,
   ): Promise<CiStageResult[]> {
@@ -272,11 +247,6 @@ export class CiRunReportsRepository implements CiStageResultsLookup {
       ],
     );
 
-    // A stage skipped on purpose (nothing deployed to test) is stored as
-    // `success` plus `results.skipped` so /ci/runs can say why. It examined
-    // nothing, so it must never read as a pass here: QA automation would
-    // otherwise mark Playwright/Bruno items "passed" with no test run. Left
-    // out, it reads as "no report yet", which is the truth.
     return result.rows
       .filter((row) => !isSkippedReport(row.results))
       .map((row) => {
@@ -292,12 +262,7 @@ export class CiRunReportsRepository implements CiStageResultsLookup {
       });
   }
 
-  /**
-   * Update the stage report within its original connection. GitHub repository
-   * names are case-insensitive, including across reconnects.
-   */
   async upsert(data: UpsertCiRunReportInput): Promise<void> {
-    // Cap raw logs at 50 000 characters to keep the column bounded.
     const rawLogs =
       data.rawLogs !== undefined && data.rawLogs !== null
         ? data.rawLogs.slice(0, 50_000)
@@ -364,13 +329,6 @@ export class CiRunReportsRepository implements CiStageResultsLookup {
     });
   }
 
-  /**
-   * Every stage report of one pipeline execution: a repository, a branch and a
-   * commit. The branch is part of the key because a promoted commit keeps its
-   * SHA and is built again on each branch, each with its own results.
-   * Most-recent attempt first within a stage, so the first row per stage is
-   * the one to show.
-   */
   async findByProjectBranchSha(
     projectIds: string[],
     branch: string,
@@ -405,9 +363,6 @@ export class CiRunReportsRepository implements CiStageResultsLookup {
     return result.rows;
   }
 
-  /**
-   * Fetch recent stages for the project IDs the caller is allowed to see.
-   */
   async findRecentByProjects(
     projectIds: string[],
     limit = 150,

@@ -28,13 +28,6 @@ function reviewWorkflowLabel(label?: string): string {
   return label;
 }
 
-/**
- * The runtime line, for whatever runtime the stack actually uses.
- *
- * This read "Node <version>" for every stack, so a .NET project was confirmed
- * back as Node 24 — a version its pipeline never receives, since a non-Node
- * stack takes the SDK from the workflow engine catalog.
- */
 function reviewRuntime(
   projectType: Parameters<typeof stackRuntimeLabel>[0],
   nodeVersion: string,
@@ -45,7 +38,6 @@ function reviewRuntime(
   return `Node ${nodeVersion || 'default'}`;
 }
 
-/** The Hosting choice, with the Vercel / Render targets under it when there are any. */
 function ReviewHostingRow({
   deploymentProvisioning,
   envProvisioningEnabled,
@@ -103,7 +95,6 @@ function ReviewCreateButton({
   isCreatingProject,
   onCreateProject,
 }: Readonly<{
-  /** The id of the blocker above the button, when there is one. */
   describedBy?: string;
   disabled: boolean;
   isCreatingProject: boolean;

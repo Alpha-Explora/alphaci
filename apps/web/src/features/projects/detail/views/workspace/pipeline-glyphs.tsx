@@ -1,9 +1,3 @@
-/**
- * The Pipeline runs tab's glyphs, inline: a handful of strokes do not justify
- * an icon package. Decorative only — every glyph sits beside text that says
- * the same thing, so colour and shape are never the only signal.
- */
-
 import type { ReactNode } from 'react';
 
 import type { VerdictTone } from '../../model/pipeline-run-card-rules';
@@ -67,7 +61,6 @@ export function InfoIcon() {
   );
 }
 
-/** One glyph per verdict tone, so a stage reads without its colour. */
 export function VerdictIcon({ tone }: Readonly<{ tone: VerdictTone }>) {
   switch (tone) {
     case 'success':

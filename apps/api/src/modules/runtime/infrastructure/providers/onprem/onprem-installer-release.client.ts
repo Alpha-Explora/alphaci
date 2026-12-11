@@ -18,11 +18,9 @@ const RELEASE_REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const INSTALLER_VERSION = /^\d+\.\d+\.\d+$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 
-/** Tag that carries one installer version, for example `onprem-agent-v0.1.0`. */
 export const onpremInstallerTag = (version: string): string =>
   `onprem-agent-v${version}`;
 
-/** Archive name written by `scripts/package-onprem-agent.mjs`. */
 export const onpremInstallerArchiveName = (version: string): string =>
   `alphaci-agent-${version}.tar.gz`;
 
@@ -32,20 +30,17 @@ const ReleaseAssetSchema = z.looseObject({
 });
 type ReleaseAsset = z.output<typeof ReleaseAssetSchema>;
 
-/** GET /repos/:repo/releases/tags/:tag, as far as this client reads it. */
 const ReleaseSchema = z.looseObject({
   immutable: z.unknown(),
   assets: z.array(ReleaseAssetSchema).optional(),
 });
 
-/** installer-release.json; each field is compared to what was asked for. */
 const InstallerMetadataSchema = z.looseObject({
   version: z.unknown(),
   file: z.unknown(),
   sha256: z.unknown(),
 });
 
-/** A failure that may pass on its own (rate limit, server error, network). */
 class TransientReleaseError extends Error {}
 
 interface VerifiedEntry {
@@ -53,14 +48,6 @@ interface VerifiedEntry {
   verifiedAt: number;
 }
 
-/**
- * Resolves the installer archive for one version. A result is returned only
- * after the downloaded bytes match a SHA-256: the operator's pin when one is
- * configured, otherwise the hash in the release's installer-release.json, and
- * then only for a release GitHub marks immutable. Any other failure resolves
- * to undefined, so the caller refuses to issue an enrollment code. A transient
- * failure serves the last verified result for up to a day.
- */
 @Injectable()
 export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort {
   private readonly logger = new Logger(OnpremInstallerReleaseClient.name);
@@ -118,8 +105,6 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
       );
       return entry.release;
     }
-    // A permanent failure means the archive must not be served again, even
-    // after a later transient failure.
     this.verified.delete(key);
     this.logger.warn(
       `Installer ${lookup.version} from ${lookup.repo} could not be verified: ${message}`,
@@ -140,8 +125,6 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
     const tag = onpremInstallerTag(version);
     const archive = onpremInstallerArchiveName(version);
     if (pinnedSha256) {
-      // The pin comes from configuration, so release metadata is not needed
-      // and the GitHub API is not called.
       if (!SHA256_HEX.test(pinnedSha256))
         throw new Error('ONPREM_INSTALLER_SHA256 must be 64 lowercase hex.');
       const url = `${GITHUB_URL}/${repo}/releases/download/${tag}/${archive}`;
@@ -154,8 +137,6 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
       'application/vnd.github+json',
       token,
     );
-    // Without a pin, the hash comes from the same release as the archive. Only
-    // an immutable release guarantees that the pair was not replaced later.
     if (release.immutable !== true)
       throw new Error(
         'The release is not immutable. Enable immutable releases or pin ONPREM_INSTALLER_SHA256.',
@@ -210,7 +191,6 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
     return bytes;
   }
 
-  /** The token, when given, goes to the API only and is never logged. */
   private async get(
     url: string,
     accept: string,
@@ -242,7 +222,6 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
   }
 }
 
-/** A body that breaks mid-transfer is a network failure, not a bad release. */
 async function readBody<T>(read: () => Promise<T>): Promise<T> {
   try {
     return await read();
@@ -253,7 +232,6 @@ async function readBody<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Only GitHub download URLs under this exact release tag are accepted. */
 function assetUrl(
   assets: ReleaseAsset[],
   name: string,

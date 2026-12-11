@@ -37,21 +37,14 @@ import {
 import { HostingDot, HostingPill } from './hosting-status';
 
 type OpenPullRequest = ((pullRequestNumber: number) => void) | undefined;
-/** Something to show at the end of a deploy row: Roll back, for those who may. */
 type RowAction =
   ((deploy: ProjectDeploymentHistoryItem) => ReactNode) | undefined;
 
 export interface DeploymentHistoryState {
-  /** The deployment history capability is on for this deployment and project. */
   enabled: boolean;
   response: ProjectDeploymentsResponse | null;
 }
 
-/**
- * The selected environment's deployment: its status and address (or the
- * preview branches), its recent deploys, and on Production its custom
- * domains.
- */
 export function HostingDeploymentCard({
   target,
   environment,
@@ -70,9 +63,7 @@ export function HostingDeploymentCard({
   allDeploys: ReadonlyArray<ProjectDeploymentHistoryItem>;
   history: DeploymentHistoryState;
   onOpenPullRequest: OpenPullRequest;
-  /** Production's custom domains; null elsewhere. */
   domains: ReactNode;
-  /** Roll back and Resume deploys; null for viewers who may not, or a backend without them. */
   rollback?: RollbackControls | null;
 }>) {
   const previewsKnown = previews !== null;
@@ -213,7 +204,6 @@ function PullRequestChip({
   );
 }
 
-/** Previews: every active preview branch, its pull request and its state. */
 function PreviewBranchList({
   branches,
   previews,
@@ -283,8 +273,6 @@ function RecentDeploys({
   const recent = deploys.items.slice(0, RECENT_DEPLOY_LIMIT);
   const showBranch = !deploys.byBranch || environment.kind === 'previews';
   const notes = <HistoryNotes history={history} />;
-  // Nothing to list (an outage, or a branch never deployed): no empty heading.
-  // The address line or the header notice already says why.
   if (!recent.length && !allDeploys.length) return notes;
   return (
     <div className="hosting-section">
@@ -326,7 +314,6 @@ function RecentDeploys({
   );
 }
 
-/** Why there is no history, said once: off, simulated, or not live. Never the provider error. */
 function HistoryNotes({
   history,
 }: Readonly<{ history: DeploymentHistoryState }>) {

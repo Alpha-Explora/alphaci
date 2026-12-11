@@ -146,14 +146,10 @@ describe('MicroservicesProjectProvisioner', () => {
     );
 
     expect(support.createProjectRow).toHaveBeenCalledTimes(2);
-    // Backend slot: no deliveryProjectId on the request, so it auto-creates
-    // the chain, named after the one shared repo both slots live in.
     expect(support.createProjectRow.mock.calls[0]?.[1]).toEqual({
       accessGrant: 'new-repository',
       chainName: 'orders',
     });
-    // Frontend slot: reuses the delivery project the backend slot's link
-    // just created, instead of creating a second, independent chain.
     expect(support.createProjectRow.mock.calls[1]?.[1]).toEqual({
       accessGrant: 'new-repository',
       deliveryProjectId: 'dp-shared',

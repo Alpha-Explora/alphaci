@@ -37,8 +37,6 @@ import type { CiReportBodyDto } from '../api/dto/ci-report-body.dto';
 import type { CiRunStatus } from '../infrastructure/ci-run-reports.repository';
 import type { FriendlyMessage } from './translate-results';
 
-// Response shapes live in ci-run.types.ts; re-exported so importers of this
-// module keep working.
 export type {
   RunGroup,
   RunsResponse,
@@ -47,23 +45,12 @@ export type {
   StageResults,
 } from './ci-run.types';
 
-// ─── Ownership lookup row ─────────────────────────────────────────────────────
-
 interface OwnershipRow {
   user_id: string;
 }
 
 const ALL_STAGES = STAGE_ORDER;
 
-/**
- * Pull the per-tool list back out of the stored `results` blob.
- *
- * `results` is jsonb and typed `Record<string, unknown>`, so nothing the
- * database hands back is trusted here: a row written by an older pipeline has
- * no `checks` key at all, and one written by a future pipeline could carry a
- * shape this build does not know. Anything that is not a well-formed entry is
- * dropped rather than rendered as `undefined` in the UI.
- */
 function readChecks(results: Record<string, unknown>): StageCheck[] {
   const raw = results['checks'];
   if (!Array.isArray(raw)) {
@@ -95,7 +82,6 @@ function readChecks(results: Record<string, unknown>): StageCheck[] {
   });
 }
 
-/** The structured result keys returned to clients, in storage order. */
 const RESULT_KEYS = [
   'tests',
   'coverage',
@@ -105,12 +91,9 @@ const RESULT_KEYS = [
   'sonar',
 ] as const;
 
-/** Defensive ceiling on any list inside a stored result. Ingest already caps. */
 const RESULT_LIST_CAP = 50;
 
 function capLists(value: unknown): unknown {
-  // Escape codes from a test runner's colouring: stripped on read so stored
-  // rows written before ingest cleaned them render clean too.
   if (typeof value === 'string') {
     return stripAnsiDeep(value);
   }
@@ -125,13 +108,6 @@ function capLists(value: unknown): unknown {
   return value;
 }
 
-/**
- * The structured results back out of the stored blob, or undefined for none.
- *
- * Same distrust as `readChecks`: the column is jsonb, so a key is returned
- * only when it is an object, and the lists inside are capped again in case a
- * row predates the limits ingest enforces today.
- */
 function readResults(results: unknown): StageResults | undefined {
   if (typeof results !== 'object' || results === null) {
     return undefined;
@@ -149,13 +125,6 @@ function readResults(results: unknown): StageResults | undefined {
   return Object.keys(picked).length > 0 ? picked : undefined;
 }
 
-/**
- * Why a stage was left out on purpose, when it reported that.
- *
- * Stored as a successful report carrying `results.skipped.reason` (the status
- * column cannot hold a new value without a migration), so the read path turns
- * it back into what it is: a stage that did not run, with the reason.
- */
 function readSkipReason(results: unknown): string | undefined {
   if (typeof results !== 'object' || results === null) {
     return undefined;
@@ -170,15 +139,6 @@ function readSkipReason(results: unknown): string | undefined {
     : undefined;
 }
 
-/**
- * A pull request's merge ref (`7/merge`).
- *
- * GitHub runs the access workflow on it for a pull_request event, so its
- * report is filed under that ref. The chained stages file theirs under the
- * pull request's HEAD branch, so a merge-ref group can only ever hold the
- * access stage and every later one resolved to stalled: eleven red runs for
- * pull requests that were fine. It is not a pipeline execution of a branch.
- */
 const MERGE_REF = /^\d+\/merge$/;
 
 function optionalResults(results: unknown): { results?: StageResults } {
@@ -197,11 +157,6 @@ export class CiReportsService {
     private readonly projectVisibility: ProjectVisibilityLookup,
   ) {}
 
-  /**
-   * Ingest a CI run report from the generated workflow via ALPHACI_TOKEN auth.
-   * Resolves user ownership from the provisioned project, translates results
-   * into friendly messages, then upserts the row.
-   */
   async ingestReport(
     body: CiReportBodyDto,
     projectId: string,
@@ -246,14 +201,6 @@ export class CiReportsService {
           ...(body.results.sonar !== undefined && {
             sonar: body.results.sonar,
           }),
-          /*
-           * The per-tool list is stored inside `results` rather than in a
-           * column of its own, because `results` is already jsonb and this
-           * needs no schema change to carry it. A stage that reports no checks
-           * — an older pipeline — leaves the key out rather than storing an
-           * empty array, so "this pipeline predates per-tool reporting" stays
-           * distinguishable from "this stage ran no tools".
-           */
           ...(body.checks !== undefined &&
             body.checks.length > 0 && { checks: body.checks }),
         }),
@@ -261,7 +208,6 @@ export class CiReportsService {
         ...(body.rawLogs !== undefined && { rawLogs: body.rawLogs }),
       });
     } catch (err) {
-      // Re-throw HTTP exceptions (NotFoundException) so NestJS handles them
       if (
         err instanceof NotFoundException ||
         err instanceof ForbiddenException
@@ -279,14 +225,6 @@ export class CiReportsService {
     return { received: true };
   }
 
-  /**
-   * Return grouped runs for the authenticated user.
-   *
-   * When repoFullName is provided the results are scoped to that repository and
-   * visibility is verified. When omitted, runs of every project the caller can SEE
-   * are returned (project visibility, not ingest-time ownership), optionally
-   * narrowed to one workspaceId (team).
-   */
   async getRuns(
     userId: string,
     repoFullName?: string,
@@ -309,11 +247,6 @@ export class CiReportsService {
     };
   }
 
-  /**
-   * The report of one pipeline execution, for export. Same visibility rule as
-   * the run list: the caller must be able to see the repository's project.
-   * A 404 when nothing was reported for that repository, branch and commit.
-   */
   async getRunReport(
     userId: string,
     repoFullName: string,
@@ -342,14 +275,6 @@ export class CiReportsService {
     return buildCiRunReport({ generatedAt: new Date().toISOString(), run });
   }
 
-  // ─── Private helpers ───────────────────────────────────────────────────────
-
-  /**
-   * Repositories whose project defines its own environments. Their generated
-   * pipelines end at the package stage: the release is deployed per
-   * environment and has no verify workflow, so waiting for a verify report
-   * would mark every one of their runs as failed.
-   */
   private async environmentProjects(
     rows: ReadonlyArray<{ project_id: string }>,
   ): Promise<ReadonlySet<string>> {
@@ -390,15 +315,6 @@ export class CiReportsService {
     return row.user_id;
   }
 
-  /**
-   * Was owner-only (pp.user_id = caller), which answered 403 for a team
-   * member or QA tester who can see the project everywhere else in the
-   * product. Now the same role-aware visibility rule as the rest of the
-   * project (global admin, owner, active workspace member, or an assigned
-   * hierarchy repository) — see PROJECT_VISIBILITY_LOOKUP's doc comment for
-   * why this crosses the Pipelines/Projects boundary through a port instead
-   * of a repository query here.
-   */
   private async visibleProjects(
     userId: string,
     workspaceId?: string,
@@ -431,24 +347,6 @@ export class CiReportsService {
     }
   }
 
-  /**
-   * The stored messages, or a recomputed explanation when a failure has none.
-   *
-   * Messages are written at ingest, so a row is stuck with whatever the
-   * translator said at the time. Two things left failures with nothing:
-   * `translateResults` only explained a failure when `results` was empty — so a
-   * stage that reported passing coverage and failed elsewhere was silent — and
-   * on private repositories the workflow captured no failed job name at all,
-   * because the reporting job lacked `actions: read`.
-   *
-   * Both are fixed going forward, but history would stay mute, and only a new
-   * run would repair it. Recomputing here from the columns we already store
-   * repairs those rows on read, without a migration, and keeps the product
-   * honest if a future ingest ever writes an empty set again.
-   *
-   * Deliberately narrow: only when a FAILURE carries no messages. A successful
-   * stage with nothing to say is correct, not broken.
-   */
   private explainedMessages(row: {
     stage: StageId;
     status: CiRunStatus;
@@ -468,10 +366,6 @@ export class CiReportsService {
     }
 
     if (stored.length > 0) {
-      // Escape codes and `:null` locations are cleaned, and a verify failure
-      // filed under "Tests failed" for a deployment that never came up gets its
-      // real copy back. None of it needs the original annotations, which are
-      // not stored, so history benefits without a backfill.
       return cleanMessages(
         reclassifyStoredFailure(row.stage, stored, row.raw_logs),
       );
@@ -489,23 +383,6 @@ export class CiReportsService {
     rows: Awaited<ReturnType<CiRunReportsRepository['findRecentByProjects']>>,
     environmentProjects: ReadonlySet<string>,
   ): RunGroup[] {
-    // access/quality/package are three independent GitHub Actions workflows
-    // chained via workflow_run, so each gets its own distinct run_id — they
-    // never share one. The value every stage of a single pipeline execution
-    // does share is the commit SHA (threaded through via HEAD_SHA_EXPR in the
-    // generated workflows), so that — not run_id — is the correlation key.
-    //
-    // BRANCH IS PART OF THAT KEY.
-    //
-    // A promoted commit keeps its SHA. The same commit is therefore built on
-    // dev, again on uat, and again on main, and each of those is a separate
-    // pipeline execution with its own results. Keyed on the SHA alone they
-    // collapsed into one group, the first branch seen won, and the other two
-    // runs disappeared from the product entirely — the stage-level guard below
-    // then discarded their reports as duplicates of a stage already filled.
-    //
-    // Measured on a real repository: commit d2d3dbe carried six reports across
-    // dev, uat and main and rendered as a single run on one branch.
     const groupOrder: string[] = [];
     const groupMap = new Map<
       string,
@@ -520,11 +397,7 @@ export class CiReportsService {
       }
     >();
 
-    // Rows arrive ordered run_id DESC, so for a given stage the first row
-    // seen is the most recent attempt — skip older re-runs of the same stage
-    // instead of letting them overwrite the freshest status.
     for (const row of rows) {
-      // pg returns bigint as string; parse to number (GitHub run IDs are safe integers)
       const runId = Number(row.run_id);
       if (MERGE_REF.test(row.branch)) {
         continue;
@@ -569,7 +442,6 @@ export class CiReportsService {
     return groupOrder.map((groupKey) => {
       const group = groupMap.get(groupKey);
       if (!group) {
-        // Should not happen — every key in groupOrder came from groupMap
         return {
           runId: 0,
           repoFullName: '',
@@ -581,18 +453,12 @@ export class CiReportsService {
         };
       }
 
-      // Represent the pipeline by its furthest-progressed stage's run_id —
-      // that's the run most relevant for the user to open on GitHub.
       const primaryRunId =
         group.stageRunIds.get('package') ??
         group.stageRunIds.get('quality') ??
         group.stageRunIds.get('access') ??
         0;
 
-      // A stage with no report is not simply "pending". It may be blocked by an
-      // earlier failure, or stalled — the stage before it succeeded and nothing
-      // ever arrived, which is what a workflow rejected at startup looks like
-      // from here, because it runs no jobs and so cannot report.
       const resolved = resolveStages(
         Object.fromEntries(
           [...group.stages.entries()].map(([stageName, report]) => [
@@ -601,12 +467,9 @@ export class CiReportsService {
           ]),
         ),
         new Date(),
-        // Which stages the pipeline runs depends on the branch: verify has
-        // nothing to test on dev, so its absence there is not a stall.
         group.branch,
       );
 
-      // Environment pipelines have no verify stage to wait for.
       const expectedStages = environmentProjects.has(group.projectId)
         ? ALL_STAGES.filter((stageName) => stageName !== 'verify')
         : ALL_STAGES;
@@ -621,14 +484,11 @@ export class CiReportsService {
         return {
           stage: stageName,
           status: inferred.status,
-          // A stage that never reported has no run of its own; the pipeline's
-          // representative run is the closest true answer.
           runId: primaryRunId,
           friendlyMessages: inferred.friendlyMessages,
           githubRunUrl: `https://github.com/${group.repoFullName}/actions/runs/${String(primaryRunId)}`,
           updatedAt: '',
           rawLogs: null,
-          // A stage that never reported ran no tools we can name.
           checks: [],
         };
       });

@@ -26,10 +26,6 @@ import { useShowRepositories } from '../view-models/repository-visibility';
 import { PullRequestRef } from './promotion-outcome';
 import { CheckIcon, MergeIcon } from './studio-icons';
 
-/* The pieces of "Ready for production", shared by the studio's tab-bar chip
- * (its popover, Merge to main and the merge confirmation) and the project
- * Overview's read-only card. */
-
 function ChecklistRow({ entry }: Readonly<{ entry: QaPromotionChecklist }>) {
   const state = promotionChecklistState(entry);
   return (
@@ -46,10 +42,6 @@ function ChecklistRow({ entry }: Readonly<{ entry: QaPromotionChecklist }>) {
   );
 }
 
-/**
- * The Project-level gate: the Project's latest signed-off run, then each
- * repository's uat head against what that run verified.
- */
 function ProjectGate({ data }: Readonly<{ data: QaPromotionStatus }>) {
   const state = promotionRunState(data);
   const showRepositories = useShowRepositories();
@@ -122,7 +114,6 @@ function Blocking({
   );
 }
 
-/** The PR number for everyone, and who merges for those who cannot. Nothing once delivered. */
 function CardFoot({
   vm,
   data,
@@ -150,11 +141,6 @@ function CardFoot({
   );
 }
 
-/**
- * Everything the promotion status says below its title: the Project gate
- * (or, on an older backend, each shared checklist), what blocks the merge,
- * and the pull request with who merges it.
- */
 export function PromotionDetails({
   vm,
   data,
@@ -162,7 +148,6 @@ export function PromotionDetails({
   return (
     <>
       {data.scope === 'project' ? <ProjectGate data={data} /> : null}
-      {/* The deprecated per-checklist list: only an older backend's gate. */}
       {!data.scope && data.checklists.length > 0 ? (
         <ul
           className="qa-promo__rows"
@@ -182,7 +167,6 @@ export function PromotionDetails({
   );
 }
 
-/** "Merge to main", for Team leads and Admins the server allows; disabled with its reason. */
 export function MergeButton({
   vm,
   whyId,
@@ -203,7 +187,6 @@ export function MergeButton({
   );
 }
 
-/** The confirmation: the project, the commit and the pull request, named before anything merges. */
 export function MergeDialog({
   vm,
   data,

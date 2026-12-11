@@ -6,7 +6,6 @@ import type {
   ProjectDriftRepairResponse,
 } from '#kernel/ports/deployment-runtime.port';
 
-/** Application boundary for user-approved project drift repairs. */
 @Injectable()
 export class ProjectDriftRepairApplicationService {
   constructor(private readonly driftRepairService: ProjectDriftRepairService) {}

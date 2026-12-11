@@ -11,11 +11,6 @@ import {
 } from '../../model/unified-diff';
 import { useDiffMode } from '../../view-models/use-diff-mode';
 
-/*
- * Files start collapsed past these sizes. A comparison can carry hundreds of
- * files, and rendering every line of every one of them up front is what makes
- * a diff page freeze before the reader has chosen what to look at.
- */
 const OPEN_FILE_LIMIT = 20;
 const OPEN_CHANGE_LIMIT = 400;
 
@@ -35,13 +30,6 @@ const SPOKEN: Record<DiffLine['kind'], string> = {
   note: '',
 };
 
-/**
- * Changed files as a readable diff: line numbers for both sides, additions and
- * deletions coloured, one collapsible block per file.
- *
- * Shared by the compose screen and an open pull request, so a change looks the
- * same before and after it is proposed.
- */
 export function DiffView({
   files,
   truncated = false,
@@ -96,7 +84,6 @@ function DiffFileBlock({
   open,
   mode,
 }: Readonly<{ file: DiffFile; open: boolean; mode: DiffMode }>) {
-  // Parsed once per file, and only when the file has a patch at all.
   const lines = useMemo(
     () => (file.patch ? parseUnifiedDiff(file.patch) : []),
     [file.patch],
@@ -140,7 +127,6 @@ function DiffFileBlock({
   );
 }
 
-/** Base on the left, head on the right; a changed line reads across. */
 function SplitTable({ lines }: Readonly<{ lines: DiffLine[] }>) {
   const rows = useMemo(() => pairSplitRows(lines), [lines]);
   return (
@@ -227,8 +213,6 @@ function DiffRow({ line }: Readonly<{ line: DiffLine }>) {
     <tr className={`ws-diffline ws-diffline--${line.kind}`}>
       <td className="ws-diffline__num">{line.oldNumber ?? ''}</td>
       <td className="ws-diffline__num">{line.newNumber ?? ''}</td>
-      {/* The marker is announced so a screen reader user hears which side a
-          line is on; colour alone would say nothing to them. */}
       <td className="ws-diffline__marker">
         <span aria-hidden="true">{MARKER[line.kind]}</span>
         <span className="sr-only">{SPOKEN[line.kind]}</span>

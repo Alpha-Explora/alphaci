@@ -7,18 +7,12 @@ import {
 } from '../model/project-name-rules';
 
 export interface ProjectNameFieldProps {
-  /** The Project the repository joins: replaces the field with a read-only line. */
   joinedProjectName: string | null;
   onChange: (value: string) => void;
-  /** A refusal from the backend (name taken), shown under the field. */
   serverError: string | null;
   value: string;
 }
 
-/**
- * The required "Project name" input, or "Adding to Project: <name>" when the
- * repository joins an existing Project. Independent of the repository names.
- */
 export function ProjectNameField({
   joinedProjectName,
   onChange,

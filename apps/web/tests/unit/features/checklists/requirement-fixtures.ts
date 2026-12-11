@@ -5,9 +5,6 @@ import type {
 } from '../../../../src/features/checklists/model/requirement-types';
 import type { HeadStatusWire } from '../../../../src/features/checklists/model/project-run-types';
 
-/* Wire fixtures for Project requirements and Project QA runs, shaped exactly
- * like docs/design/project-requirements.md sections 2.1 to 2.5. */
-
 export const DP_ID = 'dp-1';
 export const SHA_FE = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 export const SHA_BE = 'e4f5a6b7c8d90123456789abcdef0123456789ab';

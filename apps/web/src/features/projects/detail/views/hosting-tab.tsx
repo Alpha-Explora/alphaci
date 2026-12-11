@@ -64,13 +64,6 @@ type TabProps = Readonly<{
   dangerZone?: React.ReactNode;
 }>;
 
-/**
- * The repository's hosting, one service at a time: the service header, an
- * environment switcher (Production, UAT, Previews), then the selected
- * environment's deployment and, for those who may change them, its variables.
- * Variables used to be a tab of their own (Environment); `#environment` still
- * opens them here. Branch previews stay on the Overview.
- */
 export function HostingTab({ project, vm }: TabProps) {
   return (
     <div className="hosting-tab">
@@ -107,7 +100,6 @@ function HostingContent({ project, vm }: TabProps) {
   );
 }
 
-/** Developers and admins with env provisioning on: the Variables card can write. */
 function ManagedHosting({ project, vm }: TabProps) {
   const env = useProjectEnvProvisioning(project.id, true, true);
   const editor = useEnvVariablesEditor(env);
@@ -161,7 +153,6 @@ function HostingLayout({
     branch: environmentScopeBranch(environment, hosting.previewBranch),
   };
 
-  // A half-filled form belongs to the scope it was opened on: close it when the scope changes.
   function closeForm() {
     managed?.editor.setIsAddingVariable(false);
   }
@@ -248,11 +239,6 @@ function HostingLayout({
   );
 }
 
-/**
- * Roll back and Resume deploys for the selected service. Offered to those who
- * manage hosting once the backend says the provider can; a held rollback is
- * shown to everyone, so nobody wonders why a new deploy has not gone live.
- */
 function rollbackControlsFor(input: {
   target: DeploymentTarget;
   targetsVm: DeploymentTargetsViewModel;
@@ -281,7 +267,6 @@ function rollbackControlsFor(input: {
   };
 }
 
-/** Production's custom domains, as the Hosting tab always offered them. */
 function HostingDomains({ project, vm }: TabProps) {
   if (!vm.envProvisioningEnabled) return null;
   return (
@@ -295,7 +280,6 @@ function HostingDomains({ project, vm }: TabProps) {
         projectId={project.id}
         targets={vm.deploymentTargets.map(domainTargetOption)}
         collapseAddForm
-        // The service header already tells a read-only viewer who can change these.
         showReadOnlyNote={false}
       />
     </div>
@@ -312,7 +296,6 @@ function domainTargetOption(target: DeploymentTarget): {
   };
 }
 
-/** No service yet: what hosting gives this repository, and the way to add one. */
 function HostingEmptyState({ project, vm }: TabProps) {
   const body = hostingEmptyBody({
     canManage: canManageHosting(vm.appRole),

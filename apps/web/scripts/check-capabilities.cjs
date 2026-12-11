@@ -1,27 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Binds the frontend capability surface map to the versioned catalog package
- * and the live compatibility response shape.
- *
- * The backend owns capability keys, maturity, pack applicability, and surface
- * data in the @alphaci/capability-catalog workspace package.
- *
- * Checks:
- *   1. every package capability has a surface block
- *   2. every CapabilitiesResponse field is claimed by one apiField
- *   3. every CapabilityViewFlags *Enabled leaf is claimed by one viewFlag
- *   4. pack profiles list every package key in order with derived status
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..', '..');
 const { loadCatalogPackage } = require('./lib/capability-profile.cjs');
 
-// GET /capabilities is declared in the shared wire-type package.
 const CONTRACTS = path.join(REPO, 'packages/api-contracts/src/capabilities.ts');
 const VIEW_FLAGS = path.join(
   ROOT,

@@ -56,7 +56,6 @@ function service(
                 name: member,
                 repoFullName: `acme/${member}`,
               })),
-              // A repository row not linked to an AlphaCI project is ignored.
               { projectId: null, name: 'docs', repoFullName: 'acme/docs' },
             ],
           }

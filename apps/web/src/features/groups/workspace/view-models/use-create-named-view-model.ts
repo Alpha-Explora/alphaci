@@ -30,7 +30,6 @@ interface CreateNamedOptions<T> {
   onClose: () => void;
 }
 
-/** A name-and-optional-description create form: validation, submit, reset. */
 function useCreateNamedViewModel<T>({
   create,
   nameRequired,

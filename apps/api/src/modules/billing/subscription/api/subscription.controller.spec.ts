@@ -33,8 +33,6 @@ const fakeProSub: SubscriptionState = {
 const makeRequest = (user: SessionUser | undefined = fakeUser) =>
   ({ session: { user } }) as unknown as Request;
 
-// Use when testing the no-user path: passing `undefined` to makeRequest() would
-// trigger the default parameter and silently use fakeUser instead.
 const makeUnauthRequest = () => ({ session: {} }) as unknown as Request;
 
 const makeSubscriptionService = () =>

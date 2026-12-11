@@ -4,7 +4,6 @@ import { type ProviderClientRegistryPort } from '../../../application/ports/prov
 import type { RuntimeEnvProviderClient } from '../../../application/ports/runtime-env-provider.client';
 import type { EnvProvider } from '../../../core/deployments.types';
 
-/** DI seam for provider plugins. Runtime composition supplies the adapters. */
 export const PROVIDER_CLIENTS = Symbol('ProviderClients');
 
 @Injectable()

@@ -15,16 +15,11 @@ import {
   rollbackReasonProblem,
 } from '../model/deploy-rollback-rules';
 
-/** What the Hosting card needs to offer Roll back and Resume deploys. */
 export interface RollbackControls {
-  /** Whether this deploy row offers Roll back. */
   offers: (deploy: ProjectDeploymentHistoryItem) => boolean;
-  /** The Vercel rollback holding new production deploys, if any. */
   hold: DeploymentRollbackHold | null;
-  /** Whether this viewer may resume the hold. */
   canResume: boolean;
   busy: boolean;
-  /** Null on success, else the sentence to show. */
   rollback: (
     deploy: ProjectDeploymentHistoryItem,
     reason: string,
@@ -32,7 +27,6 @@ export interface RollbackControls {
   resume: () => Promise<string | null>;
 }
 
-/** The small "Roll back" action at the end of a deploy row. */
 export function RollbackButton({
   deploy,
   onSelect,
@@ -72,10 +66,6 @@ function DeployIdentity({
   );
 }
 
-/**
- * Asks once before an earlier deploy goes back live: which one, why (required,
- * kept in the Audit trail), and what it does and does not change.
- */
 export function RollbackDialog({
   target,
   deploy,
@@ -144,7 +134,6 @@ export function RollbackDialog({
   );
 }
 
-/** While a Vercel rollback holds production: what is live, why, and Resume deploys. */
 export function RollbackHoldBanner({
   controls,
 }: Readonly<{ controls: RollbackControls }>) {

@@ -27,11 +27,6 @@ function renderHook<T>(useHook: () => T): () => T {
   return () => latest as T;
 }
 
-/*
- * A capture takes the tab's pixels where the preview is, so the run panel
- * floating over it must be out of the picture while the frame is grabbed —
- * and back as soon as it is, whatever the capture did.
- */
 describe('useStudioCaptureTarget', () => {
   it("is one target for the studio's lifetime, with the frame's ref", () => {
     const vm = renderHook(() => useStudioCaptureTarget());
@@ -54,7 +49,6 @@ describe('useStudioCaptureTarget', () => {
           release = () => resolve('image');
         });
       });
-      // Two animation frames, then the grab starts.
       await new Promise((resolve) => setTimeout(resolve, 80));
     });
     expect(grab).toHaveBeenCalledTimes(1);

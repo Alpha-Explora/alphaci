@@ -11,21 +11,14 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Builds alphaci-agent_<version>_all.deb for Ubuntu. The package lays the agent
-// out under /opt/alphaci and installs the machine units. Its postinst does not
-// enroll: the operator runs `sudo alphaci-enroll <API URL>` once.
-// Usage: node scripts/package-onprem-agent-deb.mjs [--stage-only <directory>]
-// --stage-only lays out the package tree without dpkg-deb (for tests).
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// [source, installed path, mode]
 export const PACKAGE_FILES = [
   [
     'deploy/onprem/agent/alphaci-supervisor.sh',
     'opt/alphaci/bin/alphaci-supervisor',
     0o755,
   ],
-  // The supervisor runs this for each assignment (render-assignment.sh), so it ships too.
   [
     'deploy/onprem/agent/alphaci-agent.sh',
     'opt/alphaci/bin/alphaci-agent',
@@ -53,11 +46,8 @@ export const PACKAGE_FILES = [
     'usr/lib/systemd/system/alphaci-machine.timer',
     0o644,
   ],
-  // The automatic-address tunnels: each unit runs tunnel-run, which runs cloudflared.
-  // cloudflared itself is installed on the machine separately; this package does not ship it.
   ['deploy/onprem/agent/tunnel.sh', 'opt/alphaci/bin/tunnel.sh', 0o644],
   ['deploy/onprem/agent/tunnel-run.sh', 'opt/alphaci/bin/tunnel-run', 0o755],
-  // Bound addresses: the sites, certificates and the alphaci-edge proxy.
   ['deploy/onprem/agent/binding.sh', 'opt/alphaci/bin/binding.sh', 0o644],
   [
     'deploy/onprem/agent/alphaci-tunnel@.service',
@@ -65,7 +55,6 @@ export const PACKAGE_FILES = [
     0o644,
   ],
 ];
-// [source, name under DEBIAN/]
 export const MAINTAINER_SCRIPTS = [
   ['deploy/onprem/deb/postinst', 'postinst'],
   ['deploy/onprem/deb/prerm', 'prerm'],
@@ -100,8 +89,6 @@ export function controlFile(version) {
 
 function install(stage, relativePath, mode, source) {
   const target = path.join(stage, relativePath);
-  // dpkg-deb rejects directories group- or world-writable, so the mode is explicit
-  // rather than whatever the host's umask and filesystem happen to give.
   mkdirSync(path.dirname(target), { recursive: true, mode: 0o755 });
   copyFileSync(source, target);
   chmodSync(target, mode);
@@ -127,7 +114,6 @@ export function packageDeb(output = path.join(root, 'artifacts/onprem')) {
   const stage = path.join(output, `.stage-alphaci-agent-${version}`);
   stagePackage(stage, version);
   rmSync(archive, { force: true });
-  // --root-owner-group records root as the owner of every file without fakeroot.
   execFileSync('dpkg-deb', ['--root-owner-group', '--build', stage, archive], {
     stdio: 'inherit',
   });

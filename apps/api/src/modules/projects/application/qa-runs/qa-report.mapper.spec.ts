@@ -148,7 +148,6 @@ describe('buildQaReportSummary', () => {
       item({ id: 'c', status: 'pending' }),
     ];
     const summary = buildQaReportSummary(run({ items }));
-    // 2/3 = 0.66666... -> 0.6667
     expect(summary.completionRate).toBe(0.6667);
   });
 
@@ -175,8 +174,6 @@ describe('buildQaReportDefects', () => {
       item({ id: 'f', status: 'in_progress' }),
     ];
     const defects = buildQaReportDefects(run({ items }));
-    // Sorted by severity (blocker > major > minor), not by the input order:
-    // d (blocked/blocker), e (returned_to_dev/major), c (failed/minor).
     expect(defects.map((d) => d.status)).toEqual([
       'blocked',
       'returned_to_dev',
@@ -225,9 +222,6 @@ describe('buildQaReportDefects', () => {
   });
 
   it('places a null (unrated) severity after every rated one, tie-broken by position', () => {
-    // A defect can legitimately have no severity yet (e.g. 'blocked' with no
-    // QA verdict recorded) -- the mapper must still order it safely rather
-    // than throwing or sorting it first.
     const items = [
       item({
         id: 'a',
@@ -273,8 +267,6 @@ describe('buildQaReportDefects', () => {
   });
 
   it('tolerates a null checklistId (workspace deletion can remove the checklist)', () => {
-    // Nothing in the mapper reads run.checklistId, but it must not throw
-    // when it is null, since QaRunListItem.checklistId is string | null.
     expect(() =>
       buildQaReportDefects(run({ checklistId: null })),
     ).not.toThrow();
@@ -317,7 +309,6 @@ describe('buildQaReport', () => {
       name: 'repo',
     });
     expect(report.run).toBe(theRun);
-    // The default run() fixture has automation: { verify: null, quality: null }.
     expect(report.automatedResults).toEqual({ verify: null, quality: null });
   });
 
@@ -352,9 +343,6 @@ describe('buildQaReport', () => {
   });
 
   it('tolerates a frozen run with no automation key at all (pre-Slice-5 report_json), reading it as null', () => {
-    // A signed-off run's report_json cast straight to QaRun can predate this
-    // slice and simply have no `automation` key -- `?? null` in the mapper
-    // must not throw on `undefined`.
     const preSliceRun = run();
     delete (preSliceRun as { automation?: unknown }).automation;
 

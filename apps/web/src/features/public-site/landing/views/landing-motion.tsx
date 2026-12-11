@@ -5,23 +5,8 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 
 import { cn } from '@/shared/ui/cn';
 
-/**
- * Shared premium-motion primitives for the landing page.
- *
- * MorphReveal      — one-shot section reveal (opacity/y/scale) fired by an
- *                    IntersectionObserver as the section enters the viewport.
- * MorphingBlob     — organic gradient blob whose border-radius slowly morphs.
- * ScrollProgressBar — thin spring-smoothed progress rail fixed to the top edge.
- *                    This one is a genuine scrub, but it uses viewport
- *                    `useScroll()` with no target, which only reads scrollY and
- *                    never measures an element — cheap, so it stays as-is.
- *
- * All primitives no-op (render static) when `reduced` is truthy.
- */
-
 type Reduced = boolean | null | undefined;
 
-/** Shared easing for landing entrances — matches the hero's curve. */
 const heroEase: [number, number, number, number] = [0.25, 1, 0.5, 1];
 
 interface MorphRevealProps {
@@ -30,22 +15,6 @@ interface MorphRevealProps {
   className?: string;
 }
 
-/* One-shot entrance, not a scroll scrub.
-   ──────────────────────────────────────
-   This used to run `useScroll({ target, offset })` + `useSpring` + three
-   `useTransform`s. Eight of these mount on the landing page, and each one
-   re-resolves its offsets against the target's box on every scroll event —
-   which Lenis emits on nearly every frame. In a traced 5s scroll that machinery
-   was the single largest main-thread JS cost.
-
-   The animation itself is 0->1 opacity, 64->0 y, 0.965->1 scale: it plays once
-   on entry and never reverses. `whileInView` expresses exactly that through an
-   IntersectionObserver, which costs nothing per frame. Same look, no scroll
-   handler.
-
-   Note there is no `will-change-transform` any more either — it was pinning a
-   compositing layer for all eight wrappers permanently. framer-motion sets
-   will-change itself for the duration of the animation and clears it after. */
 export function MorphReveal({
   children,
   reduced = false,
@@ -94,23 +63,15 @@ const AVATAR_GRADIENTS: Record<AvatarTone, string> = {
 };
 
 interface PersonAvatarProps {
-  /** Path under /public, e.g. "/people/lloyd.jpg". Falls back to `fallbackPhoto`, then initials. */
   photo?: string;
-  /** Real stock photograph shown while the team photo isn't dropped in /public/people/ yet. */
   fallbackPhoto?: string;
   initials: string;
   name: string;
   tone?: AvatarTone;
   className?: string;
-  /** Ring color matched to the surrounding surface. */
   ringClassName?: string;
 }
 
-/**
- * Real-person photo with a graceful fallback chain: own photo (drop headshots in
- * /public/people/) → real stock photograph → colored initials. Real human faces
- * show by default so the page never looks machine-generated.
- */
 export function PersonAvatar({
   photo,
   fallbackPhoto,
@@ -175,7 +136,6 @@ interface MorphingBlobProps {
   reduced?: Reduced;
   tone?: BlobTone;
   className?: string;
-  /** Stagger the morph loop so multiple blobs don't pulse in sync. */
   delay?: number;
 }
 
@@ -214,20 +174,13 @@ export function MorphingBlob({
 }
 
 interface ScenePhotoProps {
-  /** Real photograph URL (local /public path or remote). */
   src: string;
   alt: string;
   className?: string;
   imgClassName?: string;
-  /** Brand duotone wash so photos sit naturally in the dark theme. */
   overlay?: boolean;
 }
 
-/**
- * A real photograph in a clean rectangular frame (rounded corners come from
- * `className`). A subtle duotone overlay keeps it matching the dark theme.
- * On load failure a gradient panel holds the layout — never a broken image box.
- */
 export function ScenePhoto({
   src,
   alt,

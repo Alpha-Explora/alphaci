@@ -15,10 +15,6 @@ import type {
   DeploymentTargetDeps,
 } from './deployment-target-support';
 
-/**
- * Changing a deployment target: its metadata, a sync from the provider, and
- * detaching it, with the provider resources behind a project's targets.
- */
 export class DeploymentTargetOperations {
   private readonly clientRegistry: DeploymentTargetDeps['clientRegistry'];
   private readonly deploymentTargetsRepository: DeploymentTargetDeps['deploymentTargetsRepository'];
@@ -198,11 +194,6 @@ export class DeploymentTargetOperations {
             message: `The ${target.provider} resource for this target no longer exists — it may have been deleted outside ALPHACI.`,
           });
         }
-        // Backfill provider-specific fields (e.g. Render's ownerId) the live
-        // check discovered but this target was never given — most commonly
-        // targets registered via "use existing target" rather than created
-        // by ALPHACI. This is what lets real log fetching self-heal on the
-        // next sync instead of requiring a one-off registration-time fix.
         const discovered = Object.entries(status.metadata ?? {}).filter(
           ([key, value]) => Boolean(value) && !target.providerMetadata?.[key],
         );
@@ -257,13 +248,7 @@ export class DeploymentTargetOperations {
     }
 
     const requiresProviderDelete = options?.deleteProviderResource === true;
-    // Same bar with or without deleteProviderResource: the app_role
-    // allow-list (admin | lead) now gates both, visibility first.
     await this.support.assertProjectLifecycleAccess(projectId, userId);
-    // Load the target row before deleting anything locally — we need
-    // providerProjectId/provider/ownershipMode/providerConnectionId to
-    // attempt the live provider delete below, and the row disappears once
-    // deleteDeploymentTargetForUser runs.
     const target = await this.support.getOwnedTargetOrThrow(
       projectId,
       targetId,
@@ -284,9 +269,6 @@ export class DeploymentTargetOperations {
           .deleteTarget({ token, targetId: target.providerProjectId });
         providerResourceDeleted = result.deleted;
       } catch (error) {
-        // A failed provider call must never block the local detach — the
-        // user should never be stuck unable to detach because a third-party
-        // API had a bad moment.
         providerDeleteError = this.support.truncateErrorMessage(error);
       }
     }
@@ -327,11 +309,6 @@ export class DeploymentTargetOperations {
     };
   }
 
-  /**
-   * Deletes the live provider resource of every target on the project, for
-   * project deletion. Leaves the target rows alone — the caller's project
-   * delete cascades them — and never throws for a provider failure.
-   */
   async deleteProviderResourcesForProject(
     projectId: string,
     userId: string,

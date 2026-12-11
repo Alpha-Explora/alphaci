@@ -21,7 +21,6 @@ import type {
   ReleaseSignerIdentity,
 } from '../../application/ports/release-signer.port';
 
-/** Runner mode: CI signs. The backend never signs, so it is never asked to. */
 export class RunnerReleaseSigner implements ReleaseSigner {
   readonly mode = 'runner' as const;
   readonly identity = undefined;
@@ -32,11 +31,6 @@ export class RunnerReleaseSigner implements ReleaseSigner {
   }
 }
 
-/**
- * File mode: the backend signs with a P-256 key it reads from a file. The
- * signature is ecdsa-p256-sha256 over the canonical manifest bytes, DER-encoded
- * as `openssl dgst -sha256 -sign` writes it, which is what the host agent verifies.
- */
 export class FileReleaseSigner implements ReleaseSigner {
   readonly mode = 'file' as const;
 
@@ -63,11 +57,6 @@ export class FileReleaseSigner implements ReleaseSigner {
   }
 }
 
-/**
- * The signer the configuration selects. An unusable file-mode configuration
- * still yields a file-mode signer carrying its problem, so registration refuses
- * before writing and readiness can name the cause. Reads the key once, at boot.
- */
 export function createReleaseSigner(
   read: (key: string) => string | undefined,
 ): ReleaseSigner {

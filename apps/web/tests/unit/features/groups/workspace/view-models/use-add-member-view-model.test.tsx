@@ -74,7 +74,6 @@ describe('useAddMemberViewModel', () => {
     return harness;
   }
 
-  /** Lets the debounce fire and the repository promise settle. */
   async function flushSearch() {
     await act(async () => {
       jest.advanceTimersByTime(DIRECTORY_SEARCH_DEBOUNCE_MS);
@@ -166,7 +165,7 @@ describe('useAddMemberViewModel', () => {
       )
       .mockResolvedValueOnce([entry('bpramos-ae')]);
     const harness = render(true);
-    await flushSearch(); // the slow first request is now in flight
+    await flushSearch();
 
     act(() => harness.latest!.setSearch('bp'));
     await flushSearch();
@@ -315,7 +314,6 @@ describe('useAddMemberViewModel', () => {
       'LloydLim1',
     ]);
     expect(harness.latest?.error).toBe('LloydLim1 is not in the organization.');
-    // The one already added is no longer offered.
     expect(harness.latest?.results.map((user) => user.login)).toEqual([
       'not-signed-in',
     ]);

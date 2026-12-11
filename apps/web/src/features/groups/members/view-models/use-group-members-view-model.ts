@@ -12,16 +12,13 @@ export interface GroupMembersViewModel {
   members: GroupMember[];
   status: ReturnType<typeof useApiResource<GroupMember[]>>['state'];
   reload: () => void;
-  /** Whether the caller may add or remove members. */
   canManage: boolean;
   addOpen: boolean;
   setAddOpen: (open: boolean) => void;
-  /** Applied optimistically by the member table and the add dialog. */
   applyMembers: (updater: (current: GroupMember[]) => GroupMember[]) => void;
   prependMember: (member: GroupMember) => void;
 }
 
-/** ViewModel for a group's member list. */
 export function useGroupMembersViewModel(
   group: GroupSummary,
 ): GroupMembersViewModel {

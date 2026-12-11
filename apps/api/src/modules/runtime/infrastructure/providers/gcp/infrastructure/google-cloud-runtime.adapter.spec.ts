@@ -26,7 +26,6 @@ describe('GoogleCloudRuntimeAdapter', () => {
     const adapter = new GoogleCloudRuntimeAdapter(
       {
         getClient: jest.fn().mockResolvedValue({
-          // The real client returns a fetch Headers object, not a plain one.
           getRequestHeaders: jest
             .fn()
             .mockResolvedValue(new Headers({ Authorization: 'Bearer test' })),

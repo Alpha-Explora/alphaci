@@ -69,7 +69,6 @@ function Detail({ test, id }: Readonly<{ test: TestCase; id: string }>) {
 
 function TestRow({ test }: Readonly<{ test: TestCase }>) {
   const detailId = useId();
-  // A failure opens on its error; everything else waits for a click.
   const [open, setOpen] = useState(test.status === 'failed');
   const unfolds = hasTestDetail(test);
   const meta = testCaseMeta(test);
@@ -134,12 +133,6 @@ function Chevron() {
   );
 }
 
-/**
- * Every browser test of a run: its result, what it checks, where it is and how
- * long it took, what it found, and — unfolded — its steps and full error.
- * Failures come first and open on their error. `foldable` turns the heading
- * into a toggle for the whole list, open at first only when a test failed.
- */
 export function TestCaseList({
   cases,
   total,
@@ -147,7 +140,6 @@ export function TestCaseList({
   foldable = false,
 }: Readonly<{
   cases: readonly TestCase[];
-  /** The run's own test count, when the list may be a prefix of it. */
   total?: number | null;
   label?: string;
   foldable?: boolean;

@@ -102,11 +102,9 @@ describe('ProductionDeploymentView', () => {
   it('links the live site only, and sends nothing to GitHub', () => {
     render([production()]);
 
-    // The commit is text: ALPHACI is the only UI.
     expect(link('View commit on GitHub')).toBeUndefined();
     expect(link('4b84b6b')).toBeUndefined();
     expect(container.querySelector('a[href*="github.com"]')).toBeNull();
-    // The Overview has no Build logs button: Visit is the card's one action.
     expect(link('Build logs')).toBeUndefined();
     expect(
       container.querySelector(
@@ -118,9 +116,6 @@ describe('ProductionDeploymentView', () => {
     );
   });
 
-  /* The security-relevant assertions, as for the full viewport: the fixture
-   * is cross-origin to jsdom's localhost, so it keeps its real origin, and it
-   * still may never navigate the dashboard. */
   it('frames the stable address as an inert, sandboxed thumbnail', () => {
     render([production()]);
 
@@ -168,7 +163,6 @@ describe('ProductionDeploymentView', () => {
       'web-app.vercel.app',
     );
     expect(link('Visit')).toBeUndefined();
-    // No provider dashboard: Vercel and Render are ALPHACI's own accounts.
     expect(link('Provider dashboard')).toBeUndefined();
     expect(
       container.querySelector('a[href*="vercel.com"], a[href*="render.com"]'),
@@ -200,7 +194,6 @@ describe('ProductionDeploymentView', () => {
     expect(row).toContain('#47');
     expect(link('Visit web-app-git-uat.vercel.app')).toBeDefined();
     expect(container.querySelector('a[href*="github.com"]')).toBeNull();
-    // Without the Pull requests tab (a role that lacks it) "#47" is just text.
     expect(link('#47')).toBeUndefined();
   });
 
@@ -229,8 +222,6 @@ describe('ProductionDeploymentView', () => {
     expect(onOpenPullRequest).toHaveBeenCalledWith(47);
   });
 
-  /* Once production is live the Overview lists only main and uat; every
-   * other branch stays on the Hosting tab, which lists all previews. */
   it('lists only main and uat once production is live', () => {
     render([
       production(),
@@ -263,8 +254,6 @@ describe('ProductionDeploymentView', () => {
     expect(rows[0]?.textContent).toContain('feat/org-member-directory');
   });
 
-  /* The production screen that prompted this: a failed deployment of a
-   * feature branch that Vercel also called production drew a second card. */
   it('never draws a second card for the same target', () => {
     render([
       production(),
@@ -276,7 +265,6 @@ describe('ProductionDeploymentView', () => {
     ]);
 
     expect(container.querySelectorAll('article')).toHaveLength(1);
-    // Production is live, so the duplicate, a feature branch, is left to Hosting.
     expect(container.querySelector('.active-branch')).toBeNull();
     expect(container.textContent).not.toContain('feat/cicd-system-validation');
     expect(link('Visit web-app.vercel.app')).toBeUndefined();
@@ -307,7 +295,6 @@ describe('ProductionDeploymentView', () => {
         deploymentId: `dpl_${index + 10}`,
       }),
     );
-    // Not live yet, so every branch is a candidate row.
     render([production({ status: 'building' }), ...others]);
 
     expect(container.querySelectorAll('.active-branch')).toHaveLength(5);

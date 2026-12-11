@@ -16,7 +16,6 @@ export class HealthController {
       throw new HttpException(result, HttpStatus.SERVICE_UNAVAILABLE);
     }
 
-    // ok | degraded → 200
     return result;
   }
 }

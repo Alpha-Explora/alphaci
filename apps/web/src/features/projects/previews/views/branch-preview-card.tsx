@@ -14,14 +14,6 @@ import {
 import type { ProjectBranchPreview } from '../../model/projects-types';
 import { useDashboardOrigin } from '../view-models/use-dashboard-origin';
 
-/**
- * The framed preview.
- *
- * Only mounted once the backend has confirmed the site allows framing, so this
- * component never has to guess. The sandbox comes from previewFrameSandbox,
- * which grants `allow-same-origin` only to a page on another origin than the
- * dashboard's, so the frame waits until that origin is known.
- */
 function PreviewViewport({
   preview,
 }: Readonly<{ preview: ProjectBranchPreview }>) {
@@ -49,12 +41,6 @@ function PreviewViewport({
   );
 }
 
-/**
- * The actions under a preview, extracted so the card itself stays within the
- * complexity budget: the address of an environment with nothing deployed to it
- * is rendered differently from a live one, and that branch belongs beside the
- * other action rules rather than inside the card's layout.
- */
 function PreviewActions({
   preview,
 }: Readonly<{ preview: ProjectBranchPreview }>) {
@@ -66,23 +52,13 @@ function PreviewActions({
       await navigator.clipboard.writeText(preview.previewUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2_000);
-    } catch {
-      // Clipboard permission can be refused; the URL is on screen and the
-      // Open action still works, so there is nothing to escalate.
-    }
+    } catch {}
   }
 
   return (
     <footer className="branch-preview__actions">
       {preview.previewUrl ? (
         <>
-          {/*
-           * The address of an environment with nothing deployed to it is
-           * shown, not linked: it resolves to nothing until the first
-           * release, and a link that 404s reads as a broken deployment
-           * rather than an empty one. Copy still helps — it is the address
-           * to configure things against.
-           */}
           {preview.status === 'not_deployed' ? (
             <code className="branch-preview__pending-url">
               {preview.previewUrl}

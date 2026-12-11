@@ -28,53 +28,31 @@ import {
 import type { VisualChecksResponse } from '../model/visual-check-types';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/** `idle` until the Verify stage is first opened: nothing has been asked for. */
 export type VisualChecksStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface VisualChecksViewModel {
   status: VisualChecksStatus;
-  /** Image URLs already resolved to full API URLs. */
   checks: VisualChecksResponse | null;
   error: string | null;
-  /** Why approve buttons are hidden, or null when they show. */
   readOnly: VisualReadOnlyReason | null;
-  /** The names an approval is saving right now. */
   approving: readonly string[];
   approveError: VisualApproveError | null;
   approve: (names: readonly string[]) => void;
-  /** Swap to the branch's latest run (after VISUAL_RUN_SUPERSEDED). */
   loadLatest: () => void;
   reload: () => void;
-  /** Keys (`visualDownloadKey`) of the images being fetched for download. */
   downloading: readonly string[];
-  /** Why the last download failed, or null. */
   downloadError: string | null;
-  /** Fetch one of a snapshot's images and save it as a file. */
   download: (name: string, kind: VisualImageKind) => void;
 }
 
 const READ_ERROR = 'The visual checks could not be read.';
 
-/**
- * One commit's visual checks, for its Verify stage on uat or main.
- *
- * Lives on the commit card, not inside the stage, so a result read once
- * survives the stage being closed: the stepper's "Visual: 2 changed" chip
- * reads it without a second request. Read the first time the Verify stage is
- * open (`enabled`) and never polled — screenshots change once per deploy — then
- * again after an approval, which is the only thing that changes them here.
- *
- * A request counter guards every resolution, so a slow first read cannot land
- * on top of the "Load latest run" that replaced it.
- */
 export function useVisualChecksViewModel(options: {
   projectId: string;
   branch: string;
-  /** The Verify stage's GitHub run; null asks for the branch's latest. */
   runId: number | null;
   enabled: boolean;
   appRole?: AppRole;
-  /** `owner/repo`, for the downloaded file's name. */
   repoFullName?: string | null;
 }): VisualChecksViewModel {
   const { projectId, branch, runId, enabled, appRole, repoFullName } = options;
@@ -95,10 +73,6 @@ export function useVisualChecksViewModel(options: {
   const downloadsInFlight = useRef(new Set<string>());
   const requests = useLatestRequestSequence();
 
-  /*
-   * `quiet` is the refetch after an approval: a failure there keeps the list
-   * on screen (already marked approved) instead of blanking it to an error.
-   */
   const fetchChecks = useCallback(
     (target: number | null, quiet: boolean) => {
       if (!isVisualBranch(branch)) return Promise.resolve();

@@ -53,7 +53,6 @@ function WorkspaceHosts({
 type HostsVm = ReturnType<typeof useHostsViewModel>;
 function HostsContent({ vm, canManage }: { vm: HostsVm; canManage: boolean }) {
   const flowOpen = vm.adding || Boolean(vm.receipt);
-  // The pending row for the code on screen is already shown by the guide.
   const hosts = vm.hosts.filter((host) => host.id !== vm.receipt?.id);
   return (
     <section

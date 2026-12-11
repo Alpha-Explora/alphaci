@@ -1,15 +1,6 @@
-/**
- * Which files a conflicted pull request probably conflicts in: the paths
- * changed on BOTH sides since the branches diverged. GitHub only reports
- * "dirty" for the whole pull request, so this is the closest the product can
- * get without cloning; a path changed on both sides is where Git has to
- * merge two edits, which is where a conflict can be. Pure.
- */
 export interface ConflictCandidate {
   path: string;
-  /** Lines changed on the pull request's side (head). */
   headChanges: number;
-  /** Lines changed on the base branch since the branches diverged. */
   baseChanges: number;
 }
 
@@ -17,7 +8,6 @@ export interface ChangedFile {
   filename: string;
   additions: number;
   deletions: number;
-  /** The old path of a rename. */
   previousFilename?: string | null;
 }
 
@@ -27,7 +17,6 @@ function paths(file: ChangedFile): string[] {
     : [file.filename];
 }
 
-/** Paths edited on both sides, sorted by the larger total change first. */
 export function conflictCandidates(
   headFiles: readonly ChangedFile[],
   baseFiles: readonly ChangedFile[],

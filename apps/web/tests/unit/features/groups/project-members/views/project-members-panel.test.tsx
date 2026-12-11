@@ -325,11 +325,9 @@ describe('ProjectMembersPanel', () => {
         await poll(() => text().includes('Dana Dev'));
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
 
-        // Requirements and QA arrive and the page grows: follow it.
         act(() => observed[0]());
         expect(scrollIntoView).toHaveBeenCalledTimes(2);
 
-        // The reader scrolls: stop following.
         act(() => {
           window.dispatchEvent(new Event('wheel'));
         });

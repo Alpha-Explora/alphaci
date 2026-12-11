@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-/* A rendering concern, not a view-model: it animates a number that is already
- * resolved. Kept beside the views that use it. */
 export function useCountUp(
   target: number | null,
   duration = 900,

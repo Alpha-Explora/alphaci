@@ -1,12 +1,5 @@
 import type { DeploymentTarget } from '@/shared/api/contracts';
 
-/**
- * The live URL the deployed service answers on. Prefers the BE-computed value
- * (which knows what the provider actually returned at creation) and falls
- * back to each provider's deterministic naming convention. The deployed site
- * is the only provider address this app links to: never a Vercel or Render
- * dashboard, which are ALPHACI's own accounts.
- */
 export function providerPublicUrl(target: DeploymentTarget): string | null {
   if (typeof target.publicUrl === 'string' && target.publicUrl.trim()) {
     return target.publicUrl.trim();

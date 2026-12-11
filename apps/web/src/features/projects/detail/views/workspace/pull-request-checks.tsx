@@ -32,19 +32,6 @@ const MARK: Record<CheckTone, string> = {
   neutral: '–',
 };
 
-/**
- * What the checks say about a pull request, which is the first half of the
- * decision to merge it.
- *
- * One count line first, because "is it green" is the question every reader
- * has. Our own four stages next, as pills — they are the pipeline, not four
- * more rows. Then GitHub's checks grouped by the workflow they belong to,
- * failures first, each failure opened on its own error: its title, its
- * summary, the lines GitHub annotated, and the job's log, all here.
- *
- * A clean pull request folds down to the count and the pills. Nothing in this
- * panel leads out of the product.
- */
 export function PullRequestChecks({
   projectId,
   checks,
@@ -52,8 +39,6 @@ export function PullRequestChecks({
   const listId = useId();
   const summary = summarizePullRequestChecks(checks);
   const groups = groupPullRequestChecks(checks);
-  // Derived until someone clicks: a check that turns red after a reload opens
-  // the list without a second click.
   const [chosen, setChosen] = useState<boolean | undefined>(undefined);
   const expanded = chosen ?? checksStartExpanded(summary);
 
@@ -93,7 +78,6 @@ export function PullRequestChecks({
   );
 }
 
-/** "6 checks · 4 passed · 1 failed · 1 running", over a bar split the same way. */
 function ChecksHeader({ summary }: Readonly<{ summary: ChecksSummary }>) {
   const share = (count: number) =>
     `${String((count / Math.max(1, summary.total)) * 100)}%`;
@@ -125,7 +109,6 @@ const TONE_WORD: Record<CheckTone, string> = {
   neutral: 'skipped',
 };
 
-/** ALPHACI's stages, Access → Verify, as the pipeline posted them. */
 function StagePills({ pills }: Readonly<{ pills: readonly StagePill[] }>) {
   if (pills.length === 0) return null;
   return (
@@ -165,7 +148,6 @@ function CheckGroupList({
   );
 }
 
-/** The row's one line: outcome mark, name, which-is-which, and the outcome word. */
 function CheckLine({ row }: Readonly<{ row: CheckRow<PullRequestCheck> }>) {
   const outcome = row.check.conclusion ?? row.check.status;
   return (
@@ -182,11 +164,6 @@ function CheckLine({ row }: Readonly<{ row: CheckRow<PullRequestCheck> }>) {
   );
 }
 
-/**
- * One check. With nothing to say beyond its outcome (every check from an
- * older backend) it is a plain row; with detail it is a disclosure, opened
- * from the start when it failed.
- */
 function CheckItem({
   projectId,
   row,
@@ -212,11 +189,6 @@ function CheckItem({
   );
 }
 
-/**
- * What the check itself reported. The summary is often markdown; it is shown
- * as text with its line breaks kept, never parsed into HTML — it comes from
- * whatever app posted the check.
- */
 function CheckDetail({
   projectId,
   check,
@@ -236,7 +208,6 @@ function CheckDetail({
   );
 }
 
-/** "src/app.ts:12 — 'x' is defined but never used", one per line GitHub flagged. */
 function Annotations({
   annotations,
 }: Readonly<{ annotations: readonly Annotation[] }>) {
@@ -262,7 +233,6 @@ function Annotations({
   );
 }
 
-/** The job's log, read here rather than on GitHub; loaded on the first open only. */
 function CheckJobLog({
   projectId,
   jobId,

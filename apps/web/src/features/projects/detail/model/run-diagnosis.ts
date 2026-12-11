@@ -1,40 +1,14 @@
-/**
- * What it means when a run recorded no jobs.
- *
- * The panel used to say "It may have been cancelled before starting" for every
- * such run. That is the wrong guess for the common case, and it is a guess: a
- * completed run that concluded in failure with no jobs was not cancelled — its
- * workflow file was rejected before any job could start, which is a different
- * problem with a different fix.
- *
- * This is where every .NET failure this session actually lived. A cross-org
- * private `uses:`, a secret the called workflow does not declare, invalid YAML —
- * each produces a run that concludes in seconds having executed nothing, and
- * each was diagnosed by reading the GitHub API by hand because the product had
- * nothing to say about it.
- *
- * Pure, so the wording is testable and does not live inside JSX.
- */
-
 export interface RunDiagnosis {
   title: string;
   message: string;
-  /** True when this is a real problem rather than a normal empty state. */
   isFailure: boolean;
 }
 
 export interface RunDiagnosisInput {
-  /** GitHub run status: 'queued' | 'in_progress' | 'completed' | ... */
   status: string;
-  /** GitHub conclusion, null while the run is not finished. */
   conclusion: string | null;
 }
 
-/**
- * Diagnose a completed-but-empty run.
- *
- * Only called when a run reported zero jobs; a run with jobs explains itself.
- */
 export function diagnoseRunWithoutJobs(run: RunDiagnosisInput): RunDiagnosis {
   if (run.status !== 'completed') {
     return {

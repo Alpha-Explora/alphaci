@@ -8,16 +8,6 @@ import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
 
-/*
- * The workspace HTTP shapes are defined once in `@alphaci/api-contracts`, which
- * the web app imports too. Change them there: a change that breaks the web
- * then fails its typecheck in the same pull request.
- *
- * `admin` in WorkspaceRole is the TOP workspace/group membership tier (product
- * label "Lead", formerly stored as `owner`) — see ROLE_VALUE_RENAME_PLAN.md
- * §2.1. It is UNRELATED to `identity.platform_admins.role`, the platform-wide
- * admin tier. Same literal string, two different systems.
- */
 export type {
   WorkspaceKind,
   WorkspaceMemberSummary,

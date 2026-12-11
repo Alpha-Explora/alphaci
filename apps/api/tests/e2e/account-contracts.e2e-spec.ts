@@ -8,16 +8,8 @@ import {
   type ContractRoute,
 } from './support/contracts/routes';
 
-/*
- * The account responses declared in @alphaci/api-contracts (plan usage, the
- * caller's workspaces and a workspace's members), checked against what the
- * running API sends. The web header and team pages read the same types.
- * Workspaces are off unless WORKSPACES_ENABLED is set.
- */
-
 const exercised = new Set<ContractRoute>();
 
-/** supertest's own message omits the body; the body says why a request failed. */
 function expectStatus(status: number) {
   return (response: { status: number; body: unknown }): void => {
     if (response.status !== status) {
@@ -28,7 +20,6 @@ function expectStatus(status: number) {
   };
 }
 
-/** The body of `route`, checked against the contract declared for it. */
 function conforms<Route extends ContractRoute>(
   route: Route,
   body: unknown,
@@ -55,7 +46,6 @@ describe('Account response contracts', () => {
     process.env['WORKSPACES_ENABLED'] = 'true';
     e2e = await startApplication();
     ({ agent, userId } = await e2e.signIn('admin'));
-    // A workspace is a team: creating a group creates the workspace.
     const group = await agent
       .post('/api/v1/groups')
       .send({ name: 'Account contracts team' })

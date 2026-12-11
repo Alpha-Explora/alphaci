@@ -28,7 +28,6 @@ async function createService(
   }).compile();
 
   const service = module.get<SupabaseService>(SupabaseService);
-  // The testing module does not run lifecycle hooks; trigger it explicitly.
   service.onModuleInit();
   return service;
 }

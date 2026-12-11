@@ -1,13 +1,6 @@
-/**
- * Pure OAuth-callback helpers. Kept out of AuthService so the callback is a
- * linear switch on AccountState.kind and the internal-org gate stays
- * fail-closed in one place.
- */
-
 export type UnauthorizedAuthReason =
   'not_member' | 'invitation_pending' | 'verification_failed';
 
-/** Result of checking GitHub org membership for the internal gate. */
 export type OrgMembershipCheck = 'member' | UnauthorizedAuthReason;
 
 export type InternalMembershipGateResult =
@@ -26,12 +19,6 @@ const AUTH_CODE_BY_REASON = {
 
 type QueryAppender = (url: string, key: string, value: string) => string;
 
-/**
- * Maps an unauthorized AccountState reason to the FE redirect codes used today:
- * not_member → not_authorized, invitation_pending → org_invite_pending,
- * verification_failed → org_verification_failed. Pending invitations also
- * append org=<internalOrg> so the FE can link to GitHub's accept page.
- */
 export function unauthorizedAuthRedirect(args: {
   returnTo: string;
   reason: UnauthorizedAuthReason;
@@ -49,12 +36,6 @@ export function unauthorizedAuthRedirect(args: {
   return redirect;
 }
 
-/**
- * Internal-deployment membership gate. Fail-closed: when GITHUB_INTERNAL_ORG
- * is set, anything other than 'member' is unauthorized. Sold deployments
- * (unset org) skip the gate and leave isInternal null so existing flags are
- * not clobbered.
- */
 export function resolveInternalMembershipGate(args: {
   internalOrg: string;
   membership: OrgMembershipCheck;

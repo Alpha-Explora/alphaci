@@ -10,13 +10,6 @@ function positionLabel(index: number): string {
   return String(index + 1).padStart(2, '0');
 }
 
-/**
- * A checklist's items, read-only and in order.
- *
- * Shared by the team's checklist view and the project's Checklists tab, so the
- * same item reads the same everywhere. Later slices tick these per branch; the
- * number column is where that state will sit.
- */
 export function ChecklistItemList({
   items,
   emptyMessage = 'This checklist has no items yet.',

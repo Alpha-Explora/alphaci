@@ -18,12 +18,6 @@ function toStageAutomation(result: CiStageResult): QaStageAutomation {
   };
 }
 
-/**
- * Adapts CI_STAGE_RESULTS_LOOKUP (Pipelines' port, keyed on repo/branch/sha)
- * into the QaRunAutomation shape the QA runs contract exposes. Kept as its
- * own small service rather than folded into QaRunsService so the Nest/port
- * dependency stays out of the otherwise-pure assembly code there.
- */
 @Injectable()
 export class QaAutomationService {
   constructor(

@@ -88,8 +88,6 @@ export async function buildPackedBackendBundle(input: {
     backend.projectTypeId,
     backend.workflowRecipeId,
   );
-  // Each slot gets a variant suffix so the two pipelines coexist in one
-  // repo without overwriting each other.
   const { workflowFiles, outputFileName } = await support.buildWorkflowBundle({
     templateId,
     serviceName: backend.serviceName,
@@ -97,8 +95,6 @@ export async function buildPackedBackendBundle(input: {
     nodeVersion: dto.nodeVersion,
     coverageThreshold: dto.coverageThreshold,
     workflowVariant: 'backend',
-    // The scaffold seeds tests/ only inside its own backend/ dir; a custom
-    // servicePath points at a layout the scaffold does not control.
     hasTestsDirectory: backendServicePath === 'backend',
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
@@ -215,11 +211,8 @@ export async function persistPackedBackendRow(input: {
   repoFullName: string;
   repoUrl: string;
   bundle: PackedWorkflowBundle;
-  /** Link into this existing delivery project instead of creating a new chain. */
   deliveryProjectId?: string;
-  /** Name for a newly auto-created system/delivery-project chain. */
   chainName?: string;
-  /** `chainName` is a caller-chosen Project name that must be unique in the team. */
   enforceUniqueChainName?: boolean;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
@@ -367,7 +360,6 @@ export async function createAndProtectPackedBranches(input: {
   ownerLogin: string;
   repoName: string;
   userId: string;
-  /** The packed repo's backend row; the protection audit event hangs off it. */
   project: { id: string; workspace_id?: string | null };
 }): Promise<void> {
   for (const branch of BRANCHES_CREATED_ON_PROVISION) {
@@ -380,7 +372,6 @@ export async function createAndProtectPackedBranches(input: {
     );
   }
 
-  // Pull request required on dev, uat and main; best effort, never throws.
   await input.support.protectPipelineBranches({
     token: input.provisioningToken,
     owner: input.ownerLogin,
@@ -403,11 +394,6 @@ export async function persistPackedFrontendRowIfPushed(input: {
   frontendBundle: PackedWorkflowBundle;
   frontendPushResult:
     { commitSha: string; commitUrl: string | null } | undefined;
-  /**
-   * The delivery project both slots must share — either the caller's
-   * explicit dto.deliveryProjectId, or the chain the backend row just
-   * auto-created. Null only when the backend row itself linked nowhere.
-   */
   pairDeliveryProjectId: string | null;
 }): Promise<void> {
   if (input.frontendPushResult === undefined) {
@@ -471,9 +457,6 @@ export async function provisionPackedDeploymentTargets(input: {
   provisioningToken: string;
   effectiveDeploymentProvisioning: DeploymentProvisioningRequestDto | undefined;
 }): Promise<DeploymentProvisioningResult> {
-  // Both slots live in this one repository, so a single provisioning pass
-  // creates the backend + frontend hosting targets and installs their
-  // centralized Render/Vercel Actions secrets.
   return input.support.provisionDeploymentTargets({
     projectId: input.projectId,
     userId: input.userId,

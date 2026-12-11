@@ -119,7 +119,6 @@ function StudioNotice({
   );
 }
 
-/** Which studio the shell is: the QA Team's QA Studio, or a Product owner's PO Studio. */
 export type StudioKind = 'qa' | 'po';
 
 const DRAWER_TITLES: Record<StudioKind, string> = {
@@ -127,11 +126,6 @@ const DRAWER_TITLES: Record<StudioKind, string> = {
   po: 'Acceptance',
 };
 
-/**
- * The column's first row: what is being verified on the left, and on the
- * right how far it is — the run's progress bar once a run exists, else the
- * checklist's item count.
- */
 function ColumnHeading({
   label,
   title,
@@ -197,7 +191,6 @@ function ChecklistPicker({
   );
 }
 
-/** The repository run to show progress for, once the lookup has answered with one. */
 function repositoryProgressRun(run: QaRunViewModel): QaRun | null {
   if (
     run.status === 'idle' ||
@@ -208,17 +201,11 @@ function repositoryProgressRun(run: QaRunViewModel): QaRun | null {
   return run.run;
 }
 
-/** The Project run to show progress for: none before it loads, none once its iteration is delivered. */
 function projectProgressRun(run: ProjectRunViewModel): DrawerRun | null {
   if (run.status !== 'ready' || !run.run) return null;
   return lockedIterationNumber(run.run.iteration) === null ? run.run : null;
 }
 
-/**
- * Why no new repository run can start, once the server gates by Project: the
- * repository's runs are history (QA verifies its Project), or it is not in a
- * Project at all. Null on an older backend, which still runs per repository.
- */
 function legacyStartBlock(promotion: QaPromotionViewModel): string | null {
   const scope = promotion.data?.scope ?? null;
   if (scope === 'unfiled') return UNFILED_REASON;
@@ -226,7 +213,6 @@ function legacyStartBlock(promotion: QaPromotionViewModel): string | null {
   return null;
 }
 
-/** The right pane: pick a checklist, then the run for it on the branch under test. */
 function RunColumn({
   projectId,
   appRole,
@@ -312,7 +298,6 @@ function PreviewColumn({
     );
   }
   if (vm.environments.length === 0) {
-    // Never another branch instead: QA runs are only accepted on the QA branch.
     return (
       <StudioNotice
         title={
@@ -327,15 +312,8 @@ function PreviewColumn({
   return <PreviewPane vm={vm} frameRef={frameRef} />;
 }
 
-/** What the rail reads of a run: a repository run, or a Project run. */
 type DrawerRun = { summary: QaRunSummaryCounts; automation?: unknown };
 
-/**
- * The open panel's header, one row: what it shows (the rail tab chosen) on
- * the left, the readiness chip and Merge to main (`bar`) on the right.
- * Progress is not repeated here: the rail tab and the column's first row
- * carry it.
- */
 function PanelHeader({
   title,
   headingId,
@@ -360,18 +338,10 @@ function PanelHeader({
   );
 }
 
-/** "3/5" for the closed strip, where "passed" does not fit. */
 function compactProgress(run: DrawerRun): string {
   return `${String(run.summary.byStatus.passed ?? 0)}/${String(run.summary.total)}`;
 }
 
-/**
- * The rail's own column, at the studio's right edge in every state: the pin
- * first (as the app's left rail has its toggle first), then the panel's
- * views — Checklist and Playwright, each with its progress, readable while
- * the rail is closed. A viewer without the tabs (a Team lead in PO Studio)
- * gets the panel's icon, progress and CI dot instead.
- */
 function RailStrip({
   vm,
   run,
@@ -385,7 +355,6 @@ function RailStrip({
   title: string;
   panelId: string;
   tabs: ReactNode;
-  /** This viewer has the Checklist and Playwright tabs; without, the strip shows the summary. */
   hasTabs: boolean;
 }>) {
   return (
@@ -407,7 +376,6 @@ function RailStrip({
   );
 }
 
-/** The closed strip's summary for a viewer without tabs: the icon, "3/5" and the CI dot. */
 function RailSummary({
   run,
   title,
@@ -437,7 +405,6 @@ type CommitChip = {
   commitSource: QaRunViewModel['commitSource'];
 } | null;
 
-/** What the toolbar's commit chip and the rail show, once the run lookup has answered. */
 function runSnapshot(run: QaRunViewModel): {
   commit: CommitChip;
   current: QaRun | null;
@@ -449,7 +416,6 @@ function runSnapshot(run: QaRunViewModel): {
   };
 }
 
-/** The same, for a Project run: this repository's uat head, and the Project run. */
 function projectSnapshot(
   run: ProjectRunViewModel,
   projectId: string,
@@ -462,24 +428,8 @@ function projectSnapshot(
   };
 }
 
-/**
- * How the run column scrolls. A repository run keeps its head, summary and
- * Sign off in view and scrolls only its item list (`items`); its Export menu
- * needs every ancestor's overflow visible. A Project run (and PO Studio's
- * acceptance) is many requirement groups, notices and a sign-off banner with
- * no single list to scroll, so the whole column scrolls as one (`column`).
- */
 type DockScroll = 'items' | 'column';
 
-/**
- * The run rail, like the app's left rail but on the right: the strip at the
- * edge (the pin, then the Checklist and Playwright tabs), and beside it the
- * panel — its header (the view's name, the "Ready for production" chip and
- * Merge to main), then the panels (`children`). Closed, only the strip
- * shows; hover or keyboard focus opens it over the page (CSS), the pin keeps
- * it open and moves the page aside. The panel is the one `.qa-studio__run`,
- * mounted once in every state.
- */
 function RunRail({
   vm,
   run,
@@ -498,7 +448,6 @@ function RunRail({
   vm: StudioViewportViewModel;
   run: DrawerRun | null;
   title: string;
-  /** The header's name for what the panel shows: the studio's title, or "Playwright". */
   panelTitle: string;
   scroll: DockScroll;
   panelId: string;
@@ -506,9 +455,7 @@ function RunRail({
   tabs: ReactNode;
   hasTabs: boolean;
   bar: ReactNode;
-  /** The Playwright view is on show. */
   playwright: boolean;
-  /** The open panel's width, dragged from its left edge. */
   resize: RailWidthViewModel;
   children: ReactNode;
 }>) {
@@ -547,12 +494,6 @@ function RunRail({
   );
 }
 
-/**
- * The run column's content: nothing yet while the repository's Project is
- * read, the Project's QA run for a repository filed under a Project (in PO
- * Studio, the acceptance around it), else the per-repository checklist run
- * (history once the server gates by Project) in either studio.
- */
 function StudioColumn({
   studio,
   qaScope,
@@ -624,14 +565,6 @@ function StudioColumn({
   );
 }
 
-/**
- * Where the one toolbar is drawn. Full screen covers the tab row, so the
- * controls come inside the studio; docked they go to the page's tab row when
- * it offers a slot. `undefined`: no host slot at all (the studio alone), so
- * inside the studio as well. `null`: the slot is on its way (it mounts in the
- * same commit as this panel), so nothing for that one frame rather than a
- * toolbar that jumps.
- */
 function toolbarPlacement(
   isFullScreen: boolean,
   slot: HTMLElement | null | undefined,
@@ -640,13 +573,6 @@ function toolbarPlacement(
   return slot ? 'tab-row' : 'pending';
 }
 
-/**
- * The studio's controls, in one of two places but always ONE toolbar over the
- * ONE viewport ViewModel: in the tab row (portalled into the slot the project
- * page renders there) while docked, or as a slim bar atop the studio in full
- * screen. Switching places remounts only these controls; the frame and the run
- * column never move.
- */
 function StudioControls({
   vm,
   commit,
@@ -674,7 +600,6 @@ function StudioControls({
     : toolbar;
 }
 
-/** The Playwright tab's run: none yet while the repository's Project is read. */
 function playwrightSource(
   runs: StudioRunsViewModel,
   qaScope: QaScope,
@@ -690,7 +615,6 @@ function playwrightSource(
   return { kind: 'repository', vm: runs.run };
 }
 
-/** What the Playwright tab lists (and its label carries), once the run is known. */
 function playwrightResults(
   source: PlaywrightSource | null,
   repository: { projectId: string; repoFullName: string | null },
@@ -703,10 +627,6 @@ function playwrightResults(
     : null;
 }
 
-/**
- * The Playwright tab's content: a skeleton while the repository's Project is
- * read, then the run's automated results.
- */
 function PlaywrightColumn({
   source,
   results,
@@ -738,17 +658,10 @@ function PlaywrightColumn({
   );
 }
 
-/** Each repository's role in the Project, when the page read it; none outside a Project. */
 function repositoryRoles(qaScope: QaScope): RepositoryRoles {
   return qaScope.kind === 'project' ? (qaScope.repositoryRoles ?? {}) : {};
 }
 
-/**
- * The panels under the bar. With tabs (QA Team, admins): Checklist and
- * Playwright, both always mounted. Without (a Team lead in PO Studio): the
- * Checklist content alone, no tablist and no Playwright tab — so nothing
- * there polls or offers Run Playwright either.
- */
 function ColumnPanels({
   rules,
   tabsId,
@@ -789,11 +702,6 @@ function ColumnPanels({
   );
 }
 
-/**
- * The rail's Checklist and Playwright tabs, when this viewer has them, each
- * with its progress: the run's "passed/total", the latest verify verdict
- * and the CI dot.
- */
 function RailTabs({
   viewport,
   columnTab,
@@ -833,7 +741,6 @@ function RailTabs({
   );
 }
 
-/** The Playwright view is on show (only a viewer with the tabs has one). */
 function showsPlaywright(
   rules: StudioColumnRules,
   tab: StudioColumnTab,
@@ -841,7 +748,6 @@ function showsPlaywright(
   return rules.tabs && tab === 'playwright';
 }
 
-/** The panel header's name for the view on show. */
 function panelTitleFor(
   rules: StudioColumnRules,
   tab: StudioColumnTab,
@@ -850,11 +756,6 @@ function panelTitleFor(
   return showsPlaywright(rules, tab) ? 'Playwright' : DRAWER_TITLES[studio];
 }
 
-/**
- * Under the bar: how the last merge ended — of this repository, or of every
- * repository — in one live region, then the confirmations, named by the
- * repository or, for every repository, by the Project.
- */
 function ColumnFoot({
   promotion,
   delivery,
@@ -881,39 +782,10 @@ function ColumnFoot({
   );
 }
 
-/** Loading reserves the frame's height; a message sizes to itself. */
 function previewFramed(vm: StudioViewportViewModel): 'true' | 'false' {
   return vm.status === 'loading' || vm.canFrame ? 'true' : 'false';
 }
 
-/**
- * QA Studio: the deployed page, and the checklist being verified in a rail
- * on its right edge, so a tester never leaves the page to record what they
- * saw. Every right comes from the server; this view only arranges it.
- *
- * The same shell is PO Studio (`studio="po"`): the same uat preview, frames
- * and layouts, with the Product owner's acceptance and the merge to main in
- * the column instead of the items QA verifies.
- *
- * The rail works like the app's left rail: a strip that opens over the page
- * on hover or keyboard focus, or pinned open with the page moved aside
- * (`data-rail`, kept per viewer and studio). CSS alone applies it, so nothing
- * in the tree changes. Full screen re-lays out the SAME tree with CSS
- * (`data-full-screen`): the studio covers the viewport, the rail on its edge.
- * The run column is mounted exactly once — never a second copy — because it
- * owns item drafts, the sign-off dialog, the export timer and automation
- * polling. A closed rail only hides it. Nothing is portalled: the theme
- * tokens are scoped to the dashboard shell, and the sign-off dialog needs the
- * viewport, not the rail, as its containing block.
- *
- * The one exception is the toolbar, and only into `toolbarSlot`: an element
- * the project page renders in its own tab row, inside the same dashboard shell
- * (so the theme tokens apply). The controls belong beside the tabs, but their
- * state is this studio's: the viewport ViewModel, the commit warning from the
- * run lookup and the focus hand-off all live here, and mount and unmount with
- * the tab. A portal keeps that single owner instead of lifting half the studio
- * into the project page. In full screen the toolbar comes back inside.
- */
 export function QaStudioPanel({
   projectId,
   appRole,
@@ -925,27 +797,10 @@ export function QaStudioPanel({
 }: Readonly<{
   projectId: string;
   appRole: AppRole | null | undefined;
-  /** How the merge confirmation names the project, e.g. "tone/storefront-web". */
   projectName?: string;
-  /**
-   * Where this repository's QA happens. Filed under a Project, the run column
-   * is the Project's QA run; otherwise (or on a server without Project runs)
-   * it is the per-repository checklist run, as before.
-   */
   qaScope?: QaScope;
-  /** QA Studio (the default) or PO Studio. Decides the tabpanel id and the column. */
   studio?: StudioKind;
-  /**
-   * Where the docked toolbar goes: an element in the project page's tab row.
-   * Omitted, the toolbar stays atop the studio; null, the slot is not mounted yet.
-   */
   toolbarSlot?: HTMLElement | null;
-  /**
-   * The project page's own checks for one repository (its visual changes on
-   * uat, the "Add browser tests" offer), drawn under that repository in the
-   * Playwright tab once the tab is opened. They belong to the projects
-   * feature, which already renders this studio, so it hands them in.
-   */
   renderRepositoryChecks?: RenderRepositoryChecks;
 }>) {
   const viewport = useStudioViewportViewModel({
@@ -974,9 +829,7 @@ export function QaStudioPanel({
   const tabsId = useId();
   const rules = studioColumnRules(appRole);
   const roles = repositoryRoles(qaScope);
-  // The preview iframe, for an item's "Capture" (cropped to it, the panel made transparent meanwhile).
   const capture = useStudioCaptureTarget();
-  // Docked, the panes run to the window's bottom edge (full screen sizes them by CSS alone).
   const { attach: attachPanes, style: panesStyle } =
     useStudioFitHeight<HTMLDivElement>();
   const source = playwrightSource(runs, qaScope);

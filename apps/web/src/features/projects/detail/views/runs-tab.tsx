@@ -5,10 +5,6 @@ import type { ProjectDetailTabsViewModel } from '../view-models/use-project-deta
 import { PipelineRunsTab } from './workspace/pipeline-runs-tab';
 import { CiRunsList } from './ci-runs-list';
 
-/**
- * The Pipeline tab's Runs view (once the Pipeline runs tab): the live run list
- * and what the workflow reported back. PipelineTab owns the tab panel.
- */
 export function RunsTab({
   project,
   vm,

@@ -1,13 +1,3 @@
-/**
- * Coalesces identical async loads: while one is in flight every caller shares
- * its promise, and (when `ttlMs > 0`) a successful result is served to later
- * callers until it expires. Failures are never cached - the next caller
- * retries - so a transient provider error cannot be pinned for the TTL.
- *
- * It exists because provider rate limits are per credential, not per viewer:
- * N people (or N browser tabs) looking at the same deployment must cost the
- * provider one request, not N.
- */
 export class ShortTtlCoalescer<T> {
   private readonly inFlight = new Map<string, Promise<T>>();
   private readonly settled = new Map<string, { value: T; expiresAt: number }>();
@@ -38,7 +28,6 @@ export class ShortTtlCoalescer<T> {
     return request;
   }
 
-  /** Drops expired entries on write so the map cannot grow without bound. */
   private remember(key: string, value: T, ttlMs: number): void {
     const now = Date.now();
     for (const [entryKey, entry] of this.settled) {

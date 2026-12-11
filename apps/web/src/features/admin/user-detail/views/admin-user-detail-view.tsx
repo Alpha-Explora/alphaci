@@ -18,17 +18,12 @@ type UserDetail = NonNullable<
   ReturnType<typeof useAdminUserDetailViewModel>['detail']
 >;
 
-/** Public view for one user in the admin console. */
 export function AdminUserDetailView() {
   const params = useParams<{ id: string }>();
   const id = params.id;
-  // Admins reach this page (AdminGate enforces it). Changing the ADMIN tier
-  // (promote to Admin / demote an Admin) is the super-admin's power; a regular
-  // Admin may only shuffle Lead/Member — mirrors the BE setAppRole guard.
   const { currentUserId, isSuperAdmin } = useAdminContext();
   const vm = useAdminUserDetailViewModel(id);
 
-  // Aliases onto the view-model; the markup below is the route's, moved.
   const detail = vm.detail;
   const loading = vm.status === 'loading';
   const error = vm.error;
@@ -201,10 +196,6 @@ function RoleControl({
   );
 }
 
-/**
- * Special access on top of the role. Deployment override can be granted or
- * removed by the super-admin only (the backend enforces the same rule).
- */
 function SpecialAccessControl({
   granted,
   isSuperAdmin,
@@ -257,7 +248,6 @@ function SpecialAccessControl({
               checked={granted.includes(grant)}
               disabled={busy || locked}
               onChange={(event) => onToggle(grant, event.target.checked)}
-              // base.css sizes every input to 100% wide; a checkbox keeps its own size.
               style={{ marginTop: '0.2rem', width: 'auto', flex: 'none' }}
             />
             <span>

@@ -47,9 +47,6 @@ describe('DisconnectProjectDto', () => {
   });
 
   it('does not require confirmRepoName to match anything at the DTO layer — that is a service-level check', async () => {
-    // The DTO only validates shape; the server-side re-validation against
-    // the project's actual repo_full_name happens in
-    // ProjectsService.disconnectProject, not here.
     const errors = await validate1({
       deleteGithubRepo: true,
       confirmRepoName: 'anything-nonempty',

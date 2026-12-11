@@ -17,19 +17,6 @@ import {
 import type { StagedWorkflowFile } from '../workflows/index';
 import { MultiRepositoryProjectProvisioner } from './multi-repository-project.provisioner';
 
-/*
- * A two-repository project created with its own environments: each repository
- * is its own project row with its own environments, deploys one slot, and
- * gets the environment pipeline a single-repository project gets. Failure
- * modes guarded here:
- * - a row is provisioned the other half's targets (a frontend image on the
- *   backend's host, or both slots twice);
- * - a repository keeps the branch-based hosted pipeline (promote-to-uat and
- *   promote-to-main) instead of the release pipeline;
- * - only one repository gets release signing;
- * - a frontend failure deletes the backend, or leaves a half-made frontend.
- */
-
 const KEY_VERSION =
   'projects/alphaci-prod/locations/europe-west1/keyRings/release/cryptoKeys/release-signing/cryptoKeyVersions/3';
 
@@ -333,7 +320,6 @@ describe('MultiRepositoryProjectProvisioner with project environments', () => {
 
     for (const repo of ['orders-be', 'orders-fe']) {
       const pushes = pushed.filter((push) => push.repo === repo);
-      // Pushed to every environment's source branch, once each.
       expect(pushes.map(({ branch }) => branch).sort()).toEqual([
         'dev',
         'main',
@@ -351,7 +337,6 @@ describe('MultiRepositoryProjectProvisioner with project environments', () => {
         '.github/workflows/' + PROMOTE_WORKFLOW_FILE,
       );
     }
-    // Each image is built for its own slot only.
     const imageJobs = (repo: string) =>
       jobsOf(
         pushed
@@ -360,7 +345,6 @@ describe('MultiRepositoryProjectProvisioner with project environments', () => {
       ).filter((job) => job.startsWith('image-'));
     expect(imageJobs('orders-be')).toEqual(['image-backend']);
     expect(imageJobs('orders-fe')).toEqual(['image-frontend']);
-    // Only the environment branches exist: no uat branch is created.
     expect(
       support.githubService.createBranch.mock.calls.map(
         ([, , repo, branch]) => `${String(repo)}:${String(branch)}`,

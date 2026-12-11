@@ -8,11 +8,6 @@ import type {
   ProvisionedProject,
 } from '../../../../../../src/shared/api/contracts';
 
-/* QA Studio and PO Studio portal their preview controls into a slot in the
- * page's tab row. The studio itself is covered in qa-studio-views; here it is
- * a stand-in that does the same with the slot it is handed, so these tests
- * are about WHERE the page puts the slot, per role and tab. */
-
 let mockTab = 'qa';
 let mockVisibleTabs = ['overview', 'checklists', 'qa', 'audit', 'settings'];
 const studioProps: Array<{
@@ -132,7 +127,6 @@ const FOLDER: ProjectFolderViewModel = {
 
 let root: Root | null = null;
 
-/** `null`: a repository in no multi-repository Project (no folder header, no switch). */
 function render(
   appRole: AppRole,
   folder: ProjectFolderViewModel | null = FOLDER,
@@ -181,7 +175,6 @@ describe('Studio controls in the tab row, product view', () => {
         );
         expect(bar).not.toBeNull();
         const [controls, tabsCell] = [...(bar?.children ?? [])];
-        // Controls first (left, and first in keyboard order), then the tabs.
         expect(controls?.classList.contains('project-studio-controls')).toBe(
           true,
         );
@@ -191,12 +184,10 @@ describe('Studio controls in the tab row, product view', () => {
           ),
         ).toBe(true);
         expect(tabsCell?.querySelector('[role="tablist"]')).not.toBeNull();
-        // The studio drew its toolbar into the slot: no box of the page's own around it.
         expect(controls?.querySelector('.qa-toolbar')?.textContent).toBe(
           `${tab} controls`,
         );
         expect(controls?.children).toHaveLength(1);
-        // No repository switch for the product view, and nothing in the sections.
         expect(container.querySelector('[role="radiogroup"]')).toBeNull();
         expect(
           container.querySelector(
@@ -216,7 +207,6 @@ describe('Studio controls in the tab row, product view', () => {
         const container = render(role);
         expect(container.querySelector('.project-studio-controls')).toBeNull();
         expect(container.querySelector('.qa-toolbar')).toBeNull();
-        // The tabs are still in the title row, as before.
         expect(
           container.querySelector(
             '.project-tabs-bar [data-tour="project-detail-tabs"] [role="tablist"]',
@@ -269,7 +259,6 @@ describe('Studio controls for an admin', () => {
       expect(controls?.querySelector('.qa-toolbar')?.textContent).toBe(
         `${tab} controls`,
       );
-      // Nothing in the row itself, nor in the header.
       expect(row?.querySelector('.qa-toolbar')).toBeNull();
       expect(
         container.querySelector(

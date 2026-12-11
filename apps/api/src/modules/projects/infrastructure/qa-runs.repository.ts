@@ -17,10 +17,8 @@ import type {
 
 interface QaRunRowBase {
   id: string;
-  /** Null once its checklist was deleted (workspace deletion); the run keeps its snapshot. Always null on a Project run. */
   checklist_id: string | null;
   checklist_version: number;
-  /** A Project run carries the Project's name here. */
   checklist_name: string;
   branch: string;
   commit_source: QaCommitSource;
@@ -31,19 +29,16 @@ interface QaRunRowBase {
   updated_at: string;
   scope: 'repository' | 'project';
   delivery_project_id: string | null;
-  /** The Iteration of a Project run; null on a repository-scope run. */
   iteration_id: string | null;
   heads_fingerprint: string | null;
 }
 
-/** A repository-scope run: read-only history since Project requirements. */
 export interface QaVerificationRunRow extends QaRunRowBase {
   scope: 'repository';
   project_id: string;
   commit_sha: string;
 }
 
-/** A Project run: covers every repository of a Project; the heads live in qa_run_repositories. */
 export interface QaProjectRunRow extends QaRunRowBase {
   scope: 'project';
   project_id: null;
@@ -86,12 +81,10 @@ export interface QaRunItemRow {
   verified_at: string | null;
   row_version: number;
   updated_at: string;
-  /** Project runs only: the requirement this item was snapshotted from. */
   requirement_id: string | null;
   requirement_name: string | null;
   requirement_kind: 'functional' | 'system' | null;
   acceptance_criteria: string | null;
-  /** Product owner acceptance after QA sign-off (ADR-0014, amendment 12). A QA status write resets it. */
   po_status: 'pending' | 'passed';
   po_by: string | null;
   po_by_login: string | null;
@@ -110,13 +103,6 @@ export interface QaRunSignoffRow {
   report_json: Record<string, unknown>;
   superseded_at: string | null;
   superseded_by: string | null;
-  /**
-   * Added by 20260925040000_qa_signoff_superseded_login.sql, after
-   * superseded_by itself. NULL for two reasons: the row is still active
-   * (superseded_by is also null), or it was superseded before that
-   * migration shipped -- reopenRun() populates it for every reopen from
-   * here on.
-   */
   superseded_by_login: string | null;
 }
 
@@ -130,27 +116,17 @@ export interface CreateQaRunInput {
   commitSource: QaCommitSource;
   createdBy: string;
   createdByLogin: string;
-  /** The checklist's current items, snapshotted verbatim into qa_run_items. */
   checklistItems: QaChecklistItemRow[];
 }
 
 export interface CreateQaRunResult {
-  /** false when an existing run for this (project, checklist, branch, sha) was returned instead. */
   created: boolean;
   run: QaVerificationRunRow;
   items: QaRunItemRow[];
 }
 
-/**
- * Fields modeled as `T | undefined` rather than `field?: T`: the caller
- * (QaRunsService) always passes all four keys positionally from a DTO whose
- * own fields may themselves be `undefined` — under this repo's
- * `exactOptionalPropertyTypes: true`, an optional `?` field demands the key
- * be genuinely ABSENT when unset, not present-with-value-undefined.
- */
 export interface UpdateQaRunItemPatch {
   status: QaRunItemStatus | undefined;
-  /** `undefined` = leave unchanged; `null` = clear. */
   notes: string | null | undefined;
   defectSeverity: QaDefectSeverity | null | undefined;
   reproductionSteps: string | null | undefined;
@@ -161,34 +137,15 @@ export interface RunActor {
   login: string;
 }
 
-/**
- * The two-track rules a Project run adds to a Verification write (design doc
- * 6.3 decision 1 and section 2.4). Passed here, not decided here: the service
- * says which apply, the transaction enforces them under the item locks.
- */
 export interface QaProjectItemRules {
-  /** 'passed' needs the source requirement item's Progress to be 'done'. */
   requireProgressDoneForPass: boolean;
-  /**
-   * 'failed' (and 'returned_to_dev' on legacy callers) puts the source item's
-   * Progress back to 'in_progress': a failed story always returns to the
-   * Developers (ADR-0014, amendment 11).
-   */
   resetProgressOnReturn: boolean;
-  /**
-   * 'passed' needs every test case of the run item to be passed or not
-   * applicable (ADR-0014, amendment 10). Optional: legacy runs have none.
-   */
   requireTestCasesResolvedForPass?: boolean;
   forbidSelfVerification?: boolean;
 }
 
 export class QaSelfVerificationError extends Error {}
 
-/**
- * 'passed' was refused inside the transaction: the source requirement item's
- * Progress is not 'done', or the source item no longer exists.
- */
 export class QaProgressNotDoneError extends Error {
   constructor(itemId: string) {
     super(`QA run item ${itemId} cannot pass: its Progress is not done`);
@@ -196,10 +153,6 @@ export class QaProgressNotDoneError extends Error {
   }
 }
 
-/**
- * 'passed' was refused inside the transaction: `open` test cases of the run
- * item are still pending, failed or blocked.
- */
 export class QaTestCasesOpenError extends Error {
   constructor(
     itemId: string,
@@ -213,11 +166,6 @@ export class QaTestCasesOpenError extends Error {
 }
 
 export interface CreateSignoffInput {
-  /**
-   * Generated by the caller (crypto.randomUUID()) rather than left to the
-   * column's DEFAULT: the service needs this exact id to build report_json
-   * (which embeds the signoff, including its own id) BEFORE the row exists.
-   */
   id: string;
   runId: string;
   verdict: QaVerdict;
@@ -225,27 +173,9 @@ export interface CreateSignoffInput {
   conditions: string | null;
   signedBy: string;
   signedByLogin: string;
-  /**
-   * Also generated by the caller for the same reason as `id` — and reused
-   * as qa_verification_runs.updated_at so the run row and the frozen report
-   * agree on the exact instant it was signed off, rather than each taking
-   * its own NOW().
-   */
   signedAt: string;
-  /** The QaRun response as it will read once signed off — frozen for the export slice. */
   reportJson: Record<string, unknown>;
-  /**
-   * Fingerprint of the items the verdict was validated against and the report
-   * was built from: their count and the sum of their row_versions. Every item
-   * mutation bumps row_version, so any change in between alters the sum.
-   */
   expectedItems: { count: number; rowVersionSum: number };
-  /**
-   * Project runs only: the ids of the attachments the frozen report lists.
-   * Adding or removing a screenshot does not bump an item's row_version, so
-   * this is the guard that keeps the report from freezing a stale attachment
-   * list. The exact ids, not a count: a delete plus an add keeps the count.
-   */
   expectedAttachmentIds?: readonly string[];
 }
 
@@ -256,11 +186,6 @@ export interface QaReturnedItemRow {
   runChecklistName: string;
 }
 
-/**
- * The run is no longer open. Raised INSIDE the mutating transaction, after
- * taking a lock on the run row, so a signoff that commits between the
- * service's read and this write can never be bypassed.
- */
 export class QaRunNotOpenError extends Error {
   constructor(runId: string) {
     super(`QA run ${runId} is not open`);
@@ -268,7 +193,6 @@ export class QaRunNotOpenError extends Error {
   }
 }
 
-/** A Product owner accepts items only on a signed-off run. */
 export class QaRunNotSignedOffError extends Error {
   constructor(runId: string) {
     super(`QA run ${runId} is not signed off`);
@@ -283,11 +207,6 @@ export class QaRunItemChangedError extends Error {
   }
 }
 
-/**
- * The run's items changed after the signoff was validated and its report
- * built. Signing off anyway would freeze a report (and possibly an APPROVED
- * verdict) that no longer matches the items.
- */
 export class QaRunItemsChangedError extends Error {
   constructor(runId: string) {
     super(`QA run ${runId} items changed during signoff`);
@@ -295,13 +214,6 @@ export class QaRunItemsChangedError extends Error {
   }
 }
 
-/**
- * Takes a FOR SHARE lock on an open run. Item mutations hold it until commit;
- * createSignoff takes FOR UPDATE on the same row, so the two serialize: a
- * signoff waits for in-flight item writes (then sees their row versions), and
- * an item write waits for an in-flight signoff (then sees status signed_off).
- */
-/** The same ids, in any order. */
 function sameIds(
   actual: readonly string[],
   expected: readonly string[],
@@ -328,18 +240,6 @@ export async function lockOpenRunForItemWrite(
 export class QaRunsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Idempotent create: INSERT ... ON CONFLICT DO NOTHING then SELECT, so two
-   * concurrent requests for the same (project, checklist, branch, commit)
-   * always converge on one run row. Postgres blocks the second INSERT on the
-   * first's uncommitted row until it commits (or rolls back), so the
-   * fallback SELECT below is guaranteed to see it once conflicted.
-   *
-   * Item snapshotting and prior-run linking happen in the same transaction,
-   * and only on the branch that actually created a new run — a caller that
-   * hit the existing-run path gets that run's own (already snapshotted)
-   * items back, untouched.
-   */
   async createRun(input: CreateQaRunInput): Promise<CreateQaRunResult> {
     return this.databaseService.withTransaction(async (client) => {
       const insertResult = await client.query<QaVerificationRunRow>(
@@ -416,9 +316,6 @@ export class QaRunsRepository {
       );
       const existing = existingResult.rows[0];
       if (!existing) {
-        // Unreachable in practice: the INSERT conflicted on this exact
-        // unique key, so a row satisfying it must exist. Fails loudly rather
-        // than returning an unsound result if that invariant is ever wrong.
         throw new Error(
           'qa_verification_runs INSERT conflicted but no matching row was found',
         );
@@ -600,13 +497,6 @@ export class QaRunsRepository {
     return map.get(runId) ?? null;
   }
 
-  /**
-   * Resolves QaRunItem.previous: for each `prior_run_item_id` in `ids`, the
-   * prior item's own status plus its RUN's id/commit_sha (a qa_run_items row
-   * does not carry commit_sha itself — only its run does). Batched by the
-   * caller across a whole run's items in one query rather than one lookup
-   * per item.
-   */
   async findPriorItemSummaries(
     ids: string[],
   ): Promise<
@@ -646,15 +536,6 @@ export class QaRunsRepository {
     return map;
   }
 
-  /**
-   * Conditional UPDATE on (id, run_id, row_version) — 0 rows back means a
-   * stale expectedRowVersion, the item does not belong to this run, or it
-   * does not exist; the caller (which already read the row once to validate
-   * persona/severity rules) turns that into the right 404 vs 409. Writes a
-   * matching qa_run_item_events row in the same transaction whenever the
-   * update itself succeeds. `previousStatus` is the pre-image status the
-   * caller already read, used only as the event's `from_status`.
-   */
   async updateItem(
     runId: string,
     itemId: string,
@@ -666,8 +547,6 @@ export class QaRunsRepository {
     transaction?: PoolClient,
   ): Promise<QaRunItemRow | null> {
     const write = async (client: PoolClient) => {
-      // Lock order, everywhere: run row -> requirement item -> run item. A
-      // Progress write only ever takes the requirement item, so no cycle.
       await lockOpenRunForItemWrite(client, runId);
       if (rules?.requireProgressDoneForPass && patch.status === 'passed') {
         await this.assertSourceProgressDone(
@@ -787,7 +666,6 @@ export class QaRunsRepository {
         (patch.status === 'failed' || patch.status === 'returned_to_dev') &&
         updated.source_item_id
       ) {
-        // QA failed it (or sent it back), so the developer is working on it again.
         await client.query(
           `
             UPDATE projects.qa_checklist_items
@@ -806,11 +684,6 @@ export class QaRunsRepository {
       : this.databaseService.withTransaction(write);
   }
 
-  /**
-   * Locks the run item (FOR UPDATE, so a test case result write, which takes
-   * the same lock first, cannot slip in between) and refuses the pass while
-   * any of its test cases is pending, failed or blocked.
-   */
   private async assertTestCasesResolved(
     client: PoolClient,
     runId: string,
@@ -833,11 +706,6 @@ export class QaRunsRepository {
     }
   }
 
-  /**
-   * Under a FOR SHARE lock on the source requirement item (so its Progress
-   * cannot move until this transaction ends), refuses unless it is 'done'. A
-   * run item whose source was deleted cannot be passed either.
-   */
   private async assertSourceProgressDone(
     client: PoolClient,
     runId: string,
@@ -867,13 +735,6 @@ export class QaRunsRepository {
     }
   }
 
-  /**
-   * Conditional on the item's CURRENT status being 'failed' or
-   * 'returned_to_dev' (both mean QA sent it back) — that WHERE clause is
-   * itself the race-safe guard (the contract's request-retest body carries no
-   * expectedRowVersion), so a 0-row result means either the item does not
-   * belong to this run or it is not (or no longer) sent back.
-   */
   async requestRetest(
     runId: string,
     itemId: string,
@@ -934,13 +795,6 @@ export class QaRunsRepository {
     });
   }
 
-  /**
-   * Signs off an OPEN run: flips its status and inserts the (at most one
-   * active, enforced by the partial unique index) signoff row in the same
-   * transaction. Returns null if the run was not open (already signed off,
-   * or does not exist) — the caller has already read the run once, so it
-   * can tell those apart for the right 404 vs 409.
-   */
   async createSignoff(
     input: CreateSignoffInput,
   ): Promise<{ run: QaAnyRunRow; signoff: QaRunSignoffRow } | null> {
@@ -1030,15 +884,6 @@ export class QaRunsRepository {
     });
   }
 
-  /**
-   * Reopens a SIGNED_OFF run and supersedes its active signoff in the same
-   * transaction. Returns null if the run was not signed off.
-   */
-  /**
-   * A Product owner passes one item of a signed-off run. Locks the run so a
-   * concurrent reopen cannot slip in between; throws QaRunNotSignedOffError
-   * when the run is open. Returns null on a stale row version.
-   */
   async acceptItem(
     runId: string,
     itemId: string,
@@ -1072,8 +917,6 @@ export class QaRunsRepository {
       if (!updated) {
         return null;
       }
-      // The events table allows status_changed | fix_requested | edited: an
-      // acceptance is an edit of the item, named in its payload.
       await client.query(
         `
           INSERT INTO projects.qa_run_item_events (
@@ -1130,7 +973,6 @@ export class QaRunsRepository {
       : this.databaseService.withTransaction(write);
   }
 
-  /** A stale rejection leaves the run and its active sign-off intact. */
   async rejectItem(input: {
     runId: string;
     itemId: string;
@@ -1163,11 +1005,6 @@ export class QaRunsRepository {
     });
   }
 
-  /**
-   * Every superseded sign-off for a run, oldest first -- the QA report
-   * export's signoffHistory (Slice 4). The active (non-superseded) signoff
-   * is never included here; it is surfaced separately as run.signoff.
-   */
   async listSupersededSignoffs(runId: string): Promise<QaRunSignoffRow[]> {
     const result = await this.databaseService.query<QaRunSignoffRow>(
       `
@@ -1180,12 +1017,6 @@ export class QaRunsRepository {
     return result.rows;
   }
 
-  /**
-   * Items currently returned_to_dev across the project's OPEN runs, newest
-   * touched first. Scoped to open runs only: a signed-off run is frozen —
-   * its report already speaks for it — so a returned item inside one would
-   * be stale, actionless noise on a "needs your attention" list.
-   */
   async listReturnedItemsForProject(
     projectId: string,
   ): Promise<QaReturnedItemRow[]> {
@@ -1219,15 +1050,6 @@ export class QaRunsRepository {
     }));
   }
 
-  /**
-   * Open, developer-targeted items on the project's OPEN runs for `branch`
-   * (the "My QA items" feed's developerItems half -- see
-   * QaRunsService.listMyItems). Excludes 'passed' and 'returned_to_dev':
-   * passed needs no action, and a returned item already surfaces in
-   * listReturnedItemsForProject above -- a developer should not see it
-   * twice under two different labels. Newest run first (r.created_at DESC),
-   * then item position for a stable order within a run.
-   */
   async listOpenDeveloperItemsForProject(
     projectId: string,
     branch: string,

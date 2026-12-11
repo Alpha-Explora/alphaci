@@ -1,13 +1,3 @@
-/**
- * The Projects of a team that a new member can join, for the Add member
- * dialog. Reads the team's Projects explorer (GET /groups/:id/project-folders),
- * which lists only active Projects.
- *
- * Its own module rather than more functions in hierarchy-api.ts: existing
- * tests replace that module with jest.mock factories, and a new export there
- * would be missing from every one of them.
- */
-
 import type { TeamProjectChoice } from '@/features/groups/data/hierarchy-contracts';
 import { request } from '@/shared/api/request';
 
@@ -15,7 +5,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** Keeps only well-formed folders, sorted by name as the explorer shows them. */
 export function toTeamProjectChoices(raw: unknown): TeamProjectChoice[] {
   const folders =
     isRecord(raw) && Array.isArray(raw['folders']) ? raw['folders'] : [];

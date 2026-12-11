@@ -126,8 +126,6 @@ describe('HierarchyProjectLinkService', () => {
           projectStatus: 'provisioned',
         }),
       );
-      // No deliveryProjectId given — a brand new chain is created, so the
-      // link call must not carry one either.
       expect(link.mock.calls[0]?.[0]).not.toHaveProperty('deliveryProjectId');
     });
 
@@ -222,9 +220,6 @@ describe('HierarchyProjectLinkService', () => {
     });
 
     it('never throws — a failed link must not fail an already-provisioned project', async () => {
-      // By the time this runs the GitHub repo, branches, secrets and workflow
-      // commit have all succeeded. Throwing here would report a working project
-      // as a failure and let the compensation path delete it.
       const { service } = build({
         link: jest.fn(() => Promise.reject(new Error('db down'))),
       });

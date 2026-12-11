@@ -30,28 +30,14 @@ import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectRequirementsViewModel {
-  /** `unavailable`: the server answered 404 (no such route yet, or no access). */
   status: RequirementsStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** Live Features, oldest first. */
   functional: Requirement[];
-  /** Live System requirements, oldest first. */
   system: Requirement[];
-  /**
-   * Server flags first, the app-role allow-list only when a flag is missing;
-   * all off once the Project's iteration is delivered.
-   */
   permissions: RequirementPermissions;
-  /**
-   * The delivered iteration, when its requirements are locked. Null
-   * while the iteration is active, and on a backend without iterations.
-   */
   lockedIteration: ProjectIteration | null;
   reload: () => void;
-  /** A requirement the server just saved (created, renamed, reordered). */
   applyRequirement: (requirement: Requirement) => void;
-  /** An item the server just saved (added, edited, Progress moved). */
   applyItem: (item: RequirementItem) => void;
   removeItem: (requirementId: string, itemId: string) => void;
 }
@@ -73,7 +59,6 @@ const LOCKED: RequirementPermissions = {
   canSetProgress: false,
 };
 
-/** The server's flags, or every one off once the iteration is delivered. */
 function permissionsFor(
   data: ProjectRequirements | null,
   appRole: AppRole | null | undefined,
@@ -84,7 +69,6 @@ function permissionsFor(
     : LOCKED;
 }
 
-/** The delivered iteration from the current-iteration read, or null. */
 function lockedFrom(
   iteration: CurrentIterationViewModel,
 ): ProjectIteration | null {
@@ -98,12 +82,6 @@ function loadStatus(result: LoadResult | null): RequirementsStatus {
   return result.error ? 'error' : 'ready';
 }
 
-/**
- * ViewModel for a Project's requirements: its Features (functional, told as
- * User stories) and its System requirements, and who may change what.
- * Results are kept with the Project they were read for, and a request counter
- * stops a slow read overwriting a newer one.
- */
 export function useProjectRequirementsViewModel(options: {
   deliveryProjectId: string;
   enabled: boolean;
@@ -114,8 +92,6 @@ export function useProjectRequirementsViewModel(options: {
   const [result, setResult] = useState<LoadResult | null>(null);
   const requests = useLatestRequestSequence();
   const key = deliveryProjectId;
-  // A started iteration (Iterations phase 3) reads the list again: the
-  // carried items are the new iteration's requirements.
   const epoch = useIterationEpoch(deliveryProjectId);
 
   useEffect(() => {
@@ -142,8 +118,6 @@ export function useProjectRequirementsViewModel(options: {
   const current = result?.key === key ? result : null;
   const data = current?.data ?? null;
   const requirements = data?.requirements ?? [];
-  // The iteration is read beside the list; any failure (an older backend's
-  // 404) leaves it unknown, and the requirements stay exactly as before.
   const iteration = useCurrentIterationViewModel({
     deliveryProjectId,
     enabled,

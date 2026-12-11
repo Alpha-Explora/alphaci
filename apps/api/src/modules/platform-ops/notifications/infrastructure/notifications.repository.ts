@@ -96,11 +96,6 @@ export class NotificationsRepository {
     return { id: result.rows[0].id, read: true };
   }
 
-  /**
-   * Stores the notification. One that names a Project deleted since it was
-   * queued is stored without the Project link instead of failing until the
-   * outbox quarantines it, the same as ON DELETE SET NULL would have left it.
-   */
   async createForUser(
     input: CreateNotificationInput,
   ): Promise<NotificationItem> {

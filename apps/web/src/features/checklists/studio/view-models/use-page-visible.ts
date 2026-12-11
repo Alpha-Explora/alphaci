@@ -15,7 +15,6 @@ function serverVisible(): boolean {
   return true;
 }
 
-/** Whether the browser tab is showing: pollers pause while it is hidden. */
 export function usePageVisible(): boolean {
   return useSyncExternalStore(subscribeVisibility, pageVisible, serverVisible);
 }

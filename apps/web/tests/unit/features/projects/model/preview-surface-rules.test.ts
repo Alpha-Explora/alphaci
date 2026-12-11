@@ -8,7 +8,6 @@ describe('preview surface rules', () => {
   it('shows logs only when the backend says so, and the page otherwise', () => {
     expect(previewSurface({ surface: 'logs' })).toBe('logs');
     expect(previewSurface({ surface: 'page' })).toBe('page');
-    // An older backend omits the field.
     expect(previewSurface({} as Parameters<typeof previewSurface>[0])).toBe(
       'page',
     );
@@ -21,7 +20,6 @@ describe('preview surface rules', () => {
         providerLabel: 'Render (Oregon)',
       }),
     ).toBe('Render (Oregon)');
-    // An older backend sends no providerLabel.
     expect(
       previewHostLabel({ provider: 'vercel' } as Parameters<
         typeof previewHostLabel

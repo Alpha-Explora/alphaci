@@ -4,7 +4,6 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { PlaywrightProgressBodyDto } from './playwright-progress.dto';
 import { PLAYWRIGHT_LIVE_MAX_EVENTS_PER_BATCH } from '../../application/playwright-live.rules';
 
-// The exact pipe main.ts installs globally.
 const pipe = new ValidationPipe({
   whitelist: true,
   forbidNonWhitelisted: true,

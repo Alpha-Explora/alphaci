@@ -41,7 +41,6 @@ import type { ProjectPreviewDeploy } from '@/shared/api/contracts';
 import { useDashboardOrigin } from '../view-models/use-dashboard-origin';
 import { BranchIcon, CommitIcon, ExternalIcon } from './deployment-icons';
 
-/** The width the framed page lays out at before it is scaled into the card. */
 const THUMBNAIL_LAYOUT_WIDTH = 1280;
 
 type CardProps = Readonly<{
@@ -50,18 +49,10 @@ type CardProps = Readonly<{
 
 type SurfaceProps = Readonly<{
   preview: ProjectBranchPreview;
-  /** Needed by the logs surface; the page surface does without. */
   projectId?: string;
-  /** Opens the Hosting tab's full logs for this target. */
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
 }>;
 
-/**
- * Scale that fits a desktop-width page into the thumbnail's column.
- *
- * Measured rather than fixed so the thumbnail fills its column at every
- * breakpoint. jsdom has no ResizeObserver; the initial scale stands in there.
- */
 function useThumbnailScale() {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
@@ -79,14 +70,6 @@ function useThumbnailScale() {
   return { ref, scale };
 }
 
-/**
- * The live page, shrunk to a thumbnail.
- *
- * `inert` keeps the framed page out of the tab order and the accessibility
- * tree: it is a picture of the site, and the link laid over it is the one
- * control. The sandbox comes from the shared rule, so it cannot drift from the
- * full viewport's, and the frame waits for the dashboard origin it depends on.
- */
 function FramedThumbnail({ url }: Readonly<{ url: string }>) {
   const { ref, scale } = useThumbnailScale();
   const [loaded, setLoaded] = useState(false);
@@ -133,7 +116,6 @@ function EmptySurface({ preview }: SurfaceProps) {
   );
 }
 
-/** A frontend's media: the live page, shrunk. */
 function PageSurface({ preview }: SurfaceProps) {
   if (canFramePreview(preview) && preview.previewUrl) {
     return <FramedThumbnail url={preview.previewUrl} />;
@@ -141,12 +123,6 @@ function PageSurface({ preview }: SurfaceProps) {
   return <EmptySurface preview={preview} />;
 }
 
-/**
- * A backend's media: its current deploy's logs. A JSON API has no page worth
- * a thumbnail, and what a reader wants of one is whether it started and what
- * it is erroring on. With no deploy there is no window, so the same "nothing
- * deployed" state as the page surface stands in.
- */
 function LogsSurface({ preview, projectId, onOpenFullLogs }: SurfaceProps) {
   if (!preview.logWindow || !projectId)
     return <EmptySurface preview={preview} />;
@@ -161,10 +137,6 @@ function LogsSurface({ preview, projectId, onOpenFullLogs }: SurfaceProps) {
   );
 }
 
-/**
- * The card's media slot, looked up by the surface the backend chose. A new
- * surface is a new entry here, never a branch on which host it is.
- */
 const PREVIEW_SURFACES: Record<
   ProjectBranchPreviewSurface,
   (props: SurfaceProps) => ReactNode
@@ -204,11 +176,6 @@ function ExternalLink({ href }: Readonly<{ href: string }>) {
   );
 }
 
-/**
- * The environment's address. Shown, not linked, while nothing has been
- * released to it: it resolves to nothing yet, and a link that 404s reads as a
- * broken deployment rather than an empty one.
- */
 function DomainValue({ preview }: CardProps) {
   if (!preview.previewUrl) return <>—</>;
   if (preview.status === 'not_deployed') {
@@ -221,7 +188,6 @@ function DomainValue({ preview }: CardProps) {
   return <ExternalLink href={preview.previewUrl} />;
 }
 
-/** The SHA is text, not a link: the commit lives on GitHub, which this app does not send people to. */
 function CommitLine({ preview }: CardProps) {
   const sha = shortCommitSha(preview.commitSha);
   if (!sha) return null;
@@ -251,8 +217,6 @@ function DeploymentFacts({ preview }: CardProps) {
     </Fact>
   );
 
-  // Source sits beside the first address on the top row, so what is live and
-  // where it came from read together; the addresses that follow take the width.
   return (
     <dl className="deploy-card__facts">
       {preview.deploymentUrl ? (
@@ -287,7 +251,6 @@ function DeploymentFacts({ preview }: CardProps) {
   );
 }
 
-/** One deploy: its status, commit, how it started and how long it took. */
 function RecentDeployRow({
   deploy,
 }: Readonly<{ deploy: ProjectPreviewDeploy }>) {
@@ -320,11 +283,6 @@ function RecentDeployRow({
   );
 }
 
-/**
- * The environment's recent deploys, folded under the card so the logs stay the
- * card's subject. Absent when the backend sends none (an older server, or
- * nothing deployed yet).
- */
 function RecentDeploys({ preview }: CardProps) {
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -355,7 +313,6 @@ function RecentDeploys({ preview }: CardProps) {
   );
 }
 
-/** Visit once something is live. No provider dashboard: those are ALPHACI's own accounts. */
 function DeploymentActions({ preview }: CardProps) {
   const deployed = preview.status !== 'not_deployed';
 
@@ -375,11 +332,6 @@ function DeploymentActions({ preview }: CardProps) {
   );
 }
 
-/**
- * One environment (Production, or a backend's UAT), laid out like the
- * provider's own deployment page: what is live, where it answers, what put it
- * there, and the deploys before it.
- */
 export function ProductionDeploymentCard({
   preview,
   projectId,

@@ -27,14 +27,11 @@ import type {
 import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/** `unavailable`: this backend has no promotion route (404), so there is no card. */
 export type QaPromotionLoadStatus =
   'loading' | 'ready' | 'error' | 'unavailable';
 
-/** The merge flow: nothing, the confirmation open, or the request in flight. */
 export type QaPromotionMergeState = 'idle' | 'confirming' | 'merging';
 
-/** How the last merge ended, shown in the card until dismissed. */
 export type QaPromotionOutcome =
   | { kind: 'merged'; result: QaPromotionMergeResult; headSha: string | null }
   | { kind: 'refused'; result: QaPromotionMergeResult }
@@ -42,33 +39,24 @@ export type QaPromotionOutcome =
 
 export interface QaPromotionViewModel {
   status: QaPromotionLoadStatus;
-  /** The last status read. Kept on screen while a refresh is in flight. */
   data: QaPromotionStatus | null;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** A refresh is in flight behind the status on screen. */
   refreshing: boolean;
-  /** Whether to draw "Merge to main" at all (server's canMerge AND role). */
   canMerge: boolean;
-  /** Why the button is disabled, or null when it can be pressed. */
   disabledReason: string | null;
   mergeState: QaPromotionMergeState;
-  /** A failure worth retrying, shown inside the open confirmation. */
   dialogError: string | null;
   outcome: QaPromotionOutcome | null;
-  /** Where "Sign in again" goes: login, then back to this project. */
   signInHref: string;
   openConfirm: () => void;
   cancelConfirm: () => void;
   confirmMerge: () => Promise<void>;
   dismissOutcome: () => void;
   reload: () => void;
-  /** Whether to offer "Override gate" (server's canOverride, gate closed, QA signed off). */
   canOverride: boolean;
   overrideState: QaPromotionMergeState;
   overrideReason: string;
   setOverrideReason: (reason: string) => void;
-  /** Why the reason cannot be sent yet, or a failure from the last attempt. */
   overrideError: string | null;
   openOverride: () => void;
   cancelOverride: () => void;
@@ -77,7 +65,6 @@ export interface QaPromotionViewModel {
 
 interface LoadResult {
   key: string;
-  /** Which load answered, so a newer request shows as "refreshing". */
   nonce: number;
   data: QaPromotionStatus | null;
   error: string | null;
@@ -101,7 +88,6 @@ function failedLoad(
 ): LoadResult {
   if (errorStatus(cause) === 404)
     return { key, nonce, data: null, error: null, unavailable: true };
-  // A failed refresh keeps what was on screen; only a first load shows the error.
   const kept = previous?.key === key ? previous.data : null;
   return {
     key,
@@ -112,12 +98,10 @@ function failedLoad(
   };
 }
 
-/** The uat commit the last successful merge promoted, so it is not offered twice. */
 function mergedHead(outcome: QaPromotionOutcome | null): string | null {
   return outcome?.kind === 'merged' ? outcome.headSha : null;
 }
 
-/** Whether to offer the button, and why it is disabled — from the status on screen. */
 function mergeOffer(
   data: QaPromotionStatus | null,
   appRole: AppRole | null | undefined,
@@ -130,12 +114,6 @@ function mergeOffer(
   };
 }
 
-/**
- * Re-read the status when `watch` changes between two known values — the
- * studio passes the selected run's id, status and sign-off, so signing off or
- * reopening refreshes readiness. Adjusted during render (not in an effect):
- * React's documented way to react to a changed input.
- */
 function useWatchedReload(watch: string | null, reload: () => void) {
   const [seen, setSeen] = useState(watch);
   if (watch !== seen) {
@@ -144,17 +122,10 @@ function useWatchedReload(watch: string | null, reload: () => void) {
   }
 }
 
-/**
- * ViewModel for QA Studio's "Ready for production" card: whether uat's
- * current head is approved for main, and — for Team leads and Admins the
- * server allows — merging it. The server re-checks everything on merge; the
- * card only explains the answer, including GitHub's own refusal, verbatim.
- */
 export function useQaPromotionViewModel(options: {
   projectId: string;
   enabled: boolean;
   appRole: AppRole | null | undefined;
-  /** Changes when the studio's run is signed off or reopened. */
   watch: string | null;
 }): QaPromotionViewModel {
   const { projectId, enabled, appRole, watch } = options;
@@ -168,7 +139,6 @@ export function useQaPromotionViewModel(options: {
   const [overrideReason, setOverrideReason] = useState('');
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const requests = useLatestRequestSequence();
-  // Keyed by project only: a refresh keeps the card on screen until it answers.
   const key = projectId;
   const reload = () => setNonce((value) => value + 1);
   useWatchedReload(watch, reload);

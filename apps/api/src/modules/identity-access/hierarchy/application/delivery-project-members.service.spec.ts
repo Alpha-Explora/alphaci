@@ -498,7 +498,6 @@ describe('DeliveryProjectMembersService.grantForRepository (a repository joined 
     const { service, githubSyncService, membersRepository } = setup({
       developerIds: [],
     });
-    // The repository only ever asks for DEVELOPER member ids.
     await service.grantForRepository({
       repositoryId: 'repo-new',
       deliveryProjectId: 'dp-1',
@@ -579,7 +578,6 @@ describe('DeliveryProjectMembersService.resyncDevelopers', () => {
   it('re-runs the fan-out for every active Developer (idempotent backfill)', async () => {
     const { service, githubSyncService } = setup();
     const result = await service.resyncDevelopers('dp-1', 'lead-1');
-    // 2 developers x 2 repositories
     expect(
       githubSyncService.createAssignmentAndRequestGrantWithClient,
     ).toHaveBeenCalledTimes(4);

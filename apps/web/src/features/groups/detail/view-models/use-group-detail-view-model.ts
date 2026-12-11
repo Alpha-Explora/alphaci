@@ -19,14 +19,11 @@ export interface GroupDetailViewModel {
   canEdit: boolean;
   editOpen: boolean;
   setEditOpen: (open: boolean) => void;
-  /** True while an archive or reopen is in flight. */
   busy: boolean;
   toggleArchive: () => Promise<void>;
-  /** Resolves to null on success, or a message safe to show in the dialog. */
   saveGroup: (payload: UpdateGroupRequest) => Promise<string | null>;
 }
 
-/** ViewModel for a group's overview surface. */
 export function useGroupDetailViewModel(groupId: string): GroupDetailViewModel {
   const { data, state, reload, setData } = useApiResource<GroupSummary>(
     () => groupsRepository.group(groupId),
@@ -46,8 +43,6 @@ export function useGroupDetailViewModel(groupId: string): GroupDetailViewModel {
           : await groupsRepository.archiveGroup(data.id);
       setData(() => updated);
     } catch {
-      // Non-fatal and deliberately silent: reload re-syncs the truth rather
-      // than leaving the badge showing a state the server did not accept.
       reload();
     } finally {
       setBusy(false);

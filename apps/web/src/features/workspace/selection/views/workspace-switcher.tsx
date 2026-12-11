@@ -101,8 +101,6 @@ function EmptyWorkspaceCreate({
 }>) {
   return (
     <div className="team-switcher">
-      {/* The picker's footprint, so the header does not grow when there is
-          no team yet; dashed and brand-tinted to read as an action. */}
       <button
         type="button"
         className="team-switcher-trigger team-switcher-create"
@@ -121,7 +119,6 @@ function EmptyWorkspaceCreate({
   );
 }
 
-/** The picker, and the create dialog its "Create workspace" action opens. */
 function PickerWithCreate({
   items,
   otherTeams,
@@ -150,8 +147,6 @@ function PickerWithCreate({
         otherTeams={otherTeams}
         current={current}
         canCreate={canCreate}
-        // The picker reports only a pick of a team other than `current`, so
-        // `onSwitch` never fires for re-picking the team already shown.
         onSelect={(id) => {
           setSelectedWorkspaceId(id);
           onSwitch?.(id);
@@ -169,18 +164,6 @@ function PickerWithCreate({
   );
 }
 
-/**
- * The workspace picker, in the header.
- *
- * Switching workspace is the only control in the chrome that changes what the
- * rest of the app is scoped to, which is why it lives up here rather than
- * behind the rail's hover.
- *
- * It renders as a picker even with ONE entry. Falling back to plain text
- * meant someone with a single workspace learned the app had no switcher and
- * never looked again after gaining a second — a control that only appears once
- * you already have the problem is one nobody discovers.
- */
 export function WorkspaceSwitcher({
   workspaces,
   otherTeams = NO_OTHER_TEAMS,
@@ -191,27 +174,11 @@ export function WorkspaceSwitcher({
   onSwitch,
 }: Readonly<{
   workspaces: WorkspaceList | null;
-  /**
-   * A platform admin's teams they are not a member of, merged into the
-   * picker's one team list. Omitted (empty) for everybody else.
-   */
   otherTeams?: readonly WorkspaceSummary[];
   appRole?: WorkspaceAppRole | null;
-  /**
-   * Load state, so a failed fetch can say so instead of vanishing.
-   * `enabled: false` reaches this component for two very different reasons —
-   * the feature is switched off, or the request failed — and only the status
-   * tells them apart.
-   */
   status?: WorkspaceSelectionStatus;
-  /** Re-runs the failed load, so the error state is recoverable in place. */
   onRetry?: () => void;
-  /** Lets the owner of the workspace list re-fetch after a create. */
   onWorkspaceCreated?: (workspaceId: string) => void;
-  /**
-   * Called after the viewer picks a different team, once the selection is
-   * saved. Opt-in: only a page scoped to one team navigates on a pick.
-   */
   onSwitch?: (workspaceId: string) => void;
 }>) {
   const { selectedWorkspace, selectedWorkspaceId, setSelectedWorkspaceId } =

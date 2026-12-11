@@ -15,14 +15,11 @@ const run = (
   stages: [],
 });
 
-/** Branch names only, which is what every ordering assertion is about. */
 const branchesOf = (groups: ReturnType<typeof groupRunsByBranch>) =>
   groups.map((group) => group.branch);
 
 describe('groupRunsByBranch', () => {
   it('orders branches by the promotion flow, not alphabetically', () => {
-    // Alphabetically this would be dev, main, uat — which reads backwards
-    // against the direction the pipeline actually runs.
     const groups = groupRunsByBranch([
       run('main', '2026-09-09T10:00:00Z'),
       run('dev', '2026-09-09T09:00:00Z'),
@@ -44,8 +41,6 @@ describe('groupRunsByBranch', () => {
   });
 
   it('keeps a branch outside the flow rather than dropping it', () => {
-    // A connected repository may use its own conventions. Losing its runs
-    // would be worse than showing them last.
     const groups = groupRunsByBranch([
       run('release/2026-09', '2026-09-09T10:00:00Z'),
       run('dev', '2026-09-09T09:00:00Z'),
@@ -85,15 +80,6 @@ describe('groupRunsByBranch', () => {
   });
 });
 
-/*
- * An empty declared branch is information, not an absence to tidy away: it
- * means nothing has been promoted there yet. A section that silently vanishes
- * cannot state that, so a reader cannot tell "uat is clean" from "uat has
- * never been reached".
- *
- * The projects feature already draws this distinction for one project's GitHub
- * runs; the cross-project runs list now answers the question the same way.
- */
 describe('groupRunsByBranch, a branch with nothing on it', () => {
   it('still returns the declared flow when there are no runs at all', () => {
     const groups = groupRunsByBranch([]);
@@ -104,7 +90,6 @@ describe('groupRunsByBranch, a branch with nothing on it', () => {
   });
 
   it('keeps a declared branch that has recorded nothing', () => {
-    // Work on dev, nothing promoted. uat and main must still be visible.
     const groups = groupRunsByBranch([run('dev', '2026-09-09T09:00:00Z')]);
 
     const byBranch = new Map(groups.map((group) => [group.branch, group]));
@@ -114,8 +99,6 @@ describe('groupRunsByBranch, a branch with nothing on it', () => {
   });
 
   it('never duplicates a branch that does have runs', () => {
-    // The placeholders are added after the real groups; a branch appearing
-    // twice would render its history twice.
     const groups = groupRunsByBranch([
       run('dev', '2026-09-09T09:00:00Z'),
       run('uat', '2026-09-09T08:00:00Z'),
@@ -127,8 +110,6 @@ describe('groupRunsByBranch, a branch with nothing on it', () => {
   });
 
   it('does not invent sections for undeclared branches', () => {
-    // An absent `uat` is a fact about the pipeline. An absent `hotfix` is not,
-    // because the product never promised one.
     const groups = groupRunsByBranch([run('dev', '2026-09-09T09:00:00Z')]);
 
     expect(branchesOf(groups)).not.toContain('hotfix');

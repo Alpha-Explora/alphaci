@@ -70,7 +70,6 @@ describe('stageStatusColors', () => {
     expect(c.ring).toBe('var(--brand)');
   });
 
-  // The API sends it for verify on dev; the switch once had no case for it.
   it('returns muted for a stage that does not run on this branch', () => {
     const c = stageStatusColors('not_applicable');
     expect(c.iconColor).toBe('var(--text-muted)');
@@ -155,11 +154,6 @@ describe('stageLabel', () => {
 });
 
 describe('per-tool check presentation', () => {
-  /*
-   * The whole reason the per-tool list exists is that a green bar hid what was
-   * underneath it. Folding `skipped` into "passed" would rebuild that problem
-   * one level down: a tool that never ran would read as a tool that worked.
-   */
   it('does not let a skipped tool read as a passing one', () => {
     expect(checkTone('skipped')).toBe('skipped');
     expect(checkTone('skipped')).not.toBe('passed');
@@ -183,10 +177,6 @@ describe('per-tool check presentation', () => {
     },
   );
 
-  /*
-   * An unrecognised conclusion is not evidence that anything worked. GitHub can
-   * add one, and a build that has never heard of it must not call it green.
-   */
   it('refuses to call an unrecognised conclusion passed', () => {
     expect(checkTone('some_future_conclusion')).toBe('skipped');
     expect(checkTone('')).toBe('skipped');
@@ -199,19 +189,12 @@ describe('per-tool check presentation', () => {
   });
 
   it('still renders a job id it has never seen', () => {
-    // A stack this build predates must show its tools, not a blank row.
     expect(checkLabel('mutation-testing')).toBe('Mutation testing');
     expect(checkLabel('k6_load')).toBe('K6 load');
   });
 });
 
 describe('summarizeChecks', () => {
-  /*
-   * "Not known" and "nothing ran" are different claims. A pipeline generated
-   * before per-tool reporting sends no checks, and rendering that as
-   * "0 of 0 checks passed" states something false about a run that may well
-   * have exercised every tool it had.
-   */
   it('returns null when the stage reports no checks', () => {
     expect(summarizeChecks(undefined)).toBeNull();
     expect(summarizeChecks([])).toBeNull();
@@ -227,11 +210,6 @@ describe('summarizeChecks', () => {
     ).toEqual({ passed: 2, failed: 1, skipped: 0, running: 0, total: 3 });
   });
 
-  /*
-   * A skipped tool proved nothing. Counting it as passed would rebuild the bug
-   * this whole line of work came from — a stage of entirely skipped jobs
-   * reporting success — inside the number meant to expose it.
-   */
   it('does not count a skipped tool as passed', () => {
     expect(
       summarizeChecks([{ conclusion: 'success' }, { conclusion: 'skipped' }]),
@@ -251,16 +229,6 @@ describe('summarizeChecks', () => {
   });
 });
 
-/*
- * The counts below are the real package stage of stpetertestfe: four tools
- * passed, four deploy jobs were skipped because they belong to other branches,
- * and one — the Vercel production deploy — actually failed.
- *
- * It read "4 of 9 checks passed", which makes five tools look wrong when one
- * is. Someone opening a red stage is looking for what broke, and that line
- * made them count backwards to find out whether the other five were failures
- * or skips: the two things they most need to tell apart.
- */
 describe('checkSummaryLabel', () => {
   const packageStage = [
     { conclusion: 'success' },
@@ -286,7 +254,6 @@ describe('checkSummaryLabel', () => {
   });
 
   it('keeps the original phrasing when everything ran and passed', () => {
-    // Nothing to disambiguate, and this says it better than a list of one.
     expect(
       label([
         { conclusion: 'success' },
@@ -297,7 +264,6 @@ describe('checkSummaryLabel', () => {
   });
 
   it('says what is skipped even when nothing failed', () => {
-    // A healthy uat package: the dev and main deploys do not apply to it.
     expect(
       label([
         { conclusion: 'success' },
@@ -313,10 +279,6 @@ describe('checkSummaryLabel', () => {
     ).toBe('1 running, 1 passed');
   });
 
-  /*
-   * A pipeline newer than this build can send a conclusion none of the four
-   * tones match. Saying how many checks there are beats saying nothing.
-   */
   it('still says something when every conclusion is unrecognised', () => {
     const summary = {
       passed: 0,
@@ -330,11 +292,6 @@ describe('checkSummaryLabel', () => {
   });
 });
 
-/*
- * The payload behind this is what the workflow posts as `rawLogs`, which is
- * not log output at all - it is the names of the jobs GitHub recorded as
- * failed, one per line, each carrying the same prefix.
- */
 describe('formatFailedJobs', () => {
   it('drops the prefix the workflow repeats on every line', () => {
     const raw =
@@ -364,11 +321,6 @@ describe('formatFailedJobs', () => {
     expect(formatFailedJobs(raw).split('\n')).toEqual(['build', 'test']);
   });
 
-  /*
-   * Showing an unrecognised payload beats blanking the panel: the point of
-   * this section is to name the failed job, and a reader who gets nothing
-   * cannot tell a missing payload from a payload we failed to parse.
-   */
   it('returns the original text when no line carries the prefix', () => {
     expect(formatFailedJobs('something else entirely')).toBe(
       'something else entirely',

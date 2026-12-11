@@ -30,14 +30,6 @@ interface GitHubContentsResponse {
   commit: { sha: string; html_url?: string };
 }
 
-/**
- * Workflow bundle assembly + GitHub Contents API pushes.
- *
- * Owns the two I/O-ish halves of repo provisioning that are not project-row
- * state: turning a catalog template into staged workflow files (with the
- * generated input defaults and enhancement flags), and pushing arbitrary
- * text files to a repository via the Contents API.
- */
 @Injectable()
 export class ProjectWorkflowFilesService {
   constructor(
@@ -65,15 +57,8 @@ export class ProjectWorkflowFilesService {
     deploymentTargets?: DeploymentWorkflowTarget[] | undefined;
     workflowVariant?: 'backend' | 'frontend' | undefined;
     centralWorkflowRef?: string | undefined;
-    /**
-     * True when the workflow targets a service path that carries the
-     * scaffold's tests/ directory (product-created repos). Leave unset for
-     * BYO/setup repos and monorepo roots (their tests live under packages/).
-     */
     hasTestsDirectory?: boolean | undefined;
-    /** `owner/repo` of the paired frontend/backend repository (multi-repo only). See StagedWorkflowOptions. */
     siblingRepoFullName?: string | undefined;
-    /** Project environments; when set, the pipeline is generated from them. */
     environments?: StagedWorkflowEnvironment[] | undefined;
     environmentTargets?: StagedEnvironmentTarget[] | undefined;
   }): Promise<{ workflowFiles: StagedWorkflowFile[]; outputFileName: string }> {
@@ -100,7 +85,6 @@ export class ProjectWorkflowFilesService {
       throw new NotFoundException(`Template '${templateId}' not found`);
     }
 
-    // The signer identity only matters to an environment pipeline's sign job.
     const releaseSigner = environments?.length
       ? releaseSignerFor((key) => this.configService.get<string>(key))
       : undefined;
@@ -167,11 +151,6 @@ export class ProjectWorkflowFilesService {
     return latest;
   }
 
-  /**
-   * Push a file to a GitHub repository via the Contents API.
-   * If the file already exists (sha required), this will overwrite it.
-   * Returns the commit SHA and HTML URL.
-   */
   async pushWorkflowFile(
     accessToken: string,
     owner: string,
@@ -179,26 +158,12 @@ export class ProjectWorkflowFilesService {
     filePath: string,
     content: string,
     commitMessage = 'ci: add ALPHACI workflow',
-    /*
-     * The branch to commit to.
-     *
-     * Defaulted rather than required so the new-repository flows — which build
-     * `main` themselves moments earlier — stay unchanged. It exists for
-     * ONBOARDING: an existing repository's default branch is whatever its
-     * owner chose, and this was previously hardcoded to 'main', so every repo
-     * on `master` or `develop` failed the push after its secrets had already
-     * been written.
-     */
     branch = 'main',
   ): Promise<{ commitSha: string; commitUrl: string | null }> {
     const encodedContent = Buffer.from(content, 'utf8').toString('base64');
 
-    // Check whether the file already exists so we can supply its sha (required for updates)
     let existingSha: string | undefined;
     try {
-      // Read the sha FROM THE TARGET BRANCH. Without ?ref this asked the
-      // default branch, so updating a file on any other branch would send a
-      // sha that does not belong there and GitHub would reject the write.
       const checkRes = await fetch(
         `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}?ref=${encodeURIComponent(branch)}`,
         {
@@ -215,7 +180,7 @@ export class ProjectWorkflowFilesService {
         existingSha = existing.sha;
       }
     } catch {
-      // Not critical — proceed without sha; GitHub will reject if required
+      existingSha = undefined;
     }
 
     const body: Record<string, unknown> = {
@@ -256,10 +221,6 @@ export class ProjectWorkflowFilesService {
     return { commitSha, commitUrl };
   }
 
-  /**
-   * Load the template from the catalog, apply substitutions, and return the
-   * generated YAML string plus the derived output file name.
-   */
   async buildWorkflowYaml(
     templateId: string,
     serviceName: string,

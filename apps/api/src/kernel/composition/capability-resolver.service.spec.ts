@@ -116,9 +116,6 @@ describe('CapabilityResolverService', () => {
   });
 
   it('fails clearly when the manifest source provider is not wired', async () => {
-    // The resolver is request-scoped. Since @nestjs/core 11.2 its dependencies
-    // are resolved on first resolve() rather than at compile(), so the
-    // failure is asserted across both steps.
     const resolveUnwired = async () => {
       const module = await Test.createTestingModule({
         providers: [

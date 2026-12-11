@@ -1,18 +1,3 @@
-/**
- * The create wizard's one project-wide Hosting choice: Vercel / Render, an
- * on-prem host, or none (CI only). It decides what the create request carries:
- *
- * - "hosted": today's provisioning, `deploymentProvisioning` with the hosted
- *   targets, and no `environments` (the fixed dev, uat, main pipeline).
- * - "onprem": the fixed dev, uat, main `environments`, each with its own
- *   on-prem target per slot (one slot for a single application, backend and
- *   frontend for two repositories). No hosted targets, variable groups or
- *   shared env.
- * - "none": `deploymentProvisioning = { enabled: false, targets: [] }`, which
- *   the backend reads as "no hosting" and adds no default target to.
- *
- * Pure functions only; the backend stays the authority.
- */
 import type {
   CreateDeploymentProvisioningRequest,
   DeploymentProvisioningTargetRequest,
@@ -49,7 +34,6 @@ export const HOSTING_LABELS: Record<HostingChoice, string> = {
   none: 'None — CI only',
 };
 
-/** The line under the choice, for the option that is selected. */
 export const HOSTING_DESCRIPTIONS: Record<HostingChoice, string> = {
   hosted:
     'ALPHACI creates the Render service or Vercel project on its own accounts and deploys it from the pipeline.',
@@ -57,16 +41,11 @@ export const HOSTING_DESCRIPTIONS: Record<HostingChoice, string> = {
   none: 'Only the repository and its CI workflow are created. Nothing is deployed.',
 };
 
-/**
- * How the project's code is laid out: one application, two services in one
- * repository (microservices), or two repositories (multi-repo).
- */
 export type ServiceLayout = 'single' | 'microservices' | 'multiRepo';
 
 export const ONPREM_MICROSERVICES_REASON =
   "On-prem isn't available yet for two services in one repository. Use two repositories, or Vercel / Render.";
 
-/** "None": an explicit "no hosting", so the backend adds no default target. */
 export const CI_ONLY_PROVISIONING: CreateDeploymentProvisioningRequest = {
   enabled: false,
   targets: [],
@@ -76,16 +55,9 @@ export interface HostingOption {
   value: HostingChoice;
   label: string;
   disabled: boolean;
-  /** Why the option cannot be chosen, shown beside it; absent when it can. */
   reason?: string;
 }
 
-/**
- * The options to show. On-prem follows `GET /deployment-providers`: hidden
- * when not listed, disabled with the server's reason when listed but off, and
- * disabled for two services in one repository, whose environments the
- * backend refuses. A single application and two repositories can choose it.
- */
 export function hostingOptions(input: {
   onprem: OnpremHosting;
   layout: ServiceLayout;
@@ -119,11 +91,6 @@ function onpremOption(
   return option('onprem');
 }
 
-/**
- * The slots each environment's on-prem host runs: the one the application
- * deploys as, or the backend and the frontend for two repositories.
- * Microservices never reach on-prem; they get both slots for completeness.
- */
 export function onpremSlotsForLayout(
   layout: ServiceLayout,
   selectedProjectKind: 'frontend' | 'backend',
@@ -136,12 +103,6 @@ type WithServiceRuntime = {
   serviceRuntime?: ServiceRuntimeContract;
 };
 
-/**
- * Each on-prem slot's container port and health path, from the catalog's
- * scaffold contracts: the selected type for one application, the backend and
- * frontend types for two repositories. A contract counts only for the slot it
- * declares; a slot without one is left out, and gets the fallback.
- */
 export function onpremSlotRuntimes(input: {
   layout: ServiceLayout;
   selectedProjectType: WithServiceRuntime | null | undefined;
@@ -167,12 +128,6 @@ export function onpremSlotRuntimes(input: {
   return runtimes;
 }
 
-/**
- * The choice that applies: the person's pick while it is still offered, else
- * the default. A pick of on-prem never survives on-prem turning out to be
- * unavailable (a later provider answer, or a switch to two services in one
- * repository).
- */
 export function effectiveHostingChoice(
   choice: HostingChoice,
   options: readonly HostingOption[],
@@ -181,7 +136,6 @@ export function effectiveHostingChoice(
   return picked && !picked.disabled ? choice : DEFAULT_HOSTING_CHOICE;
 }
 
-/** The part of the create input the Hosting choice decides. */
 export interface HostingCreateFields {
   deploymentProvisioning?: CreateDeploymentProvisioningRequest;
   environments?: readonly EnvironmentDraft[];
@@ -190,26 +144,13 @@ export interface HostingCreateFields {
 
 export function hostingCreateFields(input: {
   choice: HostingChoice;
-  /**
-   * The hosted (Vercel / Render) provisioning the target cards describe, or
-   * undefined where the deployment does not offer provisioning (the backend
-   * then adds its default target, as it always has).
-   */
   hostedProvisioning: CreateDeploymentProvisioningRequest | undefined;
-  /** The project's environments, in promotion order (dev, uat, main). */
   environments: readonly EnvironmentDraft[];
-  /**
-   * The slots each environment's host runs (one for a single application,
-   * backend and frontend for two repositories).
-   */
   onpremSlots: readonly HostSlot[];
-  /** Each slot's app, for a slot an assignment does not cover yet. */
   onpremRuntimes?: SlotRuntimes;
 }): HostingCreateFields {
   if (input.choice === 'onprem') {
     return {
-      // Every host assignment covers exactly these slots, even one picked
-      // before the repository shape changed.
       environments: fitHostAssignments(
         runEveryEnvironmentOnprem(input.environments),
         input.onpremSlots,
@@ -224,10 +165,6 @@ export function hostingCreateFields(input: {
   return { deploymentProvisioning: input.hostedProvisioning };
 }
 
-/**
- * The Render-variable rule holds only while the wizard configures a Render
- * service: Vercel / Render hosting, on a deployment that offers provisioning.
- */
 export function renderVariablesBlockingFor(input: {
   choice: HostingChoice;
   provisioningOffered: boolean;
@@ -238,12 +175,6 @@ export function renderVariablesBlockingFor(input: {
   );
 }
 
-/**
- * The shape facts hosting depends on: how the code is laid out (on-prem is
- * offered for one application and for two repositories, not for two services
- * in one repository), whether there are two services (two hosted targets),
- * and which one a single application deploys as.
- */
 export function wizardShape(catalog: {
   isMicroservicesShape: boolean;
   isMultiRepoShape: boolean;
@@ -272,17 +203,11 @@ function serviceLayout(catalog: {
   return catalog.isMultiRepoShape ? 'multiRepo' : 'single';
 }
 
-/** One default hosted target: its slot and the name it starts with. */
 export interface HostedTargetSeed {
   slot: EnvTargetSlot;
   projectName: string;
 }
 
-/**
- * The hosted targets the Vercel / Render option starts with, named after the
- * repository: one for a single application, a backend and a frontend for the
- * two-service shapes.
- */
 export function hostedTargetSeeds(input: {
   isDualShape: boolean;
   repoName: string;
@@ -318,7 +243,6 @@ export function hostedTargetSeeds(input: {
   ];
 }
 
-/** The environment ids in promotion order: "dev → uat → main". */
 export function environmentPathLine(
   environments: readonly EnvironmentDraft[],
 ): string {
@@ -328,7 +252,6 @@ export function environmentPathLine(
 const ONPREM_PROMOTION_SENTENCE =
   'Test deploys on every push to dev; UAT and Production receive a release only through promotion.';
 
-/** What the read-only environments line says under each choice. */
 export function environmentsCaption(
   choice: HostingChoice,
   layout: ServiceLayout = 'single',
@@ -345,12 +268,9 @@ export function environmentsCaption(
   if (choice === 'none') {
     return 'The branches are created and the CI workflow runs on them. Nothing is deployed.';
   }
-  // Today's managed pipeline hosts only uat and main (HOSTED_BRANCHES); dev
-  // runs the checks and is never deployed.
   return 'dev runs the checks on every push; uat and main are deployed when changes are promoted.';
 }
 
-/** "Backend repo · orders-be", "Frontend repo · orders-fe". */
 function onpremRepositoryLines(repoName: string): string[] {
   const names = multiRepoRepositoryNames(repoName || 'repository-name');
   return [
@@ -364,10 +284,6 @@ function hostedTargetLine(target: DeploymentProvisioningTargetRequest): string {
   return `${providerLabel(target.provider)} · ${name} (${target.slot})`;
 }
 
-/**
- * The Review step's Hosting value: a heading and one line per target, if any.
- * On-prem for two repositories names both repositories the host runs.
- */
 export function hostingReviewLines(input: {
   choice: HostingChoice;
   environments: readonly EnvironmentDraft[];

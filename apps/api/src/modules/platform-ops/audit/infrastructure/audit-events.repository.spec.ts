@@ -202,8 +202,6 @@ describe('AuditEventsRepository', () => {
       },
     ]);
     const [sql, params] = query.mock.calls.at(-1) as [string, unknown[]];
-    // No creator filter and no cross-schema join: the projects module has
-    // already authorised the caller.
     expect(sql).not.toContain('projects.provisioned_projects');
     expect(sql).not.toContain('user_id =');
     expect(sql).toContain("metadata_json ->> 'deliveryProjectId'");

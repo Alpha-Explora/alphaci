@@ -15,13 +15,11 @@ import {
 } from '../../model/member-directory-rules';
 import { apiErrorCode } from '../../model/project-members-rules';
 
-/** `idle` while closed; the list is not needed. */
 export type MemberDirectoryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export const DIRECTORY_SEARCH_DEBOUNCE_MS = 250;
 
 interface Lookup {
-  /** The group and search this answer belongs to. */
   key: string;
   status: 'loading' | 'ready' | 'error';
   results: InternalUserDirectoryEntry[];
@@ -36,11 +34,6 @@ interface LookupView {
 
 const IDLE: LookupView = { status: 'idle', results: [], error: null };
 
-/**
- * What the picker shows for the search in the box. Until the answer for
- * `key` arrives it stays `loading` over the previous results, so typing does
- * not blank the list between keystrokes.
- */
 function deriveLookup(
   active: boolean,
   key: string,
@@ -57,11 +50,6 @@ function deriveLookup(
   };
 }
 
-/**
- * Searches the member directory as the lead types. An answer that arrives
- * after a newer search began is dropped, so a slow response can never
- * replace the results for what is in the box now.
- */
 function useDirectoryLookup(active: boolean, groupId: string, term: string) {
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const key = `${groupId}\u0000${term}`;
@@ -108,11 +96,6 @@ interface ProjectsLoad {
   projects: TeamProjectChoice[];
 }
 
-/**
- * The team's Projects, read once each time the dialog opens. A failed read
- * never blocks the add: the person can still join the team and be added to
- * Projects later from each Project's Members.
- */
 function useTeamProjects(open: boolean, groupId: string) {
   const [load, setLoad] = useState<ProjectsLoad | null>(null);
 
@@ -146,7 +129,6 @@ function emptyMessageFor(view: LookupView, term: string): string | null {
     : null;
 }
 
-/** One line per person the server refused, so each reason stays readable. */
 function describeFailures(
   failures: { user: InternalUserDirectoryEntry; reason: string }[],
 ): string | null {
@@ -169,15 +151,11 @@ export interface AddMemberViewModel {
   setSearch: (value: string) => void;
   status: MemberDirectoryStatus;
   results: InternalUserDirectoryEntry[];
-  /** Set when the directory answered and nobody matched. */
   emptyMessage: string | null;
-  /** Everyone picked so far, in the order they were picked. */
   selectedUsers: InternalUserDirectoryEntry[];
   isSelected: (user: InternalUserDirectoryEntry) => boolean;
-  /** Picks someone who is not picked yet, or unpicks them. */
   toggleUser: (user: InternalUserDirectoryEntry) => void;
   removeUser: (login: string) => void;
-  /** The team's active Projects the person can also join. */
   projects: TeamProjectChoice[];
   projectsStatus: TeamProjectsStatus;
   selectedProjectIds: ReadonlySet<string>;
@@ -189,7 +167,6 @@ export interface AddMemberViewModel {
   close: () => void;
 }
 
-/** ViewModel for adding a person to a group from the member directory. */
 export function useAddMemberViewModel({
   open,
   groupId,
@@ -205,8 +182,6 @@ export function useAddMemberViewModel({
   const [selectedUsers, setSelectedUsers] = useState<
     InternalUserDirectoryEntry[]
   >([]);
-  // Logins added during this sitting. The directory answer predates them,
-  // so they are hidden from the results instead of offered again.
   const [addedLogins, setAddedLogins] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -242,15 +217,12 @@ export function useAddMemberViewModel({
     }
     setSubmitting(true);
     setSubmitError(null);
-    // Send only Projects still offered, in case the list changed.
     const offered = new Set(
       teamProjects.projects.map((project) => project.deliveryProjectId),
     );
     const deliveryProjectIds = [...selectedProjectIds].filter((id) =>
       offered.has(id),
     );
-    // One request per person, in turn, so each GitHub grant settles before
-    // the next starts. A refusal skips only that person.
     const failures: {
       user: InternalUserDirectoryEntry;
       reason: string;
@@ -285,7 +257,6 @@ export function useAddMemberViewModel({
       close();
       return;
     }
-    // Keep only the people still to add, with why each was refused.
     setSelectedUsers(
       failures.filter(({ retryable }) => retryable).map(({ user }) => user),
     );

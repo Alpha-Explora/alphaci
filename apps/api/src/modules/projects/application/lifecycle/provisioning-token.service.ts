@@ -13,12 +13,6 @@ import {
 } from '#kernel/ports/github.port';
 import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 
-/**
- * GitHub token resolution for repository provisioning flows.
- *
- * Creates repositories through an organization installation. Existing
- * repositories can use a GitHub App installation or the user's OAuth token.
- */
 @Injectable()
 export class ProvisioningTokenService {
   constructor(
@@ -26,19 +20,10 @@ export class ProvisioningTokenService {
     private readonly githubService: GithubRepositoriesPort & GithubAccessPort,
   ) {}
 
-  /**
-   * Token used to CREATE a repository. Personal accounts require the user's
-   * OAuth token; GitHub App installation tokens cannot call POST /user/repos,
-   * so an installation token is only a fallback when the session has no OAuth
-   * token.
-   */
   async resolveProvisioningToken(
     userId: string,
     oauthAccessToken: string | null | undefined,
   ): Promise<string> {
-    // Repository creation for personal accounts requires a user OAuth token.
-    // GitHub App installation tokens cannot call POST /user/repos, so only use
-    // one as a fallback when the session has no OAuth token.
     if (oauthAccessToken) {
       return oauthAccessToken;
     }
@@ -87,19 +72,6 @@ export class ProvisioningTokenService {
     provisioningToken: string;
     provisioningOwnerLogin: string | undefined;
   }> {
-    // When the deployment enforces a destination org, every repository is
-    // created there regardless of the request's ownerType/installationId, and
-    // the org's own GitHub App installation token does the creating.
-    //
-    // This used to use the signed-in user's OAuth token, on the belief that
-    // GitHub forbids a server-to-server installation token from creating org
-    // repositories. It does not: POST /orgs/{org}/repos is available to a
-    // GitHub App holding organization `administration: write`. Going through
-    // the App instead removes three failure modes that had nothing to do with
-    // the product — an OAuth App unapproved under the org's third-party access
-    // policy, a signed-in user who is not a member of the enforced org, and a
-    // session minted before the current GITHUB_SCOPE — each of which surfaced
-    // as an unexplained 403 at repository creation.
     const enforcedOrg = this.githubService.getEnforcedOrg();
     if (enforcedOrg) {
       const context =
@@ -128,10 +100,6 @@ export class ProvisioningTokenService {
           userId,
           dto.installationId,
         );
-      // Same reasoning as the enforced-org branch above: the selected
-      // installation creates the repository as well as provisioning it. Fixed
-      // together so the corrected premise cannot survive in one branch and not
-      // the other.
       return {
         repositoryCreationToken: context.accessToken,
         provisioningToken: context.accessToken,

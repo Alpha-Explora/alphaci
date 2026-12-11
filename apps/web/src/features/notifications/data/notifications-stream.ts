@@ -1,7 +1,6 @@
 import { getApiBaseUrl } from '@/shared/api/request';
 import type { NotificationsResponse } from '../model/notifications-types';
 
-/** Stream identity is checked before a snapshot can enter an account's cache. */
 export function openNotificationsStream(
   userId: string,
   handlers: {
@@ -41,9 +40,7 @@ export function openNotificationsStream(
       )
         return;
       handlers.onSnapshot(next);
-    } catch {
-      /* Ignore malformed events and recover on the next snapshot. */
-    }
+    } catch {}
   };
   source.onerror = handlers.onError;
   return { close: () => source.close() };

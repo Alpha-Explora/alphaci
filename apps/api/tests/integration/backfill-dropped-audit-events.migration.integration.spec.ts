@@ -6,15 +6,6 @@ import { Client } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database, seeds the outbox the
- * way production looked (audit events published while recording was off), then
- * applies 20261002010000_backfill_dropped_audit_events.sql and replays it.
- * Real Postgres, no mocks: this catches invalid DDL that IF NOT EXISTS would
- * otherwise hide, and the FK behaviour for deleted projects.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database.
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -109,7 +100,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
        CREATE SCHEMA IF NOT EXISTS extensions;`,
     );
 
-    // Everything before the migration under test: the shape production had.
     for (const file of orderedFiles) {
       if (basename(file) >= MIGRATION) break;
       await applyFile(client, file);
@@ -142,7 +132,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
         metadata: { pullRequestNumber: 7 },
       },
     });
-    // A deleted repository: its FK target is gone, the event must survive.
     await seedOutbox(outbox.deletedRepoEvent, {
       createdAt: '2026-09-09T10:00:00Z',
       payload: {
@@ -153,7 +142,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
         actorUserId: owner,
       },
     });
-    // Project-level (requirement) event: no repository.
     await seedOutbox(outbox.projectEvent, {
       createdAt: '2026-09-10T10:00:00Z',
       payload: {
@@ -174,7 +162,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
         metadata: 'not an object',
       },
     });
-    // Not backfilled: pending, other topic, unusable payload.
     await seedOutbox(outbox.pending, {
       status: 'pending',
       createdAt: '2026-09-12T10:00:00Z',
@@ -189,7 +176,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
       createdAt: '2026-09-12T10:00:00Z',
       payload: { eventCode: 'broken' },
     });
-    // Recorded live after recording was switched on, and still in the outbox.
     await seedOutbox(outbox.alreadyRecordedLive, {
       createdAt: '2026-09-20T10:00:00Z',
       payload: {
@@ -247,7 +233,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
       backfilledFromOutbox: true,
     });
 
-    // The FK target is gone: the row is kept with the id parked in metadata.
     expect(deleted).toMatchObject({
       event_code: 'project_github_repo_deleted',
       project_id: null,
@@ -257,14 +242,12 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
       originalProjectId: deletedProjectId,
     });
 
-    // A Project-level event stays project-less and keeps deliveryProjectId.
     expect(project).toMatchObject({
       event_code: 'qa.requirement.created',
       project_id: null,
     });
     expect(project?.metadata_json).toMatchObject({ deliveryProjectId });
 
-    // Unparseable ids and metadata degrade to NULL / {} instead of failing.
     expect(malformed).toMatchObject({
       project_id: null,
       actor_user_id: null,
@@ -278,7 +261,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
         `SELECT COUNT(*) AS n FROM audit.audit_events WHERE event_code IN ('pending', 'other', 'broken')`,
       ),
     ).toBe(0);
-    // Only the live row exists for the drift event.
     expect(
       await count(
         client,
@@ -326,9 +308,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
       limit: 50,
       before: null,
     });
-    // Repository events: the backfilled PR event and the live drift event.
-    // Project event: the requirement. The deleted-repo row is project-less and
-    // has no deliveryProjectId, so it belongs to neither.
     expect(all.map((row) => [row.eventCode, row.scope])).toEqual([
       ['drift_detected', 'repository'],
       ['qa.requirement.created', 'project'],
@@ -341,7 +320,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
     ).toBe(true);
     expect(all.at(-1)?.createdAt).toBe('2026-09-08T10:00:00.123456Z');
 
-    // Another Project's repository sees only its own events.
     expect(
       await repository.listForProject({
         projectId: randomUUID(),
@@ -351,7 +329,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
       }),
     ).toEqual([]);
 
-    // Cursor: strictly older than the project event.
     const older = await repository.listForProject({
       projectId,
       deliveryProjectId,
@@ -360,7 +337,6 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
     });
     expect(older.map((row) => row.eventCode)).toEqual(['workflow_pr_created']);
 
-    // Without the Project, only repository-scope events are returned.
     const repoOnly = await repository.listForProject({
       projectId,
       deliveryProjectId: null,

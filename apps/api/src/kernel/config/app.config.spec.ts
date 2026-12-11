@@ -52,12 +52,6 @@ describe('appConfig factory', () => {
     expect(config.workflowUpdatePr.enabled).toBe(false);
     expect(config.projectTargetManagement.enabled).toBe(false);
     expect(config.ciRunTracking.enabled).toBe(false);
-    // These default to true (opt-out via an explicit 'false'). Deployment
-    // history and previews joined them: they answer "where is my deployment",
-    // and a flag defaulting to false shipped that answer to every deployment
-    // switched off - a project with live deployments read "Branch previews are
-    // not enabled", which looks like a product without the feature rather than
-    // one nobody turned on. The rest of this block stays opt-in.
     expect(config.ciRunTracking.liveGithubEnabled).toBe(true);
     expect(config.deploymentHistory.enabled).toBe(true);
     expect(config.deploymentHistory.liveProvidersEnabled).toBe(true);
@@ -156,10 +150,6 @@ describe('appConfig factory', () => {
     expect(config.session.secure).toBe(true);
   });
 
-  // No default org: an unset or blank GITHUB_ENFORCED_ORG resolves to empty so
-  // createRepo()'s guard fires and names the variable, rather than silently
-  // provisioning into whichever org a fallback happened to name. Empty does not
-  // re-enable personal accounts — that path does not exist.
   it.each([
     ['unset', undefined, ''],
     ['empty', '', ''],

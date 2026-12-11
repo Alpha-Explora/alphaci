@@ -12,7 +12,6 @@ import {
 } from 'class-validator';
 import type { GenerateWorkflowRequest } from '@alphaci/api-contracts';
 
-/** Provider ids are supplied by runtime plugins rather than a closed union. */
 export type DeploymentProvider = string;
 
 export interface DeploymentWorkflowTarget {
@@ -26,7 +25,6 @@ export interface DeploymentWorkflowTarget {
   imageName?: string | null;
   renderServiceType?: string | null;
   renderInstanceType?: string | null;
-  /** Provider-owned secret mapping; keys are intentionally open-ended. */
   secretNames?: Record<string, string>;
 }
 

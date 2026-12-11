@@ -14,12 +14,6 @@ import {
 } from '../../domain/onprem-service-link';
 import type { MachineBinding } from '../../infrastructure/repositories/onprem-assignments.repository';
 
-/**
- * Links the backend and frontend environments of a two-repository pair that
- * run on the same machine. The pair is recognised by the delivery project
- * (the shared "Project" folder) both repositories are filed under, plus the
- * environment slug. Nothing is stored: every read derives it again.
- */
 @Injectable()
 export class OnpremServiceLinksService {
   constructor(
@@ -28,12 +22,6 @@ export class OnpremServiceLinksService {
     private readonly projects: DeploymentProjectReferenceLookup,
   ) {}
 
-  /**
-   * The link of each binding in `wanted`, keyed by binding id. `bindings` must
-   * be every active binding on one machine: a sibling that is not among them
-   * runs elsewhere, so it is not linked. Lookup failures propagate, so a
-   * linked environment is never handed out without its link.
-   */
   async linksFor(
     bindings: ReadonlyArray<MachineBinding>,
     wanted: ReadonlySet<string>,

@@ -6,21 +6,18 @@ import type { QaAttachmentSource } from './qa-runs.contracts';
 export const QA_ATTACHMENT_CAPTION_MAX = 280;
 export const QA_ATTACHMENT_MAX_PER_ITEM = 5;
 
-/** What a person may say their screenshot came from; 'playwright' is the CI token's alone. */
 const HUMAN_SOURCES: readonly QaAttachmentSource[] = [
   'capture',
   'paste',
   'upload',
 ];
 
-/** The multipart text fields, validated. `kind` is 'evidence' only in A1. */
 export interface QaAttachmentUploadFields {
   kind: 'evidence';
   source: 'capture' | 'paste' | 'upload';
   caption: string | null;
 }
 
-/** The uploaded file as multer's memory storage hands it over. */
 export interface UploadedQaAttachmentFile {
   buffer: Buffer;
   size: number;
@@ -40,11 +37,6 @@ function text(
   return value;
 }
 
-/**
- * Validates the multipart text fields of POST .../attachments. Multipart
- * bodies are all strings and carry no class metadata, so this is explicit
- * rather than a DTO: it also lets `kind` answer its own coded 400.
- */
 export function parseQaAttachmentFields(
   body: Record<string, unknown> | undefined,
 ): QaAttachmentUploadFields {

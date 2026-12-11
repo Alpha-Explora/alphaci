@@ -35,11 +35,6 @@ interface ConfigurationChangeRow {
   created_at: string;
 }
 
-/**
- * NOTE: this table (hierarchy.repository_configuration_changes) is
- * structurally incapable of storing a secret/variable *value* — name only
- * (hierarchy persistence contract, §3.1 file 4 acceptance check). Never add a value column here.
- */
 @Injectable()
 export class RepoConfigurationChangesRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -81,11 +76,6 @@ export class RepoConfigurationChangesRepository {
     return this.toRecord(row);
   }
 
-  /**
-   * Distinct current names — "list metadata only, never values" (configuration metadata contract).
-   * Only the *latest* change per (name, environment_scope) is considered;
-   * names whose latest action was 'delete' are excluded (no longer present).
-   */
   async listCurrentNames(
     repositoryId: string,
     configurationType: ConfigurationType,

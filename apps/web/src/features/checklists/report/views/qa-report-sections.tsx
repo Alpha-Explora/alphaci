@@ -24,9 +24,6 @@ import type {
 } from '../../model/qa-run-types';
 import { ItemAutomatedCell } from './qa-report-automation';
 
-/* ── Shared ──────────────────────────────────────────────────────────────── */
-
-/** A severity badge, or a neutral "Unrated" for a defect filed without one. */
 function Severity({
   severity,
 }: Readonly<{ severity: QaDefectSeverity | null }>) {
@@ -39,15 +36,12 @@ function Severity({
   );
 }
 
-/** Multi-line text with its line breaks kept (repro steps, notes, conditions). */
 function Prose({
   text,
   className = '',
 }: Readonly<{ text: string; className?: string }>) {
   return <p className={`qa-report-prose ${className}`.trim()}>{text}</p>;
 }
-
-/* ── 3. Checklist table ──────────────────────────────────────────────────── */
 
 function ItemRow({ item }: Readonly<{ item: QaRunItem }>) {
   return (
@@ -124,8 +118,6 @@ export function ChecklistTable({
     </div>
   );
 }
-
-/* ── 5. Defect log ───────────────────────────────────────────────────────── */
 
 function FixRequest({ fix }: Readonly<{ fix: QaFixRequest | null }>) {
   if (!fix) return <span className="qa-report-muted">Not requested yet</span>;
@@ -205,7 +197,6 @@ export function DefectLog({
       </div>
     );
   }
-  // Already ordered by the server: severity first, then checklist position.
   return (
     <div className="qa-report-defects">
       {defects.map((defect) => (
@@ -217,8 +208,6 @@ export function DefectLog({
     </div>
   );
 }
-
-/* ── 6. Sign-off ─────────────────────────────────────────────────────────── */
 
 function SignoffText({
   entry,
@@ -255,7 +244,6 @@ function PreviousSignoff({ entry }: Readonly<{ entry: QaReportSignoffEntry }>) {
   );
 }
 
-/** What the sign-off block reads, so a repository report and a Project report both fit. */
 export interface SignoffSource {
   run: { signoff: QaReport['run']['signoff'] };
   signoffHistory: QaReport['signoffHistory'];

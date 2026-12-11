@@ -67,8 +67,6 @@ const makeProjectsRepository = (appRole = 'admin') =>
     updateStatus: jest.fn().mockResolvedValue(undefined),
     deleteByIdAndUser: jest.fn().mockResolvedValue(true),
     listProjectEnvironments: jest.fn().mockResolvedValue([]),
-    // Both required for resolveWorkspaceIdForCreate('w1') to resolve rather
-    // than throw before the deliveryProjectId gate is even reached.
     findAppRole: jest.fn().mockResolvedValue(appRole),
     canCreateInWorkspace: jest.fn().mockResolvedValue(true),
     listWorkspaceLeadAndDeveloperIds: jest
@@ -144,8 +142,6 @@ function makeService(
     } as never,
   );
 
-  // Bypass the workflow-file generation internals (irrelevant to ordering) —
-  // same technique as project-provisioning.workflow-auth.spec.ts.
   const support = (
     service as unknown as {
       support: {
@@ -175,12 +171,6 @@ function makeService(
   return { service, githubService, projectsRepository, readiness };
 }
 
-/**
- * A caller-supplied deliveryProjectId must be validated before any GitHub
- * call — a late rejection would strand an already-created repository (the
- * whole reason the plan requires this ordering). These tests assert not just
- * that an invalid id is rejected, but that GitHub is never touched trying.
- */
 describe('ProjectProvisioningApplicationService — deliveryProjectId validation ordering', () => {
   it('rejects an invalid deliveryProjectId before resolving GitHub provisioning, and never calls the GitHub port', async () => {
     const hierarchyProjectLinkService: ProjectLinkPort = {
@@ -760,12 +750,6 @@ describe('ProjectProvisioningApplicationService - persona gate on repository cre
   });
 });
 
-/*
- * ATTACHING an existing org repository (POST /projects/setup) must never queue
- * automatic GitHub grants: a Developer with org-base read could otherwise be
- * handed Write on any repository as its "creator", and the Project's
- * Developers with them. Only a repository ALPHACI just created asks for them.
- */
 describe('ProjectProvisioningApplicationService - automatic GitHub grants only for created repositories', () => {
   const link = (): ProjectLinkPort => ({
     getLinkedRepositoryId: jest.fn().mockResolvedValue(null),

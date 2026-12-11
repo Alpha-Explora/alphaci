@@ -7,12 +7,6 @@ import {
   type ContractRoute,
 } from './support/contracts/routes';
 
-/*
- * The QA release-tracker responses declared in @alphaci/api-contracts (team
- * to-dos, QA history, semantic coverage, the import preview, special access),
- * checked against what the running API sends.
- */
-
 const exercised = new Set<ContractRoute>();
 
 function expectStatus(status: number) {
@@ -53,7 +47,6 @@ describe('QA release-tracker response contracts', () => {
       .post('/api/v1/groups')
       .send({ name: 'QA tracker team' })
       .expect(expectStatus(201));
-    // A system needs a GitHub team to create through the API; the rows are the same.
     const [system] = await e2e.query<{ id: string }>(
       `INSERT INTO hierarchy.systems (group_id, name, owner_id)
        VALUES ($1, 'QA tracker system', $2) RETURNING id`,
@@ -66,7 +59,6 @@ describe('QA release-tracker response contracts', () => {
       .expect(expectStatus(201));
     projectId = (project.body as { id: string }).id;
 
-    // One Feature with one story, so coverage has an outcome to compare.
     await agent
       .post(`/api/v1/delivery-projects/${projectId}/requirements`)
       .send({

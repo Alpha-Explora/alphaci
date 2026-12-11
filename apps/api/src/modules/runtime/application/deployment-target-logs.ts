@@ -13,10 +13,6 @@ import type {
   DeploymentTargetDeps,
 } from './deployment-target-support';
 
-/**
- * A target's logs: read from the provider through the shared logs hub, or
- * mock lines when live providers are off.
- */
 export class DeploymentTargetLogs {
   private readonly clientRegistry: DeploymentTargetDeps['clientRegistry'];
   private readonly deploymentTargetsRepository: DeploymentTargetDeps['deploymentTargetsRepository'];
@@ -45,9 +41,6 @@ export class DeploymentTargetLogs {
       return await this.logsHub.read(reader, query ?? {});
     } catch (err) {
       if (err instanceof ProviderRateLimitedError) {
-        // A plain read has no stream to keep alive, so a 429 is reported like
-        // any other provider failure - with our own sentence, never the
-        // provider's raw response body.
         return {
           source: 'unavailable',
           reason: err.message,
@@ -61,13 +54,6 @@ export class DeploymentTargetLogs {
     }
   }
 
-  /**
-   * Resolves and access-checks a target ONCE and hands back a reader for its
-   * logs. The log stream opens one per subscriber (so every viewer is
-   * authorised) but polls through the shared hub, which is why the reader also
-   * names the provider rate-limit bucket: a connection id (or the managed
-   * credential), never the token itself.
-   */
   async openLogsReader(
     projectId: string,
     targetId: string,
@@ -103,10 +89,6 @@ export class DeploymentTargetLogs {
   ): Promise<DeploymentLogsResponse> {
     const filters = this.support.supportedLogFilters(target.provider);
 
-    // Local-mock mode is a platform-wide switch, not a per-request fallback:
-    // a live provider failure below reports 'unavailable' with no lines
-    // instead of quietly substituting sample data � see resolveMockLogs's
-    // callers for why that distinction matters to the caller.
     if (!this.support.liveProvidersEnabled()) {
       return {
         source: 'simulated',
@@ -146,10 +128,6 @@ export class DeploymentTargetLogs {
         ...query,
         ...this.support.providerOperationInput(target),
       });
-      // An empty page here is a legitimate live result (a quiet deployment
-      // with no recent log lines) � queryLogs() throws instead of returning
-      // one for cases that aren't actually "live", like a missing Render
-      // owner ID, so reaching this point at all means the fetch succeeded.
       return {
         source: 'live',
         logs: page.logs,
@@ -158,8 +136,6 @@ export class DeploymentTargetLogs {
         filters,
       };
     } catch (err) {
-      // Not "unavailable": the caller must be able to tell a rate limit (wait,
-      // then carry on) from a failure, and the hub owns the cooldown.
       if (err instanceof ProviderRateLimitedError) {
         throw err;
       }
@@ -194,10 +170,6 @@ export class DeploymentTargetLogs {
           },
         ];
 
-    // Mock fixtures use the old flat {timestamp, message, level} shape (and
-    // Render's own fixture even uses 'system' as a level, which predates the
-    // fixed vocabulary) — wrap them into the real response line shape rather
-    // than changing every resolveMockLogs implementation.
     return entries.map((entry, index) => ({
       id: `mock-${index}-${entry.timestamp}`,
       timestamp: entry.timestamp,

@@ -4,9 +4,6 @@ import {
   getApiBaseUrl,
 } from '../../../../../../src/shared/api/request';
 
-/* The real transport with only fetch faked: the download must carry the
- * session cookie exactly as the <img> that shows the image does. */
-
 const fetchMock = jest.fn();
 
 beforeEach(() => {

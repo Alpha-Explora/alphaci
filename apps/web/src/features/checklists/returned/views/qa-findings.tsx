@@ -24,17 +24,12 @@ const VERDICT_VERBS: Partial<Record<ProjectQaRunItem['status'], string>> = {
   blocked: 'Blocked',
 };
 
-/** Whether QA left something a Developer acts on: it sent the item back, failed it or blocked it. */
 export function hasQaFindings(
   runItem: ProjectQaRunItem | null | undefined,
 ): runItem is ProjectQaRunItem {
   return Boolean(runItem && VERDICT_VERBS[runItem.status]);
 }
 
-/**
- * What QA recorded on an item it sent back, failed or blocked: who and when,
- * its notes, and how to reproduce it. Nothing for any other verdict.
- */
 export function QaFindings({
   runItem,
 }: Readonly<{ runItem: ProjectQaRunItem | null | undefined }>) {

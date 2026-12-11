@@ -27,15 +27,11 @@ import type { AddDeliveryProjectMemberDto } from '../api/dto/add-delivery-projec
 import { GithubSyncService } from './github-sync.service';
 import { HierarchyAccessService } from './hierarchy-access.service';
 
-/** What the GitHub side of a membership change did, for the UI to report. */
 export interface MemberGithubAccessOutcome {
-  /** `stub` means no GitHub grant is made until live sync is switched on. */
   syncMode: 'live' | 'stub';
-  /** Repositories a grant (add) or a revoke (remove) was queued for. */
   repositoriesQueued: number;
 }
 
-/** Someone who would lose GitHub Write on a repository by moving it. */
 export interface MoveAccessPerson {
   assignmentId: string;
   userId: string;
@@ -48,7 +44,6 @@ export interface DeliveryProjectMemberChange {
   githubAccess: MemberGithubAccessOutcome;
 }
 
-/** member -> developer, qa -> qa; leads/admins are never Project members. */
 export function memberKindForRole(
   role: PlatformAppRole | undefined,
 ): DeliveryProjectMemberKind | null {
@@ -57,14 +52,6 @@ export function memberKindForRole(
   return null;
 }
 
-/**
- * Project membership and the GitHub write access it carries.
- *
- * Developers of a Project hold GitHub Write on every repository of it, through
- * the same per-repository assignment machinery a lead uses by hand. QA members
- * never produce an assignment: QA and leads act on GitHub through the ALPHACI
- * App and keep the org base (read) permission.
- */
 @Injectable()
 export class DeliveryProjectMembersService {
   private readonly logger = new Logger(DeliveryProjectMembersService.name);
@@ -80,7 +67,6 @@ export class DeliveryProjectMembersService {
     private readonly databaseService: DatabaseService,
     private readonly configService: ConfigService,
     private readonly auditEventsService: AuditEventPublisher,
-    // Required (not @Optional): the persona allow-list must never vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
@@ -149,34 +135,15 @@ export class DeliveryProjectMembersService {
     };
   }
 
-  /**
-   * Checks, before anything is written, that a person joining the team can
-   * also join these Projects: each is an active Project of this team, and
-   * returns the kind they join as, or null for a lead or admin, who joins
-   * the team only.
-   *
-   * The caller has already passed the team-manager gate, which is the gate
-   * every Project of the team uses (assertDeliveryProjectManager).
-   */
   async prepareJoinOnTeamAdd(
     groupId: string,
     userId: string,
     deliveryProjectIds: readonly string[],
   ): Promise<DeliveryProjectMemberKind | null> {
     await this.assertProjectsOpenInTeam(groupId, deliveryProjectIds);
-    // Leads and admins already see every Project of the team: they join the
-    // team and skip the Project join, so one lead in a batch does not refuse
-    // the whole add for them.
     return memberKindForRole(await this.appRoleLookup.findAppRole(userId));
   }
 
-  /**
-   * Makes the person an active member of each Project and, for a Developer
-   * while live sync is on, queues GitHub Write on every repository of it.
-   * Runs in the caller's transaction, so a team add and its Project
-   * memberships commit together. The caller validates first
-   * (prepareJoinOnTeamAdd, or the checks in addMember).
-   */
   async joinProjectsWithClient(
     client: Pick<PoolClient, 'query'>,
     input: {
@@ -217,7 +184,6 @@ export class DeliveryProjectMembersService {
     return joined;
   }
 
-  /** One audit event per Project joined. Call after the transaction commits. */
   async recordMembersAdded(
     groupId: string,
     actingUserId: string,
@@ -254,7 +220,6 @@ export class DeliveryProjectMembersService {
     }
   }
 
-  /** The GitHub side of joining Projects, for the UI to report. */
   githubAccessOutcome(repositoriesQueued: number): MemberGithubAccessOutcome {
     return this.outcome(this.isLive(), repositoriesQueued);
   }
@@ -270,7 +235,6 @@ export class DeliveryProjectMembersService {
     );
     for (const deliveryProjectId of deliveryProjectIds) {
       const project = projects.get(deliveryProjectId);
-      // Another team's Project reads as missing, as hierarchy reads do.
       if (project?.groupId !== groupId) {
         throw deliveryProjectNotFound();
       }
@@ -298,12 +262,6 @@ export class DeliveryProjectMembersService {
     return memberKind;
   }
 
-  /**
-   * Removes the person from the Project and queues a revoke for the access it
-   * gave them. A repository the person created themselves keeps its grant:
-   * that is the creator rule, and it only ends when they leave the TEAM
-   * (GroupsService.removeMember revokes every assignment in the team).
-   */
   async removeMember(
     deliveryProjectId: string,
     actingUserId: string,
@@ -364,12 +322,6 @@ export class DeliveryProjectMembersService {
     return { member, githubAccess: this.outcome(this.isLive(), queued) };
   }
 
-  /**
-   * Re-runs the grant fan-out for every active Developer of the Project, on
-   * the repositories ALPHACI created (attached ones are skipped).
-   * Idempotent: live assignments are skipped, failed or revoked ones are
-   * reset. The way to backfill access after live sync is switched on.
-   */
   async resyncDevelopers(
     deliveryProjectId: string,
     actingUserId: string,
@@ -413,14 +365,6 @@ export class DeliveryProjectMembersService {
     };
   }
 
-  /**
-   * Who holds GitHub Write on a repository ALPHACI created through an
-   * assignment, yet is neither its creator nor a Developer member of the
-   * Project it is moving into. Those people got their access through the
-   * Project the repository is leaving, so the move would leave it with someone
-   * who belongs to neither Project. Empty while live sync is off, and for an
-   * attached repository, whose access is only ever set by hand.
-   */
   async listAccessLostOnMove(input: {
     repositoryId: string;
     createdBy: string | null;
@@ -449,11 +393,6 @@ export class DeliveryProjectMembersService {
     return assigned.filter((person) => !keeps.has(person.userId));
   }
 
-  /**
-   * Moves the repository and queues the revokes in one transaction, so a
-   * failure leaves it where it was with everyone's access intact. Returns
-   * false when someone else moved it first.
-   */
   async moveRepositoryRevokingAccess(input: {
     repositoryId: string;
     fromDeliveryProjectId: string;
@@ -481,29 +420,13 @@ export class DeliveryProjectMembersService {
     });
   }
 
-  /**
-   * A repository just landed in a Project (created, linked, or moved in):
-   * grant its creator (when a Developer) and every active Developer member.
-   *
-   * Only for repositories ALPHACI created (hierarchy.repositories.origin =
-   * 'created'); attached repositories and moves grant nothing.
-   *
-   * A system action: no manager check, because the caller already passed the
-   * create/move gate. canBeAssignedRepository and team membership are still
-   * enforced per person. Does nothing unless live sync is on (stub mode makes
-   * no GitHub grants; `resyncDevelopers` backfills later). Returns the number
-   * of assignments queued.
-   */
   async grantForRepository(input: {
     repositoryId: string;
     deliveryProjectId: string;
-    /** Who created the repository, when they should get Write on it. */
     creatorUserId?: string | null;
     assignedBy: string;
   }): Promise<number> {
     if (!this.isLive()) return 0;
-    // Automatic grants only for a repository ALPHACI created. An attached
-    // (pre-existing) repository never gets one, whatever calls this.
     if (
       !(await this.repositoriesRepository.isCreatedByAlphaci(
         input.repositoryId,
@@ -567,7 +490,6 @@ export class DeliveryProjectMembersService {
     return queued;
   }
 
-  /** Best-effort wrapper for creation paths: a bookkeeping failure must not undo a provisioned repository. */
   async grantForNewRepositoryBestEffort(
     input: Parameters<DeliveryProjectMembersService['grantForRepository']>[0],
   ): Promise<void> {
@@ -611,7 +533,6 @@ export class DeliveryProjectMembersService {
     return count;
   }
 
-  /** Active team member whose global role may hold a repository assignment. */
   private async canReceiveGrant(
     groupId: string,
     userId: string,

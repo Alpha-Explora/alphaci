@@ -17,17 +17,13 @@ interface MenuItem {
   id: 'empty-project' | 'add-repository';
   label: string;
   hint: string;
-  /** A button item runs this; a link item navigates to `href`. */
   onSelect?: () => void;
   href?: string;
 }
 
 export interface CreateProjectActionsProps {
-  /** The primary Create project (the New Project dialog, or a guest's signup); null hides it. */
   onCreateProject: (() => void) | null;
-  /** The Empty project dialog; null when the caller may not create one. */
   onCreateEmptyProject: (() => void) | null;
-  /** The create-repository wizard for this team with no Project chosen (admin); null otherwise. */
   addRepositoryHref: string | null;
 }
 
@@ -55,19 +51,6 @@ function menuItems({
   return items;
 }
 
-/**
- * The Projects page's create actions: ONE primary "Create project" (the New
- * Project dialog, for a Product owner or admin) and, beside it, a "⋯" menu
- * with whatever else the caller's role allows — today an admin's single
- * repository with no Project. The menu still takes an Empty project item for
- * callers whose primary action is something else; the Projects page passes
- * none, since its primary already is the empty Project.
- *
- * The menu follows the WAI-ARIA menu-button pattern: the trigger says it has a
- * popup and whether it is open; Enter, Space or ArrowDown open it on the first
- * item and ArrowUp on the last; arrows wrap, Home/End jump; Escape closes it
- * and hands focus back to the trigger; Tab or a click outside closes it.
- */
 export function CreateProjectActions(
   props: Readonly<CreateProjectActionsProps>,
 ) {
@@ -100,12 +83,10 @@ function CreateMoreMenu({ items }: Readonly<{ items: MenuItem[] }>) {
   const menuId = useId();
   const triggerId = useId();
 
-  // Focus follows the active item while the menu is open.
   useEffect(() => {
     if (open && activeIndex >= 0) itemRefs.current[activeIndex]?.focus();
   }, [open, activeIndex]);
 
-  // A press anywhere outside closes it, without stealing that press's focus.
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
@@ -156,7 +137,6 @@ function CreateMoreMenu({ items }: Readonly<{ items: MenuItem[] }>) {
       close(false);
       return;
     }
-    // Space activates a menu item; a link would otherwise scroll the page.
     if (event.key === ' ' && items[activeIndex]?.href) {
       event.preventDefault();
       itemRefs.current[activeIndex]?.click();

@@ -79,9 +79,6 @@ describe('VercelEnvClient', () => {
     );
   });
 
-  /* Vercel's upsert key is (key, target, gitBranch). A production write must
-   * not carry a branch, or it lands as a preview record and the production
-   * value appears not to have been set. */
   it('sends no branch on a production upsert', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -100,12 +97,6 @@ describe('VercelEnvClient', () => {
     expect(body).not.toContain('gitBranch');
   });
 
-  /*
-   * Vercel rejects a branch-scoped variable on a project with no repository
-   * connected, one 400 per variable. Reported against the keys instead of
-   * thrown, so provisioning goes on to write the repository's VERCEL_*
-   * secrets and VERCEL_ALIAS rather than abandoning them.
-   */
   it('reports branch-scoped variables as failed when the project has no Git link', async () => {
     global.fetch = jest.fn();
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -131,7 +122,6 @@ describe('VercelEnvClient', () => {
     expect(result.failed[0]?.errorSummary).toMatch(/Login Connections/);
   });
 
-  /* Production variables carry no branch, so an unlinked project takes them. */
   it('still writes production variables when the project has no Git link', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -151,8 +141,6 @@ describe('VercelEnvClient', () => {
     expect(result.failed).toEqual([]);
   });
 
-  /* Targets created before the flag was recorded have no value for it, and
-   * they are overwhelmingly linked ones. */
   it('writes branch-scoped variables when the link state is unknown', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -295,9 +283,6 @@ describe('VercelEnvClient', () => {
     );
   });
 
-  /* The regression this model change exists to fix. Vercel lists every preview
-   * record for a key; matching on the key alone deleted whichever it returned
-   * first, so removing one branch's variable removed another branch's. */
   it('deletes only the requested branch when several branches share a key', async () => {
     global.fetch = jest
       .fn()
@@ -363,7 +348,6 @@ describe('VercelEnvClient', () => {
         key: 'DATABASE_URL',
       }),
     ).resolves.toEqual({ key: 'DATABASE_URL', status: 'removed' });
-    // Nothing matched, so no DELETE was issued.
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -817,7 +801,6 @@ describe('VercelEnvClient', () => {
         readyAt: new Date(1752313620000).toISOString(),
         commitSha: 'ea73844',
         commitMessage: 'feat: add logs endpoint',
-        // The GitHub login wins over the Vercel username, as on Vercel's page.
         createdBy: 'tone',
         trigger: 'git',
         deploymentUrl: 'https://web-app-git-main-tone.vercel.app',
@@ -833,12 +816,9 @@ describe('VercelEnvClient', () => {
         readyAt: null,
         commitSha: null,
         commitMessage: null,
-        // No GitHub account linked: the Vercel username stands in.
         createdBy: 'tone-vercel',
         trigger: null,
         deploymentUrl: null,
-        // A deployment with no `target` is a preview as far as Vercel's own
-        // UI is concerned, so it must not be reported as production.
         environment: 'preview',
         pullRequestNumber: null,
         commitRef: null,
@@ -1070,7 +1050,6 @@ describe('VercelEnvClient', () => {
         }),
       ).resolves.toBe('existing_secret');
 
-      // Reading, not writing: no PATCH was needed because one was already there.
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(fetch).toHaveBeenCalledWith(
         'https://api.vercel.com/v9/projects/prj_1',
@@ -1080,12 +1059,6 @@ describe('VercelEnvClient', () => {
       );
     });
 
-    /*
-     * Vercel does not require a note on a bypass secret at all, and a
-     * platform is free to reuse one it did not create the note for — so an
-     * automation-bypass secret missing this platform's note is still
-     * reused rather than treated as absent.
-     */
     it('reuses an automation-bypass secret even when no note matches', async () => {
       global.fetch = jest.fn().mockResolvedValueOnce({
         ok: true,
@@ -1250,9 +1223,6 @@ describe('VercelEnvClient', () => {
   });
 
   it('names the other link refusal by its own remedy', async () => {
-    // Observed on a real create. The GitHub App being absent and the Vercel
-    // account having no GitHub login are different failures in different
-    // places, and sending someone to the wrong one costs them the afternoon.
     global.fetch = jest.fn().mockResolvedValue({
       ok: false,
       status: 400,
@@ -1313,7 +1283,6 @@ describe('VercelEnvClient', () => {
         'https://api.vercel.com/v9/projects/prj_1?teamId=team_alphaci',
       );
       expect(init.method).toBe('PATCH');
-      // Password protection is a paid feature someone chose: not touched.
       expect(JSON.parse(init.body)).toEqual({ ssoProtection: null });
     });
 
@@ -1422,7 +1391,6 @@ describe('VercelEnvClient', () => {
         'web-app-frontend',
         'web-app-frontend-2',
       ]);
-      // Everything downstream derives from the name Vercel returned.
       expect(target.name).toBe('web-app-frontend-2');
     });
 
@@ -1459,12 +1427,6 @@ describe('VercelEnvClient', () => {
     });
 
     it('creates a CI-pushed project unlinked when the Vercel account has no GitHub login', async () => {
-      // The refusal that reached a real project: the platform's Vercel account
-      // had no Login Connection, so linking failed — for a project the
-      // pipeline deploys with the CLI and never needed the link for.
-      //
-      // On `main`, whose variables carry no branch, so an unlinked project can
-      // still hold them.
       global.fetch = jest
         .fn()
         .mockResolvedValueOnce({
@@ -1533,13 +1495,6 @@ describe('VercelEnvClient', () => {
       expect(requestedBodies()[2]?.gitRepository).toBeUndefined();
     });
 
-    /*
-     * The combination that produced a created-but-useless project: Vercel
-     * refused the link, the project was created unlinked anyway, and every
-     * variable scoped to the tracked branch was then rejected — taking the CI
-     * secrets down with it. An unlinked project cannot serve this target, so
-     * it is not created.
-     */
     it('refuses to create an unlinked project when the target tracks a branch', async () => {
       global.fetch = jest.fn().mockResolvedValueOnce(gitLinkRefused);
 
@@ -1581,12 +1536,6 @@ describe('VercelEnvClient', () => {
     });
   });
 
-  /*
-   * A 403 used to reach the user as Vercel's raw JSON, which says the request
-   * was refused and nothing about what to do. The token is valid in every one
-   * of these cases, so "check the token" is the wrong instruction; the three
-   * real causes are named instead.
-   */
   it('explains a forbidden project creation instead of dumping the response', async () => {
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: false,
@@ -1619,11 +1568,6 @@ describe('VercelEnvClient', () => {
     await expect(attempt).rejects.toThrow(/Owner or Admin/);
   });
 
-  /*
-   * The provisioning sanitizer keeps 500 characters. A message that explains
-   * three causes and then gets cut mid-cause is worse than a short one, so the
-   * budget is asserted rather than assumed.
-   */
   it('keeps the forbidden message inside the 500 characters provisioning stores', async () => {
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: false,
@@ -1656,8 +1600,6 @@ describe('VercelEnvClient', () => {
   });
 
   it('still dumps the response for a status it has no remedy for', async () => {
-    // The fallback has to stay: an unrecognised failure showing nothing would
-    // be worse than showing raw JSON.
     global.fetch = jest.fn().mockResolvedValueOnce({
       ok: false,
       status: 500,
@@ -1688,7 +1630,6 @@ describe('VercelEnvClient', () => {
         .catch((err: unknown) => err);
 
       expect(error).toBeInstanceOf(ProviderRateLimitedError);
-      // No Retry-After header: the 30s default applies.
       expect((error as ProviderRateLimitedError).retryAfterMs).toBe(30_000);
       expect(fetch).toHaveBeenCalledTimes(1);
     });
@@ -1744,8 +1685,6 @@ describe('VercelEnvClient', () => {
             labels: { type: 'stdout' },
           },
         ],
-        // Vercel's runtime-logs/build-events endpoints are each a single
-        // bounded fetch with no cursor of their own.
         hasMore: false,
         next: null,
       });
@@ -1819,10 +1758,6 @@ describe('VercelEnvClient', () => {
     });
 
     it('leaves runtime-log lines tied at the same millisecond in emission order (no reversal, unlike Render)', async () => {
-      // The runtime-logs endpoint has no direction/order parameter and is
-      // documented as "a stream of logs" — i.e. already emission order —
-      // so three lines sharing one timestamp must come out in the order
-      // Vercel sent them, not reversed the way a Render backward page is.
       const tiedTimestamp = 1752313500000;
       global.fetch = jest
         .fn()

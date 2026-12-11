@@ -23,7 +23,6 @@ import { requireUserId } from './qa-runs.controller';
 export class QaHistoryController {
   constructor(private readonly history: QaHistoryService) {}
 
-  /** The Dev and QA audit trail as an Excel workbook (Iteration filter optional). */
   @Get('export')
   async export(
     @Req() req: Request,

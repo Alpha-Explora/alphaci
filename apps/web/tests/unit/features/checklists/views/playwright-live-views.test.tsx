@@ -341,8 +341,6 @@ describe('PlaywrightLiveCard — tests', () => {
   });
 });
 
-/* ── In the studio: roles, live progress and the fallback ─────────────────── */
-
 const PREVIEW: ProjectBranchPreview = branchPreview({
   branch: 'uat',
   isProduction: false,
@@ -493,7 +491,6 @@ describe('Studio roles', () => {
       ),
     ).toEqual(['Pays with a saved card']);
     expect(buttonNamed(panel, 'Run Playwright')).toBeDefined();
-    // Live progress is read for the frontend only.
     expect(live.getPlaywrightLive.mock.calls).toEqual([['proj-fe', 'uat']]);
   });
 
@@ -539,7 +536,6 @@ describe('Live progress in the Playwright tab', () => {
     expect(liveCard.querySelector('.qa-live__detail')?.textContent).toBe(
       '4 of 12',
     );
-    // Above the stage cards.
     expect(
       liveCard.compareDocumentPosition(
         section.querySelector('.qa-auto-stage')!,
@@ -565,8 +561,8 @@ describe('Live progress in the Playwright tab', () => {
       finishedAt: '2026-10-08T02:01:01.000Z',
     });
     live.getPlaywrightLive
-      .mockResolvedValueOnce(null) // on open
-      .mockResolvedValueOnce(null) // right after the dispatch
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(
         run({
           runId: 200,

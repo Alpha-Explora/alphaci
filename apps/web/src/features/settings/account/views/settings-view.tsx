@@ -13,17 +13,6 @@ import { useAuthSession } from '@/features/auth/session';
 import { settingsSectionFromSearch } from '../../model/settings-rules';
 import { SettingsContent } from './settings-content';
 
-/**
- * Public view for the settings route.
- *
- * Owns the session guards, the compact-layout media query, and the
- * WorkspaceProvider the content reads from. Sign-out goes through
- * useAuthSession rather than calling logout() here.
- *
- * `?tab=team&workspace=…` (a forwarded `/teams?section=settings` link) opens
- * the Team tab on that team. Read with useSearchParams, whose Suspense
- * boundary this owns so the route stays static.
- */
 export function SettingsView() {
   return (
     <Suspense fallback={<PipelineLoader label="Loading settings" />}>
@@ -35,7 +24,6 @@ export function SettingsView() {
 function SettingsRoute() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Read once on arrival: the link says where to open, not what stays open.
   const [link] = useState(() => ({
     section: settingsSectionFromSearch(searchParams.toString()),
     workspaceId: searchParams.get('workspace') || null,

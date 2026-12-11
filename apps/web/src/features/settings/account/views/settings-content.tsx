@@ -26,12 +26,6 @@ const sectionVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.28, ease: EASE_OUT } },
 };
 
-/**
- * The settings surface itself.
- *
- * The local names below are aliases onto the view-model, so the markup under
- * them is what was in the route, moved rather than rewritten.
- */
 export function SettingsContent({
   session,
   onLogout,
@@ -49,7 +43,6 @@ export function SettingsContent({
   prefersReducedMotion: boolean | null;
   isCompactLayout: boolean;
   onDeleted: () => void;
-  /** The section a `?tab=` link asked for, read once on arrival. */
   initialSection?: SectionId;
 }>) {
   const { capabilities, clientCompositionEnabled, workspacesEnabled } =

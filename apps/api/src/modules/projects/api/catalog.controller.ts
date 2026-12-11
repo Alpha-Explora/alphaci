@@ -32,12 +32,6 @@ export class CatalogController {
     private readonly githubService: GithubRepositoriesPort,
   ) {}
 
-  /**
-   * `enforcedOrg` rides along on this response (rather than a new endpoint)
-   * so the FE has a single, already-fetched source for the org every
-   * repository must belong to — used to filter the Setup-flow repo picker
-   * and to label already-attached repos outside it as "External".
-   */
   @Get('project-options')
   getProjectOptions(): ProjectOptionsResponse {
     return {

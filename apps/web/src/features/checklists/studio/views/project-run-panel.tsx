@@ -106,7 +106,6 @@ function RunSkeleton() {
   );
 }
 
-/** Every repository's uat head: now, and (with a run) what the run captured. */
 function HeadsList({
   heads,
   withRun,
@@ -167,8 +166,6 @@ function StartButton({
   );
 }
 
-/** No run on the current heads yet: start one, or say who can. */
-/** What changed since a run: each repository, or — for those who see only the Project — one sentence. */
 function changeMessages(
   heads: ReadonlyArray<HeadStatus>,
   showRepositories: boolean,
@@ -178,7 +175,6 @@ function changeMessages(
   return [PROJECT_CHANGED_SINCE_RUN];
 }
 
-/** No run on the current heads, but an earlier one exists: say what moved since it. */
 function MovedSinceLatest({
   vm,
   showRepositories,
@@ -244,7 +240,6 @@ function StaleNotice({
   appRole: AppRole | null | undefined;
 }>) {
   if (!run.stale && !vm.stale) return null;
-  // A delivered iteration starts no new run: the server would refuse it.
   const mayStart = canStartProjectRun(appRole) && !isRunLocked(run);
   const messages = changeMessages(
     vm.heads.length > 0 ? vm.heads : run.repositories,
@@ -304,7 +299,6 @@ function RunHead({
   );
 }
 
-/** What was signed off: each repository at its head, or — for those who see only the Project — the Project. */
 function signedSubject(run: ProjectQaRun, showRepositories: boolean): string {
   if (!showRepositories || run.repositories.length === 0)
     return run.deliveryProjectName;
@@ -313,11 +307,6 @@ function signedSubject(run: ProjectQaRun, showRepositories: boolean): string {
     .join(', ');
 }
 
-/**
- * What the list shows, as one Filter pill: All, or the items in one
- * Verification, each with its count. "To verify" is the tester's inbox: items
- * leave it as they are recorded, until it is empty.
- */
 function RunFilters({ list }: Readonly<{ list: ProjectRunListViewModel }>) {
   if (list.counts.all === 0) return null;
   return (
@@ -420,11 +409,6 @@ function RunTestCaseEditorSlot({
   );
 }
 
-/**
- * One requirement's items. Under "All" its heading folds it away (a fully
- * passed requirement starts folded); under a filter it always shows what
- * matched, so the heading is plain.
- */
 function RunGroup({
   group,
   list,
@@ -495,7 +479,6 @@ function RunGroup({
   );
 }
 
-/** A run and everything that can be done to it. Mounted (and keyed) once a run exists. */
 function RunBody({
   deliveryProjectId,
   vm,
@@ -509,7 +492,6 @@ function RunBody({
   vm: ProjectRunViewModel;
   run: ProjectQaRun;
   appRole: AppRole | null | undefined;
-  /** After a delivered iteration: the waiting sentence, or Start iteration N+1. */
   next: StartIterationViewModel;
   summaryShown: boolean;
   checklistMode: boolean;
@@ -542,8 +524,6 @@ function RunBody({
     run,
     permissions,
     onRun: vm.applyRun,
-    // A test case or category write re-reads the run in the background, so the
-    // Edit test suite dialog (and the list under it) stays put.
     onReload: vm.refresh,
   });
   const lockedNumber = lockedIterationNumber(run.iteration);
@@ -571,7 +551,6 @@ function RunBody({
           withRun
           shown={shown}
         />
-        {/* Who started the run sits in its progress box, under the count. */}
         <RunToolbar
           checklistMode={checklistMode}
           summaryShown={summaryShown}
@@ -641,12 +620,6 @@ function RunBody({
   );
 }
 
-/**
- * A delivered iteration's run has left this tab: it is archived, read-only as
- * QA signed it off, in History. What is left is the next step — Start
- * iteration N+1, or the waiting sentence — and the way to History where the
- * page has one.
- */
 function DeliveredRun({
   iteration,
   next,
@@ -680,11 +653,6 @@ function DeliveredRun({
   );
 }
 
-/**
- * No run on the current heads. Once the iteration is delivered and none is
- * active, no run can start: the waiting sentence (or, for a Product owner or
- * admin, Start iteration N+1) takes the Start button's place.
- */
 function NoRun({
   vm,
   appRole,
@@ -703,13 +671,6 @@ function NoRun({
   );
 }
 
-/**
- * A Project's QA run: every repository's uat head, the run that covers them,
- * and — for the QA Team, Product owners and admins — Verification and
- * sign-off. Developers see the same run read-only. `fallback` renders when
- * the server has no Project runs yet (an older backend). Between a delivered
- * iteration and the next, it says who the team is waiting for.
- */
 export function ProjectRunPanel({
   deliveryProjectId,
   vm,
@@ -723,11 +684,8 @@ export function ProjectRunPanel({
   vm: ProjectRunViewModel;
   appRole: AppRole | null | undefined;
   fallback?: ReactNode;
-  /** Opens the page's History tab, where a delivered iteration's run is kept. */
   onOpenHistory?: () => void;
-  /** False where the host shows the run's progress itself (QA Studio's column heading). */
   summaryShown?: boolean;
-  /** Checklist tab: compact summary, no evidence, and direct test-case authoring. */
   checklistMode?: boolean;
 }>) {
   const next = useNextIterationViewModel({
@@ -748,7 +706,6 @@ export function ProjectRunPanel({
   return <div className="pqa-run">{body}</div>;
 }
 
-/** The run's Iteration once it is delivered (its work has left the tab); null otherwise. */
 function deliveredIterationOf(run: ProjectQaRun | null): IterationRef | null {
   const iteration = run?.iteration ?? null;
   return lockedIterationNumber(iteration) === null ? null : iteration;
@@ -805,7 +762,6 @@ function projectRunBody({
       />
     );
   } else {
-    // Keyed by run: a reopened or newly started run gets fresh drafts and dialogs.
     body = (
       <RunBody
         key={vm.run.id}

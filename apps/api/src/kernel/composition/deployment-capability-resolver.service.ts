@@ -13,13 +13,6 @@ import type {
 import type { CapabilitySet } from './capability-types.js';
 import { resolveCapabilities } from './capability-resolver.js';
 
-/**
- * Deployment-scoped resolver for background work that has no HTTP subject.
- *
- * The request-scoped resolver remains the boundary for controllers and guards.
- * This singleton keeps boot-time consumers such as the outbox relay from
- * becoming request-scoped merely because they need deployment composition.
- */
 @Injectable()
 export class DeploymentCapabilityResolverService implements CapabilityResolverPort {
   constructor(

@@ -14,11 +14,6 @@ import {
 import { normalizeRepoShape } from '../../domain/repo-shape';
 import { CatalogService } from '../catalog/catalog.service';
 
-/**
- * The narrow write contract hierarchy needs when it creates a repository-backed
- * project. The projects database row and repository remain private to Projects;
- * hierarchy receives only the durable project identity it links to.
- */
 export interface CreatedProjectReference {
   id: string;
 }
@@ -63,7 +58,6 @@ export class ProjectProvisioningService implements ProjectLookupPort {
   }
 }
 
-/** One project row as the summary other contexts see, role derived from its stack. */
 export function toWorkspaceProjectSummary(
   row: WorkspaceProjectSummaryRow,
   kindByType: ReadonlyMap<string, 'frontend' | 'backend' | undefined>,
@@ -85,10 +79,6 @@ export function toWorkspaceProjectSummary(
   };
 }
 
-/**
- * Only a multi-repo project splits into a frontend and a backend repository,
- * and which one a row is comes from its declared stack kind (ADR-0006).
- */
 export function projectRole(
   repoShape: string | null,
   stackKind: 'frontend' | 'backend' | undefined,

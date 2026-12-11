@@ -108,7 +108,6 @@ function countRenderVariables(
   return branchVarCount + groupVarCount;
 }
 
-/** The provisioning request as sent: empty variables dropped, targets trimmed. */
 function hostedPayloadFor(
   request: DeploymentProvisioningRequest,
 ): DeploymentProvisioningRequest {
@@ -135,7 +134,6 @@ function hostedPayloadFor(
   };
 }
 
-/** The hosted targets a form starts with, and keeps named after the repository. */
 export interface ProvisioningSeed {
   slot: EnvTargetSlot;
   projectName: string;
@@ -162,11 +160,6 @@ function initialTargets(
 export function useDeploymentProvisioningForm(
   repoShapeId?: string,
   options: {
-    /**
-     * The default targets for the current repository name, shape and stack.
-     * When they change, the targets follow (see reseedTargets): what was typed
-     * into a target is kept, and only a name nobody edited is renamed.
-     */
     seeds?: readonly ProvisioningSeed[];
   } = {},
 ) {
@@ -181,7 +174,6 @@ export function useDeploymentProvisioningForm(
     seeds: seeds ?? [],
   }));
 
-  // State derived from a changing input, applied while rendering.
   const nextKey = seeds ? seedKey(repoShapeId, seeds) : seeded.key;
   if (seeds && nextKey !== seeded.key) {
     const previous = seeded.seeds;
@@ -212,7 +204,6 @@ export function useDeploymentProvisioningForm(
     setEnabled(true);
   }
 
-  /** The request as sent when hosting is on, whether or not it is on now. */
   const hostedPayload = useMemo(() => hostedPayloadFor(request), [request]);
   const payload = enabled ? hostedPayload : undefined;
 
@@ -227,7 +218,6 @@ export function useDeploymentProvisioningForm(
   const hostedRenderVariablesRequired = hostedPayload.targets.some(
     (target) => target.provider === 'render',
   );
-  /** Render deploys with no variable at all, were hosting on. */
   const hostedRenderVariablesMissing =
     hostedRenderVariablesRequired && hostedRenderVariableCount === 0;
   const renderVariableCount = enabled ? hostedRenderVariableCount : 0;

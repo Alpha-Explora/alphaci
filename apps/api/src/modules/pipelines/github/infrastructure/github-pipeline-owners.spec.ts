@@ -62,8 +62,6 @@ describe('pipeline owners on GitHub', () => {
             },
           },
         ],
-        // No organization-admin or repository-admin bypass: owners are held
-        // to the rule like everyone else.
         bypass_actors: [
           { actor_id: 42, actor_type: 'Integration', bypass_mode: 'always' },
         ],
@@ -151,10 +149,10 @@ describe('pipeline owners on GitHub', () => {
       fetchMock
         .mockResolvedValueOnce(json(200, { type: 'Organization' }))
         .mockResolvedValueOnce(json(422, { message: 'Name must be unique' }))
-        .mockResolvedValueOnce(json(204)) // lloydlim1 is a member
-        .mockResolvedValueOnce(json(200)) // added to the team
-        .mockResolvedValueOnce(json(404)) // outsider is not
-        .mockResolvedValueOnce(json(204)); // Write on the repository
+        .mockResolvedValueOnce(json(204))
+        .mockResolvedValueOnce(json(200))
+        .mockResolvedValueOnce(json(404))
+        .mockResolvedValueOnce(json(204));
 
       await expect(run(['lloydlim1', 'outsider'])).resolves.toEqual({
         status: 'applied',

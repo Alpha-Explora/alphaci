@@ -5,8 +5,6 @@ import type { CSSProperties } from 'react';
 import type { StageReport } from '../../model/runs-types';
 import { stageStatusColors, stageLabel } from '../../model/runs-presentation';
 
-/* ── Icons ─────────────────────────────────────────────────────────────────── */
-
 function CheckIcon() {
   return (
     <svg
@@ -63,7 +61,6 @@ function ClockIcon() {
   );
 }
 
-/** A stage that was never triggered: a dash, muted like its colours. */
 function BlockedIcon() {
   return (
     <svg
@@ -101,8 +98,6 @@ function SpinnerIcon({ color }: { color: string }) {
   );
 }
 
-/* ── Stage node icon selector ────────────────────────────────────────────── */
-
 function StageIcon({
   status,
   iconColor,
@@ -120,7 +115,6 @@ function StageIcon({
     case 'cancelled':
     case 'pending':
       return <ClockIcon />;
-    // A stage that never started is a broken pipeline: it reads like a failure.
     case 'stalled':
       return <XIcon />;
     case 'blocked':
@@ -128,8 +122,6 @@ function StageIcon({
       return <BlockedIcon />;
   }
 }
-
-/* ── Connector SVG with animated draw-on ────────────────────────────────── */
 
 interface ConnectorProps {
   active: boolean;
@@ -156,8 +148,6 @@ export function StageConnector({ active, reduced, delay }: ConnectorProps) {
     </div>
   );
 }
-
-/* ── Stage node ──────────────────────────────────────────────────────────── */
 
 interface StageNodeProps {
   stage: StageReport;

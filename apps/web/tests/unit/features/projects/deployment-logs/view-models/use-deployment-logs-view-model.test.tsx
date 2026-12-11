@@ -68,7 +68,6 @@ function setVisibility(next: DocumentVisibilityState) {
   });
 }
 
-/** Hidden, and left that way long enough for the live tail to be given up. */
 function hideForGood() {
   setVisibility('hidden');
   act(() => {
@@ -190,7 +189,6 @@ describe('useDeploymentLogsViewModel', () => {
     expect(resumed).not.toBe(first);
     expect(resumed.params.get('startTime')).toBe(line('b', 2).timestamp);
 
-    // The overlap at the boundary is deduped.
     act(() =>
       resumed.emit({ kind: 'snapshot', ...page([line('b', 2), line('c', 3)]) }),
     );
@@ -212,7 +210,6 @@ describe('useDeploymentLogsViewModel', () => {
     expect(FakeEventSource.open()).toEqual([stream]);
     expect(current().tail).toBe('live');
 
-    // Back before the clock ran out: it starts over from zero next time.
     setVisibility('visible');
     setVisibility('hidden');
     act(() => {
@@ -317,7 +314,6 @@ describe('useDeploymentLogsViewModel', () => {
 
   it('opens one stream per instance, and closes it on unmount', () => {
     render(LIVE);
-    // A re-render with the same query is not a reopen.
     render(LIVE);
     render({ ...LIVE });
     expect(FakeEventSource.instances).toHaveLength(1);
@@ -329,7 +325,6 @@ describe('useDeploymentLogsViewModel', () => {
 
     act(() => root.unmount());
     expect(FakeEventSource.open()).toHaveLength(0);
-    // afterEach unmounts again; give it a root that is still live.
     root = createRoot(container);
   });
 
@@ -354,7 +349,6 @@ describe('useDeploymentLogsViewModel', () => {
 
     expect(first.readyState).toBe(FakeEventSource.CLOSED);
     expect(filtered.params.get('level')).toBe('error');
-    // A new query: its first page replaces the old lines.
     expect(current().status).toBe('loading');
     expect(current().lines).toHaveLength(0);
     act(() =>

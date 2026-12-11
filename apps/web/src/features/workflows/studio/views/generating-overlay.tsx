@@ -7,7 +7,6 @@ interface GeneratingOverlayProps {
   isVisible: boolean;
 }
 
-/** Animated ellipsis that cycles . → .. → ... */
 function AnimatedDots() {
   const [dots, setDots] = useState(1);
 
@@ -50,7 +49,6 @@ function PipelineProgressNodes() {
       aria-hidden="true"
       style={{ overflow: 'visible' }}
     >
-      {/* Connector lines */}
       {CONNECTOR_X_START.map((x, i) => (
         <line
           key={`conn-${i}`}
@@ -67,7 +65,6 @@ function PipelineProgressNodes() {
         />
       ))}
 
-      {/* Nodes */}
       {PIPELINE_STAGES.map((stage, index) => (
         <PipelineNode
           key={stage}
@@ -208,7 +205,6 @@ export function GeneratingOverlay({ isVisible }: GeneratingOverlayProps) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
         >
-          {/* Floating card */}
           <motion.div
             role="status"
             aria-label="Generating repository, please wait"
@@ -263,7 +259,6 @@ export function GeneratingOverlay({ isVisible }: GeneratingOverlayProps) {
               </p>
             </div>
 
-            {/* Subtle ambient glow bar at bottom */}
             <div
               style={{
                 width: '100%',

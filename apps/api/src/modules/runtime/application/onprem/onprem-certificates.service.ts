@@ -34,11 +34,6 @@ import type { MachineCertificate } from './onprem-host.contracts';
 
 export type CertificateUploadInput = { name: string } & CertificateUpload;
 
-/**
- * Certificates a workspace uploads for bound addresses (the .pfx an IIS
- * admin exports). The private key is encrypted at rest and only handed to a
- * machine that serves an address using it.
- */
 @Injectable()
 export class OnpremCertificatesService {
   constructor(
@@ -95,7 +90,6 @@ export class OnpremCertificatesService {
       throw new NotFoundException('Certificate not found.');
   }
 
-  /** The chain and key for a machine that serves an address using them. */
   async forMachine(
     credential: string,
     id: string,

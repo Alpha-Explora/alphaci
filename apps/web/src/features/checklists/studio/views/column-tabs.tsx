@@ -17,7 +17,6 @@ const LABELS: Record<StudioColumnTab, string> = {
   playwright: 'Playwright',
 };
 
-/** The ids that tie each tab to its panel. */
 export function columnTabIds(
   baseId: string,
   tab: StudioColumnTab,
@@ -25,14 +24,11 @@ export function columnTabIds(
   return { tab: `${baseId}-coltab-${tab}`, panel: `${baseId}-colpanel-${tab}` };
 }
 
-/** What each rail tab carries under its icon: the checklist's "0/3", Playwright's "22/24". */
 export interface ColumnTabBadges {
-  /** The run's "passed/total", or null before a run exists. */
   checklist: { text: string | null; spoken: string | null; title: string };
   playwright: { status: PlaywrightTabStatus; signal: AutomationSignal };
 }
 
-/** "22/24" under an icon, spoken in words; nothing when nothing reported. */
 function TabStatus({
   text,
   spoken,
@@ -49,11 +45,6 @@ function TabStatus({
   );
 }
 
-/**
- * The panel header's end: `status` (the "Ready for production" chip), then
- * `action` ("Merge to main"). The tabs live on the rail strip, so this is
- * only ever the chip and the action, sharing the header row with the title.
- */
 export function ColumnBar({
   status,
   action,
@@ -66,14 +57,6 @@ export function ColumnBar({
   );
 }
 
-/**
- * Checklist and Playwright, stacked on the run rail's strip: an icon each,
- * the checklist's progress under its icon and the latest verify verdict
- * (with the CI dot) under Playwright's. Proper tabs: one tab stop (the
- * selected tab), Up / Down (and Left / Right) / Home / End move and select.
- * Choosing one also lifts an unpin's hover suppression (`onChoose`), so the
- * panel opens under the pointer that chose it.
- */
 export function ColumnTabs({
   vm,
   baseId,
@@ -159,7 +142,6 @@ function playwrightTitle(badge: ColumnTabBadges['playwright']): string {
   return status ? `Playwright · ${status}` : 'Playwright';
 }
 
-/** One tab's panel. Both stay mounted; the hidden one keeps its drafts, dialogs and polling. */
 export function ColumnTabPanel({
   baseId,
   tab,

@@ -6,9 +6,6 @@ import {
 } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import { ApiError } from '../../../../../src/shared/api/request';
 
-/* The dispatch goes through the REAL transport here (only fetch is faked), so
- * the 202 body, the empty 202 and each 409 code are exercised end to end. */
-
 const fetchMock = jest.fn();
 
 beforeEach(() => {

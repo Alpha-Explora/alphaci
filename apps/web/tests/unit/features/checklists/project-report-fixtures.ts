@@ -7,7 +7,6 @@ import {
   runItemWire,
 } from './requirement-fixtures';
 
-/** A server-built `qa-report/v2` for a Project run covering two repositories. */
 export function projectReportWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {

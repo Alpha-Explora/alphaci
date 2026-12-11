@@ -1,10 +1,5 @@
 'use client';
 
-/* Icons and the two layout primitives the settings sections are built from.
- * Presentation only — no data, no state beyond what a control needs. */
-
-/* ── Icon components ─────────────────────────────────────────────────────── */
-
 export function GithubIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -160,8 +155,6 @@ export function LockIcon() {
   );
 }
 
-/* ── HoverField ──────────────────────────────────────────────────────────── */
-
 export function HoverField({
   label,
   value,
@@ -208,8 +201,6 @@ export function HoverField({
   );
 }
 
-/* ── Settings section card — flatter, top-accent bar instead of heavy header box ── */
-
 export function SettingsSection({
   icon,
   title,
@@ -228,13 +219,11 @@ export function SettingsSection({
       className={`settings-card${danger ? ' settings-card--danger' : ''}`}
       style={{ transitionDelay: `${index * 40}ms` }}
     >
-      {/* Top accent line instead of a heavy header block */}
       <div
         aria-hidden="true"
         className={`settings-card-accent${danger ? ' settings-card-accent--danger' : ''}`}
       />
 
-      {/* Section header row — lightweight */}
       <div
         className={`settings-card-header${danger ? ' settings-card-header--danger' : ''}`}
       >

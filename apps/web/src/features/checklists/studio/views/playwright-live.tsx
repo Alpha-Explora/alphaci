@@ -28,13 +28,6 @@ import {
   SkipIcon,
 } from './studio-icons';
 
-/* Live Playwright progress, one card per frontend repository at the top of
- * its section in the Playwright tab: what the run is doing, how far it got,
- * which tests are running now, and every test that finished, newest first.
- * The announcer beside it speaks milestones only. */
-
-/* ── Header and bar ──────────────────────────────────────────────────────── */
-
 function LiveBar({
   run,
   label,
@@ -62,8 +55,6 @@ function LiveBar({
     </div>
   );
 }
-
-/* ── Now running ─────────────────────────────────────────────────────────── */
 
 function testMeta(
   file: string | null,
@@ -102,8 +93,6 @@ function NowRunning({
   );
 }
 
-/* ── Finished tests ──────────────────────────────────────────────────────── */
-
 const ICONS: Record<PlaywrightLiveTestStatus, () => JSX.Element> = {
   passed: CheckIcon,
   failed: CrossIcon,
@@ -122,7 +111,6 @@ function TestIcon({ status }: Readonly<{ status: PlaywrightLiveTestStatus }>) {
 }
 
 function TestText({ test }: Readonly<{ test: PlaywrightLiveTest }>) {
-  // A skipped test never ran: no "0 ms".
   const duration =
     test.status === 'skipped' ? null : formatLiveDuration(test.durationMs);
   return (
@@ -135,7 +123,6 @@ function TestText({ test }: Readonly<{ test: PlaywrightLiveTest }>) {
   );
 }
 
-/** A failed test unfolds to its error, monospace and wrapped. */
 function FailedTest({ test }: Readonly<{ test: PlaywrightLiveTest }>) {
   const errorId = useId();
   const [open, setOpen] = useState(false);
@@ -181,11 +168,6 @@ function finishedHeading(run: PlaywrightLiveRun): string {
   return `Finished · ${String(run.passed)} passed · ${String(run.failed)} failed${skipped}`;
 }
 
-/**
- * Every finished test, newest first, capped at 50 until "Show all". Open
- * while the run is going; a run first seen already finished folds it away
- * (its stage card below already sums it up).
- */
 function FinishedTests({
   run,
   openAtFirst,
@@ -230,20 +212,12 @@ function FinishedTests({
   );
 }
 
-/* ── The card ────────────────────────────────────────────────────────────── */
-
-/**
- * One repository's Playwright run, live: the status pill and what it is
- * doing, the progress bar (indeterminate until the total is known), the
- * tests running now and the finished list.
- */
 export function PlaywrightLiveCard({
   run,
   name,
   labelled = false,
 }: Readonly<{
   run: PlaywrightLiveRun;
-  /** The repository, for screen readers always; shown when `labelled` (a section covering several). */
   name: string;
   labelled?: boolean;
 }>) {
@@ -269,13 +243,11 @@ export function PlaywrightLiveCard({
       </div>
       <LiveBar run={run} label={`Playwright progress in ${name}`} />
       {active ? <NowRunning tests={run.running} /> : null}
-      {/* Seen going, the list stays open when the run finishes; first seen finished, it starts folded. */}
       <FinishedTests run={run} openAtFirst={active} />
     </section>
   );
 }
 
-/** Milestones only (started, each failure, finished), politely. Always mounted, so changes are announced. */
 export function LiveAnnouncer({ text }: Readonly<{ text: string }>) {
   return (
     <p

@@ -1,12 +1,3 @@
-/* The sentences for the error codes Project requirements and Project QA runs
- * add. Pure: no React, no fetch.
- *
- * A code the backend sends is mapped to a product sentence here rather than
- * shown as the server's own message, so every screen says the same thing in
- * the product's words ("Product owner", "Developer", "QA Team", "Project",
- * "repository"). An unknown code is not mapped: the caller falls back to its
- * own copy. */
-
 import { errorCode, errorDetails, errorStatus, texts } from './wire-readers';
 
 export const QA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
@@ -52,20 +43,16 @@ export const QA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'A requirement is either a Feature or a System requirement.',
   REQUIREMENT_ORDER_MISMATCH:
     'The list changed while you were reordering it. Reload, then move the item again.',
-  /* Iterations: a write against a delivered iteration, and a Project with nothing to merge. */
   ITERATION_DELIVERED:
     'This version was delivered, so its requirements and QA are locked.',
   PROJECT_HAS_NO_REPOSITORIES:
     'This Project has no repositories yet, so there is nothing to merge to main. Add a repository first.',
-  /* Iterations phase 3: starting the next iteration. */
   ITERATION_ACTIVE:
     'This Project already has an active version. Deliver it before starting the next one.',
-  /* Approved needs every item the iteration holds: the server added the missing ones to the run. */
   QA_RUN_MISSING_ITEMS:
     'Requirement items were added after this run started, so QA has not verified them. They are now in the run as Pending: reload the run, verify them, then sign off.',
   ITERATION_CARRY_INVALID:
     'Items are no longer carried over: a new version starts with an empty checklist. Close this dialog, reload the page and start it again.',
-  /* Test cases under a User story (written by the QA Team). */
   QA_TEST_CASES_OPEN:
     'Pass every test case of this story before passing the story.',
   TEST_CASE_MANAGE_FORBIDDEN: 'Only the QA Team and admins write test cases.',
@@ -79,12 +66,6 @@ export const QA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Someone else changed this test case since you loaded the run. Reload the run to see their change, then try again.',
 };
 
-/**
- * The evidence (screenshot) codes. Kept apart from the map above because
- * QA_RUN_SIGNED_OFF means something narrower here: elsewhere a signed-off run
- * refuses a Verification write with the server's own sentence, and that copy
- * must not change.
- */
 export const QA_ATTACHMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   QA_RUN_SIGNED_OFF:
     'This run is signed off, so its screenshots are frozen. A Product owner reopens the run before evidence can change.',
@@ -99,11 +80,6 @@ export const QA_ATTACHMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Screenshots are not available on this server right now. Try again later, or ask an admin to check attachment storage.',
 };
 
-/**
- * The product sentence for an evidence failure, or null when its code is not
- * an evidence code. A bare 413 (a proxy refusing the body before the server
- * saw it) reads as "too large" too.
- */
 export function attachmentCodeMessage(cause: unknown): string | null {
   const message = QA_ATTACHMENT_ERROR_MESSAGES[errorCode(cause)];
   if (message) return message;
@@ -112,7 +88,6 @@ export function attachmentCodeMessage(cause: unknown): string | null {
     : null;
 }
 
-/** Codes a reload resolves: someone else wrote first. */
 const STALE_CODES: ReadonlySet<string> = new Set([
   'REQUIREMENT_STALE',
   'REQUIREMENT_ITEM_STALE',
@@ -123,16 +98,10 @@ const STALE_CODES: ReadonlySet<string> = new Set([
   'TEST_CASE_STALE',
 ]);
 
-/** True when the failure carries a code a reload fixes. */
 export function isStaleCode(cause: unknown): boolean {
   return STALE_CODES.has(errorCode(cause));
 }
 
-/**
- * The product sentence for the failure's code, or null when the code is not
- * one of ours. QA_UAT_HEAD_UNREADABLE names the repositories it could not
- * read, from the server's `reasons`.
- */
 export function qaCodeMessage(cause: unknown): string | null {
   const code = errorCode(cause);
   const message = QA_ERROR_MESSAGES[code];
@@ -148,7 +117,6 @@ export function qaCodeMessage(cause: unknown): string | null {
   return message;
 }
 
-/** The iteration a code names in its details (`iterationNumber`), when it is a real number. */
 function detailsIterationNumber(cause: unknown): number | null {
   const number = errorDetails(cause)?.iterationNumber;
   return typeof number === 'number' && Number.isInteger(number) && number >= 1
@@ -156,10 +124,6 @@ function detailsIterationNumber(cause: unknown): number | null {
     : null;
 }
 
-/**
- * ITERATION_ACTIVE names the active iteration when the server says which one:
- * "Iteration 4 is still active. Deliver it before starting the next one."
- */
 function iterationActiveMessage(cause: unknown): string | null {
   const number = detailsIterationNumber(cause);
   return number === null
@@ -167,10 +131,6 @@ function iterationActiveMessage(cause: unknown): string | null {
     : `Version ${String(number)} is still active. Deliver it before starting the next one.`;
 }
 
-/**
- * ITERATION_DELIVERED names the iteration when the server says which one
- * (`iterationNumber`): "Iteration 3 was delivered, so …".
- */
 function iterationDeliveredMessage(cause: unknown): string | null {
   const number = detailsIterationNumber(cause);
   return number === null

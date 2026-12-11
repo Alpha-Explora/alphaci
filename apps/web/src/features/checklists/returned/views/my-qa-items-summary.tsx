@@ -16,10 +16,6 @@ import {
   type MyQaItemsSummaryViewModel,
 } from '../view-models/use-my-qa-items-summary-view-model';
 
-/**
- * A notification deep link asks the summary to scroll into view and take
- * focus once it has something to show: once, whatever re-renders after.
- */
 function useFocusWhenReady(requested: boolean, ready: boolean) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const done = useRef(false);
@@ -83,14 +79,6 @@ function OpenChecklist({
   );
 }
 
-/**
- * The repository Overview's "My QA items": only how many items sit in each
- * state (Returned, In progress, To do, Ready for QA) and a way to the full
- * list — the Project's "My QA items" for a repository filed under a Project,
- * this repository's Checklists tab otherwise. No per-item rows or controls
- * here. It appears only while there is something to count, or, between a
- * delivered iteration and the next, to say who the team is waiting for.
- */
 export function MyQaItemsSummary({
   projectId,
   enabled,
@@ -101,9 +89,7 @@ export function MyQaItemsSummary({
   projectId: string;
   enabled: boolean;
   qaScope?: QaScope;
-  /** `?focus=my-qa-items` (a notification deep link): scroll here and highlight once. */
   highlightRequested?: boolean;
-  /** Switch this page to its Checklists tab. */
   onOpenChecklists: () => void;
 }>) {
   const vm = useMyQaItemsSummaryViewModel({ projectId, enabled, qaScope });

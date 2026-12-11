@@ -21,13 +21,6 @@ import {
 } from '../../../../../../src/features/workflows/studio/model/hosting-choice-rules';
 import { ENVIRONMENT_TEMPLATE } from '../../../../../../src/features/workflows/studio/model/project-environments-rules';
 
-/**
- * The create wizard's one Hosting choice, end to end through the payload
- * builder: Vercel / Render keeps today's targets and sends no environments,
- * on-prem sends the fixed environments with on-prem targets only, and None
- * sends an explicit "no hosting".
- */
-
 const hostedBackend: DeploymentProvisioningRequest = {
   enabled: true,
   targets: [
@@ -54,7 +47,6 @@ const hostedBackend: DeploymentProvisioningRequest = {
   ],
 };
 
-/** A single-repository API, as the wizard hands it to the builder. */
 const base = {
   projectName: 'Ledger',
   repoName: 'Ledger.Api',

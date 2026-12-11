@@ -113,7 +113,6 @@ function RunHarness({ role }: Readonly<{ role: AppRole }>) {
   return <ProjectRunPanel deliveryProjectId="dp-1" vm={vm} appRole={role} />;
 }
 
-/** QA Studio: the run column with the preview iframe on offer for Capture. */
 function StudioHarness({
   frame,
   whileCapturing,
@@ -311,7 +310,6 @@ describe('Evidence on a Project run item', () => {
     await key(dialog, 'ArrowLeft');
     expect(dialog.textContent).toContain('2 of 2');
 
-    // Tab from the last control wraps to the first; Shift+Tab from the first to the last.
     const controls = [...dialog.querySelectorAll<HTMLButtonElement>('button')];
     controls[controls.length - 1].focus();
     await key(dialog, 'Tab');
@@ -362,7 +360,6 @@ describe('Evidence on a Project run item', () => {
       attachment({ canDelete: false }),
     ]);
     const container = await render(<RunHarness role="member" />);
-    // The item with screenshots shows them; the empty one shows nothing.
     expect(sections(container)).toHaveLength(1);
     const [first] = sections(container);
     expect(button(first, 'Upload')).toBeUndefined();
@@ -417,7 +414,6 @@ describe('Evidence on a Project run item', () => {
     const container = await render(<RunHarness role="qa" />);
     expect(attachments.listForRun).not.toHaveBeenCalled();
     const [first] = sections(container);
-    // Outside QA Studio there is no preview to capture: Upload and Paste only.
     expect(button(first, 'Capture')).toBeUndefined();
     expect(button(first, 'Upload')).toBeDefined();
 
@@ -529,7 +525,6 @@ describe('Evidence on a Project run item', () => {
     );
     expect(container.textContent).not.toContain('limit reached');
     expect(attachments.listForRun).toHaveBeenCalledTimes(1);
-    // The draft stays, so the tester can try again.
     expect(container.querySelector('.qa-evidence__draft')).not.toBeNull();
   });
 
@@ -558,7 +553,6 @@ describe('Evidence on a Project run item', () => {
     await click(button(first, 'Capture'));
     expect(mockedCapture).toHaveBeenCalledWith(frame);
     expect(first.querySelector('.qa-evidence__draft')).not.toBeNull();
-    // The hint is remembered as seen.
     expect(first.querySelector('.qa-evidence__hint')).toBeNull();
   });
 

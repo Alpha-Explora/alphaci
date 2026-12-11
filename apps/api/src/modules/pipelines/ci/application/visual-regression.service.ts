@@ -31,43 +31,22 @@ import {
 } from './visual-regression.rules';
 import { badRequest, conflict, notFound } from '#kernel/http/coded-errors';
 
-/** One entry of `GET /ci/visual-baselines`. */
 export interface VisualBaselineListing {
   name: string;
   sha256: string;
-  /** An API path (with the /api/v1 prefix) the workflow GETs, with the same bearer, for image/png. */
   url: string;
-  /** Present only when `main` has no baseline of its own and uses uat's. */
   inheritedFrom?: 'uat';
 }
 
-/** The uploaded file as multer's memory storage hands it over. */
 export interface UploadedVisualFile {
   buffer: Buffer;
   size: number;
 }
 
-/**
- * ALPHACI-stored visual baselines: what the generated Playwright job reads
- * before a run and reports after it, and what the Visual tab reads and
- * approves (through VISUAL_REGRESSION_PORT).
- *
- * Callers pass the CANONICAL repository name (the one stored on the project,
- * returned by token validation), never the caller's spelling of it.
- */
 @Injectable()
 export class VisualRegressionService implements VisualRegressionPort {
   constructor(private readonly repository: VisualRegressionRepository) {}
 
-  // ─── Called by the pipeline (bearer-token authenticated) ─────────────────
-
-  /**
-   * The approved baselines the run should compare against, without bytes.
-   * `main` also receives uat's approved set for every name it has no baseline
-   * of its own for, marked `inheritedFrom: 'uat'`: production is reached by
-   * promotion from uat, so what uat's reviewers approved is the right
-   * reference until main approves something different.
-   */
   async listBaselinesForPipeline(
     repoFullName: string,
     branch: string,
@@ -84,10 +63,6 @@ export class VisualRegressionService implements VisualRegressionPort {
         .map(([name, meta]) => ({
           name,
           sha256: meta.sha256,
-          // The URL names the REQUESTED branch, not the branch the bytes come
-          // from: the file endpoint applies the same fallback, so a baseline
-          // approved on uat later and then on main resolves without the
-          // pipeline having to know either.
           url: `/api/v1/ci/visual-baselines/file?repoFullName=${encodeURIComponent(repoFullName)}&branch=${encodeURIComponent(branch)}&name=${encodeURIComponent(name)}`,
           ...(meta.branch !== branch &&
             meta.branch === VISUAL_INHERIT_FROM_BRANCH && {
@@ -97,7 +72,6 @@ export class VisualRegressionService implements VisualRegressionPort {
     };
   }
 
-  /** The baseline PNG the pipeline asked for, with the same main -> uat fallback. */
   async readBaselineForPipeline(
     repoFullName: string,
     branch: string,
@@ -114,10 +88,6 @@ export class VisualRegressionService implements VisualRegressionPort {
     throw new NotFoundException('No baseline exists for that snapshot name.');
   }
 
-  /**
-   * Record one run's snapshot statuses for a browser. A later attempt of the
-   * same run replaces the earlier one; a stale earlier attempt is ignored.
-   */
   async ingestSummary(
     repoFullName: string,
     body: VisualSummaryBodyDto,
@@ -150,7 +120,6 @@ export class VisualRegressionService implements VisualRegressionPort {
     return { received: true };
   }
 
-  /** Store one actual/diff screenshot of a run. */
   async ingestFile(
     repoFullName: string,
     fields: VisualResultFileFieldsDto,
@@ -167,8 +136,6 @@ export class VisualRegressionService implements VisualRegressionPort {
         `Screenshots are limited to ${String(VISUAL_MAX_PNG_BYTES / (1024 * 1024))} MB.`,
       );
     }
-    // The content type a client declares is not evidence of anything: check
-    // the bytes, so a non-image can never be stored and served back as one.
     if (!hasPngSignature(file.buffer)) {
       throw badRequest(
         'VISUAL_NOT_PNG',
@@ -204,8 +171,6 @@ export class VisualRegressionService implements VisualRegressionPort {
 
     return { received: true, sha256 };
   }
-
-  // ─── VisualRegressionPort (called by Projects after its own access checks) ─
 
   async getRun(
     repoFullName: string,
@@ -281,8 +246,6 @@ export class VisualRegressionService implements VisualRegressionPort {
     }
 
     if (query.runId === undefined) return null;
-    // Same browser choice as getRun, so the image always belongs to the
-    // snapshot the tab is showing.
     const header = await this.repository.findRunHeader(
       query.repoFullName,
       query.branch,
@@ -316,8 +279,6 @@ export class VisualRegressionService implements VisualRegressionPort {
       );
     }
 
-    // Only the newest reported run may be approved: approving an older run
-    // would copy its (stale) images over a newer approval.
     const latest = await this.repository.findRunHeader(
       input.repoFullName,
       input.branch,
@@ -357,8 +318,6 @@ export class VisualRegressionService implements VisualRegressionPort {
       approvedByLogin: input.approvedByLogin,
     });
     if (approved.length !== names.length) {
-      // A snapshot changed between the check and the write (a re-run replaced
-      // it). The statement is atomic, so report what did not qualify.
       const done = new Set(approved);
       throw this.notApprovable(names.filter((name) => !done.has(name)));
     }
@@ -366,13 +325,6 @@ export class VisualRegressionService implements VisualRegressionPort {
     return names;
   }
 
-  // ─── Helpers ─────────────────────────────────────────────────────────────
-
-  /**
-   * One baseline per name for `branch`: its own when it has one, else (main
-   * only) uat's. Rows arrive ordered by name then branch; the branch's own
-   * row always wins.
-   */
   private resolveBaselines(
     branch: string,
     metas: VisualBaselineMetaRow[],

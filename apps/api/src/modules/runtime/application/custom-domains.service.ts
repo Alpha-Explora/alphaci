@@ -31,18 +31,9 @@ import type {
 } from '@alphaci/api-contracts';
 import { forbidden } from '#kernel/http/coded-errors';
 
-/**
- * A hostname, as strictly as we can check locally.
- *
- * Deliberately not a full RFC validator: the provider is the authority and
- * will reject what it does not like. This only turns the obviously-wrong
- * cases -- a URL pasted whole, a bare label, trailing whitespace -- into a
- * clear local error rather than an opaque provider one.
- */
 const HOSTNAME_PATTERN =
   /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/;
 
-/** The body of POST /projects/:projectId/domains, defined in `@alphaci/api-contracts`. */
 export type AddCustomDomainInput = AddCustomDomainRequest;
 
 @Injectable()
@@ -54,8 +45,6 @@ export class CustomDomainsService {
     private readonly deploymentTargetsService: DeploymentTargetsService,
     @Inject(PROVIDER_CLIENT_REGISTRY)
     private readonly clientRegistry: ProviderClientRegistryPort,
-    // Required (not @Optional): an absent lookup must fail the boot, never
-    // silently turn the access checks below into no-ops.
     @Inject(DEPLOYMENT_PROJECT_REFERENCE_LOOKUP)
     private readonly projectReferenceLookup: DeploymentProjectReferenceLookup,
     @Inject(APP_ROLE_LOOKUP)
@@ -127,13 +116,6 @@ export class CustomDomainsService {
     return domain;
   }
 
-  /**
-   * Re-asks the provider whether the domain is ready.
-   *
-   * The stored row is refreshed from the answer either way, so a domain that
-   * has since been pointed correctly stops showing stale instructions, and one
-   * that has broken stops claiming to be live.
-   */
   async verifyDomain(
     projectId: string,
     domainId: string,
@@ -167,9 +149,6 @@ export class CustomDomainsService {
       });
       return updated ?? domain;
     } catch (error) {
-      // A failed check is recorded on the row rather than thrown away, so the
-      // reason is visible next to the domain instead of only in a toast that
-      // is gone by the time anyone looks.
       const message = this.safeMessage(error);
       this.logger.warn(
         `Domain verification failed for ${domain.hostname}: ${message}`,
@@ -211,9 +190,6 @@ export class CustomDomainsService {
         });
       }
     } catch (error) {
-      // Detaching locally must not be blocked by a provider having a bad
-      // moment -- otherwise a hostname stays stuck in the UI with no way out.
-      // The failure is reported so the reader knows to remove it there too.
       providerError = this.safeMessage(error);
       this.logger.warn(
         `Provider domain removal failed for ${domain.hostname}: ${providerError}`,
@@ -271,8 +247,6 @@ export class CustomDomainsService {
     domainId: string,
   ): Promise<CustomDomainSummary> {
     const domain = await this.repository.findById(domainId);
-    // Checked against the project in the path, not just the id: a domain id
-    // alone must not be enough to act on another project's domain.
     if (!domain || domain.projectId !== projectId) {
       throw new NotFoundException('Custom domain not found');
     }
@@ -291,12 +265,6 @@ export class CustomDomainsService {
     return raw.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 400);
   }
 
-  /**
-   * Visibility first: a project this user cannot see answers 404 without
-   * confirming it exists. Deliberately outside every try/catch in this file --
-   * a swallowed visibility failure is what let a stranger delete a domain.
-   * Membership rows are NOT consulted: no row is not "allowed".
-   */
   private async assertProjectVisible(
     projectId: string,
     userId: string,
@@ -317,12 +285,6 @@ export class CustomDomainsService {
     await this.assertProjectVisible(projectId, userId);
   }
 
-  /**
-   * Add/verify/remove touch the project's hosting: visibility (404), then the
-   * global app_role allow-list (canManageHosting: admin | member; 403
-   * HOSTING_LEAD_ONLY, a legacy code kept for the deployed frontend). An
-   * unresolved role is refused -- fail closed.
-   */
   private async assertMutationAccess(
     projectId: string,
     userId: string,

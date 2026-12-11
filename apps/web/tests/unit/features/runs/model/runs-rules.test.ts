@@ -8,10 +8,6 @@ import {
 import type { RunGroup } from '../../../../../src/features/runs/model/runs-types';
 import { ApiError } from '../../../../../src/shared/api/request';
 
-/* These assertions were previously reachable only by rendering /runs and
- * inspecting the DOM: the grouping, the summary counts and the error mapping
- * all lived inside the 771-line route. */
-
 function run(overrides: Partial<RunGroup> & { runId: number }): RunGroup {
   return {
     repoFullName: 'acme/web',

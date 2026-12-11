@@ -1,9 +1,5 @@
 import { normalizeTeamQaOverview } from '../../../../../src/features/checklists/model/team-qa-overview-rules';
 
-/* GET /workspaces/:ws/qa-requirements/overview. A newer backend adds
- * latestRun, counts, promotion and viewerMembership to each Project; an older
- * one sends none of them, and every one must read as "not known". */
-
 const requirement = {
   id: 'req-1',
   kind: 'functional',

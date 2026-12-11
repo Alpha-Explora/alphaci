@@ -149,7 +149,6 @@ describe('log buffer reads', () => {
     expect(countLinesAfter(lines, 'b')).toBe(2);
     expect(countLinesAfter(lines, 'd')).toBe(0);
     expect(countLinesAfter(lines, null)).toBe(0);
-    // The seen line rolled out of the buffer: everything held is new.
     expect(countLinesAfter(lines, 'gone')).toBe(4);
   });
 

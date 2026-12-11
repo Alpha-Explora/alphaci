@@ -1,30 +1,3 @@
-/**
- * scripts/check-github-team-setup.ts
- *
- * Read-only preflight for the GitHub team role sync
- * (the current hierarchy and GitHub team-access contract).
- *
- * Phase 0 — adding org "Members: Read" to the GitHub App and subscribing it to
- * Member/Team webhook events — happens in GitHub's UI, outside this codebase.
- * Every safety rule in GithubTeamRoleService treats an unreadable GitHub
- * response as "change nothing", which is correct but also silent: a missing
- * permission looks exactly like a working system where nobody ever gets
- * promoted. This script makes that difference visible BEFORE you flip
- * GITHUB_TEAM_ROLE_SYNC to enforce.
- *
- * Makes no writes — GET requests and SELECTs only.
- *
- * Usage:
- *   npm run check:github-teams
- *
- * Environment (read from the normal BE .env):
- *   GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY  — to mint an installation token
- *   GITHUB_ENFORCED_ORG                     — the org to inspect
- *   GITHUB_TEAM_LEAD_SLUG / GITHUB_TEAM_QA_SLUG / GITHUB_TEAM_DEVELOPER_SLUG
- *   GITHUB_TEAM_ROLE_SYNC                   — reported, not required
- *   SUPABASE_DB_URL                         — optional; enables the DB checks
- */
-
 import { createSign } from 'node:crypto';
 
 import { Client } from 'pg';
@@ -71,15 +44,6 @@ function section(title: string): void {
   console.log(`\n${title}`);
 }
 
-/**
- * Returns null (having already reported the failure) when the key cannot sign.
- *
- * A wrong GITHUB_APP_PRIVATE_KEY surfaces from node:crypto as
- * "error:1E08010C:DECODER routines::unsupported", which says nothing about
- * what is actually wrong. The shape is checked first so the report names the
- * real problem — a value that is not a PEM at all is by far the most common
- * case (an app id, a webhook secret, or a placeholder pasted into the slot).
- */
 function appJwt(): string | null {
   if (!appPrivateKey.includes('-----BEGIN')) {
     fail(
@@ -128,7 +92,6 @@ async function gh(
   try {
     body = JSON.parse(text);
   } catch {
-    // non-JSON error body — keep the raw text
   }
   return { status: response.status, body };
 }
@@ -214,8 +177,6 @@ async function checkTeam(
   }
   const logins = (members.body as Array<{ login: string }>).map((m) => m.login);
   if (logins.length === 0) {
-    // The sweep refuses to act on an empty roster because empty is
-    // indistinguishable from unreadable — so an empty team means no sync.
     warn(
       `Roster for "${slug}" readable`,
       'team is EMPTY — reconciliation will refuse to act on it',
@@ -233,10 +194,6 @@ async function checkDatabase(): Promise<void> {
     return;
   }
 
-  // Reuse the app's own SSL resolver rather than hand-rolling one here.
-  // SUPABASE_DB_CA_CERT is commonly stored with escaped \n, which a raw pass
-  // silently turns into an invalid cert and a misleading "self-signed
-  // certificate in certificate chain" — postgresSslConfig normalizes it.
   const client = new Client({
     connectionString: dbUrl,
     ssl: postgresSslConfig(dbUrl, process.env['SUPABASE_DB_CA_CERT']),
@@ -325,10 +282,6 @@ async function main(): Promise<void> {
   }
   pass('GitHub App credentials', 'present');
 
-  // Phase 4a (immediate propagation on team membership change) rides on the
-  // `membership` webhook, and handleWebhook rejects every delivery when the
-  // secret is unset. Without it only the login path and the periodic sweep
-  // propagate — which still works, just slower.
   if (!(process.env['GITHUB_APP_WEBHOOK_SECRET'] ?? '').trim()) {
     warn(
       'GITHUB_APP_WEBHOOK_SECRET set',
@@ -372,8 +325,6 @@ async function main(): Promise<void> {
       developers.some((d) => d.toLowerCase() === login.toLowerCase()),
     );
     if (both.length > 0) {
-      // Not an error: resolveRoleFromTeams checks team-lead first and
-      // short-circuits, so lead wins. Worth stating so it is not a surprise.
       warn(
         'Users in BOTH teams',
         `${both.join(', ')} — team-lead wins, they resolve to 'lead'`,

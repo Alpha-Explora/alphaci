@@ -277,7 +277,6 @@ it("pre-fills the form with the backend's defaults for the project's app", async
   const seen = probe(() =>
     useHostAssignmentViewModel({ ...options, slots: ['backend'] }),
   );
-  // Before the defaults arrive, and if they never do, the fallback stands.
   expect(seen().config.ports).toEqual([
     { slot: 'backend', containerPort: 4000 },
   ]);
@@ -385,13 +384,11 @@ const passedCheck: ReadinessCheck = {
   status: 'passed',
   message: 'The HTTPS address answers.',
 };
-/** Lets the promise chains behind a timer tick settle inside act. */
 async function flushPromises() {
   await act(async () => {
     for (let tick = 0; tick < 10; tick++) await Promise.resolve();
   });
 }
-/** Renders the Hosting summary for a view-model and returns its text. */
 function renderSummary(vm: AssignmentVm) {
   const host = document.createElement('div');
   const summaryRoot = createRoot(host);
@@ -451,7 +448,6 @@ describe('tunnel refresh on the assignment timer', () => {
       jest.advanceTimersByTime(60_000);
     });
     await flushPromises();
-    // The machine list still refreshes on every tick: initial load plus three.
     expect(listHosts).toHaveBeenCalledTimes(4);
     expect(getAssignment).toHaveBeenCalledTimes(1);
     expect(getReadiness).toHaveBeenCalledTimes(1);
@@ -499,7 +495,6 @@ describe('tunnel refresh on the assignment timer', () => {
     await flushPromises();
     act(() => seen().port('frontend', '3100'));
 
-    // Someone else replaced the assignment: a new id, its tunnel not yet reported.
     jest
       .mocked(getAssignment)
       .mockResolvedValue({ ...tunnelAssignment, id: 'b', revision: 2 });

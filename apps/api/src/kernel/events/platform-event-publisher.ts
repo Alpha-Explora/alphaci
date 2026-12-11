@@ -20,7 +20,6 @@ function aggregateIdFor(
   );
 }
 
-/** Outbox-only audit seam used by contexts that emit non-critical audit data. */
 @Injectable()
 export class AuditEventPublisher {
   private readonly logger = new Logger(AuditEventPublisher.name);
@@ -36,8 +35,6 @@ export class AuditEventPublisher {
         payload: { ...input, metadata: input.metadata ?? {} },
       });
     } catch (error) {
-      // Preserve the pre-outbox fire-and-forget behaviour: observability must
-      // not turn an already-committed business mutation into a 500.
       this.logger.warn(
         `Audit event '${input.eventCode}' was not queued: ${String(error)}`,
       );
@@ -45,7 +42,6 @@ export class AuditEventPublisher {
   }
 }
 
-/** Outbox-only notification seam used by contexts that request in-app mail. */
 @Injectable()
 export class NotificationEventPublisher {
   private readonly logger = new Logger(NotificationEventPublisher.name);

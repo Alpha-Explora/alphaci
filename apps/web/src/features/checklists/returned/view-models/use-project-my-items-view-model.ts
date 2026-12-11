@@ -17,13 +17,10 @@ export type ProjectMyItemsStatus =
   'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
 
 export interface ProjectMyItemsViewModel {
-  /** `unavailable`: the server has no project-wide list (a 404, an older backend). */
   status: ProjectMyItemsStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   data: ProjectMyItems;
   reload: () => void;
-  /** Adopt an item a Progress write returned, then re-read the buckets (the server sorts them). */
   applyItem: (item: RequirementItem) => void;
 }
 
@@ -47,11 +44,6 @@ function loadStatus(
   return result.error ? 'error' : 'ready';
 }
 
-/**
- * ViewModel for the project-wide "My QA items": every Developer's items in
- * the Project, in four buckets — returned by QA, in progress, to do, and
- * ready for QA (QA's queue). No per-person filter: the team works one list.
- */
 export function useProjectMyItemsViewModel(options: {
   deliveryProjectId: string | null;
   enabled: boolean;
@@ -61,9 +53,7 @@ export function useProjectMyItemsViewModel(options: {
   const [result, setResult] = useState<LoadResult | null>(null);
   const requests = useLatestRequestSequence();
   const active = enabled && Boolean(deliveryProjectId);
-  // Keyed by Project only: a reload keeps the lists on screen until the new ones arrive.
   const key = deliveryProjectId ?? '';
-  // A started iteration (Iterations phase 3) reads the buckets again.
   const epoch = useIterationEpoch(deliveryProjectId);
 
   useEffect(() => {

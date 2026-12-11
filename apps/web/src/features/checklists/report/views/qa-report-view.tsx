@@ -115,11 +115,6 @@ function QaReportPage() {
   );
 }
 
-/**
- * The printable QA report: one fixed enterprise template, rendered without the
- * app shell so the PDF holds the report and nothing else. On screen it follows
- * the app theme; under print it switches to paper and ink.
- */
 export function QaReportView() {
   return (
     <Suspense

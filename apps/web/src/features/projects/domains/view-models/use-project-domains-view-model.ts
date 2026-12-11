@@ -10,9 +10,7 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 export interface ProjectDomainsViewModel {
   domains: CustomDomain[];
   status: ProjectStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** Id of the domain currently being verified or removed, if any. */
   busyDomainId: string | null;
   isAdding: boolean;
   addDomain: (
@@ -25,7 +23,6 @@ export interface ProjectDomainsViewModel {
   reload: () => void;
 }
 
-/** ViewModel for a project's custom domains. */
 export function useProjectDomainsViewModel(options: {
   projectId: string;
   enabled: boolean;
@@ -39,8 +36,6 @@ export function useProjectDomainsViewModel(options: {
   const [isAdding, setIsAdding] = useState(false);
   const [nonce, setNonce] = useState(0);
 
-  // A counter rather than a bare flag: adding a domain reloads the list, and a
-  // slower earlier read must not overwrite the newer one.
   const requests = useLatestRequestSequence();
 
   useEffect(() => {
@@ -67,12 +62,6 @@ export function useProjectDomainsViewModel(options: {
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
-  /**
-   * Resolves true when the domain was attached, so the view knows whether to
-   * clear its form. The provider's own message is surfaced rather than a
-   * generic failure — "already assigned to another project" tells the reader
-   * what to do; "could not add domain" does not.
-   */
   async function addDomain(
     deploymentTargetId: string,
     hostname: string,
@@ -123,8 +112,6 @@ export function useProjectDomainsViewModel(options: {
       setDomains((current) =>
         current.filter((domain) => domain.id !== domainId),
       );
-      // The row is gone either way; if the provider call failed the hostname
-      // is still attached there and the reader has to remove it manually.
       if (result.providerError) {
         setError(
           `${result.hostname} was detached here, but the provider could not be updated: ${result.providerError}`,
@@ -150,11 +137,6 @@ export function useProjectDomainsViewModel(options: {
   };
 }
 
-/**
- * The 403 codes map to fixed sentences; anything else keeps the provider's own
- * message ("already assigned to another project"), which is what ApiError
- * exposes on `message` for this endpoint family.
- */
 function messageFor(cause: unknown, fallback: string): string {
   const mapped = workspacePermissionErrorMessage(cause, '');
   if (mapped) return mapped;

@@ -73,7 +73,6 @@ export async function warmupBackend(): Promise<void> {
   try {
     await fetch(`${getApiBaseUrl()}/health`, { signal: controller.signal });
   } catch {
-    // Intentionally swallowed — we only want the server to wake up.
   } finally {
     clearTimeout(timer);
   }

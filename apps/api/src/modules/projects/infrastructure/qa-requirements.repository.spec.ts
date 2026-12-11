@@ -9,7 +9,6 @@ function build(rows: unknown[] = []) {
   return { query, repository };
 }
 
-/** Every Project-scoped read of requirements is by Iteration (ITERATIONS_PLAN.md P3). */
 describe('QaRequirementsRepository is scoped by Iteration', () => {
   it('listActiveByIteration reads the active requirements of one Iteration', async () => {
     const { query, repository } = build([{ id: 'req-1' }]);

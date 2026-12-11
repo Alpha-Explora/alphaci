@@ -28,7 +28,6 @@ describe('QueryString', () => {
       controllers: [ProbeController],
     }).compile();
     app = moduleRef.createNestApplication();
-    // As in main.ts, so the decorator is proven next to the real global pipe.
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,

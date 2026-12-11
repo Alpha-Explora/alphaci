@@ -21,7 +21,6 @@ type Compose = {
 
 const NETWORK = 'alphaci-0123456789ab-dev';
 
-/** The agent applies an optional service link; these runs record Docker calls. */
 describe('On-prem service link rendering with recording Docker fixture', () => {
   beforeAll(buildShellFixture);
 
@@ -32,10 +31,11 @@ describe('On-prem service link rendering with recording Docker fixture', () => {
   }
   function render(f: Fixture, value: Assignment) {
     writeFileSync(join(f.work, 'one.json'), JSON.stringify(value));
+    let failed = false;
     try {
       f.run('/work/host/bin/render-assignment /work/one.json');
     } catch {
-      // A blocked assignment exits non-zero after reporting; the files show why.
+      failed = true;
     }
     const directory = join(
       f.work,
@@ -45,6 +45,7 @@ describe('On-prem service link rendering with recording Docker fixture', () => {
     );
     const file = join(directory, 'compose.json');
     return {
+      failed,
       compose: existsSync(file)
         ? (JSON.parse(readFileSync(file, 'utf8')) as Compose)
         : null,
@@ -94,7 +95,6 @@ describe('On-prem service link rendering with recording Docker fixture', () => {
       default: {},
       'alphaci-link': { aliases: ['frontend'] },
     });
-    // Compose would interpolate a bare dollar; the agent escapes it.
     expect(compose?.services['frontend']?.environment).toEqual({
       API_URL: 'http://backend:4000',
       PRICE: 'costs $$5 $${X}',
@@ -109,7 +109,6 @@ describe('On-prem service link rendering with recording Docker fixture', () => {
   it('attaches the running other half to the network under its alias', () => {
     const f = shellFixture();
     const backendEnvironment = randomUUID();
-    // The recording Docker answers `ps` for the peer's project with a container ID.
     writeFileSync(
       join(f.work, 'bin/docker'),
       `#!/bin/bash

@@ -14,14 +14,6 @@ import {
   type StagedWorkflowFile,
 } from './staged-workflow.builder';
 
-/*
- * The check that lets a chained stage skip when the stage before it did no
- * work. It used to count the previous run's non-skipped jobs, and two jobs
- * that always run kept that count above zero, so a stage after a skipped
- * deploy tested a hostname that did not exist. These tests run the emitted
- * script against the job lists GitHub actually returned.
- */
-
 interface Job {
   name?: string;
   steps?: { run?: string; env?: Record<string, string> }[];
@@ -109,10 +101,6 @@ const hasJq = (() => {
 })();
 const withJq = hasJq ? it : it.skip;
 
-/**
- * Run a generated `upstream-work-check` script with `curl` answering `jobs`
- * (or failing, for null). Returns its GITHUB_OUTPUT and stdout.
- */
 function runWorkCheck(
   file: StagedWorkflowFile,
   jobs: { name: string; conclusion: string | null }[] | null,
@@ -124,7 +112,6 @@ function runWorkCheck(
     writeFileSync(output, '');
     const fixture = join(dir, 'jobs.json');
     writeFileSync(fixture, JSON.stringify({ jobs: jobs ?? [] }));
-    // A shell function shadows the binary, so the real API is never called.
     const curl =
       jobs === null
         ? 'curl() { return 22; }'
@@ -161,10 +148,6 @@ function runWorkCheck(
   }
 }
 
-/*
- * What GitHub returned for check-app-fe's Build and Deploy run after quality
- * failed on uat: the bookkeeping jobs ran, every job that does work skipped.
- */
 const skippedBuildStage = [
   { name: 'pipeline-context', conclusion: 'success' },
   { name: 'upstream-work-check', conclusion: 'success' },
@@ -200,8 +183,6 @@ describe('upstream-work-check: the gate it reads exists', () => {
         const previous = workflowFiles.find((f) => f.name === previousName);
         expect(previous).toBeDefined();
 
-        // The jobs API reports a job's `name` when it has one, so a display
-        // name on the gate would make it look missing and wave every stage on.
         const gate = parse(previous!).jobs['validate-access'];
         expect(gate).toBeDefined();
         expect(gate!.name ?? 'validate-access').toBe('validate-access');
@@ -217,8 +198,6 @@ describe('upstream-work-check: the emitted script', () => {
   withJq('skips after a build stage whose gate was closed', () => {
     const { output } = runWorkCheck(verify(), skippedBuildStage);
 
-    // The regression: pipeline-context and the check itself always run, and
-    // counting them reported "ran 2 job(s)" here.
     expect(output['ran']).toBe('false');
   });
 

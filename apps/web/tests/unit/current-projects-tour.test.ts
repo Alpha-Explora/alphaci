@@ -1,18 +1,8 @@
-/**
- * Unit tests for the Current Projects onboarding tour step builder.
- *
- * driver.js is not tested as an integration (it requires a real DOM with
- * matching elements); instead we verify the step definitions that the tour
- * module exports independently of the driver instance.
- */
-
 import {
   getCurrentProjectsTourSteps,
   createCurrentProjectsTour,
 } from '../../src/features/workflows/studio/views/tours/current-projects-tour';
 
-// driver.js imports CSS at module level which jest-environment-jsdom cannot
-// process. Stub the entire module so the tests focus on step logic only.
 const mockDriverInstance = {
   drive: jest.fn(),
   destroy: jest.fn(),
@@ -38,12 +28,6 @@ describe('getCurrentProjectsTourSteps', () => {
     expect(step?.popover?.title).toBeTruthy();
   });
 
-  /*
-   * The sub-tab bar step was REMOVED on 2026-08-18: no element in the product
-   * carries [data-tour='subtab-bar'] any more, so filterStepsForDom silently
-   * dropped it on every run. This asserts it stays gone — a tour step that can
-   * never render is worse than no step, because nothing reports it.
-   */
   it('has no step anchored to an element that no longer exists', () => {
     const steps = getCurrentProjectsTourSteps();
     expect(
@@ -67,8 +51,6 @@ describe('getCurrentProjectsTourSteps', () => {
     expect(step).toBeDefined();
   });
 
-  /* The health checks left the repository Overview (2026-10-02), and with
-   * them the only [data-tour='sync-health'] anchor. */
   it('has no step for the removed health checks', () => {
     const steps = getCurrentProjectsTourSteps();
     expect(
@@ -81,10 +63,6 @@ describe('getCurrentProjectsTourSteps', () => {
     expect(steps[0]?.element).toBe("[data-tour='projects-list']");
   });
 
-  /* The anchor sits at the top of the page, so a popover placed to its right
-   * would cover the header actions. The page lost its team dropdown (the
-   * header picker chooses the team), so the copy must not send anyone
-   * looking for one. */
   it('places the first step below the heading and points at the header picker', () => {
     const steps = getCurrentProjectsTourSteps();
     expect(steps[0]?.popover?.side).toBe('bottom');
@@ -110,13 +88,9 @@ describe('getCurrentProjectsTourSteps', () => {
 });
 
 describe('createCurrentProjectsTour', () => {
-  // createCurrentProjectsTour filters steps to anchors present in the DOM.
-  // Inject a matching element for every step selector so the full step set
-  // survives filterStepsForDom.
   function injectAnchors() {
     for (const step of getCurrentProjectsTourSteps()) {
       const selector = step.element as string;
-      // Only handle the [data-tour='value'] selector shape used by this tour.
       const attrMatch = selector.match(/^\[([^=]+)='([^']+)'\]$/);
       if (attrMatch) {
         const el = document.createElement('div');
@@ -163,12 +137,10 @@ describe('createCurrentProjectsTour', () => {
   });
 
   it('filters out steps whose anchor is absent from the DOM', () => {
-    // Remove all injected anchors — only the guaranteed projects-list step should survive.
     document.body.replaceChildren();
     const onFinished = jest.fn();
     createCurrentProjectsTour({ onFinished });
     const config = mockDriver.mock.calls[0]![0];
-    // Only the projects-list step (always retained) should be present.
     expect((config.steps as unknown[]).length).toBe(1);
   });
 
@@ -181,7 +153,6 @@ describe('createCurrentProjectsTour', () => {
     onDestroyed();
     expect(onFinished).toHaveBeenCalledTimes(1);
 
-    // Calling again must not fire onFinished a second time (guard check).
     onDestroyed();
     expect(onFinished).toHaveBeenCalledTimes(1);
   });

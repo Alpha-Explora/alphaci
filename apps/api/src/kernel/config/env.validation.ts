@@ -1,26 +1,3 @@
-/**
- * env.validation.ts
- *
- * Environment variable validation for ConfigModule.
- *
- * Usage in AppModule:
- *
- *   ConfigModule.forRoot({ validate: validateEnv })
- *
- * Design notes:
- *   - Uses a plain validate function — no Joi or class-validator runtime
- *     dependency needed. The check runs once at bootstrap.
- *   - Required vars cause a hard crash (fail-fast). Missing required config
- *     in a running service is a security risk: the service may silently fall
- *     back to insecure defaults.
- *
- * Threat addressed:
- *   - Service starting with missing secrets and silently degrading to
- *     insecure fallback behaviour (e.g. empty SUPABASE_SERVICE_ROLE_KEY
- *     allowing unauthenticated DB operations, or no ALLOWED_ORIGINS
- *     causing permissive CORS).
- */
-
 import { parseCompositionConfig } from '#kernel/composition/composition-config.js';
 import {
   parseDeploymentMode,
@@ -36,7 +13,6 @@ export interface EnvironmentVariables {
   ALPHACI_DEPLOYMENT_MODE?: string;
   STORAGE_DRIVER?: string;
   DATABASE_URL?: string;
-  /** Legacy name for DATABASE_URL; still accepted. */
   SUPABASE_DB_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
@@ -95,15 +71,6 @@ function getTrimmedString(env: RawEnv, keys: string[]): string | undefined {
   return undefined;
 }
 
-// ---------------------------------------------------------------------------
-// Internal helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Require SESSION_SECRET to be present and at least 32 characters long.
- * Extracted into its own function to keep validateEnv's cognitive complexity
- * within the project limit (≤ 15).
- */
 function requireSessionSecret(env: RawEnv): string {
   const raw = env['SESSION_SECRET'];
   if (typeof raw !== 'string' || raw.trim().length < 32) {
@@ -197,10 +164,6 @@ function validateDevQuickLoginFlag(env: RawEnv): void {
 function validateProductionGithubAppConfig(env: RawEnv): void {
   if (env['NODE_ENV'] !== 'production') return;
 
-  // Accept the same alias names as app.config.ts (GITHUB_APP for the App ID,
-  // GITHUB_PRIVATE_KEY for the key). If this gate rejects a name that
-  // app.config.ts would honor at runtime, a correctly configured deployment
-  // crash-loops at boot and the platform keeps serving the previous release.
   const appId = requireStringFromAny(env, ['GITHUB_APP_ID', 'GITHUB_APP']);
   const appSlug = requireString(env, 'GITHUB_APP_SLUG');
   const privateKey = requireStringFromAny(env, [
@@ -229,11 +192,6 @@ function validateProductionGithubAppConfig(env: RawEnv): void {
   }
 }
 
-/**
- * STORAGE_DRIVER=supabase needs the service-role client. Anything else leaves
- * SUPABASE_* optional, so a self-hosted or Supabase-free deployment boots
- * without them.
- */
 function requireSupabaseForStorage(env: RawEnv): void {
   const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter(
     (key) => getTrimmedString(env, [key]) === undefined,
@@ -246,12 +204,6 @@ function requireSupabaseForStorage(env: RawEnv): void {
   }
 }
 
-/**
- * ALPHACI_DEPLOYMENT_MODE=selfhosted: sessions must live in Postgres (shared
- * across processes and surviving a restart), a database URL is mandatory, and
- * a public address is needed so links handed to browsers and GitHub-hosted
- * runners are not localhost.
- */
 function validateSelfhostedConfig(env: RawEnv): void {
   if (env['SESSION_STORE_DRIVER'] !== 'postgres') {
     throw new Error(
@@ -278,18 +230,7 @@ function validateSelfhostedConfig(env: RawEnv): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Exported validate function
-// ---------------------------------------------------------------------------
-
-/**
- * validateEnv — passed directly to ConfigModule.forRoot({ validate }).
- *
- * Called by NestJS at bootstrap with the raw process.env object.
- * Must return the parsed/typed config or throw to abort startup.
- */
 export function validateEnv(env: RawEnv): EnvironmentVariables {
-  // --- Required: service identity ---
   const NODE_ENV = requireEnum(env, 'NODE_ENV', [
     'development',
     'test',
@@ -298,20 +239,11 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
 
   const PORT = requirePort(env, 'PORT');
 
-  // --- Required: session secret (minimum length enforced) ---
-  // A weak or missing SESSION_SECRET allows cookie forgery. We require it in
-  // all environments (not just production) so that developers are never
-  // unknowingly running with an insecure secret.
   const SESSION_SECRET = requireSessionSecret(env);
   validateDevQuickLoginFlag(env);
 
-  // Composition is validated against the build ceiling before Nest creates
-  // the application graph. appConfig parses the same pure function later;
-  // keeping this check here makes an invalid artifact/profile fail at boot.
   parseCompositionConfig(env as NodeJS.ProcessEnv);
 
-  // Deployment mode and storage driver decide which Supabase values are needed.
-  // SUPABASE_* are optional unless the Supabase storage driver is selected.
   const deploymentMode = parseDeploymentMode(env);
   const storageDriver = resolveStorageDriver(env, deploymentMode);
   if (storageDriver === 'supabase') {
@@ -327,33 +259,18 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
     'SUPABASE_SERVICE_ROLE_KEY',
   ]);
 
-  // --- Required: CORS ---
-  // ALLOWED_ORIGINS must be set; corsOptions() will deny all browser-origin
-  // requests if empty, which may cause confusing CORS errors in staging.
-  // We require it here so misconfiguration is explicit at startup.
   const ALLOWED_ORIGINS = requireString(env, 'ALLOWED_ORIGINS');
 
-  // --- Required: frontend URL ---
-  // FRONTEND_URL is the redirect target after OAuth. If missing, every login
-  // silently redirects to localhost:3000 — invisible in logs, fatal in prod.
   requireString(env, 'FRONTEND_URL');
 
-  // --- Required: GitHub OAuth credentials ---
-  // Both must be set; a missing secret causes silent login failure at runtime
-  // rather than a hard crash at startup.
   requireString(env, 'GITHUB_CLIENT_ID');
   requireString(env, 'GITHUB_CLIENT_SECRET');
   validateProductionGithubAppConfig(env);
 
-  // --- Optional ---
   const ENABLE_SWAGGER =
     (env['ENABLE_SWAGGER'] as string | undefined) ?? 'false';
   validateEnvProvisioningConfig(env);
 
-  // Pass all raw env vars through first so appConfig and other factories can
-  // read variables (e.g. GITHUB_CLIENT_ID) that validateEnv does not explicitly
-  // validate. Without this, @nestjs/config's assignVariablesToProcess only sets
-  // the keys returned here, leaving everything else missing from process.env.
   return {
     ...(env as unknown as EnvironmentVariables),
     NODE_ENV,

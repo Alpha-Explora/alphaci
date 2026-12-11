@@ -8,12 +8,6 @@ import {
 } from '../model/hosting-choice-rules';
 import type { EnvironmentDraft } from '../model/project-environments-rules';
 
-/**
- * The project's environments, read-only: the fixed dev, uat, main path in
- * promotion order, each with its display name, and what that means under the
- * Hosting choice. The editing rules stay in project-environments-rules; the
- * wizard no longer offers editing.
- */
 export function EnvironmentsPath({
   choice,
   environments,
@@ -21,7 +15,6 @@ export function EnvironmentsPath({
 }: Readonly<{
   choice: HostingChoice;
   environments: readonly EnvironmentDraft[];
-  /** Two repositories on-prem: the caption says both deploy to the host. */
   layout?: ServiceLayout;
 }>) {
   return (

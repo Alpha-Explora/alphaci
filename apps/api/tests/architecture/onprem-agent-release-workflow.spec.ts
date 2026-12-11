@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { loadYaml } from '../../src/modules/projects/application/workflows/yaml';
 
 const root = join(__dirname, '..', '..');
-// Workflows live at the monorepo root, two levels above apps/api.
 const monorepoRoot = join(root, '..', '..');
 const workflowPath = join(
   monorepoRoot,

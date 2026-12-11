@@ -1,5 +1,3 @@
-/* Small inline icons shared by the /workflows heading rows. Decorative only. */
-
 export function GuideIcon() {
   return (
     <svg

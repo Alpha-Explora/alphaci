@@ -8,13 +8,6 @@ import {
   type StartIterationViewModel,
 } from './use-start-iteration-view-model';
 
-/**
- * The next iteration, for a screen that does not read the Project's iteration
- * already (the QA run, My QA items, the Project page's header): it reads it,
- * and answers what this viewer sees once the iteration is delivered — the
- * waiting sentence, Start (with its dialog), or nothing. A failed read, or a
- * backend without iterations, is nothing.
- */
 export function useNextIterationViewModel(options: {
   deliveryProjectId: string | null;
   enabled: boolean;

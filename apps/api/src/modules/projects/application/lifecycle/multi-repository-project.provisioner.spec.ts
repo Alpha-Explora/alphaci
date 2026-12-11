@@ -254,14 +254,10 @@ describe('MultiRepositoryProjectProvisioner', () => {
     );
 
     expect(support.createProjectRow).toHaveBeenCalledTimes(2);
-    // Backend row: no deliveryProjectId given on the request, so it auto-
-    // creates the chain, named after the base repoName (not the -be suffix).
     expect(support.createProjectRow.mock.calls[0]?.[1]).toEqual({
       accessGrant: 'new-repository',
       chainName: 'orders',
     });
-    // Frontend row: reuses the delivery project the backend row's link just
-    // created, instead of creating a second, independent chain.
     expect(support.createProjectRow.mock.calls[1]?.[1]).toEqual({
       accessGrant: 'new-repository',
       deliveryProjectId: 'dp-shared',

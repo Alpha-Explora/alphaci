@@ -28,7 +28,6 @@ export interface ProjectFolderRepository {
   name: string;
   repoFullName: string | null;
   status: RepositoryStatus;
-  /** Null when the repository is not linked to an AlphaCI project. */
   project: {
     id: string;
     role: WorkspaceProjectRole;
@@ -42,11 +41,6 @@ export interface ProjectFolder {
   systemId: string;
   name: string;
   createdAt: string;
-  /**
-   * Active Features (functional requirements) in this Project. A Developer can
-   * create a repository here only when this is at least 1. Always 0 when the
-   * QA capability is off (the rule is skipped then, so 0 does not block).
-   */
   featureCount: number;
   repositories: ProjectFolderRepository[];
 }
@@ -62,26 +56,13 @@ export interface UnfiledProject {
 
 export interface ProjectFoldersResult {
   groupId: string;
-  /** Team lead, delegated lead or platform admin: may create, move and attach. */
   canManage: boolean;
-  /** Persona may create a Project in this team (lead | admin). */
   canCreateProject: boolean;
-  /**
-   * Persona may create a repository (developer | admin). A developer always
-   * files it into one of `folders`; only an admin may create without one.
-   */
   canCreateRepository: boolean;
   folders: ProjectFolder[];
-  /** Team projects with no hierarchy repository row at all. */
   unfiled: UnfiledProject[];
 }
 
-/**
- * The team's project explorer: every project (hierarchy delivery project)
- * with its repositories, plus the team's AlphaCI projects that are not filed
- * under any project. Readable by every active team member, like the team's
- * project list; projects belong to the whole team.
- */
 @Injectable()
 export class ProjectFoldersService {
   constructor(
@@ -107,7 +88,6 @@ export class ProjectFoldersService {
     ]);
 
     const folders = groupFolders(rows, new Map(projects.map((p) => [p.id, p])));
-    // One batched read for every folder (no N+1).
     const featureCounts = await this.requirementsReadiness.countActiveFeatures(
       folders.map((folder) => folder.deliveryProjectId),
     );
@@ -134,7 +114,6 @@ export class ProjectFoldersService {
     };
   }
 
-  /** Global persona; a platform admin is always 'admin'. */
   private async resolvePersona(userId: string): Promise<AppRole> {
     if (await this.accessService.isPlatformAdmin(userId)) return 'admin';
     return this.accessService.getAppRole(userId);
@@ -147,7 +126,6 @@ export class ProjectFoldersService {
     if (await this.accessService.isPlatformAdmin(userId)) {
       return true;
     }
-    // Throws 404 for anyone who is not an active member of the team.
     const membership = await this.accessService.assertGroupMembership(
       groupId,
       userId,
@@ -156,7 +134,6 @@ export class ProjectFoldersService {
   }
 }
 
-/** Folds the flat (project, repository) rows into ordered folders. */
 export function groupFolders(
   rows: ProjectFolderRow[],
   projectsById: Map<string, WorkspaceProjectSummary>,

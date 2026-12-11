@@ -26,13 +26,6 @@ const sectionVariants = {
 };
 type RunsListViewModel = ReturnType<typeof useRunsListViewModel>;
 
-/**
- * The runs list itself.
- *
- * Reads ?repoFullName through its view-model, so this component must stay
- * inside the Suspense boundary that RunsListView provides. Hoisting it above
- * that boundary opts the whole route into dynamic rendering.
- */
 export function RunsListContent({
   guest,
   session,

@@ -10,7 +10,6 @@ import {
 
 const listeners = new Set<() => void>();
 
-/* The choice when storage refused to keep it: still applies for this page. */
 let unsaved: DiffMode | null = null;
 
 function readMode(): DiffMode {
@@ -39,11 +38,6 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/**
- * Unified or side-by-side, remembered in this browser. useSyncExternalStore:
- * the server cannot see storage (its snapshot is unified), so the first client
- * render matches it and then follows the stored choice.
- */
 export function useDiffMode(): [DiffMode, (mode: DiffMode) => void] {
   const mode = useSyncExternalStore(
     subscribe,
@@ -57,7 +51,6 @@ export function useDiffMode(): [DiffMode, (mode: DiffMode) => void] {
         window.localStorage.setItem(DIFF_MODE_STORAGE_KEY, next);
         unsaved = null;
       } catch {
-        // Not remembered across visits; the choice lasts for this page.
         unsaved = next;
       }
       notify();

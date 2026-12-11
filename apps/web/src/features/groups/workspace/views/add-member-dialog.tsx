@@ -7,11 +7,6 @@ import {
 } from '../view-models/use-add-member-view-model';
 import { Avatar, FormDialog } from './primitives';
 
-/**
- * The team's Projects the person also joins. Joining the team gives no
- * repository access by itself; a Developer gets GitHub write access through
- * the Projects picked here.
- */
 function ProjectPicker({ vm }: Readonly<{ vm: AddMemberViewModel }>) {
   let body;
   if (vm.projectsStatus === 'loading') {
@@ -62,7 +57,6 @@ function ProjectPicker({ vm }: Readonly<{ vm: AddMemberViewModel }>) {
   );
 }
 
-/** The people picked so far; each chip can be dropped before adding. */
 function SelectedMembers({ vm }: Readonly<{ vm: AddMemberViewModel }>) {
   if (vm.selectedUsers.length === 0) return null;
   return (
@@ -96,10 +90,6 @@ function submitLabelFor(count: number): string {
   return count > 1 ? `Add ${count} members` : 'Add member';
 }
 
-/**
- * Adds one or more people to a group immediately. There is no invitation and
- * nothing for them to accept — they are members the moment this succeeds.
- */
 export function AddMemberDialog({
   open,
   groupId,
@@ -136,10 +126,6 @@ export function AddMemberDialog({
           className="hier-input"
           value={vm.search}
           onChange={(event) => vm.setSearch(event.target.value)}
-          /* Deliberately does not name the organization: which directory
-             backs this deployment is configuration (MEMBER_DIRECTORY_*),
-             published by GET /api/v1/directory. Naming it here has to
-             come from that data, never a hardcoded org. */
           placeholder="Search by name or GitHub login"
           autoComplete="off"
         />

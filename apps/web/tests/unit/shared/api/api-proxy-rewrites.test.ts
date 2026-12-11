@@ -1,11 +1,5 @@
 import { apiProxyRewrites } from '@/shared/api/api-proxy-rewrites';
 
-/*
- * The FE (Vercel) and BE (Render) sit on different sites, so the session
- * cookie is third-party and browsers that block those drop it: sign-in
- * "did not complete" although the backend had saved the session. Proxying
- * /api/v1 through the FE host makes the cookie first-party.
- */
 describe('apiProxyRewrites', () => {
   it.each([undefined, '', '   '])(
     'adds no rewrite when the target is %p',

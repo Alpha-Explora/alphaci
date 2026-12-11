@@ -1,11 +1,6 @@
 import { normalizeProjectStack } from '../../scaffolds/service-runtime-contract';
 import { normalizeRepoShape } from '../../domain/repo-shape';
 
-/**
- * Pure README/description builders for generated repositories. No Nest,
- * no I/O — the exact text pushed to every new repo's README.md.
- */
-
 export function describeGeneratedStack(stack: string | undefined): string {
   switch (normalizeProjectStack(stack)) {
     case 'nestjs':
@@ -102,8 +97,6 @@ export function gettingStartedCommands(
   repoShape?: string,
   stack?: string,
 ): string[] {
-  // The commands below are npm's. A .NET repository has no package.json, and a
-  // README telling its developer to run `npm install` is worse than no README.
   if (
     stack !== undefined &&
     normalizeProjectStack(stack) === 'dotnet' &&

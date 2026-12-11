@@ -71,7 +71,6 @@ async function render(hash: string, appRole: AppRole | undefined = 'member') {
       <Harness appRole={appRole} onRender={(value) => (latest = value)} />,
     );
   });
-  // Let the overview (and, on Hosting, the deployments) read settle inside act.
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });

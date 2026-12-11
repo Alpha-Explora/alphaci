@@ -9,7 +9,6 @@ function path(kind: string, name: string): string {
   return `/projects/p1/workspace/visual/image?kind=${kind}&branch=uat&runId=77&name=${name}`;
 }
 
-/** A screenshot as the server reports it (image paths without the API prefix). */
 export function shot(
   name: string,
   status: VisualSnapshot['status'],
@@ -43,7 +42,6 @@ export function visualResponse(
   };
 }
 
-/** One changed screenshot (three images), one new (two), one that matched. */
 export const MIXED = [
   shot('home-desktop.png', 'changed'),
   shot('cart-mobile.png', 'new'),

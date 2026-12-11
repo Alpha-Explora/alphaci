@@ -155,7 +155,6 @@ function setup({
   items?: QaRunItemRow[];
   run?: QaProjectRunRow | null;
   iteration?: ProjectIterationRow;
-  /** The deployment's testCaseAuthors option; omitted builds no options port. */
   authors?: 'qa-team' | 'qa-team-and-leads';
 } = {}) {
   const runs = {
@@ -309,7 +308,6 @@ function setup({
     testCases,
     audit,
     notifications,
-    // 'qa-team' is the catalog default for the option.
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
     }),
@@ -722,7 +720,6 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
       'it-1',
       'run-1',
     );
-    // The missing items join the run, so QA can verify them and sign off.
     expect(projectRuns.appendMissingItemsToOpenRuns).toHaveBeenCalledWith(
       'it-1',
     );
@@ -853,7 +850,6 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
     const run = await lead.service.reopen(DP, actor('lead-1'), 'run-1');
     expect(run.status).toBe('open');
     expect(run.permissions.canSetVerification).toBe(true);
-    // Stories written since the run started join it, so QA can verify them.
     expect(lead.projectRuns.appendMissingItemsToOpenRuns).toHaveBeenCalledWith(
       'it-1',
     );
@@ -947,8 +943,6 @@ describe('QaProjectRunsService.myItems', () => {
 
     const feed = await service.myItems(DP, actor('dev-1'));
 
-    // item-1 is returned (even though its Progress is done), item-2 is todo,
-    // item-3 is in_progress; nothing is ready for QA.
     expect(feed.returned.map((entry) => entry.item.id)).toEqual(['item-1']);
     expect(feed.returned[0]?.runItem?.id).toBe('ri-1');
     expect(feed.todo.map((entry) => entry.item.id)).toEqual(['item-2']);
@@ -1285,7 +1279,6 @@ describe('QaProjectRunsService - Iterations', () => {
     });
 
     it("the Iteration of the RUN decides, not the Project's current one", async () => {
-      // The Project already moved on (active Iteration 3); the run still belongs to delivered Iteration 2.
       const { service, runs, iterationRepository } = setup({
         iteration: iterationRow({ id: 'it-3', number: 3 }),
         run: deliveredRun(),

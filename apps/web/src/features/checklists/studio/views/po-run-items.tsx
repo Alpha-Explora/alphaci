@@ -28,7 +28,6 @@ type ItemProps = Readonly<{
   onReload: () => void;
 }>;
 
-/** "2 of 3 passed by you", over the Product owner's own decisions. */
 export function poPassedLabel(
   items: ReadonlyArray<Pick<ProjectQaRunItem, 'poAcceptance'>>,
 ): string {
@@ -51,7 +50,6 @@ function AcceptedLine({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   );
 }
 
-/** Passed (yours), or Pass and Fail while it waits for you. Nothing before QA signs off. */
 function Decision({
   item,
   acceptance,
@@ -222,7 +220,6 @@ function CheckItem({ item, acceptance, testCases, onReload }: ItemProps) {
           <p>{item.acceptanceCriteria}</p>
         </details>
       ) : null}
-      {/* QA's test cases and results, read-only for the Product owner. */}
       <RunTestCases
         item={item}
         vm={testCases}
@@ -240,13 +237,6 @@ function CheckItem({ item, acceptance, testCases, onReload }: ItemProps) {
   );
 }
 
-/**
- * The Product owner's checklist in PO Studio: every item QA verified,
- * grouped by Feature, with QA's verdict and test cases (read-only). Once QA
- * signed the run off, each item gets Pass, or Fail with what is wrong, which
- * reopens the run and returns the story to the Developers. Merge to main
- * waits until every item is passed here.
- */
 export function PoRunItems({
   run,
   acceptance,

@@ -33,7 +33,6 @@ const link: ServiceLink = {
   ],
 };
 
-/** One pending deployment per environment that has one in `pending`. */
 function registry(
   bindings: ReturnType<typeof binding>[],
   pending: string[],

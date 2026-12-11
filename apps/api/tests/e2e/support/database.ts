@@ -20,7 +20,6 @@ export const FIXTURE_ADMIN_URL =
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
-/** Refuse anything but a loopback database; E2E runs drop and create databases. */
 export function assertLoopbackDatabaseUrl(url: string): void {
   const host = new URL(url).hostname.replace(/^\[|\]$/g, '');
   if (!LOOPBACK_HOSTS.has(host)) {
@@ -42,7 +41,6 @@ export function uniqueDatabaseName(purpose: string): string {
   return 'alphaci_e2e_' + purpose + '_' + String(Date.now());
 }
 
-/** The row a query must have returned; a missing row fails the scenario. */
 export function required<T>(row: T | undefined): T {
   if (row === undefined) throw new Error('Expected a row, got none.');
   return row;
@@ -78,8 +76,6 @@ export async function createDatabase(
     await client.query('CREATE DATABASE "' + name + '"');
   });
   const url = databaseUrl(adminUrl, name);
-  // Supabase owns this platform table; plain PostgreSQL fixtures do not ship it.
-  // This supports migration replay only, not object-storage behavior.
   await withClient(url, async (client) => {
     await client.query(`CREATE SCHEMA storage;
       CREATE TABLE storage.buckets (
@@ -100,7 +96,6 @@ export async function dropDatabase(
   );
 }
 
-/** Every migration in the replay order used by scripts/apply-all-migrations.mjs. */
 export function migrationFiles(): string[] {
   const walk = (directory: string): string[] =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -117,7 +112,6 @@ export function rollbackFile(migrationName: string): string {
   return join(ROLLBACKS_ROOT, migrationName.replace(/\.sql$/, '_down.sql'));
 }
 
-/** Apply each file in its own transaction, as scripts/apply-migrations.ts does. */
 export async function applySqlFiles(
   url: string,
   files: string[],

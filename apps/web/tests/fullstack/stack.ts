@@ -4,18 +4,11 @@ import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 
-/* The pieces of the stack the full-stack runner (run.ts) starts and stops:
- * the API's disposable Postgres fixture, both builds, the compiled API and
- * `next start`, each with the configuration the run needs. */
-
 export const WEB_ROOT = resolve(__dirname, '..', '..');
 const REPO_ROOT = resolve(WEB_ROOT, '..', '..');
 const API_ROOT = join(REPO_ROOT, 'apps', 'api');
 const NEXT_BIN = require.resolve('next/dist/bin/next', { paths: [WEB_ROOT] });
 
-// The API end-to-end suite's fixture: postgres:16-alpine on tmpfs, published
-// on loopback only, test-only credentials, the self-hosted role bootstrap.
-// Its own compose project keeps it apart from a running API e2e fixture.
 const COMPOSE_FILE = join(
   API_ROOT,
   'tests',
@@ -43,40 +36,26 @@ export function loopbackOrigin(port: number): string {
   return `http://127.0.0.1:${port}`;
 }
 
-// ---------------------------------------------------------------------------
-// Processes
-// ---------------------------------------------------------------------------
-
 export interface Service {
   readonly name: string;
   readonly child: ChildProcess;
   readonly logFile: string;
 }
 
-/**
- * A child process environment. Unlike NodeJS.ProcessEnv under the Next.js types,
- * NODE_ENV is optional: the stack hands children only the variables it chooses.
- */
 type ChildEnv = Record<string, string | undefined>;
 
 interface SpawnOptions {
   readonly cwd: string;
   readonly env: ChildEnv;
-  /** Run `command` through the shell; needed for npm on Windows. */
   readonly shell?: boolean;
 }
 
-/**
- * Every process the run spawns, so one call stops them all: the services, and
- * a build still running when another step has already failed.
- */
 export class ProcessGroup {
   private readonly running = new Set<Service>();
   private closed = false;
 
   constructor(private readonly logDir: string) {}
 
-  /** Start a long-running process; its output goes to <logDir>/<name>.log. */
   start(
     name: string,
     command: string,
@@ -92,7 +71,6 @@ export class ProcessGroup {
       env: options.env as NodeJS.ProcessEnv,
       shell: options.shell ?? false,
       stdio: ['ignore', log, log],
-      // Its own process group on POSIX, so stop() reaches its children too.
       detached: process.platform !== 'win32',
     });
     closeSync(log);
@@ -102,7 +80,6 @@ export class ProcessGroup {
     return service;
   }
 
-  /** Run a command to completion. A non-zero exit throws with the log tail. */
   async run(
     name: string,
     command: string,
@@ -154,9 +131,7 @@ async function stop(service: Service): Promise<void> {
 function signalGroup(pid: number, signal: NodeJS.Signals): void {
   try {
     process.kill(-pid, signal);
-  } catch {
-    // The group is already gone.
-  }
+  } catch {}
 }
 
 function delay(ms: number): Promise<void> {
@@ -172,7 +147,6 @@ export function logTail(file: string, lines = 40): string {
   return `--- last ${tail.length} lines of ${file} ---\n${tail.join('\n')}`;
 }
 
-/** Poll until `url` answers 2xx. Fails early, with its log, if the service exits. */
 export async function waitForHttp(
   url: string,
   service: Service,
@@ -188,9 +162,7 @@ export async function waitForHttp(
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(2_000) });
       if (response.ok) return;
-    } catch {
-      // Not listening yet.
-    }
+    } catch {}
     await delay(500);
   }
   throw new Error(
@@ -208,11 +180,6 @@ export function assertPortFree(port: number, hint: string): Promise<void> {
   });
 }
 
-/**
- * The only variables the API and `next start` inherit: what a process needs
- * to run at all. Everything else is set explicitly, so a developer's shell
- * (GitHub App keys, SUPABASE_*, provider tokens) never reaches the stack.
- */
 function baseEnv(): ChildEnv {
   const keep = new Set([
     'PATH',
@@ -235,10 +202,6 @@ function baseEnv(): ChildEnv {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Database
-// ---------------------------------------------------------------------------
-
 function compose(group: ProcessGroup, args: readonly string[]): Promise<void> {
   return group.run(
     'database',
@@ -252,7 +215,6 @@ function compose(group: ProcessGroup, args: readonly string[]): Promise<void> {
 }
 
 export async function startDatabase(group: ProcessGroup): Promise<void> {
-  // A run that was killed may have left its container behind; start clean.
   await compose(group, ['down', '-v', '--remove-orphans']);
   await assertPortFree(
     DATABASE_PORT,
@@ -261,7 +223,6 @@ export async function startDatabase(group: ProcessGroup): Promise<void> {
   await compose(group, ['up', '-d', '--wait']);
 }
 
-/** Runs outside the process group, which is closed by the time cleanup runs. */
 export function stopDatabase(logDir: string): Promise<void> {
   return new ProcessGroup(logDir).run(
     'database',
@@ -280,7 +241,6 @@ export function stopDatabase(logDir: string): Promise<void> {
   );
 }
 
-/** The self-hosted migration runner the appliance's `migrate` service runs. */
 export function migrateDatabase(group: ProcessGroup): Promise<void> {
   return group.run(
     'migrate',
@@ -293,7 +253,6 @@ export function migrateDatabase(group: ProcessGroup): Promise<void> {
   );
 }
 
-/** Change only the quick-login fixture in the runner's disposable database. */
 export function setQuickLoginRole(role: 'lead' | 'member'): void {
   const result = spawnSync(
     'docker',
@@ -325,10 +284,6 @@ export function setQuickLoginRole(role: 'lead' | 'member'): void {
   }
 }
 
-// ---------------------------------------------------------------------------
-// API
-// ---------------------------------------------------------------------------
-
 export function buildApi(group: ProcessGroup): Promise<void> {
   return group.run('api-build', 'npm run build -w @alphaci/api', [], {
     cwd: REPO_ROOT,
@@ -337,7 +292,6 @@ export function buildApi(group: ProcessGroup): Promise<void> {
   });
 }
 
-// The appliance's shipped settings, so the run exercises its real defaults.
 const APPLIANCE_ENV_FILE = join(
   REPO_ROOT,
   'deploy',
@@ -352,11 +306,6 @@ const APPLIANCE_COMPOSITION_KEYS = [
   'SESSION_STORE_DRIVER',
 ];
 
-/**
- * The composition settings and every `*_ENABLED` feature flag the appliance
- * ships in alphaci.env.example (KEY=value lines, comments skipped). A feature
- * the appliance leaves off stays off here too.
- */
 function applianceSettings(): Record<string, string> {
   const settings: Record<string, string> = {};
   for (const line of readFileSync(APPLIANCE_ENV_FILE, 'utf8').split(/\r?\n/)) {
@@ -392,34 +341,24 @@ function apiEnv(
   return {
     ...baseEnv(),
     ...egressEnv,
-    // apps/api/.env is a developer's; this run reads nothing from it.
     ALPHACI_IGNORE_ENV_FILE: 'true',
-    // Quick login exists only in development, and only from loopback.
     NODE_ENV: 'development',
     DEV_QUICK_LOGIN: 'true',
     PORT: String(ports.api),
-    // The Supabase-free appliance settings and feature flags, read from
-    // deploy/selfhost/alphaci.env.example (SUBSCRIPTION_GATE_ENABLED=false,
-    // WORKSPACES_ENABLED=true, NOTIFICATIONS_ENABLED=true among them).
     ...applianceSettings(),
     DATABASE_URL,
     ENABLE_SWAGGER: 'false',
-    // Throwaway secrets, new every run.
     SESSION_SECRET: randomBytes(32).toString('hex'),
     ENV_PROVISIONING_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
-    // Plain HTTP on one loopback origin: the web server proxies /api/v1 here.
     SESSION_SECURE: 'false',
     SESSION_COOKIE_SAMESITE: 'lax',
     FRONTEND_URL: web,
     ALLOWED_ORIGINS: web,
     PLATFORM_PUBLIC_URL: loopbackOrigin(ports.api),
-    // Required at boot. OAuth never runs; quick login replaces it.
     GITHUB_CLIENT_ID: 'fullstack-e2e',
     GITHUB_CLIENT_SECRET: 'fullstack-e2e',
-    // Provider reads that default to on. Off, pages show stored data only.
     CI_RUN_LIVE_GITHUB_ENABLED: 'false',
     DEPLOYMENT_HISTORY_LIVE_PROVIDERS_ENABLED: 'false',
-    // Members come from AlphaCI accounts, not the GitHub organization.
     MEMBER_DIRECTORY_SOURCE: 'accounts',
     TEMPLATE_REPO_PATH: resolve(REPO_ROOT, templateRepo),
   };
@@ -436,23 +375,12 @@ export function startApi(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Web
-// ---------------------------------------------------------------------------
-
-/** Read by next.config.ts at build time and again by `next start`. */
 function webAppEnv(ports: StackPorts): ChildEnv {
   return {
-    // Same origin, as the self-hosted image serves it behind Caddy: the browser
-    // calls /api/v1 on the web origin and Next proxies it to the API, so the
-    // session cookie is first-party.
     NEXT_PUBLIC_API_BASE_URL: '/api/v1',
     API_PROXY_TARGET: loopbackOrigin(ports.api),
     ALPHACI_BUILD_PROFILE: 'enterprise',
     ALPHACI_EDITION: 'enterprise',
-    // Pinned like the Dockerfile, so apps/web/.env.local cannot change them.
-    // The quick-login button stays hidden in any production build anyway: it
-    // also needs NODE_ENV=development (see features/auth/login/model).
     NEXT_PUBLIC_USE_MOCK: 'false',
     NEXT_PUBLIC_DEV_QUICK_LOGIN: 'false',
     NEXT_TELEMETRY_DISABLED: '1',
@@ -463,7 +391,6 @@ export function buildWeb(
   group: ProcessGroup,
   ports: StackPorts,
 ): Promise<void> {
-  // Inherits the shell: next/font downloads the Google fonts at build time.
   return group.run(
     'web-build',
     process.execPath,
@@ -475,7 +402,6 @@ export function buildWeb(
   );
 }
 
-/** For --skip-build: the existing .next must proxy /api/v1 to this run's API. */
 export function assertWebBuildTargets(ports: StackPorts): void {
   const manifest = join(WEB_ROOT, '.next', 'routes-manifest.json');
   const destination = `${loopbackOrigin(ports.api)}/api/v1/`;

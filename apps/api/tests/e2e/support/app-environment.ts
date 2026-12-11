@@ -1,8 +1,3 @@
-/**
- * Runs before each E2E test file imports the application. Every setting the
- * app reads comes from here: env files are ignored and provider credentials a
- * developer's shell may export are removed.
- */
 const PROVIDER_CREDENTIALS =
   /^(ALPHACI_RENDER_|ALPHACI_VERCEL_|GITHUB_APP_|RENDER_|VERCEL_|KAFKA_|SUPABASE_DB_CA_CERT$)/;
 
@@ -30,8 +25,6 @@ Object.assign(process.env, {
   FRONTEND_URL: 'http://localhost:3000',
   GITHUB_CLIENT_ID: 'e2e-client-id',
   GITHUB_CLIENT_SECRET: 'e2e-client-secret',
-  // Deployment targets are reachable; every provider client is a fake, so
-  // these managed-account values are placeholders that never leave the test.
   ENV_PROVISIONING_ENABLED: 'true',
   ALPHACI_RENDER_API_KEY: 'e2e-render-token',
   ALPHACI_RENDER_OWNER_ID: 'e2e-render-owner',

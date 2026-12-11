@@ -30,13 +30,8 @@ class AgentFixture {
 
 const CLIENT_IP = '203.0.113.7';
 const DEFAULT_LIMIT = 60;
-/** Longer than the verified cache keeps an entry. */
 const PAST_CACHE_TTL_MS = 61_000;
 
-/**
- * Credentials containing "known" belong to a machine until they are revoked;
- * the rest belong to none.
- */
 function hostsFake() {
   const revoked = new Set<string>();
   const machineIdForCredential = jest.fn(async (credential: string | null) =>
@@ -74,7 +69,6 @@ function setup() {
   return { guard, machineIdForCredential, revoke };
 }
 
-/** A request context for one handler, as Nest builds it for an HTTP call. */
 function call(
   handler: keyof AgentFixture,
   authorization?: string,
@@ -146,7 +140,6 @@ describe('OnpremMachineThrottlerGuard', () => {
     const unknown = (index: number) =>
       call('heartbeat', `Bearer onprem_machine_random${index}`);
     await spend(guard, ONPREM_MACHINE_RATE_LIMIT.limit, unknown);
-    // Only the first lookups reach the database; the rest share the IP bucket.
     expect(machineIdForCredential).toHaveBeenCalledTimes(FAILED_LOOKUP_BUDGET);
     await expect(
       guard.canActivate(call('heartbeat', 'Bearer onprem_machine_another')),
@@ -157,7 +150,6 @@ describe('OnpremMachineThrottlerGuard', () => {
   it('checks the per-address cap before it looks any credential up', async () => {
     const { guard, machineIdForCredential } = setup();
     await guard.onModuleInit();
-    // Distinct machines, so each is looked up once and none is blocked itself.
     await spend(guard, ONPREM_AGENT_IP_RATE_LIMIT.limit, (index) =>
       call('heartbeat', `Bearer onprem_machine_known_${index}`),
     );
@@ -175,8 +167,6 @@ describe('OnpremMachineThrottlerGuard', () => {
     await spend(guard, ONPREM_MACHINE_RATE_LIMIT.limit, () =>
       call('heartbeat', runaway),
     );
-    // The runaway's further requests are rejected by its own bucket, and they
-    // are served from the cache, so they cost the address cap nothing.
     for (let sent = 0; sent < 2 * ONPREM_AGENT_IP_RATE_LIMIT.limit; sent++)
       await expect(
         guard.canActivate(call('heartbeat', runaway)),
@@ -209,8 +199,6 @@ describe('OnpremMachineThrottlerGuard', () => {
     expect(guard['verified'].size).toBe(1);
     revoke(retired);
     advance(PAST_CACHE_TTL_MS);
-    // The lookup now finds no machine, so the earlier verification is dropped and
-    // the request is keyed on the address.
     await expect(
       guard.canActivate(call('heartbeat', `Bearer ${retired}`)),
     ).resolves.toBe(true);
@@ -225,13 +213,9 @@ describe('OnpremMachineThrottlerGuard', () => {
       true,
     );
     advance(PAST_CACHE_TTL_MS);
-    // Spend the address's lookup budget; its remaining requests fill the
-    // address's bucket for credentials that resolve to no machine.
     await spend(guard, ONPREM_MACHINE_RATE_LIMIT.limit, (index) =>
       call('heartbeat', `Bearer onprem_machine_random${index}`),
     );
-    // Keyed on the address, this request would be the 121st in that bucket.
-    // Keyed on its own machine, it is allowed.
     await expect(guard.canActivate(call('heartbeat', machine))).resolves.toBe(
       true,
     );

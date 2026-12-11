@@ -475,14 +475,6 @@ describe('GroupsService — role enforcement (hard constraint: developer -> 403 
     expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
   });
 
-  /* ── Group creation authorization ─────────────────────────────────────────
-     Untested until now, and it is the only gate on creating a group. The
-     controller previously layered an is_internal check on top, which blocked
-     every role on a deployment with GITHUB_INTERNAL_ORG unset — nothing there
-     can ever set the flag. These pin the policy so the role check stays the
-     only one, and so re-adding a second gate breaks a test rather than a
-     first-run install. */
-
   const created = {
     id: 'group-new',
     name: 'Team Blaine',
@@ -508,8 +500,6 @@ describe('GroupsService — role enforcement (hard constraint: developer -> 403 
     },
   );
 
-  // 'qa' is the regression guard for the allow-list: the check used to be
-  // `appRole === 'member'`, which let any other role (qa) create groups.
   it.each(['member', 'qa'] as const)(
     'blocks a global %s from creating a group with 403',
     async (appRole) => {
@@ -534,9 +524,6 @@ describe('GroupsService — role enforcement (hard constraint: developer -> 403 
   });
 
   it('does not consult is_internal when authorizing creation', async () => {
-    // The regression guard. A brand-new user row after a database rebuild has
-    // is_internal=false and no way to change it, so anything reading that flag
-    // here locks out the very admin who has to create the first group.
     jest.spyOn(accessService, 'getAppRole').mockResolvedValue('admin');
     jest.spyOn(accessService, 'isPlatformAdmin').mockResolvedValue(false);
     groupsRepository.createGroup.mockResolvedValue(created);

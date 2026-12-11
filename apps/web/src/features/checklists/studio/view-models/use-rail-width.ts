@@ -31,11 +31,8 @@ export interface RailResizeHandleProps {
 }
 
 export interface RailWidthViewModel {
-  /** The open panel's width in pixels; null is the default (30rem). */
   width: number | null;
-  /** A drag is in progress: the studio stops selecting text and the preview stops taking the pointer. */
   resizing: boolean;
-  /** For the studio's root: sets --qa-rail-width, which the rail and the pinned page padding read. */
   style: CSSProperties | undefined;
   handle: RailResizeHandleProps;
 }
@@ -47,7 +44,6 @@ interface Drag {
   max: number;
 }
 
-/** The room the studio's panes give the rail, read from the handle's place in the page. */
 function availableFor(element: HTMLElement): number {
   const panes = element.closest('.qa-studio__panes');
   return railWidthMax(panes ? panes.clientWidth : window.innerWidth);
@@ -59,13 +55,6 @@ function currentWidth(element: HTMLElement, fallback: number): number {
   return measured > 0 ? measured : fallback;
 }
 
-/**
- * ViewModel for the run rail's width: the QA checklist panel opens at 30rem,
- * and its left edge drags it wider (towards the page) or narrower. Pinned,
- * the page moves aside by the same amount. Arrow keys on the edge do the
- * same in steps; a double-click goes back to the default. The width is
- * remembered per studio in this browser.
- */
 export function useRailWidth(studio: 'qa' | 'po'): RailWidthViewModel {
   const [stored, remember] = useRememberedChoice<string>(
     studioRailWidthKey(studio),
@@ -105,9 +94,6 @@ export function useRailWidth(studio: 'qa' | 'po'): RailWidthViewModel {
         if (event.button !== 0) return;
         event.preventDefault();
         const element = event.currentTarget;
-        // preventDefault keeps text from being selected, and with it the
-        // browser's own focus: focus the edge so the open-on-focus rule holds
-        // an unpinned panel open for the whole drag.
         element.focus({ preventScroll: true });
         const startWidth = currentWidth(element, width ?? RAIL_WIDTH_DEFAULT);
         drag.current = {

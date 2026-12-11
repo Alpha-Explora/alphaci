@@ -28,10 +28,6 @@ import {
 } from '../model/pull-request-compose-rules';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/*
- * Re-exported so the compose View can name what it renders without importing
- * from `data/` or `model/` — the ViewModel owns this contract.
- */
 export type {
   BranchComparisonResponse,
   ComposeReadiness,
@@ -40,14 +36,6 @@ export type {
   PullRequestSummary,
 };
 
-/**
- * `choosing`: branches loaded, no head picked yet.
- * `comparing`: a comparison for the current pair is in flight.
- * `ready`: the comparison is on screen and the form can be submitted.
- * `submitting`: GitHub is being asked to open the pull request.
- * `error`: the branch list or the comparison could not be read; `retry` knows
- * which of the two to repeat.
- */
 export type ComposeStatus =
   'loading' | 'choosing' | 'comparing' | 'ready' | 'submitting' | 'error';
 
@@ -57,16 +45,13 @@ export interface CreatePullRequestViewModel {
   branches: string[];
   base: string;
   head: string;
-  /** Selected preset; `custom` leaves both pickers free. */
   preset: PullRequestPresetId;
-  /** Presets to offer, or empty when the viewer's role has none. */
   presets: PullRequestPreset[];
   compare: BranchComparisonResponse | null;
   readiness: ComposeReadiness | null;
   title: string;
   body: string;
   draft: boolean;
-  /** GitHub's refusal, or a transport failure, from the last submit. */
   submitMessage: string | null;
   canSubmit: boolean;
   selectPreset: (id: PullRequestPresetId) => void;
@@ -80,19 +65,9 @@ export interface CreatePullRequestViewModel {
   retry: () => void;
 }
 
-/**
- * Compose a pull request between any two branches of a project.
- *
- * GitHub is read twice at most before anything is written: once for the
- * branch list when the screen opens, and once per branch pair chosen. Nothing
- * here polls — the comparison carries every diff, and the organisation shares
- * one rate limit.
- */
 export function useCreatePullRequestViewModel(options: {
   projectId: string;
-  /** The viewer's app role, for the Phase 1 create-PR gate. */
   appRole?: AppRole;
-  /** The viewer's GitHub login, to recognise their own branches. */
   viewerLogin?: string | null;
   onCreated: (pullRequest: PullRequestSummary) => void;
 }): CreatePullRequestViewModel {
@@ -107,21 +82,13 @@ export function useCreatePullRequestViewModel(options: {
   const [preset, setPreset] = useState<PullRequestPresetId>('custom');
   const [compare, setCompare] = useState<BranchComparisonResponse | null>(null);
   const [title, setTitleState] = useState('');
-  // A ref, not state: reading it must not change `runCompare`'s identity, or
-  // the branch list would be re-fetched every time the title is first typed.
   const titleEdited = useRef(false);
   const [body, setBody] = useState('');
   const [draft, setDraft] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
 
-  /*
-   * Changing a branch while a comparison is in flight starts a second one. A
-   * request sequence, not an `active` flag, decides which answer is kept: the slow
-   * first request must not land on top of the fast second one.
-   */
   const compareRequests = useLatestRequestSequence();
 
-  /** Handlers own the loading transition; this only resolves. */
   const runCompare = useCallback(
     (nextBase: string, nextHead: string) => {
       const lease = compareRequests.begin();
@@ -140,8 +107,6 @@ export function useCreatePullRequestViewModel(options: {
           setCompare(result);
           setError(null);
           setStatus('ready');
-          // A title the person typed is theirs; only an untouched one follows
-          // the branch they picked.
           if (!titleEdited.current) {
             setTitleState(suggestTitle(nextHead, result.comparison.commits));
           }
@@ -164,11 +129,6 @@ export function useCreatePullRequestViewModel(options: {
         setBranches(names);
         setBranchesLoaded(true);
         setError(null);
-        // Not `result.defaultBranch`: on this product that is `main`, the one
-        // branch this composer must never default into (see
-        // `defaultComposeBase`). The default preset picks the base; without
-        // one that applies, `defaultComposeBase` does. Nothing here assumes
-        // `main`, or any given branch, is in the (role-filtered) list.
         const context = { branches: names, role: appRole, login: viewerLogin };
         const initial = defaultPresetId(context);
         const applied = applyPreset(initial, context);
@@ -209,18 +169,13 @@ export function useCreatePullRequestViewModel(options: {
   const presets = useMemo(
     () =>
       isPullRequestRole(appRole)
-        ? PULL_REQUEST_PRESET_IDS
-            // Custom could produce feature -> uat, so a Developer never sees it.
-            .filter((id) => !(appRole === 'member' && id === 'custom'))
-            .map((id) => presetFor(id, context))
+        ? PULL_REQUEST_PRESET_IDS.filter(
+            (id) => !(appRole === 'member' && id === 'custom'),
+          ).map((id) => presetFor(id, context))
         : [],
     [appRole, context],
   );
 
-  /**
-   * Choose a preset. An unavailable one is ignored (the View disables it, but
-   * this does not trust that alone). `custom` keeps whatever is picked now.
-   */
   const selectPreset = useCallback(
     (id: PullRequestPresetId) => {
       if (!presetFor(id, context).available) return;
@@ -243,7 +198,6 @@ export function useCreatePullRequestViewModel(options: {
   );
 
   const swapBranches = useCallback(() => {
-    // A swap is a free choice of branches, whatever preset was on.
     setPreset('custom');
     setBaseState(head);
     setHeadState(base);
@@ -275,12 +229,6 @@ export function useCreatePullRequestViewModel(options: {
     title.trim().length > 0 &&
     canCreatePullRequest(appRole, base, head);
 
-  /**
-   * Ask GitHub to open the pull request, and keep whatever it says.
-   *
-   * A refusal arrives as `created: false` with GitHub's sentence and leaves
-   * the form as it was, so the person can act on it without retyping.
-   */
   const submit = useCallback(async () => {
     if (!canSubmit) return;
     setStatus('submitting');

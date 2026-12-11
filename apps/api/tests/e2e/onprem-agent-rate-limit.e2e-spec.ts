@@ -38,7 +38,6 @@ describe('Per-machine rate limits on agent endpoints', () => {
   let e2e: E2eApplication;
   let previousOnpremFlag: string | undefined;
 
-  /** Enrolls and consumes a machine through the repository; returns its id and bearer credential. */
   async function enrollMachine(): Promise<{ id: string; credential: string }> {
     const code = randomBytes(32).toString('base64url');
     const credential =
@@ -83,7 +82,6 @@ describe('Per-machine rate limits on agent endpoints', () => {
   it('limits each machine on its own, so machines behind one IP do not share a bucket', async () => {
     const first = (await enrollMachine()).credential;
     const second = (await enrollMachine()).credential;
-    // supertest reaches the app from one loopback address for both machines.
     for (let sent = 0; sent < limit; sent++) await heartbeat(first).expect(201);
     const limited = await heartbeat(first).expect(429);
     expect(limited.headers['retry-after']).toBe('60');
@@ -93,7 +91,6 @@ describe('Per-machine rate limits on agent endpoints', () => {
   it('keeps unknown and revoked credentials on the client IP, so rotating them opens no new bucket', async () => {
     const revoked = await enrollMachine();
     await machines.revoke(workspaceId, revoked.id);
-    // Alternate revoked and made-up credentials; both are rejected, and both share the IP bucket.
     for (let sent = 0; sent < limit; sent++)
       await heartbeat(
         sent % 2 === 0 ? revoked.credential : randomCredential(),

@@ -21,13 +21,11 @@ import type {
 } from './qa-runs.repository';
 import { syncOpenRunTestCases } from './qa-test-cases.repository';
 
-/** One requirement item, frozen into a run item at run start. */
 export interface ProjectRunSnapshotItem {
   sourceItemId: string;
   requirementId: string;
   requirementName: string;
   requirementKind: QaRequirementKind;
-  /** Global across the run: requirements in order (functional first), items by position. */
   position: number;
   title: string;
   description: string | null;
@@ -38,11 +36,8 @@ export interface ProjectRunSnapshotItem {
 
 export interface CreateProjectRunInput {
   deliveryProjectId: string;
-  /** The Project's active Iteration: part of the idempotency key. */
   iterationId: string;
-  /** Stored as the run's label (checklist_name). */
   projectName: string;
-  /** sha256 hex of the sorted "<provisioned_project_id>:<head_sha>" lines. */
   headsFingerprint: string;
   repositories: Array<{
     projectId: string;
@@ -55,7 +50,6 @@ export interface CreateProjectRunInput {
 }
 
 export interface CreateProjectRunResult {
-  /** false when a run for this (Iteration, set of heads) already existed and was returned instead. */
   created: boolean;
   run: QaProjectRunRow;
   items: QaRunItemRow[];
@@ -68,23 +62,16 @@ export interface QaProjectLatestSignoff {
   repositories: QaRunRepositoryRow[];
 }
 
-/**
- * A Project's newest run with its current (non-superseded) sign-off, the
- * handful of columns the team overview shows. Timestamps are ISO strings at
- * microsecond precision, formatted in SQL so they round-trip as a `since`.
- */
 export interface QaProjectRunHeadline {
   deliveryProjectId: string;
   runId: string;
   status: QaRunStatus;
   createdAt: string;
-  /** Null while the run is open (an open run has no active sign-off). */
   verdict: QaVerdict | null;
   signedAt: string | null;
   signedByLogin: string | null;
 }
 
-/** One run item reduced to what the overview counts: where it came from and how it stands. */
 export interface QaRunItemFact {
   runId: string;
   sourceItemId: string | null;
@@ -101,11 +88,6 @@ const EMPTY_COUNTS = (): QaVerificationStatusCounts => ({
   returned_to_dev: 0,
 });
 
-/**
- * Verification counts per requirement from run item facts (null key = source
- * requirement deleted). 'in_progress' is not a Project-run status; any legacy
- * value folds into pending, the same as verificationCountsByRequirement.
- */
 export function tallyVerificationByRequirement(
   items: ReadonlyArray<Pick<QaRunItemFact, 'requirementId' | 'status'>>,
 ): Map<string | null, QaVerificationStatusCounts> {
@@ -124,24 +106,10 @@ function foldVerificationStatus(status: string): QaProjectVerificationStatus {
   ) as QaProjectVerificationStatus;
 }
 
-/**
- * Persistence for Project-scope runs. The shared run machinery - item writes,
- * sign-off, reopen, retest - stays in QaRunsRepository and works on run_id;
- * this class owns only what is specific to a run that covers a whole Project:
- * the idempotent create keyed on the captured heads, the coverage rows, and
- * the Project-level lookups.
- */
 @Injectable()
 export class QaProjectRunsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Idempotent create: INSERT ... ON CONFLICT DO NOTHING on the
-   * (iteration_id, heads_fingerprint) partial unique index, then SELECT, so
-   * two concurrent requests for the same set of heads converge on one run. The
-   * same heads in a NEW Iteration are a new key, hence a new run. The coverage rows and the item snapshot are written in the same
-   * transaction, and only on the branch that actually created the run.
-   */
   async createRun(
     input: CreateProjectRunInput,
   ): Promise<CreateProjectRunResult> {
@@ -199,9 +167,6 @@ export class QaProjectRunsRepository {
       );
       const existing = existingResult.rows[0];
       if (!existing) {
-        // Unreachable in practice: the INSERT conflicted on this exact unique
-        // key, so a row satisfying it must exist. Fails loudly rather than
-        // returning an unsound result if that invariant is ever wrong.
         throw new Error(
           'qa_verification_runs INSERT conflicted but no matching Project run was found',
         );
@@ -258,7 +223,6 @@ export class QaProjectRunsRepository {
     );
   }
 
-  /** source_item_id -> run item id, from the Iteration's newest earlier run. */
   private async priorItemsBySource(
     client: Pick<PoolClient, 'query'>,
     iterationId: string,
@@ -373,7 +337,6 @@ export class QaProjectRunsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** One Iteration's Project runs, newest first; `cursor` is the previous page's last (createdAt, id). */
   async listProjectRuns(
     iterationId: string,
     options: {
@@ -400,7 +363,6 @@ export class QaProjectRunsRepository {
     return result.rows;
   }
 
-  /** The Iteration's newest Project run, optionally only an open one. */
   async findNewestProjectRun(
     iterationId: string,
     options: { openOnly: boolean },
@@ -418,13 +380,6 @@ export class QaProjectRunsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * The newest run of each Project plus its active sign-off, for all
-   * `iterationIds` (each Project's current Iteration) in ONE query (the
-   * overview must not ask per Project). Same order as findNewestProjectRun
-   * (created_at, id, newest first); a Project with no run is absent. The active sign-off is unique per run
-   * (uq_qa_run_signoffs_run_active), so the LEFT JOIN never fans out.
-   */
   async findLatestRunHeadlines(
     iterationIds: readonly string[],
   ): Promise<Map<string, QaProjectRunHeadline>> {
@@ -473,10 +428,6 @@ export class QaProjectRunsRepository {
     return map;
   }
 
-  /**
-   * Every item of the given runs reduced to its facts, grouped by run, in ONE
-   * query. A run with no items is absent.
-   */
   async listItemFactsByRunIds(
     runIds: readonly string[],
   ): Promise<Map<string, QaRunItemFact[]>> {
@@ -535,11 +486,6 @@ export class QaProjectRunsRepository {
     return map;
   }
 
-  /**
-   * The Iteration's Project run whose ACTIVE sign-off has the greatest
-   * signed_at. A reopened (superseded) sign-off no longer counts, and an open
-   * run never has an active one - exactly "the latest signed-off Project run".
-   */
   async findLatestSignedOff(
     iterationId: string,
   ): Promise<QaProjectLatestSignoff | null> {
@@ -573,17 +519,6 @@ export class QaProjectRunsRepository {
     return { run, signoff, repositories: coverage.get(run.id) ?? [] };
   }
 
-  /**
-   * Adds every item of the Iteration's active requirements that an OPEN
-   * Project run of it does not hold yet, as a pending row after the run's last
-   * position (same snapshot columns as createRun). A run keeps the items that
-   * existed when it started; without this, a story written later could never
-   * be verified on unchanged heads (one run per Iteration and heads), and the
-   * gate, which needs every item passed, would stay closed. Each open run row
-   * is locked first, as every other run write does. The stories' test cases
-   * follow them in the same transaction (syncOpenRunTestCases). Returns the
-   * rows added.
-   */
   async appendMissingItemsToOpenRuns(iterationId: string): Promise<number> {
     return this.databaseService.withTransaction(async (client) => {
       const open = await client.query<{ id: string }>(
@@ -635,11 +570,6 @@ export class QaProjectRunsRepository {
     });
   }
 
-  /**
-   * How many items of the Iteration's active requirements have no PASSED row
-   * in `runId`: items added after the run started, and any the run left
-   * unpassed. Zero means the run verified every item the Iteration holds now.
-   */
   async countIterationItemsNotPassed(
     iterationId: string,
     runId: string,
@@ -663,7 +593,6 @@ export class QaProjectRunsRepository {
     return Number(result.rows[0]?.n ?? 0);
   }
 
-  /** Items of a signed-off run the Product owner has not passed yet (ADR-0014, amendment 12). */
   async countItemsNotAccepted(runId: string): Promise<number> {
     const result = await this.databaseService.query<{ n: number }>(
       `
@@ -676,7 +605,6 @@ export class QaProjectRunsRepository {
     return Number(result.rows[0]?.n ?? 0);
   }
 
-  /** Verification status counts per requirement for one run (null key = source requirement deleted). */
   async verificationCountsByRequirement(
     runId: string,
   ): Promise<Map<string | null, QaVerificationStatusCounts>> {
@@ -696,18 +624,12 @@ export class QaProjectRunsRepository {
     const map = new Map<string | null, QaVerificationStatusCounts>();
     for (const row of result.rows) {
       const counts = map.get(row.requirement_id) ?? EMPTY_COUNTS();
-      // 'in_progress' is not a Project-run status; fold any legacy value into pending.
       counts[foldVerificationStatus(row.status)] += Number(row.n);
       map.set(row.requirement_id, counts);
     }
     return map;
   }
 
-  /**
-   * Run items of the Iteration's OPEN runs that were sent back to development
-   * for this requirement item (failed, or returned_to_dev on rows written
-   * before amendment 11): what a Progress -> done flips back to pending.
-   */
   async findReturnedOpenRunItems(
     iterationId: string,
     sourceItemId: string,
@@ -728,7 +650,6 @@ export class QaProjectRunsRepository {
     return result.rows;
   }
 
-  /** A run item with its Project run, by the run item's id (for the request-retest alias). */
   async findRunItemWithProjectRun(
     itemId: string,
   ): Promise<{ item: QaRunItemRow; run: QaProjectRunRow } | null> {
@@ -748,10 +669,6 @@ export class QaProjectRunsRepository {
     return run ? { item, run } : null;
   }
 
-  /**
-   * The project's environments a branch names, by source branch or slug. The
-   * QA verify stage asks Runtime for the address of whichever one is on a host.
-   */
   async environmentIdsForBranch(
     projectId: string,
     branch: string,

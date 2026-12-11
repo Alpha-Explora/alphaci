@@ -17,14 +17,6 @@ import type {
   RequirementsOverviewGroup,
 } from './qa-requirements.contracts';
 
-/**
- * Pure assembly of the per-Project fields the team overview adds to each
- * group (latestRun, counts, promotion, viewerMembership). Everything is read
- * in batches by QaRequirementsService.overview; this turns the rows of ONE
- * Project into the contract. No Nest, no I/O.
- */
-
-/** One requirement item of a Project's NON-archived requirements. */
 export interface OverviewRequirementItem {
   id: string;
   progress: QaProgress;
@@ -32,12 +24,9 @@ export interface OverviewRequirementItem {
 
 export interface ProjectOverviewInput {
   run: QaProjectRunHeadline | undefined;
-  /** Items of `run`, [] when there is no run. */
   runItems: readonly QaRunItemFact[];
-  /** Items of the Project's non-archived requirements (the My QA items feed's population). */
   items: readonly OverviewRequirementItem[];
   facts: DeliveryProjectOverviewFacts | undefined;
-  /** The Project's current Iteration: its stored delivery state is the promotion state. */
   iteration: ProjectIterationRow | undefined;
 }
 
@@ -58,7 +47,6 @@ export function summarizeLatestRun(
   };
 }
 
-/** Items that are failed, blocked or returned to dev, by defect severity (null severity is unrated). */
 export function countOpenDefects(
   runItems: readonly QaRunItemFact[],
 ): OverviewDefectCounts {
@@ -76,11 +64,6 @@ export function countOpenDefects(
   return counts;
 }
 
-/**
- * Size of the `readyForQa` bucket of the My QA items feed, by the feed's own
- * rule (bucketMyQaItem). The run item of a requirement item is the one whose
- * source_item_id points at it; no run item (or no run) leaves the status null.
- */
 export function countReadyForQa(
   items: readonly OverviewRequirementItem[],
   runItems: readonly QaRunItemFact[],
@@ -103,12 +86,6 @@ export function countReadyForQa(
   return ready;
 }
 
-/**
- * Promotion read from the STORED per-repository delivery state of the
- * Project's current Iteration (`delivery_json`), not from audit rows: it is
- * the same state PO Studio and the Merge to main gate use, and it survives
- * audit recording being off.
- */
 export function summarizePromotion(
   run: QaProjectRunHeadline | undefined,
   facts: DeliveryProjectOverviewFacts | undefined,
@@ -124,7 +101,6 @@ export function summarizePromotion(
   );
   let lastMergedAt: string | null = null;
   for (const entry of entries) {
-    // One fixed-width ISO format, so string order is time order.
     if (entry.at && (lastMergedAt === null || entry.at > lastMergedAt)) {
       lastMergedAt = entry.at;
     }
@@ -136,7 +112,6 @@ export function summarizePromotion(
   };
 }
 
-/** The Project's current Iteration as the overview shows it. */
 export function summarizeIteration(
   iteration: ProjectIterationRow | undefined,
 ): OverviewIteration | null {

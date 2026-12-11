@@ -21,11 +21,6 @@ import { formatReportDate } from '../../model/qa-report-rules';
 import { PrintSonar, PrintTestCases } from './ci-run-report-details';
 import { Meta, ReportSection } from './qa-report-document';
 
-/* One pipeline execution as a printable sheet: what failed and how to fix it
- * first, then every stage with the figures it reported. The same fixed
- * template and print styling as the QA report; pure rendering of a
- * server-built `ci-run-report/v1`. */
-
 function Masthead({ report }: Readonly<{ report: CiRunReport }>) {
   const tone = ciOverallTone(report.overallStatus);
   return (
@@ -257,7 +252,6 @@ function sonarLine(results: StageResults): FigureLine[] {
   return sonar ? [{ label: 'Quality gate', value: sonar.gate ?? '—' }] : [];
 }
 
-/** The figures a stage reported, one line each. Empty when it reported none. */
 function figureLines(results: StageResults | null): FigureLine[] {
   if (!results) return [];
   return [
@@ -343,7 +337,6 @@ function StageDetail({ stage }: Readonly<{ stage: CiRunReportStage }>) {
   );
 }
 
-/** The fixed CI run template. */
 export function CiRunReportDocument({
   report,
 }: Readonly<{ report: CiRunReport }>) {

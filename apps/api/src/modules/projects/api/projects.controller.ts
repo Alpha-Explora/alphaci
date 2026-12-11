@@ -53,12 +53,6 @@ export class ProjectsController {
     private readonly projectDriftRepairApplicationService: ProjectDriftRepairApplicationService,
   ) {}
 
-  /**
-   * POST /api/v1/projects
-   * Creates a new GitHub repository, sets up branch structure + protection,
-   * generates a workflow YAML from the chosen template, and pushes it.
-   * Requires an active subscription.
-   */
   @Post()
   @UseGuards(SessionAuthGuard, SubscriptionGuard)
   async createProject(@Req() req: Request, @Body() body: CreateProjectDto) {
@@ -83,11 +77,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * POST /api/v1/projects/setup
-   * Generates a workflow YAML and pushes it to an existing GitHub repository.
-   * Requires an active subscription.
-   */
   @Post('setup')
   @UseGuards(SessionAuthGuard, SubscriptionGuard)
   async setupProject(@Req() req: Request, @Body() body: SetupProjectDto) {
@@ -103,10 +92,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * GET /api/v1/projects
-   * Returns all provisioned projects for the authenticated user.
-   */
   @Get()
   @UseGuards(SessionAuthGuard)
   async listProjects(
@@ -129,10 +114,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * GET /api/v1/projects/:id/overview
-   * Returns the read-only project control center state from stored ALPHACI data.
-   */
   @Get(':id/overview')
   @UseGuards(SessionAuthGuard)
   async getProjectOverview(@Req() req: Request, @Param('id') id: string) {
@@ -148,11 +129,6 @@ export class ProjectsController {
     return this.projectDashboardService.getProjectOverview(id, userId);
   }
 
-  /**
-   * POST /api/v1/projects/:id/sync
-   * Writes a local dashboard snapshot from ALPHACI's stored project state.
-   * This endpoint intentionally does not require a GitHub OAuth token.
-   */
   @Post(':id/sync')
   @UseGuards(SessionAuthGuard)
   async syncProjectSnapshot(@Req() req: Request, @Param('id') id: string) {
@@ -168,10 +144,6 @@ export class ProjectsController {
     return this.projectDashboardService.syncProjectSnapshot(id, userId);
   }
 
-  /**
-   * GET /api/v1/projects/:id/workflow-settings
-   * Returns normalized workflow settings for local preview.
-   */
   @Get(':id/workflow-settings')
   @UseGuards(SessionAuthGuard)
   async getWorkflowSettings(@Req() req: Request, @Param('id') id: string) {
@@ -187,11 +159,6 @@ export class ProjectsController {
     return this.projectWorkflowsService.getWorkflowSettings(id, userId);
   }
 
-  /**
-   * POST /api/v1/projects/:id/workflow-settings/preview
-   * Generates local workflow YAML preview files without creating branches,
-   * commits, or pull requests.
-   */
   @Post(':id/workflow-settings/preview')
   @UseGuards(SessionAuthGuard)
   async previewWorkflowSettings(
@@ -215,11 +182,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * POST /api/v1/projects/:id/workflow-settings/pr
-   * Creates a GitHub pull request containing the generated staged workflow
-   * files. Direct apply is intentionally not supported.
-   */
   @Post(':id/workflow-settings/pr')
   @UseGuards(SessionAuthGuard)
   async createWorkflowUpdatePullRequest(
@@ -419,30 +381,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * DELETE /api/v1/projects/:id
-   * Removes a project from ALPHACI tracking. By default the GitHub
-   * repository, workflow YAML files, and GitHub Secrets are NOT touched —
-   * this only removes the ALPHACI database record and cascades to
-   * ci.project_ci_tokens.
-   *
-   * Opt-in: pass `{ deleteGithubRepo: true, confirmRepoName: <repo_full_name> }`
-   * to also delete the GitHub repository. confirmRepoName must exactly match
-   * the project's repo_full_name (e.g. "my-org/my-repo") — this is
-   * re-validated server-side and requires the owner/admin workspace role.
-   * If GitHub refuses the deletion, nothing changes: the project is kept and
-   * the request fails with 409 and the reason, so the user can retry, or untick
-   * the GitHub option to disconnect on its own.
-   *
-   * Further opt-ins (same owner/admin role): `deleteProviderResources` deletes
-   * the live Render/Vercel resources behind the project's deployment targets,
-   * and `deleteSonarProject` deletes its SonarCloud project. They run after
-   * the GitHub half and follow the same rule: a failure keeps the project and
-   * fails the request with 409.
-   *
-   * Throttled tighter than the app default (60/60s) and auth (10/60s):
-   * this is a user-triggered, potentially irreversible deletion.
-   */
   @Delete(':id')
   @UseGuards(SessionAuthGuard)
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
@@ -469,13 +407,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * POST /api/v1/projects/:id/sonar/disable-automatic-analysis
-   * Repair for projects provisioned before Automatic Analysis was switched off
-   * at creation: SonarCloud refuses every CI scan while it is on. Lead/admin
-   * only; idempotent; a SonarCloud refusal comes back in the body
-   * (`disabled: false` + message) rather than as an error status.
-   */
   @Post(':id/sonar/disable-automatic-analysis')
   @UseGuards(SessionAuthGuard)
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
@@ -496,12 +427,6 @@ export class ProjectsController {
     );
   }
 
-  /**
-   * POST /api/v1/projects/sync
-   * Checks each provisioned project against the GitHub API to verify the
-   * repository still exists. Missing repos are marked 'orphaned'; repos that
-   * have reappeared are restored to 'provisioned'. Requires a GitHub token.
-   */
   @Post('sync')
   @UseGuards(SessionAuthGuard)
   async syncProjects(@Req() req: Request) {
@@ -523,7 +448,6 @@ export class ProjectsController {
 
 const AUDIT_MAX_LIMIT = 100;
 
-/** `?limit` (1-100) and `?before=<next of the previous page>` for the Audit tab. */
 function parseAuditPaging(
   limit: string | undefined,
   before: string | undefined,

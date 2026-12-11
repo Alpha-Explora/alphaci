@@ -16,29 +16,12 @@ interface WorkspaceSelectionContextValue {
   selectedWorkspaceId: string | null;
   selectedWorkspace: WorkspaceSummary | null;
   workspaces: WorkspaceList | null;
-  /**
-   * A platform admin's teams they are not a member of — selectable from the
-   * header picker, merged with their own. Always empty for everybody else.
-   */
   otherWorkspaces: WorkspaceSummary[];
   setSelectedWorkspaceId: (workspaceId: string | null) => void;
-  /**
-   * Publishes the header's lists. `otherWorkspaces` is optional: a caller that
-   * only knows the member list leaves the admin's other teams as they were,
-   * rather than dropping them (and with them a valid selection).
-   */
   setWorkspaces: (
     workspaces: WorkspaceList | null,
     otherWorkspaces?: WorkspaceSummary[],
   ) => void;
-  /**
-   * Re-reads the workspace list.
-   *
-   * Registered by the header, which owns the fetch. Anything that creates or
-   * deletes a team calls this — without it a deleted team stayed in the picker
-   * until a full reload, and selecting it left the header naming one team
-   * while the page showed another.
-   */
   refreshWorkspaces: () => void;
   registerWorkspaceRefresh: (refresh: () => void) => void;
 }
@@ -64,11 +47,6 @@ export function WorkspaceProvider({
   initialWorkspaceId = null,
 }: {
   children: ReactNode;
-  /**
-   * A team to open on instead of the remembered one — set by a deep link such
-   * as a project's "Manage in team". Still checked against the caller's
-   * workspaces when the header loads them, like any stored selection.
-   */
   initialWorkspaceId?: string | null;
 }) {
   const [selectedWorkspaceId, setSelectedWorkspaceIdState] = useState<
@@ -80,14 +58,7 @@ export function WorkspaceProvider({
   const [workspaces, setWorkspacesState] = useState<WorkspaceList | null>(null);
   const [otherWorkspaces, setOtherWorkspaces] =
     useState<WorkspaceSummary[]>(NO_OTHERS);
-  // Mirrors otherWorkspaces for setWorkspaces, which must validate the
-  // selection against the lists it is about to publish, synchronously.
   const othersRef = useRef<WorkspaceSummary[]>(NO_OTHERS);
-  /*
-   * A ref, not state: the header registers its fetch on mount, and storing it
-   * in state would re-render every consumer of this context for a value none
-   * of them read.
-   */
   const refreshRef = useRef<() => void>(() => undefined);
 
   const registerWorkspaceRefresh = useCallback((refresh: () => void) => {

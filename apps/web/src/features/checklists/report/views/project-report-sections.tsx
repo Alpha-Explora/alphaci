@@ -16,11 +16,6 @@ import { actorLabel } from '../../model/qa-report-rules';
 import { kindCopy } from '../../model/requirement-rules';
 import { AutomationTable } from './qa-report-automation';
 
-/* The Project report's own sections: its checklist carries the requirement each
- * item speaks for, and its automated results are per repository. Everything
- * else (summary, defects, sign-off) is the repository report's, reused. */
-
-/** The Automated badge and its scope, for an item CI reported on. Nothing for a manual item. */
 function AutomatedCell({
   automated,
 }: Readonly<{ automated: ProjectQaRunItem['automated'] }>) {
@@ -34,10 +29,8 @@ function AutomatedCell({
   );
 }
 
-/** What the page draws under an item: its screenshots. */
 export type RenderItemEvidence = (item: ProjectQaRunItem) => ReactNode;
 
-/** The item's screenshots on a row of their own, under the item, across every column but the number. */
 function EvidenceRow({
   item,
   render,
@@ -97,7 +90,6 @@ function ItemRow({
   );
 }
 
-/** Every item of the Project run, Features first then System requirements, as the server ordered them. */
 export function ProjectChecklistTable({
   items,
   renderItemEvidence,
@@ -148,7 +140,6 @@ export function ProjectChecklistTable({
   );
 }
 
-/** One covered repository's CI results, on the head the run captured. */
 function RepositoryResults({
   name,
   headLabel,
@@ -175,11 +166,6 @@ function RepositoryResults({
   );
 }
 
-/**
- * CI's results for each repository the run covered, with each stage's
- * failures. "Not available yet" when the report carries no per-repository
- * breakdown — every report built before Project runs reported CI.
- */
 export function ProjectAutomatedResults({
   report,
 }: Readonly<{ report: Pick<QaProjectReport, 'run' | 'repositories'> }>) {

@@ -21,10 +21,6 @@ export interface EnqueueGcpProvisioningResult {
   jobId: string;
 }
 
-/**
- * Creates durable intent only. A worker must claim and execute the queued job;
- * request handling never talks to Google Cloud directly.
- */
 @Injectable()
 export class GcpProvisioningService {
   constructor(

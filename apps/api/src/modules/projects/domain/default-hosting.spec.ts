@@ -17,22 +17,8 @@ import {
   withDefaultFrontendDeploymentProvisioning,
 } from './deployment-provisioning.policy';
 
-/**
- * A project created without touching the wizard's hosting step must still get
- * hosting. Backends did — the Render default was applied automatically — and
- * frontends did not: `vercel` was named the default frontend provider but
- * nothing read that, so a React project's pipeline built, tested, and deployed
- * nowhere. Nothing reported the difference.
- *
- * These tests run the same sequence a provisioner does: apply the product
- * default, force managed hosting, resolve the slots, expand into workflow
- * targets.
- */
-
 const defaults = new DeploymentProvisioningDefaultsService(
   new DeploymentProviderPolicyRegistry([
-    // The cost policy is only consulted when normalizing a target, which the
-    // default resolution below never reaches.
     new RenderDeploymentPolicy({} as RenderCostPolicyService),
     new VercelDeploymentPolicy(),
   ]),
@@ -82,9 +68,6 @@ describe('default hosting when none was configured', () => {
   });
 
   it('produces deploy jobs for a frontend, not just a target', () => {
-    // The target has to survive expandTargets too. Vercel's expansion requires
-    // slot 'frontend'; a target the default emitted as 'standalone' would be
-    // dropped here and the pipeline would deploy nothing.
     const { targets } = hostingFor('react');
 
     expect(targets).toHaveLength(1);
@@ -93,10 +76,6 @@ describe('default hosting when none was configured', () => {
   });
 
   it('produces deploy jobs for a backend, on the hosted tiers only', () => {
-    // Render services are per-branch, so its expansion pins one per hosted
-    // tier. dev is absent deliberately: it builds and runs the full quality
-    // stage, but a developer runs that branch locally, so a dev service would
-    // be one per project that nobody visits.
     const { targets } = hostingFor('dotnet');
 
     expect(targets.map((target) => target.branchName)).toEqual(['uat', 'main']);
@@ -130,9 +109,6 @@ describe('default hosting when none was configured', () => {
 });
 
 describe('default hosting for a project with two halves', () => {
-  // The multi-repo and microservices provisioners resolve the default from the
-  // backend's project type, so a two-repository project created without the
-  // hosting step got Render for its backend and nothing for its frontend.
   function twoHalves(
     request?: Parameters<
       typeof withDefaultCreateDeploymentProvisioning
@@ -253,9 +229,6 @@ describe('default hosting for a project with two halves', () => {
 });
 
 describe('root directory against the repo shape', () => {
-  // Render reported "Root directory backend does not exist" on a single-app
-  // .NET project. The create wizard defaults a backend target's rootDirectory
-  // to "backend", but only the microservices scaffold has that folder.
   const backendTarget = (rootDirectory: string) => ({
     enabled: true,
     targets: [
@@ -309,8 +282,6 @@ describe('root directory against the repo shape', () => {
   });
 
   it('does not touch a path someone chose deliberately', () => {
-    // A BYO repository may genuinely keep its service in a subdirectory.
-    // Only the two literal slot defaults are corrected.
     const result = withRepoShapeRootDirectory(
       backendTarget('services/api'),
       'standalone',

@@ -5,12 +5,6 @@ import type {
 } from '@nestjs/common';
 import { badRequest, conflict, forbidden } from '#kernel/http/coded-errors';
 
-/**
- * Error shapes for the repository / Project create rules in
- * persona-access.rules.ts. One place so every create path (wizard, existing
- * repo setup, hierarchy create, raw GitHub repo create) answers identically
- * and the frontend can switch on `code`.
- */
 export function repositoryCreateForbidden(): ForbiddenException {
   return forbidden(
     'REPOSITORY_CREATE_FORBIDDEN',

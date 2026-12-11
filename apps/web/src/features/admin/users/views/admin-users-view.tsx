@@ -4,19 +4,14 @@ import Link from 'next/link';
 
 import { useAdminUsersViewModel } from '../view-models/use-admin-users-view-model';
 
-/** Public view for the admin user list. */
 export function AdminUsersView() {
   const vm = useAdminUsersViewModel();
 
-  // Aliases onto the view-model so the table below is the markup that was in
-  // the route, moved rather than rewritten.
   const data = vm.page;
   const loading = vm.status === 'loading';
   const error = vm.error;
   const search = vm.search;
   const setSearch = vm.setSearch;
-  // The markup calls load(term); the applied term lives in the view-model, so
-  // the argument is ignored here and retry re-runs whatever is applied.
   const load = (_term?: string) => vm.retry();
 
   function onSubmit(e: React.FormEvent) {

@@ -12,20 +12,12 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 export interface BranchPreviewsViewModel {
   previews: ProjectPreviewsResponse | null;
   status: ProjectStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   reload: () => void;
 }
 
-/**
- * ViewModel for the per-branch preview list.
- *
- * Read-only, so it carries no handler-owned loading flag — the single `status`
- * covers the whole surface.
- */
 export function useBranchPreviewsViewModel(options: {
   projectId: string;
-  /** False while the session is unknown, or when the feature is switched off. */
   enabled: boolean;
 }): BranchPreviewsViewModel {
   const { projectId, enabled } = options;
@@ -37,8 +29,6 @@ export function useBranchPreviewsViewModel(options: {
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
-  // A counter rather than a bare `active` flag: reloading twice in quick
-  // succession must not let the slower first response overwrite the newer one.
   const requests = useLatestRequestSequence();
 
   useEffect(() => {

@@ -6,7 +6,6 @@ import {
   type ProviderReleaserRegistryPort,
 } from '../../../application/ports/provider-releaser.port';
 
-/** Runtime composition registry for provider-owned releasers. */
 @Injectable()
 export class ProviderReleaserRegistry implements ProviderReleaserRegistryPort {
   private readonly releasersByProvider = new Map<string, ProviderReleaser>();

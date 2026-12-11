@@ -20,7 +20,6 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const IPV4 =
   /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 
-/** Why a hostname cannot be bound, or null. Mirrors the server's rule. */
 export function hostnameProblem(hostname: string): string | null {
   if (!hostname) return 'Enter the hostname users will open.';
   if (/[:/]/.test(hostname))
@@ -40,7 +39,6 @@ export function hostnameProblem(hostname: string): string | null {
 function isIpv6(value: string): boolean {
   if (!/^[0-9a-f:.]+$/i.test(value) || !value.includes(':')) return false;
   try {
-    // The URL parser accepts exactly the IPv6 literals a browser would.
     new URL(`http://[${value}]/`);
     return true;
   } catch {
@@ -48,12 +46,10 @@ function isIpv6(value: string): boolean {
   }
 }
 
-/** True for an IPv4 or IPv6 literal. */
 export function isIpAddress(value: string): boolean {
   return IPV4.test(value) || isIpv6(value);
 }
 
-/** Why a listen address cannot be used, or null. Empty means every address. */
 export function listenAddressProblem(value: string | null): string | null {
   if (!value) return null;
   return isIpAddress(value)
@@ -61,7 +57,6 @@ export function listenAddressProblem(value: string | null): string | null {
     : 'Enter an IPv4 or IPv6 address of this machine, or leave it empty.';
 }
 
-/** True when one of the certificate's names covers the hostname. */
 export function certificateCovers(
   certificate: Pick<Certificate, 'hostnames'>,
   hostname: string,
@@ -69,7 +64,6 @@ export function certificateCovers(
   return certificate.hostnames.some((name) => {
     const pattern = name.toLowerCase();
     if (!pattern.startsWith('*.')) return pattern === hostname;
-    // A wildcard covers exactly one label: *.acme.local covers a.acme.local.
     const dot = hostname.indexOf('.');
     return dot > 0 && hostname.slice(dot + 1) === pattern.slice(2);
   });
@@ -80,7 +74,6 @@ export type CertificateExpiry =
   | { state: 'expiring'; days: number }
   | { state: 'expired' };
 
-/** Expired, within 30 days of expiry, or valid. */
 export function certificateExpiry(
   certificate: Pick<Certificate, 'notAfter'>,
   now = Date.now(),
@@ -91,7 +84,6 @@ export function certificateExpiry(
   return days < 30 ? { state: 'expiring', days } : { state: 'valid', days };
 }
 
-/** "Expired 2026-01-02", "Expires in 12 days" or "Expires 2027-01-02". */
 export function certificateExpiryLabel(
   certificate: Pick<Certificate, 'notAfter'>,
   now = Date.now(),
@@ -131,7 +123,6 @@ function certificateProblem(
   return null;
 }
 
-/** The first reason the server would refuse this binding, or null. */
 export function bindingProblem(
   binding: AddressBinding,
   context: {
@@ -155,14 +146,12 @@ export function bindingProblem(
   );
 }
 
-/** The value of the certificate picker for a TLS choice. */
 export function tlsChoice(tls: BindingTls): string {
   return tls.kind === 'certificate'
     ? `certificate:${tls.certificateId}`
     : tls.kind;
 }
 
-/** The TLS choice a picker value stands for. */
 export function tlsFromChoice(value: string): BindingTls {
   if (value === 'acme' || value === 'internal') return { kind: value };
   return {
@@ -171,7 +160,6 @@ export function tlsFromChoice(value: string): BindingTls {
   };
 }
 
-/** The DNS record users need so the hostname reaches the machine. */
 export function dnsRecord(
   binding: Pick<AddressBinding, 'hostname' | 'listenAddress'>,
 ) {
@@ -183,11 +171,6 @@ export function dnsRecord(
   } as const;
 }
 
-/**
- * The ingress after the user picks another mode. Modes whose address the
- * server or machine provides (tunnel, bound) send no publicUrl. A binding
- * typed earlier is kept while the user flips between modes in one edit.
- */
 export function withIngressMode(
   ingress: AssignmentIngress,
   mode: IngressMode,
@@ -209,15 +192,10 @@ export function withIngressMode(
   return { mode, publicUrl };
 }
 
-/** A blank binding. It starts on ACME, which production also accepts. */
 export function emptyBinding(): AddressBinding {
   return { hostname: '', listenAddress: null, tls: { kind: 'acme' } };
 }
 
-/**
- * The binding with one field edited. Hostnames are case-insensitive, so one
- * typed in capitals is stored lowercase; an empty listen address is null.
- */
 export function withBindingField(
   binding: AddressBinding,
   field: 'hostname' | 'listenAddress',
@@ -266,7 +244,6 @@ const BINDING_STATUS: Record<
   },
 };
 
-/** How the summary shows the machine's binding report. */
 export function bindingStatusView(
   report: BindingReport | null,
 ): BindingStatusView {
@@ -278,7 +255,6 @@ export function bindingStatusView(
   };
 }
 
-/** A certificate upload as typed: either a .pfx with its password, or PEM text. */
 export type CertificateDraft =
   | {
       format: 'pfx';
@@ -302,7 +278,6 @@ export function emptyCertificateDraft(
     : { format, name: '', certificatePem: '', privateKeyPem: '' };
 }
 
-/** Why the draft cannot be uploaded yet, or null. The server checks the rest. */
 export function certificateDraftProblem(
   draft: CertificateDraft,
 ): string | null {
@@ -316,7 +291,6 @@ export function certificateDraftProblem(
   return null;
 }
 
-/** The request body for a draft. */
 export function certificateUpload(draft: CertificateDraft): CertificateUpload {
   const name = draft.name.trim();
   return draft.format === 'pfx'
@@ -328,7 +302,6 @@ export function certificateUpload(draft: CertificateDraft): CertificateUpload {
       };
 }
 
-/** Base64 of raw file bytes, for a .pfx upload. */
 export function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
   const chunk = 0x8000;

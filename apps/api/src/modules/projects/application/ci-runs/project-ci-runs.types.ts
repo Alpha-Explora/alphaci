@@ -2,10 +2,6 @@ import type { ProjectCiRun } from '@alphaci/api-contracts';
 
 import type { WorkflowFileMetadata } from '../workflows/index';
 
-/*
- * The run shapes are defined once in @alphaci/api-contracts, which the web
- * app imports too.
- */
 export type {
   ProjectCiRun,
   ProjectCiRunConclusion as CiRunConclusion,

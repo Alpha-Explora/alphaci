@@ -199,7 +199,6 @@ describe('composition authoring source', () => {
       .split('\n')
       .find((line) => line.startsWith('| Paths like'));
     expect(row).toBeDefined();
-    // A Markdown table splits on every pipe that a backslash does not escape.
     const delimiters = row!.replace(/\\./g, '').split('|').length - 1;
     expect(delimiters).toBe(5);
   });
@@ -269,8 +268,6 @@ describe('composition authoring source', () => {
   });
 
   it('keeps the generated registry and manifests in step with the source', () => {
-    // The generator formats with Prettier, whose CJS entry cannot load inside
-    // the Jest VM, so the drift assertion runs the real command instead.
     const run = () =>
       execFileSync(
         process.execPath,

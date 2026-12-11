@@ -5,9 +5,6 @@ import {
 } from '@/features/notifications/inbox/model/notification-category-rules';
 import { notificationHref } from '@/features/notifications/model/notification-links';
 
-/* Phase 4, item 12: the Inbox filters by kind of event, and the newer QA
- * release events open the viewer's studio. */
-
 describe('inbox categories', () => {
   it.each([
     ['qa.item.failed', 'qa'],

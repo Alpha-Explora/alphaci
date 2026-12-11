@@ -35,19 +35,7 @@ export class WorkflowChecksDto {
   @ValidateIf(isPresent) @IsBoolean() security?: boolean;
 }
 
-/**
- * Body of POST /projects/:id/workflow-settings/preview and .../pr. Every value
- * here lands in generated workflow YAML, so each is held to a shape that
- * cannot carry an expression, a line break or a path outside the repository
- * (see workflow-values.ts).
- * The coverage threshold is only typed: an out-of-range value comes back as a
- * preview warning, which the UI shows.
- */
 export class WorkflowSettingsPreviewDto implements WorkflowSettingsPreviewRequest {
-  /**
-   * The web sends back the settings it read, which carry the project id. The
-   * id in the path is the one used; this is accepted and ignored.
-   */
   @ValidateIf(isPresent)
   @IsUUID()
   projectId?: string;

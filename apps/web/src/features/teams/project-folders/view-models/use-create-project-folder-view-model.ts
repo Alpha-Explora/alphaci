@@ -24,16 +24,10 @@ export interface CreateProjectFolderViewModel {
   submit: () => Promise<void>;
 }
 
-/** ViewModel for the New Project dialog: an empty Project in this team. */
 export function useCreateProjectFolderViewModel(options: {
   groupId: string;
   onCreated: (name: string) => void;
-  /** A deep link asked for the dialog (read once, on mount). */
   openOnArrival?: boolean;
-  /**
-   * Whether the caller may create a Project. The session can still be loading
-   * on arrival, so the asked-for dialog opens the moment this turns true.
-   */
   canCreate?: boolean;
 }): CreateProjectFolderViewModel {
   const {
@@ -44,7 +38,6 @@ export function useCreateProjectFolderViewModel(options: {
   } = options;
   const [open, setOpen] = useState(false);
   const [arrivalPending, setArrivalPending] = useState(openOnArrival);
-  // Applied while rendering (state derived from a changing input), once.
   if (arrivalPending && canCreate) {
     setArrivalPending(false);
     setOpen(true);

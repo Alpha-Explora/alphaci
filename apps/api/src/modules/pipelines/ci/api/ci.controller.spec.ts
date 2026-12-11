@@ -82,8 +82,6 @@ describe('CiController', () => {
     controller = new CiController(service, reportsService);
   });
 
-  // ─── POST /ci/validate ───────────────────────────────────────────────────
-
   it('validates a bearer token against repo and stage metadata', async () => {
     const result = await controller.validate('Bearer aci_valid-token', {
       repo: 'owner/repo',
@@ -107,8 +105,6 @@ describe('CiController', () => {
       controller.validate(undefined, { repo: 'owner/repo', stage: 'gate' }),
     ).rejects.toThrow(UnauthorizedException);
   });
-
-  // ─── POST /ci/report ─────────────────────────────────────────────────────
 
   it('accepts a valid report and returns received: true', async () => {
     const body = {
@@ -191,8 +187,6 @@ describe('CiController', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  // ─── GET /ci/runs ────────────────────────────────────────────────────────
-
   it('returns runs for an authenticated user that owns the repo', async () => {
     const runsPayload = {
       runs: [
@@ -268,8 +262,6 @@ describe('CiController', () => {
       controller.getRuns(makeRequest('user-2'), { repoFullName: 'owner/repo' }),
     ).rejects.toThrow(ForbiddenException);
   });
-
-  // ─── GET /ci/runs/report ─────────────────────────────────────────────────
 
   it('downloads the run report as JSON by default, named for the repo, branch and commit', async () => {
     const file = await controller.getRunReport(

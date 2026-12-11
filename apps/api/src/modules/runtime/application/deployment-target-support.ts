@@ -35,7 +35,6 @@ import type { UsageQuotaPort } from '#kernel/ports/usage-quota.port';
 import { canManageHosting } from '#kernel/rules/persona-access.rules';
 import { forbidden } from '#kernel/http/coded-errors';
 
-/** What DeploymentTargetsService injects, shared with its collaborators. */
 export interface DeploymentTargetDeps {
   readonly projectReferenceLookup: DeploymentProjectReferenceLookup;
   readonly deploymentTargetsRepository: DeploymentTargetsRepository;
@@ -60,11 +59,6 @@ export interface DeploymentTargetDeps {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * What every deployment-target operation shares: finding the project and the
- * target, access checks, audit events, provider tokens and policy, and the
- * provider links shown with a target.
- */
 export class DeploymentTargetSupport {
   private readonly appRoleLookup: DeploymentTargetDeps['appRoleLookup'];
   private readonly auditEventsService: DeploymentTargetDeps['auditEventsService'];
@@ -94,10 +88,6 @@ export class DeploymentTargetSupport {
     this.providerRegistry = deps.providerRegistry;
   }
 
-  /**
-   * An on-prem target is reached at its environment's address, which the
-   * machine reports for a tunnel; other providers derive it from their presentation.
-   */
   async targetPublicUrl(
     target: DeploymentTargetSummary,
   ): Promise<string | null> {
@@ -137,14 +127,6 @@ export class DeploymentTargetSupport {
     return project;
   }
 
-  /**
-   * Visibility first (404 for a project this user cannot see), then the
-   * global app_role allow-list (canManageHosting: admin | member; 403
-   * HOSTING_LEAD_ONLY, a legacy code kept so the deployed frontend still maps
-   * it). The stored workspace role is not consulted: no membership row must
-   * never mean "allowed". A role that cannot be resolved is refused (fail
-   * closed).
-   */
   async assertProjectLifecycleAccess(
     projectId: string,
     userId: string,
@@ -203,35 +185,12 @@ export class DeploymentTargetSupport {
         body: input.body,
       });
     } catch (error) {
-      // A notification failure must never surface as a failure of the
-      // mutation that already committed (e.g. detach already deleted the
-      // row) — mirrors AuditEventPublisher.recordProjectEvent's
-      // self-protecting try/catch, which notificationEventsService.record()
-      // itself does not have.
       this.logger.warn(
         `Notification event '${input.eventCode}' was not recorded: ${String(error)}`,
       );
     }
   }
 
-  /**
-   * Records a target that could NOT be provisioned, on the same channel the
-   * successful one uses.
-   *
-   * Provisioning a target that fails leaves nothing behind: the row is never
-   * written, so the database shows no trace, and the only evidence is a
-   * `logger.warn` on a server nobody is watching. A React project reached
-   * production that way - three Vercel deploy jobs committed to its
-   * repository, zero deployment targets stored, a green "project created", and
-   * the deploy failing days later in another repository with an error naming
-   * none of it. Working out why took reading the provisioning source; it
-   * should have taken one query.
-   *
-   * An event rather than a `failed` row on purpose. Other code reads the
-   * targets table to decide what a pipeline deploys to, and a row that looks
-   * like a target but is not one would be a worse bug than the silence it
-   * replaces.
-   */
   async recordTargetProvisioningFailure(input: {
     userId: string;
     projectId: string;
@@ -244,11 +203,6 @@ export class DeploymentTargetSupport {
       projectId: input.projectId,
       eventCode: 'deployment_target_failed',
       title: 'Deployment target could not be provisioned',
-      // "Could not be provisioned", not "was not created": the provider
-      // project is created before its variables and secrets are written, so a
-      // failure after that point leaves one behind. Saying it was never
-      // created sent people looking for a project that was sitting in the
-      // provider account the whole time.
       body:
         `${input.provider} (${input.slot}) could not be provisioned: ${input.reason}. ` +
         `Any project already created at the provider is left in place. ` +
@@ -396,7 +350,6 @@ export class DeploymentTargetSupport {
     return this.providerRegistry.find(provider)?.policy;
   }
 
-  /** Whether a host pulls this provider's deployments instead of a workflow. */
   deliveredByHost(provider: EnvProvider): boolean {
     return (
       this.providerRegistry.find(provider)?.capabilities.connectivity ===
@@ -434,16 +387,6 @@ export class DeploymentTargetSupport {
     });
   }
 
-  /**
-   * An authenticated handle on one target's provider, for callers that need to
-   * act on the provider outside this service.
-   *
-   * Exposed rather than reimplemented: ownership, provider-token resolution and
-   * the Vercel team scope are three things that must not drift between
-   * callers, and each has a way of being subtly wrong on its own - a missing
-   * ownership check leaks another workspace's target, a missing team scope
-   * silently addresses the wrong Vercel account.
-   */
   async providerContextForTarget(
     projectId: string,
     targetId: string,

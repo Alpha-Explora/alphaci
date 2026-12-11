@@ -1,27 +1,3 @@
-/**
- * scripts/purge-archived-accounts.ts
- *
- * Standalone script that calls the DB-side retention purge function and logs
- * how many archived accounts were permanently deleted.
- *
- * @nestjs/schedule is NOT installed in this project. Wire this script to an
- * external scheduler instead:
- *
- *   OS cron (daily at 03:00):
- *     0 3 * * *  cd /app && npx ts-node --project tsconfig.json scripts/purge-archived-accounts.ts
- *
- *   pg_cron (inside Supabase / Postgres):
- *     SELECT cron.schedule('purge-archived-accounts', '0 3 * * *',
- *       $$SELECT purge_expired_archived_accounts(30)$$);
- *
- * Environment variable:
- *   ARCHIVED_ACCOUNT_RETENTION_DAYS  — defaults to 30 if not set.
- *   SUPABASE_DB_URL                  — required; the direct-connection URL.
- *
- * Usage:
- *   npx ts-node --project tsconfig.json scripts/purge-archived-accounts.ts
- */
-
 import { Client } from 'pg';
 
 const retentionDays = Number(

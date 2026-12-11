@@ -19,7 +19,6 @@ const req = { session: { userId: 'user-1' } } as unknown as Request;
 
 describe('QaImportController preview', () => {
   it('lets a Developer holding qa_release (QA role) read the file', async () => {
-    // No file: past the role check, the parser refuses it.
     await expect(
       setup('qa').preview(req, 'dp-1', undefined),
     ).rejects.toMatchObject({

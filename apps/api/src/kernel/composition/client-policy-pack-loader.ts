@@ -1,7 +1,6 @@
 import type { BuildProfile } from './capability-types.js';
 import type { ClientPolicyPack } from './client-policy-pack.port.js';
 
-/** Build-profile keyed module paths; hosted has no policy pack to load. */
 export const CLIENT_POLICY_PACK_MODULE_SPECIFIERS = {
   hosted: null,
   enterprise: '../../packs/enterprise/index.js',
@@ -11,18 +10,9 @@ export interface ClientPolicyPackLoaderDeps {
   readonly loadModule?: (specifier: string) => Promise<unknown>;
 }
 
-// Keep the default seam compatible with ts-jest and compiled CommonJS output.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const commonJsRequire = require as (specifier: string) => unknown;
 
-/**
- * Load only the pack owned by the selected build profile.
- *
- * The module path is passed to a variable CommonJS loader instead of being a
- * static import edge. That lets hosted TypeScript compilation exclude the
- * Enterprise source tree and guarantees the hosted branch never evaluates the
- * loader.
- */
 export async function loadClientPolicyPack(
   profile: BuildProfile,
   deps: ClientPolicyPackLoaderDeps = {},

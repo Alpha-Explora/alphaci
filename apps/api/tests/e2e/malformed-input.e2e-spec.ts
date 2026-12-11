@@ -4,11 +4,6 @@ import {
   type SignedInAgent,
 } from './support/application';
 
-/**
- * A malformed value in a request is the caller's mistake: 400, never 500.
- * Failure mode: routes passed path ids, cursors and body values straight to
- * SQL, and Postgres' "invalid input syntax" surfaced as Internal Server Error.
- */
 describe('Malformed request values', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;

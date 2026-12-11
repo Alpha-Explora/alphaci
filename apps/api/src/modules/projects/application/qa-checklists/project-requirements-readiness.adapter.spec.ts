@@ -41,7 +41,6 @@ describe('ProjectRequirementsReadinessAdapter', () => {
       ]),
     );
     expect(checklists.countActiveFeaturesByIteration).toHaveBeenCalledTimes(1);
-    // Counted in each Project's CURRENT Iteration, read-only (nothing created).
     expect(checklists.countActiveFeaturesByIteration).toHaveBeenCalledWith([
       'it-1',
     ]);

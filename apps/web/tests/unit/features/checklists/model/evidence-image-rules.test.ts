@@ -186,7 +186,6 @@ describe('choosing an encoding', () => {
         'image/webp',
       ),
     ).toBe(false);
-    // The browser fell back to PNG: not what was asked for.
     expect(meetsTarget({ type: 'image/png', size: 10 }, 'image/webp')).toBe(
       false,
     );

@@ -7,12 +7,8 @@ import type {
 import { request } from '@/shared/api/request';
 import type { SpecialAccess } from '@/shared/api/special-access';
 
-/* ── Types (mirror the BE admin view models) ─────────────────────────────── */
-
-/** Global hierarchy role — the single source of truth for group capabilities. */
 export type { AppRole, AppRoleSource };
 
-/** The product's persona names, as the badge and team roster show them. */
 export const APP_ROLE_LABELS: Record<AppRole, string> = {
   admin: 'Admin',
   lead: 'Product owner',
@@ -32,13 +28,7 @@ export interface AdminUserListItem {
   archivedAt: string | null;
   onboardingCompleted: boolean;
   appRole: AppRole;
-  /**
-   * Where appRole came from. 'github_team' follows the GitHub org teams and
-   * can change on the user's next sign-in; 'manual' was pinned in the Console
-   * and automatic sync skips this user until it is reset.
-   */
   appRoleSource: AppRoleSource;
-  /** Admin-granted extras (qa_release, deployment_override). Absent on an older backend. */
   specialAccess?: SpecialAccess[];
   projectCount: number;
   errorCount: number;
@@ -127,8 +117,6 @@ export interface FeedbackRecord {
   updatedAt: string;
 }
 
-/* ── Calls ───────────────────────────────────────────────────────────────── */
-
 export async function getAdminUsers(params?: {
   search?: string;
   limit?: number;
@@ -156,7 +144,6 @@ export async function getPlatformAdmins(): Promise<PlatformAdminRecord[]> {
   return request<PlatformAdminRecord[]>(`/admin/admins`);
 }
 
-/** Sets a user's global hierarchy role (Admin / Lead / Member). Super-admin only. */
 export async function setUserAppRole(id: string, role: AppRole): Promise<void> {
   await request(`/admin/users/${id}/app-role`, {
     method: 'PATCH',
@@ -164,18 +151,10 @@ export async function setUserAppRole(id: string, role: AppRole): Promise<void> {
   });
 }
 
-/**
- * Unpins a user so GitHub org team membership drives their role again.
- *
- * The role itself is not changed here — it is re-derived on the user's next
- * login or by the next `membership` webhook, both of which have a GitHub token
- * to read the teams with.
- */
 export async function resetUserAppRoleToGithub(id: string): Promise<void> {
   await request(`/admin/users/${id}/app-role/reset`, { method: 'POST' });
 }
 
-/** Replaces a user's special access. deployment_override changes are super-admin only. */
 export async function setUserSpecialAccess(
   id: string,
   access: SpecialAccess[],

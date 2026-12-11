@@ -13,16 +13,6 @@ import {
 } from '../view-models/use-repository-configuration-view-model';
 import { LoadingRows, ResourceBoundary, SectionHeader } from './primitives';
 
-/**
- * Repository configuration broker (write-only).
- *
- * CRITICAL: this panel NEVER holds or renders a value. GET returns names +
- * metadata only (plan §2.7). Writes are fire-and-forget: the value is sent
- * straight to the backend (which seals secrets before GitHub) and is never read
- * back. Production scope is hard-blocked this session — the option is present but
- * visibly disabled, so nothing silently submits and 403s (plan §3.4).
- */
-
 function ConfigWriteForm({
   repositoryId,
   configurationType,
@@ -198,7 +188,6 @@ function ConfigList({
             </div>
           </div>
           <div className="hier-row-actions">
-            {/* Value is never shown — write-only broker. */}
             <span className="hier-badge hier-badge--muted">
               {configurationType === 'secret' ? 'Secret' : 'Variable'}
             </span>
@@ -224,7 +213,6 @@ export function ConfigurationPanel({
   canWrite,
 }: {
   repositoryId: string;
-  /** Developer or admin: the only roles the backend lets write configuration. */
   canWrite: boolean;
 }) {
   const { data, state, reload } =

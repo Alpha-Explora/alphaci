@@ -36,7 +36,6 @@ import { sectionVariants } from './motion';
 import { PipelineActivity } from './pipeline-activity';
 import { useCountUp } from './count-up';
 
-/** A dash until the value is known; then the (counting) figure and its suffix. */
 function metricText(
   known: number | null,
   shown: number | null,
@@ -46,7 +45,6 @@ function metricText(
   return `${shown ?? known}${suffix}`;
 }
 
-/** Container-less metric cell: a quiet mono figure on a hairline, not a card. */
 export function DashboardMetric({
   value,
   label,
@@ -55,13 +53,11 @@ export function DashboardMetric({
   href,
   suffix,
 }: Readonly<{
-  /** Null when it is not known: shown as a dash. */
   value: number | null;
   label: string;
   loading: boolean;
   reduced: boolean | null;
   href?: string;
-  /** Appended to the figure, e.g. "%". */
   suffix?: string;
 }>) {
   const known = loading || value === null ? null : value;
@@ -271,7 +267,6 @@ function ActivityRail({
 }: Readonly<{
   group: GroupSummary | null;
   activity: GroupActivityItem[];
-  /** canOpenTeamActivity for the header team; nobody else is offered the link. */
   canOpenActivity: boolean;
 }>) {
   return (
@@ -423,13 +418,7 @@ export function DashboardWorkspaceOverview({
   loading: boolean;
   reduced: boolean | null;
   canOpenActivity: boolean;
-  /**
-   * Whether the Activity rail (and its "Open" link) shows at all. Defaults to
-   * SIDEBAR_SHOWS_ACTIVITY: the team feed is hidden for now, like its sidebar
-   * entry. Tests pass true to cover the rail itself.
-   */
   showActivity?: boolean;
-  /** The keyboard shortcuts legend (the team layout's). */
   shortcuts: ReadonlyArray<HomeShortcutId>;
 }>) {
   const { deliveryProjectCount, repositoryCount } =

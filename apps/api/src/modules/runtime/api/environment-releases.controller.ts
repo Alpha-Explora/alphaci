@@ -20,14 +20,12 @@ import {
   PromoteReleaseDto,
 } from './dto/release-registry.dto';
 
-/** Signed-in release operations for one project environment. */
 @Controller('projects/:projectId/environments/:environmentId')
 @RequiresCapability('runtime.env-provisioning')
 @UseGuards(SessionAuthGuard, CapabilityGuard, SubscriptionGuard)
 export class EnvironmentReleasesController {
   constructor(private readonly releases: ReleaseRegistryService) {}
 
-  /** The environment's deployment history, newest first. */
   @Get('deployments')
   deployments(
     @Req() req: Request,
@@ -41,7 +39,6 @@ export class EnvironmentReleasesController {
     );
   }
 
-  /** Deploy a release to this environment from the one before it. */
   @Post('promotions')
   promote(
     @Req() req: Request,
@@ -57,7 +54,6 @@ export class EnvironmentReleasesController {
     });
   }
 
-  /** Register an on-prem host for this environment; the response holds its only copy of the token. */
   @Post('hosts')
   @RequiresCapability('runtime.managed-host-delivery')
   createHost(

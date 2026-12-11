@@ -1,32 +1,9 @@
 import type { ScaffoldFile } from './scaffold-file';
 import { SCAFFOLD_RUNTIME_CONTRACTS } from './service-runtime-contract';
 
-/** The port and health path this service serves; see service-runtime-contract.ts. */
 const { containerPort: PORT, healthPath: HEALTH_PATH } =
   SCAFFOLD_RUNTIME_CONTRACTS.dotnet;
 
-/**
- * Standalone file tree for a modern, SDK-style .NET service.
- *
- * The generator's standalone scaffold called its file list `sharedFiles`, but
- * the list was package.json, tsconfig, jest.config and eslint.config — one
- * toolchain's assumptions under a name that claimed to cover every stack. This
- * module is the .NET half, kept separate rather than added as a branch inside
- * that function, for the reason ADR-0002 gives.
- *
- * Two files here are load-bearing rather than conventional, because the
- * pipeline this repository is born with will fail without them:
- *
- *   .editorconfig  dotnet-format.yml runs `dotnet format --verify-no-changes`.
- *                  With no .editorconfig it checks against SDK defaults, which
- *                  is weaker than it looks and drifts between SDK versions.
- *   coverlet.collector  dotnet-test.yml collects coverage with the XPlat
- *                  collector, which ships in that package. A test project
- *                  without it runs green and reports no coverage at all, and
- *                  the workflow treats that as a failure by design.
- */
-
-/** Turns a service name into a valid .NET namespace and assembly name. */
 export function toDotnetProjectName(serviceName: string): string {
   const cleaned = serviceName
     .split(/[^A-Za-z0-9]+/)
@@ -34,31 +11,10 @@ export function toDotnetProjectName(serviceName: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
 
-  // A namespace cannot start with a digit, and an empty name is not a name.
   if (cleaned === '') return 'Service';
   return /^[0-9]/.test(cleaned) ? `Svc${cleaned}` : cleaned;
 }
 
-/**
- * Target framework moniker for an SDK version like '10.0.x'.
- *
- * The pipeline installs the SDK from the same catalog value, so deriving the
- * moniker here keeps global.json, the csproj and setup-dotnet describing one
- * version rather than three that can drift.
- */
-/**
- * OpenAPI package version for a runtime.
- *
- * These ship in lockstep with .NET: 9.0.x targets net9.0, 10.0.x targets
- * net10.0. Pinning one version for every framework is what broke the first
- * real build — a net10.0 project restored the 9.0.0 tools package, whose
- * `tools/` folder has no net10.0 GetDocument.Insider.dll, and publish failed
- * with "The application to execute does not exist" after a clean compile.
- *
- * An unknown major floats within its own band rather than pinning a version
- * that may not exist. A future .NET then builds against whatever that band
- * published, instead of failing on a number nobody has released.
- */
 export function toOpenApiPackageVersion(runtimeVersion: string): string {
   const major = runtimeVersion.trim().split('.')[0];
   const pinned: Record<string, string> = {
@@ -84,8 +40,6 @@ function globalJson(runtimeVersion: string): string {
   return `${JSON.stringify(
     {
       sdk: {
-        // rollForward lets a newer patch or feature band satisfy the pin, so a
-        // runner image one release ahead does not fail the restore outright.
         version,
         rollForward: 'latestFeature',
       },
@@ -148,9 +102,6 @@ function gitignore(): string {
 }
 
 function solution(projectName: string): string {
-  // A minimal solution file the SDK accepts. `dotnet build` and `dotnet test`
-  // discover both projects through it, which is what lets every pipeline job
-  // leave solution-path empty.
   return [
     'Microsoft Visual Studio Solution File, Format Version 12.00',
     '# Visual Studio Version 17',
@@ -253,20 +204,6 @@ function testCsproj(projectName: string, targetFramework: string): string {
   ].join('\n');
 }
 
-/**
- * The one domain type the scaffold ships, and the seam everything else needs.
- *
- * Without it two of the tools in the pipeline are decorative. NetArchTest can
- * only assert over types that exist, and a rule over an empty namespace passes
- * vacuously; NSubstitute can only substitute an abstraction, and a service with
- * no interfaces offers none. Adding both packages without a seam produces a
- * project where the architecture gate is green because it checked nothing.
- *
- * Deliberately in `<Project>.Domain` while the web types stay in the global
- * namespace, because that boundary is what the architecture rule asserts: the
- * domain decides WHAT healthy means, the endpoint decides how to say it over
- * HTTP. It references nothing from ASP.NET Core, which is the rule.
- */
 function serviceStatusCs(projectName: string): string {
   return [
     `namespace ${projectName}.Domain;`,
@@ -356,26 +293,6 @@ function appSettings(): string {
   )}\n`;
 }
 
-/**
- * Using directives in the order `dotnet format` demands.
- *
- * System namespaces first, then everything else ordinally - the two rules the
- * scaffold's own .editorconfig turns on, including
- * `dotnet_sort_system_directives_first = true`. Ordinal rather than
- * locale-aware because that is what Roslyn's sorter uses: `NSubstitute`
- * precedes `NetArchTest`, since an uppercase S sorts before a lowercase e.
- *
- * Sorted here rather than written out, because one namespace is the PROJECT's
- * and its position depends on the customer's name: `Alphatest.Domain` sorts
- * before NetArchTest while `Zebra.Domain` sorts after Xunit. A hand-written
- * order is therefore right for some project names and wrong for others, and it
- * was wrong for the first one anyone tried.
- *
- * The cost was not a lint warning. Quality failed on every branch with "Fix
- * imports ordering", and with that stage red the package stage never opened:
- * no image was built, nothing was released, and the API suite spent its runs
- * polling a placeholder image. A scaffold has to pass its own pipeline.
- */
 function sortedUsings(namespaces: readonly string[]): string[] {
   const isSystem = (namespace: string): boolean =>
     namespace === 'System' || namespace.startsWith('System.');
@@ -393,19 +310,6 @@ function sortedUsings(namespaces: readonly string[]): string[] {
     .map((namespace) => `using ${namespace};`);
 }
 
-/**
- * A starting layering rule, written as an ordinary test.
- *
- * NetArchTest asserts over the compiled assembly, so "clean architecture" stops
- * being a diagram and becomes something `dotnet test` fails on. It ships with
- * one real rule rather than a commented-out example: a scaffold whose
- * architecture test asserts nothing passes forever and teaches the team that
- * the file is decoration.
- *
- * The rule chosen is the one that survives any layout — a domain that reaches
- * for the web framework has stopped being a domain. Projects that grow more
- * layers add rules beside it.
- */
 function architectureTests(projectName: string): string {
   return [
     ...sortedUsings(['NetArchTest.Rules', `${projectName}.Domain`, 'Xunit']),
@@ -457,21 +361,6 @@ function architectureTests(projectName: string): string {
   ].join('\n');
 }
 
-/**
- * The substitution pattern, written once so the second test is easy.
- *
- * A PackageReference alone proves nothing. Replacing a DI-registered service
- * in an in-memory host needs `WithWebHostBuilder` plus `ConfigureTestServices`,
- * and that is not guessable — a developer's first attempt is usually to new up
- * the factory again, or to substitute a concrete class and wonder why the real
- * one still answers. Showing it here is the difference between the library
- * being present and the team being able to use it.
- *
- * It also asserts the endpoint actually consults the domain rather than
- * hard-coding "ok", which is a real property: the /health contract the
- * production gate probes is only meaningful if it reflects the service's own
- * view of itself.
- */
 function serviceStatusTests(projectName: string): string {
   return [
     ...sortedUsings([
@@ -575,14 +464,6 @@ function healthTests(projectName: string): string {
   ].join('\n');
 }
 
-/**
- * Base images, kept as constants rather than written inline.
- *
- * A literal `FROM mcr.microsoft...` in the source reads as `FROM schema.table`
- * to the schema-ownership scanner, which checks this repository's TypeScript
- * for inline SQL. Naming them keeps the Dockerfile out of that scan and makes
- * the registry a single value to change.
- */
 const DOTNET_SDK_IMAGE = 'mcr.microsoft.com/dotnet/sdk';
 const DOTNET_RUNTIME_IMAGE = 'mcr.microsoft.com/dotnet/aspnet';
 
@@ -601,8 +482,6 @@ function dockerfile(projectName: string, runtimeVersion: string): string {
     'WORKDIR /app',
     `ENV ASPNETCORE_URLS=http://+:${PORT}`,
     `EXPOSE ${PORT}`,
-    // Base image tags lag distribution security fixes; the release scan
-    // blocks fixable HIGH and CRITICAL findings, so take them at build time.
     'USER root',
     'RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*',
     '# Runs unprivileged; the base image ships this user for exactly this.',
@@ -630,26 +509,6 @@ function dockerignore(): string {
   ].join('\n');
 }
 
-/*
- * `sonar-project.properties` is deliberately NOT scaffolded for .NET.
- *
- * SonarScanner for .NET refuses to start when one is present:
- *
- *     sonar-project.properties files are not understood by the SonarScanner
- *     for .NET. Remove those files from the following folders: ...
- *     Post-processing failed. Exit code: 1
- *
- * That failed the quality stage of every .NET project this scaffold produced.
- * Node needs the file because the generic CLI reads its configuration from it
- * and has to be told how to separate overlapping sources and tests; .NET is
- * configured entirely on the command line by sonarcloud-dotnet-scan.yml, which
- * passes /k:, /o:, sonar.sources, sonar.tests, the coverage paths and the
- * quality-gate flag. Every value the file carried was already being sent.
- *
- * The duplication was the tell: configuration that exists in two places is
- * usually wrong in one of them.
- */
-
 function readmeEnvExample(): string {
   return [
     '# Copy to .env for local runs. Never commit the copy: the pipeline’s env',
@@ -670,14 +529,6 @@ export interface DotnetScaffoldOptions {
   includeDocker: boolean;
 }
 
-/**
- * Bruno collection root.
- *
- * The verify stage fails when this file is missing, deliberately: a skipped
- * API test reads as "nothing to worry about" on a dashboard, and here it would
- * mean the service shipped unverified. So every scaffolded repository is born
- * with a collection rather than acquiring one later.
- */
 function brunoCollection(serviceName: string): string {
   return [
     '{',
@@ -689,20 +540,6 @@ function brunoCollection(serviceName: string): string {
   ].join('\n');
 }
 
-/**
- * The smoke requests, run against the DEPLOYED service.
- *
- * Read-only on purpose. This folder is what runs against production after a
- * deploy, where a suite that creates and deletes is not a test, it is a write.
- * The uat tier runs the whole collection, so CRUD requests belong beside this
- * folder rather than inside it.
- *
- * Every request asserts something. Bruno reports a request with no assert
- * block as PASSED — observed directly: one request, no assertions, "Status
- * PASS, exit 0" — so an unasserted request is a green tick for nothing. The
- * verify job refuses a run whose assertion count is zero, and these are what
- * keep it above that floor.
- */
 function brunoHealthRequest(serviceName: string): string {
   return [
     'meta {',

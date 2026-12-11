@@ -17,17 +17,9 @@ export interface NotificationsPreferencesViewModel {
   setInAppEnabled: (enabled: boolean) => Promise<void>;
 }
 
-/**
- * ViewModel for the notification preferences panel.
- *
- * The panel previously fetched and saved from inside the component — a view by
- * location and a controller by behaviour. Both concerns now live here, leaving
- * the view to render `preferences`, `status` and a user-safe `error`.
- */
 export function useNotificationsPreferencesViewModel(): NotificationsPreferencesViewModel {
   const [preferences, setPreferences] =
     useState<NotificationPreferences | null>(null);
-  // The read below starts on mount, so the panel is loading from its first render.
   const [status, setStatus] = useState<NotificationsStatus>('loading');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +50,6 @@ export function useNotificationsPreferencesViewModel(): NotificationsPreferences
     setIsSaving(true);
     setError(null);
     try {
-      /* Trusts the server's response rather than the optimistic value: this is
-       * a settings toggle, so a silent divergence between what the switch shows
-       * and what was stored would be worse than a brief delay. */
       setPreferences(
         await notificationsRepository.updatePreferences({
           inAppEnabled: enabled,

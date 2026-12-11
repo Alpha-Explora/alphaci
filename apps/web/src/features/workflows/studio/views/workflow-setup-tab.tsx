@@ -61,55 +61,22 @@ import { SetupTeamScope } from './setup-team-scope';
 import { GenerateYamlLink } from './setup-wizard-automation';
 
 interface WorkflowSetupTabProps {
-  /**
-   * Developer or admin (or a guest, who is sent to sign up instead). The
-   * backend refuses repository creation and existing-repo onboarding for a
-   * Product owner and QA Team, so the controls are replaced by a note.
-   */
   canCreateRepositories: boolean;
   createResult: CreateProjectResult | null;
-  /**
-   * Where the create was started from. "in-team" means a team panel already
-   * fixed the owning team; "choose-team" means the top-level Create Project
-   * tab, where the caller's team is auto-selected if they have one and picked
-   * if they have several. There is no unowned/individual scope — a project
-   * always belongs to a team.
-   */
   creationScope: 'choose-team' | 'in-team';
-  /**
-   * Teams the caller can create in — only supplied for the "choose-team"
-   * scope, where no team context has already fixed the answer. `null` while
-   * loading. A project always belongs to a team, so this is a required choice,
-   * not a refinement of one the server can make on its own.
-   */
   workspaces?: WorkspaceSummary[] | null;
   selectedWorkspaceId?: string | null;
   onChangeWorkspace?: (workspaceId: string | null) => void;
-  /**
-   * Whether the Project is known (a resolved `?project=` link, or a
-   * Developer's pick): its own team is used and the team box gives way to it.
-   */
   projectKnown: boolean;
-  /** Un-pick a Developer's Project to choose another team, or null. */
   onClearProject: (() => void) | null;
-  /** "Team / Project" for the known Project, or null. */
   targetProjectLabel?: string | null;
-  /** That Project's own name: the wizard shows "Adding to Project: <name>" and asks for none. */
   joinedProjectName?: string | null;
-  /** A Developer's Project select (see WizardStepProps), or null. */
   projectChoice: ProjectChoice | null;
-  /** Why the target Project cannot take a repository yet (no Feature), or null. */
   projectBlocker?: string | null;
-  /**
-   * Whether "Existing repository" is offered. Onboarding an existing
-   * repository names a NEW Project, which a Developer may not create, so a
-   * Developer only gets the new-repository path (filed in a Project).
-   */
   existingRepoAllowed: boolean;
   deploymentOwnershipMode: EnvOwnershipMode;
   deploymentProvisioning: DeploymentProvisioningFormState;
   envProvisioningEnabled: boolean;
-  /** The Delivery step's project-wide Hosting choice. */
   hosting: HostingChoiceState;
   existingRepoBaseBranch: string;
   existingRepoDiscovery: DiscoverExistingRepoResponse | null;
@@ -133,7 +100,6 @@ interface WorkflowSetupTabProps {
   reducedMotion: boolean;
 }
 
-/** The Repository step in WIZARD_STEPS. */
 const REPOSITORY_STEP_INDEX = 1;
 
 function setupTabEnter(reducedMotion: boolean) {
@@ -206,10 +172,6 @@ export function WorkflowSetupTab({
   reducedMotion,
 }: Readonly<WorkflowSetupTabProps>) {
   const usageItems = useProjectUsage();
-  // The machines are read only for on-prem hosting: the Delivery step's rows are
-  // their only use, and whether the rows show decides whether an on-prem problem
-  // can hold the wizard. The hosting choice is the effective one, so on-prem
-  // here means the deployment offers it.
   const hostSelection = useSetupHostSelection({
     enabled: hosting.choice === 'onprem',
   });
@@ -219,8 +181,6 @@ export function WorkflowSetupTab({
   const projectQuota = findProjectQuota(usageItems);
   const projectQuotaReached = isProjectQuotaReached(projectQuota);
   const hasSelectedProjectType = Boolean(projectCatalog.selectedProjectType);
-  // Only Vercel / Render has a Render service to configure, so the
-  // Render-variable rule holds the Delivery step and Create for it alone.
   const renderVariablesMissing = renderVariablesBlockingFor({
     choice: hosting.choice,
     provisioningOffered: envProvisioningEnabled,
@@ -280,9 +240,6 @@ export function WorkflowSetupTab({
     selectedWorkspaceId,
     projectKnown,
   });
-  // The on-prem host problems hold the Delivery step and Create, so they are
-  // shown on the Delivery step and again above the Review step's button. They
-  // are only checked while the machine rows are on screen to fix them.
   const hostProblems = deliveryHostProblems({
     choice: hosting.choice,
     environments: form.environments,
@@ -324,9 +281,6 @@ export function WorkflowSetupTab({
     priorStepsReady: wizardStepReady.slice(0, 4).every(Boolean),
   });
 
-  // A "name taken" refusal takes the user back to the Repository step, where
-  // the field shows it. Applied while rendering (state derived from a changing
-  // input), not in an effect.
   const [seenProjectNameError, setSeenProjectNameError] = useState<
     string | null
   >(null);
@@ -384,8 +338,6 @@ export function WorkflowSetupTab({
     >
       <div className="create-project-main">
         <SetupTabHeader
-          // The top-level create view already has the page's "Create project"
-          // h1; a team panel has no heading of its own, so it keeps this one.
           showTitle={creationScope === 'in-team'}
           form={form}
           isExistingMode={isExistingMode}
@@ -409,9 +361,6 @@ export function WorkflowSetupTab({
           ready={wizardStepReady}
           onSelect={goToWizardStep}
         />
-        {/* Mode toggle — hidden while existing-repo onboarding is disabled.
-            Flip EXISTING_REPO_MODE_ENABLED to true to restore the segmented
-            control; all handlers and the existing-mode panel remain wired. */}
         <SetupModeToggle
           allowed={existingRepoAllowed}
           setupMode={setupMode}

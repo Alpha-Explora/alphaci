@@ -1,14 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Provider-identity gate. Provider implementations and provider policy belong
- * to runtime. This fails when a vendor identifier leaks into another bounded
- * context, with one explicit compatibility exception for the public workflow
- * DTO whose provider field is part of the existing HTTP contract. Runtime may
- * contain provider-specific compatibility code; it is the ownership context.
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 

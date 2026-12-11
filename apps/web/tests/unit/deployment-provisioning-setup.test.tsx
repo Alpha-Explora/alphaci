@@ -96,7 +96,6 @@ describe('DeploymentProvisioningSetup', () => {
       />,
     );
 
-    // No on/off switch: the Delivery step's Hosting choice decides.
     expect(
       rendered.container.querySelector(
         "input[aria-label='Provision deployment target']",
@@ -116,7 +115,6 @@ describe('DeploymentProvisioningSetup', () => {
       ),
     ).toHaveValue('singapore');
     expect(rendered.container.textContent).toContain('free web service');
-    // Ignored for a managed Render service, so never shown.
     for (const hidden of [
       'Render runtime',
       'Render deployment method',

@@ -21,16 +21,6 @@ import {
   type EnvironmentDraft,
 } from '../../../../../../src/features/workflows/studio/model/project-environments-rules';
 
-/**
- * Failure modes of the on-prem choice in the create wizard:
- * - offered where the backend does not list it, or hidden where it is off
- *   with a reason the user should see;
- * - an environment sent with both on-prem and hosted targets (a 400);
- * - an all-on-prem project left with the backend's default Render target;
- * - a project with no on-prem environment sending anything new;
- * - the Render-variable rule blocking a project with no Render service.
- */
-
 const hostedBackend: DeploymentProvisioningRequest = {
   enabled: true,
   targets: [
@@ -304,7 +294,6 @@ describe('withOnpremTargets', () => {
         },
       ],
     });
-    // No hosted configuration: the backend's own default covers the managed ones.
     expect(withOnpremTargets(undefined, mixed, ['frontend'])).toEqual({
       enabled: true,
       targets: [

@@ -279,9 +279,6 @@ describe('ProjectChecklistsPanel', () => {
 });
 
 describe('project Checklists tab gating', () => {
-  // "admin": every tab, so this describes the Checklists capability flag's
-  // own effect in isolation. The per-role tab sets have their own coverage in
-  // project-detail-tab-visibility.test.ts.
   async function renderTabs(qaChecklistsEnabled: boolean) {
     const visible = visibleProjectDetailTabs('admin', { qaChecklistsEnabled });
     return render(
@@ -315,8 +312,6 @@ describe('project Checklists tab gating', () => {
       (tab) => tab.textContent,
     );
     expect(labels).not.toContain('Checklists');
-    // Hosting carries the old Environment tab's variables, and Pipeline both
-    // Pipeline runs and Workflow, so eight remain.
     expect(labels).toHaveLength(8);
     expect(labels).not.toContain('Environment');
     expect(labels).toContain('Pipeline');

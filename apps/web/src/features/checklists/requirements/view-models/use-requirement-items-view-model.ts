@@ -25,18 +25,13 @@ export type RequirementItemsStatus = 'idle' | 'saving';
 export type ItemEditing = { mode: 'add' } | { mode: 'edit'; itemId: string };
 
 export interface RequirementItemsViewModel {
-  /** `saving` while one write (add, edit, delete, move) is in flight. */
   status: RequirementItemsStatus;
-  /** The item the write is about; null for an add. */
   busyItemId: string | null;
   editing: ItemEditing | null;
   draft: RequirementItemDraft;
   updateDraft: (patch: Partial<RequirementItemDraft>) => void;
-  /** Why the draft cannot be sent. Shown once Save was tried. */
   validationError: string | null;
-  /** The last failed write; `itemId` null for an add. */
   error: (RequirementError & { itemId: string | null }) | null;
-  /** The item waiting for "Delete" to be confirmed. */
   confirmDeleteId: string | null;
   startAdd: () => void;
   startEdit: (item: RequirementItem) => void;
@@ -51,15 +46,8 @@ export interface RequirementItemsViewModel {
 
 const SAVE_ERROR = 'The change could not be saved. Try again in a moment.';
 
-/**
- * ViewModel for one requirement's stories or items (Product owner, admin):
- * add, edit, delete and reorder — always by item id, so every item's
- * Progress survives an edit. Each write carries the row version read; a
- * reorder sends exactly the current set of ids.
- */
 export function useRequirementItemsViewModel(options: {
   requirement: Requirement;
-  /** How the item is called ("User story", "Item"), for the copy. */
   itemLabel: string;
   onItem: (item: RequirementItem) => void;
   onRemoved: (requirementId: string, itemId: string) => void;

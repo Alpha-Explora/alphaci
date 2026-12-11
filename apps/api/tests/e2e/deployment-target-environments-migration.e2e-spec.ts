@@ -13,11 +13,6 @@ import {
 
 const MIGRATION = '20260928100000_deployment_target_environments.sql';
 
-/**
- * Attaching legacy targets to environments: only unambiguous targets are
- * attached, a rerun changes nothing, and the rollback restores the legacy
- * schema without losing targets.
- */
 describe('Deployment target environments migration', () => {
   const adminUrl = process.env['E2E_ADMIN_DATABASE_URL'] ?? '';
   const name = uniqueDatabaseName('target_migration');

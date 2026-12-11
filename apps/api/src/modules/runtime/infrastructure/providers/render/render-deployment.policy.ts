@@ -19,7 +19,6 @@ import {
   type RenderServiceBranch,
 } from './render-conventions';
 
-/** Render owns all Render-shaped strategy and target compatibility decisions. */
 @Injectable()
 export class RenderDeploymentPolicy implements DeploymentProviderPolicy {
   readonly providerId = 'render';
@@ -272,14 +271,6 @@ export class RenderDeploymentPolicy implements DeploymentProviderPolicy {
   }
 }
 
-/*
- * The branch this target's Render resources are named after.
- *
- * Delegates rather than testing for 'main': an earlier version returned the
- * first branch in the set for everything else, which was correct only while
- * that set was ['uat', 'main']. Adding 'dev' silently pointed every uat target
- * at the dev image.
- */
 function renderBranchOf(
   target: DeploymentProvisioningTarget,
 ): RenderServiceBranch {
@@ -300,8 +291,6 @@ function shouldFanOutRenderTarget(
   target: DeploymentProvisioningTarget,
   allTargets: readonly DeploymentProvisioningTarget[],
 ): boolean {
-  // An environment's target is exactly one service; the environment, not a
-  // fixed branch list, decides where it deploys.
   if (target.environmentId) return false;
   if (
     target.ownershipMode !== 'flowci_managed' ||

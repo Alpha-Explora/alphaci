@@ -39,7 +39,6 @@ import { parseJson } from '#kernel/text/json';
 import { z } from 'zod';
 import { conflict, forbidden } from '#kernel/http/coded-errors';
 
-/* The discovery and setup responses are wire types in @alphaci/api-contracts. */
 export type {
   ExistingRepoDiscoveryResponse,
   ExistingRepoSetupPullRequestResponse,
@@ -53,7 +52,6 @@ export class ExistingReposService {
     @Inject(GITHUB_PROJECT_PORT)
     private readonly githubService: GithubProjectPort,
     private readonly catalogService: CatalogService,
-    // Required (not @Optional): the creator gate must never silently vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
@@ -65,8 +63,6 @@ export class ExistingReposService {
   ): Promise<ExistingRepoDiscoveryResponse> {
     await this.assertCanOnboard(userId);
     const [owner, repo] = this.parseRepoFullName(dto.repoFullName);
-    // The installation token below can read every repository the App is
-    // installed on; it must only ever be used for one the CALLER can read.
     const callerRepo = await this.assertCallerCanReadRepo(
       oauthAccessToken,
       owner,
@@ -77,11 +73,6 @@ export class ExistingReposService {
       oauthAccessToken,
       dto.repoFullName,
     );
-    /*
-     * Ask the repository which branch it lives on. A caller may still override
-     * it, but 'main' is no longer assumed — the whole reason onboarding used to
-     * fail on `master` repositories.
-     */
     const baseBranch =
       dto.baseBranch ?? (callerRepo.defaultBranch?.trim() || 'main');
     const packageJson = await this.githubService.getFileContent(
@@ -113,13 +104,6 @@ export class ExistingReposService {
     };
   }
 
-  /**
-   * Everything setup is about to do that the person should know first.
-   *
-   * Read-only. Each check degrades to silence rather than to a false alarm: a
-   * protection state we cannot read is reported as nothing at all, because a
-   * preflight that invents blockers is worse than one that misses them.
-   */
   private async preflight(
     token: string,
     owner: string,
@@ -180,7 +164,6 @@ export class ExistingReposService {
   ): Promise<ExistingRepoSetupPullRequestResponse> {
     const role = await this.assertCanOnboard(userId);
     const [owner, repo] = this.parseRepoFullName(dto.repoFullName);
-    // Refuse main before any GitHub call: main is reached only by promotion.
     if (
       dto.baseBranch &&
       !canCreatePullRequest(
@@ -257,19 +240,7 @@ export class ExistingReposService {
     };
   }
 
-  /**
-   * Onboarding an existing repository installs CI on it with the App's
-   * installation token, so it is a repository-create action: Developer/Admin
-   * only (canCreateRepository), the same global app_role gate as the create
-   * wizard (WorkspaceGateService.assertCanCreateRepositories). The Project the
-   * repository is filed under is chosen on POST /projects/setup, which enforces
-   * PROJECT_REQUIRED for a Developer; discover and setup-pr carry no Project
-   * field. Returns the role so
-   * callers can apply the pull-request rule; an unresolved role falls back to
-   * 'qa' and is refused (fail closed).
-   */
   private async assertCanOnboard(userId: string) {
-    // Unresolved role -> 'qa' (least privileged): refused, fail closed.
     const role = (await this.appRoleLookup.findAppRole(userId)) ?? 'qa';
     if (!canCreateRepository(role)) {
       throw repositoryCreateForbidden();
@@ -284,13 +255,6 @@ export class ExistingReposService {
     );
   }
 
-  /**
-   * Proves the SIGNED-IN USER can read the repository with their own OAuth
-   * token before the (broader) installation token is used on it. Fail closed:
-   * no OAuth token is 401; a repository GitHub will not show that token is 403
-   * REPO_NOT_ACCESSIBLE (404 and 403 from GitHub look the same to the caller,
-   * so the answer does not confirm the repository exists).
-   */
   private async assertCallerCanReadRepo(
     oauthAccessToken: string | null | undefined,
     owner: string,
@@ -322,10 +286,6 @@ export class ExistingReposService {
     }
   }
 
-  /**
-   * dev, else uat; never main. Neither present is a 409 rather than a silent
-   * fall back to the production branch.
-   */
   private async defaultPullRequestBase(
     token: string,
     owner: string,
@@ -388,11 +348,6 @@ export class ExistingReposService {
     return detectNodeProjectType(packageJsonRaw);
   }
 
-  /**
-   * A repository with no Node manifest may be .NET: a solution or project
-   * file at the root. Read-only and best-effort: a listing GitHub refuses is
-   * "not detected", never an error, so discovery still answers.
-   */
   private async detectDotnet(
     token: string,
     repoFullName: string,
@@ -525,7 +480,6 @@ const PackageJsonDependenciesSchema = z.looseObject({
   devDependencies: DependencyMapSchema,
 });
 
-/** Node stacks, from package.json dependencies. */
 export function detectNodeProjectType(
   packageJsonRaw: string | null,
 ): string | null {
@@ -541,8 +495,6 @@ export function detectNodeProjectType(
       'package.json',
     );
   } catch {
-    // The repository's own file: anything that is not an object with
-    // dependency maps simply says nothing about the stack.
     return null;
   }
 
@@ -559,7 +511,6 @@ export function detectNodeProjectType(
   return null;
 }
 
-/** .NET, from a solution or project file at the repository root. */
 export function detectDotnetProjectType(
   rootNames: readonly string[],
 ): string | null {

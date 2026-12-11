@@ -7,10 +7,6 @@ import {
 } from './constants';
 import type { StagedWorkflowFile } from './context';
 
-/**
- * The env guard workflow, which fails a change that adds a `.env`-style file.
- */
-
 export function buildEnvGuardWorkflowFile(
   branches: readonly string[] = PIPELINE_BRANCHES,
 ): StagedWorkflowFile {
@@ -83,8 +79,6 @@ export function buildEnvGuardWorkflowFile(
       permissions: {
         contents: 'read',
       },
-      // Serialize runs per ref so two rapid pushes cannot race each other
-      // with conflicting rollback commits.
       concurrency: {
         group: 'alphaci-env-guard-${{ github.ref }}',
         'cancel-in-progress': false,
@@ -92,8 +86,6 @@ export function buildEnvGuardWorkflowFile(
       jobs: {
         [ENV_GUARD_CHECK_CONTEXT]: {
           runs_on: 'ubuntu-latest',
-          // On the job, not the workflow: the rollback commit and the warning
-          // issue are this job's, and a job added later starts read-only.
           permissions: {
             contents: 'write',
             issues: 'write',

@@ -31,9 +31,6 @@ jest.mock('../../../../../../src/features/notifications/summary', () => ({
   },
 }));
 
-/* The Activity entry is hidden by default (SIDEBAR_SHOWS_ACTIVITY, covered in
- * workspace-nav-rules.test.ts). These tests are about WHO would get it once it
- * is shown, so the sidebar rule is called with the entry switched on. */
 jest.mock(
   '../../../../../../src/features/workspace/selection/model/workspace-types',
   () => {
@@ -94,7 +91,6 @@ async function mainItemsFor(
   const captured: { items: string[] } = { items: [] };
   function Probe() {
     const vm = useAppNavViewModel({ guest: false, ...session });
-    // A probe exists to hand the hook's value back to the test.
     // eslint-disable-next-line react-hooks/immutability
     captured.items = vm.mainItems;
     return null;
@@ -110,9 +106,6 @@ async function mainItemsFor(
   return captured.items;
 }
 
-/* The /activity feed is per team. The backend derives the team role from the
- * global app role, so it opens the feed to Team leads who belong to the team
- * and to platform admins; the stored per-team role does not decide. */
 describe('useAppNavViewModel Activity entry', () => {
   it('shows Hosts only when the on-prem provider is enabled', async () => {
     expect(await mainItemsFor('member', { appRole: 'member' })).not.toContain(
@@ -145,7 +138,6 @@ describe('useAppNavViewModel Activity entry', () => {
   it('hides Activity from a QA Team member of the team', async () => {
     const items = await mainItemsFor('member', { appRole: 'qa' });
     expect(items).not.toContain('activity');
-    // No Checklists either: the team page left the sidebar (SIDEBAR_SHOWS_CHECKLISTS).
     expect(items).toEqual(['home', 'projects', 'teams', 'inbox']);
   });
 
@@ -168,8 +160,6 @@ describe('useAppNavViewModel Activity entry', () => {
   });
 });
 
-/* /workspaces/me and every notifications route answer 404 while their
- * capability is off, so the header asks /capabilities before calling them. */
 describe('useAppNavViewModel capability gating', () => {
   async function renderNav() {
     mockedGetWorkspaces.mockResolvedValue({ enabled: true, items: [] });
@@ -219,7 +209,6 @@ describe('useAppNavViewModel capability gating', () => {
     expect(vm.status).toBe('ready');
     expect(vm.error).toBeNull();
     expect(vm.workspaces.workspaces).toEqual({ enabled: false, items: [] });
-    // A team remembered from before is not kept selected.
     expect(window.localStorage.getItem('flowci.workspaceId')).toBeNull();
   });
 

@@ -205,10 +205,6 @@ function TeamDangerZone({
   );
 }
 
-/**
- * Everything a Lead can change about the team itself: details, the Lead,
- * archive / reopen, and delete — the old team rail's Settings section.
- */
 export function TeamSettingsPanel({
   team,
   projectCount,
@@ -216,7 +212,6 @@ export function TeamSettingsPanel({
   onDeleted,
 }: Readonly<{
   team: Team;
-  /** Repositories the team owns — the delete dialog warns about them. */
   projectCount: number;
   onChanged?: () => void;
   onDeleted?: (teamId: string) => void;

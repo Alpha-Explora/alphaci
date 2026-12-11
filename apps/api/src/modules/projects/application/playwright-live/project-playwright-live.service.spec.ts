@@ -249,7 +249,6 @@ describe('ProjectPlaywrightLiveService', () => {
     live.getLatestRun.mockResolvedValue(ingested({ runId: 300 }));
     expect((await get()).run).toMatchObject({ runId: 300, status: 'running' });
 
-    // A newer attempt of the same run beats the stored earlier attempt.
     jest.advanceTimersByTime(PLAYWRIGHT_LIVE_GITHUB_CACHE_MS + 1);
     live.getLatestRun.mockResolvedValue(
       ingested({ runId: 200, runAttempt: 1, status: 'failed' }),

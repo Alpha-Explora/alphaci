@@ -29,12 +29,6 @@ function NodeVersionOptions({
   );
 }
 
-/**
- * Node version for a stack that runs on Node; for any other stack the
- * workflow engine catalog fixes the runtime, so it is shown, not asked for.
- * (A .NET project used to be asked for a Node version, and the review step
- * then confirmed one back that its pipeline never receives.)
- */
 function RuntimeField({
   form,
   projectCatalog,
@@ -73,11 +67,6 @@ function RuntimeField({
   );
 }
 
-/**
- * The Automation step: the runtime and the coverage bar. The workflow's
- * checks come from the recipe, and every project gets a Dockerfile (managed
- * Render and on-prem deploys build it), so neither is a choice here.
- */
 export function SetupWizardAutomation({
   form,
   projectCatalog,

@@ -122,7 +122,6 @@ function loadRequirements(role: AppRole) {
 }
 
 describe('ProjectRequirementsPanel', () => {
-  /* System requirements are hidden for now (SHOWN_REQUIREMENT_KINDS). */
   it('shows only the Features section by default, even when a System requirement exists', async () => {
     expect(SHOWN_REQUIREMENT_KINDS).toEqual(['functional']);
     loadRequirements('lead');
@@ -152,7 +151,6 @@ describe('ProjectRequirementsPanel', () => {
     expect(toggle.getAttribute('aria-controls')).toBe(body.id);
     expect(body.hidden).toBe(true);
     expect(card.querySelector('.rq-meter')).not.toBeNull();
-    // Edit and Archive stay in the header, outside the hidden list.
     expect(body.contains(buttonNamed(card, 'Edit')!)).toBe(false);
 
     await act(async () => toggle.click());
@@ -242,8 +240,6 @@ describe('ProjectRequirementsPanel', () => {
       <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
     );
     await act(async () => buttonNamed(container, 'New Feature')!.click());
-    // The dialog focuses its first field on a 0 ms timer; let that land first,
-    // as it does before anyone types, or it can steal focus from the new row.
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -266,7 +262,6 @@ describe('ProjectRequirementsPanel', () => {
       'User story 1',
     ]);
 
-    // Type the first story, then Enter: a second row, and the dialog is not submitted.
     const setter = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
       'value',
@@ -288,7 +283,6 @@ describe('ProjectRequirementsPanel', () => {
     expect(document.activeElement).toBe(rows()[1]);
     expect(requirements.create).not.toHaveBeenCalled();
 
-    // "Add user story" adds a row; the remove button takes it away again.
     await act(async () => buttonNamed(dialog, 'Add user story')!.click());
     expect(rows()).toHaveLength(3);
     await act(async () =>
@@ -360,7 +354,6 @@ describe('ProjectRequirementsPanel', () => {
         />,
       );
       await act(async () => buttonNamed(container, opener)!.click());
-      // The dialog focuses its first field on a 0 ms timer; let it land.
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
@@ -400,7 +393,6 @@ describe('ProjectRequirementsPanel', () => {
     const submit = (dialog: HTMLElement) =>
       dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
-    /** Adds a Feature from the side list and names it (the new one opens with its Name focused). */
     async function addNamed(dialog: HTMLElement, name: string) {
       await act(async () => addButton(dialog).click());
       await type(nameField(dialog), name);
@@ -414,7 +406,6 @@ describe('ProjectRequirementsPanel', () => {
         document.getElementById(dialog.getAttribute('aria-describedby')!)
           ?.textContent,
       ).toMatch(/Add one or several/);
-      // Title pinned above, actions pinned below; the list and the pane share the body.
       expect(
         dialog.querySelector('.hier-dialog-body .rq-batch .rq-rail'),
       ).not.toBeNull();
@@ -432,16 +423,13 @@ describe('ProjectRequirementsPanel', () => {
       expect(only.tabIndex).toBe(0);
       expect(only.getAttribute('aria-controls')).toBe(pane(dialog).id);
       expect(pane(dialog).getAttribute('aria-labelledby')).toBe(only.id);
-      // No name yet: a muted placeholder.
       expect(tabLabel(only)).toBe('Untitled feature');
       expect(
         only.querySelector('.rq-rail__name')?.getAttribute('data-untitled'),
       ).toBe('true');
       expect(position(dialog)).toBe('Feature 1 of 1');
-      // The Name, not the tab before it, has focus; the only Feature has no remove.
       expect(document.activeElement).toBe(nameField(dialog));
       expect(dialog.querySelector('.rq-rail__close')).toBeNull();
-      // The add button is a real button at the foot of the list, outside the tablist.
       expect(addButton(dialog).textContent).toContain('Add feature');
       expect(addButton(dialog).closest('[role="tablist"]')).toBeNull();
     });
@@ -479,7 +467,6 @@ describe('ProjectRequirementsPanel', () => {
       expect(nameField(dialog).value).toBe('');
       expect(document.activeElement).toBe(nameField(dialog));
 
-      // Enter in a story still adds a row; Ctrl+Enter adds a Feature.
       await press(storyRows(dialog)[0], 'Enter');
       expect(storyRows(dialog)).toHaveLength(2);
       await press(storyRows(dialog)[1], 'Enter', { ctrlKey: true });
@@ -490,7 +477,6 @@ describe('ProjectRequirementsPanel', () => {
       await press(nameField(dialog), 'Enter', { metaKey: true });
       expect(tabs(dialog)).toHaveLength(4);
       expect(document.activeElement).toBe(nameField(dialog));
-      // Blank Features are not counted.
       expect(submit(dialog).textContent).toBe('Create feature');
     });
 
@@ -525,7 +511,6 @@ describe('ProjectRequirementsPanel', () => {
         selectedTab(dialog).id,
       );
 
-      // A click opens a Feature too.
       await act(async () => tabs(dialog)[1].click());
       expect(nameField(dialog).value).toBe('Refunds');
     });
@@ -538,14 +523,12 @@ describe('ProjectRequirementsPanel', () => {
       expect(submit(dialog).textContent).toBe('Create 3 features');
       await act(async () => tabs(dialog)[1].click());
 
-      // Every entry has one; only the open one's is in the Tab order.
       expect(removeButton(dialog, 'Refunds')!.tabIndex).toBe(0);
       expect(removeButton(dialog, 'Wallet')!.tabIndex).toBe(-1);
       expect(
         removeButton(dialog, 'Refunds')!.closest('[role="tab"]'),
       ).toBeNull();
 
-      // The open one goes: the next opens.
       await act(async () => removeButton(dialog, 'Refunds')!.click());
       expect(tabs(dialog).map(tabLabel)).toEqual(['Wallet', 'Loyalty']);
       expect(tabLabel(selectedTab(dialog))).toBe('Loyalty');
@@ -553,14 +536,11 @@ describe('ProjectRequirementsPanel', () => {
       expect(position(dialog)).toBe('Feature 2 of 2');
       expect(submit(dialog).textContent).toBe('Create 2 features');
 
-      // The last one goes: the previous opens.
       await act(async () => removeButton(dialog, 'Loyalty')!.click());
       expect(tabs(dialog).map(tabLabel)).toEqual(['Wallet']);
       expect(nameField(dialog).value).toBe('Wallet');
-      // The only Feature cannot be removed.
       expect(dialog.querySelector('.rq-rail__close')).toBeNull();
 
-      // An unnamed one is removed by its placeholder.
       await act(async () => addButton(dialog).click());
       await act(async () => removeButton(dialog, 'Untitled feature')!.click());
       expect(tabs(dialog)).toHaveLength(1);
@@ -588,7 +568,6 @@ describe('ProjectRequirementsPanel', () => {
       const dialog = await openNewFeature();
       await type(nameField(dialog), 'Wallet');
       await addNamed(dialog, 'Refunds');
-      // An empty third Feature is ignored, not an error.
       await act(async () => addButton(dialog).click());
       expect(submit(dialog).textContent).toBe('Create 2 features');
       await act(async () => submit(dialog).click());
@@ -617,7 +596,6 @@ describe('ProjectRequirementsPanel', () => {
       const dialog = await openNewFeature();
       await type(nameField(dialog), 'Wallet');
       await addNamed(dialog, 'Checkout with saved cards');
-      // Look at the first one when Create is pressed.
       await act(async () => tabs(dialog)[0].click());
       await act(async () => submit(dialog).click());
       await act(async () => {
@@ -646,7 +624,6 @@ describe('ProjectRequirementsPanel', () => {
 
     it('validates before sending: opens the first Feature at fault and focuses the field at fault', async () => {
       const dialog = await openNewFeature();
-      // Feature 1 blank (ignored), Feature 2 a story but no name, Feature 3 a story too long.
       await act(async () => addButton(dialog).click());
       await type(storyRows(dialog)[0], 'Pay later');
       await addNamed(dialog, 'Gift cards');
@@ -668,7 +645,6 @@ describe('ProjectRequirementsPanel', () => {
       expect(pane(dialog).textContent).toContain('Give the Feature a name.');
       expect(document.activeElement).toBe(nameField(dialog));
 
-      // Named now: its marker goes, and the next Create opens Feature 3 at its long story.
       await type(nameField(dialog), 'Pay later');
       expect(entryOf(tabs(dialog)[1]).getAttribute('data-invalid')).toBeNull();
       await act(async () => submit(dialog).click());
@@ -808,7 +784,6 @@ describe('ProjectRunPanel', () => {
       'A Developer marks this Done before QA can pass it.',
     );
     expect(container.textContent).toContain('Progress: Done');
-    // Features first, then System requirements.
     const groups = [...container.querySelectorAll('.pqa-group__title')].map(
       (title) => title.textContent,
     );
@@ -886,14 +861,12 @@ describe('ProjectRunPanel', () => {
         (node) => node.textContent,
       ),
     ).toEqual(['1 of 1 passed', '0 of 1 passed']);
-    // Passed criteria fold away; what still needs QA stays open.
     await act(async () => toggles[0].click());
     const criteria = [
       ...container.querySelectorAll<HTMLDetailsElement>('details.pqa-criteria'),
     ];
     expect(criteria.map((node) => node.open)).toEqual([false, true]);
 
-    // The filters are one pill, "Filter All 2", opening the choices.
     const menu = container.querySelector<HTMLDetailsElement>(
       'details.filter-menu',
     )!;
@@ -911,7 +884,6 @@ describe('ProjectRunPanel', () => {
     expect(filters[1].getAttribute('aria-pressed')).toBe('true');
     expect(menu.open).toBe(false);
     expect(menu.querySelector('summary')?.textContent).toBe('FilterTo verify1');
-    // Who started the run sits inside the progress box, and no role line sits over the run.
     expect(
       container.querySelector('.qa-summary .qa-run-card__started')?.textContent,
     ).toContain('2 items');
@@ -921,7 +893,6 @@ describe('ProjectRunPanel', () => {
         (node) => node.textContent,
       ),
     ).toEqual(['Checkout works']);
-    // Under a filter the headings are plain: nothing hides what was asked for.
     expect(container.querySelector('.pqa-group__toggle')).toBeNull();
   });
 
@@ -961,7 +932,6 @@ describe('ProjectRunPanel', () => {
         }),
       }),
     );
-    // An admin works in the repositories: each one that moved is named.
     const admin = await render(<RunHarness role="admin" />);
     expect(admin.textContent).toContain('This run is stale');
     expect(admin.textContent).toContain(
@@ -973,7 +943,6 @@ describe('ProjectRunPanel', () => {
     act(() => root?.unmount());
     root = null;
 
-    // The QA Team sees the Project only: one sentence, no repository, no commit.
     const qa = await render(<RunHarness role="qa" />);
     expect(qa.textContent).toContain('This run is stale');
     expect(qa.textContent).toContain(
@@ -1022,7 +991,6 @@ describe('ProjectRunPanel', () => {
       run: normalizeProjectRunCurrent({ run: projectRunWire() }).run!,
     });
     const qa = await render(<RunHarness role="qa" />);
-    // The QA Team sees the Project, not its repositories.
     expect(qa.textContent).not.toContain('storefront-web');
     expect(qa.textContent).toContain(
       'snapshots every requirement of this Project on its current uat build',
@@ -1143,8 +1111,6 @@ describe('ProjectQaWorkspace', () => {
     runs.myItems.mockResolvedValue(normalizeProjectMyItems({}));
   }
 
-  /* One view per persona, never tabs: the Product owner writes the
-   * requirements, a Developer works the items, the QA Team verifies them. */
   it.each([
     ['lead', 'Requirements'],
     ['admin', 'Requirements'],
@@ -1189,7 +1155,6 @@ describe('ProjectQaWorkspace', () => {
         appRole="member"
       />,
     );
-    // The same Features, with Progress to move and no authoring; QA's verdicts come from the run.
     expect(member.querySelector('section.rq-section')).not.toBeNull();
     expect(member.querySelector('fieldset.rq-progress')).not.toBeNull();
     expect(buttonNamed(member, 'New Feature')).toBeUndefined();
@@ -1206,14 +1171,11 @@ describe('ProjectQaWorkspace', () => {
         appRole="qa"
       />,
     );
-    // No instruction line over the QA Team's run.
     expect(qa.textContent).not.toContain('then sign the Project off');
     expect(qa.querySelector('.rq-panel__role')).toBeNull();
     expect(qa.querySelector('section.rq-section')).toBeNull();
   });
 
-  /* Home's "Returned by QA" links here with #my-qa-items: a Developer's
-   * checklist opens on that chip, and nobody is moved off their view. */
   it('keeps every persona on its own view for a #my-qa-items deep link', async () => {
     loadAll('lead');
     window.history.replaceState(null, '', '#my-qa-items');
@@ -1257,7 +1219,6 @@ describe('ProjectQaWorkspace', () => {
     );
     await act(async () => buttonNamed(document.body, 'Cancel')!.click());
 
-    // The same request again (a re-render) does not reopen it.
     await act(async () => root!.render(view(1)));
     for (let i = 0; i < 4; i += 1) {
       await act(async () => {
@@ -1282,7 +1243,6 @@ describe('ProjectQaWorkspace', () => {
 });
 
 describe('The Project checklist (Developer and Product owner)', () => {
-  /** item-1 sent back by QA with its findings, item-2 still pending QA. */
   function loadReturnedRun() {
     loadRequirements('member');
     runs.current.mockResolvedValue(
@@ -1358,7 +1318,6 @@ describe('The Project checklist (Developer and Product owner)', () => {
         button.querySelector('.rq-filter__count')?.textContent,
       ]),
     );
-    // item-1 is To do, but QA sent it back: it counts as Returned by QA only.
     expect(counts).toEqual({
       all: '2',
       returned: '1',
@@ -1381,7 +1340,6 @@ describe('The Project checklist (Developer and Product owner)', () => {
       ),
     ).toEqual(['01']);
 
-    // A filter hides rows, never renumbers them.
     await act(async () => chip(container, 'Done').click());
     expect(
       rows(container).map(
@@ -1422,8 +1380,6 @@ describe('The Project checklist (Developer and Product owner)', () => {
     ).toBe('2');
   });
 
-  /* The Product owner sees the progress of what it wrote: the same chips and
-   * QA's verdicts, with its authoring kept. */
   it('gives the Product owner the same chips and verdicts, and keeps its authoring', async () => {
     loadReturnedRun();
     loadRequirements('lead');

@@ -21,23 +21,17 @@ import {
 export interface AdminUserDetailViewModel {
   detail: AdminUserDetail | null;
   status: AdminStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** True while a role write is in flight. */
   roleBusy: boolean;
-  /** Outcome of the last role action, success or failure. */
   roleMessage: string | null;
   setRole: (role: AppRole) => Promise<void>;
   resetRoleToGithub: () => Promise<void>;
-  /** The user's current grants (empty on an older backend). */
   specialAccess: SpecialAccess[];
-  /** True while a special-access write is in flight. */
   accessBusy: boolean;
   accessMessage: string | null;
   toggleSpecialAccess: (grant: SpecialAccess, on: boolean) => Promise<void>;
 }
 
-/** ViewModel for one user in the admin console. */
 export function useAdminUserDetailViewModel(
   id: string,
 ): AdminUserDetailViewModel {
@@ -72,7 +66,6 @@ export function useAdminUserDetailViewModel(
     return () => lease.cancel();
   }, [id, nonce, requests]);
 
-  /** Re-reads the user after a write; the role write owns its own busy flag. */
   const reload = () => setNonce((n) => n + 1);
 
   async function setRole(next: AppRole) {
@@ -89,13 +82,6 @@ export function useAdminUserDetailViewModel(
     }
   }
 
-  /**
-   * Unpins the user so GitHub team membership drives their role again.
-   *
-   * The role itself does not change here — the backend has no GitHub token on
-   * this request — so the message says what will actually happen rather than
-   * implying an immediate change.
-   */
   async function resetRoleToGithub() {
     setRoleBusy(true);
     setRoleMessage(null);

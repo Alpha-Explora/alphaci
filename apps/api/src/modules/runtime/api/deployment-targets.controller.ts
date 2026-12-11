@@ -89,13 +89,6 @@ export class DeploymentTargetsController {
     );
   }
 
-  /**
-   * Re-runs this target's CI secrets install without recreating anything at
-   * the provider — for a target created before a secret this platform now
-   * installs existed (e.g. the Vercel automation bypass secret), or whose
-   * installed secrets need rotating. Requires the signed-in user's own GitHub
-   * token, read the same way `syncProjects` (projects.controller.ts) reads it.
-   */
   @Post(':targetId/reinstall-secrets')
   reinstallSecrets(
     @Req() req: Request,
@@ -110,10 +103,6 @@ export class DeploymentTargetsController {
     );
   }
 
-  /**
-   * Puts an earlier deploy of this service back live (Render rollback, Vercel
-   * Instant Rollback). Body: `{ deployId, reason }`. Developers and admins.
-   */
   @Post(':targetId/rollback')
   rollback(
     @Req() req: Request,
@@ -129,7 +118,6 @@ export class DeploymentTargetsController {
     );
   }
 
-  /** Ends a rollback that holds new deploys (Vercel): the newest deploy goes live again. */
   @Post(':targetId/rollback/resume')
   resumeDeploys(
     @Req() req: Request,
@@ -204,21 +192,6 @@ export class DeploymentTargetsController {
     );
   }
 
-  /**
-   * Live-tail. Two modes share one endpoint:
-   *
-   * - No `mode` (default): TODAY's behaviour, unchanged for the existing
-   *   Hosting console - pushes the full log snapshot (same shape as GET
-   *   .../logs) on every poll tick rather than an incremental diff.
-   * - `mode=append`: sends one snapshot (newest page, backward), then - unless
-   *   endTime closed the window - only the lines newer than the last one sent.
-   *
-   * Neither mode polls the provider itself: both go through
-   * DeploymentLogsHubService, which shares one provider read per target per
-   * interval between every open console and pauses all of them while the
-   * provider's rate limit is in force. A 429 is reported as an event
-   * (`rateLimited: true`, `retryAfterMs`) and the stream carries on.
-   */
   @Sse(':targetId/logs/stream')
   logsStream(
     @Req() req: Request,
@@ -237,8 +210,6 @@ export class DeploymentTargetsController {
       type,
       startTime,
       endTime,
-      // The stream picks direction/limit itself (backward for the snapshot,
-      // forward for each tail tick) - not caller-controllable here.
       direction: undefined,
       limit: undefined,
       level,
@@ -246,8 +217,6 @@ export class DeploymentTargetsController {
       instance,
     });
 
-    // Access is checked once per subscriber, here, so a viewer who cannot see
-    // the target never attaches to a poller another viewer started.
     const reader$ = defer(() =>
       this.service.openLogsReader(projectId, targetId, userId),
     );

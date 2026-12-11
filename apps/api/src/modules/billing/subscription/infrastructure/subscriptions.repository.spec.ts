@@ -81,7 +81,6 @@ describe('SubscriptionsRepository', () => {
       });
     });
 
-    // amount_php is NUMERIC, which node-postgres returns as a string.
     it('returns amountPhp as a number when the driver sends a string', async () => {
       (db.query as jest.Mock).mockResolvedValueOnce({
         rows: [{ ...fakeRow, amount_php: '450' }],
@@ -94,10 +93,9 @@ describe('SubscriptionsRepository', () => {
 
     it('returns null when no row found', async () => {
       (db.query as jest.Mock)
-        .mockResolvedValueOnce({ rows: [] }) // ensurePlanCatalog seed query
-        .mockResolvedValueOnce({ rows: [] }); // getCurrentByUserId query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
 
-      // Reset planSeedPromise to force re-seed
       const freshDb = {
         query: jest.fn().mockResolvedValue({ rows: [] }),
         withClient: jest.fn().mockResolvedValue(undefined),
@@ -131,13 +129,10 @@ describe('SubscriptionsRepository', () => {
         amount_php: 0,
       };
       const freshDb = {
-        // withClient is mocked to resolve without calling the inner fn, so
-        // seedPlans() makes no db.query calls. Only 2 direct db.query calls happen:
-        // the SELECT in getCurrentByUserId and the INSERT for the free subscription.
         query: jest
           .fn()
-          .mockResolvedValueOnce({ rows: [] }) // getCurrentByUserId SELECT → null
-          .mockResolvedValueOnce({ rows: [freeRow] }), // INSERT free subscription
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({ rows: [freeRow] }),
         withClient: jest.fn().mockResolvedValue(undefined),
       } as unknown as DatabaseService;
 
@@ -187,15 +182,12 @@ describe('SubscriptionsRepository', () => {
     });
 
     it('rolls back and rethrows on error', async () => {
-      // ensurePlanCatalog runs via withClient → clientMock.query (5 calls: BEGIN,
-      // seedFree, seedPro, seedEnterprise, COMMIT). Pre-trigger it so the test-specific
-      // mocks below are not consumed by seeding.
       await repo.getCurrentByUserId('seed-trigger');
 
       db._clientMock.query
-        .mockResolvedValueOnce({ rows: [] }) // BEGIN
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE cancel existing
-        .mockRejectedValueOnce(new Error('insert failed')); // INSERT fails
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockRejectedValueOnce(new Error('insert failed'));
 
       await expect(
         repo.activateMonthlyPlan('user-1', 'pro_monthly', 300),
@@ -211,8 +203,8 @@ describe('SubscriptionsRepository', () => {
         cancel_at_period_end: true,
       };
       (db.query as jest.Mock)
-        .mockResolvedValueOnce({ rows: [] }) // ensurePlanCatalog
-        .mockResolvedValueOnce({ rows: [canceledRow] }); // UPDATE
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [canceledRow] });
 
       const result = await repo.cancelCurrent('user-1');
       expect(result.status).toBe('canceled');
@@ -225,12 +217,10 @@ describe('SubscriptionsRepository', () => {
         plan_code: 'free',
         status: 'active' as const,
       };
-      // ensurePlanCatalog goes through withClient → clientMock.query, not db.query.
-      // Only 3 db.query calls occur: the UPDATE, the fallback SELECT, and the fallback INSERT.
       (db.query as jest.Mock)
-        .mockResolvedValueOnce({ rows: [] }) // UPDATE returns no row
-        .mockResolvedValueOnce({ rows: [] }) // getCurrentByUserId SELECT in fallback
-        .mockResolvedValueOnce({ rows: [freeRow] }); // INSERT free in fallback
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [freeRow] });
 
       const result = await repo.cancelCurrent('user-1');
       expect(result.plan).toBe('free');

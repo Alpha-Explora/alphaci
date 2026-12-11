@@ -54,10 +54,6 @@ import { VercelDeploymentPolicy } from '../vercel/vercel-deployment.policy';
           {
             label: 'Render',
             enabled: config.envProvisioning.enabled,
-            // Preserve the established target policy: Render is the backend
-            // provider. The old metadata advertised `standalone`, but the
-            // domain policy rejected it; exposing only the actually supported
-            // slot keeps discovery and validation truthful.
             supportedSlots: ['backend'],
             previewDeployments: false,
           },
@@ -106,9 +102,6 @@ export class LegacyDeploymentProvidersModule implements OnModuleInit {
     private readonly vercelProvider: VercelDeploymentProvider,
   ) {}
 
-  // Registration order is the order the provider catalog lists them in.
-  // Nest 12 runs provider lifecycle hooks by dependency depth rather than
-  // declaration order, so the module registers both in a fixed order.
   onModuleInit(): void {
     this.registry.register(this.renderProvider);
     this.registry.register(this.vercelProvider);

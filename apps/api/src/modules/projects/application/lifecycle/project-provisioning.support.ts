@@ -66,7 +66,6 @@ import type {
   StagedWorkflowEnvironment,
 } from '../workflows/staged-workflow.builder';
 
-/** One branch's outcome, as recorded in the audit event and the admin report. */
 export interface GithubBranchProtectionResult {
   name: string;
   status: 'applied' | 'unchanged' | 'missing' | 'failed';
@@ -93,41 +92,18 @@ export interface WorkflowBundleOptions {
   workflowVariant?: 'backend' | 'frontend' | undefined;
   centralWorkflowRef?: string | undefined;
   hasTestsDirectory?: boolean | undefined;
-  /** `owner/repo` of the paired frontend/backend repository (multi-repo only). See StagedWorkflowOptions. */
   siblingRepoFullName?: string | undefined;
   environments?: StagedWorkflowEnvironment[] | undefined;
   environmentTargets?: StagedEnvironmentTarget[] | undefined;
 }
 
-/**
- * Shared provisioning mechanics for the three project-creation use cases.
- *
- * This is deliberately not a use-case coordinator: it owns only adapters,
- * compensation, event, workflow, and policy helpers that are common to the
- * standalone, microservices-shape, multi-repository, and setup flows. The
- * use-case classes own the ordering and business decisions.
- */
 export interface NewProjectLinkOptions {
-  /** Link into this existing delivery project instead of creating a new chain. */
   deliveryProjectId?: string;
-  /** Name for a newly auto-created system/delivery-project chain. */
   chainName?: string;
-  /** `chainName` is a caller-chosen Project name that must be unique in the team. */
   enforceUniqueChainName?: boolean;
-  /**
-   * 'new-repository' ONLY where ALPHACI just created the GitHub repository.
-   * Omitted (Setup, which attaches an existing repository) means no automatic
-   * GitHub grants at all.
-   */
   accessGrant?: 'new-repository' | 'none';
 }
 
-/**
- * Link options for the row that creates a NEW hierarchy chain. A
- * caller-chosen `projectName` names the chain and is uniqueness-enforced;
- * without it the legacy name (`legacyChainName`, or the service name when
- * omitted) applies unchecked. An explicit deliveryProjectId wins over both.
- */
 export function newChainLinkOptions(
   dto: { projectName?: string; deliveryProjectId?: string },
   legacyChainName?: string,
@@ -286,8 +262,6 @@ export class ProjectProvisioningSupport {
     commitMessage = 'ci: add ALPHACI workflow',
     branch = 'main',
   ): Promise<{ commitSha: string; commitUrl: string | null }> {
-    // Through the GitHub port, like every other repository write, so the
-    // push uses its retrying client and can be replaced at the port.
     return this.githubService.putFileContent(
       accessToken,
       owner,
@@ -311,11 +285,6 @@ export class ProjectProvisioningSupport {
         'No workflow files were generated',
       );
     }
-    // One commit for the whole set. A commit per file was a push per file,
-    // and once the first file landed every later push started its own
-    // Access -> Quality -> Build chain: five chains per branch on a new
-    // project, whose duplicate first-environment builds then raced to
-    // register a release and failed with 409.
     const committed = await this.githubService.commitFilesToNewBranch(
       accessToken,
       `${owner}/${repo}`,
@@ -432,34 +401,11 @@ export class ProjectProvisioningSupport {
           env: [],
         })),
       };
-      // The throwing path strands deploy jobs exactly as the returning one
-      // does, so it says the same thing.
       this.warnAboutDeployJobsWithNoTarget(input.repoFullName, failed);
       return failed;
     }
   }
 
-  /**
-   * Says out loud when a pipeline was generated for infrastructure that does
-   * not exist.
-   *
-   * The workflow files and the provider resources come from the same request
-   * but are produced by two different steps, and only the first one is
-   * required to succeed for the project to be reported as `provisioned`. So a
-   * provider whose creation failed leaves a repository carrying deploy jobs
-   * with nothing behind them - which is exactly what happened to a React
-   * project: three Vercel deploy jobs committed, zero deployment targets
-   * stored, and a green "project created".
-   *
-   * The failure is then discovered much later, in another repository, in
-   * another workflow, as a credential error that names none of this. Naming it
-   * here - where both halves are visible in the same place - is the difference
-   * between a five-minute fix and an afternoon.
-   *
-   * This does not throw. The repository and its pipeline are real and useful
-   * without a deployment, and failing project creation over it would destroy
-   * more than it protects.
-   */
   private warnAboutDeployJobsWithNoTarget(
     repoFullName: string,
     result: DeploymentProvisioningResult,
@@ -511,8 +457,6 @@ export class ProjectProvisioningSupport {
       backendServiceName,
     } = opts;
 
-    // Declared per stack in the catalog. Absent for the Node stacks, which take
-    // their version from the generate DTO instead.
     const runtimeVersion = this.catalogService.getStackRuntimeVersion(stack);
 
     const scaffoldFiles = buildProjectScaffold({
@@ -641,9 +585,6 @@ export class ProjectProvisioningSupport {
         accessGrant: linkOptions?.accessGrant ?? 'none',
       });
     } catch (error) {
-      // Lost the Project-name race after the repo may already exist: drop the
-      // row we just wrote so the caller's compensation (which removes the
-      // GitHub repo on create paths) leaves nothing half-created, then fail.
       await this.projectsRepository
         .deleteByIdAndUser(row.id, input.userId)
         .catch((deleteError: unknown) => {
@@ -657,12 +598,6 @@ export class ProjectProvisioningSupport {
     return { row, deliveryProjectId: link?.deliveryProjectId ?? null };
   }
 
-  /**
-   * Up-front gate for a caller-chosen Project name. Must run BEFORE any
-   * GitHub call. No-op when no name was given, an existing Project is being
-   * joined, or no hierarchy is wired up; personal workspaces are skipped by
-   * the hierarchy service (they have no Projects).
-   */
   async assertProjectNameAvailableForCreate(input: {
     projectName: string | undefined;
     deliveryProjectId: string | undefined;
@@ -676,13 +611,6 @@ export class ProjectProvisioningSupport {
     });
   }
 
-  /**
-   * Up-front gate for a caller-supplied `deliveryProjectId` on project
-   * creation. Must be called BEFORE any GitHub call — a late rejection would
-   * strand a real repository. Fails closed: an unresolvable workspace, or a
-   * deployment with no hierarchy port wired up, cannot vouch for the id, so
-   * the id is rejected rather than silently accepted.
-   */
   async assertDeliveryProjectAvailableForCreate(input: {
     deliveryProjectId: string;
     workspaceId: string | null;
@@ -751,14 +679,6 @@ export class ProjectProvisioningSupport {
     }
   }
 
-  /**
-   * Announces a created project (spec section 7): the creator, every active
-   * workspace lead and every active workspace developer get ONE notification
-   * each, deduplicated. This replaces the old creator-only notification, so
-   * nobody gets two; the single audit row is unchanged.
-   *
-   * Never throws into provisioning: failures are logged and swallowed.
-   */
   async notifyProjectCreated(input: {
     workspaceId: string | null;
     creatorUserId: string;
@@ -807,21 +727,6 @@ export class ProjectProvisioningSupport {
     }
   }
 
-  /**
-   * Requires a pull request on dev, uat and main of a repository provisioning
-   * just filled (the initial "ci: add ALPHACI workflow" commits are already
-   * pushed, which is why this runs last). Best effort by design: a repository
-   * that provisioned fine must not be torn down because GitHub refused the
-   * rule, so a failure logs a warning and records
-   * `project_branch_protection_failed`; success records
-   * `project_branch_protection_applied`. Never throws.
-   *
-   * Pipeline owners ride along: before the protection (which refuses direct
-   * pushes) the pipeline-owners team is ensured and CODEOWNERS is written to
-   * each branch; after it, the ruleset that requires a pipeline owner's
-   * review of any workflow change. Recorded as
-   * `project_pipeline_owners_applied` or `project_pipeline_owners_failed`.
-   */
   async protectPipelineBranches(input: {
     token: string;
     owner: string;

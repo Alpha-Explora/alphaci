@@ -193,7 +193,6 @@ describe('PostgresQaAttachmentStorage', () => {
   });
 
   describe('readSignedLink', () => {
-    /** Mints a link the way the app does, and returns the parts the route receives. */
     async function mintLink(path: string) {
       const { storage, query } = setup();
       query.mockResolvedValueOnce({ rows: [{ storage_path: path }] });

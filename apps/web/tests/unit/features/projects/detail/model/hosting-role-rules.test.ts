@@ -1,6 +1,5 @@
 import { canManageHosting } from '../../../../../../src/features/projects/detail/model/project-detail-tab-rules';
 
-/* Developers and admins change hosting; Product owners and QA read it. */
 describe('canManageHosting', () => {
   it.each([
     ['admin', true],

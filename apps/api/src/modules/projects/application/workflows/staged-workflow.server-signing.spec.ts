@@ -13,12 +13,6 @@ import {
   type StagedWorkflowOptions,
 } from './staged-workflow.builder';
 
-/*
- * With ALPHACI_RELEASE_SIGNER=file the backend signs every release, so the
- * generated pipeline must carry no signing job, no signing secret, and nothing
- * that waits on one. Runner mode keeps the sign-release job.
- */
-
 const template: WorkflowTemplate = {
   id: 'be-nestjs',
   name: 'Backend API',

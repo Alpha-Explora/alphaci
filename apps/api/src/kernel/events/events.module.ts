@@ -8,7 +8,6 @@ import {
   NotificationEventPublisher,
 } from './platform-event-publisher';
 
-/** Technical outbox adapter shared by modules that publish integration work. */
 @Module({
   imports: [DatabaseModule],
   providers: [

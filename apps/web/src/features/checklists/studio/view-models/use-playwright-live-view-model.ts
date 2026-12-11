@@ -20,20 +20,14 @@ import { usePageVisible } from './use-page-visible';
 
 export interface LiveRepository {
   projectId: string;
-  /** "storefront-web", for the milestones a screen reader hears. */
   name: string;
 }
 
 export interface PlaywrightLiveViewModel {
-  /** Null until the first answer; false on a backend without the route (404): the tab is as before. */
   supported: boolean | null;
-  /** Each repository's latest Playwright run once read (null: none yet); absent until read. */
   runs: LiveRuns;
-  /** Run Playwright was pressed and its run has not shown up yet. */
   awaiting: boolean;
-  /** What Run Playwright's confirmation does now that progress is live. */
   confirmation: LiveConfirmationMode;
-  /** The latest milestones ("Playwright started…", a failure, "…passed"), for a polite live region. */
   announcement: string;
 }
 
@@ -48,29 +42,14 @@ function readLive(projectId: string, branch: string): Promise<LiveRead> {
     );
 }
 
-/** The runs read for these repositories; another set (a project change) starts empty. */
 function runsFor(view: { key: string; runs: LiveRuns }, key: string): LiveRuns {
   return view.key === key ? view.runs : NO_RUNS;
 }
 
-/**
- * Live, test-by-test progress of Playwright in each frontend repository.
- *
- * Reads once when the Playwright tab shows (`enabled`), then every 3 s while
- * a run is queued, starting or running — paused while the browser tab is
- * hidden, resumed with an immediate read. Run Playwright (`startedAt`) reads
- * at once and keeps reading until its run shows up (up to 3 minutes). When a
- * run it watched finishes, `onFinished` re-reads the QA run so the stage
- * cards catch up, and polling stops. A 404 (a backend without the route)
- * stops everything for good and the tab stays as it was. Unmounting, or
- * another set of repositories, cancels; a slow answer after that is dropped.
- */
 export function usePlaywrightLiveViewModel(options: {
   repositories: ReadonlyArray<LiveRepository>;
   branch: string;
-  /** The Playwright tab is showing. */
   enabled: boolean;
-  /** When Run Playwright last started a workflow (epoch ms); null before. */
   startedAt: number | null;
   onFinished: () => void;
 }): PlaywrightLiveViewModel {
@@ -83,7 +62,6 @@ export function usePlaywrightLiveViewModel(options: {
   });
   const [supported, setSupported] = useState<boolean | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  /** The dispatch whose run has shown up (or whose wait ran out). */
   const [arrivedFor, setArrivedFor] = useState<number | null>(null);
   const latest = useRef({ options, view, supported, arrivedFor });
 
@@ -99,7 +77,6 @@ export function usePlaywrightLiveViewModel(options: {
     const pollingSince = Date.now();
     const dispatchedAt = startedAt;
 
-    /** Folds a round in; false when the backend has no live route (stop for good). */
     function apply(round: LiveRound): boolean {
       latest.current.view = { key, runs: round.runs };
       setView(latest.current.view);
@@ -110,7 +87,6 @@ export function usePlaywrightLiveViewModel(options: {
       return !round.missing;
     }
 
-    /** Run Playwright's run showed up, or waiting for it ran out. */
     function settleArrival(round: LiveRound, now: number) {
       if (
         !arrivalSettled(
@@ -160,7 +136,6 @@ export function usePlaywrightLiveViewModel(options: {
       cancelled = true;
       window.clearTimeout(timer);
     };
-    // The repositories and branch are read through `latest`; `key` stands for them.
   }, [enabled, visible, key, startedAt]);
 
   const runs = runsFor(view, key);
@@ -179,7 +154,6 @@ export function usePlaywrightLiveViewModel(options: {
   };
 }
 
-/** Until when Run Playwright's run is waited for; null when nothing is awaited. */
 function awaitingDeadline(
   dispatchedAt: number | null,
   arrivedFor: number | null,
@@ -189,7 +163,6 @@ function awaitingDeadline(
     : null;
 }
 
-/** Whether the wait for Run Playwright's run is over: it showed up, or the grace ran out. */
 function arrivalSettled(
   dispatchedAt: number | null,
   arrivedFor: number | null,

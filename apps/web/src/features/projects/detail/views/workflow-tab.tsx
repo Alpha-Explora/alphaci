@@ -27,12 +27,6 @@ import {
   previewWorkflowLabel,
 } from '../model/project-detail-tab-rules';
 
-/**
- * What the Verify stage runs in the browser: the starter checks ALPHACI adds,
- * the repository's own tests, and whether screenshots are on. Pipeline set-up,
- * so it sits with the workflow it configures (not over the run history). A
- * backend repository gets nothing.
- */
 function BrowserTestsSection({
   project,
   vm,
@@ -72,8 +66,6 @@ export function WorkflowTab({
         workflow={vm.workflow}
         workflowUpdatePrEnabled={vm.workflowUpdatePrEnabled}
         canCreateUpdatePr={isPullRequestRole(vm.appRole)}
-        // The update PR opens in the Pull requests tab; a role without it just
-        // sees the number.
         onOpenPullRequest={
           vm.visibleTabs.includes('pulls') ? vm.openPullRequest : undefined
         }
@@ -576,10 +568,6 @@ function CreateUpdatePrRow({
   );
 }
 
-/**
- * The update pull request, by number. It opens in the Pull requests tab rather
- * than on GitHub; without that tab (no `onOpen`) it is only a label.
- */
 function WorkflowPrLink({
   number,
   onOpen,

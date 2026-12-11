@@ -62,7 +62,6 @@ describe('Machine supervisor with recording Docker fixture', () => {
         readFileSync(join(f.work, 'host/published-ports.json'), 'utf8'),
       ) as number[];
     expect(published()).toEqual([9443, 18130]);
-    // Finished deployments leave the in-flight list; their ports stay forwarded.
     writeFileSync(join(f.work, 'assignments.json'), '[]');
     f.run('/work/host/bin/alphaci-supervisor --once');
     expect(published()).toEqual([9443, 18130]);
@@ -82,14 +81,12 @@ describe('Machine supervisor with recording Docker fixture', () => {
         readFileSync(join(f.work, 'host/published-ports.json'), 'utf8'),
       ) as number[];
     expect(published()).toEqual([8080, 8081]);
-    // A materialized environment keeps its port alongside the reserved ones.
     writeFileSync(
       join(f.work, 'assignments.json'),
       JSON.stringify([f.assignment(18140)]),
     );
     f.run('/work/host/bin/alphaci-supervisor --once');
     expect(published()).toEqual([8080, 8081, 18140]);
-    // A released reservation stops being forwarded.
     writeFileSync(
       join(f.work, 'heartbeat-reply.json'),
       JSON.stringify({ ports: [8081] }),

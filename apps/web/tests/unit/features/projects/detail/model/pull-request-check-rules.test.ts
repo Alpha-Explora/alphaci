@@ -30,7 +30,6 @@ describe('pullRequestCheckTone', () => {
     [check('a'), 'success'],
     [check('a', 'failure'), 'failure'],
     [check('a', 'timed_out'), 'failure'],
-    // A commit status's `error` is our stage being cancelled: still a block.
     [check('a', 'error'), 'failure'],
     [check('a', null), 'running'],
     [check('a', 'skipped'), 'neutral'],

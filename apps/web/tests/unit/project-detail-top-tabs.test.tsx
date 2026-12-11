@@ -59,8 +59,6 @@ describe('ProjectDetailTopTabs', () => {
   }
 
   it('declares a horizontal orientation', () => {
-    // The tabs pattern binds arrows to the visual axis. The rail says
-    // vertical and answers Up/Down; a strip must say the opposite of both.
     expect(
       container
         .querySelector('[role="tablist"]')!
@@ -69,11 +67,8 @@ describe('ProjectDetailTopTabs', () => {
   });
 
   it('draws no group headings', () => {
-    // The clusters are drawn with a rule between them instead: a heading per
-    // group would make the strip two rows tall.
     expect(container.textContent).not.toContain('Delivery');
     expect(container.querySelectorAll('.side-tabs-heading')).toHaveLength(0);
-    // The clusters themselves survive; only their labels are gone.
     expect(container.querySelectorAll('.project-tabs__group')).toHaveLength(3);
   });
 
@@ -93,8 +88,6 @@ describe('ProjectDetailTopTabs', () => {
   });
 
   it("ignores the rail's up and down keys", () => {
-    // Left as a real assertion rather than an omission: answering both axes
-    // would make the strip claim an orientation it does not have.
     press('ArrowDown');
     expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
   });
@@ -114,8 +107,6 @@ describe('ProjectDetailTopTabs', () => {
   });
 
   it('crosses group boundaries as one ring', () => {
-    // Each group holds a single item here, so any movement at all proves the
-    // ring is over the flattened list rather than over each group.
     press('ArrowRight');
     press('ArrowRight');
     expect(tabs()[2].getAttribute('aria-selected')).toBe('true');

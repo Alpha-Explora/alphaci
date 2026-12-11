@@ -7,7 +7,6 @@ import type {
 
 export const GROUP_ID = 'ws-1';
 
-/** Two Projects (a fe/be pair and an empty one) plus one unfiled project. */
 export function foldersWire(
   overrides: Partial<ProjectFoldersResponseWire> = {},
 ): ProjectFoldersResponseWire {

@@ -36,7 +36,6 @@ export interface CreateProjectTodoInput {
   createdByLogin: string | null;
 }
 
-/** `undefined` = leave unchanged; `null` clears a nullable field. */
 export interface UpdateProjectTodoPatch {
   title?: string;
   notes?: string | null;
@@ -44,11 +43,9 @@ export interface UpdateProjectTodoPatch {
   dueDate?: string | null;
   priority?: BacklogPriority | null;
   status?: ProjectTodoStatus;
-  /** Recorded when the status moves to done. */
   actorLogin: string | null;
 }
 
-/** Open first (soonest due, then highest priority), then the last 30 days of done ones. */
 const LIST_ORDER = `
   (status = 'done'),
   CASE WHEN status = 'open' THEN due_date END ASC NULLS LAST,
@@ -140,7 +137,6 @@ export class ProjectTodosRepository {
     });
   }
 
-  /** Conditional on row_version: null when it moved or the to-do is gone. */
   async update(
     deliveryProjectId: string,
     todoId: string,
@@ -200,7 +196,6 @@ export class ProjectTodosRepository {
     return result.rows.length > 0;
   }
 
-  /** DeliveryProjectDataCleanupPort: every to-do of a deleted Project. */
   async deleteByDeliveryProject(deliveryProjectId: string): Promise<number> {
     const result = await this.databaseService.query<{ id: string }>(
       `DELETE FROM projects.project_todos WHERE delivery_project_id = $1 RETURNING id;`,

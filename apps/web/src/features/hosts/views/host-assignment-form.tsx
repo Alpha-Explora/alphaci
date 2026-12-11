@@ -39,7 +39,6 @@ export function AssignmentForm({ vm }: { vm: AssignmentVm }) {
     </form>
   );
 }
-/** A choice only when several machines are connected. */
 function MachineField({ vm }: { vm: AssignmentVm }) {
   if (vm.choices.length > 1)
     return (
@@ -174,7 +173,6 @@ function PublicUrlField({ vm }: { vm: AssignmentVm }) {
     </label>
   );
 }
-/** An IIS-style binding: hostname, optional local IP, and a certificate. */
 function BindingFields({
   vm,
   binding,
@@ -391,7 +389,6 @@ export function AssignmentSummary({ vm }: { vm: AssignmentVm }) {
     </div>
   );
 }
-/** The machine's report on the bound address, failures included. */
 function BindingFact({ report }: { report: BindingReport | null }) {
   const view = bindingStatusView(report);
   return (

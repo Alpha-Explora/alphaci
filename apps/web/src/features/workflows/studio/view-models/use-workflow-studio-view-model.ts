@@ -15,7 +15,6 @@ import type {
   WorkspaceSummary,
 } from '@/shared/api/contracts';
 
-// Feature barrel, never a deep path into the slice.
 import { getMyWorkspaces } from '@/features/workspace/data';
 
 import { useCapabilities } from '@/features/capabilities/current';
@@ -57,14 +56,6 @@ import {
   existingRepoFiling,
 } from '../model/studio-command-payloads';
 
-/**
- * ViewModel for the Workflow Studio surface.
- *
- * Owns which view is showing (projects or create), the user-facing status banner message, the
- * create/discover/setup/generate command handlers, and coordination between
- * the composed hooks. Views render this state and delegate events to the
- * commands here; no fetching or orchestration happens in a view.
- */
 export function useWorkflowStudioViewModel(options: {
   guest: boolean;
   session: import('@/features/auth/session').AuthSession | null | undefined;
@@ -75,9 +66,6 @@ export function useWorkflowStudioViewModel(options: {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  // The projects view is the default; ?tab=setup deep-links to the create view.
-  // Every "create a project" link in the app (home, the `n` shortcut, /teams,
-  // group pages) relies on this, with an optional &group=<id>.
   const initialView: WorkflowView =
     searchParams.get('tab') === 'setup' ? 'setup' : 'current';
   const [activeView, setActiveView] = useState<WorkflowView>(initialView);
@@ -93,25 +81,12 @@ export function useWorkflowStudioViewModel(options: {
     useState<DiscoverExistingRepoResponse | null>(null);
   const [existingRepoResult, setExistingRepoResult] =
     useState<SetupProjectResponse | null>(null);
-  // ?mode=existing (a Project's "Attach an existing repository") opens on that mode.
   const [setupMode, setSetupMode] = useState<'new' | 'existing'>(() =>
     searchParams.get('mode') === 'existing' ? 'existing' : 'new',
   );
   const [existingRepoFullName, setExistingRepoFullName] = useState('');
-  /**
-   * Empty means "ask the repository". Discovery resolves the repo's own
-   * default branch when the caller sends nothing; defaulting this to "main"
-   * meant the request always carried a branch, so that lookup never ran and a
-   * master repo was scanned on a branch it does not have.
-   */
   const [existingRepoBaseBranch, setExistingRepoBaseBranch] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  /**
-   * Teams the caller can create in. Every project belongs to a team, so the
-   * Setup tab outside a group context has to name one rather than let the
-   * server guess — guessing is what used to drop projects into a personal
-   * workspace no teammate could see. null means "not loaded yet".
-   */
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[] | null>(null);
   const [selectedCreateWorkspaceId, setSelectedCreateWorkspaceId] = useState<
     string | null
@@ -125,17 +100,12 @@ export function useWorkflowStudioViewModel(options: {
     openSetup: () => setActiveView('setup'),
   });
   const linkedGroupId = createTarget.initialGroupId;
-  // The team the repository goes into: a known Project's own, else the pick.
   const createWorkspaceId = createTarget.workspaceId;
 
-  // A Developer files every repository in a Project: without a `?project=`
-  // link the wizard asks which, from the team's own Projects.
   const appRole = session?.appRole;
   const requiresProject = !guest && repositoryRequiresProject(appRole);
   const asksForProject =
     requiresProject && createTarget.linkedProjectName === null;
-  // Read for a linked Project too: its Feature count says whether a
-  // Developer may create in it yet (Features before repositories).
   const teamProjects = useTeamProjectOptions({
     groupId: createWorkspaceId,
     enabled: requiresProject && activeView === 'setup',
@@ -153,7 +123,6 @@ export function useWorkflowStudioViewModel(options: {
   const createForm = useCreateProjectForm();
   const { deploymentOwnershipMode, envProvisioningEnabled } = useCapabilities();
   const github = useGithubInstallations(setStatusMessage, () => undefined);
-  // "On-prem host" in the Delivery step's Hosting choice: read when the wizard opens.
   const onpremHosting = useOnpremHosting({
     guest,
     open: activeView === 'setup',
@@ -188,30 +157,16 @@ export function useWorkflowStudioViewModel(options: {
       .then((response) => {
         if (!active) return;
         setWorkspaces(response.items);
-        // Preselect the team a ?group= link named (when the caller is in
-        // it), else only when there is nothing to choose. With several teams
-        // and no link the pick is the caller's, so the field stays empty and
-        // the create button waits for it.
         setSelectedCreateWorkspaceId((current) =>
           preselectedWorkspaceId(current, linkedGroupId, response.items),
         );
       })
-      .catch(() => {
-        // Leave the list unknown rather than empty. An empty list is a claim
-        // that the caller belongs to no team, and the panel says so — which
-        // would be a lie told by a transient network failure. Unknown falls
-        // back to sending no team and letting the server decide, exactly as
-        // before this field existed.
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [guest, linkedGroupId]);
 
-  /**
-   * Back to the projects view. A ?tab=setup link is dropped from the URL on
-   * the way, so a reload lands where the person is rather than on the form.
-   */
   function showProjects() {
     setActiveView('current');
     if (searchParams.get('tab') === null) return;
@@ -229,13 +184,7 @@ export function useWorkflowStudioViewModel(options: {
     selectedGroupId?: string,
     onComplete?: () => void,
   ) {
-    // Group context (in-team) fixes the owner; the top-level Create tab
-    // (choose-team) uses the known Project's team, else the caller's
-    // selection, which the effect preselects when they have exactly one team.
     const workspaceId = selectedGroupId ?? createWorkspaceId ?? undefined;
-    // A ?project= link files the repository (both, for a pair) in that team
-    // Project — only while creating in that Project's own team. The Project
-    // then keeps its own name, so no projectName is asked for or sent.
     const deliveryProjectId = createTarget.deliveryProjectIdFor(workspaceId);
     const blocker = createRepositoryBlocker({
       renderVariablesMissing,
@@ -321,8 +270,6 @@ export function useWorkflowStudioViewModel(options: {
       );
     } catch (error) {
       if (isProjectNameTakenError(error)) {
-        // Refused before any repository was created: the wizard shows this on
-        // the Project name field and returns to the Repository step.
         createForm.setProjectNameError(PROJECT_NAME_TAKEN_MESSAGE);
         setStatusMessage(PROJECT_NAME_TAKEN_MESSAGE);
       } else {
@@ -348,8 +295,6 @@ export function useWorkflowStudioViewModel(options: {
     );
 
     try {
-      // Blank means "let the backend choose" (dev, else uat). Sending "main"
-      // as a default pinned every scan to a branch onboarding must not touch.
       const baseBranch = existingRepoBaseBranch.trim();
       const response = await discoverExistingRepo({
         repoFullName,
@@ -399,9 +344,6 @@ export function useWorkflowStudioViewModel(options: {
       return;
     }
 
-    // Same filing rules as Create: a Developer's existing repository goes
-    // into a Project (?project= link or the wizard's pick), which keeps its
-    // own name; without one a new Project is named here.
     const workspaceId = createWorkspaceId ?? undefined;
     const deliveryProjectId = createTarget.deliveryProjectIdFor(workspaceId);
     const filing = existingRepoFiling({
@@ -524,19 +466,11 @@ export function useWorkflowStudioViewModel(options: {
     workspaces,
     selectedCreateWorkspaceId,
     setSelectedCreateWorkspaceId,
-    /** The team the repository is created in (a known Project's own, else the pick). */
     createWorkspaceId,
-    /** Whether a Project is known (linked or picked): the team box gives way to it. */
     projectKnown: createTarget.projectKnown,
-    /** Un-pick a Developer's Project, to choose another team; null when nothing was picked. */
     clearChosenProject: chosenProjectClearer(createTarget),
     targetProjectLabel: createTarget.label,
     joinedProjectName: createTarget.joinedProjectName,
-    /**
-     * A Developer's Project select (no `?project=` link to fill it), or null
-     * when the caller need not choose: an admin, or a linked Project.
-     */
-    /** Why a Developer may not create in the target Project yet (no Feature), or null. */
     projectBlocker: featuresBlocker,
     projectChoice: asksForProject
       ? {
@@ -564,9 +498,7 @@ export function useWorkflowStudioViewModel(options: {
     deploymentProvisioning,
     deploymentOwnershipMode,
     envProvisioningEnabled,
-    /** Whether the deployment offers "On-prem host" (hidden, disabled with a reason, or enabled). */
     onpremHosting,
-    /** The Delivery step's project-wide Hosting choice. */
     hosting,
     github,
     startTour,
@@ -574,7 +506,6 @@ export function useWorkflowStudioViewModel(options: {
   };
 }
 
-/** Un-picks a Developer's Project (to choose another team), or null when none was picked. */
 function chosenProjectClearer(createTarget: {
   projectChosen: boolean;
   chooseProject: (option: null) => void;

@@ -54,7 +54,6 @@ describe('which card shows', () => {
   });
 
   it("trusts the explicit frontend flag over the reason's wording", () => {
-    // A QA viewer on a backend repository: the reason reports the role first.
     expect(
       browserTestsCardState(
         status({
@@ -64,11 +63,9 @@ describe('which card shows', () => {
         }),
       ),
     ).toBe('hidden');
-    // Installed or not, a backend repository never shows the card.
     expect(
       browserTestsCardState(status({ frontend: false, installed: true })),
     ).toBe('hidden');
-    // The flag says frontend, so a reason that merely sounds similar does not hide it.
     expect(
       browserTestsCardState(
         status({

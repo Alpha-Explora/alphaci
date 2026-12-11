@@ -18,7 +18,6 @@ export interface EnterpriseClientPolicyPackDeps {
   readonly readFile?: (path: string) => string;
 }
 
-/** Create the real Enterprise policy pack, with injectable source seams for tests. */
 export function createEnterpriseClientPolicyPack(
   deps: EnterpriseClientPolicyPackDeps = {},
 ): ClientPolicyPack {
@@ -36,12 +35,6 @@ export function createEnterpriseClientPolicyPack(
   };
 }
 
-/**
- * The public pack symbol loaded by the profile-keyed kernel seam.
- *
- * Its uppercase name is deliberate: build-profile artifact scans use this
- * real implementation symbol, not a marker-only file, to prove exclusion.
- */
 export const EnterpriseClientPolicyPack = createEnterpriseClientPolicyPack();
 
 export function createEnterpriseClientPolicySource(

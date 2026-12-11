@@ -1,12 +1,3 @@
-/**
- * alphaci-ctl: setup and checks for the self-hosted AlphaCI appliance.
- *
- * Runs inside the api image, through deploy/selfhost/alphaci-ctl:
- *
- *   docker compose run --rm --no-deps api node dist/src/cli/alphaci-ctl.js doctor
- *
- * Exit codes: 0 success, 1 a check failed or the database step failed, 2 usage.
- */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -173,7 +164,6 @@ async function runAdminGrant(
   }
 }
 
-/** Prints only the code on stdout, so server-host can capture it. */
 async function runHostEnrollment(
   command: Extract<CliCommand, { name: 'host-enrollment' }>,
   env: NodeJS.ProcessEnv,
@@ -243,7 +233,6 @@ async function runDoctorCommand(
   }
 }
 
-/** Resolves the *_FILE settings. Reports a bad secret file as a usage problem. */
 function loadSecretFiles(env: NodeJS.ProcessEnv, io: CliIo): number {
   try {
     applyFileEnv(env);
@@ -259,7 +248,6 @@ interface DatabaseProbes {
   close(): Promise<void>;
 }
 
-/** Doctor's database and file probes, backed by one pg client opened on first use. */
 function databaseProbes(env: NodeJS.ProcessEnv): DatabaseProbes {
   const url = env['DATABASE_URL']?.trim() ?? '';
   let client: Client | undefined;
@@ -312,8 +300,6 @@ function openClient(url: string, env: NodeJS.ProcessEnv): Client {
     connectionString: url,
     ssl: postgresSslConfig(
       url,
-      // The API reads SUPABASE_DB_CA_CERT; installs that set only that one
-      // (a hosted database) need the CLI to verify the same server.
       env['DATABASE_CA_CERT'] || env['SUPABASE_DB_CA_CERT'],
     ),
     application_name: 'alphaci-ctl',

@@ -54,9 +54,9 @@ import { SystemsService } from './application/systems.service';
     AuthIdentityModule,
     EventsModule,
     AuditModule,
-    GithubModule, // GithubService (repo creation, installation tokens, Actions secrets)
-    AdminModule, // PlatformAdminsRepository, PlatformAdminGuard (global-role overrides, transfer endpoint)
-    DirectoryModule, // MemberDirectoryService: who may join a Group
+    GithubModule,
+    AdminModule,
+    DirectoryModule,
   ],
   controllers: [
     GroupsController,
@@ -117,10 +117,6 @@ import { SystemsService } from './application/systems.service';
     },
     RepoConfigBrokerService,
   ],
-  // HierarchyAccessService and DeliveryProjectsRepository are consumed by
-  // HierarchyProjectLinkModule (the deliveryProjectId create-time gate),
-  // which imports this module rather than re-deriving the same Lead/Admin
-  // creator-role and delivery-project-lookup logic.
   exports: [
     HierarchyAccessService,
     DeliveryProjectsRepository,

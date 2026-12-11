@@ -25,9 +25,6 @@ import type { QaReport } from '../../model/qa-report-types';
 import { commitLabel } from '../../model/qa-run-rules';
 import type { QaRunItem } from '../../model/qa-run-types';
 
-/* ── Checklist table: the item's automated result beside its status ─────── */
-
-/** The Automated badge and its scope, for an item CI reported on. Nothing for a manual item. */
 export function ItemAutomatedCell({ item }: Readonly<{ item: QaRunItem }>) {
   const result = normalizeAutomatedResult(item.automated);
   if (!result) return null;
@@ -39,8 +36,6 @@ export function ItemAutomatedCell({ item }: Readonly<{ item: QaRunItem }>) {
     </span>
   );
 }
-
-/* ── Section 03: automated results ───────────────────────────────────────── */
 
 function testsCell(tests: QaStageTests | null) {
   if (!tests || tests.passed === null || tests.total === null) {
@@ -132,11 +127,6 @@ function NotCollected() {
   );
 }
 
-/**
- * CI's results for the run's commit, per stage, with each stage's failures.
- * "Not available yet" when the report carries none — including every report
- * built before automation existed, where the field is absent altogether.
- */
 export function AutomatedResultsBody({
   report,
 }: Readonly<{ report: QaReport }>) {
@@ -167,7 +157,6 @@ export function AutomatedResultsBody({
   );
 }
 
-/** The stage-by-stage table for one set of CI results, then each stage's listed failures. */
 export function AutomationTable({
   automation,
 }: Readonly<{ automation: QaRunAutomationResult }>) {

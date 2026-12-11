@@ -17,23 +17,17 @@ import type {
 export type RepoTab = 'access' | 'configuration';
 
 export interface RepositoryDetailViewModel {
-  /** Only needed for the breadcrumb label and the manage check. */
   group: GroupSummary | null;
   repository: HierarchyRepository | null;
-  /** The repository's own load state: it gates the whole surface. */
   status: ReturnType<typeof useApiResource<HierarchyRepository>>['state'];
   reload: () => void;
   canManage: boolean;
-  /** Developer or admin: the only roles that may write configuration. */
   canWriteConfiguration: boolean;
-  /** Members without manage rights only ever see configuration. */
   tab: RepoTab;
   setTab: (tab: RepoTab) => void;
-  /** Assignment writes need live GitHub sync to be meaningful. */
   githubSyncLive: boolean;
 }
 
-/** ViewModel for one repository inside a group. */
 export function useRepositoryDetailViewModel(
   groupId: string,
   repositoryId: string,

@@ -18,14 +18,11 @@ import type {
 } from '../../model/project-run-types';
 
 export interface ProjectRunListGroup extends ProjectRunGroup {
-  /** Where the group's numbering starts, so items count 01, 02… across the whole run. */
   offset: number;
-  /** The group's items under the chosen filter (all of them under "All"). */
   shown: ProjectQaRunItem[];
   expanded: boolean;
 }
 
-/** `empty`: nothing to draw under the chosen filter (or a run with no items). */
 export type ProjectRunListStatus = 'ready' | 'empty';
 
 export interface ProjectRunListViewModel {
@@ -34,20 +31,10 @@ export interface ProjectRunListViewModel {
   filters: RunFilter[];
   counts: Record<RunFilter, number>;
   setFilter: (filter: RunFilter) => void;
-  /** The groups to draw: under a filter, only those with a matching item. */
   groups: ProjectRunListGroup[];
   toggleGroup: (key: string) => void;
 }
 
-/**
- * ViewModel for a Project run's item list: the Verification filter and which
- * requirements are expanded. Mounted with the run (the panel keys it by run
- * id), so a reopened or newly started run starts from its own defaults.
- *
- * Under a filter every shown group is expanded: the filter already narrowed
- * the list to the items the tester asked for, and hiding them again behind a
- * collapsed heading would defeat it.
- */
 export function useProjectRunListViewModel(
   run: ProjectQaRun,
 ): ProjectRunListViewModel {
@@ -64,7 +51,6 @@ export function useProjectRunListViewModel(
       ...group,
       offset: offsets[index],
       shown: group.items.filter((item) => itemMatchesRunFilter(item, filter)),
-      // A requirement added since the list opened has nothing recorded yet: expanded.
       expanded: filter !== 'all' || (expanded[group.key] ?? true),
     }))
     .filter((group) => filter === 'all' || group.shown.length > 0);

@@ -49,8 +49,6 @@ export class QaImportController {
   private async authorize(req: Request, projectId: string): Promise<void> {
     const userId = requireUserId(req);
     await this.context.requireProject(projectId, userId);
-    // findQaRole: a Developer holding qa_release imports test cases as QA, the
-    // same rule saving them uses.
     const role = await this.access.findQaRole(userId);
     if (role !== 'lead' && role !== 'qa' && role !== 'admin')
       throw forbidden(

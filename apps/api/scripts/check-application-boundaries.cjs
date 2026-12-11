@@ -1,20 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Keeps application code independent from infrastructure details.
- *
- * Own concrete repositories are permitted only when they live under the
- * module's infrastructure directory, including nested folders such as
- * infrastructure/repositories. Nested context folders may contain their
- * own infrastructure directory (for example projects/application/workflows),
- * so those files are not treated as application code.
- *
- * Usage:
- *   node ./scripts/check-application-boundaries.cjs
- *   node ./scripts/check-application-boundaries.cjs --json
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 

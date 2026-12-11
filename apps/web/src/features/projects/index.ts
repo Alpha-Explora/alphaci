@@ -1,9 +1,3 @@
-/* Domain barrel — project model and data contracts only.
- *
- * Route-facing UI lives in an action slice (`projects/detail`). Keeping this
- * barrel data-only lets other features consume project operations without
- * pulling the detail view back into their dependency graph.
- */
 export type {
   ProjectOverviewResponse,
   ProvisionedProject,
@@ -16,8 +10,6 @@ export type * from './detail/data/usage-api';
 export type {
   DeploymentTarget,
   EnvEnvironment,
-  /* A lane is production-or-preview, distinct from the Render environment name
-   * — see the header of shared/api/contracts. The env panel needs both. */
   EnvLane,
   CreatableEnvProvider,
   EnvTargetSlot,
@@ -40,8 +32,6 @@ export type {
   WorkflowUpdatePullRequestResponse,
 } from '@/shared/api/contracts';
 
-/* Preview framing rules, shared with the QA Studio so the thumbnail, the full
- * viewport and the studio frame cannot drift apart. Pure functions only. */
 export {
   canFramePreview,
   displayHost,

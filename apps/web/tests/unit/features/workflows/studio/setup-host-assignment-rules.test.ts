@@ -165,7 +165,6 @@ it("pre-fills each slot with its app's port and health path from the catalog", (
     { slot: 'backend', path: '/health' },
     { slot: 'frontend', path: '/' },
   ]);
-  // A slot with no contract keeps the fallback.
   expect(
     defaultHostAssignment(test, ['backend', 'frontend'], undefined, {
       backend: { containerPort: 3000, healthPath: '/health' },
@@ -228,7 +227,6 @@ it("moves pre-filled values to a new project type's defaults and keeps a person'
   expect(kept!.hostAssignment!.config.ports).toEqual([
     { slot: 'backend', containerPort: 9000 },
   ]);
-  // Nothing to move: the same list comes back, so no update is made.
   const unchanged = [prefilled];
   expect(refitHostAssignmentDefaults(unchanged, nest, nest)).toBe(unchanged);
 });

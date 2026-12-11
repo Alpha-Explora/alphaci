@@ -1,6 +1,3 @@
-/* The Project name asked for when a repository is created: the name the team
- * sees on Teams -> Projects, independent of the repository names. Pure. */
-
 import { ApiError } from '@/shared/api/request';
 
 export const PROJECT_NAME_MAX = 80;
@@ -17,7 +14,6 @@ const CONTROL_CHARACTERS = /[\u0000-\u001F\u007F-\u009F]/;
 export type ProjectNameCheck =
   { ok: true; name: string } | { ok: false; message: string };
 
-/** Trimmed, 1..80 characters, no control characters. */
 export function validateProjectName(raw: string): ProjectNameCheck {
   const name = raw.trim();
   if (!name) return { ok: false, message: 'Project name is required.' };
@@ -40,11 +36,6 @@ export function isProjectNameValid(raw: string): boolean {
   return validateProjectName(raw).ok;
 }
 
-/**
- * What to show under the field while typing. An empty field stays quiet (it is
- * required, and the step's Continue says so by being disabled); only text that
- * can never be accepted is called out.
- */
 export function projectNameFieldMessage(
   raw: string,
   serverError: string | null,
@@ -55,7 +46,6 @@ export function projectNameFieldMessage(
   return check.ok ? null : check.message;
 }
 
-/** Whether the Project name stands in the way of the step: null = joining a Project, nothing to name. */
 export function isProjectNameStepReady(
   projectName: string | null,
   serverError: string | null,
@@ -64,7 +54,6 @@ export function isProjectNameStepReady(
   return !serverError && isProjectNameValid(projectName);
 }
 
-/** The read-only line when the repository joins an existing Project. */
 export function addingToProjectLine(
   projectName: string | null | undefined,
 ): string {
@@ -72,7 +61,6 @@ export function addingToProjectLine(
   return name ? `Adding to Project: ${name}` : 'Adding to an existing Project';
 }
 
-/** The Review step's "Project" value. */
 export function reviewProjectLabel(
   joinsProject: boolean,
   joinedProjectName: string | null | undefined,
@@ -82,7 +70,6 @@ export function reviewProjectLabel(
   return typedName.trim() || 'Project name';
 }
 
-/** The backend's 409 PROJECT_NAME_TAKEN, before any repository was created. */
 export function isProjectNameTakenError(error: unknown): boolean {
   if (!(error instanceof ApiError) || error.status !== 409) return false;
   const body = error.details;
@@ -94,10 +81,6 @@ export function isProjectNameTakenError(error: unknown): boolean {
   );
 }
 
-/**
- * The name to send as `projectName`: trimmed, and only when the repository is
- * not joining an existing Project (the backend ignores it then).
- */
 export function projectNameForRequest(
   projectName: string,
   deliveryProjectId: string | undefined,

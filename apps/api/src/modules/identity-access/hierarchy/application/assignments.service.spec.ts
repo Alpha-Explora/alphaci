@@ -44,7 +44,6 @@ describe('AssignmentsService.createAssignment role allow-list', () => {
         userId: 'dev-1',
       }),
     ).resolves.toEqual({ id: 'assignment-1' });
-    // Checked on the TARGET, not the caller.
     expect(appRoleLookup.findAppRole).toHaveBeenCalledWith('dev-1');
     expect(
       githubSyncService.createAssignmentAndRequestGrant,

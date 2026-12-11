@@ -24,7 +24,6 @@ import { SuperAdminGuard } from './api/guards/super-admin.guard';
     SuperAdminGuard,
     SessionAuthGuard,
   ],
-  // Exported as a policy service; the repository remains Admin infrastructure.
   exports: [PlatformAdminAccessService],
 })
 export class AdminModule {}

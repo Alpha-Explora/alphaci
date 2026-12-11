@@ -143,10 +143,6 @@ function Bucket({
   );
 }
 
-/**
- * A notification deep link asks the card to scroll into view and take focus
- * once it has something to show — once, whatever re-renders after.
- */
 function useFocusWhenReady(requested: boolean, ready: boolean) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const done = useRef(false);
@@ -222,7 +218,6 @@ function Buckets({
   );
 }
 
-/** Between a delivered iteration and the next, who the team waits for; otherwise the buckets. */
 function CardContent({
   list,
   next,
@@ -244,7 +239,6 @@ function CardContent({
 
 type CardState = 'hidden' | 'fallback' | 'loading' | 'error' | 'list';
 
-/** Which face the card shows: nothing, the older card, a skeleton, an error, or the list. */
 function cardState(
   enabled: boolean,
   status: ProjectMyItemsViewModel['status'],
@@ -258,18 +252,6 @@ function cardState(
   return !ready && hideWhenEmpty ? 'hidden' : 'list';
 }
 
-/**
- * "My QA items" for a whole Project: every Developer's items, in four
- * buckets (returned by QA, in progress, to do, ready for QA), with the
- * Progress control for Developers, Product owners and admins. The QA Team
- * reads the same list; "Ready for QA" is their queue.
- *
- * `hideWhenEmpty` keeps the repository Overview quiet when there is nothing
- * to do; the Project page shows an empty state instead. `fallback` renders
- * when the server has no project-wide list (an older backend). Between a
- * delivered iteration and the next, the buckets give way to who the team is
- * waiting for (or, for a Product owner or admin, Start iteration N+1).
- */
 export function ProjectMyItemsCard({
   deliveryProjectId,
   enabled,

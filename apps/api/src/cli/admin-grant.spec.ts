@@ -12,7 +12,6 @@ interface Call {
   values: readonly unknown[] | undefined;
 }
 
-/** A SqlRunner that answers each query by matching a fragment of its SQL. */
 function fakeDb(
   answers: Array<{ match: string; rows: Record<string, unknown>[] }>,
 ): {

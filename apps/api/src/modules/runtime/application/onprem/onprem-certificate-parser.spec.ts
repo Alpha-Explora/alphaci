@@ -2,7 +2,6 @@ import { X509Certificate, createHash } from 'node:crypto';
 import forge from 'node-forge';
 import { parseCertificateUpload } from './onprem-certificate-parser';
 
-/** A CA and a leaf it signed, made with node-forge so no key is committed. */
 function issue(options: { names: string[]; days: number }) {
   const caKeys = forge.pki.rsa.generateKeyPair(1024);
   const ca = forge.pki.createCertificate();

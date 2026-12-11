@@ -328,7 +328,6 @@ describe('Hosting tab: header and the one provider notice', () => {
     expect(text).not.toContain('vercel timed out');
     expect(text).not.toMatch(/No deploy/);
     expect(text).not.toContain('No deployment history tracked yet');
-    // No empty "Recent deploys" heading under the notice.
     expect(
       container.querySelector('.hosting-section__title')?.textContent,
     ).not.toBe('Recent deploys');
@@ -418,7 +417,6 @@ describe('Hosting tab: Production', () => {
     expect(
       container.querySelector('[data-testid="domains-stub"]')?.textContent,
     ).toBe('domains manage');
-    // The list first, the add form behind "+ Add domain"; the header says who can change them.
     expect(domainsProps.at(-1)).toMatchObject({
       collapseAddForm: true,
       showReadOnlyNote: false,
@@ -541,7 +539,6 @@ describe('Hosting tab: UAT', () => {
       '2 variables set in Production are missing here',
     );
     expect(check?.textContent).toContain('SENTRY_DSN');
-    // The failed production key is still a key production has.
     expect(check?.textContent).toContain('BROKEN');
   });
 
@@ -636,7 +633,6 @@ describe('Hosting tab: roles', () => {
         container.querySelector('[data-testid="domains-stub"]')?.textContent,
       ).toBe('domains read');
       if (role !== 'lead' && role !== 'qa') return;
-      // Said once, in the service header.
       const note =
         'Developers and admins can change hosting services and custom domains.';
       expect((container.textContent ?? '').split(note)).toHaveLength(2);

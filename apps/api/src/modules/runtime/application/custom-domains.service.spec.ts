@@ -133,8 +133,6 @@ describe('CustomDomainsService', () => {
           gitBranch: null,
         }),
       );
-      // Stored exactly as returned: these are the DNS records the reader has
-      // to create, so reshaping them would be inventing instructions.
       expect(repository.insert).toHaveBeenCalledWith(
         expect.objectContaining({ verification: DOMAIN.verification }),
       );
@@ -188,9 +186,6 @@ describe('CustomDomainsService', () => {
       );
     });
 
-    /* A domain already on another Vercel project needs a different action from
-     * a malformed one -- remove it there, versus pick another name -- so it must
-     * not collapse into a generic 400. */
     it('reports an already-assigned domain as a conflict', async () => {
       const { service } = build({
         client: {
@@ -298,9 +293,6 @@ describe('CustomDomainsService', () => {
       });
     });
 
-    /* A check that could not run is not a domain that is broken. Recording the
-     * reason on the row keeps it next to the domain instead of only in a toast
-     * that is gone by the time anyone looks. */
     it('records a failed check without flipping the verified state', async () => {
       const { service, repository } = build({
         client: {
@@ -364,8 +356,6 @@ describe('CustomDomainsService', () => {
       expect(repository.deleteById).toHaveBeenCalledWith('domain-1');
     });
 
-    /* A provider having a bad moment must not leave a hostname stuck in the UI
-     * with no way to remove it. The failure is reported, not swallowed. */
     it('still detaches locally when the provider call fails, and says so', async () => {
       const { service, repository } = build({
         client: {

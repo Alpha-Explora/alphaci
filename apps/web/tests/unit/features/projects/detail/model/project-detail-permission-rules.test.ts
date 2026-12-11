@@ -9,7 +9,6 @@ import type { AppRole } from '../../../../../../src/shared/api/contracts';
 
 const NON_LEAD_ROLES: ReadonlyArray<AppRole> = ['qa', 'member'];
 
-/** Phase 1 security gates: the allow-lists behind three of the four new rules. */
 describe('canManageEnvVars', () => {
   it("allows only Developers and Admins — the backend's env-var allow-list (ENV_VARS_LEAD_ONLY)", () => {
     expect(canManageEnvVars('admin')).toBe(true);

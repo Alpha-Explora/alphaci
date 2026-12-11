@@ -2,14 +2,6 @@
 
 import type { ProjectDetailViewModel } from '../view-models/use-project-detail-view-model';
 
-/**
- * Disconnect / delete, rendered at the foot of the Settings tab.
- *
- * It lives here rather than inside ProjectDetailTabs because deleting navigates
- * away, and the route is what owns navigation. The two-step confirmation and
- * the typed repo name are the whole point: every destructive branch (GitHub,
- * Render/Vercel, SonarCloud) has to be deliberate, not a checkbox away.
- */
 export function ProjectDangerZone({
   vm,
   repoFullName,

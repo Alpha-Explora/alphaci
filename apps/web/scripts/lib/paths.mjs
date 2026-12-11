@@ -1,6 +1,3 @@
-/**
- * Path helpers for next-feature-architecture (vendored in this skill).
- */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -59,7 +56,6 @@ export function walkDirs(dir, out = []) {
         walkDirs(p, out);
       }
     } catch {
-      /* ignore */
     }
   }
   return out;
@@ -88,7 +84,6 @@ export function importSpecs(src) {
   return specs;
 }
 
-/** Normalize --paths prefixes to filter file list (posix rel paths). */
 export function filterByPaths(files, cwd, pathPrefixes) {
   if (!pathPrefixes || pathPrefixes.length === 0) return files;
   const norms = pathPrefixes.map((p) =>

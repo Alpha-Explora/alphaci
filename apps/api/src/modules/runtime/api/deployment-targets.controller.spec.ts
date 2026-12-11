@@ -258,7 +258,6 @@ describe('DeploymentTargetsController', () => {
       {
         type: ['build', 'app'],
         direction: 'forward',
-        // 250 is clamped down to the 1..100 contract.
         limit: 100,
         level: ['error', 'warn'],
         text: 'timeout',

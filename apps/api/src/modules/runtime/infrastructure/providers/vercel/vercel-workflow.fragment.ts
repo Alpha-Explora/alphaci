@@ -39,25 +39,6 @@ function buildVercelFragment(
           'system-name': context.serviceName,
           'working-directory': target.rootDirectory ?? context.servicePath,
           environment: branch === 'main' ? 'production' : 'preview',
-          /*
-           * Pin the preview to a stable hostname.
-           *
-           * `vercel deploy` returns a URL unique to the deployment, and a
-           * later workflow_run stage cannot read this job's outputs — so a UI
-           * suite would have no address to aim at. Production needs none:
-           * --prod already lands on a fixed domain.
-           *
-           * The hostname is derived through vercelBranchAlias, the same
-           * function the verify stage and the provisioning writer use, so the
-           * address this deploy claims and the one the browser is sent to
-           * cannot drift apart.
-           *
-           * `vars`, not `secrets`: GitHub forbids the secrets context inside a
-           * reusable workflow call's `with:` block and rejects the whole file
-           * at parse time when it finds one - which is why the package stage
-           * could not be registered at all on a real project. An alias is a
-           * public hostname, so it belongs in vars regardless.
-           */
           ...(branch === 'main'
             ? {}
             : {
@@ -65,9 +46,6 @@ function buildVercelFragment(
                   branch,
                   `\${{ vars.${VERCEL_ALIAS_VARIABLE} }}`,
                 ),
-                // Provisioning writes each preview branch's variables (the
-                // API URL among them) scoped to that branch, and `vercel pull`
-                // only includes them when told which branch it is building.
                 'git-branch': branch,
               }),
           'checkout-ref': HEAD_SHA_EXPR,
@@ -82,9 +60,6 @@ function buildVercelFragment(
       },
     },
     jobIds: [jobId],
-    // Every branch that promotes onward, not just uat. Listing only uat meant
-    // promote-to-uat waited on nothing but the compile, so a failed dev deploy
-    // still promoted. main never promotes, so it contributes nothing here.
     promotionNeeds: branch === 'main' ? [] : [jobId],
   };
 }
@@ -112,7 +87,6 @@ function expandVercelTargets(
   ];
 }
 
-/** Vercel's provider-owned workflow contribution. */
 export const vercelWorkflowFragment: WorkflowFragment = {
   provider: 'vercel',
   expandTargets: expandVercelTargets,
@@ -122,16 +96,10 @@ export const vercelWorkflowFragment: WorkflowFragment = {
     vercelEnvironmentDeployJob(input, context),
 };
 
-/**
- * Deploy one environment's Vercel target from the release's pinned commit.
- * Vercel builds that commit itself and records its own deployment ID, so the
- * job carries no image digest.
- */
 function vercelEnvironmentDeployJob(
   input: EnvironmentDeployInput,
   context: WorkflowFragmentContext,
 ): Record<string, unknown> {
-  // Vercel only deploys the frontend slot (expandVercelTargets).
   const secretNames = vercelCiSecretNames('frontend', input.environment.slug);
   return {
     needs: input.needs,
@@ -147,13 +115,6 @@ function vercelEnvironmentDeployJob(
       'environment-name': input.environment.slug,
       'target-id': input.targetId,
     },
-    /*
-     * Named, not `inherit`. vercel-deploy.yml requires VERCEL_TOKEN,
-     * VERCEL_ORG_ID and VERCEL_PROJECT_ID, and `inherit` hands over secrets
-     * under the names the repository has them: the installer's, which carry
-     * the slot and environment. Mapping them here, as the branch pipeline
-     * does, is what lets each environment deploy to its own Vercel project.
-     */
     secrets: {
       VERCEL_TOKEN: `\${{ secrets.${secretNames.token} }}`,
       VERCEL_ORG_ID: `\${{ secrets.${secretNames.orgId} }}`,

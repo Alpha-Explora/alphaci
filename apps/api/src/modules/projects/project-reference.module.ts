@@ -30,9 +30,6 @@ class ProjectReferenceLookupAdapter implements DeploymentProjectReferenceLookup 
           repoUrl: project.repo_url,
           workflowPath: project.workflow_path,
           projectOptions: project.project_options,
-          // Only a repository AlphaCI scaffolded records a project type. Each
-          // row of a two-repository project has its own, so each gets its
-          // own slot's contract.
           serviceRuntime: scaffoldRuntimeContract(project.project_type_id),
         }
       : null;
@@ -61,11 +58,6 @@ class ProjectReferenceLookupAdapter implements DeploymentProjectReferenceLookup 
   }
 }
 
-/**
- * Composition-only ACL: Projects owns the repository and supplies the small
- * reference contract that Deployments needs for provider calls. Deployments
- * does not import this module; the root application wires it globally.
- */
 @Global()
 @Module({
   imports: [DatabaseModule],

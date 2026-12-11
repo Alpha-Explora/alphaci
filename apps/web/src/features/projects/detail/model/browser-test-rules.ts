@@ -1,58 +1,23 @@
-/**
- * "Add browser tests": whether a project's dev branch has ALPHACI's starter
- * Playwright pack (page loads, links, accessibility, visual snapshots), and
- * what opening the pull request that adds it said.
- *
- * Types mirror `BrowserTestsStatusResponse` and `BrowserTestsAddResponse` in
- * apps/api/src/modules/projects/application/workspace/browser-tests.service.ts. Every sentence and precedence lives here so it is tested.
- * Pure: no React, no fetch.
- */
-
 import { ApiError } from '@/shared/api/request';
 
 import { apiErrorReason } from './api-error-reason';
 import { needsGithubSignIn } from './github-read-failure';
 import { reinstallSecretsSignInHref } from './project-detail-tab-rules';
 
-/* ── Wire ───────────────────────────────────────────────────────────────── */
-
-/** GET workspace/browser-tests. */
 export interface BrowserTestsStatus {
   installed: boolean;
-  /** The branch the pack is read from and added to: always the working branch. */
   branch: string;
   missingFiles: string[];
   presentFiles: string[];
   hasLockfile: boolean;
   playwrightVersion: string | null;
-  /**
-   * Whether the repository is a Next.js or React frontend. Optional only for a
-   * backend from before the field existed.
-   */
   frontend?: boolean;
-  /** False for a role that cannot add, no dev branch, or a non-frontend repo. */
   canAdd: boolean;
-  /** Why `canAdd` is false, in the server's words; null when it is true. */
   reason: string | null;
-  /**
-   * Whether this repo's verify workflow turns visual testing on, per branch.
-   * null = file missing or unreadable. Absent from an older backend, which
-   * reads as unknown (today's behaviour) — never as off.
-   */
   visual?: BrowserTestsVisual;
-  /**
-   * The repository's own Playwright test files on the branch (any name), which
-   * the Verify stage already runs. Absent from an older backend; null without
-   * a dev branch.
-   */
   ownTests?: { count: number; paths: string[] } | null;
 }
 
-/**
- * The card's first line. A repository with its own browser tests is told they
- * already run, and that what is missing is ALPHACI's standard checks — not
- * that it has no browser tests.
- */
 export function browserTestsLead(
   status: Pick<BrowserTestsStatus, 'ownTests'> | null,
   branch: string,
@@ -66,44 +31,31 @@ export function browserTestsLead(
   return `The Verify stage runs these against the deployed site. Missing on ${branch}:`;
 }
 
-/** In the Pipeline configuration: the update pull request is right here, not a page away. */
 export const VISUAL_UPDATE_HERE =
   'Open the workflow update pull request in the settings above: it turns visual testing on in dev.';
 
-/** Per branch: whether the verify workflow takes screenshots; null when unknown. */
 export interface BrowserTestsVisual {
   dev: boolean | null;
   uat: boolean | null;
 }
 
-/** 201 from POST workspace/browser-tests. */
 export interface BrowserTestsAdded {
   pullRequestNumber: number;
   branch: string;
   filesAdded: string[];
   filesSkipped: string[];
   filesUpdated: string[];
-  /** Plain sentences about what was left alone; one may end in a code block. */
   notes: string[];
 }
-
-/* ── What the card shows ────────────────────────────────────────────────── */
 
 export const INSTALLED_LINE =
   'Browser tests installed: page loads, links, accessibility, visual';
 
-/**
- * The backend's sentence for a repository with no Next.js or React
- * dependency: a fallback for a backend that does not send `frontend` yet.
- * The explicit flag wins, because `reason` reports the role or a missing dev
- * branch first and so cannot reliably identify a backend repository.
- */
 const NOT_FRONTEND_REASON =
   'This repository does not look like a frontend project';
 
 export type BrowserTestsCardState = 'hidden' | 'installed' | 'missing';
 
-/** Hidden while loading, after a failed read, and for a non-frontend repository. */
 export function browserTestsCardState(
   status: BrowserTestsStatus | null,
 ): BrowserTestsCardState {
@@ -118,7 +70,6 @@ export function browserTestsCardState(
   return 'missing';
 }
 
-/** The four checks and the setup they share, as someone reading the card says them. */
 const FILE_LABELS: Readonly<Record<string, string>> = {
   'tests/e2e/pages.e2e-spec.ts': 'Page loads',
   'tests/e2e/links.e2e-spec.ts': 'Links',
@@ -130,10 +81,6 @@ const FILE_LABELS: Readonly<Record<string, string>> = {
 
 const LABEL_ORDER = Object.values(FILE_LABELS);
 
-/**
- * What is missing, in plain words and the order above. A path this client
- * does not know is shown as the path, never dropped.
- */
 export function missingChecks(missingFiles: readonly string[]): string[] {
   const labels = new Set(missingFiles.map((path) => FILE_LABELS[path] ?? path));
   return [...labels].sort((a, b) => rank(a) - rank(b));
@@ -146,7 +93,6 @@ function rank(label: string): number {
 
 export const ADD_BUTTON_LABEL = 'Add browser tests';
 
-/** "Pull request #12 opened into dev". */
 export function openedLabel(
   added: Pick<BrowserTestsAdded, 'pullRequestNumber'>,
   base: string,
@@ -154,17 +100,11 @@ export function openedLabel(
   return `Pull request #${String(added.pullRequestNumber)} opened into ${base}`;
 }
 
-/** One note as text and, when it carries a fenced block, that code apart. */
 export interface BrowserTestsNote {
   text: string;
   code: string | null;
 }
 
-/**
- * The config-snippet note arrives as Markdown ("…needs this in its config:
- * ```ts …```"). The card has no Markdown renderer, so the fence is lifted out
- * and shown as code rather than as backticks.
- */
 export function splitNote(note: string): BrowserTestsNote {
   const match = /```[a-z]*\n([\s\S]*?)```/.exec(note);
   if (!match) return { text: note.trim(), code: null };
@@ -174,17 +114,10 @@ export function splitNote(note: string): BrowserTestsNote {
   };
 }
 
-/* ── Visual testing in the workflow ─────────────────────────────────────── */
-
 function flag(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
 }
 
-/**
- * The workflow's visual setting, whatever arrived: null when the backend did
- * not send it (an older backend) or sent something that is not an object, so
- * every caller falls back to today's wording rather than claiming "off".
- */
 export function browserTestsVisual(
   status: BrowserTestsStatus | null,
 ): BrowserTestsVisual | null {
@@ -195,12 +128,6 @@ export function browserTestsVisual(
   return { dev: flag(value.dev), uat: flag(value.uat) };
 }
 
-/**
- * Whether screenshots are taken on a branch whose visual checks are shown:
- * uat as its workflow says. Null when that is not known — an older backend,
- * an unreadable file, or main, which the status does not report (and dev,
- * which is never screenshotted).
- */
 export function visualCaptureOn(
   visual: BrowserTestsVisual | null,
   branch: string,
@@ -222,10 +149,6 @@ export const VISUAL_UPDATE_LABEL = 'Update the workflow';
 export const VISUAL_UPDATE_HINT =
   'Opens the Pipeline configuration, where the update pull request turns it on in dev.';
 
-/**
- * What fixes it: the workflow update pull request when dev is off, a
- * promotion when only uat is; `none` when uat is off and dev unreadable.
- */
 export type VisualOffFix = 'update-workflow' | 'promote' | 'none';
 
 export interface VisualOffNotice {
@@ -233,10 +156,6 @@ export interface VisualOffNotice {
   fix: VisualOffFix;
 }
 
-/**
- * The card's "visual testing is off" notice, or null when it is on, unknown,
- * or not reported by an older backend.
- */
 export function visualOffNotice(
   visual: BrowserTestsVisual | null,
 ): VisualOffNotice | null {
@@ -254,8 +173,6 @@ export function visualOffNotice(
   };
 }
 
-/* ── An add that failed ─────────────────────────────────────────────────── */
-
 export type BrowserTestsErrorKind =
   | 'reauth'
   | 'pr-open'
@@ -270,11 +187,8 @@ export type BrowserTestsErrorKind =
 
 export interface BrowserTestsError {
   kind: BrowserTestsErrorKind;
-  /** Display text, never the server's object. */
   message: string;
-  /** PR open: the pull request already open, for the in-app link. */
   pullRequestNumber: number | null;
-  /** Reauth: login, then back to this project. */
   signInHref: string | null;
 }
 
@@ -357,10 +271,6 @@ function messageFor(
   return MESSAGES[kind];
 }
 
-/**
- * What a refused "Add browser tests" says, by the backend's `code`. A 401 or
- * `GITHUB_REAUTH` is the app's usual sign-in-again case, with its link.
- */
 export function browserTestsError(
   cause: unknown,
   projectId: string,

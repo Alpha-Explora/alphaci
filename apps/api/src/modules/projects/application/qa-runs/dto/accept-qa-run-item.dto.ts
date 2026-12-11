@@ -12,11 +12,6 @@ import {
   type QaDefectSeverity,
 } from '../qa-runs.contracts';
 
-/**
- * The Product owner's decision on one item of a signed-off Project run
- * (ADR-0014, amendment 12). `passed` accepts it; `failed` reopens the run and
- * returns the story to the Developers as Failed, so it needs notes saying why.
- */
 export class AcceptQaRunItemDto {
   @IsIn(['passed', 'failed'])
   decision!: 'passed' | 'failed';

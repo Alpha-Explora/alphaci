@@ -18,32 +18,17 @@ export type ProjectRunViewStatus =
   'idle' | 'loading' | 'ready' | 'error' | 'unavailable' | 'starting';
 
 export interface ProjectRunViewModel {
-  /**
-   * `idle` without a Project; `unavailable` when the server has no Project
-   * runs (a 404: an older backend), so the caller can fall back to the
-   * per-repository screens; `starting` while a run is being created.
-   */
   status: ProjectRunViewStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** The run for the current set of uat heads, or the latest one when they moved. */
   run: ProjectQaRun | null;
-  /** Every repository's uat head now. */
   heads: HeadStatus[];
   stale: boolean;
   requirementsChanged: boolean;
   startError: QaActionError | null;
-  /** Created a run, or found one already on these heads (the server's idempotency). */
   lastStart: 'created' | 'existing' | null;
   start: () => Promise<void>;
-  /** Adopt the run a write returned, so every part of the panel shows the server's state. */
   applyRun: (run: ProjectQaRun) => void;
   reload: () => void;
-  /**
-   * Reads the run again in the background: the loaded run stays on screen
-   * (no loading state), so an open dialog over it stays open. A failed read
-   * falls back to a full reload.
-   */
   refresh: () => void;
 }
 
@@ -69,7 +54,6 @@ function viewStatus(
   return current.error ? 'error' : 'ready';
 }
 
-/** What the loaded answer says, flattened for the view. */
 function loadedView(current: LoadResult | null) {
   const data = current?.data;
   if (!data) {
@@ -90,7 +74,6 @@ function loadedView(current: LoadResult | null) {
   };
 }
 
-/** A value kept with the Project it is about; null for any other Project. */
 function forProject<T>(
   entry: { key: string; value: T } | null,
   key: string,
@@ -107,11 +90,6 @@ function fromRun(run: ProjectQaRun): ProjectRunCurrent {
   };
 }
 
-/**
- * ViewModel for a Project's QA run: the run on the current uat heads of every
- * repository, and starting one. The server reads the heads; the client never
- * names a commit, not when reading and not when starting.
- */
 export function useProjectRunViewModel(options: {
   deliveryProjectId: string | null;
   enabled: boolean;
@@ -131,8 +109,6 @@ export function useProjectRunViewModel(options: {
   const requests = useLatestRequestSequence();
   const active = enabled && Boolean(deliveryProjectId);
   const projectKey = deliveryProjectId ?? '';
-  // A started iteration (Iterations phase 3) reads the run again: the new
-  // iteration has none yet, so QA can start a fresh one.
   const epoch = useIterationEpoch(deliveryProjectId);
   const key = `${projectKey}|${String(nonce)}|${String(epoch)}`;
 

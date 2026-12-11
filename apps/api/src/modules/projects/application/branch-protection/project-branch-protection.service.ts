@@ -35,11 +35,6 @@ export interface BranchProtectionBranchResult {
 export interface RepositoryProtectionResult {
   repoFullName: string;
   branches: BranchProtectionBranchResult[];
-  /**
-   * The pipeline-owners team and the ruleset that requires its review of
-   * workflow changes. `codeowners` is empty here: an existing repository gets
-   * the CODEOWNERS file through the workflow update pull request.
-   */
   pipelineOwners?: PipelineOwnersResult;
 }
 
@@ -48,24 +43,8 @@ export interface BulkBranchProtectionResponse {
   totals: Record<GithubBranchProtectionStatus, number>;
 }
 
-/** Repositories processed at once during the bulk run. */
 const BULK_CONCURRENCY = 4;
 
-/**
- * Applies the pull-request-only rule (dev, uat, main) to repositories that
- * already exist: the admin retrofit for everything provisioned before the rule.
- *
- * Admin only (allow-list on the global app_role, so an unresolved role is
- * refused). Idempotent: a branch that already satisfies the rule reports
- * `unchanged` and GitHub is not written to. Uses the installation token (the
- * App needs Administration: write); when only the caller's own token is
- * available it is used, and a 403/404 from GitHub is reported per branch as
- * missing admin permission.
- *
- * No required status checks are seeded here: an older repository may not have
- * the env-guard workflow, and a required check that never reports blocks every
- * merge. Checks the branch already requires are kept.
- */
 @Injectable()
 export class ProjectBranchProtectionService {
   private readonly logger = new Logger(ProjectBranchProtectionService.name);
@@ -84,7 +63,6 @@ export class ProjectBranchProtectionService {
     userId: string,
     oauthToken: string | null,
   ): Promise<RepositoryProtectionResult> {
-    // Visibility first (404 without confirming the project exists), then role.
     const project = await this.projectsRepository.findByIdAndUser(
       projectId,
       userId,
@@ -116,7 +94,6 @@ export class ProjectBranchProtectionService {
     await this.assertAdmin(userId);
 
     const rows = await this.projectsRepository.listVisibleProvisioned(userId);
-    // A packed microservices repository has one row per slot; protect it once.
     const seen = new Set<string>();
     const targets = rows.filter((row) => {
       const key = row.repo_full_name.toLowerCase();
@@ -257,7 +234,7 @@ export class ProjectBranchProtectionService {
     const failed = result.branches.filter((b) => b.status === 'failed');
     const changed = result.branches.filter((b) => b.status === 'applied');
     if (failed.length === 0 && changed.length === 0) {
-      return; // Nothing happened worth an audit row.
+      return;
     }
     if (failed.length > 0) {
       this.logger.warn(

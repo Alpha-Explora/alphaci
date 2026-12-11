@@ -109,7 +109,6 @@ describe('QA refusal pop-ups in the app shell', () => {
     );
     expect(container.querySelector('.qa-alert')).toBeNull();
 
-    // Still unread on the next poll, but it already popped up: it stays in the Inbox only.
     await act(async () => {
       jest.advanceTimersByTime(NOTIFICATIONS_POLL_MS);
     });

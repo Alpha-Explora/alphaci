@@ -58,7 +58,6 @@ describe('HierarchyProjectLinkRepository.link — unique Project name', () => {
     const sqls = client.query.mock.calls.map(([sql]) => sql);
     expect(sqls.some((s) => s.includes('pg_advisory_xact_lock'))).toBe(true);
     expect(statements.at(-1)).toBe('COMMIT');
-    // Lock + check come before the first insert.
     const lockIdx = sqls.findIndex((s) => s.includes('pg_advisory_xact_lock'));
     const insertIdx = sqls.findIndex((s) =>
       s.includes('INSERT INTO hierarchy.systems'),

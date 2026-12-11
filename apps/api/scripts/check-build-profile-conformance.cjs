@@ -1,15 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Checks every declared build profile by compiling an isolated, profile-aware
- * TypeScript artifact and scanning that artifact. Tests and the composition
- * policy declaration are excluded because neither is pack-owned implementation
- * code. The Enterprise inventory contains the real client-policy pack source;
- * hosted profile builds exclude that root and the generated profile config
- * prevents it from entering the hosted artifact by default.
- */
-
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -32,9 +23,6 @@ function createProfileTsConfig(outputDirectory, excludedSourceRoots = []) {
     compilerOptions: {
       outDir: outputDirectory,
       incremental: false,
-      // The runtime package imports remain canonical for Nest and Node. The
-      // isolated artifact compiler also needs type-only aliases because its
-      // emitted files live outside the repository's normal dist directory.
       paths: {
         '#kernel/*': ['./src/kernel/*'],
         '#modules/*': ['./src/modules/*'],
@@ -62,7 +50,6 @@ function loadCompiledComposition(excludedSourceRoots = []) {
     )}\n`,
     'utf8',
   );
-  // Resolved through Node's lookup so it works wherever npm workspaces put it.
   const tsc = path.join(path.dirname(require.resolve('typescript/package.json')), 'bin', 'tsc');
   let result;
   try {

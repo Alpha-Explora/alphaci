@@ -56,12 +56,6 @@ import {
   toProvisionedProject,
 } from './project-overview.view';
 
-/**
- * Read models and local snapshots for the project control-center screens.
- *
- * It owns the projection queries and the snapshot write, and controllers use
- * it as the read boundary.
- */
 @Injectable()
 export class ProjectDashboardService {
   private readonly logger = new Logger(ProjectDashboardService.name);
@@ -246,17 +240,6 @@ export class ProjectDashboardService {
     };
   }
 
-  /**
-   * The repository Audit tab. Visibility is decided here, in the projects
-   * module that owns the predicate: anyone who can see the repository (admin,
-   * owner, team member, assignee) sees its events, not only its creator. A
-   * caller who cannot see it gets 404, like every other project route.
-   *
-   * The first page (no `before`) first brings the repository's GitHub activity
-   * up to date when the last sync is older than a minute, waiting at most 3 s
-   * for GitHub; `githubSync` says how that went and the stored events are
-   * returned either way.
-   */
   async listProjectAuditEvents(
     projectId: string,
     userId: string,
@@ -301,11 +284,6 @@ export class ProjectDashboardService {
     };
   }
 
-  /**
-   * The Project (delivery project) a repository is filed under, so Project
-   * level events can be shown on its Audit tab. Best effort: a failed lookup
-   * must not take the whole tab down, it only hides the Project-level events.
-   */
   private async resolveDeliveryProjectId(
     projectId: string,
   ): Promise<string | null> {

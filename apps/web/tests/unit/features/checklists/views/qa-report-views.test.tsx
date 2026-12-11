@@ -82,8 +82,6 @@ async function settle() {
   }
 }
 
-/* ── Export menu ─────────────────────────────────────────────────────────── */
-
 function ExportHarness() {
   const vm = useQaExportViewModel({ projectId: 'project-1', runId: 'run-1' });
   return (
@@ -94,7 +92,6 @@ function ExportHarness() {
   );
 }
 
-/** A report the server cannot build as Excel (a CI run's): Markdown and JSON instead. */
 function NoExcelHarness() {
   const vm = useExportViewModel({
     pdfHref: '/report?print=1',
@@ -295,8 +292,6 @@ describe('ExportMenu', () => {
   });
 });
 
-/* ── Print page ──────────────────────────────────────────────────────────── */
-
 function sectionTitles(container: HTMLElement): string[] {
   return [...container.querySelectorAll('h2')].map(
     (node) => node.textContent ?? '',
@@ -322,7 +317,6 @@ describe('QaReportView', () => {
     const container = await render(<QaReportView />);
     const page = text(container);
 
-    // 1. Header and metadata
     expect(container.querySelector('h1')?.textContent).toBe('QA Report');
     expect(page).toContain('orders-api');
     expect(page).toContain('tone/orders-api');
@@ -346,7 +340,6 @@ describe('QaReportView', () => {
       'Sign-off',
     ]);
 
-    // 2. Executive summary
     expect(
       container.querySelector('.qa-report-summary__figure')?.textContent,
     ).toBe('3 / 5 passed (60%)');
@@ -358,7 +351,6 @@ describe('QaReportView', () => {
       container.querySelector('.qa-report-bar')?.getAttribute('aria-label'),
     ).toBe('3 passed, 1 failed, 1 blocked');
 
-    // 3. Checklist table
     const headers = [...container.querySelectorAll('thead th')].map(
       (node) => node.textContent,
     );
@@ -386,10 +378,8 @@ describe('QaReportView', () => {
     expect(rows[4].textContent).toContain('Everyone');
     expect(rows[4].textContent).toContain('Blocked');
 
-    // 4. Automated results
     expect(page).toContain('Not available yet');
 
-    // 5. Defect log
     const defects = [...container.querySelectorAll('.qa-report-defect')];
     expect(defects).toHaveLength(2);
     expect(defects[0].textContent).toContain('#2');
@@ -404,7 +394,6 @@ describe('QaReportView', () => {
     expect(defects[1].textContent).toContain('Unrated');
     expect(defects[1].textContent).toContain('Not requested yet');
 
-    // 6. Sign-off
     const signoff =
       container.querySelector('.qa-report-signoff')?.textContent ?? '';
     expect(signoff).toContain('Conditional');

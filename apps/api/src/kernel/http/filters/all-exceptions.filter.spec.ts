@@ -2,10 +2,6 @@ import { ConflictException, HttpException, HttpStatus } from '@nestjs/common';
 import type { ArgumentsHost } from '@nestjs/common';
 import { AllExceptionsFilter } from '#kernel/http/filters/all-exceptions.filter';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 interface MockResponse {
   status: jest.Mock;
   json: jest.Mock;
@@ -20,7 +16,7 @@ function makeResponse(): MockResponse {
     _statusCode: 0,
     _body: undefined,
   };
-  res.status.mockReturnValue(res); // enable chaining: res.status(x).json(y)
+  res.status.mockReturnValue(res);
   res.json.mockImplementation((body: unknown) => {
     res._body = body;
     // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -45,10 +41,6 @@ function makeHost(
     }),
   } as unknown as ArgumentsHost;
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('AllExceptionsFilter', () => {
   let filter: AllExceptionsFilter;
@@ -298,7 +290,6 @@ describe('AllExceptionsFilter', () => {
       filter.catch(new Error('internal secret'), host);
 
       const body = res._body as Record<string, unknown>;
-      // message should be the generic text, not the internal error detail
       expect(body['message']).toBe('Internal Server Error');
     });
 

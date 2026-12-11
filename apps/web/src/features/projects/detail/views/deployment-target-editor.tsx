@@ -10,11 +10,6 @@ import {
   saveMetadataLabel,
 } from '../model/project-detail-tab-rules';
 
-/**
- * The service's build settings, edited inline under the Hosting tab's service
- * header ("Edit build settings"). Metadata only: provider resources and
- * secrets are unchanged.
- */
 export function DeploymentTargetEditor({
   editingTarget,
   editValues,

@@ -4,9 +4,6 @@ import type { Logger } from '@nestjs/common';
 import type { GithubAppTokens } from './github-app-tokens';
 import type { GithubAppSettings } from './github-app-tokens';
 
-/**
- * The enforced organization's members and teams.
- */
 export class GithubOrganizationClient {
   constructor(
     private readonly http: GithubHttp,
@@ -15,19 +12,6 @@ export class GithubOrganizationClient {
     private readonly settings: () => GithubAppSettings,
   ) {}
 
-  /**
-   * Every member of `org`, read with the first credential GitHub accepts.
-   *
-   * The caller's own OAuth token comes first because it is the one credential
-   * every deployment has: login requests read:org, and a workspace lead is an
-   * org member. An App installation needs a recorded install, which a fresh or
-   * rebuilt database does not have, and relying on it alone left the member
-   * picker empty for every user. The installations remain as fallbacks for
-   * callers whose session carries no token.
-   *
-   * Null when nothing could read the roster. A refused credential hands over
-   * to the next; only a roster that was actually read is returned.
-   */
   async readOrganizationMembers(input: {
     org: string;
     userId: string;
@@ -64,13 +48,12 @@ export class GithubOrganizationClient {
     return null;
   }
 
-  /** Null when GitHub refuses the token for this roster, on any page. */
   private async fetchOrganizationMembers(
     org: string,
     token: string,
   ): Promise<GithubOrganizationMember[] | null> {
     const members: GithubOrganizationMember[] = [];
-    const maxPages = 5; // caps the roster at 500 members per request
+    const maxPages = 5;
     for (let page = 1; page <= maxPages; page += 1) {
       const response = await this.http.fetchWithRetry(
         `https://api.github.com/orgs/${encodeURIComponent(org)}/members?per_page=100&page=${String(page)}`,
@@ -100,21 +83,6 @@ export class GithubOrganizationClient {
     return members;
   }
 
-  /**
-   * Whether `login` is an active member of `teamSlug` in the enforced org.
-   *
-   * Uses GET /orgs/{org}/teams/{team_slug}/memberships/{username}, which needs
-   * either an App installation token with org `Members: Read` or a user token
-   * carrying `read:org` (already in GITHUB_SCOPE).
-   *
-   *   200 + state 'active'  → true   (a 'pending' invite is NOT membership)
-   *   404                   → false  (not a member, or team does not exist)
-   *   anything else         → null   ("unknown" — the caller must NOT treat
-   *                                   this as "not a member", or a transient
-   *                                   403/5xx would silently demote people)
-   *
-   * The null-vs-false distinction is the whole safety story for role sync.
-   */
   async getTeamMembership(
     teamSlug: string,
     login: string,
@@ -155,23 +123,12 @@ export class GithubOrganizationClient {
     }
   }
 
-  /**
-   * Every active member login of `teamSlug` in the enforced org, using the
-   * acting user's installation token. Returns [] when no token is available or
-   * the read fails, the graceful-degradation
-   * contract — callers reconciling roles must treat [] as "could not read"
-   * rather than "the team is empty".
-   */
   async listTeamMembers(userId: string, teamSlug: string): Promise<string[]> {
     const token = await this.tokens.getInstallationAccessTokenForUser(userId);
     if (!token) return [];
     return this.listTeamMembersWithToken(teamSlug, token);
   }
 
-  /**
-   * Roster variant for callers that already hold a token — notably background
-   * jobs, which have no acting user to resolve an installation token from.
-   */
   async listTeamMembersWithToken(
     teamSlug: string,
     token: string,
@@ -179,12 +136,6 @@ export class GithubOrganizationClient {
     return (await this.readTeamRoster(teamSlug, token)) ?? [];
   }
 
-  /**
-   * The roster of `teamSlug`, or `null` when it could not be read: no org or
-   * token, or any page refused (a 403 rate limit, a 404 for a team that does
-   * not exist). A partial roster is never returned, because it would read as
-   * "these people left the team". A team with no members is `[]`.
-   */
   async readTeamRoster(
     teamSlug: string,
     token: string,
@@ -194,7 +145,7 @@ export class GithubOrganizationClient {
     if (!org || !token) return null;
 
     const logins: string[] = [];
-    const maxPages = 5; // cap at 500 members, same bound as the org roster
+    const maxPages = 5;
     for (let page = 1; page <= maxPages; page += 1) {
       const response = await this.http.fetchWithRetry(
         `https://api.github.com/orgs/${encodeURIComponent(org)}/teams/${encodeURIComponent(teamSlug)}/members?per_page=100&page=${String(page)}`,

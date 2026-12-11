@@ -141,7 +141,6 @@ describe('RenderReleaseService', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
-    // Call 1: PATCH service image
     const [patchUrl, patchInit] = fetchMock.mock.calls[0] as [
       string,
       RequestInit,
@@ -153,12 +152,10 @@ describe('RenderReleaseService', () => {
         imagePath: 'ghcr.io/org/alphaci-backend-uat-demo:sha-abc1234',
       },
     });
-    // The patch changed what the service runs, so the caller is told to keep it.
     expect(handle.providerMetadataUpdates).toEqual({
       imageUrl: 'ghcr.io/org/alphaci-backend-uat-demo:sha-abc1234',
     });
 
-    // Call 2: POST deploy
     const [deployUrl, deployInit] = fetchMock.mock.calls[1] as [
       string,
       RequestInit,
@@ -256,7 +253,6 @@ describe('RenderReleaseService', () => {
   });
 
   it('skips the patch once the image is already on the target repository', async () => {
-    // What the caller persisted after the first release: the pipeline image.
     const fetchMock = stubFetch();
 
     const handle = await service('rcr-configured').start({
@@ -315,9 +311,6 @@ describe('RenderReleaseService', () => {
     ['queued', 'pending'],
     ['build_failed', 'failed'],
     ['canceled', 'failed'],
-    // A status this build has never heard of is not success. Treating it as
-    // still running ends the wait at the caller's timeout with the word Render
-    // used, instead of reporting a deployment that never happened as live.
     ['some_new_render_status', 'in_progress'],
   ])('maps Render status %s to %s', async (renderStatus, expected) => {
     stubFetch({ body: { id: 'dep-2', status: renderStatus } });

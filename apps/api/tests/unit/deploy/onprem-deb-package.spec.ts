@@ -3,8 +3,6 @@ import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// The package layout is what the Ubuntu install depends on: this stages the tree
-// with the packager (no dpkg-deb needed) and checks what the operator will get.
 const packager = resolve('scripts/package-onprem-agent-deb.mjs');
 const manifest = JSON.parse(
   readFileSync(resolve('deploy/onprem/agent/release-manifest.json'), 'utf8'),
@@ -41,8 +39,6 @@ it('lays the agent out under /opt/alphaci with the machine units and the enrollm
     'DEBIAN/postrm',
   ])
     expect(existsSync(join(stage, file))).toBe(true);
-  // The supervisor runs opt/alphaci/bin/alphaci-agent for each assignment, so the
-  // package must ship it there, not under /usr.
   expect(existsSync(join(stage, 'opt/alphaci/bin/alphaci-agent'))).toBe(true);
   expect(existsSync(join(stage, 'usr/bin/alphaci-agent'))).toBe(false);
   expect(existsSync(join(stage, 'etc/systemd'))).toBe(false);
@@ -56,7 +52,6 @@ it('ships every /opt/alphaci/bin program that the shipped scripts run', () => {
     'opt/alphaci/bin/enroll',
     'opt/alphaci/bin/ubuntu-prerequisites.sh',
     'usr/bin/alphaci-enroll',
-    // Maintainer scripts and the tunnel unit call programs too; each must be packaged.
     'usr/lib/systemd/system/alphaci-tunnel@.service',
     'opt/alphaci/bin/tunnel.sh',
     'opt/alphaci/bin/tunnel-run',
@@ -90,7 +85,6 @@ it('does not enroll or start polling on install', () => {
   expect(postinst).toContain('configure)');
   expect(postinst).not.toMatch(/opt\/alphaci\/bin\/enroll|alphaci-supervisor/);
   expect(postinst).not.toMatch(/systemctl\s+(enable|start|restart)/);
-  // Removing the package stops polling; upgrades keep the timer running.
   expect(read('DEBIAN/prerm')).toMatch(
     /remove\|deconfigure\)[\s\S]*systemctl disable --now alphaci-machine\.timer/,
   );

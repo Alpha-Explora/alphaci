@@ -45,7 +45,6 @@ const STATUSES: PullRequestCheck[] = [
   }),
 ];
 
-/** The new backend's shape: workflow, event, job id, output and annotations. */
 const FAILING: PullRequestCheck[] = [
   ...STATUSES,
   check({
@@ -146,7 +145,6 @@ describe('PullRequestChecks', () => {
         (pill) => pill.textContent,
       ),
     ).toEqual(['✓Access passed', '✗Quality failed']);
-    // Stage statuses are pills, not rows.
     expect(host.textContent).not.toContain('alphaci/quality');
     expect(button('Hide checks')?.getAttribute('aria-expanded')).toBe('true');
   });
@@ -180,7 +178,6 @@ describe('PullRequestChecks', () => {
     expect(lint.querySelector('.ws-check__title')?.textContent).toBe(
       'ESLint found 2 problems',
     );
-    // Markdown and HTML stay text: nothing from the check is injected.
     expect(lint.querySelector('.ws-check__text')?.textContent).toContain(
       '<img src=x onerror=alert(1)>',
     );
@@ -261,7 +258,6 @@ describe('PullRequestChecks', () => {
 
     await act(async () => button('Show all 3 checks')!.click());
     expect(host.querySelector('.ws-check__name')?.textContent).toBe('build');
-    // A passing check with a job id can be opened, but does not open itself.
     expect(host.querySelector('.ws-check details')?.hasAttribute('open')).toBe(
       false,
     );

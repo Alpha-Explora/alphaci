@@ -16,7 +16,6 @@ import { QaRequirementsService } from './application/qa-checklists/qa-requiremen
 import { QaRunsModule } from './application/qa-runs/qa-runs.module';
 import { ProjectsModule } from './projects.module';
 
-/** Composition-only bridge for identity-access consumers of project creation/ */
 @Global()
 @Module({
   imports: [ProjectsModule, QaChecklistsModule, QaRunsModule],
@@ -25,35 +24,22 @@ import { ProjectsModule } from './projects.module';
       provide: PROJECT_LOOKUP,
       useExisting: ProjectProvisioningService,
     },
-    // Workspace deletion (identity-access) removes the workspace's QA
-    // checklists through this port; projects owns those tables.
     {
       provide: WORKSPACE_DATA_CLEANUP,
       useExisting: QaChecklistsService,
     },
-    // Project (delivery project) deletion removes the Project's QA
-    // requirements through this port; projects owns those tables.
     {
       provide: DELIVERY_PROJECT_DATA_CLEANUP,
       useExisting: QaRequirementsService,
     },
-    // The hierarchy repository create and the project-folders listing
-    // (identity-access) read a Project's active Feature count through this
-    // port; projects owns qa_checklists.
     {
       provide: PROJECT_REQUIREMENTS_READINESS,
       useExisting: ProjectRequirementsReadinessAdapter,
     },
-    // Delivery-project (Project folder) deletion (identity-access/hierarchy)
-    // deletes each linked AlphaCI project through this port; projects owns
-    // disconnectProject and the GitHub/Render/Vercel/Sonar teardown it reuses.
     {
       provide: PROJECT_LIFECYCLE_PORT,
       useExisting: ProjectLifecyclePortAdapter,
     },
-    // "Add repository" inside a Project (identity-access/hierarchy) runs the
-    // wizard's full provisioning for one repository through this port;
-    // projects owns the GitHub, workflow and hosting steps.
     {
       provide: DELIVERY_PROJECT_REPOSITORY_PROVISIONING,
       useExisting: DeliveryProjectRepositoryProvisioningAdapter,

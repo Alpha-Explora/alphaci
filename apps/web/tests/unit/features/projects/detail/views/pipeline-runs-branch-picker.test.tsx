@@ -19,12 +19,6 @@ jest.mock(
   }),
 );
 
-/* Only the network call is stubbed. The rest of the barrel is pure rules —
- * checkTone, checkLabel, summarizeChecks — and replacing them with nothing
- * made the view throw the moment it started rendering the check roster. A
- * mock that erases more of a module than the test needs breaks on the next
- * thing that module legitimately grows. */
-// Not under test here: the tab reads these once on open.
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-browser-tests-api',
   () => ({
@@ -62,13 +56,6 @@ const mockedFailureLog = getProjectRunFailureLog as jest.MockedFunction<
   typeof getProjectRunFailureLog
 >;
 
-/**
- * The picker must offer every branch, not only the one already chosen.
- *
- * It regressed to `visibleSections` — the FILTERED list — which collapsed the
- * dropdown to a single option and made it impossible to switch branches at
- * all, since the only other entry was "All branches".
- */
 describe('PipelineRunsTab branch picker', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
@@ -178,10 +165,6 @@ describe('PipelineRunsTab branch picker', () => {
   });
 });
 
-/**
- * The change this whole feature exists for: the card must contain the error,
- * not an instruction to go and read it on GitHub.
- */
 describe('PipelineRunsTab failure output', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
@@ -245,8 +228,6 @@ describe('PipelineRunsTab failure output', () => {
       jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
       truncated: false,
       foundErrorMarker: true,
-      // Shaped like the real excerpt: 30 lines of analyzer provisioning, then
-      // the reason. Rendering it in order buried the reason below the fold.
       lines: [
         ...Array.from(
           { length: 30 },
@@ -283,7 +264,6 @@ describe('PipelineRunsTab failure output', () => {
       root.render(<PipelineRunsTab projectId="p1" appRole="member" />);
     });
 
-    // The fixtures carry githubRunUrl and jobUrl; the view must not render them.
     expect(host.textContent).toContain(
       'sonar-project.properties files are not understood',
     );
@@ -336,11 +316,6 @@ describe('PipelineRunsTab failure output', () => {
   });
 });
 
-/**
- * A forty-line excerpt whose last line is the failure renders with the failure
- * out of sight unless the tail is what gets shown. Showing lots of context and
- * hiding the conclusion is the same failure as saying nothing.
- */
 describe('PipelineRunsTab log excerpt', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;

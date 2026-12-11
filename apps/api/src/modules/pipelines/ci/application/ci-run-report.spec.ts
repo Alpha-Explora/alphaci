@@ -237,7 +237,6 @@ describe('renderCiRunReportMarkdown', () => {
       '- **Findings:** 0 secrets, 1 forbidden licences, 2 undetermined licences',
     );
     expect(markdown).toContain('- **SonarCloud quality gate:** ERROR');
-    // Conditions in words, with the metric's unit.
     expect(markdown).toContain(
       '  - Failed: Coverage on new code 60% (needs 80%)',
     );
@@ -300,8 +299,6 @@ describe('buildCiRunReportFilename', () => {
 });
 
 describe('real driver shapes', () => {
-  // pg returns timestamptz columns as Date objects although StageReport types
-  // them as strings; the first real run crashed the Markdown renderer.
   const asDate = (iso: string) => new Date(iso) as unknown as string;
 
   it('turns Date timestamps into ISO strings and still renders Markdown', () => {

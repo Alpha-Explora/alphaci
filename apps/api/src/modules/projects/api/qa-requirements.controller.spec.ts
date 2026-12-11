@@ -186,7 +186,6 @@ describe('requirements and Project run controllers', () => {
       http()
         .post(`/delivery-projects/${ID}/requirements/batch`)
         .send(body as object);
-    // Top-level and nested unknown fields (including a per-entry kind).
     await post({
       kind: 'system',
       requirements: [{ name: 'x' }],
@@ -200,7 +199,6 @@ describe('requirements and Project run controllers', () => {
       kind: 'system',
       requirements: [{ name: 'x', items: [{ title: 'y', sneaky: true }] }],
     }).expect(400);
-    // Per-field limits are the single create's.
     await post({ kind: 'system', requirements: [{ name: '' }] }).expect(400);
     await post({
       kind: 'system',
@@ -344,7 +342,6 @@ describe('requirements and Project run controllers', () => {
       CASE,
       { status: 'failed', expectedRowVersion: 1 },
     );
-    // Pending, Passed and Failed only.
     for (const status of ['blocked', 'not_applicable']) {
       await http()
         .patch(path)

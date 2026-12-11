@@ -174,20 +174,10 @@ describe('ProjectDeploymentProvisioningService', () => {
         vars: [{ key: 'FEATURE_FLAG', value: 'on' }],
       },
     );
-    // The missing secrets are still reported, so the deploy jobs that need
-    // them do not look healthy.
     expect(result.status).toBe('failed');
     expect(result.targets[0]?.errorSummary).toBe('GitHub refused the secret');
   });
 
-  /*
-   * The converse of the case above, and the one that reached a real project:
-   * Vercel refused the variables, and because the refusal escaped, the target
-   * never reached the step that writes VERCEL_*_TOKEN, VERCEL_*_ORG_ID,
-   * VERCEL_*_PROJECT_ID and VERCEL_ALIAS. The repository ended up with a live
-   * Vercel project, no variables and no secrets, reported as a failed target
-   * with a null id — orphaned from the platform that had just created it.
-   */
   it('still installs the deploy secrets when the provider refuses the variables', async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     deploymentTargetsService.createDeploymentTarget.mockResolvedValue({
@@ -235,14 +225,11 @@ describe('ProjectDeploymentProvisioningService', () => {
 
     expect(vercelCiSecretsService.installForTarget).toHaveBeenCalled();
 
-    // The project keeps the identity it was created with, so it can be found
-    // and retried rather than left behind.
     const target = result.targets[0];
     expect(target?.status).toBe('created');
     expect(target?.deploymentTargetId).toBe('vercel-fe');
     expect(target?.providerProjectId).toBe('prj_fe');
 
-    // And the refusal is still reported, against the key it refused.
     expect(target?.env[0]?.failed).toEqual([
       expect.objectContaining({ key: 'TEST', status: 'failed' }),
     ]);
@@ -314,12 +301,6 @@ describe('ProjectDeploymentProvisioningService', () => {
   });
 
   it('can apply a variable group to a selected Vercel target branch', async () => {
-    /*
-     * Keyed by what was asked for, not by call order: Render fans a backend
-     * request out to one target per branch in the flow, so a fixed sequence of
-     * three answers silently handed the frontend a backend target's id when
-     * `dev` joined that flow.
-     */
     deploymentTargetsService.createDeploymentTarget.mockImplementation(
       (_projectId: string, _userId: string, dto: Record<string, unknown>) => {
         const slot = String(dto['slot']);
@@ -395,9 +376,6 @@ describe('ProjectDeploymentProvisioningService', () => {
       },
     });
 
-    // The user's variable group lands only on the selected frontend target;
-    // any other calls are the automatic cross-service URL injection, which
-    // must not repeat the user-provided key.
     expect(envVarsService.provisionEnvVars).toHaveBeenCalledWith(
       'project-1',
       'user-1',
@@ -651,15 +629,10 @@ describe('ProjectDeploymentProvisioningService', () => {
               providerProjectId: 'prj_123',
               providerProjectName: 'demo-frontend',
               deploymentStrategy: 'vercel_git_connected',
-              // NOT NULL in the database, so a real summary always carries it;
-              // the cross-link pass needs it to name a preview branch.
               branchName: 'uat',
               providerMetadata: {},
             });
           }
-          // One service per branch in the flow, each carrying its own branch:
-          // a fixture that called every Render target 'uat' hid which service
-          // the frontend was actually pointed at.
           const branch = dto.projectName?.split('-').pop() ?? 'uat';
           return Promise.resolve({
             id: `render-${dto.projectName}`,
@@ -712,10 +685,6 @@ describe('ProjectDeploymentProvisioningService', () => {
         request: fullStackRequest(),
       });
 
-      // Render fans out to uat and main; each backend service gets the origin
-      // its own branch's frontend is served on. The pipeline aliases the uat
-      // preview to uat-<project>.vercel.app, so that is the origin uat's
-      // browser traffic comes from - not the production host.
       expect(envVarsService.provisionEnvVars).toHaveBeenCalledWith(
         'project-1',
         'user-1',
@@ -750,8 +719,6 @@ describe('ProjectDeploymentProvisioningService', () => {
         },
       );
 
-      // The single Vercel project serves both environments, each pointing at
-      // the environment-matched backend service.
       expect(envVarsService.provisionEnvVars).toHaveBeenCalledWith(
         'project-1',
         'user-1',
@@ -839,8 +806,6 @@ describe('ProjectDeploymentProvisioningService', () => {
           { vars: Array<{ key: string; value: string }> },
         ]) => dto.vars,
       );
-      // FRONTEND_URL is still injected, but the user's CORS_ORIGINS wins: the
-      // only CORS_ORIGINS value ever sent for uat is the user's own.
       expect(sentVars.map((variable) => variable.key)).toContain(
         'FRONTEND_URL',
       );
@@ -983,21 +948,7 @@ describe('ProjectDeploymentProvisioningService', () => {
   });
 });
 
-/*
- * A declined secret install has to be findable.
- *
- * Two paths decide the same thing from different sources: the workflow
- * generator emits deploy jobs from the target's OWNERSHIP MODE, this installs
- * the secrets those jobs read from its DEPLOYMENT STRATEGY. When they
- * disagree the repository gets `deploy-vercel-frontend-uat` referencing
- * `secrets.VERCEL_FRONTEND_TOKEN` that nothing set — observed on real
- * projects, both providers, with provisioning reporting success.
- *
- * The deploy then fails on an empty credential, in another repository, in
- * another workflow, with an error naming none of this.
- */
 describe('ProjectDeploymentProvisioningService — declined secret installs', () => {
-  // Its own mocks: the harness above is scoped to the first describe.
   const deploymentTargetsServiceRef = {
     createDeploymentTarget: jest.fn(),
     updateProviderMetadata: jest.fn(),
@@ -1082,7 +1033,6 @@ describe('ProjectDeploymentProvisioningService — declined secret installs', ()
 
   it('says so when the installer declines the target, and why', async () => {
     deploymentTargetsServiceRef.createDeploymentTarget.mockResolvedValueOnce(
-      // The strategy the workflow generator never reads, and this one does.
       targetFor({ deploymentStrategy: 'provider_native' }),
     );
 
@@ -1095,8 +1045,6 @@ describe('ProjectDeploymentProvisioningService — declined secret installs', ()
 
     const declined = messages.find((message) => message.includes('declined'));
     expect(declined).toBeDefined();
-    // Both halves of the disagreement, so the reader does not have to guess
-    // which one is wrong.
     expect(declined).toContain('provider_native');
     expect(declined).toContain('flowci_managed');
     expect(declined).toContain('tone/orders-ui');
@@ -1139,13 +1087,6 @@ describe('ProjectDeploymentProvisioningService — declined secret installs', ()
   });
 });
 
-/*
- * A target that fails to provision writes no row, so before this the only
- * trace was a warn line on the server - while the pipeline generated for that
- * target shipped to the repository regardless. A React project reached
- * production that way: three Vercel deploy jobs committed, zero deployment
- * targets stored, and a green "project created".
- */
 describe('ProjectDeploymentProvisioningService, a target that cannot be created', () => {
   const targetsService = {
     createDeploymentTarget: jest
@@ -1209,8 +1150,6 @@ describe('ProjectDeploymentProvisioningService, a target that cannot be created'
   });
 
   it('still returns a result when recording the failure itself fails', async () => {
-    // Losing the record of a failure must not also lose the results of the
-    // targets that succeeded, so the recorder is awaited and swallowed.
     await expect(provision({ recordFails: true })).resolves.toMatchObject({
       status: 'failed',
     });

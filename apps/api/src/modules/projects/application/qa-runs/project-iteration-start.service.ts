@@ -21,29 +21,17 @@ import {
 import type { QaRunActorContext } from './qa-runs.contracts';
 import type { RevisionType } from '../../domain/iteration-version.rules';
 
-/** The audit event (and notification code) recorded once, when an Iteration is started. */
 export const QA_ITERATION_STARTED_EVENT = 'qa.iteration.started';
 
-/** Same cap as the column CHECK (project_iterations_goal_length_chk). */
 export const ITERATION_GOAL_MAX_LENGTH = 120;
 const NOTIFICATION_BODY_TRUNCATE_LENGTH = 300;
 
 export interface StartIterationInput {
   goal?: string | null;
-  /** Accepted only empty: nothing is carried over any more (ITERATIONS_PLAN.md 6a). */
   carryOver?: { requirementItemIds?: string[] };
-  /** How the release version moves; minor when absent. */
   revisionType?: RevisionType;
 }
 
-/**
- * "Start the next iteration" (ITERATIONS_PLAN.md D5, 6a). Lead and admin
- * only; allowed only once the Project's latest Iteration is delivered. The
- * new Iteration starts empty: every item of the delivered one was passed
- * before it could merge, so nothing is carried and the delivered record stays
- * as it is. The unique one-active-per-Project index makes a double click or a
- * race safe (the loser gets 409 ITERATION_ACTIVE).
- */
 @Injectable()
 export class ProjectIterationStartService {
   private readonly logger = new Logger(ProjectIterationStartService.name);
@@ -58,13 +46,11 @@ export class ProjectIterationStartService {
     private readonly notificationEventsService: NotificationEventPublisher,
   ) {}
 
-  /** POST /delivery-projects/:id/iterations */
   async start(
     deliveryProjectId: string,
     actor: QaRunActorContext,
     input: StartIterationInput,
   ): Promise<StartedIteration> {
-    // 404 for a non-member before 403 for a member who may not start.
     const project = await this.projectContext.requireProject(
       deliveryProjectId,
       actor.userId,
@@ -104,18 +90,12 @@ export class ProjectIterationStartService {
     return trimmed === '' ? null : trimmed;
   }
 
-  // ---------------------------------------------------------------------
-  // Audit + notifications
-  // ---------------------------------------------------------------------
-
   private async announce(
     project: QaProjectContext,
     iteration: ProjectIterationRow,
     goal: string | null,
     actor: QaRunActorContext,
   ): Promise<void> {
-    // The Iteration is already started; a failure here must not turn that
-    // committed change into an error for the caller.
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
       await this.auditEventsService.recordProjectEvent({
@@ -138,7 +118,6 @@ export class ProjectIterationStartService {
     }
   }
 
-  /** The Project's Developers (and leads) and QA, excluding the actor. */
   private async notifyTeam(
     project: QaProjectContext,
     iteration: ProjectIterationRow,

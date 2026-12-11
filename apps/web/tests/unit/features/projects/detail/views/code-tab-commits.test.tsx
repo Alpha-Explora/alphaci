@@ -123,7 +123,6 @@ describe('CodeTab commit column', () => {
     expect(bar.textContent).toContain('antoneeeeems');
     expect(bar.textContent).toContain('Gate FE Sonar quality on main PRs');
     expect(bar.textContent).toContain('6a251c8');
-    // ALPHACI is the only place people are sent: no GitHub links.
     expect(container.querySelector('a[href*="github.com"]')).toBeNull();
   });
 
@@ -251,7 +250,6 @@ describe('CodeTab commit column', () => {
     });
     await poll(() => row('README.md') !== undefined);
 
-    // The commit is the ref asked for, for the files and their commit column.
     expect(files).toHaveBeenCalledWith('p1', { path: '', ref: sha });
     expect(files).toHaveBeenCalledTimes(1);
     await poll(() => fileCommits.mock.calls.length > 0);

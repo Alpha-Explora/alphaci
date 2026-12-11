@@ -39,12 +39,6 @@ function AlertIcon() {
   );
 }
 
-/**
- * QA's refusals, popped up in the corner as they arrive: "QA blocked "…" in
- * Check", QA's notes, a link to the item and a way to dismiss it. Each stays
- * until dismissed or opened; the Inbox keeps it unread either way. Announced
- * politely, so it never interrupts what a screen reader is saying.
- */
 export function QaAlertToasts({
   alerts,
   onDismiss,

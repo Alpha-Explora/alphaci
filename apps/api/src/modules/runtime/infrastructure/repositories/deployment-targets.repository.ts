@@ -182,11 +182,6 @@ export class DeploymentTargetsRepository {
     return row ? this.toSummary(row) : null;
   }
 
-  /**
-   * Attach a legacy target to an environment, keeping its ID so env-var
-   * metadata and custom domains stay with it. Returns null when the target is
-   * absent or already attached to an environment.
-   */
   async attachEnvironment(
     projectId: string,
     targetId: string,
@@ -232,11 +227,6 @@ export class DeploymentTargetsRepository {
     return this.toSummary(row);
   }
 
-  /**
-   * Merges keys into `provider_metadata` in the database rather than replacing
-   * it, so two concurrent writers touching different keys cannot erase each
-   * other the way a read-modify-write of the whole object can.
-   */
   async mergeProviderMetadata(
     targetId: string,
     updates: Record<string, unknown>,

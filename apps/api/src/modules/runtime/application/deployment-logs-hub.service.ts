@@ -18,33 +18,16 @@ import { ShortTtlCoalescer } from './short-ttl-coalescer';
 
 export const LOG_STREAM_POLL_INTERVAL_MS = 5_000;
 
-/** Bounds one catch-up read's forward paging so a chatty deployment cannot run away. */
 export const APPEND_TICK_PAGE_CAP = 5;
 
-/** Page size of the shared poll and of every direct read (the 1..100 contract maximum). */
 const LOG_PAGE_LIMIT = 100;
 
-/**
- * Legacy (non-append) subscribers each want the SAME full snapshot every
- * interval; a result younger than this is shared instead of refetched. Just
- * under the poll interval so a subscriber that polls a little out of phase
- * still shares its neighbour's read rather than doubling the call rate.
- */
 const LEGACY_SHARE_TTL_MS = LOG_STREAM_POLL_INTERVAL_MS - 500;
 
-/**
- * What the hub needs from one deployment target, resolved (and access-checked)
- * once per subscriber by DeploymentTargetsService.openLogsReader. `read` may
- * throw ProviderRateLimitedError; any other provider failure comes back as a
- * `source: 'unavailable'` response, never a throw.
- */
 export interface DeploymentLogsReader {
   provider: string;
-  /** Filters this provider supports, for responses the hub cannot get from a read. */
   filters: LogFilterKey[];
-  /** Identifies the provider rate-limit bucket (never a raw token). */
   bucketKey: string;
-  /** Identifies the target within that bucket; shared poller / coalescing key. */
   targetKey: string;
   read(query: DeploymentLogsQuery): Promise<DeploymentLogsResponse>;
 }
@@ -62,41 +45,20 @@ export type {
 interface TailSubscriber {
   out: Subscriber<DeploymentLogStreamEvent>;
   cursor: AppendCursor | null;
-  /** Lower bound of "new" while no line has been seen yet (the snapshot's end). */
   floor: string;
-  /** A catch-up read is running; skip its shared-page tick rather than overlap. */
   busy: boolean;
-  /** Cooldown end this subscriber was last told about (one notice per cooldown). */
   announcedUntil: number;
 }
 
 interface TailPoller {
   key: string;
   reader: DeploymentLogsReader;
-  /** Content filters only; the poller owns time range, direction and limit. */
   tickFilters: DeploymentLogsQuery;
   subscribers: Set<TailSubscriber>;
   timer: ReturnType<typeof setInterval>;
-  /** The shared read is in flight; the next interval does not stack another. */
   running: boolean;
 }
 
-/**
- * Shares provider log reads between viewers.
- *
- * Render (and Vercel) rate-limit per API key, not per browser tab, yet every
- * open log console used to run its own 5s poll: 12 provider calls/min per
- * console, multiplied by viewers and tabs, until the key was limited and the
- * whole product lost logs. This hub makes the provider cost a function of how
- * many TARGETS are being watched, not how many people watch:
- *
- * - one tail poller per target + filter set, one provider read per interval,
- *   fanned out to every subscriber (each dedupes by its own cursor);
- * - identical concurrent reads (snapshots) collapse into one request;
- * - a 429 opens a cooldown for the whole credential bucket - no poller reads
- *   until it ends - and is reported to each subscriber as a status event
- *   instead of ending the stream.
- */
 @Injectable()
 export class DeploymentLogsHubService implements OnModuleDestroy {
   private readonly logger = new Logger(DeploymentLogsHubService.name);
@@ -111,12 +73,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     this.pollers.clear();
   }
 
-  /**
-   * One provider read, gated by the credential's cooldown and coalesced with
-   * identical in-flight (or, with `ttlMs`, very recent) reads. Throws
-   * ProviderRateLimitedError - carrying the REMAINING cooldown - rather than
-   * touching the provider while limited.
-   */
   async read(
     reader: DeploymentLogsReader,
     query: DeploymentLogsQuery,
@@ -148,11 +104,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     );
   }
 
-  /**
-   * `mode=append`: a snapshot (newest page, backward), then - unless endTime
-   * closed the window - new lines only, served from the shared poller.
-   * Survives a 429 by reporting it and carrying on once the cooldown ends.
-   */
   appendStream(
     reader: DeploymentLogsReader,
     filters: DeploymentLogsQuery,
@@ -180,8 +131,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
             out.complete();
             return;
           }
-          // Seed the tail cursor from the snapshot without treating any of
-          // its lines as "appended" - the snapshot event already carried them.
           leaveTail = this.joinTail(
             reader,
             filters,
@@ -217,11 +166,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     });
   }
 
-  /**
-   * Legacy (no `mode`) stream: the full snapshot every interval. Same wire
-   * shape as before; reads are shared through the coalescer, and a 429 is
-   * reported once per cooldown instead of ending the stream.
-   */
   legacyStream(
     reader: DeploymentLogsReader,
     filters: DeploymentLogsQuery,
@@ -293,7 +237,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     });
   }
 
-  /** Number of live tail pollers; exposed so tests can prove teardown. */
   get activePollerCount(): number {
     return this.pollers.size;
   }
@@ -307,7 +250,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
       error.retryAfterMs,
     );
     if (started) {
-      // Once per cooldown - not per subscriber, not per tick.
       this.logger.warn(
         `${error.provider} rate limit hit for ${reader.bucketKey}; pausing log reads for ${String(Math.ceil(retryAfterMs / 1000))}s`,
       );
@@ -323,8 +265,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     floor: string,
     out: Subscriber<DeploymentLogStreamEvent>,
   ): () => void {
-    // Tail ticks always read an open window up to "now"; only the content
-    // filters carry over from the stream's own query.
     const tickFilters: DeploymentLogsQuery = {
       ...(filters.type ? { type: filters.type } : {}),
       ...(filters.level ? { level: filters.level } : {}),
@@ -358,8 +298,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     }
     poller.subscribers.add(subscriber);
 
-    // Joining mid-cooldown: tell the newcomer now rather than leaving it
-    // silent until the pause ends.
     const until = this.cooldowns.untilMs(reader.bucketKey);
     if (until > 0) {
       this.announce(subscriber, until, until - Date.now());
@@ -377,7 +315,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     };
   }
 
-  /** One shared interval tick: at most one provider read, however many subscribers. */
   private async tick(poller: TailPoller): Promise<void> {
     if (poller.running) {
       return;
@@ -422,13 +359,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     }
   }
 
-  /**
-   * Turns the shared newest page into this subscriber's append event, by its
-   * own cursor. If more lines arrived since the cursor than the page holds
-   * (the page is full and its oldest line is still newer than the cursor),
-   * the page cannot prove nothing was missed, so this subscriber alone falls
-   * back to a direct forward read - still through the cooldown gate.
-   */
   private async serve(
     poller: TailPoller,
     subscriber: TailSubscriber,
@@ -446,8 +376,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
 
       const floor = subscriber.cursor?.time ?? subscriber.floor;
       const oldest = shared.logs[0];
-      // >= (not >): lines sharing the boundary millisecond may sit beyond the
-      // page limit too, so an oldest line AT the cursor cannot prove coverage.
       if (
         shared.hasMore &&
         oldest &&
@@ -477,7 +405,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     }
   }
 
-  /** Direct paged forward read from `floor` for a subscriber the shared page cannot cover. */
   private async catchUp(
     poller: TailPoller,
     subscriber: TailSubscriber,
@@ -523,8 +450,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
       more = page.hasMore;
     }
 
-    // Lines gathered before a failure are real and already advanced the
-    // cursor, so they are sent rather than silently dropped.
     subscriber.cursor = cursor;
     if (collected.length > 0) {
       subscriber.out.next({ kind: 'append', source, logs: collected });
@@ -550,7 +475,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
     }
   }
 
-  /** Emits the rate-limit status at most once per cooldown per subscriber. */
   private announce(
     subscriber: TailSubscriber,
     until: number,
@@ -590,7 +514,6 @@ function unavailableEvent(
   };
 }
 
-/** Order-independent key so equal queries always coalesce. */
 function stableKey(query: DeploymentLogsQuery): string {
   return JSON.stringify(
     Object.entries(query)
@@ -599,7 +522,6 @@ function stableKey(query: DeploymentLogsQuery): string {
   );
 }
 
-/** Pollers must never be the thing keeping the process alive at shutdown. */
 function unrefTimer(timer: ReturnType<typeof setInterval>): void {
   (timer as { unref?: () => void }).unref?.();
 }

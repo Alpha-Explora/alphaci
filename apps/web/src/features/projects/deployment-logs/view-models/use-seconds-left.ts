@@ -4,10 +4,6 @@ import { useEffect, useState } from 'react';
 
 import { secondsUntil } from '../model/log-rate-limit';
 
-/**
- * Whole seconds until `until` (epoch ms), ticking once a second. Null in, null
- * out, and no timer runs. The tick stops by itself at zero.
- */
 export function useSecondsLeft(until: number | null): number | null {
   const [now, setNow] = useState(() => Date.now());
 
@@ -19,7 +15,6 @@ export function useSecondsLeft(until: number | null): number | null {
       setNow(current);
       if (current >= end) clearInterval(timer);
     }
-    // An immediate re-read, because `now` is stale if the cooldown just began.
     const first = setTimeout(tick, 0);
     const timer = setInterval(tick, 1000);
     return () => {

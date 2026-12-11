@@ -12,15 +12,6 @@ import {
 } from './support/contracts/routes';
 import { required } from './support/database';
 
-/*
- * The CI run responses declared in @alphaci/api-contracts, checked against
- * what the running API sends: the pipeline's reports grouped by run, which the
- * Runs screen reads, and a project's workflow runs. Run tracking is off unless
- * CI_RUN_TRACKING_ENABLED is set, and the local provider serves a fixture run
- * per workflow file only with CI_RUN_LOCAL_FIXTURES_ENABLED, which is what
- * gives the single-run route a run to answer for.
- */
-
 const FLAGS = {
   CI_RUN_TRACKING_ENABLED: 'true',
   CI_RUN_LOCAL_FIXTURES_ENABLED: 'true',
@@ -28,7 +19,6 @@ const FLAGS = {
 
 const exercised = new Set<ContractRoute>();
 
-/** supertest's own message omits the body; the body says why a request failed. */
 function expectStatus(status: number) {
   return (response: { status: number; body: unknown }): void => {
     if (response.status !== status) {
@@ -39,7 +29,6 @@ function expectStatus(status: number) {
   };
 }
 
-/** The body of `route`, checked against the contract declared for it. */
 function conforms<Route extends ContractRoute>(
   route: Route,
   body: unknown,
@@ -80,8 +69,6 @@ describe('CI run response contracts', () => {
     );
     projectId = required(project).id;
 
-    // A passed access stage and a failed quality stage carrying figures,
-    // per-tool checks and the failed jobs' output.
     await e2e.query(
       `INSERT INTO workflow.ci_run_reports
          (user_id, repo_full_name, branch, commit_sha, run_id, stage, status,

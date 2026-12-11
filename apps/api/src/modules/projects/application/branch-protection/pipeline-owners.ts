@@ -6,22 +6,9 @@ import {
   type GithubRulesetOutcome,
 } from '#kernel/ports/github.port';
 
-/**
- * Pipeline owners for one repository: who must review a change to its
- * workflows, the CODEOWNERS file that names them, and the ruleset that makes
- * GitHub wait for them. Used by provisioning (everything, before and after
- * branch protection) and by the admin retrofit (team and ruleset; existing
- * repositories get the CODEOWNERS file through the workflow update pull
- * request, because their branches already refuse direct pushes).
- *
- * Every step is best effort. A repository that provisioned fine is never
- * failed by this, and the result says what happened for the audit trail.
- */
-
 export const CODEOWNERS_PATH = '.github/CODEOWNERS';
 const CODEOWNERS_COMMIT_MESSAGE = 'ci: add ALPHACI CODEOWNERS';
 
-/** The CODEOWNERS file ALPHACI writes, owning the workflows and itself. */
 export function buildPipelineCodeowners(org: string): string {
   const owner = `@${org}/${PIPELINE_OWNERS_TEAM_SLUG}`;
   return [
@@ -35,7 +22,6 @@ export function buildPipelineCodeowners(org: string): string {
 
 export interface CodeownersBranchResult {
   branch: string;
-  /** committed: a commit on this branch; fast-forwarded: moved to main's. */
   status: 'committed' | 'fast-forwarded' | 'failed';
   error?: string;
 }
@@ -56,12 +42,6 @@ export class PipelineOwners {
     private readonly bypassAppId: number | null,
   ) {}
 
-  /**
-   * Before branch protection: the team, then (when asked) the CODEOWNERS
-   * file on every branch. It is committed once, on main when main is one of
-   * them, and the other branches are fast-forwarded to that commit so they
-   * keep one history; a branch that has moved on gets its own commit.
-   */
   async prepare(input: {
     token: string;
     owner: string;
@@ -69,11 +49,11 @@ export class PipelineOwners {
     branches: readonly string[];
     writeCodeowners: boolean;
   }): Promise<PipelineOwnersPreparation> {
-    let logins: string[] = [];
+    let logins: string[];
     try {
       logins = await this.adminLogins();
     } catch {
-      // An empty team still lets CODEOWNERS and the ruleset be written.
+      logins = [];
     }
     const team = await this.github.ensurePipelineOwnersTeam(
       input.token,
@@ -90,7 +70,6 @@ export class PipelineOwners {
     };
   }
 
-  /** After branch protection: the ruleset. Skipped for a personal account. */
   async ruleset(input: {
     token: string;
     owner: string;
@@ -160,7 +139,6 @@ export class PipelineOwners {
   }
 }
 
-/** The App id bypassing the ruleset, from the configured GitHub App. */
 export function pipelineOwnersBypassAppId(
   appId: string | undefined,
 ): number | null {
@@ -168,7 +146,6 @@ export function pipelineOwnersBypassAppId(
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-/** One line for the audit trail: what the pipeline-owners step did. */
 export function describePipelineOwners(result: PipelineOwnersResult): {
   failed: boolean;
   message: string;

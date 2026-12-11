@@ -72,7 +72,6 @@ describe('path commits for the Code tab', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.github.com/graphql');
-    // The repository root asks for no path filter at all.
     expect(body(0).variables).toEqual({
       owner: 'org',
       name: 'repo',

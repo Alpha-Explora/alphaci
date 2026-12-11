@@ -48,7 +48,6 @@ export function promoteRelease(
   );
 }
 
-/** Register an on-prem host; the response carries the only copy of its token. */
 export function registerOnpremHost(
   projectId: string,
   environmentId: string,
@@ -60,7 +59,6 @@ export function registerOnpremHost(
   );
 }
 
-/** Attach an on-prem Compose slot to a project environment. */
 export function createOnpremEnvironmentTarget(
   projectId: string,
   input: {

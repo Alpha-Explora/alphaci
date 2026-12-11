@@ -1,6 +1,5 @@
 import type { QaHistoryEvent } from '@/shared/api/contracts';
 
-/* The wire types, declared in @alphaci/api-contracts. */
 export type { QaHistoryEvent, QaHistoryPage } from '@/shared/api/contracts';
 
 export function historyEventLabel(event: QaHistoryEvent): string {

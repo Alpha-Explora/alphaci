@@ -9,11 +9,6 @@ import {
   type PlatformRole,
 } from '../infrastructure/platform-admins.repository';
 
-/**
- * Public identity policy port for consumers that need platform/admin roles.
- * SQL storage stays behind the Admin context; GitHub, Auth and Hierarchy do
- * not receive the repository itself.
- */
 @Injectable()
 export class PlatformAdminAccessService implements PlatformAdminPort {
   constructor(private readonly repository: PlatformAdminsRepository) {}

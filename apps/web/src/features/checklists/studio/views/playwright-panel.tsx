@@ -74,10 +74,8 @@ import { LiveAnnouncer, PlaywrightLiveCard } from './playwright-live';
 import { ReopenButton, ReopenDialog } from './run-signoff';
 import { FlaskIcon } from './studio-icons';
 
-/** Draws a repository's own checks (visual, browser tests): the host page's, not this feature's. */
 export type RenderRepositoryChecks = (repository: RepositoryRef) => ReactNode;
 
-/** Where the Playwright tab's run comes from: the Project's QA run, or a repository run. */
 export type PlaywrightSource =
   | { kind: 'project'; deliveryProjectId: string; vm: ProjectRunViewModel }
   | { kind: 'repository'; vm: QaRunViewModel };
@@ -98,7 +96,6 @@ function Notice({
   );
 }
 
-/** One repository with no stage reported yet: say so, and how to start it. */
 function NotRun({
   repository,
   canStart,
@@ -120,11 +117,6 @@ function NotRun({
   );
 }
 
-/**
- * The live cards for one section: one per repository it covers that has a
- * Playwright run to show. Named only under a merged result, where the section
- * stands for several.
- */
 function LiveCards({
   repository,
   live,
@@ -138,7 +130,6 @@ function LiveCards({
       {repository.checks.map((ref) => {
         const run = live.runs[ref.projectId];
         if (!run) return null;
-        // Keyed by run: a new run starts with its own list state (open while it goes).
         const key = `${ref.projectId}:${String(run.runId)}:${String(run.runAttempt)}`;
         return (
           <PlaywrightLiveCard
@@ -224,7 +215,6 @@ function ItemRow({ row }: Readonly<{ row: PlaywrightItemRow }>) {
   );
 }
 
-/** Which requirement each automated test speaks for, failed first. */
 function RequirementTests({ items }: Readonly<{ items: PlaywrightItemRow[] }>) {
   const headingId = useId();
   if (items.length === 0) return null;
@@ -242,11 +232,6 @@ function RequirementTests({ items }: Readonly<{ items: PlaywrightItemRow[] }>) {
   );
 }
 
-/**
- * Whether to offer "Reopen run" beside Run Playwright: the button is offered
- * but blocked because the run is signed off, and the server lets this viewer
- * reopen it (the same permission as the sign-off banner's Reopen).
- */
 function offersReopen(
   controls: AutomationDispatchControls,
   reopen: QaReopenViewModel,
@@ -256,11 +241,6 @@ function offersReopen(
   );
 }
 
-/**
- * Run Playwright, and — on a signed-off run, for a viewer who may reopen it —
- * "Reopen run" beside it, through the same confirmation as the Checklist tab.
- * The disabled button is described by why it is disabled.
- */
 function DispatchActions({
   controls,
   reopen,
@@ -295,18 +275,12 @@ function DispatchActions({
   );
 }
 
-/** Who is looking, and whether the tab is showing: what the results and live progress follow. */
 export interface PlaywrightViewer {
   rules: StudioColumnRules;
   roles: RepositoryRoles;
-  /** The Playwright tab is the one showing: live progress polls only then. */
   active: boolean;
 }
 
-/**
- * Live progress for the frontend repositories listed, while the tab shows;
- * a finished run re-reads the QA run so the stage cards catch up.
- */
 function useLiveProgress(
   results: PlaywrightResults,
   controls: AutomationDispatchControls,
@@ -321,7 +295,6 @@ function useLiveProgress(
   });
 }
 
-/** The results once the run is known: Run Playwright, each repository, then the items. */
 function ResultsBody({
   results,
   controls,
@@ -339,10 +312,8 @@ function ResultsBody({
 }>) {
   const live = useLiveProgress(results, controls, viewer);
   const canStart = controls.canDispatch && !controls.blockedReason;
-  // An older server: nothing to show, and no dispatch route to offer either.
   if (!results.supported)
     return <Notice title="No automated results" text={UNSUPPORTED_TEXT} />;
-  // The QA Team on a Project without browser tests: nothing of theirs to run.
   if (viewer.rules.browserOnly && results.repositories.length === 0) {
     return (
       <Notice
@@ -379,13 +350,11 @@ function ResultsBody({
 interface CommonProps {
   results: PlaywrightResults | null;
   appRole: AppRole | null | undefined;
-  /** The repository page this studio is on. */
   projectId: string;
   checksFor: (repository: PlaywrightRepository) => ReactNode;
   viewer: PlaywrightViewer;
 }
 
-/** Keyed by run: a new run starts with no dispatch in flight. */
 function ProjectResults({
   deliveryProjectId,
   vm,
@@ -405,7 +374,6 @@ function ProjectResults({
     onRun: vm.applyRun,
     projectId: common.projectId,
   });
-  // The sign-off banner's permission: the server's flag, else its role rule.
   const permissions = resolveProjectRunPermissions(run, common.appRole);
   const reopen = useProjectReopenViewModel({
     deliveryProjectId,
@@ -491,18 +459,6 @@ function SourceBody({
   );
 }
 
-/**
- * The studio column's Playwright tab: per repository of the Project (or the
- * one repository), how the latest verify run went on the commit the QA run
- * covers — counts, the pass bar, failures that unfold with their messages —
- * plus "Run Playwright" for QA Team, Team leads and Admins (watched every
- * 20 s for up to 10 minutes), which requirement each automated test speaks
- * for, and the host page's own checks per repository (visual changes, the
- * "Add browser tests" offer) once the tab has been opened.
- *
- * Mounted beside the Checklist tab, never instead of it: the column keeps
- * both, so a dispatch's polling carries on while the tester verifies items.
- */
 export function PlaywrightPanel({
   source,
   results,
@@ -513,11 +469,9 @@ export function PlaywrightPanel({
   renderRepositoryChecks,
 }: Readonly<{
   source: PlaywrightSource;
-  /** Already narrowed to what this viewer sees (`scopePlaywrightResults`). */
   results: PlaywrightResults | null;
   appRole: AppRole | null | undefined;
   projectId: string;
-  /** False until the tab is first shown: the host's checks read nothing before. */
   opened: boolean;
   viewer: PlaywrightViewer;
   renderRepositoryChecks?: RenderRepositoryChecks;

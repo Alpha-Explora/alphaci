@@ -15,14 +15,6 @@ import { useAssignmentActionsViewModel } from '../view-models/use-assignment-act
 import { AccessStatusBadge, SyncStateBadge } from './badges';
 import { Avatar, SectionHeader } from './primitives';
 
-/**
- * Assignments + GitHub access status for one repository.
- *
- * A failed REVOCATION (sync_state='failed' AND desired_state='unassigned', i.e.
- * isHighPriorityFailure per plan §1.6) is surfaced as a high-priority alert at
- * the top — access AlphaCI intended to remove is still live on GitHub, which is
- * a security-relevant condition, not a routine retry.
- */
 export function AssignmentPanel({
   repositoryId,
   assignments,

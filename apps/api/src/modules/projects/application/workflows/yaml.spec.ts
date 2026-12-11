@@ -1,7 +1,5 @@
 import { dumpYaml, loadYaml } from './yaml';
 
-// Each case is what js-yaml 4 produced, which generated workflows and the
-// golden snapshots depend on. js-yaml 5's defaults differ on every one.
 describe('loadYaml', () => {
   it('reads blank input as undefined and content-free input as null', () => {
     expect(loadYaml('')).toBeUndefined();

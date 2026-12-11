@@ -1,8 +1,5 @@
 'use client';
 
-/* The initial capability probe intentionally transitions state from an effect
- * so the first render remains deterministic during the behavior-preserving
- * migration. */
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -33,7 +30,6 @@ export interface CapabilitiesViewModel {
   projectTargetManagementEnabled: boolean;
   ciRunTrackingEnabled: boolean;
   deploymentHistoryEnabled: boolean;
-  /** Gates the per-branch preview panel on Overview and Hosting. */
   previewDeploymentsEnabled: boolean;
   driftDetectionEnabled: boolean;
   driftRepairEnabled: boolean;
@@ -44,7 +40,6 @@ export interface CapabilitiesViewModel {
   publicSiteEnabled: boolean;
   hierarchyEnabled: boolean;
   hierarchyGithubSyncMode: 'stub' | 'live';
-  /** Gates the team QA checklists section and the project Checklists tab. */
   qaChecklistsEnabled: boolean;
 }
 

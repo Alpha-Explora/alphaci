@@ -13,7 +13,6 @@ export interface SystemRecord {
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Active delivery-project count — at-a-glance chip (current hierarchy summary contract). */
   deliveryProjectCount: number;
 }
 
@@ -52,7 +51,6 @@ export class SystemsRepository {
     );
     const row = result.rows[0];
     if (!row) throw new Error('System insert did not return a row');
-    // A freshly created System has zero delivery projects yet.
     return this.toRecord(row, 0);
   }
 
@@ -89,7 +87,6 @@ export class SystemsRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /** Active delivery-project counts, batched by system id (current hierarchy summary contract). */
   private async getDeliveryProjectCounts(
     systemIds: string[],
   ): Promise<Map<string, number>> {
@@ -109,7 +106,6 @@ export class SystemsRepository {
     return new Map(result.rows.map((row) => [row.system_id, row.count]));
   }
 
-  /** Resolves owning Group id without loading the full record — the hot authz path. */
   async findGroupIdForSystem(systemId: string): Promise<string | null> {
     const result = await this.databaseService.query<{ group_id: string }>(
       `SELECT group_id FROM hierarchy.systems WHERE id = $1;`,
@@ -161,12 +157,6 @@ export class SystemsRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /**
-   * Hard-deletes one system row. Called only once its last delivery project
-   * has been deleted (see DeliveryProjectsRepository.countBySystem) — a
-   * system with any remaining delivery project (any status) is left alone.
-   * Returns false if the row was already gone.
-   */
   async deleteById(systemId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `DELETE FROM hierarchy.systems WHERE id = $1;`,

@@ -14,14 +14,6 @@ import {
 
 import { RunsListContent } from './runs-list-content';
 
-/**
- * Public view for the runs list route.
- *
- * Owns the session guards and the Suspense boundary; the list itself lives in
- * RunsListContent because that is what reads search params. Sign-out goes
- * through useAuthSession rather than calling logout() here — a view performing
- * its own I/O is the thing this layer exists to prevent.
- */
 export function RunsListView() {
   const { status, session, error: sessionError, refresh } = useAuthSession();
   const { signOutAndRedirect, isSigningOut } = useSignOutAndRedirect();

@@ -43,52 +43,25 @@ import {
 
 const VERCEL_API_URL = 'https://api.vercel.com';
 
-/** The requested name plus this many suffixed alternatives, at most. */
 const VERCEL_PROJECT_NAME_ATTEMPTS = 5;
 
 const VERCEL_PROJECT_NAME_MAX_LENGTH = 100;
 
 interface CreateProjectAttempt {
-  /** 1 asks for the requested name; each later attempt adds `-<n>`. */
   nameAttempt: number;
   linkGit: boolean;
 }
 
-/** Vercel's production lane. Every other branch is a scoped preview. */
 const VERCEL_PRODUCTION_BRANCH = 'main';
 
-/** Vercel's own scope label for a Protection Bypass for Automation secret. */
 const VERCEL_AUTOMATION_BYPASS_SCOPE = 'automation-bypass';
 
-/**
- * Recorded on every automation bypass secret this platform generates.
- *
- * Read back on the next call before generating a new one, so re-provisioning
- * or reinstalling a target's CI secrets reuses the same key rather than
- * minting another every time - Vercel does not cap how many bypass secrets a
- * project can hold, but nothing removes the old ones either. Also lets
- * whoever is reading the Vercel dashboard tell which secret is this
- * platform's.
- */
 const VERCEL_AUTOMATION_BYPASS_NOTE = 'ALPHACI verify stage';
 
-/**
- * Whether this target's variables will be scoped to a Git branch.
- *
- * Vercel accepts `gitBranch` on an environment variable only for a project
- * with a connected repository, and provisioning scopes every non-production
- * branch's variables that way so two branches cannot overwrite each other.
- * `main` takes the branchless production lane, so it is the one branch whose
- * variables an unlinked project can still hold.
- */
 function needsBranchScopedEnv(branchName: string): boolean {
   return branchName.trim() !== VERCEL_PRODUCTION_BRANCH;
 }
 
-/**
- * Said to whoever has to fix it, in the place they will see it: on the
- * variable that could not be written.
- */
 const UNLINKED_PROJECT_REASON =
   'This Vercel project has no connected Git repository, and a variable scoped ' +
   'to a branch needs one. Connect GitHub to the Vercel account the platform ' +
@@ -96,10 +69,6 @@ const UNLINKED_PROJECT_REASON =
   'the Vercel GitHub App for the repository owner, link the project under its ' +
   'Settings > Git, then provision again.';
 
-/**
- * The name to ask Vercel for on a given attempt: the requested name first, then
- * the same name with a numeric suffix, cut to stay inside Vercel's limit.
- */
 function vercelProjectNameCandidate(requested: string, attempt: number) {
   if (attempt <= 1) {
     return requested;
@@ -109,10 +78,6 @@ function vercelProjectNameCandidate(requested: string, attempt: number) {
   return `${requested.slice(0, VERCEL_PROJECT_NAME_MAX_LENGTH - suffix.length)}${suffix}`;
 }
 
-/**
- * The part of Vercel's error envelope the client reasons about. Vercel sends
- * more than this; these are the fields that decide which remedy to name.
- */
 interface VercelErrorBody {
   action?: string;
   code?: string;
@@ -263,33 +228,6 @@ export class VercelEnvClient implements DeploymentProvider {
     }
   }
 
-  /**
-   * The attempt to make after a refusal the platform can get past on its own,
-   * or null when the refusal has to reach the user.
-   *
-   * Two refusals are recoverable, and both used to fail the whole target — no
-   * Vercel project, no secrets, no variables — while the rest of the project
-   * reported itself provisioned:
-   *
-   * - The name is taken. Managed projects share one Vercel team across every
-   *   customer, so `shop-frontend` from one GitHub owner blocks the same name
-   *   from any other, and a project re-created after a delete meets its own
-   *   leftover. The next free suffix is used instead; the alias variable and
-   *   public URLs are derived from the name Vercel returns, so they follow it.
-   * - Vercel will not link the repository. A CI-pushed project is deployed by
-   *   the pipeline with the CLI, so the Git link is a convenience it does not
-   *   need, and a repository created seconds earlier is not always visible to
-   *   Vercel's GitHub integration yet. The project is created unlinked rather
-   *   than not at all. A Git-connected project deploys through that link, so
-   *   for it the refusal still stands.
-   *
-   *   That fallback holds only while the target's variables are branchless.
-   *   Once they are scoped to a branch the link stops being a convenience:
-   *   Vercel rejects a branch-scoped variable on an unlinked project, so
-   *   creating it unlinked bought a project that exists, holds none of its
-   *   variables, and never reaches the step that writes its CI secrets. The
-   *   refusal is reported instead, naming the branch that needs the link.
-   */
   private recoverCreateAttempt(
     input: CreateProviderTargetInput,
     attempt: CreateProjectAttempt,
@@ -360,17 +298,6 @@ export class VercelEnvClient implements DeploymentProvider {
   async upsertEnvironmentVariables(
     input: UpsertProviderEnvInput,
   ): Promise<ProviderProvisionResult> {
-    /*
-     * An unlinked project cannot hold these, and no amount of retrying the
-     * write changes that — the remedy is on the Vercel account.
-     *
-     * Reported as failed variables rather than thrown, because throwing here
-     * abandoned the rest of provisioning: the caller never reached the step
-     * that writes VERCEL_*_TOKEN, VERCEL_*_ORG_ID, VERCEL_*_PROJECT_ID and
-     * VERCEL_ALIAS to the repository, so one refused variable also cost the
-     * pipeline every secret it deploys with. The reason travels with each key
-     * to the env metadata and the setup panel.
-     */
     if (
       input.lane === 'preview' &&
       input.gitBranch &&
@@ -402,10 +329,6 @@ export class VercelEnvClient implements DeploymentProvider {
             value: variable.value,
             type: 'sensitive',
             target: [input.lane],
-            // Vercel's upsert key is (key, target, gitBranch). Sending the
-            // branch is what gives each branch its own set of values —
-            // without it every preview branch shares one record, which is how
-            // the old test/uat pair silently overwrote each other.
             ...(input.lane === 'preview' && input.gitBranch
               ? { gitBranch: input.gitBranch }
               : {}),
@@ -444,12 +367,6 @@ export class VercelEnvClient implements DeploymentProvider {
         gitBranch?: string | null;
       }>;
     };
-    // Match the branch as well as the key.
-    //
-    // Filtered here rather than by query parameter so the branch is compared
-    // against what Vercel actually returned. Matching on key alone deleted the
-    // first preview record Vercel happened to list — which is how removing one
-    // branch's variable used to remove another branch's.
     const envId = (payload.envs ?? []).find(
       (env) =>
         env.key === input.key &&
@@ -503,16 +420,6 @@ export class VercelEnvClient implements DeploymentProvider {
     };
   }
 
-  /**
-   * A Protection Bypass for Automation secret for this project, reusing one
-   * already there before minting another.
-   *
-   * Scoped exactly the way {@link getTargetStatus} scopes a call against an
-   * existing target - `withInputScope`, so a BYO connection's team travels on
-   * the input the same way it does for status/history/log lookups, rather
-   * than silently falling back to the ALPHACI-managed team `withScope` reads
-   * from config.
-   */
   async ensureAutomationBypassSecret(
     input: ProviderTargetStatusInput,
   ): Promise<string> {
@@ -542,9 +449,6 @@ export class VercelEnvClient implements DeploymentProvider {
     const payload = (await response.json()) as {
       protectionBypass?: Record<string, unknown>;
     };
-    // The PATCH response is the PROJECT's full bypass-secret set, not just
-    // what this call added, so the new key is whichever one was not in the
-    // snapshot read a moment ago.
     const created = Object.keys(payload.protectionBypass ?? {}).find(
       (key) => !(key in before),
     );
@@ -557,18 +461,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return created;
   }
 
-  /**
-   * Turns off Vercel Authentication on this project, so its preview
-   * deployments (where uat and every other non-production branch land) open
-   * without a Vercel sign-in. Vercel's default, Standard Protection, puts
-   * every preview behind vercel.com/sso-api: QA Studio cannot frame it and a
-   * QA tester without a seat on the Vercel team cannot open it at all.
-   *
-   * Only Vercel Authentication (`ssoProtection`) is cleared. Password
-   * protection and trusted IPs are paid features someone chose on purpose,
-   * and the automation bypass secrets stay. `unchanged` when it was already
-   * off, so a reinstall writes nothing.
-   */
   async ensurePublicPreviews(
     input: ProviderTargetStatusInput,
   ): Promise<'disabled' | 'unchanged'> {
@@ -595,7 +487,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return 'disabled';
   }
 
-  /** Every scope: 'automation-bypass' entry, keyed by the secret itself. */
   private async protectionBypassEntries(
     input: ProviderTargetStatusInput,
   ): Promise<Record<string, { scope?: string; note?: string }>> {
@@ -614,17 +505,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return payload.protectionBypass ?? {};
   }
 
-  /**
-   * Which already-provisioned bypass secret to reuse, or null when none
-   * exists yet.
-   *
-   * Prefers the one this platform generated (its note matches), so a project
-   * with other bypass secrets - hand-created, or made for a different tool -
-   * is not handed one of those instead. Falls back to any automation-bypass
-   * secret when none carries that note, because Vercel does not require a
-   * note at all and an un-noted one this platform made earlier is still this
-   * platform's to reuse.
-   */
   private preferredAutomationBypassSecret(
     entries: Record<string, { scope?: string; note?: string }>,
   ): string | null {
@@ -681,12 +561,6 @@ export class VercelEnvClient implements DeploymentProvider {
     );
   }
 
-  /**
-   * Production deployments on their own. The newest 20 across every branch
-   * are often all previews (each dev and uat push is one), which left
-   * production with no history: nothing to show on the Production tab and
-   * nothing to roll back to. Best effort: a failure keeps the list above.
-   */
   private async recentProductionDeployments(
     input: ProviderTargetStatusInput,
   ): Promise<ProviderDeployEvent[]> {
@@ -708,12 +582,6 @@ export class VercelEnvClient implements DeploymentProvider {
     }
   }
 
-  /**
-   * Instant Rollback: points the production domains at an earlier production
-   * deployment, without building anything. Vercel then stops assigning new
-   * production deploys to the domains until a deployment is promoted again,
-   * which is what `resumeDeploys` does.
-   */
   async rollbackDeploy(
     input: ProviderRollbackInput,
   ): Promise<ProviderRollbackResult> {
@@ -735,10 +603,6 @@ export class VercelEnvClient implements DeploymentProvider {
     };
   }
 
-  /**
-   * Ends a rollback: promotes the newest production deployment that is ready,
-   * which puts it on the domains and lets new production deploys through.
-   */
   async resumeDeploys(
     input: ProviderTargetStatusInput,
   ): Promise<{ deployId: string | null }> {
@@ -777,9 +641,6 @@ export class VercelEnvClient implements DeploymentProvider {
       `${VERCEL_API_URL}/v6/deployments?projectId=${encodeURIComponent(input.targetId)}&limit=1`,
       input,
     );
-    // Plain fetch + typed 429, not fetchWithRetry: log reads are polled (via
-    // the shared poller), and retrying inside a tick multiplies requests while
-    // the token is already rate limited. The shared cooldown is the retry.
     const depResponse = await fetch(deploymentsUrl, {
       headers: this.headers(input.token),
     });
@@ -793,11 +654,6 @@ export class VercelEnvClient implements DeploymentProvider {
       return { logs: [], hasMore: false, next: null };
     }
 
-    // Vercel exposes build and runtime lines as two separate endpoints with
-    // no combined query; a `type` filter asking only for 'build' reads the
-    // build events, anything else (including no filter at all) reads the
-    // runtime log stream. Unlike Render, there is no single call that can
-    // return both in one page.
     const types = input.type ?? [];
     const wantsBuildOnly =
       types.length > 0 && types.every((t) => t === 'build');
@@ -805,31 +661,14 @@ export class VercelEnvClient implements DeploymentProvider {
       ? await this.fetchVercelBuildLogLines(input, latestDeploymentId)
       : await this.fetchVercelRuntimeLogLines(input, latestDeploymentId);
 
-    // Unlike Render's /v1/logs, neither Vercel endpoint this client calls
-    // returns newest-first: the build-events endpoint's own `direction`
-    // parameter defaults to 'forward' (oldest-first) and this client never
-    // overrides it, and the runtime-logs endpoint is an undirected
-    // "stream of logs" with no direction/order parameter at all — i.e.
-    // already emission order. So, unlike mapRenderLogsPage, there is no
-    // newest-first payload to reverse before this stable sort; the sort
-    // below is purely the same out-of-order-line guard Render's mapping
-    // has, and ties correctly fall back to the order Vercel sent them in.
     const logs = filterVercelLogLines(rawLines, {
       ...(input.level ? { level: input.level } : {}),
       ...(input.text ? { text: input.text } : {}),
     }).sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 
-    // Vercel's runtime-logs and build-events endpoints are each a single
-    // bounded fetch (limit=100) with no cursor of their own, so there is
-    // nothing further to page through from this client's point of view.
     return { logs, hasMore: false, next: null };
   }
 
-  /**
-   * Thin compatibility wrapper: queryLogs owns the real Vercel mapping, this
-   * just flattens its richer page shape back to the pre-parity return type
-   * for any caller still on the old operation.
-   */
   async getLogs(input: ProviderLogsInput): Promise<ProviderLogEntry[]> {
     const { type, ...rest } = input;
     const page = await this.queryLogs({
@@ -902,9 +741,6 @@ export class VercelEnvClient implements DeploymentProvider {
         headers: this.headers(input.token),
         body: JSON.stringify({
           name: input.hostname,
-          // Vercel pins a domain to a branch with this field, which is what
-          // lets a branch carry its own hostname the way it carries its own
-          // environment variables. Omitted entirely for the production domain.
           ...(input.gitBranch ? { gitBranch: input.gitBranch } : {}),
         }),
       },
@@ -939,14 +775,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return (payload.domains ?? []).map((domain) => this.toDomainResult(domain));
   }
 
-  /**
-   * Asks Vercel to re-check the challenge, then asks separately whether DNS
-   * actually points at it.
-   *
-   * Two questions, not one: a domain can be verified as owned while still
-   * pointing somewhere else, and reporting only the first would tell someone
-   * their domain is ready while it serves nothing.
-   */
   async verifyDomain(
     input: ProviderDomainInput,
   ): Promise<ProviderDomainResult> {
@@ -971,7 +799,6 @@ export class VercelEnvClient implements DeploymentProvider {
       ),
       { method: 'DELETE', headers: this.headers(input.token) },
     );
-    // Already gone is the outcome the caller wanted.
     if (response.status === 404) {
       return { removed: true };
     }
@@ -980,11 +807,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return { removed: true };
   }
 
-  /**
-   * Whether DNS currently points at Vercel. Null rather than a throw when the
-   * check itself fails: not knowing is different from being misconfigured, and
-   * the domain record should not be marked broken on a transient error.
-   */
   private async domainMisconfigured(
     input: ProviderDomainInput,
   ): Promise<boolean | null> {
@@ -1023,9 +845,6 @@ export class VercelEnvClient implements DeploymentProvider {
       hostname: domain.name ?? '',
       apexDomain: domain.apexName ?? null,
       verified: domain.verified === true,
-      // Passed through as Vercel gave them. These are the DNS records the
-      // reader has to create, so inventing or reshaping them would be
-      // inventing instructions.
       verification: (domain.verification ?? []).map((challenge) => ({
         type: challenge.type ?? '',
         domain: challenge.domain ?? '',
@@ -1167,14 +986,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return new Error(`${message}: ${status}${summary}`);
   }
 
-  /**
-   * Why a link refusal is fatal for this target rather than something the
-   * platform works around, appended to the remedy the refusal already names.
-   *
-   * Only said when it is true: a target on the production branch is still
-   * created unlinked, and telling its owner about branch scoping would be
-   * describing a problem they do not have.
-   */
   private gitLinkContext(
     input: CreateProviderTargetInput,
     body: string,
@@ -1217,20 +1028,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return this.gitLinkMessage(error) ?? this.forbiddenMessage(error);
   }
 
-  /**
-   * Vercel refusing to LINK the repository, which is not the same as refusing
-   * to create the project.
-   *
-   * There is more than one of these and they read nothing alike. The GitHub App
-   * not being installed for the owner says "install the GitHub integration";
-   * the Vercel account having no GitHub login says "You need to add a Login
-   * Connection to your GitHub account first" — observed on a real create, where
-   * only the first was recognised, so a project that needed no Git link at all
-   * failed for want of one.
-   *
-   * Matched on what they have in common — the link is what failed — rather than
-   * on one phrasing, because the next variant will read differently again.
-   */
   private isGitLinkRefusal(error: VercelErrorBody): boolean {
     const message = error.message ?? '';
     return (
@@ -1252,9 +1049,6 @@ export class VercelEnvClient implements DeploymentProvider {
       error.action === 'Add a Login Connection' ||
       /login connection/i.test(error.message ?? '');
 
-    // Named from Vercel's own `action`, because the two have different
-    // remedies in different places and sending someone to the wrong one costs
-    // them the afternoon.
     const remedy = needsLoginConnection
       ? 'Connect a GitHub account to the Vercel account the platform token belongs to (Vercel → Account Settings → Login Connections), then retry.'
       : 'Install the Vercel GitHub App for that GitHub owner and grant it access to the repository, then retry.';
@@ -1262,19 +1056,6 @@ export class VercelEnvClient implements DeploymentProvider {
     return `Vercel would not link ${repo}. ${remedy}`;
   }
 
-  /**
-   * A 403 means the token authenticated and was then refused, so neither
-   * "check the token" nor Vercel's raw JSON is a useful thing to show.
-   *
-   * Exactly three things produce it for a write, and the response cannot tell
-   * them apart - so all three are named rather than guessed between. Billing
-   * leads because a restricted account keeps answering reads while refusing
-   * writes, which presents as a permissions bug and sends the reader to the
-   * wrong place.
-   *
-   * The message stays well inside the 500 characters the provisioning
-   * sanitizer keeps, so it reaches the UI whole rather than cut mid-sentence.
-   */
   private forbiddenMessage(error: VercelErrorBody): string | null {
     if (error.code !== 'forbidden') {
       return null;

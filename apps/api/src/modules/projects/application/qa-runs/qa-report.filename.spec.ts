@@ -1,11 +1,6 @@
 import { buildQaReportFilename } from './qa-report.filename';
 import type { QaReport } from './qa-report.contracts';
 
-/*
- * The frontend names its JSON download with the same rule
- * (features/checklists/model/qa-report-rules.ts reportFilename), so a report
- * has one name whichever side produced it. These cases mirror its tests.
- */
 const reportWith = (repoFullName: string, branch: string, commitSha: string) =>
   ({
     project: { id: 'p1', repoFullName, name: 'fallback' },

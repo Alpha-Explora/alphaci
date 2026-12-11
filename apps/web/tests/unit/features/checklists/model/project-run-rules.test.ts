@@ -147,7 +147,6 @@ describe('reading the wire', () => {
     expect(
       run({ repositories: [headWire({ currentSha: SHA_BE_NEW })] }).stale,
     ).toBe(true);
-    // A repository that joined since: no captured head, and the server says moved.
     expect(
       run({ repositories: [headWire({ runSha: null, moved: true })] }).stale,
     ).toBe(true);
@@ -238,11 +237,9 @@ describe('who may record Verification', () => {
       canReopen: true,
       canDispatch: true,
       canManageTestCases: false,
-      // A Product owner reads test case results, and accepts only where the server says so.
       canRecordTestCases: false,
       canAccept: false,
     });
-    // The QA Team writes test cases; a Product owner verifies but does not.
     expect(
       resolveProjectRunPermissions(unflagged, 'qa').canManageTestCases,
     ).toBe(true);
@@ -423,7 +420,6 @@ describe('what the run panel says', () => {
     expect(requirementsChangedLabel({ status: 'open' })).toBe(
       'Requirements changed since this run started',
     );
-    // Blocking now: a signed-off run must be reopened; an open run takes the new items.
     expect(requirementsChangedNote({ status: 'signed_off' })).toBe(
       'Merge to main stays blocked until QA verifies the change. A Product owner reopens the run: new items join it as Pending, and QA signs off again.',
     );

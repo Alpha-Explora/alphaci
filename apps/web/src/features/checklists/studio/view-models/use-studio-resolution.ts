@@ -16,21 +16,11 @@ export const STUDIO_RESOLUTION_KEYS: Readonly<Record<DevicePresetId, string>> =
   };
 
 export interface StudioResolutionState {
-  /** The size the selected device class is viewed at (portrait for rotatable classes). */
   resolution: Resolution;
-  /** A preset id, or a storable custom choice. Anything unknown falls back to the class's default. */
   chooseResolution: (choice: string) => void;
-  /** A typed size. Out of range falls back to the default, so callers validate first. */
   chooseCustomResolution: (width: number, height: number) => void;
 }
 
-/**
- * The studio's resolution, remembered per viewer AND per device class: a tester
- * who views Desktop at 1920 × 1080 and Mobile on an iPhone 14 finds both as they
- * left them. Three fixed hooks (a hook cannot be called in a loop), one read.
- * Like the layout, it only restyles the frame: the page under test is never
- * re-mounted to change it.
- */
 export function useStudioResolution(
   deviceId: DevicePresetId,
 ): StudioResolutionState {

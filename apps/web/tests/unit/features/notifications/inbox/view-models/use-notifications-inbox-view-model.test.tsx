@@ -49,7 +49,6 @@ async function renderInbox(): Promise<NotificationsInboxViewModel> {
   return captured.vm!;
 }
 
-/* Every notifications route answers 404 while the capability is off. */
 describe('useNotificationsInboxViewModel against the notifications capability', () => {
   it('shows the off state without reading notifications when the API reports them off', async () => {
     mockCapabilities = { status: 'ready', notificationsEnabled: false };

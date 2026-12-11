@@ -50,21 +50,10 @@ const RENDER_RUNTIMES = [
   'docker',
 ] as const satisfies readonly RenderRuntime[];
 
-/**
- * Body of POST /projects/:projectId/deployment-targets. Types and value sets
- * are checked here; which combinations a provider accepts stays with the
- * service and the provider plugin. The provider itself is a free string the
- * provider registry resolves (an unknown one is a 400 there).
- */
 export class CreateDeploymentTargetDto implements CreateDeploymentTargetRequest {
   @IsIn(['create', 'register_existing'])
   action!: 'create' | 'register_existing';
 
-  /**
-   * Project environment this target deploys. When set, the target branch is
-   * the environment's source branch and the environment may hold at most one
-   * target per slot. Omit it for the legacy branch-based path.
-   */
   @IsOptional()
   @IsUUID()
   environmentId?: string;

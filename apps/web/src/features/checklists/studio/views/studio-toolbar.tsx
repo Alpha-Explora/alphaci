@@ -42,7 +42,6 @@ const DEVICE_ICONS: Record<DevicePresetId, () => ReactNode> = {
   mobile: MobileIcon,
 };
 
-/** Copy link's three states: the icon and tooltip say it, the live region announces it. */
 const COPY_LINK_ICONS: Record<CopyLinkStatus, () => ReactNode> = {
   idle: LinkIcon,
   copied: CheckIcon,
@@ -55,12 +54,6 @@ const COPY_LINK_TITLES: Record<CopyLinkStatus, string> = {
   failed: "Couldn't copy",
 };
 
-/**
- * The environment under test is always the QA branch, so a single deployment
- * of it needs no control at all: nothing is shown. Only when two targets
- * deploy the branch (say, two frontends) is there a real choice, and then a
- * compact picker between them is the one thing that names an environment.
- */
 function EnvironmentPicker({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   if (vm.environments.length < 2) return null;
   return (
@@ -80,7 +73,6 @@ function EnvironmentPicker({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/** Desktop / Tablet / Mobile as icons: the name is the accessible name and the tooltip. */
 function DeviceSwitch({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   return (
     <div
@@ -110,12 +102,6 @@ function DeviceSwitch({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/**
- * A typed size, for a screen the presets miss. Applied on Enter or when a field
- * loses focus, never per keystroke: "1" on the way to "1920" is not a viewport.
- * An out-of-range size is refused with a message and the frame keeps its last
- * valid size. Keyed by device class, so each class starts from its own size.
- */
 function CustomResolution({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   const [width, setWidth] = useState(String(vm.resolution.width));
   const [height, setHeight] = useState(String(vm.resolution.height));
@@ -187,11 +173,6 @@ function CustomResolution({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/**
- * The size the selected device class is viewed at: its presets, then "Custom…".
- * Picking one only restyles the frame (the page under test is not reloaded).
- * Rotatable classes list portrait sizes; Rotate turns whichever is chosen.
- */
 function ResolutionPicker({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   const custom = vm.resolution.preset === null;
   return (
@@ -215,11 +196,6 @@ function ResolutionPicker({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/**
- * Portrait ⇄ landscape, only for the devices that turn (Desktop has nothing to
- * rotate, so it gets no button rather than a disabled one). An icon: its
- * name says where it goes, and so which way the device is now.
- */
 function RotateButton({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   if (!vm.canRotate) return null;
   const next = vm.orientation === 'portrait' ? 'landscape' : 'portrait';
@@ -236,11 +212,6 @@ function RotateButton({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/**
- * How far the page is shrunk to fit, so a tester knows 48% is not how it
- * ships. Nothing at life size. The viewport is in its name and tooltip too,
- * since the preview shows no caption.
- */
 function ScaleBadge({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   if (!vm.scalePercent || !vm.scaleLabel) return null;
   const name = `${vm.scaleLabel} · ${viewportLabel(vm.device, vm.dimensions)}`;
@@ -252,11 +223,6 @@ function ScaleBadge({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   );
 }
 
-/**
- * The one thing the commit tells a tester that the page does not: that the
- * commit under test is the branch head, NOT what is deployed, so what they see
- * may not be what they are signing off. A deployed commit says nothing here.
- */
 function CommitSourceWarning({
   commitSource,
 }: Readonly<{ commitSource: QaCommitSource | null }>) {
@@ -269,11 +235,6 @@ function CommitSourceWarning({
   );
 }
 
-/**
- * Copies the environment's page URL, to share with someone who is not in the
- * studio. The live region is always rendered (a region added together with its
- * text is not reliably announced) and says nothing until a copy has happened.
- */
 function CopyLinkButton({ vm }: Readonly<{ vm: StudioViewportViewModel }>) {
   const status = vm.copyLinkStatus;
   const Icon = COPY_LINK_ICONS[status];
@@ -344,20 +305,8 @@ function FrameActions({
   );
 }
 
-/**
- * Where the controls are drawn. `tab-row`: borderless, in the project page's
- * tab row (docked). `studio`: a slim bar across the top of the studio itself —
- * in full screen, where the tab row is covered, and wherever no tab row hosts it.
- */
 export type StudioToolbarPlacement = 'tab-row' | 'studio';
 
-/**
- * The studio's controls, one row: at what size (device class, resolution,
- * rotation), which deployment when the QA branch has two, a warning when the
- * commit under test is not the deployed one, and the frame's actions. The
- * commit comes from the run lookup, because the server — not the preview card —
- * decides which sha a run is recorded against.
- */
 export function StudioToolbar({
   vm,
   commit,
@@ -369,7 +318,6 @@ export function StudioToolbar({
     commitSha: string | null;
     commitSource: QaCommitSource | null;
   } | null;
-  /** The Full screen toggle, so focus can return to it when the drawer's Dock button disappears. */
   fullScreenRef?: Ref<HTMLButtonElement>;
   placement?: StudioToolbarPlacement;
 }>) {

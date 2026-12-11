@@ -16,7 +16,6 @@ export interface DeliveryProjectMemberRecord {
   addedBy: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Profile fields, null where a query does not join the user. */
   login: string | null;
   name: string | null;
   avatarUrl: string | null;
@@ -41,12 +40,10 @@ const MEMBER_COLUMNS = `
   m.added_by, m.created_at, m.updated_at,
   u.login, u.display_name, u.avatar_url`;
 
-/** Persistence for hierarchy.delivery_project_members. */
 @Injectable()
 export class DeliveryProjectMembersRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** Active members of a Project, Developers first, then by login. */
   async listActive(
     deliveryProjectId: string,
   ): Promise<DeliveryProjectMemberRecord[]> {
@@ -65,7 +62,6 @@ export class DeliveryProjectMembersRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /** User ids of the active Developers of a Project. */
   async listActiveDeveloperUserIdsWithClient(
     client: Pick<PoolClient, 'query'>,
     deliveryProjectId: string,
@@ -102,7 +98,6 @@ export class DeliveryProjectMembersRepository {
     return row ? this.toRecord(row) : null;
   }
 
-  /** Adds, or re-activates a removed, member. Kind is refreshed on re-add. */
   async upsertActiveWithClient(
     client: Pick<PoolClient, 'query'>,
     input: {
@@ -136,7 +131,6 @@ export class DeliveryProjectMembersRepository {
     );
     const row = result.rows[0];
     if (row) return { member: this.toRecord(row), changed: true };
-    // ON CONFLICT locks the existing membership even when its WHERE is false.
     const member = await this.findActive(
       input.deliveryProjectId,
       input.userId,
@@ -146,7 +140,6 @@ export class DeliveryProjectMembersRepository {
     return { member, changed: false };
   }
 
-  /** Marks one active member removed; null when they were not active. */
   async markRemovedWithClient(
     client: Pick<PoolClient, 'query'>,
     deliveryProjectId: string,
@@ -170,10 +163,6 @@ export class DeliveryProjectMembersRepository {
     return row ? this.toRecord(row) : null;
   }
 
-  /**
-   * Team offboarding: drops the person from every Project of the team in the
-   * caller's transaction. Returns how many memberships were closed.
-   */
   async markRemovedForUserInGroupWithClient(
     client: Pick<PoolClient, 'query'>,
     groupId: string,

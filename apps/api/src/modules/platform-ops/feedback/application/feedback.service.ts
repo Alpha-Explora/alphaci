@@ -29,12 +29,10 @@ export class FeedbackService implements FeedbackPort {
     return this.repository.listByUser(userId);
   }
 
-  /** Admin-side: list all feedback, optionally filtered by status. */
   async listAll(status?: FeedbackStatus): Promise<FeedbackRecord[]> {
     return this.repository.listAll(status);
   }
 
-  /** Admin-side: triage update (status and/or response). */
   async triage(
     id: string,
     input: UpdateFeedbackInput,

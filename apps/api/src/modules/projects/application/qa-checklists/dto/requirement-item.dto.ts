@@ -15,7 +15,6 @@ const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
   'bruno',
 ];
 
-/** One User story (functional) or checklist item (system) in a requirement. */
 export class RequirementItemDto {
   @IsString()
   @MinLength(1)

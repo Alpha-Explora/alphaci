@@ -38,27 +38,6 @@ export class GroupsController {
 
   @Post()
   createGroup(@Req() req: Request, @Body() body: CreateGroupDto) {
-    // Authorization lives in the service: global Leads and Admins may create a
-    // group, Members may not (groups.service.ts).
-    //
-    // There used to be an additional `session.user.isInternal !== true` gate
-    // here, from member-management contract's "any authenticated internal user". It could never
-    // authorize anything, in either direction:
-    //
-    //   - INTERNAL deployment (GITHUB_INTERNAL_ORG set): sign-in already
-    //     rejects non-members outright, so every session that reaches this
-    //     point is internal. The check was a no-op.
-    //   - EXTERNAL/sold deployment (unset): `isInternal` is only ever assigned
-    //     inside `if (internalGatingEnabled)` in auth.service.ts, so it stays
-    //     false for every row. The check blocked group creation for everyone,
-    //     at every role, with no in-app way to lift it — identity.app_users
-    //     has no writer for the column outside sign-in.
-    //
-    // The second case is not hypothetical: it is what a database rebuild
-    // exposes. Rows recreated after a replay get the column default (false),
-    // and the migration that added it only ever preserves an existing true —
-    // it cannot mint one. A platform admin was left unable to create the first
-    // group. Re-adding an is_internal check here would reintroduce that.
     return this.groupsService.createGroup(this.requireUserId(req), body);
   }
 
@@ -100,8 +79,6 @@ export class GroupsController {
     return this.groupsService.reopenGroup(groupId, this.requireUserId(req));
   }
 
-  // Platform-admin-only (member-management contract) — method-level guard override, tighter
-  // than the class-level SessionAuthGuard-only default.
   @Post(':groupId/transfer')
   @UseGuards(SessionAuthGuard, PlatformAdminGuard)
   transferGroup(
@@ -121,10 +98,6 @@ export class GroupsController {
     return this.groupsService.listMembers(groupId, this.requireUserId(req));
   }
 
-  /**
-   * Adds a member directly — no invitation, no pending state. The user is a
-   * member as soon as a lead calls this.
-   */
   @Post(':groupId/members')
   addMember(
     @Req() req: Request,
@@ -139,7 +112,6 @@ export class GroupsController {
     });
   }
 
-  /** The member picker: the deployment's member directory minus this Group. */
   @Get(':groupId/eligible-users')
   searchEligibleUsers(
     @Req() req: Request,

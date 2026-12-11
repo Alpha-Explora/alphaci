@@ -2,21 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
 
-/**
- * Persistence for ALPHACI-stored visual baselines and per-run visual results
- * (workflow.visual_baselines / visual_run_snapshots / visual_run_images; see
- * supabase/migrations/pipelines/20261006010000_visual_testing.sql for the
- * design and the size assumptions behind keeping PNGs in bytea).
- *
- * Every query here names a repository, a branch and (where it applies) a run:
- * the tables hold other customers' screenshots, so there is deliberately no
- * method that reads by name alone.
- */
-
-/** Latest runs kept per (repository, branch); older run data is deleted. */
 export const VISUAL_RUN_RETENTION = 10;
 
-/** pg hands timestamptz back as a Date; a driver config change would make it a string. */
 type Timestamp = Date | string;
 
 export interface VisualBaselineMetaRow {
@@ -77,13 +64,6 @@ function iso(value: Timestamp): string {
 export class VisualRegressionRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  // ─── Baselines ───────────────────────────────────────────────────────────
-
-  /**
-   * Baseline metadata (never the PNG) for the given branches. The caller
-   * decides which branches to ask for: the branch itself, and `uat` as well
-   * when the branch is `main` (main inherits uat's approved set).
-   */
   async listBaselineMeta(
     repoFullName: string,
     branches: string[],
@@ -131,17 +111,6 @@ export class VisualRegressionRepository {
     return result.rows[0]?.png ?? null;
   }
 
-  // ─── Run results: ingestion ──────────────────────────────────────────────
-
-  /**
-   * Store one run's snapshot statuses for a browser.
-   *
-   * Keyed without the attempt: a later attempt of the same run REPLACES the
-   * earlier attempt's rows, and a report from an EARLIER attempt than the one
-   * already stored is ignored (returns false) so a delayed retry of attempt 1
-   * cannot overwrite attempt 2's answer. Re-posting the same attempt is an
-   * idempotent upsert.
-   */
   async replaceSnapshots(
     key: VisualRunKey,
     commitSha: string,
@@ -205,12 +174,6 @@ export class VisualRegressionRepository {
     return true;
   }
 
-  /**
-   * How many distinct snapshot names this run and browser already has (from
-   * summary rows and image rows alike), and whether `name` is one of them.
-   * Backs the "at most 60 snapshots per run and browser" limit on uploads,
-   * which can arrive before the summary.
-   */
   async countRunNames(
     key: VisualRunKey,
     name: string,
@@ -266,13 +229,6 @@ export class VisualRegressionRepository {
     );
   }
 
-  /**
-   * Retention: keep run data for the latest VISUAL_RUN_RETENTION runs of a
-   * (repository, branch) and delete the rest, from both result tables.
-   * "Latest" is by GitHub run id (monotonic), over runs seen in either table,
-   * so an image that arrived for a run whose summary never came still ages out.
-   * Baselines are never touched.
-   */
   async pruneRuns(
     repoFullName: string,
     branch: string,
@@ -306,12 +262,6 @@ export class VisualRegressionRepository {
     );
   }
 
-  // ─── Run results: reads ──────────────────────────────────────────────────
-
-  /**
-   * The newest run (or the named run) that has snapshot rows for the branch,
-   * with the browser to show: chromium when present, else the first by name.
-   */
   async findRunHeader(
     repoFullName: string,
     branch: string,
@@ -353,7 +303,6 @@ export class VisualRegressionRepository {
     };
   }
 
-  /** Snapshot statuses of one run and browser, with image presence (never the bytes). */
   async listRunSnapshots(key: VisualRunKey): Promise<VisualRunSnapshotRow[]> {
     const result = await this.databaseService.query<{
       name: string;
@@ -402,11 +351,6 @@ export class VisualRegressionRepository {
     }));
   }
 
-  /**
-   * One run image's bytes. The browser is resolved by the caller (the same
-   * choice `findRunHeader` made), so a run reported by two browsers cannot
-   * serve one browser's image under the other's snapshot.
-   */
   async getRunImagePng(
     key: VisualRunKey,
     name: string,
@@ -425,15 +369,6 @@ export class VisualRegressionRepository {
     return result.rows[0]?.png ?? null;
   }
 
-  // ─── Approval ────────────────────────────────────────────────────────────
-
-  /**
-   * Copy the run's actual images for the named snapshots into the branch's
-   * baseline, in ONE statement so the batch is atomic. Only CHANGED or NEW
-   * snapshots that have an actual image qualify; the service has already
-   * refused the batch if any name does not, so this returns exactly the
-   * approved names and a shortfall means a concurrent change.
-   */
   async promoteActualsToBaselines(
     input: VisualApprovalRepositoryInput,
   ): Promise<string[]> {

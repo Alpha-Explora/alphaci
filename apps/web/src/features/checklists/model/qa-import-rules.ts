@@ -8,17 +8,14 @@ import type {
 
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 const SHEET_FILE = /\.(xlsx|csv|tsv)$/i;
-/** A Playwright spec (.ts, .js) or the JSON reporter's output: test cases only. */
 const PLAYWRIGHT_FILE = /\.(json|[cm]?[jt]sx?)$/i;
 
-/** What the file picker offers: test cases also take Playwright files. */
 export function importFileAccept(mode: ImportMode): string {
   return mode === 'test-cases'
     ? '.xlsx,.csv,.tsv,.ts,.js,.mjs,.cjs,.json'
     : '.xlsx,.csv,.tsv';
 }
 
-/** Null when the server can preview the file; the reason otherwise. */
 export function importFileProblem(
   file: { name: string; size: number },
   mode: ImportMode,

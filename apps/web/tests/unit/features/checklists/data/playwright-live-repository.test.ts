@@ -2,9 +2,6 @@ import { playwrightLiveRepository } from '../../../../../src/features/checklists
 import { ApiError } from '../../../../../src/shared/api/request';
 import { liveRun } from '../playwright-live-fixtures';
 
-/* The real transport (only fetch is faked): the URL, the session cookie, the
- * normaliser, and a 404 from an older backend passed on as an ApiError. */
-
 const fetchMock = jest.fn();
 
 beforeEach(() => {

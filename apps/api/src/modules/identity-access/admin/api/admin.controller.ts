@@ -30,11 +30,6 @@ import { SuperAdminGuard } from './guards/super-admin.guard';
 import { QueryString } from '#kernel/http/query-string.decorator';
 import { TriageFeedbackDto } from './dto/triage-feedback.dto';
 
-/**
- * Platform admin API. Every route is locked by the class-level guards
- * (SessionAuthGuard → PlatformAdminGuard), so a new endpoint is admin-only by
- * default. The two role-mutation routes additionally require SuperAdminGuard.
- */
 @Controller('admin')
 @UseGuards(SessionAuthGuard, PlatformAdminGuard)
 export class AdminController {
@@ -86,12 +81,6 @@ export class AdminController {
     return this.adminService.revokeRole(this.actorId(req), id);
   }
 
-  // Global hierarchy role (Admin / Lead / Member) — the single place roles are
-  // assigned. Open to ANY platform admin (the class-level PlatformAdminGuard),
-  // NOT just super-admins: Alpha-Explora org owners are provisioned as platform
-  // admins and are expected to manage hierarchy roles. This is deliberately a
-  // lower bar than the grant/revoke PLATFORM-role routes above, which stay
-  // super-admin only because they hand out platform-admin powers themselves.
   @Patch('users/:id/app-role')
   setAppRole(
     @Req() req: Request,
@@ -101,10 +90,6 @@ export class AdminController {
     return this.adminService.setAppRole(this.actorId(req), id, dto.role);
   }
 
-  /**
-   * Unpins a user from a manual role so GitHub org team membership drives it
-   * again. The new role lands on their next login or membership webhook.
-   */
   @Post('users/:id/app-role/reset')
   resetAppRole(
     @Req() req: Request,
@@ -113,11 +98,6 @@ export class AdminController {
     return this.adminService.resetAppRoleToGithub(this.actorId(req), id);
   }
 
-  /**
-   * Special access on top of the persona (qa_release, deployment_override).
-   * Any platform admin may change qa_release; deployment_override is
-   * super-admin only, enforced in the service.
-   */
   @Patch('users/:id/special-access')
   setSpecialAccess(
     @Req() req: Request,

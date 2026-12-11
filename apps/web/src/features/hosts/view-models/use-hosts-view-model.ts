@@ -37,8 +37,6 @@ export function useHostsViewModel(
     receipt && enrolled
       ? enrollmentProgress(receipt, enrolled.name, hosts, now)
       : null;
-  // While a fresh code waits for its machine, check in faster so the page
-  // flips to "connected" moments after the installer finishes.
   const waiting = progress === 'waiting';
   const pending = useRef(false),
     scope = useRef<string | null>(workspaceId);
@@ -128,7 +126,6 @@ export function useHostsViewModel(
       }
     });
   }
-  /** Saves the install file for the enrollment on screen. The code goes only into that file. */
   function downloadInstallFile() {
     if (
       !receipt ||
@@ -195,7 +192,6 @@ export function useHostsViewModel(
     enroll,
     revoke,
     downloadInstallFile,
-    /** False for installer versions that predate install files. */
     canDownloadInstallFile: Boolean(
       receipt && installFileSupported(receipt.installer.version),
     ),

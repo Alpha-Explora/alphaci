@@ -24,15 +24,9 @@ function relative(file) {
 
 function sourceBranchErrors() {
   const errors = [];
-  // Comparing an edition to a literal is a product branch. Comparing two
-  // edition values to each other is validation, such as rejecting a client
-  // policy written for a different edition, and stays allowed.
   const patterns = [
     /\bedition\s*(===|!==)\s*['"`]/,
     /['"`](saas|edu|enterprise)['"`]\s*(===|!==)/,
-    // Clients differ by data (their policy and their deployment's capability
-    // options, ADR-0024), never by an if on the client id. Comparing two
-    // client ids, such as a document against ALPHACI_CLIENT, stays allowed.
     /\bclient(?:Id)?\s*(===|!==)\s*['"`]/,
     /['"`][^'"`\n]*['"`]\s*(===|!==)\s*[\w.?]*\bclient(?:Id)?\b/,
     /\bALPHACI_CLIENT['"`]?\]?\s*(===|!==)\s*['"`]/,

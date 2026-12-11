@@ -15,19 +15,14 @@ export interface CheckResult {
   readonly detail: string;
 }
 
-/** Everything doctor reads from outside the process. Injected so tests can fake it. */
 export interface DoctorProbes {
-  /** Connects and runs a trivial query. Throws when the database is unreachable. */
   checkDatabase(): Promise<void>;
-  /** The applied-migration ledger: version to checksum. */
   readLedger(): Promise<ReadonlyMap<string, string>>;
   listMigrations(): readonly MigrationFile[];
   readFile(path: string): string;
-  /** Resolves with the HTTP status. Rejects when the host cannot be reached. */
   probeHttps(url: string): Promise<number>;
 }
 
-/** Settings that must hold one exact value in the self-hosted profile. */
 const EXACT_SETTINGS: ReadonlyArray<readonly [string, string]> = [
   ['NODE_ENV', 'production'],
   ['ALPHACI_EDITION', 'enterprise'],
@@ -40,11 +35,6 @@ const EXACT_SETTINGS: ReadonlyArray<readonly [string, string]> = [
   ['ALPHACI_RELEASE_SIGNER', 'file'],
 ];
 
-/**
- * Settings that must be present and non-blank. Secret-valued entries are named
- * here, but their values never reach the output. Values reach the process
- * through the *_FILE loader before doctor runs.
- */
 const PRESENT_SETTINGS: readonly string[] = [
   'ALPHACI_HOSTNAME',
   'PLATFORM_PUBLIC_URL',
@@ -64,7 +54,6 @@ const PRESENT_SETTINGS: readonly string[] = [
   'GITHUB_APP_WEBHOOK_SECRET',
 ];
 
-/** Setting names that are not set, or set to a value the profile does not allow. */
 export function settingProblems(env: NodeJS.ProcessEnv): string[] {
   const problems: string[] = [];
   for (const name of PRESENT_SETTINGS) {
@@ -86,7 +75,6 @@ export function settingProblems(env: NodeJS.ProcessEnv): string[] {
   return problems;
 }
 
-/** Public URLs that do not match ALPHACI_HOSTNAME. Empty when the hostname itself is missing. */
 export function derivedUrlProblems(env: NodeJS.ProcessEnv): string[] {
   const hostname = env['ALPHACI_HOSTNAME']?.trim();
   if (blank(hostname)) return [];
@@ -113,7 +101,6 @@ export function derivedUrlProblems(env: NodeJS.ProcessEnv): string[] {
     );
 }
 
-/** Runs the reachability rule the generated CI preflight uses, on PLATFORM_PUBLIC_URL. */
 export function publicApiCheck(env: NodeJS.ProcessEnv): CheckResult {
   const name = 'PLATFORM_PUBLIC_URL is HTTPS and reachable from GitHub runners';
   const url = env['PLATFORM_PUBLIC_URL']?.trim();
@@ -127,10 +114,6 @@ export function publicApiCheck(env: NodeJS.ProcessEnv): CheckResult {
   }
 }
 
-/**
- * The release signing key: readable, a P-256 private key, and its key ID. The
- * key material itself is never returned.
- */
 export function signingKeyCheck(
   env: NodeJS.ProcessEnv,
   readFile: (path: string) => string,
@@ -155,11 +138,6 @@ export function signingKeyCheck(
   return { name, ok: true, detail: `key ID ${releaseKeyId(pem)}` };
 }
 
-/**
- * On-prem host checks. They run only when ONPREM_RELEASES_ENABLED is exactly
- * "true", the same test the backend makes, and return nothing otherwise, so an
- * install without on-prem hosts sees no extra lines.
- */
 export function onpremChecks(
   env: NodeJS.ProcessEnv,
   readFile: (path: string) => string,
@@ -168,7 +146,6 @@ export function onpremChecks(
   return [onpremSettingsCheck(env), onpremTrustKeyCheck(env, readFile)];
 }
 
-/** Settings enrollment and host deployments read, with the formats the backend accepts. */
 export function onpremSettingsProblems(env: NodeJS.ProcessEnv): string[] {
   const problems: string[] = [];
   if (env['ENV_PROVISIONING_ENABLED'] !== 'true') {
@@ -204,7 +181,6 @@ export function onpremSettingsProblems(env: NodeJS.ProcessEnv): string[] {
   return problems;
 }
 
-/** The key IDs in ALPHACI_RELEASE_TRUST_KEYS_JSON, or why enrollment would refuse them. */
 export function trustKeyIds(
   json: string,
 ): { ids: string[] } | { problem: string } {
@@ -250,11 +226,6 @@ export function trustKeyIds(
   return { ids: Object.keys(parsed) };
 }
 
-/**
- * A key enrollment can hand out: the install's signing key when it signs with
- * the key file, or the listed trust keys otherwise. The key material is never
- * returned. The key ID is.
- */
 export function onpremTrustKeyCheck(
   env: NodeJS.ProcessEnv,
   readFile: (path: string) => string,
@@ -299,7 +270,6 @@ function onpremSettingsCheck(env: NodeJS.ProcessEnv): CheckResult {
   };
 }
 
-/** Ledger against the migration files: nothing pending, nothing edited, no gaps. */
 export function migrationsCheck(
   files: readonly MigrationFile[],
   applied: ReadonlyMap<string, string>,
@@ -324,7 +294,6 @@ export function migrationsCheck(
   }
 }
 
-/** Runs every check. A failing check never stops the others, so one run shows the whole picture. */
 export async function runDoctor(
   env: NodeJS.ProcessEnv,
   probes: DoctorProbes,

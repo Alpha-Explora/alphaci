@@ -41,10 +41,8 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-/** Renders a hook; `rerender` re-renders it with new props. */
 function renderHook<P, T>(useHook: (props: P) => T, initial: P) {
   let latest: T | undefined;
-  // Recorded through a prop so the component never reassigns an outer variable.
   const record = (value: T) => {
     latest = value;
   };
@@ -251,7 +249,6 @@ describe('useQaPromotionViewModel — merge', () => {
     );
     expect(vm.current().mergeState).toBe('idle');
     expect(repo.promotion).toHaveBeenCalledTimes(2);
-    // Not merged, so the button stays available to try again once GitHub allows it.
     expect(vm.current().disabledReason).toBeNull();
   });
 

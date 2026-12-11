@@ -4,9 +4,6 @@ import { STATUS_LABELS } from '../../model/runs-rules';
 import { relativeTime } from '../../model/runs-presentation';
 import type { RunsSummary } from '../../model/runs-types';
 
-/* Counts arrive computed. The view used to derive them in a useMemo, which put
- * a reduce over run statuses inside JSX; summarizeRuns() is now a pure function
- * with its own tests. */
 export function RunsSummaryStrip({
   summary,
   repoFullName,

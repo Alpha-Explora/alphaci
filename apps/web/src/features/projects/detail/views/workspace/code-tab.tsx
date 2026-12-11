@@ -29,20 +29,6 @@ import {
 } from './workspace-states';
 import './code-tab.css';
 
-/**
- * Browse the repository's source at a branch, or at one commit when the
- * Commits tab's "Browse files" opened it (the toolbar then names the commit
- * and offers the way back to its branch).
- *
- * Read-only, deliberately. Writing files is something the provisioning flow
- * does on your behalf; an editor here would be a different product, and one
- * GitHub already does far better.
- *
- * The path and ref live in component state rather than the URL. A file you are
- * part-way through reading is a reading position, not a destination worth
- * sharing, and a file's address on GitHub is deliberately not offered: ALPHACI
- * is the only place people are sent to.
- */
 export function CodeTab({
   projectId,
   commit: initialCommit = null,
@@ -129,8 +115,6 @@ function CodeToolbar({
       ) : null}
       {commit ? <CommitMarker commit={commit} onLeave={onLeaveCommit} /> : null}
 
-      {/* At the top level there is no path to show; inside a folder, the
-          first crumb is an icon back to the top instead of the word "root". */}
       {crumbs.length > 0 ? (
         <nav className="ws-crumbs" aria-label="File path">
           <button
@@ -265,7 +249,6 @@ function BranchCreateControl({
   );
 }
 
-/** Names the commit being browsed, read-only, and the way back to its branch. */
 function CommitMarker({
   commit,
   onLeave,
@@ -355,7 +338,6 @@ function CodeEntryRow({
   );
 }
 
-/** "3d ago", with the exact date on hover. Empty until the commit is known. */
 function CommitTime({
   commit,
   className,
@@ -372,11 +354,6 @@ function CommitTime({
   );
 }
 
-/**
- * The bar above the list: who last changed this folder (or file), with what
- * message, which commit and when, and how many commits touched it. Nothing
- * at all when GitHub could not say: the files are what this tab is for.
- */
 function LatestCommitBar({
   commits,
 }: Readonly<{ commits: FileCommitsViewModel }>) {
@@ -504,8 +481,6 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-/* Line icons, 16px, currentColor, decorative. */
 
 function FolderIcon() {
   return (
