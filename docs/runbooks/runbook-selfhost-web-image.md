@@ -37,7 +37,7 @@ docker build -f apps/web/Dockerfile \
 | `ALPHACI_BUILD_PROFILE` | `enterprise` | Capability ceiling for the Enterprise artifact. |
 | `ALPHACI_EDITION` | `enterprise` | The root path redirects to `/login`. The marketing landing is SaaS only. |
 
-The builder stage pins `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`, so a developer's local `.env` cannot switch on mock data or the quick-login control. Do not add `API_PROXY_TARGET`: the image does not accept it, and the reverse proxy owns `/api`.
+The builder stage pins `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`, so a developer's local `.env` cannot switch on the quick-login control. Do not add `API_PROXY_TARGET`: the image does not accept it, and the reverse proxy owns `/api`.
 
 The install pins the published image by digest: `ALPHACI_WEB_IMAGE=ghcr.io/alpha-explora/alphaci-fe@sha256:<digest>` in `deploy/selfhost/.env` (the install's `/opt/alphaci/.env`).
 

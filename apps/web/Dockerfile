@@ -37,8 +37,7 @@ ARG ALPHACI_BUILD_PROFILE
 ARG ALPHACI_EDITION
 # Dev-only switches must never reach a production image, even when a developer's
 # local .env (which Next.js reads during the build) sets them.
-ENV NEXT_PUBLIC_USE_MOCK=false \
-	NEXT_PUBLIC_DEV_QUICK_LOGIN=false
+ENV NEXT_PUBLIC_DEV_QUICK_LOGIN=false
 COPY --from=pruner /repo/out/full/ ./
 WORKDIR /app/apps/web
 RUN npm run build
