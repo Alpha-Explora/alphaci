@@ -33,7 +33,7 @@ import type { ReplaceQaChecklistItemsDto } from './dto/replace-qa-checklist-item
 import type { ShareQaChecklistProjectsDto } from './dto/share-qa-checklist-projects.dto';
 import type { UpdateQaChecklistProjectsDto } from './dto/update-qa-checklist-projects.dto';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 
 const QA_CHECKLIST_EVENTS = {
   created: 'qa.checklist.created',
@@ -580,7 +580,7 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: checklist.workspace_id,
       actorUserId,
       eventCode,

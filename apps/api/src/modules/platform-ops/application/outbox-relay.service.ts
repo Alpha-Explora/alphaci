@@ -82,7 +82,7 @@ export class OutboxRelayService implements OnModuleInit, OutboxTopicHandler {
 
     switch (decoded.topic) {
       case PLATFORM_EVENT_TOPICS.auditRecorded:
-        await this.auditEventsService.recordProjectEvent(decoded.payload);
+        await this.auditEventsService.recordBestEffort(decoded.payload);
         return;
       case PLATFORM_EVENT_TOPICS.notificationRequested:
         await this.notificationEventsService.record({

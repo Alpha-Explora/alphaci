@@ -113,7 +113,7 @@ export class SystemsService {
       throw systemNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.systemUpdated,
@@ -134,7 +134,7 @@ export class SystemsService {
       throw systemNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.systemArchived,

@@ -831,7 +831,7 @@ export class QaPromotionService {
     evaluation: ProjectGateEvaluation,
     via: QaWriteVia,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,
@@ -895,7 +895,7 @@ export class QaPromotionService {
     headSha: string,
     override: GateOverride,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,

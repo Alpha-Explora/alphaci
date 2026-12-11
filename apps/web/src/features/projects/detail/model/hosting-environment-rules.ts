@@ -427,14 +427,14 @@ export function missingKeysHeadline(count: number): string {
 }
 
 export type HostingEmptyBody =
-  'create' | 'lead_only' | 'disabled' | 'not_provisioned';
+  'create' | 'role_forbidden' | 'disabled' | 'not_provisioned';
 
 export function hostingEmptyBody(input: {
   canManage: boolean;
   envProvisioningEnabled: boolean;
   provisioned: boolean;
 }): HostingEmptyBody {
-  if (!input.canManage) return 'lead_only';
+  if (!input.canManage) return 'role_forbidden';
   if (!input.envProvisioningEnabled) return 'disabled';
   return input.provisioned ? 'create' : 'not_provisioned';
 }

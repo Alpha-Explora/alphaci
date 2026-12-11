@@ -94,7 +94,7 @@ function build(
   const appRoleLookup = {
     findAppRole: jest.fn(() => Promise.resolve(overrides.role ?? 'admin')),
   };
-  const auditEventsService = { recordProjectEvent: jest.fn() };
+  const auditEventsService = { recordBestEffort: jest.fn() };
 
   const service = new CustomDomainsService(
     repository as never,
@@ -218,7 +218,7 @@ describe('CustomDomainsService', () => {
       ).rejects.toThrow(ServiceUnavailableException);
     });
 
-    it('refuses lead and qa with HOSTING_LEAD_ONLY before touching the provider', async () => {
+    it('refuses lead and qa with HOSTING_ROLE_FORBIDDEN before touching the provider', async () => {
       for (const role of ['lead', 'qa']) {
         const { service, deploymentTargetsService, repository } = build({
           role,
@@ -231,7 +231,7 @@ describe('CustomDomainsService', () => {
           .catch((e: unknown) => e);
         expect(err).toBeInstanceOf(ForbiddenException);
         expect((err as ForbiddenException).getResponse()).toMatchObject({
-          code: 'HOSTING_LEAD_ONLY',
+          code: 'HOSTING_ROLE_FORBIDDEN',
         });
         expect(
           deploymentTargetsService.providerContextForTarget,

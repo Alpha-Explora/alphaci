@@ -80,7 +80,7 @@ export class AssignmentsService {
         assignedBy: userId,
       });
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.assignmentRequested,
@@ -121,7 +121,7 @@ export class AssignmentsService {
       throw assignmentNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.assignmentRevokeRequested,
@@ -155,7 +155,7 @@ export class AssignmentsService {
 
     await this.githubSyncService.requestReconcile(assignmentId, userId);
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.assignmentReconciled,

@@ -29,7 +29,7 @@ import {
 import {
   canManageEnvVars,
   canManageHosting,
-  HOSTING_LEAD_ONLY_NOTE,
+  HOSTING_ROLE_NOTE,
 } from '../model/project-detail-tab-rules';
 import { providerDisplayName } from '../model/provider-urls';
 import {
@@ -357,7 +357,7 @@ function EmptyStateBody({
 }
 
 const EMPTY_NOTES: Record<Exclude<HostingEmptyBody, 'create'>, string> = {
-  lead_only: HOSTING_LEAD_ONLY_NOTE,
+  role_forbidden: HOSTING_ROLE_NOTE,
   disabled: 'Hosting service provisioning is not enabled.',
   not_provisioned:
     'A hosting service can be added once the repository is provisioned.',

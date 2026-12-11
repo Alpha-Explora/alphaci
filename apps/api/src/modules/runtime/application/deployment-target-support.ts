@@ -135,7 +135,7 @@ export class DeploymentTargetSupport {
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageHosting(role)) {
       throw forbidden(
-        'HOSTING_LEAD_ONLY',
+        'HOSTING_ROLE_FORBIDDEN',
         'Only Developers and admins can change hosting.',
       );
     }
@@ -169,7 +169,7 @@ export class DeploymentTargetSupport {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

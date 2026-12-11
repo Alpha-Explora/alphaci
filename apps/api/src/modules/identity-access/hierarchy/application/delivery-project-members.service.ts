@@ -203,7 +203,7 @@ export class DeliveryProjectMembersService {
       repositoriesQueued,
     } of joined) {
       if (!changed) continue;
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: actingUserId,
         eventCode: HIERARCHY_EVENT_CODES.deliveryProjectMemberAdded,
@@ -306,7 +306,7 @@ export class DeliveryProjectMembersService {
       },
     );
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: actingUserId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectMemberRemoved,
@@ -475,7 +475,7 @@ export class DeliveryProjectMembersService {
     );
 
     if (queued > 0) {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: input.assignedBy,
         eventCode: HIERARCHY_EVENT_CODES.assignmentRequested,

@@ -135,7 +135,7 @@ export class ReleasesService {
     this.logger.warn(
       `Release of ${target.provider}/${target.slot} ${input.branch} for project ${input.projectId} failed: ${message}`,
     );
-    await this.auditEvents.recordProjectEvent({
+    await this.auditEvents.recordBestEffort({
       projectId: input.projectId,
       actorUserId: null,
       eventCode: 'deployment_release_failed',

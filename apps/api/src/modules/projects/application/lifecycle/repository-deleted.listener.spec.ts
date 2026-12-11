@@ -23,7 +23,7 @@ function setup(deletedRows: Array<{ id: string; user_id: string }>) {
   const projectsRepository = {
     deleteByRepoFullName: jest.fn().mockResolvedValue(deletedRows),
   };
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const listener = new RepositoryDeletedListener(
     projectsRepository as unknown as ProjectsRepository,
@@ -56,7 +56,7 @@ describe('RepositoryDeletedListener', () => {
       ['user-1', 'project-1'],
       ['user-2', 'project-9'],
     ]) {
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: userId,
           projectId: null,
@@ -76,7 +76,7 @@ describe('RepositoryDeletedListener', () => {
 
     await listener.handle({ repoFullName: 'Alpha-Explora/unknown' });
 
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
     expect(notifications.record).not.toHaveBeenCalled();
   });
 

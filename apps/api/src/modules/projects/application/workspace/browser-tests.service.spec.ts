@@ -84,7 +84,7 @@ function build(
     repository as unknown as ProjectsRepository,
     github as unknown as GithubProjectPort,
     tokens as unknown as ProjectGithubTokenResolver,
-    { recordProjectEvent: record } as unknown as AuditEventPublisher,
+    { recordBestEffort: record } as unknown as AuditEventPublisher,
   );
   return { service, github, record };
 }

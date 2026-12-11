@@ -69,7 +69,7 @@ function build(options: {
   } as unknown as DeploymentTargetsRepository & {
     mergeProviderMetadata: jest.Mock;
   };
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
 
   const service = new ReleasesService(
     repository,
@@ -277,7 +277,7 @@ describe('ReleasesService', () => {
 
     await expect(service.startRelease(request)).rejects.toBe(refusal);
 
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         projectId: 'project-1',
         eventCode: 'deployment_release_failed',
@@ -302,7 +302,7 @@ describe('ReleasesService', () => {
 
     await expect(service.startRelease(request)).rejects.toThrow('ECONNREFUSED');
 
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'The release failed unexpectedly' }),
     );
   });

@@ -97,7 +97,7 @@ function setup({
       .mockResolvedValue({ groupId: GROUP_ID, viaPlatformAdmin: false }),
   };
   const auditEventsService = {
-    recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+    recordBestEffort: jest.fn().mockResolvedValue(undefined),
   };
   const projectLifecyclePort = {
     disconnectProject: jest
@@ -451,7 +451,7 @@ describe('DeliveryProjectsService.deleteDeliveryProject', () => {
       TOKEN,
     );
 
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: GROUP_ID,
         actorUserId: USER_ID,

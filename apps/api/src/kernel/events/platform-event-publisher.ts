@@ -26,7 +26,7 @@ export class AuditEventPublisher {
 
   constructor(private readonly outboxRepository: OutboxRepository) {}
 
-  async recordProjectEvent(input: AuditRecordedEventPayload): Promise<void> {
+  async recordBestEffort(input: AuditRecordedEventPayload): Promise<void> {
     try {
       await this.outboxRepository.publishBestEffort({
         topic: PLATFORM_EVENT_TOPICS.auditRecorded,

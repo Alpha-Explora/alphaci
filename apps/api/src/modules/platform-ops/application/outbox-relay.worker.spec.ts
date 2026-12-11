@@ -12,7 +12,7 @@ const makeService = (processPending = jest.fn().mockResolvedValue(0)) => {
   const service = new OutboxRelayService(
     { processPending } as never,
     new OutboxDispatcher(),
-    { recordProjectEvent: jest.fn().mockResolvedValue(undefined) } as never,
+    { recordBestEffort: jest.fn().mockResolvedValue(undefined) } as never,
     { record: jest.fn().mockResolvedValue(undefined) } as never,
   );
   return { service, processPending };
@@ -58,7 +58,7 @@ describe('OutboxRelayService.processPlatformEventsOnce', () => {
     const service = new OutboxRelayService(
       { processPending } as never,
       new OutboxDispatcher(),
-      { recordProjectEvent: jest.fn() } as never,
+      { recordBestEffort: jest.fn() } as never,
       notifications as never,
     );
 

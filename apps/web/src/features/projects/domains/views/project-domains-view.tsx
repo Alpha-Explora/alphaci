@@ -7,7 +7,7 @@ import {
   domainScopeLabel,
   domainStatus,
 } from '../../model/projects-rules';
-import { HOSTING_LEAD_ONLY_NOTE as DOMAINS_LEAD_ONLY_NOTE } from '../../detail/model/project-detail-tab-rules';
+import { HOSTING_ROLE_NOTE as DOMAINS_ROLE_NOTE } from '../../detail/model/project-detail-tab-rules';
 import type { CustomDomain } from '../../model/projects-types';
 
 export interface ProjectDomainsViewProps {
@@ -237,7 +237,7 @@ function DomainAddArea({
 
   if (!canManage) {
     return showReadOnlyNote ? (
-      <p className="env-empty-state">{DOMAINS_LEAD_ONLY_NOTE}</p>
+      <p className="env-empty-state">{DOMAINS_ROLE_NOTE}</p>
     ) : null;
   }
   if (collapsible && !open) {

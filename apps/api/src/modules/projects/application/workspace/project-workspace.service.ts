@@ -233,7 +233,7 @@ export class ProjectWorkspaceService {
       branchName,
       WORKING_BRANCH,
     );
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'repository_branch_created',
@@ -605,7 +605,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.merged) {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_merged',
@@ -693,7 +693,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.created) {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_created',

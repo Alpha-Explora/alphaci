@@ -63,7 +63,7 @@ describe('AuditEventsService', () => {
     );
 
     await expect(
-      service.recordProjectEvent({
+      service.recordBestEffort({
         actorUserId: 'user-1',
         projectId: 'project-1',
         eventCode: 'workflow_pr_created',

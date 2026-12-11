@@ -61,7 +61,7 @@ describe('DeploymentTargetsService', () => {
     findAppRole: jest.fn(),
   };
   const auditEventsService = {
-    recordProjectEvent: jest.fn(),
+    recordBestEffort: jest.fn(),
   };
   const notificationEventsService = {
     record: jest.fn(),
@@ -530,7 +530,7 @@ describe('DeploymentTargetsService', () => {
       }),
     );
     expect(appRoleLookup.findAppRole).toHaveBeenCalledWith('user-1');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -614,7 +614,7 @@ describe('DeploymentTargetsService', () => {
       deploymentTargetsRepository.deleteDeploymentTargetForUser,
     ).toHaveBeenCalledWith('project-1', 'target-1', 'user-1');
     expect(appRoleLookup.findAppRole).toHaveBeenCalledWith('user-1');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -673,13 +673,13 @@ describe('DeploymentTargetsService', () => {
           ] as const,
       ),
     )(
-      '%s is refused with HOSTING_LEAD_ONLY on %s and nothing is touched',
+      '%s is refused with HOSTING_ROLE_FORBIDDEN on %s and nothing is touched',
       async (role, _name, call) => {
         appRoleLookup.findAppRole.mockResolvedValueOnce(role);
         const error = await call().catch((e: unknown) => e);
         expect(error).toBeInstanceOf(ForbiddenException);
         expect((error as ForbiddenException).getResponse()).toMatchObject({
-          code: 'HOSTING_LEAD_ONLY',
+          code: 'HOSTING_ROLE_FORBIDDEN',
         });
         expect(
           deploymentTargetsRepository.deleteDeploymentTargetForUser,
@@ -714,7 +714,7 @@ describe('DeploymentTargetsService', () => {
           assertWithinLimit: jest.fn(),
           assertManagedFleetCapacity: jest.fn(),
         },
-        { recordProjectEvent: jest.fn() } as never,
+        { recordBestEffort: jest.fn() } as never,
         { record: jest.fn() } as never,
         { find: () => undefined } as never,
         capabilityResolver as never,
@@ -769,7 +769,7 @@ describe('DeploymentTargetsService', () => {
       token: 'render-token',
       targetId: 'srv-1',
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           deleteProviderResourceRequested: true,
@@ -850,7 +850,7 @@ describe('DeploymentTargetsService', () => {
     expect(
       deploymentTargetsRepository.deleteDeploymentTargetForUser,
     ).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'deployment_provider_resources_deleted',
       }),
@@ -892,7 +892,7 @@ describe('DeploymentTargetsService', () => {
     expect(
       deploymentTargetsRepository.deleteDeploymentTargetForUser,
     ).toHaveBeenCalledWith('project-1', 'target-1', 'user-1');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           deleteProviderResourceRequested: true,
@@ -1100,7 +1100,7 @@ describe('DeploymentTargetsService', () => {
         },
         githubVariables: { alias: 'VERCEL_ALIAS' },
       });
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'deployment_target_ci_secrets_reinstalled',
         }),
@@ -1315,7 +1315,7 @@ describe('DeploymentTargetsService', () => {
       token: 'render-token',
       targetId: 'srv-1',
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -1391,7 +1391,7 @@ describe('DeploymentTargetsService', () => {
     });
 
     expect(vercelClient.createTarget).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',

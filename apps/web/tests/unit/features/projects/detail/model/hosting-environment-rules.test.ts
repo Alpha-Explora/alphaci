@@ -629,7 +629,7 @@ describe('hostingEmptyBody', () => {
         envProvisioningEnabled: true,
         provisioned: true,
       }),
-    ).toBe('lead_only');
+    ).toBe('role_forbidden');
     expect(
       hostingEmptyBody({
         canManage: true,

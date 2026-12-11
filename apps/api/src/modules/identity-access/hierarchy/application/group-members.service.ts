@@ -121,7 +121,7 @@ export class GroupMembersService {
       throw badRequest('GROUP_MEMBER_ADD_FAILED', 'Member could not be added');
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId,
       eventCode: HIERARCHY_EVENT_CODES.memberAdded,

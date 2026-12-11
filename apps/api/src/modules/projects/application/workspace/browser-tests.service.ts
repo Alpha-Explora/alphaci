@@ -316,7 +316,7 @@ export class BrowserTestsService {
       );
     }
 
-    await this.audit.recordProjectEvent({
+    await this.audit.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'browser_tests_pull_request_created',

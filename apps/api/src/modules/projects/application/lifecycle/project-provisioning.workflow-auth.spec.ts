@@ -140,7 +140,7 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
           .mockResolvedValue({ items: [{ id: 'workspace-1' }] }),
       },
       { record: jest.fn() } as never,
-      { recordProjectEvent: jest.fn() } as never,
+      { recordBestEffort: jest.fn() } as never,
       { ensureLink: jest.fn() } as never,
       createDefaultWorkflowFragmentRegistry(),
       { resolveDefaultCreateTarget: jest.fn() },

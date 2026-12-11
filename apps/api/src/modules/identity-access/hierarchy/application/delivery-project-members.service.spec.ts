@@ -146,7 +146,7 @@ function setup({
       hierarchy: { githubSyncMode: mode },
     }),
   };
-  const auditEventsService = { recordProjectEvent: jest.fn() };
+  const auditEventsService = { recordBestEffort: jest.fn() };
   const appRoleLookup = {
     findAppRole: jest
       .fn()
@@ -252,7 +252,7 @@ describe('DeliveryProjectMembersService.addMember', () => {
       member: { memberKind: 'developer' },
       githubAccess: { syncMode: 'live', repositoriesQueued: 2 },
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'hierarchy.delivery_project.member_added',
       }),
@@ -273,7 +273,7 @@ describe('DeliveryProjectMembersService.addMember', () => {
     await expect(
       service.addMember('dp-1', 'lead-1', { userId: 'dev-1' }),
     ).rejects.toThrow('outbox down');
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('skips repositories that already carry a live assignment', async () => {
@@ -403,7 +403,7 @@ describe('DeliveryProjectMembersService.removeMember', () => {
       expect.anything(),
     );
     expect(result.githubAccess.repositoriesQueued).toBe(1);
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'hierarchy.delivery_project.member_removed',
       }),
