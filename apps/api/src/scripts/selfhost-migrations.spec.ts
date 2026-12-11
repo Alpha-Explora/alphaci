@@ -397,7 +397,6 @@ describe('runSelfhostMigrations', () => {
     writeMigration('20260101_a.sql', 'CREATE TABLE a (id int);');
     writeMigration('20260102_b.sql', 'CREATE TABLE b (id int);');
 
-    // One fake server models the advisory lock as a mutex shared by sessions.
     const events: string[] = [];
     const recorded = new Map<string, string>();
     let holder: string | null = null;
@@ -444,7 +443,6 @@ describe('runSelfhostMigrations', () => {
     ]);
 
     expect(first.applied.length + second.applied.length).toBe(2);
-    // Each session's DDL sits strictly between its own lock and unlock.
     const owner = events
       .filter((event) => event.endsWith(':lock'))
       .map((e) => e.split(':')[0]);

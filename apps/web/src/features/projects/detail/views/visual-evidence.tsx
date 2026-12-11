@@ -31,7 +31,6 @@ function SnapshotRow({
           if (!url) return null;
           return (
             <figure key={kind} className="vis-ev__figure">
-              {/* A plain <img>: the bytes come with the session cookie, and next/image would proxy them. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={url}
@@ -48,19 +47,12 @@ function SnapshotRow({
   );
 }
 
-/**
- * One repository's screenshots for a printed report: each changed or new one
- * beside its reference and difference, the matching ones as a list of names.
- * Read once; `onSettled` says when the section has everything it will have, so
- * the page can wait for the images before it opens the print dialog.
- */
 export function VisualEvidence({
   projectId,
   headSha,
   onSettled,
 }: Readonly<{
   projectId: string;
-  /** The uat head the report's run captured, to say whether these screenshots are on it. */
   headSha: string | null;
   onSettled?: () => void;
 }>) {

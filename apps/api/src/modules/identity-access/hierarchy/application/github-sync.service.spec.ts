@@ -197,7 +197,6 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
       actingUserId: 'pm-1',
     });
 
-    // Order matters: verification must run before the row is marked active.
     expect(provider.verifyEffectivePermission).toHaveBeenCalled();
     expect(assignmentsRepository.markGrantVerified).toHaveBeenCalledWith(
       'assignment-1',
@@ -270,7 +269,7 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
   it('a grant is NOT requeued once retryCount has hit the max (stays failed, surfaced on the admin view)', async () => {
     assignmentsRepository.findById.mockResolvedValue(baseAssignment());
     provider.ensureTeam.mockRejectedValue(new Error('GitHub API down'));
-    syncRepository.markFailed.mockResolvedValue(5); // at the default max
+    syncRepository.markFailed.mockResolvedValue(5);
 
     await service.processJob(HIERARCHY_OUTBOX_TOPICS.grant, {
       assignmentId: 'assignment-1',
@@ -297,8 +296,6 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
   });
 
   it('marks a grant failed, instead of throwing, when the user lookup throws', async () => {
-    // A throw here used to escape processJob: the outbox quarantined the event
-    // and the assignment stayed 'pending', which Re-sync never retries.
     assignmentsRepository.findById.mockResolvedValue(baseAssignment());
     sessionUserLookup.findSessionUser.mockRejectedValue(
       new TypeError('this.sessionUserLookup.findSessionUser is not a function'),
@@ -429,8 +426,6 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-01T00:00:00Z',
     });
-    // GitHub still reports the developer has access — revoke must NOT be
-    // claimed successful (current hierarchy integration contract/§9, hierarchy state-machine contract).
     provider.verifyEffectivePermission.mockResolvedValue({
       hasAccess: true,
       permission: 'write',

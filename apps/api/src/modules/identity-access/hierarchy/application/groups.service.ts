@@ -26,11 +26,6 @@ import {
 } from '../infrastructure/groups.repository';
 import type { UpdateGroupDto } from '../api/dto/update-group.dto';
 
-/**
- * The role the caller holds in the group, as the response carries it: a
- * platform admin has no membership row and reads as the top tier, like
- * getGroup.
- */
 function callerRole(access: {
   membership: { role: GroupRole } | null;
 }): GroupRole {
@@ -60,8 +55,6 @@ export class GroupsService {
     userId: string,
     input: { name: string; description?: string; businessUnit?: string },
   ): Promise<Group> {
-    // Only global Leads and Admins may create groups. Allow-list, not
-    // exclusion: 'qa' and 'member' (and any future role) are refused.
     const appRole = await this.accessService.getAppRole(userId);
     if (
       appRole !== 'admin' &&
@@ -170,14 +163,6 @@ export class GroupsService {
     return { ...group, role: callerRole(access) };
   }
 
-  /**
-   * Hard-deletes a Group. Restricted to the Group's top tier ('admin' = the
-   * "Lead" product label) or a platform admin — the same gate archiving uses,
-   * since delete is strictly more destructive. Cascades handle members /
-   * invitations / systems; any provisioned repositories are detached to
-   * "individual" (workspace_id → NULL), never destroyed (see
-   * GroupsRepository.deleteGroup).
-   */
   async deleteGroup(
     groupId: string,
     userId: string,
@@ -192,7 +177,6 @@ export class GroupsService {
       throw groupNotFound();
     }
 
-    // Record the intent BEFORE the row (and its cascaded audit rows) disappear.
     await this.auditEventsService.recordProjectEvent({
       workspaceId: groupId,
       actorUserId: userId,
@@ -201,19 +185,12 @@ export class GroupsService {
       metadata: { groupId, name: group.name },
     });
 
-    // Machine credentials do not depend on session membership. Revoke them
-    // before deletion; a failed revocation must leave the workspace intact.
     await this.runtimeCleanup.purgeWorkspace(groupId);
     const deleted = await this.groupsRepository.deleteGroup(groupId);
     if (!deleted) {
       throw groupNotFound();
     }
 
-    // Data other contexts key by workspace id (QA checklists) has no FK to
-    // cascade from, so it is removed here, after the workspace is gone. A
-    // failure is logged, not thrown: the workspace delete has committed, and
-    // what is left behind is unreachable because access checks go through
-    // workspace membership.
     try {
       await this.workspaceDataCleanup.purgeWorkspace(groupId);
     } catch (error) {
@@ -251,11 +228,6 @@ export class GroupsService {
     return { ...group, role: callerRole(access) };
   }
 
-  /**
-   * Platform-admin-only (enforced by PlatformAdminGuard at the controller).
-   * Promotes newManagerUserId to owner, demotes every other current owner to
-   * admin — a Group can never lose its final active manager.
-   */
   async transferManager(
     groupId: string,
     actingUserId: string,
@@ -276,8 +248,6 @@ export class GroupsService {
       );
     }
 
-    // What a person may do in a team comes from their app role, so ownership
-    // can only go to someone who can manage the team.
     if (target.role !== 'admin') {
       throw badRequest(
         'GROUP_MANAGER_NOT_LEAD',
@@ -304,7 +274,6 @@ export class GroupsService {
       metadata: { groupId, newManagerUserId },
     });
 
-    // Platform-admin-only: the caller has no membership row and reads as the top tier.
     return { ...group, role: 'admin' };
   }
 
@@ -318,12 +287,6 @@ export class GroupsService {
     return this.groupsRepository.listMembers(groupId);
   }
 
-  /**
-   * The member picker's list: people in the deployment's member directory
-   * who are not already active in this Group. Directory members who have not
-   * signed in yet come back with `hasAccount: false`, so the picker can show
-   * them as not-yet-addable instead of hiding them.
-   */
   async searchEligibleMembers(
     groupId: string,
     caller: DirectoryCaller,
@@ -339,12 +302,6 @@ export class GroupsService {
     });
   }
 
-  /**
-   * Offboarding event, not a hard delete. Cascades to a revoke job for every
-   * active repository assignment this member holds anywhere in the Group
-   * (member-management contract, hierarchy offboarding contract "removing a member must immediately trigger
-   * the repository-assignment access review").
-   */
   async removeMember(
     groupId: string,
     userId: string,
@@ -364,9 +321,6 @@ export class GroupsService {
       throw memberNotFound();
     }
 
-    // Keep the member mutation, assignment transitions, and durable revoke
-    // events in one transaction. If any enqueue fails, the member remains
-    // active and no earlier assignment transition is left half-committed.
     const {
       member: removed,
       blockedLastOwner,
@@ -401,8 +355,6 @@ export class GroupsService {
           userId,
         );
       }
-      // Leaving the team also ends every Project membership, so a later
-      // re-add to the team does not silently restore Project access.
       await this.projectMembersRepository.markRemovedForUserInGroupWithClient(
         client,
         groupId,

@@ -6,11 +6,6 @@ import type { ProjectBranchPreview } from '../../../../../src/shared/api/contrac
 import { FakeEventSource, line, page } from '../deployment-logs/log-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
-/*
- * Which media the Production Deployment card shows. The backend picks the
- * surface; the card only looks it up, and an older backend (no field) gets
- * the page it always had.
- */
 function production(
   overrides: Partial<ProjectBranchPreview> = {},
 ): ProjectBranchPreview {
@@ -344,7 +339,6 @@ describe('Production Deployment card surface', () => {
   });
 
   it('falls back to the page, and the old label, when the backend predates the field', () => {
-    // An API from before `surface` and `providerLabel` existed sends neither.
     const {
       surface: _surface,
       providerLabel: _label,

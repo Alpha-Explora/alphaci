@@ -17,7 +17,6 @@ const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
   'bruno',
 ];
 
-/** PATCH one item's definition. `null` clears acceptanceCriteria / testIdentifier; omitted leaves them. */
 export class UpdateRequirementItemDto {
   @IsInt()
   @Min(1)

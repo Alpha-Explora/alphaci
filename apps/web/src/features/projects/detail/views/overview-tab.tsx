@@ -8,15 +8,6 @@ import type { ProvisionedProject } from '@/features/projects';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { showOverviewProductionReadiness } from '../model/project-detail-tab-rules';
 
-/**
- * The repository Overview, the same for every role: what is live (production
- * first, then branch previews), how many QA items wait on whom (a summary;
- * the full list is one click away), the read-only production readiness card
- * for Developers, and why provisioning failed when it did. How to clone it
- * sits in the page header beside the title on this tab (ProjectDetailTabs),
- * not in a card here. Configuration facts, health checks and drift used to
- * live here; they were noise on the first screen.
- */
 export function OverviewTab({
   project,
   vm,
@@ -37,13 +28,9 @@ export function OverviewTab({
     >
       <OverviewPreviews
         enabled={vm.previewDeploymentsEnabled}
-        // "Full logs" opens the Hosting tab; a role without it (a Product
-        // owner) keeps the card's own log surface only.
         onOpenFullLogs={
           vm.visibleTabs.includes('hosting') ? vm.openTargetLogs : undefined
         }
-        // A branch's "#N" opens that pull request in the Pull requests tab; a
-        // role without the tab sees the number as text.
         onOpenPullRequest={
           vm.visibleTabs.includes('pulls') ? vm.openPullRequest : undefined
         }
@@ -69,7 +56,6 @@ export function OverviewTab({
   );
 }
 
-/** The first row: what is live — production and every active branch. */
 function OverviewPreviews({
   enabled,
   onOpenFullLogs,

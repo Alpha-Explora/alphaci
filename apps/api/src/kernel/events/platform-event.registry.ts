@@ -1,10 +1,3 @@
-/**
- * Integration events emitted by the application-owned transactional outbox.
- *
- * The registry lives in kernel so producers do not import platform-ops.  It is
- * deliberately small and serialisable: these values are the contract a
- * separate consumer process can consume, not an internal Nest service API.
- */
 import { OUTBOX_TOPICS } from './outbox-topics';
 
 export const PLATFORM_EVENT_TOPICS = {
@@ -74,7 +67,6 @@ function optionalStringOrNull(
   return value;
 }
 
-/** Decode and validate JSON returned by pg before dispatching it. */
 export function decodePlatformEvent(
   topic: string,
   value: unknown,

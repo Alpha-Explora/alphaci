@@ -20,10 +20,6 @@ import {
 import type { GroupSummary } from '../../model/groups-types';
 import { useGroupDetailViewModel } from '../view-models/use-group-detail-view-model';
 
-/**
- * Edit dialog. It owns only its form fields — the write itself is `onSave`, so
- * this stays a view and the mutation lives in the view-model.
- */
 function EditGroupDialog({
   open,
   group,
@@ -182,8 +178,6 @@ function GroupOverview({ groupId }: Readonly<{ groupId: string }>) {
                 Edit
               </button>
             )}
-            {/* Archive is top-tier ('admin', label "Lead") / platform-admin per plan
-                §2.4; this wire value is unrelated to identity.platform_admins. */}
             {group.role === 'admin' && (
               <button
                 type="button"
@@ -273,7 +267,6 @@ function GroupOverview({ groupId }: Readonly<{ groupId: string }>) {
   );
 }
 
-/** Public view for the group overview route. */
 export function GroupDetailView() {
   const { groupId } = useGroupRouteViewModel();
   return (

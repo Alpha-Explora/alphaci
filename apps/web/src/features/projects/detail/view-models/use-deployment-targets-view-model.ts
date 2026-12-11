@@ -29,15 +29,12 @@ import {
 export interface DeploymentTargetsViewModel {
   status: ProjectStatus;
   message: string | null;
-  /** Set alongside `message` only for a 401 on reinstall: render "Sign in again". */
   signInHref: string | null;
   savingTargetId: string | null;
   syncingTargetId: string | null;
   detachingTargetId: string | null;
   reinstallingTargetId: string | null;
-  /** The target a rollback or a resume is running on. */
   rollingBackTargetId: string | null;
-  /** Per-target action descriptor, fetched only for viewers who could act on it. */
   targetActions: Record<string, DeploymentTargetActionsResponse>;
   save: (
     targetId: string,
@@ -49,16 +46,11 @@ export interface DeploymentTargetsViewModel {
     deleteProviderResource: boolean,
   ) => Promise<boolean>;
   reinstallSecrets: (target: DeploymentTarget) => Promise<boolean>;
-  /**
-   * Puts an earlier deploy back live. Resolves to null on success, else the
-   * sentence to show in the dialog that asked.
-   */
   rollback: (
     target: DeploymentTarget,
     deploy: { id: string; sha: string | null },
     reason: string,
   ) => Promise<string | null>;
-  /** Ends a Vercel rollback hold. Resolves to null on success, else the sentence to show. */
   resumeDeploys: (target: DeploymentTarget) => Promise<string | null>;
   setMessage: (message: string | null) => void;
   clearMessage: () => void;
@@ -70,7 +62,6 @@ export function useDeploymentTargetsViewModel(options: {
   appRole: AppRole | undefined;
   onTargetChanged: (target: DeploymentTarget) => void;
   onDetached: (targetId: string) => void;
-  /** Reads the deploy history again after a rollback or a resume changed what is live. */
   onDeploysChanged?: () => void;
 }): DeploymentTargetsViewModel {
   const {
@@ -100,8 +91,6 @@ export function useDeploymentTargetsViewModel(options: {
   >({});
   const requestedActionIds = useRef<Set<string>>(new Set());
 
-  // Only a Developer/admin can ever see the reinstall button, so only they cause
-  // this extra request per target — everyone else never fetches it.
   const canManageSecrets = canReinstallDeploymentSecrets(appRole);
 
   useEffect(() => {
@@ -123,9 +112,7 @@ export function useDeploymentTargetsViewModel(options: {
             [target.id]: response,
           }));
         })
-        .catch(() => {
-          // Leave it un-cached: the button just stays hidden for this target.
-        });
+        .catch(() => {});
     }
     return () => {
       active = false;

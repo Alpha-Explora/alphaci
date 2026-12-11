@@ -36,7 +36,6 @@ describe('resolveSelectedTeam', () => {
   });
 
   it('falls back to the first team when the selection is stale', () => {
-    // The header can still be offering a team that has since been deleted.
     const teams = [team('a'), team('b')];
     expect(resolveSelectedTeam(teams, 'deleted')?.id).toBe('a');
   });
@@ -155,9 +154,6 @@ describe('linkedItemId', () => {
   });
 });
 
-/* Every former section of the team rail is a page of its own now; an old
- * /teams?section=… link (a bookmark, an email, another page's link) is
- * forwarded there, carrying the team and item it named. */
 describe('legacyTeamsRedirect', () => {
   function redirect(search: string) {
     return legacyTeamsRedirect(parseTeamsDeepLink(search));
@@ -193,7 +189,6 @@ describe('legacyTeamsRedirect', () => {
     expect(redirect('?workspace=ws-1&section=projects')).toBe(
       '/workflows?group=ws-1',
     );
-    // ?project= alone is enough: a Project only ever lived in that section.
     expect(redirect('?project=dp-1')).toBe('/workflows?project=dp-1');
   });
 
@@ -236,7 +231,6 @@ describe('canManageTeamSettings', () => {
     expect(canManageTeamSettings('delegated_lead')).toBe(true);
   });
 
-  /* An allow-list: a role nobody has named here gets no power. */
   it('refuses everyone else, including roles it has never heard of', () => {
     expect(canManageTeamSettings('member')).toBe(false);
     expect(canManageTeamSettings('viewer')).toBe(false);

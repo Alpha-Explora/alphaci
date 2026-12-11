@@ -105,13 +105,6 @@ export class MicroservicesProjectProvisioner {
         frontend,
       });
 
-      // Persist the backend row, issue the CI token, and install the shared
-      // repo Actions secrets BEFORE pushing any workflow YAML — both pipeline
-      // chains authenticate with the same repo-level ALPHACI_TOKEN, and the
-      // access-gate runs as soon as a workflow file is pushed.
-      //
-      // No explicit deliveryProjectId on the request: auto-create ONE chain,
-      // named after the shared repo, for both slots to share.
       const backendLink = await persistPackedBackendRow({
         support: this.support,
         userId,
@@ -161,7 +154,6 @@ export class MicroservicesProjectProvisioner {
         project: backendRow,
       });
 
-      // Repo is now fully usable; failures past this point must not delete it.
       provisioningComplete = true;
 
       await persistPackedFrontendRowIfPushed({

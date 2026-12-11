@@ -61,9 +61,6 @@ describe('ProjectPreviewsService', () => {
       deployments: [],
     });
     deploymentsService.listEnvironments.mockResolvedValue([]);
-    // Neither provider declares logs by default, so most tests exercise the
-    // pre-existing page-surface behaviour; the logs-specific tests below
-    // override this per case.
     providerCatalog.list.mockReturnValue([
       {
         id: 'render',
@@ -146,8 +143,6 @@ describe('ProjectPreviewsService', () => {
   });
 
   it('frames the environment’s stable address and keeps the deployment’s own beside it', async () => {
-    // Vercel's per-deployment hostname sits behind deployment protection; the
-    // production domain does not, and it is the one the provider lists.
     deploymentsService.listDeployments.mockResolvedValue({
       enabled: true,
       mode: 'live',
@@ -339,7 +334,6 @@ describe('ProjectPreviewsService', () => {
 
     const result = await createService().listPreviews(projectReference);
 
-    // Production leads even though the preview is newer.
     expect(result.branches.map((b) => b.branch)).toEqual([
       'main',
       'feat/checkout',
@@ -347,10 +341,6 @@ describe('ProjectPreviewsService', () => {
     expect(result.branches[0]?.isProduction).toBe(true);
   });
 
-  // Vercel labels every deployment made with the production target as
-  // production, and the platform deploys every branch that way. A failed
-  // feature-branch build came back as production and drew a second
-  // Production Deployment card on the Overview.
   it('calls only the production environment’s branch production, whatever the provider labels', async () => {
     deploymentsService.listDeployments.mockResolvedValue({
       enabled: true,
@@ -393,7 +383,6 @@ describe('ProjectPreviewsService', () => {
       liveProvidersEnabled: true,
       deployments: [deployment({ branch: 'main', environment: 'production' })],
     });
-    // An environment for another target says nothing about this one.
     deploymentsService.listEnvironments.mockResolvedValue([
       environment('main', 'target-render'),
     ]);
@@ -474,12 +463,6 @@ describe('ProjectPreviewsService', () => {
     });
   });
 
-  /*
-   * A project provisioned an hour ago has environments and no deployments.
-   * Reporting only history showed it as having neither, which is the opposite
-   * of what provisioning had just done - and the one screen meant to show
-   * where a deployment lives was empty exactly when someone first looks.
-   */
   it('lists an environment that has never been deployed to', async () => {
     deploymentsService.listEnvironments.mockResolvedValue([
       environment('uat'),
@@ -502,7 +485,6 @@ describe('ProjectPreviewsService', () => {
       previewUrl: 'https://orders-api-main.onrender.com',
       embeddable: false,
     });
-    // Nothing to frame, so nothing is probed.
     expect(embeddabilityProbe.check).not.toHaveBeenCalled();
   });
 
@@ -529,10 +511,6 @@ describe('ProjectPreviewsService', () => {
     ).toHaveLength(1);
   });
 
-  /*
-   * Optional on the port, so an implementation that cannot enumerate
-   * environments contributes none rather than failing the panel.
-   */
   it('falls back to history alone when the port cannot list environments', async () => {
     const service = new ProjectPreviewsService(
       { listDeployments: deploymentsService.listDeployments },
@@ -560,11 +538,6 @@ describe('ProjectPreviewsService', () => {
     ).resolves.toMatchObject({ liveProvidersEnabled: false });
   });
 
-  /*
-   * Scope v1: only a backend target on a provider that actually offers log
-   * retrieval gets the log surface. Everything else - including a backend
-   * target on a provider with no log capability - keeps the page thumbnail.
-   */
   describe('preview surface', () => {
     it('shows logs for a ready backend deployment on a provider with log capability, and never probes it', async () => {
       providerCatalog.list.mockReturnValue([

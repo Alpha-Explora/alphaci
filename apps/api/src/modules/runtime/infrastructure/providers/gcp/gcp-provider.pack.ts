@@ -5,7 +5,6 @@ export interface GcpProviderPackInput {
   provider: DeploymentProvider;
 }
 
-/** Assemble GCP's current catalog/provisioning-only Runtime contribution. */
 export function createGcpProviderPack(
   input: GcpProviderPackInput,
 ): RuntimeProviderPack {

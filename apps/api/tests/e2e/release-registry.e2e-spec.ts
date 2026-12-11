@@ -31,17 +31,11 @@ type Release = {
 
 const digest = (character: string) => 'sha256:' + character.repeat(64);
 const sha = (character: string) => character.repeat(40);
-// The Cloud KMS key version that signs releases is also the trust key ID, so
-// the configured signer and the manifest signature name the same key.
 const releaseKeyId =
   'projects/e2e/locations/global/keyRings/release/cryptoKeys/alphaci/cryptoKeyVersions/1';
 const releaseSigningKeys = generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const previousTrustKeys = process.env['ALPHACI_RELEASE_TRUST_KEYS_JSON'];
 const previousOnpremFlag = process.env['ONPREM_RELEASES_ENABLED'];
-/**
- * A backend with Cloud KMS signing configured. An on-prem target is refused
- * without it, so every scenario that adds one runs with it.
- */
 const signingEnvironment = {
   ALPHACI_RELEASE_KMS_KEY_VERSION: releaseKeyId,
   ALPHACI_RELEASE_SIGNER_WORKLOAD_IDENTITY_PROVIDER:
@@ -49,30 +43,17 @@ const signingEnvironment = {
   ALPHACI_RELEASE_SIGNER_SERVICE_ACCOUNT:
     'release-signer@e2e-project.iam.gserviceaccount.com',
 };
-/** The placeholder GitHub token a signed-in scenario session holds. */
 const githubAccessToken = 'e2e-github-token';
 const previousSigningEnvironment = Object.fromEntries(
   Object.keys(signingEnvironment).map((key) => [key, process.env[key]]),
 );
 
-/**
- * Immutable releases, signed manifests, explicit promotion between ordered
- * environments, and on-prem host polling, through the real CI-token, session,
- * and host-token boundaries.
- *
- * On-prem failure modes: an on-prem target that calls a provider or GitHub;
- * an environment mixing on-prem and hosted targets; a promotion to an on-prem
- * environment that starts a workflow; a CI token reporting a host's
- * deployment, or a host seeing or reporting a workflow's; on-prem targets
- * accepted while on-prem hosts are off.
- */
 describe('Release registry and promotion', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
   let userId: string;
   let sequence = 0;
 
-  /** dev, uat, and main; Render targets unless an environment is on-prem. */
   async function releaseProject(onprem: Array<'dev' | 'uat' | 'main'> = []) {
     sequence += 1;
     const repo =
@@ -280,7 +261,6 @@ describe('Release registry and promotion', () => {
     return Number(required(row).count);
   }
 
-  /** A verified release that dev runs, ready to promote. */
   async function devRelease(project: Project) {
     const release = await register(project);
     await attach(project, release, signedManifest(project, release)).expect(
@@ -352,8 +332,6 @@ describe('Release registry and promotion', () => {
         }),
       });
       Object.assign(process.env, signingEnvironment);
-      // Quick-login has no GitHub token; a GitHub sign-in stores one, and the
-      // on-prem target's signing step needs it.
       e2e = await startApplication({ githubAccessToken });
       ({ agent, userId } = await e2e.signIn('admin'));
     });
@@ -838,8 +816,6 @@ describe('Release registry and promotion', () => {
       await status(uatHost.token, 'healthy').expect(201);
       await status(uatHost.token, 'deploying').expect(409);
 
-      // dev is deployed by its workflow, so even dev's own host cannot see or
-      // report it.
       await request(e2e.http)
         .post(
           '/api/v1/onprem/deployments/' +
@@ -915,14 +891,11 @@ describe('Release registry and promotion', () => {
         slot: 'frontend',
         ownershipMode: 'flowci_managed',
       }).expect(400);
-      // uat already deploys a Render backend; an on-prem frontend would split it.
       await createTarget(project, {
         ...onpremTarget(project.uat),
         slot: 'frontend',
       }).expect(409);
 
-      // The only write is the signing variable, so the host can verify releases.
-      // No provider or workflow is called.
       const [owner, repo] = project.repo.split('/') as [string, string];
       expect(e2e.externalCalls.slice(start)).toEqual([
         {
@@ -1066,8 +1039,6 @@ describe('Release registry and promotion', () => {
             'UPDATE identity.app_users SET app_role = $1 WHERE id = $2',
             [role, userId],
           );
-          // QA cannot promote; members cannot promote to production. A lead
-          // passes authorization but cannot skip the preceding environment.
           await promote(project, project.main, release).expect(
             role === 'lead' ? 409 : 403,
           );
@@ -1134,7 +1105,6 @@ describe('Release registry and promotion', () => {
          RETURNING id`,
         [required(other).id, 'e2e-org/foreign-releases-' + String(Date.now())],
       );
-      // Admins have global visibility; exercise owner isolation as a member.
       await e2e.query(
         "UPDATE identity.app_users SET app_role = 'member' WHERE id = $1",
         [userId],
@@ -1166,7 +1136,6 @@ function randomUuid(): string {
   return uuidFrom(randomBytes(16).toString('hex'));
 }
 
-/** What provider discovery advertises about on-prem hosts. */
 async function onpremDiscovery(signedIn: SignedInAgent) {
   const response = await signedIn
     .get('/api/v1/deployment-providers')

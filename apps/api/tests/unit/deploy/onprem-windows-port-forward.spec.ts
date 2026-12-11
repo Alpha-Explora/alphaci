@@ -3,10 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// The PortForward task reconciles netsh and the firewall from the ports the
-// agent publishes. netsh and the firewall cmdlets are replaced by recorders.
 const script = resolve('deploy/onprem/windows/Start-AlphaCIHost.ps1');
-// The scheduled tasks run Windows PowerShell 5.1; CI runners have pwsh.
 const shells = ['pwsh', 'powershell'].filter(
   (shell) =>
     spawnSync(shell, ['-NoProfile', '-Command', 'exit 0']).status === 0,
@@ -100,9 +97,6 @@ suite('Windows host port forwarding (%s)', (shell) => {
     ]);
   });
 
-  // A host whose agent has not published (or with no agent, like a self-hosted
-  // AlphaCI server) gets stderr from wsl.exe. Windows PowerShell turns
-  // redirected native stderr into an error, so 'Stop' ended the keepalive.
   it('keeps going when wsl.exe fails before the agent has published', () => {
     const { root, calls } = powershell(
       `function wsl.exe {

@@ -6,11 +6,6 @@ import type {
   CiRunReportsRepository,
 } from '../infrastructure/ci-run-reports.repository';
 
-/*
- * Runs that tell the truth: how stored rows read back, so existing history
- * benefits from the fixes without a backfill, and how new reports are stored.
- */
-
 const makeDatabaseService = () =>
   ({
     query: jest.fn().mockResolvedValue({ rows: [] }),
@@ -257,7 +252,6 @@ describe('CiReportsService.getRuns, truthful runs', () => {
       const message = messageOf(run, 'verify');
       expect(message.title).toBe('The deployment never became healthy');
       expect(message.hint).not.toContain('locally');
-      // The detail and the items are the original's, untouched.
       expect(message.items![0]!.label).toBe(job);
     });
 

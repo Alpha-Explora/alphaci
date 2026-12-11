@@ -53,7 +53,6 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
     [confirmation, setConfirmation] = useState<'replace' | 'unassign' | null>(
       null,
     );
-  // Replaced on load by the backend's defaults for this environment.
   const [config, setConfig] = useState<AssignmentRequestConfig>(() => ({
     ...fallbackAssignmentDefaults(options.slots),
     ingress: { mode: production ? 'tunnel' : 'direct', publicUrl: null },
@@ -67,22 +66,14 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
       active.current = false;
     };
   }, []);
-  // The 20 s timer below reads the stored assignment's mode and this
-  // environment through a ref, so it sees current values without restarting.
   const tunnelWatch = useRef({ projectId, environmentId, tunnel: false });
-  // Each authoritative read or write of the assignment takes a new number. A
-  // timer read lands only if no later one was started, so a slow poll cannot
-  // put back an assignment that a load, assign or unassign already replaced.
   const serverReads = useLatestRequestSequence();
-  // The assignment a replace or unassign confirmation was opened against.
   const confirmedFor = useRef<string | null>(null);
-  // The binding typed before switching to another mode, restored on return.
   const rememberedBinding = useRef<AddressBinding | undefined>(undefined);
   useEffect(() => {
     tunnelWatch.current = {
       projectId,
       environmentId,
-      // Tunnel and bound assignments both carry a report from the machine.
       tunnel:
         current?.config?.ingress.mode === 'tunnel' ||
         current?.config?.ingress.mode === 'bound',
@@ -94,11 +85,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
       listHosts(workspaceId),
       getAssignment(projectId, environmentId),
       getReadiness(projectId, environmentId),
-      // The port and health path of the project's own app. Without them (an
-      // older backend) the form keeps the fallback.
       getAssignmentDefaults(projectId, environmentId).catch(() => null),
-      // Certificates only fill the bound-address picker. Without them (an
-      // older backend, or no permission) the picker offers no uploads.
       listCertificates(workspaceId).catch(() => [] as Certificate[]),
     ])
       .then(([machines, assignment, readiness, defaults, uploaded]) => {
@@ -140,13 +127,6 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
       relevant = false;
     };
   }, [workspaceId, projectId, environmentId, reload, serverReads]);
-  // Connection status is derived from lastSeenAt, so a machine list loaded once
-  // turns every host "Offline" ninety seconds later. Refresh just the machines
-  // on every tick. While the stored assignment is in tunnel mode the same tick
-  // also re-reads it with its readiness, and the server's answer replaces what
-  // is shown (its tunnel report, id, revision, machine, mode). The form's own
-  // edits live in `config`, `selected` and `confirmation`, which this never
-  // touches.
   useEffect(() => {
     const refreshTunnel = () => {
       const watched = tunnelWatch.current;
@@ -157,14 +137,11 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
         getReadiness(watched.projectId, watched.environmentId),
       ])
         .then(([assignment, readiness]) => {
-          // Only the newest read lands, and nothing lands after unmount.
           if (!active.current || !lease.isCurrent()) return;
           setChecks(readiness.checks);
           setCurrent(assignment);
         })
-        .catch(() => {
-          // Keep the last assignment and checks; the next tick retries.
-        });
+        .catch(() => {});
     };
     const timer = setInterval(() => {
       listHosts(workspaceId)
@@ -178,27 +155,18 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
             ),
           );
         })
-        .catch(() => {
-          // Keep the last list; the next tick retries.
-        });
+        .catch(() => {});
       refreshTunnel();
     }, 20_000);
     return () => clearInterval(timer);
   }, [workspaceId, serverReads]);
-  // A picker is needed only when several machines could take the environment;
-  // with exactly one, the server assigns it without a choice.
   const choices = healthyHosts(hosts);
   const automatic = choices.length === 1 ? choices[0]! : null;
   const machineId = selected || automatic?.id || '';
-  // The first reason the server would refuse the address, shown before sending.
   const ingressProblem =
     config.ingress.mode === 'bound'
       ? bindingProblem(config.ingress.binding, { production, certificates })
       : null;
-  // A confirmation survives refreshes untouched, but it only sends for the
-  // assignment it was opened against. If the server has since replaced or
-  // removed that assignment, the click is refused and the user reviews again.
-  // Returns true only when a confirmation is open for this assignment.
   function confirmed(kind: 'replace' | 'unassign'): boolean {
     if (confirmation !== kind) {
       confirmedFor.current = current?.id ?? null;
@@ -220,7 +188,6 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
   }
   async function assign() {
     if (!canManage || pending.current || !machineId || ingressProblem) return;
-    // A replacement is confirmed first: one click opens it, the next sends.
     if ((current || confirmation === 'replace') && !confirmed('replace'))
       return;
     const requestId = requestIdFor(
@@ -328,9 +295,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
   }
   return {
     hosts,
-    /** Machines to choose between; the picker shows only for several. */
     choices,
-    /** The only healthy machine, used without asking. */
     automatic,
     canAssign: Boolean(machineId),
     current,
@@ -349,13 +314,11 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
       setConfirmation(null);
     },
     production,
-    /** The workspace's uploaded certificates, for a bound address. */
     certificates,
     ingressProblem,
     setIngressMode,
     setBindingField: (field: 'hostname' | 'listenAddress', value: string) =>
       editBinding((old) => withBindingField(old, field, value)),
-    /** `acme`, `internal` or `certificate:<id>`, as the picker values. */
     setBindingTls: (choice: string) =>
       editBinding((old) => ({ ...old, tls: tlsFromChoice(choice) })),
     confirmation,

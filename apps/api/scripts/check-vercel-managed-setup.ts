@@ -1,53 +1,5 @@
-/**
- * scripts/check-vercel-managed-setup.ts
- *
- * Read-only preflight for ALPHACI-managed Vercel provisioning.
- *
- * Creating a project provisions its frontend on Vercel automatically. When it
- * cannot, the project is still created and still reports `provisioned` — the
- * reason is recorded on the create result and in the project's audit trail,
- * which is easy to walk past. What you see later is a repository with no
- * VERCEL_* secrets, no VERCEL_ALIAS variable, and a verify stage complaining
- * about the variable rather than about the cause.
- *
- * This asks Vercel the same questions provisioning asks, in the same order,
- * with the same environment, and says which one fails.
- *
- * The distinction that matters: a billing-restricted or under-privileged token
- * keeps answering READS while refusing WRITES, so every check below can pass
- * and provisioning still fail. `--probe-write` is the only way to prove the
- * write path, and it is opt-in because it really does create a project (and
- * then delete it).
- *
- * Usage:
- *   npm run check:vercel                  # read-only
- *   npm run check:vercel -- --probe-write # also creates and deletes a project
- *
- * Run it from the backend repository. It reads `.env.local` and `.env` the way
- * the backend does, and an exported variable still wins — so run it in the same
- * shell you start the backend in when the configuration lives there:
- *   ALPHACI_VERCEL_TOKEN     (or FLOWCI_VERCEL_TOKEN)     — required
- *   ALPHACI_VERCEL_TEAM_ID   (or FLOWCI_VERCEL_TEAM_ID)   — required
- *   ALPHACI_VERCEL_TEAM_SLUG (optional, for preview URLs)
- *   ALPHACI_VERCEL_MANAGED_FLEET_MAX (optional platform-wide cap)
- *
- * Prints no secret: the token is used, never echoed.
- */
-
-/*
- * The same files, in the same order, that the backend's ConfigModule reads —
- * so running this in the repository answers for the backend started from that
- * repository. A shell that exports the values wins over both, exactly as it
- * does for the running service.
- *
- * Without this the script would report "not configured" for a deployment whose
- * configuration lives in a file, which is the one wrong answer it must never
- * give.
- */
 import { existsSync } from 'node:fs';
 
-// Node's loader, like dotenv before it, never overrides a variable that is
-// already set, so the shell wins and .env wins over .env.local.
 for (const file of ['.env', '.env.local']) {
   if (existsSync(file)) process.loadEnvFile(file);
 }
@@ -100,14 +52,6 @@ function headers(): Record<string, string> {
   };
 }
 
-/**
- * Whether this environment is the backend's at all.
- *
- * "ALPHACI_VERCEL_TOKEN is not set" means two very different things: the
- * deployment is missing its Vercel credentials, or the check was run in a shell
- * that was never given any configuration. Without this the reader cannot tell
- * them apart, and the second one reads like a diagnosis.
- */
 function reportEnvironmentContext(): void {
   const siblings = [
     'ALPHACI_RENDER_API_KEY',
@@ -227,12 +171,6 @@ async function checkProjectsRead(): Promise<void> {
   );
 }
 
-/**
- * The only check that proves provisioning would work.
- *
- * An overdue invoice, a role below Admin and a token scoped to another team all
- * answer reads normally and refuse this.
- */
 async function probeCreateAndDelete(): Promise<void> {
   const name = `alphaci-preflight-${Math.random().toString(36).slice(2, 8)}`;
   console.log(`  · creating a throwaway project "${name}"`);

@@ -32,7 +32,6 @@ import { AddRepositoryAction, FeaturesRequiredNote } from './feature-gate';
 import { BackIcon, PeopleIcon, StudioIcon } from './project-folder-icons';
 import { RepoChip } from './repo-chip';
 
-/** The Members action: the members block further down this screen. */
 function scrollToMembers() {
   const reduce = window.matchMedia?.(
     '(prefers-reduced-motion: reduce)',
@@ -42,13 +41,6 @@ function scrollToMembers() {
     ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-/**
- * The viewer's studio (Verify in QA Studio for the QA Team and admins, Open
- * PO Studio for a Product owner), Members (Product owner, admin: jumps to the
- * members block on this screen) and Add repository
- * (Developer, admin): a Product owner creates the Project, a Developer fills
- * it, once the Project has its first Feature.
- */
 function DetailActions({
   vm,
   folder,
@@ -96,12 +88,6 @@ function DetailActions({
   );
 }
 
-/**
- * Under the title: why a Developer's Add repository waits, when the Project
- * already holds repositories (an empty list says it in its own line). A
- * Product owner gets no banner here: the Features section's empty state asks
- * for the first Feature and says why it matters.
- */
 function FeatureGateBanner({
   folder,
   gate,
@@ -171,10 +157,6 @@ function RepositoryRow({
   );
 }
 
-/**
- * One quiet line. Add repository lives once, in the title row's actions; a
- * blocked one is described by this line.
- */
 function EmptyRepositories({
   vm,
   gate,
@@ -195,10 +177,6 @@ function EmptyRepositories({
   );
 }
 
-/**
- * The Project's requirements, its QA run and its project-wide QA items. The
- * workspace belongs to the checklists domain and owns its view-models.
- */
 function canOpenProjectQa(
   vm: ProjectFoldersViewModel,
   folder: ProjectFolder,
@@ -264,7 +242,6 @@ function ProjectFolderDangerZone({
   );
 }
 
-/** One Project: its repositories, its requirements and QA, and (for leads) Delete. */
 export function ProjectFolderDetail({
   vm,
   folder,
@@ -289,7 +266,6 @@ export function ProjectFolderDetail({
       </div>
       <div className="pf-detail__title-row">
         <div>
-          {/* The page's one h1 while a Project is open: the list heading is hidden. */}
           <h1 className="pf-detail__title">{folder.name}</h1>
           <p className="pf-detail__meta">
             {vm.groupName} · {repositoryCountLabel(folder.repositories.length)}
@@ -320,7 +296,6 @@ export function ProjectFolderDetail({
         )}
       </section>
 
-      {/* Who works on the Project, and the GitHub Write Developers get from it. */}
       <ProjectMembersSection
         groupId={vm.groupId}
         deliveryProjectId={folder.deliveryProjectId}

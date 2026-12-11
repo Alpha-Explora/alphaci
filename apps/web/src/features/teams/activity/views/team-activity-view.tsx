@@ -8,13 +8,6 @@ const HEADING: TeamPageHeading = {
     team ? `Activity & audit · ${team.name}` : 'Activity & audit',
 };
 
-/**
- * Public view for /activity: the header team's activity & audit feed — the
- * old team rail's "Activity & audit" section as a page of its own. The backend
- * opens it to the team's Lead and Delegated leads and to platform admins; the
- * sidebar only offers it to them (canOpenTeamActivity), and anybody else who
- * types the URL gets the feed's own "available to group leads" message.
- */
 export function TeamActivityView() {
   return (
     <TeamPageShell

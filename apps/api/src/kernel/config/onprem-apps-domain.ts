@@ -1,24 +1,5 @@
-/**
- * Where a single-server install gives on-prem environments permanent
- * addresses: ONPREM_APPS_DOMAIN, and the optional ONPREM_APPS_LABEL_SUFFIX.
- *
- * Kept in the kernel because two halves of the product agree on it: the
- * assignment service names the addresses, and the embeddability probe may
- * only fetch names the service could have given.
- *
- * Without a suffix an address is `<label>.<domain>`, and one wildcard record
- * `*.<domain>` covers them all. With one it is `<label>-<suffix>.<domain>`,
- * still a single label under the domain. That suits a domain shared with
- * other names (a company zone whose free edge certificate covers one level
- * only): the suffix keeps the apps apart, and each address gets its own DNS
- * record, since a wildcard cannot cover part of a label.
- *
- * An invalid suffix turns app addresses off instead of being dropped, so apps
- * never land on the shared domain's bare names.
- */
 export interface OnpremAppsDomain {
   domain: string;
-  /** Empty when ONPREM_APPS_LABEL_SUFFIX is not set. */
   labelSuffix: string;
 }
 
@@ -35,14 +16,12 @@ export function resolveOnpremAppsDomain(
   return LABEL_SUFFIX.test(labelSuffix) ? { domain, labelSuffix } : undefined;
 }
 
-/** The ending every address shares: `.<domain>`, or `-<suffix>.<domain>`. */
 export function onpremAppsHostEnding(apps: OnpremAppsDomain): string {
   return apps.labelSuffix
     ? `-${apps.labelSuffix}.${apps.domain}`
     : `.${apps.domain}`;
 }
 
-/** `https://<name>[-<suffix>].<domain>`, the name cut so the label fits 63. */
 export function onpremAppsAddress(
   apps: OnpremAppsDomain,
   name: string,

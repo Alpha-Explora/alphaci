@@ -10,7 +10,6 @@ import {
   normalizeStreamEvent,
 } from '../model/log-normalize';
 
-/** The provider's page ceiling; the backend clamps to it as well. */
 export const LOG_PAGE_LIMIT = 100;
 
 function logsPath(projectId: string, targetId: string): string {
@@ -25,7 +24,6 @@ function setList(
   if (values?.length) params.set(key, values.join(','));
 }
 
-/** The contract's query string. Lists go comma-separated. */
 export function deploymentLogsQueryString(
   query: DeploymentLogsQuery & { mode?: 'append' } = {},
 ): string {
@@ -43,7 +41,6 @@ export function deploymentLogsQueryString(
   return encoded ? `?${encoded}` : '';
 }
 
-/** One page of a target's logs, oldest to newest. */
 export async function getDeploymentTargetLogs(
   projectId: string,
   targetId: string,
@@ -55,7 +52,6 @@ export async function getDeploymentTargetLogs(
   return normalizeLogsResponse(raw ?? {});
 }
 
-/** Full URL (not just the path) for EventSource, which cannot use fetch's base-URL plumbing. */
 export function getDeploymentTargetLogsStreamUrl(
   projectId: string,
   targetId: string,
@@ -66,11 +62,6 @@ export function getDeploymentTargetLogsStreamUrl(
 
 export interface DeploymentLogStreamHandlers {
   onEvent: (event: DeploymentLogStreamEvent) => void;
-  /**
-   * `closed` is final: the browser gave up (an auth failure, say). A
-   * transient drop reconnects by itself and is not reported, and the
-   * reconnect's snapshot is merged like any other page.
-   */
   onError: (reason: 'closed' | 'malformed') => void;
 }
 
@@ -78,10 +69,6 @@ export interface DeploymentLogStream {
   close: () => void;
 }
 
-/**
- * The `mode=append` live tail: a snapshot of the newest page, then only the
- * lines that are new since. The session cookie rides along cross-origin.
- */
 export function openDeploymentLogStream(
   projectId: string,
   targetId: string,

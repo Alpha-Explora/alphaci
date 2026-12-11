@@ -21,15 +21,6 @@ import {
   WorkspaceLoading,
 } from './workspace-states';
 
-/**
- * One job's log behind its view-model: loading, a retry, the reason a log is
- * not there, or the log itself. Shared by the job rows, a failed stage's
- * "View full log" and a failed pull request check, so the three cannot say
- * three different things about the same unreadable log.
- *
- * `jobStatus` comes from the job rows, the only caller that shows unfinished
- * jobs: while the job is queued or running there is no log to read yet.
- */
 export function JobLogPanel({
   view,
   jobStatus,
@@ -52,7 +43,6 @@ export function JobLogPanel({
     );
   }
   if (!view.log) {
-    // Opened while the job was running; it has finished since.
     return (
       <WorkspaceEmpty
         title="The job has finished"
@@ -82,23 +72,6 @@ export function JobLogPanel({
   );
 }
 
-/**
- * A job's log, read as the tools that wrote it.
- *
- * What this replaces: one `<pre>` holding every tool's output in one stream,
- * with GitHub's timestamps and group markers still in it. The answer to "what
- * broke" was in there, in the same weight as four hundred lines of dependency
- * resolution.
- *
- * Two readings, because there are two questions. The roster answers "what ran
- * and what did each one say" in a line per tool, with the tool's own numbers.
- * The sections answer "show me", and only the failed ones are open: a green
- * step's output is evidence nobody asked for, but it is one click away rather
- * than gone.
- *
- * An unparsed log falls back to the raw blob. A format we did not recognise is
- * still evidence, and must not be presented as a job that did nothing.
- */
 export function JobLogView({
   content,
   truncated,
@@ -149,7 +122,6 @@ const MARK: Record<ToolResult['outcome'], string> = {
   unknown: '–',
 };
 
-/** One line per tool: what it is, how it went, and its own numbers. */
 function ToolRoster({ results }: Readonly<{ results: ToolResult[] }>) {
   if (results.length === 0) return null;
 

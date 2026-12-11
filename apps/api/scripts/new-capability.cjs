@@ -1,22 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Add a capability to the catalog in one command.
- *
- * Adding a capability used to mean editing the registry, up to three
- * manifests, three pack tables, and a frontend surface list, then
- * regenerating two sets of documentation and remembering the ledger. Every
- * one of those is derivable from the record itself, so the command writes the
- * record and derives the rest.
- *
- *   npm run capability:new -- --key projects.example --description "..." \
- *     --editions enterprise --summary "Added the example capability."
- *
- * What it cannot derive is the code: an AppConfig flag named by the record
- * still has to exist, and the command says so rather than pretending.
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -142,7 +126,6 @@ const steps = [
     reference,
   ],
 ];
-// The web app regenerates the three pack profiles and its maps from the package.
 const webSteps = [
   ['scripts/generate-architecture-maps.mjs'],
 ];

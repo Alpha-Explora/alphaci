@@ -1,16 +1,3 @@
-/**
- * Semantic test coverage: does a User story's QA test cases say what its
- * acceptance criteria say?
- *
- * Deterministic and explainable on purpose. Each outcome of the criteria (the
- * Then clauses of Given/When/Then, or every line when there are none) is
- * compared with every test case by its meaning-bearing words: stop words and
- * Gherkin keywords dropped, simple plurals and tenses folded. An outcome is
- * covered when one test case carries most of its words, weak when it carries
- * some, and uncovered otherwise; the matched and missing words say why. No
- * model is called, so the same story always gets the same answer. Pure.
- */
-
 import type {
   CoverageSummary,
   CriterionCoverage,
@@ -19,7 +6,6 @@ import type {
   StoryCoverageStatus,
 } from '@alphaci/api-contracts';
 
-/* The response shapes are declared in @alphaci/api-contracts; the inputs below are this module's own. */
 export type {
   CoverageSummary,
   CriterionCoverage,
@@ -56,7 +42,6 @@ const STOP_WORDS = new Set(
 const STEP = /^(given|when|then|and|but)\b[\s:,]*/i;
 const BULLET = /^\s*(?:[-*•]|\d+[.)])\s*/;
 
-/** Folds "orders"/"ordered"/"ordering" and "entries"/"entry" together. */
 export function stem(word: string): string {
   if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
   if (word.length > 5 && word.endsWith('ing')) return word.slice(0, -3);
@@ -68,7 +53,6 @@ export function stem(word: string): string {
   return word;
 }
 
-/** The meaning-bearing words of a text, folded, in first-seen order and once each. */
 export function terms(text: string): string[] {
   const seen = new Set<string>();
   for (const raw of text.toLowerCase().split(/[^a-z0-9]+/)) {
@@ -86,10 +70,6 @@ function clauses(criteria: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-/**
- * The outcomes to check: with Given/When/Then, the Then clause and the And/But
- * lines after it; without, every line or sentence.
- */
 export function acceptanceOutcomes(criteria: string | null): string[] {
   const lines = clauses(criteria ?? '');
   const hasThen = lines.some((line) => /^then\b/i.test(line));

@@ -1,11 +1,5 @@
 import { extractFailureExcerpt } from './extract-failure-excerpt';
 
-/**
- * Shaped from the real log of job 102388067502 on Alphaexplora-Sandbox/
- * testapp1234 — the failing SonarCloud .NET Analysis. The whole point of the
- * rule is that the useful line sits well before the error marker, and the tail
- * is orphan-process cleanup.
- */
 const REAL_LOG = [
   '2026-09-09T08:08:50.0000000Z ##[group]Run SonarSource/sonarcloud-github-action',
   '2026-09-09T08:08:51.6378493Z \u001b[36;1m  echo "::error::SonarCloud secrets are not configured."\u001b[0m',
@@ -33,8 +27,6 @@ describe('extractFailureExcerpt', () => {
   });
 
   it('drops the cleanup that runs after the failure', () => {
-    // The tail of a failed job is orphan-process teardown. Truncating to the
-    // tail — the obvious implementation — returns exactly this noise.
     const text = extractFailureExcerpt(REAL_LOG).lines.join('\n');
 
     expect(text).not.toContain('Terminate orphan process');
@@ -78,7 +70,6 @@ describe('extractFailureExcerpt', () => {
   });
 
   it('does not strand a job that failed during cleanup', () => {
-    // Trimming at the cleanup marker must not leave nothing behind.
     const log = ['Post job cleanup.', '##[error]cleanup blew up'].join('\n');
 
     expect(extractFailureExcerpt(log).lines.join('\n')).toContain(

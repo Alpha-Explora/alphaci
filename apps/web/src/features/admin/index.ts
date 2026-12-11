@@ -1,5 +1,3 @@
-/* Domain barrel — shared types and pure rules only. Actions come from their own
- * slice (`@/features/admin/users`, `@/features/admin/feedback`, …). */
 export type {
   AdminStatus,
   AdminUserDetail,

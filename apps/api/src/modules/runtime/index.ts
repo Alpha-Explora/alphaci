@@ -1,16 +1,3 @@
-/**
- * Runtime — public API.
- *
- * This is the only cross-module surface for deployment behavior. Repositories,
- * provider clients, and HTTP DTOs remain private to the runtime module.
- *
- * Treat an entry below as a contract other modules depend on. Add to it only
- * when a second module genuinely needs the thing.
- */
-
-// Contracts: the shapes crossing this boundary. Which provider hosts a thing
-// is stamped on every deployment and preview payload the projects module
-// returns, so it is part of this module's public vocabulary.
 export type {
   DeploymentTargetSummary,
   EnvProvider,
@@ -51,9 +38,6 @@ export {
   type DeploymentUsageFact,
   type DeploymentUsageProviderId,
 } from './core/deployment-usage.contract';
-// Deployment provisioning is consumed by Projects through this facade.  The
-// implementation remains private to this module so Projects cannot couple to
-// provider orchestration details.
 export {
   DEPLOYMENT_PROVISIONING_FACADE,
   DEPLOYMENT_HISTORY_QUERY,
@@ -89,8 +73,6 @@ export {
   type DeploymentProvisioningDefaultsPort,
 } from './core/deployment-provisioning.defaults';
 
-// The composition root registers the app-wide throttler with these named
-// throttlers, which key agent routes per machine rather than per client IP.
 export {
   isOnpremMachineRoute,
   ONPREM_AGENT_THROTTLERS,

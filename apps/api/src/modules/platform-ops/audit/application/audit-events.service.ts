@@ -22,7 +22,6 @@ import {
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 
-/** The cursor that resumes after `event`, or null when there is none. */
 function cursorAfter(
   event: { id: string; createdAt: string } | undefined,
 ): string | null {
@@ -48,7 +47,6 @@ export class AuditEventsService
     await this.repository.create(input);
   }
 
-  /** Security-sensitive administrative events bypass the optional UI flag. */
   async recordAlwaysOn(input: CreateAuditEventInput): Promise<void> {
     await this.repository.create(input);
   }
@@ -71,7 +69,6 @@ export class AuditEventsService
       Math.max(Math.trunc(query.limit ?? DEFAULT_PAGE_SIZE), 1),
       MAX_PAGE_SIZE,
     );
-    // One extra row tells us whether another page exists.
     const rows = await this.repository.listForProject({
       projectId: query.projectId,
       deliveryProjectId: query.deliveryProjectId ?? null,
@@ -114,8 +111,6 @@ export class AuditEventsService
   async ingestExternalEvents(
     batch: ExternalAuditBatch,
   ): Promise<{ inserted: number }> {
-    // Same gate as record(): with recording off nothing is stored, so the
-    // first sync after it is turned on still has the whole 90 days to ingest.
     if (!this.enabled()) {
       return { inserted: 0 };
     }

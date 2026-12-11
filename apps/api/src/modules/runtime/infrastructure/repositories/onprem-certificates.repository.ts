@@ -3,7 +3,6 @@ import type { OnpremCertificate } from '@alphaci/api-contracts';
 
 import { DatabaseService } from '#kernel/db/database.service';
 
-/* The certificate summary is a wire type in @alphaci/api-contracts. */
 export type { OnpremCertificate } from '@alphaci/api-contracts';
 
 interface CertificateRow {
@@ -18,7 +17,6 @@ interface CertificateRow {
   in_use?: string | number;
 }
 
-/** Active assignments whose bound address uses certificate `c.id`. */
 const IN_USE = `(SELECT COUNT(*) FROM env_provisioning.onprem_hosts h
    WHERE h.revoked_at IS NULL
      AND h.assignment_config->'ingress'->>'mode' = 'bound'
@@ -93,7 +91,6 @@ export class OnpremCertificatesRepository {
     });
   }
 
-  /** False when there is no such live certificate in the workspace. */
   async remove(workspaceId: string, id: string): Promise<boolean> {
     return this.db.withTransaction(async (client) => {
       const found = await client.query<CertificateRow>(
@@ -115,7 +112,6 @@ export class OnpremCertificatesRepository {
     });
   }
 
-  /** What assignment validation needs; null when not a live certificate of the workspace. */
   async forAssignment(
     workspaceId: string,
     id: string,
@@ -131,7 +127,6 @@ export class OnpremCertificatesRepository {
       : null;
   }
 
-  /** What readiness needs, deleted certificates included. */
   async readinessFacts(
     id: string,
   ): Promise<{ name: string; notAfter: Date; deleted: boolean } | null> {
@@ -149,10 +144,6 @@ export class OnpremCertificatesRepository {
       : null;
   }
 
-  /**
-   * The files a machine fetches, only while one of its active assignments
-   * serves a bound address with this certificate. Null otherwise.
-   */
   async forMachine(
     machineId: string,
     id: string,

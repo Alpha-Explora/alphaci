@@ -6,15 +6,6 @@ import { Client } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database up to
- * 20261002020000_audit_github_activity.sql, applies it, replays it, and runs
- * the GitHub ingest statements against real Postgres: dedupe on external_id,
- * actor-login resolution, the event's own created_at, scope, and the sync
- * state upsert. Then runs the rollback and re-applies the migration.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database.
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -94,7 +85,6 @@ describeDatabase('audit_github_activity migration', () => {
        VALUES ($1, $2, 'acme/a1', 'tpl', 'a1', '.github/workflows/ci.yml', $3);`,
       [projectId, owner, workspaceId],
     );
-    // A row recorded by ALPHACI before the migration: it must keep working.
     await client.query(
       `INSERT INTO audit.audit_events (project_id, actor_user_id, event_code, message)
        VALUES ($1, $2, 'workflow_pr_created', 'Workflow update PR created');`,
@@ -123,7 +113,6 @@ describeDatabase('audit_github_activity migration', () => {
 
   it('ingests GitHub events once, with their own time and the matching user', async () => {
     expect(await repository.insertExternalBatch(batch(['1', '2']))).toBe(2);
-    // Re-sync: the same ids plus one new one -> only the new one is stored.
     expect(await repository.insertExternalBatch(batch(['1', '2', '3']))).toBe(
       1,
     );
@@ -147,7 +136,6 @@ describeDatabase('audit_github_activity migration', () => {
     expect(
       github.find((row) => row.message.includes('(2)'))?.actorUserId,
     ).toBeNull();
-    // ALPHACI's own row keeps its scope.
     expect(rows.some((row) => row.scope === 'repository')).toBe(true);
 
     expect(

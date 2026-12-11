@@ -26,15 +26,6 @@ export function toRunTestCase(
   };
 }
 
-/**
- * One story's test cases in a run, grouped by category in position order.
- * `copies` are the run's own rows (what QA recorded). `live` is the story's
- * categories right now, passed only for an OPEN run: a category QA just
- * created holds no test case yet, so it has no copy, and would otherwise not
- * show where QA adds its first test case. The live definitions also give each
- * category and test case its definition row_version, so QA can edit them
- * from an open run. A signed-off run shows exactly its copies.
- */
 export function groupRunTestCases(
   copies: readonly QaRunTestCaseRow[],
   live: readonly TestCaseCategory[] | null,

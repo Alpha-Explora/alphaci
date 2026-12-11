@@ -44,10 +44,6 @@ function RowCommit({ preview }: RowProps) {
   );
 }
 
-/**
- * "#47" opens that pull request in the Pull requests tab, not on GitHub. A role
- * without the tab gets no handler, and the number reads as plain text.
- */
 function RowPullRequest({ preview, onOpenPullRequest }: RowProps) {
   const number = preview.pullRequestNumber;
   if (number === null) return null;
@@ -70,11 +66,6 @@ function RowPullRequest({ preview, onOpenPullRequest }: RowProps) {
   );
 }
 
-/**
- * Opens the branch's own address. Absent while nothing is live there: a
- * build that failed or has not run yet has no page, and a link to one reads
- * as a broken deployment.
- */
 function RowVisit({ preview }: RowProps) {
   if (preview.status !== 'ready' || !preview.previewUrl) return null;
 
@@ -118,11 +109,6 @@ function ActiveBranchRow({ preview, onOpenPullRequest }: RowProps) {
   );
 }
 
-/**
- * Every branch but production's, one line each: which branch, whether it is
- * live, and the commit that put it there. The Hosting tab's Previews
- * environment lists them too, beside their deploys and variables.
- */
 export function ActiveBranchesList({
   branches,
   limit,

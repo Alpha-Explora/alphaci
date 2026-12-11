@@ -3,10 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '#kernel/db/database.service';
 import type { RepositoryStatus } from '../domain/hierarchy.types';
 
-/**
- * One row per (delivery project, repository). A delivery project with no
- * repository yields one row with null repository columns.
- */
 export interface ProjectFolderRow {
   delivery_project_id: string;
   system_id: string;
@@ -23,7 +19,6 @@ export interface ProjectFolderRow {
 export class ProjectFoldersRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** Every unarchived project of a team with its unarchived repositories. */
   async listFolderRows(groupId: string): Promise<ProjectFolderRow[]> {
     const result = await this.databaseService.query<ProjectFolderRow>(
       `
@@ -52,10 +47,6 @@ export class ProjectFoldersRepository {
     return result.rows;
   }
 
-  /**
-   * Project ids that already have a repository row in this team, archived or
-   * not, so an archived repository's project does not resurface as unfiled.
-   */
   async listLinkedProjectIds(groupId: string): Promise<Set<string>> {
     const result = await this.databaseService.query<{
       provisioned_project_id: string;

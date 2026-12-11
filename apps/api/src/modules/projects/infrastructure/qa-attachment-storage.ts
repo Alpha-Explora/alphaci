@@ -9,18 +9,12 @@ import {
 
 export const QA_ATTACHMENTS_BUCKET = 'qa-attachments';
 
-/**
- * The private `qa-attachments` Supabase Storage bucket, reached with the
- * service role key. The bucket has no public access: bytes only leave through
- * signed URLs the backend hands out after its own role check.
- */
 @Injectable()
 export class QaAttachmentStorage implements QaAttachmentStoragePort {
   private readonly logger = new Logger(QaAttachmentStorage.name);
 
   constructor(private readonly supabase: SupabaseService) {}
 
-  /** False when SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set. */
   isConfigured(): boolean {
     return this.supabase.getClient() !== null;
   }
@@ -49,11 +43,6 @@ export class QaAttachmentStorage implements QaAttachmentStoragePort {
     }
   }
 
-  /**
-   * path -> signed URL. A path Storage could not sign (for example the object
-   * is gone) is left out of the map and logged; the caller decides what that
-   * means for the attachment.
-   */
   async signedUrls(paths: string[]): Promise<Map<string, string>> {
     const urls = new Map<string, string>();
     if (paths.length === 0) {
@@ -78,10 +67,6 @@ export class QaAttachmentStorage implements QaAttachmentStoragePort {
     return urls;
   }
 
-  /**
-   * Supabase answers its own signed URLs, so the backend never receives one to
-   * serve. Always null; the postgres driver is the one that serves links.
-   */
   readSignedLink(): Promise<null> {
     return Promise.resolve(null);
   }

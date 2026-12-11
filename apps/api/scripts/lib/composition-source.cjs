@@ -1,19 +1,5 @@
 'use strict';
 
-/**
- * The single authoring source for composition.
- *
- * A capability used to be declared in the registry, listed again in up to
- * three manifests, and described a fourth time in the frontend surface
- * registry of another repository. Four places meant four chances to drift.
- * Here one record carries the capability, its pack membership, and the
- * surfaces that present it, and the rest is generated.
- *
- * The generated files stay checked in because the type system reads them:
- * CapabilityKey is derived from the literal keys in the registry, so the
- * compiler still rejects an unknown key anywhere in the backend.
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const { validateFeatureInventory } = require('./feature-inventory.cjs');
@@ -51,14 +37,6 @@ function isStringArray(value) {
   return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
 
-/**
- * Validate the authoring source before anything is generated from it.
- *
- * The dependency rules are the ones a resolver would otherwise apply in
- * silence: a capability whose dependency is missing from its own pack is
- * dropped at runtime, which looks like a capability that simply does not work.
- * Catching it here makes it an authoring error instead of a mystery.
- */
 function validateSource(source) {
   const errors = [];
   if (source === null || typeof source !== 'object' || !Array.isArray(source.capabilities)) {
@@ -165,12 +143,6 @@ function surfaceErrors(at, surface) {
   return errors;
 }
 
-/**
- * Capability options (ADR-0024): how an available capability behaves on one
- * deployment. Each option has a closed set of values and a default that is
- * the behavior every deployment had before the option existed, so a
- * deployment that sets nothing keeps it.
- */
 function optionErrors(capabilities) {
   const errors = [];
   const envOwners = new Map();
@@ -280,7 +252,6 @@ function renderRegistry(source) {
   ].join('\n');
 }
 
-/** Fixed field order, so the generated registry does not follow source key order. */
 function renderOption(option) {
   return {
     key: option.key,

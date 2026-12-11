@@ -2,19 +2,6 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-/*
- * A refusal the web app has to tell apart carries a `code`
- * (src/kernel/http/coded-errors.ts); a bare `throw new NotFoundException('…')`
- * gives the client only English to match on. This is a ratchet over
- * src/modules: a Nest exception thrown with no `code` is counted per file, and
- * the count may only go down. A new throw needs a code; migrating a file lowers
- * its entry.
- *
- * Fixing a file: replace the throw with a factory (badRequest, notFound, …),
- * then run `UPDATE_CODED_ERRORS_BASELINE=1 npm test -w @alphaci/api --
- * coded-errors` to write the lower count.
- */
-
 const API_ROOT = resolve(__dirname, '../..');
 const SRC = join(API_ROOT, 'src/modules');
 const BASELINE = join(__dirname, 'coded-errors.baseline.json');
@@ -53,7 +40,6 @@ function hasCode(object: ts.ObjectLiteralExpression): boolean {
   );
 }
 
-/** Nest exceptions thrown without a `code`, as `file:line`. */
 function uncodedThrows(file: string): string[] {
   const source = ts.createSourceFile(
     file,

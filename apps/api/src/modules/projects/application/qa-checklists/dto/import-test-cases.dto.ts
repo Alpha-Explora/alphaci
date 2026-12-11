@@ -23,8 +23,6 @@ export class ImportTestCaseRowDto {
   expectedResult!: string;
 }
 
-/** Additions only. Identical definitions are skipped; changed definitions require
- * the existing version-checked editor, never a title-based overwrite. */
 export class ImportTestCasesDto {
   @IsArray()
   @ArrayMinSize(1)

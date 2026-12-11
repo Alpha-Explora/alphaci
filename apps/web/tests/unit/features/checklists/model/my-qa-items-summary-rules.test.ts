@@ -74,15 +74,12 @@ describe('repositoryMyItemsSummary', () => {
       ],
     });
     const counts = repositoryMyItemsSummary(data);
-    // A returned item is "Returned" while QA's verdict stands, and waits on QA
-    // once its status moved on (re-test requested).
     expect(counts).toEqual({
       returned: 1,
       inProgress: 3,
       todo: 1,
       readyForQa: 2,
     });
-    // Every item lands in exactly one bucket.
     expect(myQaItemsSummaryTotal(counts)).toBe(myItemsCount(data));
   });
 

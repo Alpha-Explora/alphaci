@@ -1,19 +1,3 @@
-/**
- * Hierarchy & Access — shared FE contract types.
- *
- * SINGLE SOURCE OF TRUTH on the FE for the Groups / Systems / Delivery Projects /
- * Repositories / Assignments / Configuration surfaces. Every enum below is copied
- * VERBATIM from HIERARCHY_IMPLEMENTATION_PLAN.md §2.2 (case-sensitive). Do not add
- * FE-only synonym states — if the backend adds a value, mirror it here first.
- *
- * Field naming follows the codebase's established JSON convention (camelCase, ISO
- * 8601 timestamp strings, UUID id strings) — see WorkspaceMemberSummary in
- * contracts.ts. Request-body DTOs and the few response shapes the plan pins
- * (GroupActivityItem §2.8, configuration GET §2.7) match the plan exactly. Other
- * response shapes are inferred from the plan's DB columns using the same
- * convention and are documented as the shared FE↔BE assumption in docs/UI_LAYOUTS.md.
- */
-
 import type {
   AppRole,
   DeploymentProvisioningRequest,
@@ -24,44 +8,16 @@ import type {
   WorkspaceRole,
 } from '@/shared/api/contracts';
 
-/**
- * Create capability (systems, delivery projects, repositories) is governed by
- * the GLOBAL app_role assigned in the Admin Console — only 'admin'/'lead' may
- * create; 'member' is read-/assigned-only. This is intentionally NOT the
- * per-group membership tier (see isGroupManagerRole). Mirrors the backend
- * HierarchyAccessService.assertCanCreate* gate (2026-07-14).
- */
 export function isGlobalCreatorRole(
   appRole: AppRole | null | undefined,
 ): boolean {
   return appRole === 'admin' || appRole === 'lead';
 }
 
-/* ── Role wire values + display labels (plan §2.1) ─────────────────────────── */
-
-/**
- * The wire value is ALWAYS one of the existing 4-tier workspace roles. "Group" is
- * a product label over orgs.workspaces(kind='team'); the role enum is unchanged.
- */
-// 'admin' | 'delegated_lead' | 'member' | 'viewer'
-// NOTE (plan §2.1, confirmed 2026-07-14): the wire value 'admin' denotes the TOP
-// membership tier here (product label "Lead"). It is unrelated to the separate
-// identity.platform_admins 'admin'/'super_admin' tier — same string, different
-// system. Do not conflate the two when reading/writing this type.
 export type GroupRole = WorkspaceRole;
 
-/**
- * Roles a lead may grant when adding someone — ownership only moves via
- * transfer, so 'admin' is never grantable.
- */
-export type GrantableRole = Exclude<GroupRole, 'admin'>; // 'delegated_lead' | 'member' | 'viewer'
+export type GrantableRole = Exclude<GroupRole, 'admin'>;
 
-/**
- * Display-label mapping (plan §2.1). The UI must render these labels, never the
- * raw enum. Mirror of the constant the backend exports — kept in sync by hand
- * since this repo has no shared FE/BE types package.
- * `admin` here = top membership tier ("Lead"), NOT identity.platform_admins.
- */
 export const GROUP_ROLE_LABELS: Record<GroupRole, string> = {
   admin: 'Lead',
   delegated_lead: 'Delegated lead',
@@ -69,13 +25,6 @@ export const GROUP_ROLE_LABELS: Record<GroupRole, string> = {
   viewer: 'Viewer',
 };
 
-/**
- * The role a team roster shows for a member. Roles come from the global app
- * role, not from anything chosen on the roster, and use the product's persona
- * names: lead -> Product owner, admin -> Admin, qa -> QA Team, member ->
- * Developer. A row that carries no app role falls back to its stored
- * team-role label.
- */
 export function memberRoleLabel(member: {
   role: GroupRole;
   appRole?: AppRole | null;
@@ -94,7 +43,6 @@ export function memberRoleLabel(member: {
   }
 }
 
-/** Ranks (plan §2.1) — used only for sorting/derived UI, never sent on the wire. */
 export const GROUP_ROLE_RANK: Record<GroupRole, number> = {
   admin: 4,
   delegated_lead: 3,
@@ -102,23 +50,13 @@ export const GROUP_ROLE_RANK: Record<GroupRole, number> = {
   viewer: 1,
 };
 
-/**
- * Manager tier (top tier 'admin' aka "Lead" | 'delegated_lead') may create/manage;
- * member|viewer are read-only.
- */
 export function isGroupManagerRole(
   role: GroupRole | null | undefined,
 ): boolean {
   return role === 'admin' || role === 'delegated_lead';
 }
 
-/* ── Enum strings — copied verbatim from plan §2.2 ─────────────────────────── */
-
 export type GroupStatus = 'active' | 'archived';
-/**
- * 'invited' is retained only for historical rows — members are added directly,
- * so nothing produces it now.
- */
 export type GroupMemberStatus = 'invited' | 'active' | 'removed';
 
 export type SystemStatus = 'active' | 'archived';
@@ -128,7 +66,6 @@ export type RepositoryStatus = 'pending' | 'active' | 'archived';
 export type AssignmentDesiredState = 'assigned' | 'unassigned';
 export type AssignmentEffectiveState =
   'unknown' | 'pending' | 'active' | 'revoking' | 'revoked' | 'failed';
-/** Denormalized convenience field the UI badges bind to (plan §1.6). */
 export type AssignmentStatus = 'pending' | 'active' | 'revoked' | 'failed';
 
 export type GithubSyncState =
@@ -141,7 +78,6 @@ export type ConfigurationApprovalState =
   'not_required' | 'pending' | 'approved' | 'rejected';
 export type ConfigurationGithubSyncState = 'pending' | 'synced' | 'failed';
 
-/** Activity feed target/link discriminators (plan §2.8). */
 export type GroupActivityTargetType =
   | 'group'
   | 'system'
@@ -154,9 +90,6 @@ export type GroupActivityType =
 export type GroupActivityGithubLinkType =
   'commit' | 'pull_request' | 'workflow_run' | 'deployment';
 
-/* ── Groups (plan §2.4) ────────────────────────────────────────────────────── */
-
-/** A group as the API sends it; the type is declared in @alphaci/api-contracts. */
 export type GroupSummary = HierarchyGroup;
 
 export interface CreateGroupRequest {
@@ -176,38 +109,26 @@ export interface TransferGroupRequest {
 }
 
 export interface InternalUserDirectoryEntry {
-  /** Null when this GitHub org member has never signed into AlphaCI. */
   id: string | null;
   login: string;
   name: string | null;
   email: string | null;
   avatarUrl: string | null;
-  /** True only when the org member has an AlphaCI account and can be invited. */
   hasAccount: boolean;
 }
 
-/** A group member as the API sends it; declared in @alphaci/api-contracts. */
 export type GroupMember = HierarchyGroupMember;
 
 export interface AddGroupMemberRequest {
   userId: string;
-  /** Defaults to 'member'. 'admin' is not grantable — ownership moves via transfer. */
   role?: GrantableRole;
-  /**
-   * Projects of this team the person also joins, in the same request. A
-   * Developer gets GitHub write access to every repository of each one;
-   * joining the team alone gives no repository access.
-   */
   deliveryProjectIds?: string[];
 }
 
-/** A Project of the team, as the Add member dialog offers it. */
 export interface TeamProjectChoice {
   deliveryProjectId: string;
   name: string;
 }
-
-/* ── Systems & Delivery Projects (plan §2.5) ───────────────────────────────── */
 
 export interface HierarchySystem {
   id: string;
@@ -230,7 +151,6 @@ export interface UpdateSystemRequest {
   description?: string;
 }
 
-/** A Project as the API sends it; declared in @alphaci/api-contracts. */
 export type DeliveryProject = HierarchyDeliveryProject;
 
 export interface CreateDeliveryProjectRequest {
@@ -243,15 +163,12 @@ export interface UpdateDeliveryProjectRequest {
   description?: string;
 }
 
-/* ── Repositories & Assignments (plan §2.6) ────────────────────────────────── */
-
 export interface HierarchyRepository {
   id: string;
   deliveryProjectId: string;
   name: string;
   status: RepositoryStatus;
   visibility: 'private';
-  /** null until the paired provisioned_projects row is created/linked (plan §1.5). */
   provisionedProjectId: string | null;
   repoFullName: string | null;
   htmlUrl: string | null;
@@ -260,17 +177,9 @@ export interface HierarchyRepository {
   updatedAt: string;
 }
 
-/**
- * "Add repository" inside a Project (POST /delivery-projects/:id/repositories).
- * The same setup the create wizard runs for one repository, so `projectTypeId`
- * (a stack from GET /catalog/project-options) is required. An omitted
- * `deploymentProvisioning` means the managed defaults: frontend stacks on
- * Vercel, backend stacks on Render.
- */
 export interface CreateRepositoryRequest {
   name: string;
   projectTypeId: string;
-  /** The UI sends 'private'; the backend also accepts 'public', as the wizard does. */
   visibility?: 'private' | 'public';
   workflowRecipeId?: string;
   serviceName?: string;
@@ -283,7 +192,6 @@ export interface CreateRepositoryRequest {
   deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
-/** What the hosting step of "Add repository" did. `skipped` = none requested. */
 export type RepositoryHostingOutcome =
   'provisioned' | 'partial' | 'failed' | 'skipped';
 
@@ -293,7 +201,6 @@ export interface RepositoryHostingFailure {
   reason: string;
 }
 
-/** The repository row plus how its setup went. A hosting failure does not fail the create. */
 export interface CreatedRepositoryResponse extends HierarchyRepository {
   provisioning: {
     projectId: string;
@@ -309,9 +216,6 @@ export interface CreatedRepositoryResponse extends HierarchyRepository {
   };
 }
 
-/* ── Project members (delivery-project membership + its GitHub access) ────── */
-
-/** Derived server-side from the app role: member -> developer, qa -> qa. */
 export type DeliveryProjectMemberKind = 'developer' | 'qa';
 
 export interface DeliveryProjectMember {
@@ -328,10 +232,8 @@ export interface DeliveryProjectMember {
   avatarUrl: string | null;
 }
 
-/** The GitHub side of a membership change. `stub`: nothing is granted yet. */
 export interface ProjectMemberGithubAccess {
   syncMode: 'live' | 'stub';
-  /** Repositories a grant (add) or a revoke (remove) was queued for. */
   repositoriesQueued: number;
 }
 
@@ -372,15 +274,9 @@ export interface RepositoryAssignment {
 
 export interface CreateAssignmentRequest {
   userId: string;
-  /** Defaults to 'write' — the only level the plan defines this session. */
   accessLevel?: 'write';
 }
 
-/**
- * One github_access_sync row per assignment (plan §2.6 access-status).
- * `isHighPriorityFailure` is derived per plan §1.6:
- * sync_state='failed' AND desired_state='unassigned' (a failed REVOCATION).
- */
 export interface RepositoryAccessStatus {
   assignmentId: string;
   repositoryId: string;
@@ -402,9 +298,6 @@ export interface RepositoryAccessStatusResponse {
   items: RepositoryAccessStatus[];
 }
 
-/* ── Configuration broker (plan §2.7) ──────────────────────────────────────── */
-
-/** Names + metadata only — never a value (mirrors env-vars listEnvMetadata). */
 export interface ConfigurationItemMetadata {
   name: string;
   environmentScope: ConfigurationEnvironmentScope;
@@ -428,10 +321,7 @@ export interface ConfigurationWriteResponse {
   action: ConfigurationAction;
   githubSyncState: ConfigurationGithubSyncState;
   updatedAt: string;
-  /** NEVER contains the written value. */
 }
-
-/* ── Developer surface (plan §2.6 /me/*) ───────────────────────────────────── */
 
 export interface MyAssignedRepository {
   assignmentId: string;
@@ -459,8 +349,6 @@ export interface MyGroupsResponse {
   items: GroupSummary[];
 }
 
-/* ── Activity feed (plan §2.8 — item shape VERBATIM) ───────────────────────── */
-
 export interface GroupActivityGithubLink {
   type: GroupActivityGithubLinkType;
   url: string;
@@ -479,7 +367,6 @@ export interface GroupActivityItem {
   githubLink?: GroupActivityGithubLink;
 }
 
-/** Query params for GET /groups/:groupId/activity (plan §2.8). */
 export interface GroupActivityQuery {
   memberId?: string;
   systemId?: string;
@@ -497,8 +384,6 @@ export interface GroupActivityResponse {
   items: GroupActivityItem[];
   nextCursor: string | null;
 }
-
-/* ── Capability gate (plan §3.2) ───────────────────────────────────────────── */
 
 export type HierarchyGithubSyncMode = 'stub' | 'live';
 

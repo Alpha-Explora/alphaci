@@ -25,7 +25,6 @@ describe('resolveOnpremAppsDomain', () => {
     ).toEqual({ domain: 'apps.example.com', labelSuffix: 'stpeter' });
   });
 
-  // Dropping a bad suffix would put apps on the shared domain's bare names.
   it.each(['-stpeter', 'st.peter', 'st peter', 'a'.repeat(33)])(
     'turns app addresses off for the invalid suffix %p',
     (suffix) => {

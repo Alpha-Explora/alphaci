@@ -24,14 +24,8 @@ import type {
 export type QaSignoffStatus = 'closed' | 'editing' | 'submitting';
 
 export interface QaSignoffViewModel {
-  /** The dialog's state: closed, being filled in, or being sent. */
   status: QaSignoffStatus;
-  /** Server-decided, and never for a run already signed off. */
   canSignOff: boolean;
-  /**
-   * Why Sign off is greyed out for a viewer who may sign off: a failure is
-   * still open. Null when the run can be signed off.
-   */
   blockedReason: string | null;
   eligibility: VerdictEligibility[];
   verdict: QaVerdict;
@@ -40,7 +34,6 @@ export interface QaSignoffViewModel {
   setSummary: (value: string) => void;
   conditions: string;
   setConditions: (value: string) => void;
-  /** Why the chosen verdict cannot be sent. Shown once Sign off was tried. */
   validationError: string | null;
   error: QaActionError | null;
   openDialog: () => void;
@@ -50,15 +43,7 @@ export interface QaSignoffViewModel {
 
 const SIGNOFF_ERROR = 'The run could not be signed off. Try again in a moment.';
 
-/**
- * The sign-off dialog for any run: a repository run or a Project run. The
- * verdicts on offer mirror the server: Approved only when every item passed,
- * Conditional once nothing is pending or in progress (with the conditions
- * written down), Rejected always. The server checks again; its 409 message
- * is shown as it comes. `send` performs the write and adopts its result.
- */
 export function useSignoffViewModel(options: {
-  /** Server-decided, and never for a run already signed off. */
   canSignOff: boolean;
   run: SignoffItems;
   send: (input: QaSignoffInput) => Promise<void>;
@@ -130,7 +115,6 @@ export function useSignoffViewModel(options: {
   };
 }
 
-/** ViewModel for signing a repository run off. */
 export function useQaSignoffViewModel(options: {
   projectId: string;
   run: QaRun;

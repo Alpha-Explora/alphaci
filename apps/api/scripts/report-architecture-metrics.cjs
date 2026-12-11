@@ -89,20 +89,12 @@ function collectModuleMetrics(moduleName) {
   };
   let repositoryFilesInApplication = 0;
 
-  // Layer metrics are intentionally application-focused, but boundary metrics
-  // must inspect every production file. Cross-context imports commonly enter
-  // through a public index alias (`#modules/...`) and the old relative-only
-  // scan silently reported those as zero.
   const productionFiles = sourceFiles.filter(
     (file) => !file.endsWith('.spec.ts'),
   );
   for (const file of productionFiles) {
     const rel = path.relative(ROOT, file).replace(/\\/g, '/');
     const content = fs.readFileSync(file, 'utf8');
-    // This is a readable progress metric, not the authoritative dependency
-    // graph (dependency-cruiser is). Include ESM imports and CommonJS
-    // requires so an inter-context edge cannot disappear merely because a
-    // caller changes module syntax.
     const importRe = /(?:from|import\s*\(|require\s*\()\s*['"]([.][^'"]+)['"]/g;
     const aliasImportRe = /(?:from|import\s*\(|require\s*\()\s*['"](#modules\/[^'"]+)['"]/g;
     let match;
@@ -122,7 +114,6 @@ function collectModuleMetrics(moduleName) {
       }
     }
 
-    // Repository placement/import checks remain application-focused.
     if (applicationFiles.includes(file)) {
       if (
         path.basename(file).endsWith('.repository.ts') &&
@@ -132,8 +123,6 @@ function collectModuleMetrics(moduleName) {
         forbiddenInfrastructureImports++;
       }
       const applicationImportRe = /(?:from|import\()\s*['"]([.][^'"]+)['"]/g;
-      // Keep the existing relative infrastructure metric scoped to application
-      // files; the separate dependency gate owns all cross-context edges.
       while ((match = applicationImportRe.exec(content)) !== null) {
         const target = resolveImportTarget(rel, match[1]);
         if (!target) continue;

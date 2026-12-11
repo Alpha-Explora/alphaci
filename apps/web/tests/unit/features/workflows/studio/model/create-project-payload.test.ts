@@ -9,13 +9,6 @@ import {
   type EnvironmentDraft,
 } from '../../../../../../src/features/workflows/studio/model/project-environments-rules';
 
-/**
- * The create request with each environment's "Runs on":
- * - every environment on-prem: on-prem targets only, no Render or Vercel;
- * - some on-prem: the hosted targets stay, each on-prem environment gets its own;
- * - none on-prem: the request is byte for byte what it was before on-prem.
- */
-
 const hostedBackend: DeploymentProvisioningRequest = {
   enabled: true,
   targets: [
@@ -37,7 +30,6 @@ const hostedBackend: DeploymentProvisioningRequest = {
   ],
 };
 
-/** A single-repository .NET API, as the wizard hands it to the builder. */
 const input = {
   projectName: 'Ledger',
   repoName: 'ledger',
@@ -115,7 +107,6 @@ describe('buildCreateProjectPayload with on-prem environments', () => {
         environmentSlug,
       })),
     });
-    // The choice is not an environment field.
     expect(payload.environments).toEqual(sentEnvironments);
   });
 
@@ -169,7 +160,6 @@ describe('buildCreateProjectPayload with on-prem environments', () => {
         ),
       ).toBe(today);
     }
-    // ...and today's request, written out, so a change to the builder itself shows here.
     expect(today).toBe(
       JSON.stringify({
         projectName: 'Ledger',

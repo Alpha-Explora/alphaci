@@ -49,7 +49,6 @@ function renderHook<T>(useHook: () => T): () => T {
   return () => latest as T;
 }
 
-/** A Blob's text, through FileReader (jsdom has no Blob.text). */
 function textOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

@@ -29,8 +29,6 @@ import {
   type BlockContext,
 } from './persona-blocks';
 
-/* ── Product owner: "What can ship, and what's stuck?" ──────────────────── */
-
 function ReadyLink({ row }: Readonly<{ row: ReadyForProductionRow }>) {
   const badge = verdictBadge(row.verdict);
   return (
@@ -151,11 +149,6 @@ function ProductionBody({
   );
 }
 
-/**
- * Signed off (Approved or Conditional) and not merged to main everywhere yet,
- * then, quieter, what QA is still verifying. Each opens PO Studio, where the
- * final checks and the merge happen.
- */
 export function readyForProductionBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeBlock
@@ -189,7 +182,6 @@ function AttentionLink({ row }: Readonly<{ row: AttentionRow }>) {
   );
 }
 
-/** Projects only a Product owner can unblock: no Features, or no Developers. */
 export function needsAttentionBlock(ctx: BlockContext): ReactNode {
   const { data, reduced } = ctx;
   const href = data.createProjectHref;

@@ -23,7 +23,6 @@ import {
 import { ProjectTodosService } from '../application/qa-checklists/project-todos.service';
 import { actorContext, requireUserId } from './qa-runs.controller';
 
-/** Team to-dos of a Project: everyone on the team reads, adds and ticks them. */
 @Controller('delivery-projects/:deliveryProjectId/todos')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

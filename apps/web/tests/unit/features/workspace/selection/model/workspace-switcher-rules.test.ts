@@ -64,7 +64,6 @@ describe('switcherOptionGroups', () => {
 });
 
 describe('flattenSwitcherOptions', () => {
-  /* The heading is not an option, so the arrow keys never land on it. */
   it('is every option in display (name) order', () => {
     expect(
       flattenSwitcherOptions(switcherOptionGroups(MINE, OTHERS)).map(
@@ -133,7 +132,6 @@ describe('switcherPanelShift', () => {
     expect(switcherPanelShift(150, 400, 1440)).toBe(0);
   });
 
-  /* 390px phone: the trigger starts mid-header, a 320px panel would overflow. */
   it('slides a panel that runs off the right edge back on screen', () => {
     expect(switcherPanelShift(150, 470, 390)).toBe(-88);
   });
@@ -159,7 +157,6 @@ describe('pageWorkspaceToSelect', () => {
 
   it("names the page's team once the header lists it", () => {
     expect(select({})).toBe('t-2');
-    // A platform admin's other team counts: the header lists it too.
     expect(select({ pageWorkspaceId: 't-9', others: OTHERS })).toBe('t-9');
   });
 
@@ -169,12 +166,10 @@ describe('pageWorkspaceToSelect', () => {
     expect(select({ members: null })).toBeNull();
   });
 
-  // Applying again would undo the viewer's own pick on every list refresh.
   it('never re-applies the team already applied', () => {
     expect(select({ appliedFor: 't-2' })).toBeNull();
   });
 
-  // The provider's fallback stands; an unlisted id is never written.
   it('skips a team the header does not list', () => {
     expect(select({ pageWorkspaceId: 't-404' })).toBeNull();
     expect(select({ pageWorkspaceId: 't-9' })).toBeNull();

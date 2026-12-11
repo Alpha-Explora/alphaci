@@ -104,7 +104,6 @@ describe('useCreateTarget', () => {
     expect(get().target.projectKnown).toBe(true);
     expect(get().target.projectChosen).toBe(false);
 
-    // The Project fixes the team: a different team selection does not move it.
     act(() => get().setSelected('ws-2'));
     expect(get().target.label).toBe('Checkout squad / testfinals');
     expect(get().target.workspaceId).toBe('ws-1');

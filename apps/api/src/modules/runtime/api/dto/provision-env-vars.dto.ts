@@ -30,13 +30,6 @@ export class EnvVarInputDto implements EnvVarInput {
   value!: string;
 }
 
-/**
- * The body of POST /projects/:projectId/env-vars/provision
- * (`ProvisionEnvVarsRequest` in `@alphaci/api-contracts`).
- *
- * `gitBranch` is required for the preview lane and rejected for production;
- * EnvVarsService.resolveScope is the single place that pairing is validated.
- */
 export class ProvisionEnvVarsDto implements ProvisionEnvVarsRequest {
   @IsUUID()
   deploymentTargetId!: string;
@@ -56,7 +49,6 @@ export class ProvisionEnvVarsDto implements ProvisionEnvVarsRequest {
   vars!: EnvVarInputDto[];
 }
 
-/** The body of POST /projects/:projectId/env-vars/validate. */
 export class ValidateEnvTextDto implements ValidateEnvVarsRequest {
   @IsUUID()
   deploymentTargetId!: string;
@@ -69,7 +61,6 @@ export class ValidateEnvTextDto implements ValidateEnvVarsRequest {
   @MaxLength(255)
   gitBranch?: string | null;
 
-  /** Dotenv-style text: one KEY=value per line. */
   @IsString()
   @MaxLength(1_000_000)
   text!: string;

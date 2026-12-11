@@ -312,7 +312,6 @@ describe('usePlaywrightLiveViewModel — after Run Playwright', () => {
     const after = reads();
     await advance(30_000);
     expect(reads()).toBe(after);
-    // No run ever showed: the confirmation stays as it was.
     expect(vm().confirmation).toBe('as-is');
   });
 });

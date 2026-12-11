@@ -4,8 +4,6 @@ export function enrollmentInstructions(receipt: EnrollmentReceipt) {
   const { url, sha256 } = receipt.installer;
   if (!/^[0-9a-f]{64}$/.test(sha256))
     throw new Error('Invalid installer checksum.');
-  // Without the flag the installer keeps an existing credential and never
-  // consumes a replacement code.
   const replace = Boolean(receipt.replacesMachineId);
   return {
     ubuntu: `work=$(mktemp -d) &&

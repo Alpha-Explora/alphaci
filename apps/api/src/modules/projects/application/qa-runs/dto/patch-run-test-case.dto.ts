@@ -12,7 +12,6 @@ import {
   type QaTestCaseStatus,
 } from '../qa-runs.contracts';
 
-/** PATCH one test case's result in a Project run (pending, passed or failed). `null` clears notes; omitted leaves them. */
 export class PatchRunTestCaseDto {
   @IsInt()
   @Min(1)

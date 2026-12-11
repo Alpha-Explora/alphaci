@@ -17,14 +17,6 @@ import {
   VISUAL_NAME_PATTERN,
 } from '../../application/visual-regression.rules';
 
-/**
- * Wire shapes of the three token-authenticated visual-testing calls the
- * generated Playwright job makes. Same strictness as the report DTO (the
- * global ValidationPipe runs with forbidNonWhitelisted, so an undeclared field
- * rejects the whole request), plus character-set limits on everything that
- * becomes a storage key.
- */
-
 const REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 const BRANCH_PATTERN = /^[A-Za-z0-9._/-]+$/;
 const SHA_PATTERN = /^[0-9a-fA-F]{7,64}$/;
@@ -98,10 +90,6 @@ export class VisualSummaryBodyDto {
   snapshots!: VisualSummarySnapshotDto[];
 }
 
-/**
- * The text fields of the multipart upload. Multipart values are all strings,
- * so the run id arrives as digits and is parsed by the service.
- */
 export class VisualResultFileFieldsDto {
   @IsString()
   @Length(3, 200)

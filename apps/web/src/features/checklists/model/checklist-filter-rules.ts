@@ -2,12 +2,6 @@ import { PROJECT_MY_QA_ITEMS_HASH } from './my-qa-items-summary-rules';
 import type { ProjectQaRun, ProjectQaRunItem } from './project-run-types';
 import type { Requirement, RequirementItem } from './requirement-types';
 
-/**
- * What a Developer narrows its checklist to. "returned" is QA's verdict and
- * wins over Progress (QA sending an item back also puts it In progress), so
- * an item is in exactly one of the four, as on Home's "Returned by QA" and
- * the backend's My QA items (`bucketMyQaItem`).
- */
 export type ChecklistFilter =
   'all' | 'returned' | 'todo' | 'in_progress' | 'done';
 
@@ -22,7 +16,6 @@ export const CHECKLIST_FILTERS: ReadonlyArray<{
   { id: 'done', label: 'Done' },
 ];
 
-/** QA's verdict on each requirement item, from the run's copy of it (keyed by the item it was taken from). */
 export type ItemVerdicts = ReadonlyMap<string, ProjectQaRunItem>;
 
 export const NO_VERDICTS: ItemVerdicts = new Map();
@@ -38,12 +31,10 @@ export function verdictsBySourceItem(
   return verdicts;
 }
 
-/** The one filter an item belongs to. */
 export function itemFilterKey(
   item: Pick<RequirementItem, 'id' | 'progress'>,
   verdicts: ItemVerdicts,
 ): Exclude<ChecklistFilter, 'all'> {
-  // Failed always sends the story back to the Developers; returned_to_dev is the same on older runs.
   const status = verdicts.get(item.id)?.status;
   if (status === 'failed' || status === 'returned_to_dev') return 'returned';
   return item.progress;
@@ -57,7 +48,6 @@ export function itemMatches(
   return filter === 'all' || itemFilterKey(item, verdicts) === filter;
 }
 
-/** How many items each chip would show, across every given requirement. */
 export function checklistFilterCounts(
   requirements: ReadonlyArray<Pick<Requirement, 'items'>>,
   verdicts: ItemVerdicts,
@@ -78,7 +68,6 @@ export function checklistFilterCounts(
   return counts;
 }
 
-/** Home's "Returned by QA" links here with `#my-qa-items`: open on what was sent back. */
 export function initialChecklistFilter(
   hash: string | null | undefined,
 ): ChecklistFilter {
@@ -87,7 +76,6 @@ export function initialChecklistFilter(
     : 'all';
 }
 
-/** Said in place of the list when a chip matches nothing. */
 export function emptyFilterText(filter: ChecklistFilter): string {
   switch (filter) {
     case 'returned':

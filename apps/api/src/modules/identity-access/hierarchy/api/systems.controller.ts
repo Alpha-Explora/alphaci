@@ -46,11 +46,6 @@ export class SystemsController {
     return this.systemsService.listSystems(groupId, this.requireUserId(req));
   }
 
-  /**
-   * "Project folder" with no repository — Team lead/Admin (or platform
-   * admin), same gate as createSystem. Returns the DeliveryProject shape
-   * (the API-facing "Project"), not the System.
-   */
   @Post('groups/:groupId/projects')
   createEmptyProject(
     @Req() req: Request,

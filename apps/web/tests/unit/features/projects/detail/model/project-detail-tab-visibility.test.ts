@@ -89,7 +89,6 @@ describe('visibleProjectDetailTabs', () => {
     expect(tabs).toContain('checklists');
   });
 
-  /* QA checks the uat build and its UI in QA Studio: the Product owner's set, with QA Studio for PO Studio. */
   it("gives QA Team the Product owner's tabs, with QA Studio in place of PO Studio", () => {
     const tabs = visibleProjectDetailTabs('qa', { qaChecklistsEnabled: true });
     expect(tabs).toEqual([
@@ -118,8 +117,6 @@ describe('visibleProjectDetailTabs', () => {
   });
 
   it('leaves Hosting exactly as the role decides when the checklists capability is off', () => {
-    // Checklists and QA Studio disappear for everyone; Hosting does not
-    // follow that flag.
     for (const role of ['admin', 'member'] as const) {
       const tabs = visibleProjectDetailTabs(role, {
         qaChecklistsEnabled: false,
@@ -211,7 +208,6 @@ describe('visibleProjectDetailTabs', () => {
       expect(resolveVisibleTab(tab, visible)).toBe('overview');
     }
     expect(resolveVisibleTab('qa', visible)).toBe('qa');
-    // A Product owner's link brings QA to their own studio.
     expect(resolveVisibleTab('po', visible)).toBe('qa');
   });
 
@@ -245,7 +241,6 @@ describe('visibleProjectDetailTabs', () => {
     expect(resolveVisibleTab('po', visible)).toBe('po');
   });
 
-  /* Links written before PO Studio (#qa) still bring a Product owner to their studio. */
   it('sends a Product owner who deep-links to #qa to PO Studio', () => {
     const visible = visibleProjectDetailTabs('lead', {
       qaChecklistsEnabled: true,

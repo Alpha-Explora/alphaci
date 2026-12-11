@@ -29,19 +29,13 @@ import type { ProjectDetailTabsViewModel } from '../view-models/use-project-deta
 import { useStudioVisualSummaryViewModel } from '../view-models/use-studio-visual-summary-view-model';
 import { BrowserTestsCard } from './workspace/pipeline-browser-tests-card';
 
-/** The branch QA and PO Studio verify, whose screenshots the line summarises. */
 const STUDIO_BRANCH = 'uat';
 
 export const REVIEW_VISUAL_LABEL = 'Review in Pipeline';
 
-/** For a viewer without the Pipeline tab (QA Team, Product owners). */
 export const VISUAL_REVIEW_ELSEWHERE =
   'Developers and admins review visual changes in Pipeline.';
 
-/**
- * Where "Review in Pipeline" goes: this page's Pipeline tab on Runs, or the
- * other repository's page opened there. In the product, never GitHub.
- */
 function ReviewLink({
   repository,
   isCurrent,
@@ -72,12 +66,6 @@ function ReviewLink({
   );
 }
 
-/**
- * The uat line. It waits for the browser-tests status too, because that says
- * whether the workflow takes screenshots at all: "Visual: off for this repo"
- * rather than a "not captured yet" that reads like a pending run. A failed
- * status read (or an older backend) leaves it unknown: today's wording.
- */
 function VisualLine({
   repository,
   isCurrent,
@@ -121,11 +109,6 @@ function VisualLine({
   );
 }
 
-/**
- * "Add browser tests" — only while the repository lacks them (or a pull
- * request was just opened) — and "Visual testing is off" while the workflow
- * takes no screenshots.
- */
 function BrowserTests({
   view,
   onOpenPullRequest,
@@ -155,14 +138,6 @@ function BrowserTests({
   );
 }
 
-/**
- * One repository's own checks under its results in QA / PO Studio's
- * Playwright tab: a one-line visual summary for uat with an in-app way to
- * the Verify stage where screenshots are reviewed and approved, and the
- * "Add browser tests" offer when the repository has none. Read once, when the
- * tab first shows the repository; the studio (checklists feature) only
- * decides where this goes.
- */
 export function StudioRepositoryChecks({
   repository,
   isCurrent,
@@ -173,19 +148,13 @@ export function StudioRepositoryChecks({
   onOpenWorkflow,
 }: Readonly<{
   repository: RepositoryRef;
-  /** The repository whose page this is. */
   isCurrent: boolean;
-  /** Whether this viewer has the Pipeline tab at all. */
   canOpenRuns: boolean;
   onOpenRuns: () => void;
-  /** Opens this page's Pull requests tab; absent where that is not offered. */
   onOpenPullRequest?: (pullRequestNumber: number) => void;
-  /** Whether "Update the workflow" may send this viewer to the update pull request. */
   workflowAccess?: WorkflowUpdateAccess;
-  /** Opens this page's Pipeline tab on Configuration; absent where that is not offered. */
   onOpenWorkflow?: () => void;
 }>) {
-  // One status read for both lines: the browser-tests card and whether uat takes screenshots.
   const browserTests = useBrowserTestsViewModel({
     projectId: repository.projectId,
   });
@@ -203,7 +172,6 @@ export function StudioRepositoryChecks({
         onOpenPullRequest={isCurrent ? onOpenPullRequest : undefined}
         workflowAccess={workflowAccess}
         onOpenWorkflow={isCurrent ? onOpenWorkflow : undefined}
-        // `#workflow` (the retired Workflow tab) opens Pipeline on Configuration.
         workflowHref={
           isCurrent
             ? undefined
@@ -214,11 +182,6 @@ export function StudioRepositoryChecks({
   );
 }
 
-/**
- * What a studio tab hands QA / PO Studio's Playwright tab: this page's checks
- * for any repository of the Project, with the in-app ways this viewer has
- * (Pipeline, Pull requests) and none they do not.
- */
 export function studioChecksRenderer(
   currentProjectId: string,
   vm: Pick<

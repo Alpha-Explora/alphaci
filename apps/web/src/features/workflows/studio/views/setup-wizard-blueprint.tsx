@@ -407,7 +407,6 @@ function FrontendServiceFields({
   );
 }
 
-/** The two repositories, named as the backend creates them. */
 function multiRepoNoticeText(repoName: string): string {
   const names = multiRepoRepositoryNames(repoName);
   return `2 separate repos will be created: ${names.backend} and ${names.frontend}`;

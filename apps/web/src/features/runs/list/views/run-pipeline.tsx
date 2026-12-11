@@ -21,11 +21,6 @@ import {
 import { StageNode, StageConnector } from './stage-node';
 import { MessageCard } from './message-card';
 
-/**
- * Every browser test the stage ran and what SonarCloud said, as the Project's
- * Pipeline tab shows them. Nothing when the stage reported neither (an older
- * pipeline, or a stage that runs no tests and no Sonar scan).
- */
 function StageReportDetail({ stage }: Readonly<{ stage: StageReport }>) {
   const cases = normalizeTestCases(stage.results?.tests?.cases) ?? [];
   return (
@@ -43,7 +38,6 @@ const STAGE_ORDER: Array<StageReport['stage']> = [
   'verify',
 ];
 
-/** Colour per tone, kept beside the tones so the two cannot drift apart. */
 const TONE_COLOR: Record<ReturnType<typeof checkTone>, string> = {
   passed: 'var(--success, #2a6e48)',
   failed: 'var(--danger, #a83a32)',
@@ -56,12 +50,6 @@ interface RunPipelineProps {
   reduced: boolean;
 }
 
-/**
- * The stage a run opens on: the one that failed, else the one still running,
- * else — a passing run — Quality when SonarCloud reported on it, so its
- * SonarCloud results are in view on every repository, not only one whose
- * Quality failed.
- */
 function preferredStage(run: RunGroup): StageReport['stage'] | null {
   return (
     run.stages.find((stage) => stage.status === 'failure')?.stage ??
@@ -98,9 +86,6 @@ function fallbackStageMessage(stage: StageReport): FriendlyMessage {
           'ALPHACI received the failed result but GitHub did not provide the failed build step for this commit.',
         hint: 'Open the GitHub workflow, fix the first failed build or package step, then re-run the workflow.',
       },
-      // Verify drove a DEPLOYED service, so the same red has three possible
-      // homes: the code, the deployment, or the environment it was pointed at.
-      // Sending someone to re-read the diff first is wrong two times in three.
       verify: {
         title: 'The deployed service failed its API checks',
         detail:
@@ -142,7 +127,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
     StageReport['stage'] | null
   >(() => preferredStage(run));
 
-  // Build an ordered map of stages
   const stageMap = new Map(run.stages.map((s) => [s.stage, s]));
 
   function handleToggle(stage: StageReport['stage']) {
@@ -151,7 +135,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
 
   const expandedStageData = expandedStage ? stageMap.get(expandedStage) : null;
 
-  // A connector is "active" (colored) when the stage to its left is success
   function connectorActive(afterIndex: number): boolean {
     const leftStage = STAGE_ORDER[afterIndex];
     return stageMap.get(leftStage)?.status === 'success';
@@ -159,7 +142,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
 
   return (
     <div>
-      {/* Pipeline row */}
       <div
         className="runs-pipeline-row"
         role="group"
@@ -190,7 +172,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
         })}
       </div>
 
-      {/* Expanded messages panel */}
       <AnimatePresence>
         {expandedStageData && (
           <motion.div
@@ -202,16 +183,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
             style={{ overflow: 'hidden' }}
           >
             <div className="runs-messages-panel">
-              {/*
-                Per-tool outcomes, above the messages.
-                A stage status answers "did quality pass"; it cannot answer
-                "did the licence scan pass". On dev the gates are advisory, so
-                a green stage with a failing tool inside it is the normal case,
-                and it is precisely what the single status bar could not show.
-                Absent for a pipeline generated before per-tool reporting —
-                rendered as nothing rather than as an empty list, because
-                "not known" and "no tools ran" are different claims.
-              */}
               {expandedStageData.checks &&
                 expandedStageData.checks.length > 0 && (
                   <ul className="runs-stage-checks">
@@ -248,19 +219,6 @@ export function RunPipeline({ run, reduced }: RunPipelineProps) {
 
               <StageReportDetail stage={expandedStageData} />
 
-              {/*
-                The names of the jobs GitHub recorded as failed — not log
-                output, despite the field being called rawLogs. The workflow
-                posts `Failed GitHub Actions job: <job> > <step>` here, so a
-                summary promising logs was writing a cheque the payload does
-                not cover, and a reader who opened it for an error message
-                found a job name instead.
-
-                It earns its place when annotations are present: the message
-                card then lists files and lines, and this is the only thing
-                naming which job produced them. Real log output lives in the
-                project's Pipeline runs tab, which fetches it per stage.
-              */}
               {expandedStageData.rawLogs && (
                 <details
                   style={{

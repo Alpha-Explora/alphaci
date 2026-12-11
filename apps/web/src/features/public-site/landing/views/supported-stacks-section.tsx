@@ -11,8 +11,6 @@ const STACKS: Array<{ name: StackLogoName }> = [
   { name: 'Node.js' },
 ];
 
-// With only 4 stacks, one set is narrower than the viewport — repeat it so the
-// scrolling half is always full, then double that for the seamless -50% loop.
 const BASE_REPEATS = 3;
 const BASE_STACKS = Array.from({ length: BASE_REPEATS }, () => STACKS).flat();
 const LOOPED_STACKS = [...BASE_STACKS, ...BASE_STACKS];

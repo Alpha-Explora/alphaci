@@ -31,8 +31,6 @@ describe('architecture metrics', () => {
     expect(projects!.crossContextPairs).toContain('projects->runtime');
     expect(projects!.compositionCrossContextImports).toBeGreaterThan(0);
     expect(projects!.contractCrossContextImports).toBe(0);
-    // Cross-context imports are now limited to explicit Nest composition
-    // wiring; production application imports and contract imports are zero.
     expect(projects!.actionableCrossContextImports).toBe(0);
   });
 

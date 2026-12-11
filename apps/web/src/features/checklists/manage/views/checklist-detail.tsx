@@ -28,7 +28,6 @@ function sharedTargets(
   const byId = new Map(projects.map((project) => [project.id, project.name]));
   return checklist.sharedProjectIds.map((id) => ({
     id,
-    // A project the viewer cannot see still counts; it just has no name here.
     name: byId.get(id) ?? 'Project outside your access',
   }));
 }
@@ -78,10 +77,6 @@ function SharedWith({
   );
 }
 
-/**
- * A checklist that moved to a Project: edited there (the team page would be
- * refused with REQUIREMENT_MOVED_TO_PROJECT), so this page only points at it.
- */
 function MovedToProject({ href }: Readonly<{ href: string }>) {
   return (
     <div className="qa-detail__moved">
@@ -139,10 +134,6 @@ function DetailTitles({
   );
 }
 
-/**
- * One checklist, read-only. Leads get Edit / Share / Archive beside the title;
- * everyone else sees exactly the same page minus those three buttons.
- */
 export function ChecklistDetail({
   checklist,
   projects,
@@ -167,7 +158,6 @@ export function ChecklistDetail({
   const archived = isArchived(checklist);
   const owningProjectId = checklistOwningProjectId(checklist);
   const editable = canManage && !archived && !owningProjectId;
-  // Sharing to repositories no longer decides anything once requirements belong to Projects.
   const shareable = editable && !backendHasProjectRequirements(checklist);
 
   return (

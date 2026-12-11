@@ -10,14 +10,6 @@ const HEADING: TeamPageHeading = {
   title: (team) => (team ? `Checklists · ${team.name}` : 'Checklists'),
 };
 
-/**
- * Public view for /checklists: the header team's checklist templates — the
- * old team rail's "Checklist templates" section as a page of its own.
- *
- * `?workspace=…&checklist=…` (the project Checklists tab's manage links, and
- * forwarded `/teams?section=qa-checklists` links) opens straight onto one
- * checklist, but only on the team the link was made for.
- */
 export function TeamChecklistsView() {
   return (
     <TeamPageShell

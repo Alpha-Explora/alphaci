@@ -26,7 +26,6 @@ describe('Project environments API', () => {
   const path = (projectId: string) =>
     '/api/v1/projects/' + projectId + '/environments';
 
-  /** A project as the legacy creation path leaves it: no environment rows. */
   async function legacyProject(ownerId = userId): Promise<string> {
     sequence += 1;
     const [row] = await e2e.query<{ id: string }>(

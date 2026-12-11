@@ -35,12 +35,10 @@ export interface OAuthLoginViewModel {
   handleQuickLogin: () => Promise<void>;
 }
 
-/* The origin never changes for the life of the page, so nothing to subscribe to. */
 function subscribeToOrigin() {
   return () => {};
 }
 
-/** The page's own origin, or null during the server render. */
 function useBrowserOrigin(): string | null {
   return useSyncExternalStore(
     subscribeToOrigin,
@@ -104,7 +102,6 @@ export function useOAuthLoginViewModel(
       try {
         await warmupBackend();
       } catch {
-        // Warmup is opportunistic; it must never block OAuth navigation.
       } finally {
         setIsWarming(false);
       }

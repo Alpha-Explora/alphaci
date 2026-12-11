@@ -53,7 +53,6 @@ const QA: ProjectQaRunPermissions = {
   canRecordTestCases: true,
   canAccept: false,
 };
-// A Product owner reads test cases and their results; it neither writes nor records them.
 const LEAD: ProjectQaRunPermissions = {
   ...QA,
   canReopen: true,
@@ -123,7 +122,6 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-/** Renders the real section for the run's first item, with the real ViewModel behind it. */
 function mount(
   run: ProjectQaRun,
   permissions: ProjectQaRunPermissions,

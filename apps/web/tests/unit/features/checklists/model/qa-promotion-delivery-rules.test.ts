@@ -91,12 +91,10 @@ describe('promotion status: the stored delivery state', () => {
     expect(mergeDisabledReason(merged, null)).toBe(
       'uat @ 9f8e7d6 is already merged into main.',
     );
-    // The server's explicit false wins over this page's memory.
     const notYet = normalizePromotionStatus(
       readyWire({ repositoryDelivered: false }),
     );
     expect(mergeDisabledReason(notYet, notYet.headSha)).toBeNull();
-    // An older backend: the in-memory flag, as before.
     const older = normalizePromotionStatus(readyWire());
     expect(mergeDisabledReason(older, older.headSha)).toBe(
       'uat @ 9f8e7d6 is already merged into main.',

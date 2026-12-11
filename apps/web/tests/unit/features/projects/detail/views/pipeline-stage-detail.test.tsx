@@ -187,7 +187,6 @@ describe('StageDetail failure output', () => {
     expect(host.textContent).toContain(
       'sonar-project.properties files are not understood',
     );
-    // No job id from the old backend: nothing to open.
     expect(host.textContent).not.toContain('View full log');
   });
 
@@ -216,7 +215,6 @@ describe('StageDetail failure output', () => {
         'build',
       );
       expect(host.textContent).toContain(sentence);
-      // The full log is just as unreadable: it is not offered.
       expect(host.textContent).not.toContain('View full log');
     },
   );
@@ -391,7 +389,6 @@ describe('StageDetail: browser tests and SonarCloud for developers', () => {
     expect(list.querySelector('pre')?.textContent).toContain(
       'select-name (critical)',
     );
-    // The plain failing-name list is replaced, not shown twice.
     expect(host.querySelector('.pipe-results__failures')).toBeNull();
   });
 

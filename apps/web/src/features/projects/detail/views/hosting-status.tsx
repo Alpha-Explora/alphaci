@@ -1,13 +1,11 @@
 import type { HostingTone } from '../model/hosting-environment-rules';
 
-/** A status dot; colour only, so its meaning is always said in text beside it. */
 export function HostingDot({ tone }: Readonly<{ tone: HostingTone }>) {
   return (
     <span aria-hidden="true" className={`hosting-dot hosting-dot--${tone}`} />
   );
 }
 
-/** A status pill: a dot and its word. */
 export function HostingPill({
   tone,
   label,
@@ -20,10 +18,6 @@ export function HostingPill({
   );
 }
 
-/**
- * The provider's mark beside a service name: Vercel's triangle, Render's
- * letter in a rounded square. Decorative; the name beside it is the text.
- */
 export function ProviderMark({ provider }: Readonly<{ provider: string }>) {
   return (
     <span

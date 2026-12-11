@@ -76,7 +76,6 @@ const runs = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
 
-/** "Version 3 was delivered on <date>. Waiting for the Product owner to start version 4." in any locale. */
 const WAITING =
   /^Version 3 was delivered on .+\. Waiting for the Product owner to start version 4\.$/;
 
@@ -116,7 +115,6 @@ async function click(element: Element | null | undefined) {
   await settle();
 }
 
-/** Types into a React-controlled input (the value setter React tracks, then an input event). */
 async function type(input: HTMLInputElement, value: string) {
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(
@@ -142,7 +140,6 @@ function dialog(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="dialog"]');
 }
 
-/** Polls (inside act) until the closing dialog's exit animation has finished. */
 async function dialogGone(): Promise<boolean> {
   for (let i = 0; i < 40 && dialog(); i += 1) {
     await act(async () => {
@@ -155,8 +152,6 @@ async function dialogGone(): Promise<boolean> {
 function waitingText(scope: ParentNode): string | null {
   return scope.querySelector('.iteration-waiting__text')?.textContent ?? null;
 }
-
-/* ── QA Studio and the Project's QA run tab (one panel) ───────────────── */
 
 function RunHarness({ role }: Readonly<{ role: AppRole }>) {
   const vm = useProjectRunViewModel({
@@ -220,7 +215,6 @@ describe('The Project QA run between iterations', () => {
     );
     const container = await render(<RunHarness role="qa" />);
     expect(container.querySelector('.pqa-delivered')).not.toBeNull();
-    // No History on this screen: the sentence names where it is, without a button.
     expect(
       container.querySelector('.pqa-delivered__text')?.textContent,
     ).toContain('in the Release tab of each repository');
@@ -245,7 +239,6 @@ describe('The Project QA run between iterations', () => {
     expect(container.querySelector('.iteration-next')).toBeNull();
     act(() => root?.unmount());
 
-    // canStartNext alone offers Start: no carry-over list is needed any more.
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(deliveredWire({ canStartNext: true })),
     );
@@ -254,8 +247,6 @@ describe('The Project QA run between iterations', () => {
     expect(waitingText(lead)).toBeNull();
   });
 });
-
-/* ── The Checklists tab's one view, between versions ─────────────────── */
 
 describe('The Checklists tab between iterations', () => {
   const requirements = requirementsRepository as jest.Mocked<
@@ -272,8 +263,6 @@ describe('The Checklists tab between iterations', () => {
     );
   }
 
-  /* The Progress tab a Product owner no longer has also offered Start: the
-   * requirements say the version was delivered and offer it once. */
   it('offers a Product owner Start version 4 once, on the requirements it writes', async () => {
     noRunYet();
     requirements.listForProject.mockResolvedValue(
@@ -320,8 +309,6 @@ describe('The Checklists tab between iterations', () => {
   });
 });
 
-/* ── The Start dialog, through the screen ───────────────────────────────── */
-
 describe('Start version 4: the dialog', () => {
   it('asks only for a goal, says the version starts empty, and starts it', async () => {
     noRunYet();
@@ -336,7 +323,6 @@ describe('Start version 4: the dialog', () => {
     expect(open?.textContent).toContain(
       "Version 4 starts with an empty checklist: Version 3's requirements and QA results stay with Version 3, read-only.",
     );
-    // No carry-over list: no checkboxes at all.
     expect(open?.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(buttonNamed(open!, 'Select all unfinished')).toBeUndefined();
 
@@ -362,7 +348,6 @@ describe('Start version 4: the dialog', () => {
       goal: 'Loyalty points',
     });
     expect(await dialogGone()).toBe(true);
-    // The QA run reads again: the new version lets QA start a fresh run.
     expect(runs.current).toHaveBeenCalled();
     expect(buttonNamed(container, 'Start QA testing')).toBeDefined();
     expect(buttonNamed(container, '+Start version 4')).toBeUndefined();
@@ -385,8 +370,6 @@ describe('Start version 4: the dialog', () => {
     );
   });
 });
-
-/* ── PO Studio ──────────────────────────────────────────────────────────── */
 
 const SCOPE: QaScope = {
   kind: 'project',
@@ -514,8 +497,6 @@ describe("PO Studio's delivered banner", () => {
   });
 });
 
-/* ── The Project page's header ──────────────────────────────────────────── */
-
 describe('IterationHeader (the Project page)', () => {
   it('shows the pill and, for a Product owner or admin, Start version 4', async () => {
     iterations.current.mockResolvedValue(
@@ -571,8 +552,6 @@ describe('IterationHeader (the Project page)', () => {
     expect(container.innerHTML).toBe('');
   });
 });
-
-/* ── My QA items (Developers) ───────────────────────────────────────────── */
 
 const PROJECT_SCOPE: QaScope = {
   kind: 'project',

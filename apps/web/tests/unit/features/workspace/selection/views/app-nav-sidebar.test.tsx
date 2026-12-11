@@ -1,12 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-/* The left rail's own structure: the pin toggle lives in the rail (not the
- * header), the groups are split by plain dividers with no "Main"/"Account"
- * words, and the inbox keeps its unread dot. The real AppNav renders; only
- * data is mocked. Whether the dot is visible is layout (see app-shell.css),
- * which jsdom cannot measure; the e2e visual check covers that. */
-
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => '/home',
@@ -89,7 +83,6 @@ const toggle = () =>
 describe('AppNav left rail', () => {
   it("has no 'Main' or 'Account' headings, only dividers between the groups", () => {
     expect(rail().textContent).not.toMatch(/\bMain\b|\bAccount\b/);
-    // One under the toggle, one before Settings.
     expect(rail().querySelectorAll('.sidebar-section-divider')).toHaveLength(2);
   });
 
@@ -99,7 +92,6 @@ describe('AppNav left rail', () => {
     ).toBeNull();
     expect(rail().contains(toggle())).toBe(true);
     expect(rail().querySelector('nav')?.contains(toggle())).toBe(false);
-    // One accessible name; aria-pressed carries the state.
     expect(toggle().getAttribute('aria-label')).toBe('Keep sidebar open');
     expect(toggle().textContent).toBe('');
   });
@@ -117,7 +109,6 @@ describe('AppNav left rail', () => {
     expect(
       document.documentElement.hasAttribute(SIDEBAR_PINNED_ATTRIBUTE),
     ).toBe(false);
-    // Unpinned under the cursor: the rail folds now rather than staying open on hover.
     expect(rail().getAttribute('data-hover-suppressed')).toBe('true');
   });
 

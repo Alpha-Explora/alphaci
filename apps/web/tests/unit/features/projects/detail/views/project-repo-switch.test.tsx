@@ -131,7 +131,6 @@ describe('ProjectRepoSwitch', () => {
     expect(hint?.hidden).toBe(true);
     act(() => unlinked.click());
     expect(push).not.toHaveBeenCalled();
-    // Linked options carry no description.
     expect(radios()[2].hasAttribute('aria-describedby')).toBe(false);
   });
 
@@ -156,7 +155,6 @@ describe('ProjectRepoSwitch', () => {
     expect(document.activeElement).toBe(svc);
     press(svc, 'Home');
     expect(document.activeElement).toBe(fe);
-    // Arrows only move focus: nothing opened.
     expect(push).not.toHaveBeenCalled();
   });
 

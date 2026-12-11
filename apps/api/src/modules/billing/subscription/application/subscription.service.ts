@@ -22,9 +22,6 @@ export class SubscriptionService implements SubscriptionAccessPort {
   }
 
   async getForUser(user: SessionUser): Promise<SubscriptionState> {
-    // Internal employees (company GitHub org members) and the global
-    // gate-disabled mode are both fully entitled without a subscription row,
-    // payment, or a visit to /subscribe.
     if (user.isInternal || this.config.subscription.gateEnabled === false) {
       return {
         plan: 'pro' as SubscriptionPlan,

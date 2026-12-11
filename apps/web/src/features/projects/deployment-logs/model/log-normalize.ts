@@ -8,16 +8,6 @@ import type {
   LogType,
 } from './deployment-logs-types';
 
-/**
- * Tolerant readers for the logs payloads.
- *
- * The backend normalises to the v1 contract, but the Hosting console can meet
- * an older backend that predates it: lines with no id, a `system` level, no
- * paging fields, and a stream with no `kind`. Reading through here keeps the
- * view on one shape either way. Nothing is invented: a missing field becomes
- * its empty value, never a fabricated line.
- */
-
 const LEVELS: ReadonlySet<string> = new Set(['error', 'warn', 'info', 'debug']);
 const TYPES: ReadonlySet<string> = new Set(['app', 'build', 'request']);
 const SOURCES: ReadonlySet<string> = new Set([
@@ -26,7 +16,6 @@ const SOURCES: ReadonlySet<string> = new Set([
   'simulated',
 ]);
 
-/** What an older backend could filter by, before it said so itself. */
 export const LEGACY_LOG_FILTERS: readonly LogFilterKey[] = ['type'];
 
 type Raw = Record<string, unknown>;
@@ -60,7 +49,6 @@ export function normalizeLogLine(raw: Raw): DeploymentLogLine {
   const timestamp = text(raw.timestamp);
   const message = text(raw.message);
   return {
-    // An older backend sent no id; timestamp + message is the stable stand-in.
     id: text(raw.id) || `${timestamp}#${message}`,
     timestamp,
     message,
@@ -103,11 +91,6 @@ function reason(value: unknown): { reason?: string } {
   return typeof value === 'string' && value ? { reason: value } : {};
 }
 
-/**
- * The rate-limit fields, additive on the backend. Only a literal `true` counts,
- * and a wait that is not a finite, non-negative number is dropped rather than
- * guessed at: the state falls back to its default cooldown.
- */
 function rateLimit(raw: Raw): { rateLimited?: true; retryAfterMs?: number } {
   if (raw.rateLimited !== true) return {};
   const wait = raw.retryAfterMs;
@@ -129,7 +112,6 @@ export function normalizeLogsResponse(raw: Raw): DeploymentLogsResponse {
   };
 }
 
-/** A stream frame. One with no `kind` is an older backend's full snapshot. */
 export function normalizeStreamEvent(raw: Raw): DeploymentLogStreamEvent {
   if (raw.kind === 'append') {
     return {

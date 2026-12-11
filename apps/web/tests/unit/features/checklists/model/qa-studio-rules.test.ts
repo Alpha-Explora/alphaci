@@ -149,7 +149,6 @@ describe('devices', () => {
     expect(
       resolveDeviceDimensions(devicePreset('mobile'), 'landscape'),
     ).toEqual({ width: 812, height: 375, orientation: 'landscape' });
-    // Desktop cannot rotate: asking for portrait still gives the 1440 × 900 landscape viewport.
     expect(
       resolveDeviceDimensions(devicePreset('desktop'), 'portrait'),
     ).toEqual({ width: 1440, height: 900, orientation: 'landscape' });
@@ -157,7 +156,6 @@ describe('devices', () => {
   });
 
   it('draws no chrome for Desktop, a symmetric tablet bezel and a phone chassis that turns', () => {
-    // Desktop is the page itself, edge to edge: no mock browser bar takes its height.
     expect(chromeSize(frameChrome('browser', 'landscape'))).toEqual({
       width: 0,
       height: 0,
@@ -167,7 +165,6 @@ describe('devices', () => {
     );
     const portrait = frameChrome('phone', 'portrait');
     const landscape = frameChrome('phone', 'landscape');
-    // A quarter turn: the island's top bezel becomes the left, the chin the right.
     expect([
       landscape.left,
       landscape.right,
@@ -187,7 +184,6 @@ describe('devices', () => {
 
 describe('fitDeviceScale (both axes, never above 1)', () => {
   it('is limited by width in a narrow split pane', () => {
-    // 1440 × 900 + 40px bar into a 734 × 700 stage: width wins (734/1440).
     expect(fitDeviceScale(1440, 900, 734, 700, 0, 40)).toBeCloseTo(
       734 / 1440,
       6,
@@ -195,12 +191,10 @@ describe('fitDeviceScale (both axes, never above 1)', () => {
   });
 
   it('is limited by height on a short, wide stage', () => {
-    // Full screen 1414 × 760: width allows 0.98, height (760 - 40) / 900 = 0.8.
     expect(fitDeviceScale(1440, 900, 1414, 760, 0, 40)).toBeCloseTo(0.8, 6);
   });
 
   it('subtracts the chrome on both axes', () => {
-    // Phone portrait: (400 - 30) / 375 vs (600 - 72) / 812.
     expect(fitDeviceScale(375, 812, 400, 600, 30, 72)).toBeCloseTo(
       528 / 812,
       6,

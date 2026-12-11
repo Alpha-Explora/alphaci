@@ -18,13 +18,11 @@ export type DeleteProjectStatus = 'idle' | 'saving' | 'error';
 export interface DeleteProjectViewModel {
   status: DeleteProjectStatus;
   error: string | null;
-  /** The Project whose Delete dialog is open, or null. */
   folder: ProjectFolder | null;
   confirmName: string;
   deleteGithubRepos: boolean;
   deleteProviderResources: boolean;
   deleteSonarProjects: boolean;
-  /** The explorer's status banner, set once the delete lands. */
   notice: string | null;
   canSubmit: boolean;
   openFor: (folder: ProjectFolder) => void;
@@ -37,20 +35,8 @@ export interface DeleteProjectViewModel {
   dismissNotice: () => void;
 }
 
-/**
- * ViewModel for "Delete Project": deletes a hierarchy delivery project and
- * every repository inside it.
- *
- * A 409 means one repository could not be deleted (a provider call failed,
- * most likely): the Project is kept with whatever it managed to delete, so
- * the dialog stays open showing the server's own message and the explorer
- * refetches, dropping what was actually removed. A request counter guards
- * against a stale response landing after the dialog has moved on.
- */
 export function useDeleteProjectViewModel(options: {
-  /** Return to the list once the Project is gone. */
   onDeleted: () => void;
-  /** Refetch the explorer: after a delete, or a 409 partial failure. */
   onChanged: () => void;
 }): DeleteProjectViewModel {
   const { onDeleted, onChanged } = options;

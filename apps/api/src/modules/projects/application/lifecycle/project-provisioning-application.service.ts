@@ -64,19 +64,11 @@ import { assignmentConfigForSlot } from '../../domain/host-assignment-slots.poli
 
 export type * from './projects.service.types';
 
-/** A created repository row whose environments get hosts; `slot` only for a pair. */
 interface HostAssignmentRow {
   projectId: string;
   slot?: 'backend' | 'frontend';
 }
 
-/**
- * Dispatches project provisioning requests to focused use-case services.
- *
- * The ordering inside each flow lives in the corresponding provisioner. This
- * class owns only the shared preflight (quota, workspace, token, and shape)
- * and the public application boundary used by ProjectLifecycleService.
- */
 @Injectable()
 export class ProjectProvisioningApplicationService {
   private readonly support: ProjectProvisioningSupport;
@@ -149,8 +141,6 @@ export class ProjectProvisioningApplicationService {
         );
       }
       const shape = normalizeRepoShape(dto.repoShape);
-      // One repository holding two services is a separate track; a pair of
-      // repositories gets one environment pipeline per repository.
       if (shape === 'microservices') {
         throw new BadRequestException(
           'Custom project environments are supported for single-repository projects and two-repository (multi-repo) projects. Create a microservices project without an environments list for now.',
@@ -188,28 +178,21 @@ export class ProjectProvisioningApplicationService {
         userId,
         dto.workspaceId,
         dto.deliveryProjectId,
-        // The Feature rule runs below, after the Project is known to exist,
-        // belong to the team and be available (no 409-vs-404 side channel).
         { requireFeatures: false },
       );
 
-    // Same ordering rule for a caller-chosen Project name: 409 before GitHub.
     await this.support.assertProjectNameAvailableForCreate({
       projectName: dto.projectName,
       deliveryProjectId: dto.deliveryProjectId,
       workspaceId,
     });
 
-    // Validated before resolveRepositoryProvisioning below (the first call
-    // that can reach GitHub) — a deliveryProjectId rejected after the repo
-    // already exists would strand it.
     if (dto.deliveryProjectId) {
       await this.support.assertDeliveryProjectAvailableForCreate({
         deliveryProjectId: dto.deliveryProjectId,
         workspaceId,
         userId,
       });
-      // Still before the first GitHub call (resolveRepositoryProvisioning).
       await this.support.workspaceGate.assertProjectHasFeatures(
         userId,
         dto.deliveryProjectId,
@@ -243,7 +226,6 @@ export class ProjectProvisioningApplicationService {
         provisioningOwnerLogin,
         dto,
       );
-      // Hosted pairs have no environments of their own: unchanged.
       if (!dto.environments) return created;
       return this.assignCreatedEnvironments(created, userId, dto.environments, [
         { projectId: created.id, slot: 'backend' },
@@ -271,14 +253,6 @@ export class ProjectProvisioningApplicationService {
     ]);
   }
 
-  /**
-   * Put the new project's environments on hosts: each explicit
-   * `hostAssignment`, and every other environment on the workspace's only
-   * healthy machine when there is exactly one. Runs once per repository row;
-   * a two-repository project has two, each assigned with its own slot's part
-   * of an explicit config. Failures never undo the created repositories: they
-   * are reported per environment, and Hosting retries the assignment.
-   */
   private async assignCreatedEnvironments(
     created: CreateProjectResponse,
     userId: string,
@@ -306,7 +280,6 @@ export class ProjectProvisioningApplicationService {
     };
   }
 
-  /** One row's part of assignCreatedEnvironments, as a patch to the response. */
   private async assignRowEnvironments(
     row: HostAssignmentRow,
     userId: string,
@@ -314,8 +287,6 @@ export class ProjectProvisioningApplicationService {
   ): Promise<
     Pick<CreateProjectResponse, 'hostAssignments' | 'hostAssignmentError'>
   > {
-    // A pair names the repository in its messages and entries; a single
-    // repository keeps its response exactly as before.
     const label = row.slot
       ? (row.slot === 'backend' ? 'Backend' : 'Frontend') + ' repository: '
       : '';
@@ -333,8 +304,6 @@ export class ProjectProvisioningApplicationService {
     const hostAssignments: NonNullable<
       CreateProjectResponse['hostAssignments']
     > = [];
-    // Environments nobody configured go to the workspace's only healthy
-    // machine; with none or several, Hosting offers the choice later.
     for (const environment of environments) {
       if (selected?.some((definition) => definition.slug === environment.slug))
         continue;
@@ -382,8 +351,6 @@ export class ProjectProvisioningApplicationService {
           ...owner,
         });
       } catch (error) {
-        // The repository already exists. Keep it usable and retry through the
-        // existing environment's explicit assignment endpoint, never create again.
         hostAssignments.push({
           environmentId: environment.id,
           status: 'failed',
@@ -404,8 +371,6 @@ export class ProjectProvisioningApplicationService {
     oauthAccessToken: string | null | undefined,
     dto: SetupProjectDto,
   ): Promise<SetupProjectResponse> {
-    // Same ordering as createProject: validated before the setup flow's first
-    // GitHub call (resolveSetupProvisioningToken).
     if (dto.deliveryProjectId || dto.projectName) {
       const workspaceId =
         await this.support.workspaceGate.resolveWorkspaceIdForCreate(

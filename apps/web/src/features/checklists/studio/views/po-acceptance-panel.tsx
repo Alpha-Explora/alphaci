@@ -24,13 +24,6 @@ import { PoDeliveredBanner } from './po-delivery';
 import { PoRunItems } from './po-run-items';
 import { RunSummary } from './run-signoff';
 
-/**
- * The Product owner's check of the release candidate: how far QA got, then
- * every item with QA's verdict and test cases (read-only), and — once QA
- * signed the run off — Pass or Fail on each. Failing reopens the run and
- * returns the story to the Developers. `onChanged` re-reads the readiness
- * chip and Merge to main, which wait for every item to be passed here.
- */
 function PoRunCheck({
   deliveryProjectId,
   vm,
@@ -79,10 +72,6 @@ function PoRunCheck({
 
 type ProjectScope = Extract<QaScope, { kind: 'project' }>;
 
-/**
- * What is still missing before main: QA's sign-off, or the Product owner's
- * own check. Nothing once ready: the tab bar's chip says so.
- */
 function AcceptanceStatus({ run }: Readonly<{ run: ProjectQaRun | null }>) {
   return (
     <div className="po-accept__status" role="status">
@@ -92,7 +81,6 @@ function AcceptanceStatus({ run }: Readonly<{ run: ProjectQaRun | null }>) {
   );
 }
 
-/** Delivered, by the promotion status or by the stored iteration. */
 function isDelivered(
   state: PoAcceptanceState,
   delivery: PoDeliveryViewModel,
@@ -103,11 +91,6 @@ function isDelivered(
   );
 }
 
-/**
- * What follows a delivered iteration in PO Studio: Start iteration N+1 for a
- * Product owner or admin the server lets start; the waiting sentence for
- * anyone it does not; nothing when the server did not say.
- */
 function DeliveredNext({
   delivery,
 }: Readonly<{ delivery: PoDeliveryViewModel }>) {
@@ -117,11 +100,6 @@ function DeliveredNext({
   return <StartIterationAction vm={delivery.start} />;
 }
 
-/**
- * A Project's acceptance: the delivered banner once its iteration reached
- * main; before that, what is still missing (QA's sign-off or the Product
- * owner's check), how far QA got and the Product owner's checklist.
- */
 function ProjectAcceptance({
   qaScope,
   state,
@@ -179,14 +157,6 @@ function ProjectAcceptance({
   );
 }
 
-/**
- * PO Studio's column: why the Project's release candidate is not ready yet,
- * the Product owner's own check of every item once QA signed it off (Pass,
- * or Fail back to the Developers), and, once every repository reached main,
- * the delivered iteration. The merge itself is the tab bar's readiness chip
- * and Merge to main above it, which wait for every item to be passed here.
- * QA's test cases and results are read-only for the Product owner.
- */
 export function PoAcceptancePanel({
   qaScope,
   projectRun,
@@ -197,7 +167,6 @@ export function PoAcceptancePanel({
   qaScope: QaScope;
   projectRun: ProjectRunViewModel;
   promotion: QaPromotionViewModel;
-  /** The Project's delivery, shared with the tab bar's Merge to main. */
   delivery: PoDeliveryViewModel;
   appRole: AppRole | null | undefined;
 }>) {

@@ -2,11 +2,6 @@
 
 import { useParams } from 'next/navigation';
 
-/**
- * Route adapter for the group domain: owns the useParams call so views don't
- * have to. Every group action slice is scoped by the same route parameter, so
- * one adapter serves all of them.
- */
 export function useGroupRouteViewModel() {
   const params = useParams<{ groupId: string }>();
   return { groupId: params.groupId };

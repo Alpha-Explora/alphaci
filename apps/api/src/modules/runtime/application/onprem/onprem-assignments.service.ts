@@ -60,21 +60,10 @@ import {
 
 const ONPREM_COMPOSE = 'onprem-compose';
 
-/**
- * Container port and health path for a slot whose app has no known contract:
- * a repository AlphaCI did not scaffold (imported or brought by the customer),
- * or a slot the project's scaffold does not fill. The values are a guess, so
- * Hosting shows them for a person to correct.
- */
 function fallbackSlotRuntime(slot: 'frontend' | 'backend') {
   return { containerPort: slot === 'frontend' ? 3000 : 4000, healthPath: '/' };
 }
 
-/**
- * What an environment gets when nobody chose: one port and health path per
- * slot. A slot the project's scaffold fills takes that app's port and health
- * path (`serviceRuntime`); any other slot takes the fallback.
- */
 export function defaultAssignmentConfig(
   slots: ReadonlyArray<string>,
   serviceRuntime?: ServiceRuntimeContract | null,
@@ -91,24 +80,12 @@ export function defaultAssignmentConfig(
       containerPort: runtime(slot).containerPort,
     })),
     health: known.map((slot) => ({ slot, path: runtime(slot).healthPath })),
-    // A frontend is what people open, from QA Studio and their own browsers,
-    // so it gets the automatic HTTPS address. Direct access only answers on
-    // the machine's own network, which left every new environment with no
-    // address anyone else could reach. A backend alone stays direct: its
-    // frontend reaches it over the machine's private service link.
     ingress: known.includes('frontend')
       ? { mode: 'tunnel', publicUrl: null }
       : { mode: 'direct', publicUrl: null },
   };
 }
 
-/**
- * `https://<environment>-<repository>.<apps domain>`, and for production the
- * plain `https://<repository>.<apps domain>` (each with `-<suffix>` before the
- * domain when ONPREM_APPS_LABEL_SUFFIX is set): one DNS label, so a single
- * wildcard record (`*.<apps domain>`) covers them all, or with a suffix one
- * record per name, and a certificate per name.
- */
 export function appsDomainAddress(
   apps: OnpremAppsDomain,
   environmentSlug: string,
@@ -122,13 +99,6 @@ export function appsDomainAddress(
   );
 }
 
-/**
- * "The automatic HTTPS address", made concrete for this server. With
- * ONPREM_APPS_DOMAIN set (AlphaCI and its deployments on the customer's own
- * server, `*.<domain>` pointing at it) it is a permanent address under that
- * domain, which the server's proxy routes to the environment; without it, the
- * machine's Cloudflare quick tunnel, whose address changes when it restarts.
- */
 export function withAppsDomain(
   config: AssignmentRequestConfig,
   apps: OnpremAppsDomain | undefined,
@@ -151,7 +121,6 @@ export function withAppsDomain(
   };
 }
 
-/** Host ports are not part of a request: the server allocates them. */
 export function validateAssignmentConfig(
   config: AssignmentRequestConfig,
   slots: string[],
@@ -211,7 +180,6 @@ export function validateAssignmentConfig(
     throw new BadRequestException(
       'Select direct access, configured ingress, the automatic HTTPS address, or your own address.',
     );
-  // normalizeIngress has already checked the binding and derived its address.
   if (config.ingress.mode === 'bound') return;
   if (config.ingress.publicUrl === undefined) {
     throw new BadRequestException({
@@ -219,7 +187,6 @@ export function validateAssignmentConfig(
       message: 'Set ingress.publicUrl to a URL or null.',
     });
   }
-  // The machine reports a tunnel's address; a client never sets it.
   if (config.ingress.mode === 'tunnel' && config.ingress.publicUrl !== null)
     throw new BadRequestException(
       'The automatic HTTPS address is reported by the machine, so no public URL can be set.',
@@ -240,8 +207,6 @@ export function validateAssignmentConfig(
         'Ingress URL must be HTTP or HTTPS without credentials.',
       );
   }
-  // A tunnel's HTTPS address exists once the machine reports it, so the
-  // requirement is checked then, by readiness, not when the assignment is saved.
   if (
     production &&
     config.ingress.mode !== 'tunnel' &&
@@ -253,11 +218,6 @@ export function validateAssignmentConfig(
     );
 }
 
-/**
- * A bound ingress as the server stores it: the binding checked and normalized,
- * and its public URL derived from the hostname (a client never sets it).
- * Other modes pass through unchanged.
- */
 export function normalizeIngress(
   config: AssignmentRequestConfig,
   production: boolean,
@@ -278,7 +238,6 @@ export function normalizeIngress(
   };
 }
 
-/** The lowercase host of a URL setting; null when unset or not a URL. */
 function urlHost(value: string | undefined): string | null {
   try {
     return value ? new URL(value).hostname.toLowerCase() : null;
@@ -287,7 +246,6 @@ function urlHost(value: string | undefined): string | null {
   }
 }
 
-/** A just-saved assignment has no tunnel or binding report yet. */
 function presented(assignment: MachineAssignment): CurrentMachineAssignment {
   return {
     ...assignment,
@@ -329,7 +287,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
     private readonly capabilities: CapabilityResolverPort,
     private readonly certificates: OnpremCertificatesRepository,
   ) {}
-  /** ONPREM_APPS_DOMAIN: its addresses point at this server, which routes them. */
   private appsDomain(): OnpremAppsDomain | undefined {
     return resolveOnpremAppsDomain((key) => this.config.get<string>(key));
   }
@@ -341,11 +298,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
     await this.visible(projectId, environmentId, userId);
     return this.repository.current(projectId, environmentId);
   }
-  /**
-   * The container port and health path per slot that an assignment of this
-   * environment starts from, the same ones automatic assignment uses. Hosting
-   * pre-fills its form with them.
-   */
   async defaults(
     projectId: string,
     environmentId: string,
@@ -368,7 +320,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
     environmentId: string,
     userId: string,
     input: {
-      /** Omitted: the workspace's only healthy machine. */
       machineId?: string | null;
       expectedAssignmentId: string | null;
       requestId: string;
@@ -450,8 +401,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
           slots.every((slot) => assigned.includes(slot))
         )
           return { assignmentId: current.id };
-        // A slot was added or removed: reassign on the same machine. Kept
-        // slots keep their settings and host ports; new ones get defaults.
         const defaults = defaultAssignmentConfig(slots, project.serviceRuntime);
         const config = current.config;
         const result = await this.assign(projectId, environmentId, userId, {
@@ -472,9 +421,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
         });
         return { assignmentId: result.id };
       }
-      // A legacy host keeps its registration until a person replaces it.
-      // Production needs an HTTPS address, so it is only assigned here when
-      // this server has an apps domain to give it a permanent one.
       const appsDomain = this.appsDomain();
       if (current || (environment.role === 'production' && !appsDomain))
         return null;
@@ -487,8 +433,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
         machineId: null,
         expectedAssignmentId: null,
         requestId: randomUUID(),
-        // "tunnel" is the automatic HTTPS address; with an apps domain,
-        // assign() makes it a permanent name under that domain.
         config: appsDomain
           ? {
               ...defaultAssignmentConfig(slots, project.serviceRuntime),
@@ -498,18 +442,12 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
       });
       return { assignmentId: result.id };
     } catch (error) {
-      // A convenience only: Hosting still offers the explicit assignment.
       this.logger.warn(
         `Automatic host assignment skipped for environment ${environmentId}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
     }
   }
-  /**
-   * What a bound address needs beyond its shape: a name that is not AlphaCI's
-   * own or under its apps domain (the proxy would refuse duplicate sites), and
-   * an uploaded certificate of this workspace that is valid and covers it.
-   */
   private async checkBinding(
     binding: AddressBinding,
     workspaceId: string,
@@ -548,7 +486,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
         `Certificate ${certificate.name} is for ${certificate.hostnames.join(', ')}, not ${binding.hostname}.`,
       );
   }
-  /** The environment's target slots, when every one of them is on-prem Compose. */
   private async onpremSlots(
     projectId: string,
     environmentId: string,
@@ -563,11 +500,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
       return null;
     return targets.map((target) => target.slot);
   }
-  /**
-   * The address users reach the environment at: the machine's reported tunnel
-   * address or the configured URL. Null when there is none yet, and null rather
-   * than an error when on-prem delivery is off, so target listings still load.
-   */
   async publicAddress(
     projectId: string,
     environmentId: string,
@@ -575,7 +507,6 @@ export class OnpremAssignmentsService implements OnpremAssignmentPort {
   ): Promise<string | null> {
     if (this.config.get('ONPREM_RELEASES_ENABLED') !== 'true') return null;
     const current = await this.repository.current(projectId, environmentId);
-    // The address belongs to the slot the tunnel serves, not to every slot.
     if (!current?.config || servedSlot(current.config.ports) !== slot)
       return null;
     return effectivePublicAddress(current.config.ingress, current.tunnel);

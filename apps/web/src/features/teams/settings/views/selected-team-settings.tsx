@@ -11,11 +11,6 @@ import {
 } from '../../model/teams-rules';
 import { TeamSettingsPanel } from './team-settings-panel';
 
-/**
- * The Settings page's Team tab: the settings of the team selected in the
- * header. The Settings page already sits inside a WorkspaceProvider with the
- * header, so the selection is read from there; nothing here picks a team.
- */
 export function SelectedTeamSettings({
   enabled = true,
 }: Readonly<{ enabled?: boolean }>) {

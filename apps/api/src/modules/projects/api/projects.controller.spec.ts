@@ -24,7 +24,6 @@ import { ProjectDriftRepairApplicationService } from '../application/drift/proje
 import { ProjectLifecycleService } from '../application/lifecycle/project-lifecycle.service.js';
 import { ProjectWorkflowsService } from '../application/workflows/project-workflows.service.js';
 
-/** The project use cases the controller delegates to, mocked as one object. */
 type ProjectsService = Pick<
   ProjectLifecycleService,
   'createProject' | 'setupProject' | 'disconnectProject' | 'syncProjects'
@@ -592,8 +591,6 @@ describe('ProjectsController', () => {
       'project-1',
     );
 
-    // The session's GitHub token rides along so the live branch-protection
-    // probe can run; a session without one gets local checks only.
     expect(driftService.runDetection).toHaveBeenCalledWith(projectReference, {
       githubAccessToken: null,
     });

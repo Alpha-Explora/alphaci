@@ -23,7 +23,6 @@ import {
   type GroupMemberRecord,
 } from '../infrastructure/groups.repository';
 
-/** The Projects a person joined together with the team, when any were picked. */
 export interface AddedMemberProjectAccess extends MemberGithubAccessOutcome {
   deliveryProjectIds: string[];
   memberKind: DeliveryProjectMemberKind;
@@ -33,22 +32,6 @@ export type AddedGroupMember = GroupMemberRecord & {
   projectAccess?: AddedMemberProjectAccess;
 };
 
-/**
- * Adding people to a group.
- *
- * Membership is granted DIRECTLY by a group lead — there is no invitation,
- * no pending state, and nothing for the recipient to accept. The person is a
- * member the moment the lead adds them (product decision 2026-08-18, replacing
- * the previous invite/accept/decline flow).
- *
- * The person must be in the deployment's member directory and have an
- * AlphaCI account: a directory member who has never signed in has no row to
- * attach a membership to, so they must sign in once first.
- *
- * Joining a team grants no repository access by itself: GitHub Write comes
- * from Project membership. So the lead can pick Projects of the team in the
- * same request, and the person joins those in the same transaction.
- */
 @Injectable()
 export class GroupMembersService {
   constructor(
@@ -74,8 +57,6 @@ export class GroupMembersService {
       actorUserId,
     );
 
-    // The same directory the picker lists from, so a person offered there is
-    // never refused here, and a crafted request cannot add someone outside it.
     await this.directory.assertEligible(actor, input.userId);
 
     const existing = await this.groupsRepository.findActiveMembership(
@@ -89,8 +70,6 @@ export class GroupMembersService {
       );
     }
 
-    // Every Project is checked before anything is written, so a bad pick
-    // fails the whole add instead of leaving a team member with no Project.
     const deliveryProjectIds = [...(input.deliveryProjectIds ?? [])];
     const memberKind =
       deliveryProjectIds.length > 0
@@ -136,15 +115,9 @@ export class GroupMembersService {
       );
     }
 
-    // Re-read through listMembers so the response carries the same shape the
-    // member table already renders (login, name, avatar, status) rather than a
-    // bare membership row the UI would have to special-case.
     const members = await this.groupsRepository.listMembers(groupId);
     const member = members.find((row) => row.userId === input.userId);
     if (!member) {
-      // The insert reported success but the row is not readable back — surface
-      // it rather than returning a hollow object the UI would render as a
-      // half-added member.
       throw badRequest('GROUP_MEMBER_ADD_FAILED', 'Member could not be added');
     }
 

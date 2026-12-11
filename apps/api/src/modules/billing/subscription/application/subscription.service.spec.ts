@@ -144,7 +144,6 @@ describe('SubscriptionService', () => {
 
       expect(result.plan).toBe('pro');
       expect(result.status).toBe('active');
-      // Internal entitlement is synthetic — no subscription lookup happens.
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(subsRepo.getCurrentByUserId).not.toHaveBeenCalled();
     });

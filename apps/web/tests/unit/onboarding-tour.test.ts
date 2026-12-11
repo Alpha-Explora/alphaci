@@ -1,18 +1,8 @@
-/**
- * Unit tests for the Create Project onboarding tour step builder.
- *
- * driver.js is not tested as an integration (it requires a real DOM with
- * matching elements); instead we verify the step definitions that the tour
- * module exports independently of the driver instance.
- */
-
 import {
   getProjectTourSteps,
   createProjectTour,
 } from '../../src/features/workflows/studio/views/tours/create-project-tour';
 
-// driver.js imports CSS at module level which jest-environment-jsdom cannot
-// process. Stub the entire module so the tests focus on step logic only.
 const mockDriverInstance = {
   drive: jest.fn(),
   destroy: jest.fn(),
@@ -74,8 +64,6 @@ describe('getProjectTourSteps', () => {
     expect(step).toBeDefined();
   });
 
-  /* The Repository step no longer asks for a service name or path, and the
-   * Automation step no longer offers a workflow file name or check chips. */
   it.each([
     '#service-name',
     '#service-path',
@@ -111,8 +99,6 @@ describe('getProjectTourSteps', () => {
 });
 
 describe('createProjectTour', () => {
-  // createProjectTour filters steps to anchors present in the DOM. Inject a
-  // matching element for every step selector so the full step set survives.
   function injectAnchors() {
     for (const step of getProjectTourSteps()) {
       const selector = step.element as string;
@@ -173,7 +159,6 @@ describe('createProjectTour', () => {
     onDestroyed();
     expect(onFinished).toHaveBeenCalledTimes(1);
 
-    // Calling again must not fire onFinished a second time (guard check).
     onDestroyed();
     expect(onFinished).toHaveBeenCalledTimes(1);
   });

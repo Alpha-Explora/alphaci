@@ -21,7 +21,6 @@ export interface LandingPlan {
   comparisonValues: string[];
 }
 
-// Replace these placeholders with the billing.checkout capability when billing is implemented.
 export const LANDING_PLACEHOLDER_PLANS: LandingPlan[] = [
   {
     id: 'solo_basic',

@@ -39,18 +39,12 @@ function publicStatus(outcome: Outcome, watching: boolean): QaAutomationStatus {
   return watching ? 'watching' : 'dispatched';
 }
 
-/** When Run Playwright last started the workflow somewhere; null before (or when it started nowhere). */
 function dispatchedAt(outcome: Outcome): number | null {
   return outcome.status === 'dispatched' && outcome.result.dispatched.length > 0
     ? outcome.at
     : null;
 }
 
-/**
- * Who is offered the button: the role rule (QA Team, Team lead, Admin). A
- * run the server says this viewer may not dispatch on — while it is still
- * open, so not for the sign-off it already explains — hides it too.
- */
 function offersDispatch(
   run: ProjectQaRun,
   appRole: AppRole | null | undefined,
@@ -59,20 +53,11 @@ function offersDispatch(
   return run.status !== 'open' || run.permissions.canDispatch !== false;
 }
 
-/**
- * "Run Playwright" on a Project run: starts the verify workflow on uat in
- * every repository the run covers (the server picks the workflow and ref),
- * then re-reads the run every 20 s for up to 10 minutes — stopping early once
- * every repository it started in has reported — and hands each read to
- * `onRun`, so the Checklist and Playwright tabs both show what arrived.
- * Results are information: no item's Verification is touched here.
- */
 export function useProjectAutomationViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;
   appRole: AppRole | null | undefined;
   onRun: (run: ProjectQaRun) => void;
-  /** The repository page this studio is on, for "Sign in again". */
   projectId: string;
 }): AutomationDispatchControls {
   const { deliveryProjectId, run, appRole, onRun, projectId } = options;
@@ -125,14 +110,12 @@ export function useProjectAutomationViewModel(options: {
     error: outcome.status === 'failed' ? outcome.error : null,
     signInHref: qaSignInHref(projectId),
     dispatch,
-    // Clears a failure only; a started workflow's confirmation stays.
     dismiss: () =>
       setOutcome((current) =>
         current.status === 'failed' ? { status: 'idle' } : current,
       ),
     startedAt: dispatchedAt(outcome),
     refresh: () => {
-      // A missed read is not worth a message: the stage cards stay as they were.
       projectQaRunsRepository
         .get(deliveryProjectId, run.id)
         .then(onRun)

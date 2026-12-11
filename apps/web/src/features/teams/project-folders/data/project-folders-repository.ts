@@ -16,10 +16,6 @@ import type {
   ProjectFoldersSnapshot,
 } from '../model/project-folder-types';
 
-/* The only place in the project explorer that performs I/O. View-models call
- * this; views never do. Every read is normalised here, so nothing above this
- * file ever sees a raw wire object. */
-
 const enc = encodeURIComponent;
 
 export const projectFoldersRepository = {
@@ -30,7 +26,6 @@ export const projectFoldersRepository = {
     return normaliseProjectFolders(raw, groupId);
   },
 
-  /** Creates an empty Project in the team. Lead/admin only. */
   async create(
     groupId: string,
     input: CreateProjectFolderRequest,
@@ -60,12 +55,10 @@ export const projectFoldersRepository = {
     return normaliseMoveOutcome(raw);
   },
 
-  /** Hide an emptied Project (reuses the existing delivery-project archive). */
   async archive(deliveryProjectId: string): Promise<void> {
     await archiveDeliveryProject(deliveryProjectId);
   },
 
-  /** Deletes a Project and every repository inside it. Irreversible. Lead/admin only. */
   async deleteProject(
     deliveryProjectId: string,
     input: DeleteProjectFolderRequest,
@@ -80,7 +73,6 @@ export const projectFoldersRepository = {
     return normaliseDeleteOutcome(raw, deliveryProjectId);
   },
 
-  /** How many live requirements each of the team's Projects has, for the Project cards. */
   requirementCounts(groupId: string): Promise<Record<string, number>> {
     return requirementsRepository.countsByProject(groupId);
   },

@@ -140,8 +140,6 @@ describe('getAuthenticatedRedirectPath', () => {
     ).toBe('/home');
   });
 
-  // The payment gateway was removed: entitlement is contract-granted, so there
-  // is no paywall and no /subscribe route to divert anyone to.
   it('sends inactive paid users to the requested path rather than a paywall', () => {
     expect(
       getAuthenticatedRedirectPath(

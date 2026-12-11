@@ -100,7 +100,6 @@ describe("SelectedTeamSettings (the Settings page's Team tab)", () => {
     expect(api.getGroupMembers).toHaveBeenCalledWith('ws-1');
   });
 
-  /* Allow-listed: only the team's Lead or Delegated lead gets a control. */
   it('shows a member no controls, and where to see the roster instead', async () => {
     const container = await render(vm({ team: { ...TEAM, role: 'member' } }));
     expect(container.querySelector('input, textarea, select')).toBeNull();

@@ -76,47 +76,6 @@ import type {
 } from '../../src/features/checklists/model/test-case-types';
 import { json, text } from './support';
 
-/* QA journeys — the QA checklist feature driven end to end, one persona at a
- * time, against a stateful mock of the backend.
- *
- * Each journey is one test in qa-journeys.spec.ts, with Playwright's own
- * browser context and its own QaMockBackend, so a write in one journey never
- * leaks into the next.
- *
- * The mock mirrors the backend contract, not just its shapes:
- *   - response bodies are typed with the frontend's own wire types (the same
- *     ones the app parses), and
- *   - the rules the UI depends on are ported from the API
- *     (apps/api/src/modules/projects/), with its error
- *     messages: domain/qa-run-access.rules.ts (who may do what),
- *     application/qa-runs/qa-runs.service.ts (severity required, verdict
- *     rules, re-test only from returned_to_dev, rowVersion conflicts),
- *     application/qa-runs/qa-automation-matching.ts (how an item gets its
- *     automated result), qa-report.mapper.ts (the report JSON) and
- *     application/qa-checklists/qa-checklists.service.ts (who manages
- *     checklists, what sharing accepts), the project-folder endpoints
- *     (GET /groups/:id/project-folders, 404 for a non-member; POST
- *     /groups/:id/projects; POST /repositories/:id/move, 404 target missing
- *     or in another team, 400 archived, 409 moved concurrently; PATCH
- *     /qa-checklists/:id/projects add/remove), and the Project run:
- *     application/qa-runs/qa-project-runs.service.ts (Pending, Passed or
- *     Failed; Failed needs a severity and returns the story; Passed needs
- *     Done and every test case resolved; no sign-off while an item is
- *     failed; the Product owner's acceptance), qa-run-test-cases.ts (a
- *     run's test cases and results), domain/qa-promotion.rules.ts (the
- *     Project gate's reasons) and qa-project-delivery.service.ts (the
- *     current Iteration and what reached main).
- * So a UI change that starts sending something the real server would refuse
- * fails here as a 4xx instead of passing against a permissive fake.
- *
- * A journey fails on any mock reply of 400 or more, any /api/v1 call nothing
- * mocks (a 404), any uncaught page error and any console error.
- *
- * Run: npm run test:e2e -- qa-journeys (add -g "qa:b" for one journey).
- * E2E_QA_SHOTS=<dir> saves the named screenshots some journeys take. */
-
-/* ── People, places and time ─────────────────────────────────────────────── */
-
 const MINUTE = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -162,20 +121,15 @@ const ROLE_BADGES: Record<AppRole, string> = {
 const WORKSPACE = { id: 'ws-checkout', name: 'Checkout squad' };
 const PROJECT_ID = 'project-1';
 const MAIN_SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
-/* uat, the QA branch, is deployed at its own commit from its own URL; main is
- * deployed too, and QA Studio must never offer it. */
 const UAT_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 const PREVIEW_ORIGIN = 'https://storefront-web-git-uat.vercel.app';
 const MAIN_PREVIEW_ORIGIN = 'https://storefront-web.vercel.app';
 const QA_BRANCH = 'uat';
-/* The promotion PR the generated pipeline opened (uat → main), and the merge
- * commit GitHub makes when it is merged. */
 const PROMOTION_PR = {
   number: 42,
   url: 'https://github.com/tone/storefront-web/pull/42',
 };
 const MERGE_SHA = '5a5b5c5d5e5f60718293a4b5c6d7e8f901234567';
-/** GitHub's own refusal text for a protected main: the UI must show it verbatim. */
 const GITHUB_REFUSAL =
   'At least 1 approving review is required by reviewers with write access.';
 const VERIFY_RUN_URL =
@@ -231,8 +185,6 @@ const PROJECTS: TeamProject[] = [
   workspaceId: WORKSPACE.id,
 }));
 
-/* Team Projects (hierarchy delivery projects). Ids are UUIDs because the
- * create-project wizard only honours a UUID ?project=. */
 const STOREFRONT_FOLDER = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a41';
 const LOYALTY_FOLDER = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a42';
 const SYSTEM_ID = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a40';
@@ -290,8 +242,6 @@ function seedFolders(): FolderRow[] {
   ];
 }
 
-/* The checklist journey (a) writes, as the lead types it. Journeys (b) and (c)
- * start from this same checklist already saved and shared. */
 const RELEASE_CHECKLIST = {
   name: 'Release smoke test',
   description: 'Run before every promotion to production.',
@@ -320,8 +270,6 @@ const RELEASE_CHECKLIST = {
   ] satisfies QaChecklistItemInput[],
 };
 
-/* A developer-owned check, added for the developer journey (c) so its studio
- * has an item a Developer may change beside items only QA may. */
 const DEVELOPER_ITEM: QaChecklistItemInput = {
   title: 'Cart total unit tests pass',
   description: null,
@@ -330,7 +278,6 @@ const DEVELOPER_ITEM: QaChecklistItemInput = {
   testIdentifier: 'src/cart/cart-total.test.ts',
 };
 
-/** The verify stage failed on exactly the Playwright item's spec file. */
 const VERIFY_FAILURE_NAME =
   'e2e/checkout.spec.ts > checkout > pays with a saved card';
 const VERIFY_FAILURE_MESSAGE =
@@ -371,9 +318,6 @@ function defaultAutomation(): Required<QaRunAutomationWire> {
   };
 }
 
-/* ── Backend rules, ported ───────────────────────────────────────────────── */
-
-/* qa-run-access.rules.ts, verbatim in behaviour. */
 function personaAllowsRole(
   persona: ChecklistTargetPersona,
   role: AppRole,
@@ -391,10 +335,8 @@ const canDispatchAutomation = canCreateRun;
 const canRequestRetest = (role: AppRole) =>
   role === 'member' || role === 'lead' || role === 'admin';
 const canReopenRun = (role: AppRole) => role === 'lead' || role === 'admin';
-/* Merge to main: Team leads and Admins only. */
 const canMergePromotion = (role: AppRole) =>
   role === 'lead' || role === 'admin';
-/* QaAccessService.canManage: global project creators (admin, lead). */
 const canManageChecklists = (role: AppRole) =>
   role === 'admin' || role === 'lead';
 
@@ -404,7 +346,6 @@ const OPEN_DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'returned_to_dev',
 ];
 
-/* qa-automation-matching.ts. */
 function itemSpecFile(testIdentifier: string): string {
   const cuts = [
     testIdentifier.indexOf(' › '),
@@ -502,8 +443,6 @@ function matchAutomated(
   return { ...base, ...none, status: 'unknown', scope: 'suite' };
 }
 
-/* ── The stateful mock backend ───────────────────────────────────────────── */
-
 class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -520,7 +459,6 @@ const REASONS: Record<number, string> = {
   409: 'Conflict',
 };
 
-/** A Nest HttpException with a string message, as the client receives it. */
 function nestError(status: number, message: string): HttpError {
   return new HttpError(status, {
     statusCode: status,
@@ -561,7 +499,6 @@ interface RunRow {
   updatedAt: string;
   items: ItemRow[];
   signoff: QaSignoff | null;
-  /** The run exactly as it was signed, as the report serves it. */
   frozen: QaRun | null;
 }
 
@@ -572,7 +509,6 @@ interface RecordedCall {
   body: unknown;
   accept: string | null;
   status: number;
-  /** When the mock answered, for "the app has stopped asking". */
   at: number;
 }
 
@@ -586,15 +522,12 @@ interface ApiRequest {
 interface ApiReply {
   status?: number;
   body: unknown;
-  /** A 4xx the journey armed on purpose; recorded, not treated as a refusal. */
   expected?: boolean;
-  /** Set for a non-JSON reply (the Markdown report). */
   contentType?: string;
 }
 
 type Handler = (match: RegExpExecArray, request: ApiRequest) => ApiReply;
 
-/** PATCH /qa-checklists/:id/projects (legacy sharing; the UI no longer sends it). */
 interface ChecklistProjectsPatch {
   add?: string[];
   remove?: string[];
@@ -611,11 +544,9 @@ interface RequirementItemRow {
   progressBy: QaActor | null;
   progressAt: string | null;
   rowVersion: number;
-  /** QA's test cases by category (ADR-0014, amendment 10); a System item has none. */
   testCategories: TestCategoryDefinition[];
 }
 
-/** One test case's result in one run, by the test case it was copied from. */
 interface RunTestCaseResult {
   status: TestCaseStatus;
   notes: string | null;
@@ -657,9 +588,7 @@ interface ProjectRunItemRow {
   verifiedBy: QaActor | null;
   verifiedAt: string | null;
   rowVersion: number;
-  /** Results of the story's test cases in this run, by source test case id. */
   testCaseResults: Record<string, RunTestCaseResult>;
-  /** The Product owner's check after QA's sign-off (ADR-0014, amendment 12). */
   poAcceptance: {
     status: 'pending' | 'passed';
     acceptedBy: QaActor | null;
@@ -673,13 +602,11 @@ interface ProjectRunRow {
   status: 'open' | 'signed_off';
   createdBy: QaActor;
   createdAt: string;
-  /** The uat head of each repository when the run started. */
   heads: Array<{ projectId: string; repoFullName: string; sha: string }>;
   items: ProjectRunItemRow[];
   signoff: QaSignoff | null;
 }
 
-/** GET /delivery-projects/:dpId/qa-runs/:runId, as the backend (3147e15) sends it. */
 interface ProjectQaRunWire {
   id: string;
   scope: 'project';
@@ -713,25 +640,17 @@ interface ProjectQaRunWire {
 
 class QaMockBackend {
   readonly calls: RecordedCall[] = [];
-  /** Every reply of 400 or more: each fails the journey (the UI must never send what the server refuses). */
   readonly refusals: string[] = [];
   readonly checklists: QaChecklist[] = [];
   readonly runs: RunRow[] = [];
   automation: Required<QaRunAutomationWire> = defaultAutomation();
   readonly folders: FolderRow[] = seedFolders();
-  /** When set, the next move answers 409 as if someone else moved it first. */
   moveConflictArmed = false;
-  /** 4xx replies a journey provoked on purpose (not refusals). */
   readonly expectedErrors: string[] = [];
-  /** Set by a journey that types /activity on purpose as someone who may not read it. */
   activityForbiddenArmed = false;
-  /** How GitHub answers the merge: merge it, or refuse with its own text (200, merged:false). */
   mergeMode: 'merge' | 'refuse' = 'merge';
-  /** The open uat → main promotion PR; null once merged. */
   promotionPr: { number: number; url: string } | null = PROMOTION_PR;
-  /** Project requirements (Product owners write them per Project). */
   readonly requirements: RequirementRow[] = [];
-  /** Project-scope QA runs: one run covers every repository's uat head. */
   readonly projectRuns: ProjectRunRow[] = [];
   private seq = 0;
   private readonly routes: Array<[string, RegExp, Handler]>;
@@ -739,7 +658,6 @@ class QaMockBackend {
   constructor(
     readonly role: AppRole,
     private readonly qaCapability: 'enabled' | 'absent' = 'enabled',
-    /** 'absent': a backend from before Project requirements — every new route 404s. */
     private readonly projectQa: 'enabled' | 'absent' = 'absent',
   ) {
     this.routes = this.buildRoutes();
@@ -760,8 +678,6 @@ class QaMockBackend {
       (call) => call.method === method && pathPattern.test(call.path),
     );
   }
-
-  /* ── Seeding ── */
 
   seedChecklist(
     input: {
@@ -789,7 +705,6 @@ class QaMockBackend {
     return checklist;
   }
 
-  /** As the repository stores them: a position per submitted index, absent optionals as null. */
   private toChecklistItems(
     items: QaChecklistItemInput[],
   ): QaChecklist['items'] {
@@ -810,23 +725,11 @@ class QaMockBackend {
     return run;
   }
 
-  /** Record what QA did to an item, the way PATCH would have left it. */
   seedItem(run: RunRow, position: number, patch: Partial<ItemRow>) {
     const item = run.items.find((entry) => entry.position === position);
     assert.ok(item, `run ${run.id} has no item at position ${position}`);
     Object.assign(item, { rowVersion: item.rowVersion + 1 }, patch);
   }
-
-  /* ── Project requirements and Project QA runs ──
-   *
-   * Ported from the API (apps/api/src/modules/projects:
-   * qa-requirements.service.ts, qa-project-runs.service.ts,
-   * qa-run-access.rules.ts): who may manage, move Progress and verify; Passed
-   * only on a Done item (QA_PROGRESS_NOT_DONE); severity for Failed and
-   * Returned to dev; Returned to dev puts the source item back In progress;
-   * row-version conflicts. With `projectQa: 'absent'` every route answers 404
-   * like an older backend, and the UI must fall back to the repository
-   * screens. */
 
   seedRequirement(
     deliveryProjectId: string,
@@ -857,11 +760,6 @@ class QaMockBackend {
     return row;
   }
 
-  /**
-   * A Project run on the Project's live requirements, as if the QA Team had
-   * started it: every item Passed, and signed off with `verdict` when given;
-   * `accepted` adds the Product owner's Pass on every item.
-   */
   seedProjectRun(
     deliveryProjectId: string,
     options: {
@@ -870,7 +768,6 @@ class QaMockBackend {
       failFirst?: boolean;
     } = {},
   ): ProjectRunRow {
-    // The QA Team started it, whoever the journey signs in as.
     this.seedingAsQa = true;
     const reply = (() => {
       try {
@@ -984,7 +881,6 @@ class QaMockBackend {
     );
   }
 
-  /** True only while a seed helper does what the QA Team did before the journey. */
   private seedingAsQa = false;
 
   private canVerify(): boolean {
@@ -996,12 +892,10 @@ class QaMockBackend {
     );
   }
 
-  /** Test cases: the QA Team and admins (canManageTestCases / canRecordTestCaseResults). */
   private canWriteTestCases(): boolean {
     return this.role === 'qa' || this.role === 'admin';
   }
 
-  /** The Product owner's check: a run QA signed off Approved or Conditional (canAcceptRunItems). */
   private mayAccept(run: ProjectRunRow): boolean {
     return (
       this.canManageRequirements() &&
@@ -1118,12 +1012,6 @@ class QaMockBackend {
     return { status: 201, body: this.requirementWire(row) };
   }
 
-  /**
-   * POST /delivery-projects/:dpId/requirements/batch — 1..20 of one kind in
-   * ONE request, all or nothing: a name used twice in the batch is 400
-   * REQUIREMENT_BATCH_DUPLICATE_NAME, one the Project already has is 409
-   * REQUIREMENT_NAME_TAKEN, each with the offending `index`.
-   */
   private createRequirementBatch(
     deliveryProjectId: string,
     body: Record<string, unknown>,
@@ -1198,7 +1086,6 @@ class QaMockBackend {
     return { status: 201, body: { requirements: created } };
   }
 
-  /** Active Features: what GET /groups/:id/project-folders reports as `featureCount`. */
   private featureCount(deliveryProjectId: string): number {
     return this.liveRequirements(deliveryProjectId).filter(
       (row) => row.kind === 'functional',
@@ -1433,7 +1320,6 @@ class QaMockBackend {
     };
   }
 
-  /** The story behind a run item, by its source item id. */
   private sourceOf(item: ProjectRunItemRow): RequirementItemRow | null {
     return (
       this.requirements
@@ -1442,7 +1328,6 @@ class QaMockBackend {
     );
   }
 
-  /** An open run lists the story's live test cases with this run's results (qa-run-test-cases.ts). */
   private runTestCategories(
     item: ProjectRunItemRow,
     source: RequirementItemRow | null,
@@ -1504,7 +1389,6 @@ class QaMockBackend {
     return { row, item };
   }
 
-  /** POST /requirements/:id/items/:itemId/test-categories */
   private addTestCategory(
     requirementId: string,
     itemId: string,
@@ -1523,7 +1407,6 @@ class QaMockBackend {
     return { status: 201, body: { testCategories: item.testCategories } };
   }
 
-  /** POST /requirements/:id/items/:itemId/test-categories/:categoryId/test-cases */
   private addTestCase(
     requirementId: string,
     itemId: string,
@@ -1548,7 +1431,6 @@ class QaMockBackend {
     return { status: 201, body: { testCategories: item.testCategories } };
   }
 
-  /** PATCH /delivery-projects/:id/qa-runs/:runId/items/:itemId/test-cases/:testCaseId */
   private setTestCaseResult(
     runId: string,
     itemId: string,
@@ -1609,7 +1491,6 @@ class QaMockBackend {
         'Developers cannot set Verification',
       );
     const status = body.status as QaRunItemStatus;
-    // Pending, Passed or Failed only: Failed returns the story to the Developers.
     if (!['pending', 'passed', 'failed'].includes(status))
       throw this.coded(
         400,
@@ -1670,11 +1551,6 @@ class QaMockBackend {
     return { body: this.projectRunWire(run) };
   }
 
-  /**
-   * PATCH .../items/:itemId/acceptance, as qa-project-runs.service.ts
-   * acceptItem: Passed records the Product owner's acceptance; Failed needs
-   * notes, reopens the run and fails the story back to the Developers.
-   */
   private acceptItem(
     runId: string,
     itemId: string,
@@ -1830,8 +1706,6 @@ class QaMockBackend {
     return { body: buckets };
   }
 
-  /* ── Routing ── */
-
   async handle(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
@@ -1896,7 +1770,6 @@ class QaMockBackend {
       ['GET', /^\/capabilities$/, () => ({ body: this.capabilities() })],
       ['GET', /^\/workspaces\/me$/, () => ({ body: this.workspacesMe() })],
       ['GET', /^\/groups$/, () => ({ body: [this.group()] })],
-      // The Teams page is the header team's members.
       [
         'GET',
         new RegExp(`^/groups/${P}/members$`),
@@ -1918,14 +1791,11 @@ class QaMockBackend {
           } satisfies NotificationsResponse,
         }),
       ],
-      // The live stream: open, then quiet (the API sends a heartbeat every 15 s).
       [
         'GET',
         /^\/notifications\/stream$/,
         () => ({ body: ': connected\n\n', contentType: 'text/event-stream' }),
       ],
-      // The providers the API registers. On-prem is listed but off, as on a
-      // server with no enrolled machine.
       [
         'GET',
         /^\/deployment-providers$/,
@@ -1958,20 +1828,16 @@ class QaMockBackend {
           },
         }),
       ],
-      // The API always has an active Iteration (it starts the first one on
-      // demand); merges deliver it.
       [
         'GET',
         new RegExp(`^/delivery-projects/${P}/iterations/current$`),
         (m) => ({ body: this.currentIteration(m[1]) }),
       ],
-      // Every Project screen reads its team to-dos; these journeys add none.
       [
         'GET',
         new RegExp(`^/delivery-projects/${P}/todos$`),
         () => ({ body: { todos: [], assignees: [] } }),
       ],
-      // Folded panels that read only when opened: QA history and coverage.
       [
         'GET',
         new RegExp(`^/delivery-projects/${P}/qa-history$`),
@@ -1982,9 +1848,7 @@ class QaMockBackend {
         new RegExp(`^/delivery-projects/${P}/semantic-coverage$`),
         () => ({ body: { features: [] } }),
       ],
-      // No CI run yet for the repository.
       ['GET', /^\/ci\/runs$/, () => ({ body: { runs: [] } })],
-      // A repository with nothing deployed or released yet.
       [
         'GET',
         new RegExp(`^/projects/${P}/deployment-targets$`),
@@ -2007,7 +1871,6 @@ class QaMockBackend {
           },
         }),
       ],
-      // ALPHACI's browser tests not added yet; the Developers may add them on dev.
       [
         'GET',
         new RegExp(`^/projects/${P}/workspace/browser-tests$`),
@@ -2044,7 +1907,6 @@ class QaMockBackend {
           })),
         }),
       ],
-      // The project page reads only enforcedOrg (to label repositories outside it "External").
       [
         'GET',
         /^\/catalog\/project-options$/,
@@ -2082,7 +1944,6 @@ class QaMockBackend {
         new RegExp(`^/projects/${P}/commits$`),
         (m, req) => this.commits(m[1], req.query),
       ],
-      // Project requirements and Project QA runs (404 on an older backend)
       [
         'GET',
         new RegExp(`^/delivery-projects/${P}/requirements$`),
@@ -2164,7 +2025,6 @@ class QaMockBackend {
         ),
         (m, req) => this.addTestCase(m[1], m[2], m[3], req.body),
       ],
-      // Checklists
       [
         'GET',
         new RegExp(`^/workspaces/${P}/qa-checklists$`),
@@ -2193,7 +2053,6 @@ class QaMockBackend {
         new RegExp(`^/projects/${P}/qa-checklists$`),
         (m) => ({ body: this.listProjectChecklists(m[1]) }),
       ],
-      // Runs
       [
         'GET',
         new RegExp(`^/projects/${P}/qa-runs/current$`),
@@ -2243,13 +2102,11 @@ class QaMockBackend {
           } satisfies QaReturnedItemsResponse,
         }),
       ],
-      // Project folders (the Teams project explorer)
       [
         'GET',
         new RegExp(`^/groups/${P}/project-folders$`),
         (m) => ({ body: this.projectFolders(m[1]) }),
       ],
-      // The project page's Project identity and repository switch.
       [
         'GET',
         new RegExp(`^/projects/${P}/folder$`),
@@ -2270,7 +2127,6 @@ class QaMockBackend {
         new RegExp(`^/delivery-projects/${P}$`),
         (m) => ({ body: this.deliveryProject(this.requireFolder(m[1])) }),
       ],
-      // The members block on a Project's screen (Product owner, admin).
       [
         'GET',
         new RegExp(`^/delivery-projects/${P}/members$`),
@@ -2286,7 +2142,6 @@ class QaMockBackend {
         new RegExp(`^/qa-checklists/${P}/projects$`),
         (m, req) => ({ body: this.patchChecklistShares(m[1], req.body) }),
       ],
-      // The Create Project wizard (/workflows): read-only fixtures
       ['GET', /^\/catalog\/categories$/, () => ({ body: { categories: [] } })],
       ['GET', /^\/catalog\/templates$/, () => ({ body: { templates: [] } })],
       ['GET', /^\/workflows\/history$/, () => ({ body: { items: [] } })],
@@ -2317,7 +2172,6 @@ class QaMockBackend {
         new RegExp(`^/projects/${P}/qa-my-items$`),
         () => ({ body: this.myItems() }),
       ],
-      // Promotion
       [
         'GET',
         new RegExp(`^/projects/${P}/qa/promotion$`),
@@ -2330,8 +2184,6 @@ class QaMockBackend {
       ],
     ];
   }
-
-  /* ── Session, capabilities, workspace ── */
 
   private authMe(): AuthMeResponse {
     const person = PEOPLE[this.role];
@@ -2358,7 +2210,6 @@ class QaMockBackend {
     };
   }
 
-  /** The backend's CapabilitiesController shape for an enterprise deployment. */
   private capabilities(): CapabilitiesResponse {
     const capabilities: CapabilitiesResponse = {
       edition: 'enterprise',
@@ -2414,8 +2265,6 @@ class QaMockBackend {
       hierarchy: { enabled: true, githubSyncMode: 'stub' },
     };
     if (this.qaCapability === 'absent') {
-      // An older or differently composed backend that never sends the field.
-      // The app must read that as "off" — not as "on", and not crash.
       delete capabilities.qaChecklists;
     }
     return capabilities;
@@ -2452,7 +2301,6 @@ class QaMockBackend {
     };
   }
 
-  /** The team's roster: its Lead, a QA Team member and a Developer. */
   private groupMembers(groupId: string): GroupMember[] {
     if (groupId !== WORKSPACE.id) throw nestError(404, 'Group not found');
     const roster: Array<[AppRole, GroupMember['role']]> = [
@@ -2483,7 +2331,6 @@ class QaMockBackend {
     });
   }
 
-  /** One single-app Next.js type, enough to walk the wizard to its Repository step. */
   private projectOptions(): ProjectOptionsResponse {
     const options = {
       lint: true,
@@ -2590,12 +2437,6 @@ class QaMockBackend {
     };
   }
 
-  /**
-   * GET /projects/:id/audit — newest first, `?limit` 1-100 (400 otherwise),
-   * `?before=<next>` an exclusive createdAt cursor. Two pages for project-1:
-   * the newest event is a Project-scoped requirement event by the lead, the
-   * oldest a System event.
-   */
   private audit(projectId: string, query: URLSearchParams): ApiReply {
     this.requireProject(projectId);
     const limitText = query.get('limit');
@@ -2639,7 +2480,6 @@ class QaMockBackend {
     const page = older.slice(0, Math.min(limit, 2));
     const next =
       older.length > page.length ? page[page.length - 1].createdAt : null;
-    // GitHub activity: 'failed' until POST /audit/sync has run once, then 'ok'.
     const githubSync = this.auditSyncedAt
       ? { status: 'ok' as const, syncedAt: this.auditSyncedAt }
       : { status: 'failed' as const, syncedAt: null };
@@ -2653,21 +2493,14 @@ class QaMockBackend {
     };
   }
 
-  /** Set by POST /projects/:id/audit/sync; flips the trail's githubSync to 'ok'. */
   private auditSyncedAt: string | null = null;
 
-  /** POST /projects/:id/audit/sync — forces a GitHub activity read. */
   private syncAudit(projectId: string): ApiReply {
     this.requireProject(projectId);
     this.auditSyncedAt = new Date().toISOString();
     return { body: { synced: 0 } };
   }
 
-  /**
-   * GET /projects/:id/commits — `?branch` (default dev), `?limit` 1-100,
-   * `?before=<next>` (here, a sha). dev has a PR-merged commit, a person's direct
-   * push and two ALPHACI setup commits (made by the GitHub App bot).
-   */
   private commits(projectId: string, query: URLSearchParams): ApiReply {
     this.requireProject(projectId);
     const limitText = query.get('limit');
@@ -2806,17 +2639,10 @@ class QaMockBackend {
     };
   }
 
-  /* ── Project folders ── */
-
   private isLead(): boolean {
     return this.role === 'lead' || this.role === 'admin';
   }
 
-  /**
-   * GET /groups/:id/activity — GroupActivityService.listActivity calls
-   * assertGroupManagerOrPlatformAdmin(['admin', 'delegated_lead']): a platform
-   * admin, or the team's Lead (group role admin here). Everyone else is a 403.
-   */
   private groupActivity(groupId: string): ApiReply {
     if (groupId !== WORKSPACE.id) throw nestError(404, 'Group not found');
     if (!this.isLead()) {
@@ -2839,11 +2665,6 @@ class QaMockBackend {
     return folder;
   }
 
-  /**
-   * GET /delivery-projects/:id/members, as delivery-project-members.service.ts
-   * listMembers: a Product owner (lead) or admin; anyone else is a 403. No
-   * journey adds a Project member, so the list is empty.
-   */
   private projectMembers(folderId: string): ApiReply {
     this.requireFolder(folderId);
     if (this.role !== 'lead' && this.role !== 'admin')
@@ -2869,7 +2690,6 @@ class QaMockBackend {
   }
 
   private projectFolders(groupId: string): ProjectFoldersResponseWire {
-    // A non-member (or a missing team) gets 404, exactly like the backend.
     if (groupId !== WORKSPACE.id) throw nestError(404, 'Group not found');
     const live = this.folders
       .filter((folder) => !folder.archived)
@@ -2882,7 +2702,6 @@ class QaMockBackend {
     return {
       groupId,
       canManage: this.isLead(),
-      // BE #145: Product owners (lead) create Projects; Developers (member) add repositories; admin both.
       canCreateProject: this.role === 'lead' || this.role === 'admin',
       canCreateRepository: this.role === 'member' || this.role === 'admin',
       folders: live.map((folder) => ({
@@ -2890,7 +2709,6 @@ class QaMockBackend {
         systemId: SYSTEM_ID,
         name: folder.name,
         createdAt: folder.createdAt,
-        // Newer backends only: a backend from before Project requirements sends no count.
         ...(this.projectQa === 'enabled'
           ? { featureCount: this.featureCount(folder.id) }
           : {}),
@@ -2924,7 +2742,6 @@ class QaMockBackend {
     };
   }
 
-  /** GET /projects/:id/folder — the Project a repository is in, frontend first. */
   private projectFolder(projectId: string): ProjectFolderWire {
     const project = PROJECTS.find((entry) => entry.id === projectId);
     if (!project) throw nestError(404, 'Project not found');
@@ -2936,7 +2753,6 @@ class QaMockBackend {
         ),
     );
     if (!folder) {
-      // Unfiled: a Project of one, which the page shows exactly as before.
       return {
         deliveryProjectId: null,
         groupId: WORKSPACE.id,
@@ -3012,7 +2828,6 @@ class QaMockBackend {
       );
     if (this.moveConflictArmed) {
       this.moveConflictArmed = false;
-      // Someone else got there first: the repository now sits in the target.
       source.repositories.splice(source.repositories.indexOf(repo), 1);
       target.repositories.push(repo);
       return {
@@ -3077,14 +2892,11 @@ class QaMockBackend {
         `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
       );
     }
-    // Only the named ids change; every other share stays exactly as it was.
     const next = checklist.sharedProjectIds.filter((id) => !remove.has(id));
     for (const id of add) if (!next.includes(id)) next.push(id);
     checklist.sharedProjectIds = next;
     return checklist;
   }
-
-  /* ── Checklists (qa-checklists.service.ts) ── */
 
   private requireChecklist(checklistId: string): QaChecklist {
     const checklist = this.checklists.find((entry) => entry.id === checklistId);
@@ -3176,7 +2988,6 @@ class QaMockBackend {
         `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
       );
     }
-    // Sharing does not bump the checklist version: only content edits do.
     checklist.sharedProjectIds = requested;
     return checklist;
   }
@@ -3194,8 +3005,6 @@ class QaMockBackend {
       canManage: Boolean(project.workspaceId) && canManageChecklists(this.role),
     };
   }
-
-  /* ── Runs (qa-runs.service.ts) ── */
 
   private createRunRow(
     checklist: QaChecklist,
@@ -3248,7 +3057,6 @@ class QaMockBackend {
       );
   }
 
-  /** The backend accepts QA runs on the QA branch only: any other branch is a 400 the UI must never cause. */
   private requireHostedBranch(branch: string) {
     if (branch !== QA_BRANCH) {
       throw nestError(
@@ -3258,7 +3066,6 @@ class QaMockBackend {
     }
   }
 
-  /** Commit resolution: the storefront's uat is deployed at UAT_SHA. */
   private resolveCommit(
     branch: string,
   ): { commitSha: string; commitSource: 'deployment' } | null {
@@ -3365,7 +3172,6 @@ class QaMockBackend {
       const cleared = status === 'pending' || status === 'in_progress';
       item.verifiedBy = cleared ? null : this.actor;
       item.verifiedAt = cleared ? null : new Date().toISOString();
-      // Returning an item opens a new fix round; an earlier "fixed" no longer applies.
       if (status === 'returned_to_dev') item.fixRequest = null;
     }
     if (body.notes !== undefined) item.notes = body.notes as string | null;
@@ -3492,7 +3298,6 @@ class QaMockBackend {
       }));
   }
 
-  /** qa-my-items: what QA returned, plus the developer items of the open uat runs on uat's current head. */
   private myItems(): QaMyItemsResponse {
     const developerItems = this.runs
       .filter(
@@ -3516,8 +3321,6 @@ class QaMockBackend {
       }));
     return { returned: this.returnedItems(), developerItems };
   }
-
-  /* ── Promotion (qa-promotion rules: every non-archived shared checklist APPROVED on uat's current head) ── */
 
   private promotionChecklists(projectId: string): QaPromotionChecklistWire[] {
     return this.checklists
@@ -3561,7 +3364,6 @@ class QaMockBackend {
       });
   }
 
-  /** The repositories of a Project that reached main, by repository id. */
   readonly deliveredRepositories = new Set<string>();
 
   private folderOfRepository(projectId: string): FolderRow | null {
@@ -3595,7 +3397,6 @@ class QaMockBackend {
     );
   }
 
-  /** GET /delivery-projects/:id/iterations/current, as qa-project-delivery.service.ts current. */
   private currentIteration(folderId: string) {
     const folder = this.requireFolder(folderId);
     const delivered = this.iterationDelivered(folder);
@@ -3635,11 +3436,6 @@ class QaMockBackend {
     };
   }
 
-  /**
-   * The Project-level gate for a repository filed under a Project, with the
-   * reasons of qa-promotion.rules.ts: the latest signed-off run must be
-   * Approved, every item passed by QA and by the Product owner.
-   */
   private projectPromotion(
     projectId: string,
     folder: FolderRow,
@@ -3751,7 +3547,6 @@ class QaMockBackend {
     }
     const pullRequest = this.promotionPr ?? PROMOTION_PR;
     if (this.mergeMode === 'refuse') {
-      // GitHub refused: 200 with merged:false and its own words.
       return { merged: false, sha: null, message: GITHUB_REFUSAL, pullRequest };
     }
     this.promotionPr = null;
@@ -3763,8 +3558,6 @@ class QaMockBackend {
       pullRequest,
     };
   }
-
-  /* ── Assembly (row → contract) ── */
 
   private toRunItem(run: RunRow, row: ItemRow): QaRunItem {
     const { updatedAt: _updatedAt, ...fields } = row;
@@ -3839,7 +3632,6 @@ class QaMockBackend {
     };
   }
 
-  /** qa-report.service.ts + qa-report.mapper.ts: a signed-off run reports its frozen copy. */
   buildReport(runId: string): QaReport {
     const row = this.requireRun(runId);
     const run = row.frozen ?? this.assembleRun(row);
@@ -3897,7 +3689,6 @@ class QaMockBackend {
     };
   }
 
-  /** The Markdown the report endpoint serves. The client copies it verbatim, so its exact text does not matter here. */
   reportMarkdown(runId: string): string {
     const report = this.buildReport(runId);
     const rows = report.run.items.map(
@@ -3924,8 +3715,6 @@ class QaMockBackend {
     return { body: this.buildReport(runId) };
   }
 }
-
-/* ── Assertions ──────────────────────────────────────────────────────────── */
 
 const WAIT_MS = 15_000;
 
@@ -3959,14 +3748,6 @@ async function absent(locator: Locator, description: string) {
 
 const API_QUIET_MS = 750;
 
-/**
- * For a control that must never appear. Absence is only meaningful once the
- * app has what would show it, so this waits until capabilities were served
- * and the app has made no API call for API_QUIET_MS (every gate here renders
- * from a response, in the same task that receives it), then checks once.
- * Settles on the mock, not on 'networkidle': the dev server's own traffic and
- * the framed preview page are not the app waiting for data.
- */
 async function neverShown(
   backend: QaMockBackend,
   locator: Locator,
@@ -3988,7 +3769,6 @@ async function neverShown(
   assert.equal(await locator.count(), 0, `${description} must not be shown`);
 }
 
-/** The DOM text, not innerText: CSS text-transform (the uppercase role badge) must not change what is asserted. */
 async function textOf(locator: Locator): Promise<string> {
   return ((await locator.first().textContent()) ?? '')
     .replace(/\s+/g, ' ')
@@ -4018,12 +3798,6 @@ function onlyCall<T>(calls: T[], description: string): T {
   return calls[0];
 }
 
-/* ── Page helpers ────────────────────────────────────────────────────────── */
-
-/**
- * Opens QA Studio or PO Studio with its run rail pinned open. Unpinned, the
- * rail opens only under the pointer, and a journey works in the panel.
- */
 async function openStudio(
   page: Page,
   baseUrl: string,
@@ -4047,17 +3821,12 @@ async function openProjectTab(page: Page, baseUrl: string, tab: string) {
     await tabs.getByRole('tab', { name: tab, exact: true }).click();
 }
 
-/** The primary sidebar's link to a page (its label is always in the DOM, hidden by opacity). */
 function sidebarLink(page: Page, label: string): Locator {
   return page
     .getByRole('navigation', { name: 'Primary' })
     .getByRole('link', { name: label, exact: true });
 }
 
-/**
- * Opens the header's team picker (a button + listbox popover), reports whether
- * it offers the "Create workspace" (+) button, and closes it again with Escape.
- */
 async function pickerOffersCreate(page: Page): Promise<boolean> {
   const trigger = page.getByRole('button', { name: /^Active workspace:/ });
   await visible(trigger, 'the workspace picker');
@@ -4077,7 +3846,6 @@ async function pickerOffersCreate(page: Page): Promise<boolean> {
   return offers;
 }
 
-/** Opens a page from the primary sidebar, as a person would, and waits for its URL. */
 async function openSidebarPage(page: Page, label: string, pathname: string) {
   const link = sidebarLink(page, label);
   await visible(link, `the sidebar's ${label} link`);
@@ -4088,8 +3856,6 @@ async function openSidebarPage(page: Page, label: string, pathname: string) {
   );
 }
 
-/* The team Checklists page left the sidebar (SIDEBAR_SHOWS_CHECKLISTS); its
- * route still works, so the journeys open it by URL. */
 async function openChecklistsPage(page: Page, baseUrl: string) {
   await visible(sidebarLink(page, 'Projects'), 'the sidebar');
   assert.equal(
@@ -4121,10 +3887,6 @@ function runItem(page: Page, title: string): Locator {
     .filter({ has: page.locator('.qa-run-item__title', { hasText: title }) });
 }
 
-/** The recorded status pill beside an item's title (not the Automated badge next to it). */
-
-/* ── Journeys ────────────────────────────────────────────────────────────── */
-
 interface JourneyContext {
   page: Page;
   context: BrowserContext;
@@ -4136,12 +3898,10 @@ export interface Journey {
   id: string;
   title: string;
   backend: () => QaMockBackend;
-  /** Browser permissions the journey needs (clipboard for Copy PR Markdown). */
   permissions?: string[];
   run: (ctx: JourneyContext) => Promise<void>;
 }
 
-/** Opens a Project's detail from the Projects page, as anyone would: its card's Manage. */
 async function openProjectDetail(page: Page, baseUrl: string, name: string) {
   await page.goto(`${baseUrl}/workflows`, { waitUntil: 'domcontentloaded' });
   const card = page.locator('li.pf-card').filter({
@@ -4167,16 +3927,8 @@ const FEATURE = {
     'As a shopper, I can pay with a saved card',
   ],
 };
-/** The second Feature journey (a) writes in the same New Feature dialog. */
 const SECOND_FEATURE = 'Refunds to the saved card';
 
-/**
- * (a) Product owner: the team checklist page points to the Projects; a
- * Project with no Feature nudges them, and the nudge opens New Feature, where
- * they write two Features at once (one with its first User stories) in ONE
- * batch request, then add one more story with acceptance criteria. The repository's Checklists tab points back
- * to the Project.
- */
 async function leadWritesProjectRequirements({
   page,
   backend,
@@ -4184,13 +3936,11 @@ async function leadWritesProjectRequirements({
 }: JourneyContext) {
   await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded' });
   await expectRoleBadge(page, 'lead');
-  // The contrast for journey (d): a lead's workspace picker offers creation.
   assert.equal(
     await pickerOffersCreate(page),
     true,
     'the workspace picker offers "Create workspace" to a lead',
   );
-  // /teams is the header team's members now; checklists have a page of their own.
   await visible(
     page.getByRole('heading', { name: /^Members/ }),
     'the Members section on /teams',
@@ -4216,8 +3966,6 @@ async function leadWritesProjectRequirements({
     );
   });
 
-  // Features before repositories: a Project with no Feature nudges its
-  // Product owner, and the nudge opens New Feature on that Project.
   await page.goto(`${baseUrl}/workflows`, { waitUntil: 'domcontentloaded' });
   const storefrontCard = page.locator('li.pf-card').filter({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
@@ -4247,7 +3995,6 @@ async function leadWritesProjectRequirements({
   const features = page.locator('section.rq-section[data-kind="functional"]');
   const dialog = page.getByRole('dialog', { name: 'New Feature' });
   await visible(dialog, 'New Feature, opened by the nudge');
-  // Landscape: the actions stay on screen; only the body scrolls.
   await visible(
     dialog
       .locator('.hier-dialog-footer')
@@ -4255,8 +4002,6 @@ async function leadWritesProjectRequirements({
     'the pinned Create',
   );
 
-  // Two Features in one go, as a side list of tabs beside one editor: the
-  // first with its stories, then "Add feature" for the second.
   const list = dialog.getByRole('tablist', { name: 'Features' });
   const tab = (name: string | RegExp, selected = true) =>
     list.getByRole('tab', { name, selected });
@@ -4269,7 +4014,6 @@ async function leadWritesProjectRequirements({
   const name = editor.getByPlaceholder('Checkout with saved cards');
   await name.fill(FEATURE.name);
   await visible(tab(firstTab), 'the tab named as the Name is typed');
-  // One input per story: type, Enter for the next row, type.
   const story = (index: number) =>
     editor.getByRole('textbox', { name: `User story ${index}`, exact: true });
   await story(1).fill(FEATURE.stories[0]);
@@ -4280,14 +4024,12 @@ async function leadWritesProjectRequirements({
   await visible(tab(/^Untitled feature/), 'the second Feature, open');
   await name.fill(SECOND_FEATURE);
   await visible(tab(new RegExp(`^${SECOND_FEATURE}`)), 'the second tab, named');
-  // Ctrl+Enter adds a third; left empty, it is ignored.
   await name.press('Control+Enter');
   await eventually(
     'a third Feature from Ctrl+Enter',
     async () => (await list.getByRole('tab').count()) === 3,
   );
   await visible(tab(/^Untitled feature/), 'the third Feature, open');
-  // Home goes back to the first, its stories as typed.
   await list.getByRole('tab', { selected: true }).press('Home');
   await visible(tab(firstTab), 'Home opens the first Feature');
   assert.equal(
@@ -4337,13 +4079,11 @@ async function leadWritesProjectRequirements({
     features.locator('article.rq-card').filter({ hasText: SECOND_FEATURE }),
     'the second new Feature',
   );
-  // The nudge goes as soon as the Project has a Feature.
   await eventually(
     'the nudge to leave',
     async () => (await page.locator('.pf-nudge').count()) === 0,
   );
 
-  // A Feature opens on its title to show its stories and Add user story.
   await card.getByRole('button', { name: FEATURE.name }).click();
   await card.getByRole('button', { name: 'Add user story' }).click();
   await card
@@ -4377,8 +4117,6 @@ async function leadWritesProjectRequirements({
     'never the legacy delete-and-reinsert',
   );
 
-  // A Product owner's Checklists tab carries the Project's QA itself: the
-  // same Requirements, no pointer out to the Projects page.
   await openProjectTab(page, baseUrl, 'Checklists');
   const panel = page.locator('#project-detail-panel-checklists');
   await visible(
@@ -4405,7 +4143,6 @@ async function leadWritesProjectRequirements({
   );
 }
 
-/* Four Features of three Done stories each: a Project run as long as a real one. */
 const LONG_PROJECT_FEATURES = [
   'Cold-chain consignment intake & constraint definition',
   'Fleet compatibility checking & dispatch allocation',
@@ -4428,11 +4165,9 @@ function seedLongProject(backend: QaMockBackend) {
   }
 }
 
-/** Saves a named screenshot when E2E_QA_SHOTS names a directory (for looking, not asserting). */
 async function shot(page: Page, name: string) {
   const dir = process.env.E2E_QA_SHOTS;
   if (!dir) return;
-  // Let entrance animations (the drawer fades in) finish, or the shot catches them half-drawn.
   await page.evaluate(() =>
     Promise.all(
       document.getAnimations().map((animation) => animation.finished),
@@ -4441,12 +4176,6 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
 }
 
-/**
- * The studio's run column holds a long Project run inside its rail: the
- * selected tab's panel scrolls as one rather than spilling past the bottom
- * of the viewport (the sign-off banner and the requirement groups used to
- * run off it).
- */
 async function expectRunColumnContained(
   page: Page,
   description: string,
@@ -4482,7 +4211,6 @@ async function expectRunColumnContained(
   );
 }
 
-/** Opens every folded Feature or System group of the run in the studio column. */
 async function openAllRunGroups(page: Page) {
   const folded = page.locator(
     '.qa-studio__run .pqa-group__head button[aria-expanded="false"]',
@@ -4490,7 +4218,6 @@ async function openAllRunGroups(page: Page) {
   while ((await folded.count()) > 0) await folded.first().click();
 }
 
-/** (n) QA Team: a twelve-item Project run stays inside QA Studio's column. */
 async function qaLongProjectRunFits({ page, baseUrl }: JourneyContext) {
   await openStudio(page, baseUrl, 'QA Studio');
   await expectRoleBadge(page, 'qa');
@@ -4501,7 +4228,6 @@ async function qaLongProjectRunFits({ page, baseUrl }: JourneyContext) {
   );
   await openAllRunGroups(page);
   await expectRunColumnContained(page, 'QA Studio', { long: true });
-  // Each heading on one row where it fits: kind, name and count side by side.
   const head = page.locator('.pqa-group__head').first();
   const [kind, count] = [
     await head.locator('.pqa-kind').boundingBox(),
@@ -4513,8 +4239,6 @@ async function qaLongProjectRunFits({ page, baseUrl }: JourneyContext) {
   );
   await shot(page, 'n-qa-studio');
 
-  // Full screen re-lays out the same rail over the viewport: it scrolls the
-  // same way and keeps its header at the top.
   await page.getByRole('button', { name: 'Full screen' }).click();
   await expectRunColumnContained(page, 'QA Studio in full screen', {
     long: true,
@@ -4534,17 +4258,13 @@ async function qaLongProjectRunFits({ page, baseUrl }: JourneyContext) {
   await shot(page, 'n-qa-full-screen');
 }
 
-/** (o) Team lead: PO Studio holds the readiness chip, Merge to main and a long acceptance in one scrolling column. */
 async function leadAcceptanceFits({ page, baseUrl }: JourneyContext) {
   await openStudio(page, baseUrl, 'PO Studio');
   await expectRoleBadge(page, 'lead');
   const column = page.locator('.qa-studio__run');
-  // The acceptance lists every item for the Product owner's own check.
   const check = column.getByRole('region', { name: 'Your check' });
   await expectText(check, '0 of 12 passed by you', "the Product owner's check");
   await expectRunColumnContained(page, 'PO Studio', { long: true });
-  // The readiness chip and Merge to main sit in the column's header, in view
-  // however far the acceptance scrolls.
   const head = column.locator('.qa-drawer__head');
   await visible(
     head.getByRole('button', { name: 'Ready for production' }),
@@ -4569,14 +4289,11 @@ async function leadAcceptanceFits({ page, baseUrl }: JourneyContext) {
   await shot(page, 'o-po-studio');
 }
 
-/** (k) Developer: reads the Project's requirements, can only move Progress; Done reaches QA's queue. */
 async function developerMovesProgress({
   page,
   backend,
   baseUrl,
 }: JourneyContext) {
-  // A Developer works from a repository's Checklists tab: the Project page
-  // leaves the workspace out once the Project has a repository.
   await openProjectTab(page, baseUrl, 'Checklists');
   await expectRoleBadge(page, 'member');
   const workspace = page.locator('section.rq-workspace');
@@ -4599,12 +4316,10 @@ async function developerMovesProgress({
     'no reorder for a Developer',
   );
 
-  // A Feature opens on its title to show its stories.
   await features.getByRole('button', { name: FEATURE.name }).click();
   const group = page.getByRole('group', {
     name: `Progress of ${FEATURE.stories[0]}`,
   });
-  // Controlled: the radio reads Done once the server has answered.
   await group.getByRole('radio', { name: 'Done' }).click();
   await visible(
     page.getByText('QA has been told this is ready.'),
@@ -4616,7 +4331,6 @@ async function developerMovesProgress({
   );
   assert.deepEqual(progress.body, { progress: 'done', expectedRowVersion: 1 });
 
-  // One view, no tabs: the checklist itself shows the story moved on.
   assert.equal(
     await workspace.getByRole('tab').count(),
     0,
@@ -4628,11 +4342,6 @@ async function developerMovesProgress({
   );
 }
 
-/**
- * (l) QA Team: one run for the whole Project. Passed is not offered until a
- * Developer marked the story Done; Failed needs a severity and returns the
- * story to the Developers; no sign-off while an item is failed.
- */
 async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
   await openProjectDetail(page, baseUrl, 'storefront');
   await expectRoleBadge(page, 'qa');
@@ -4653,7 +4362,6 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
     {},
     'no body: the server reads every repository head',
   );
-  // One Verification select per story: Pending, Passed, Failed.
   const verify = (position: number) =>
     page.getByRole('combobox', { name: `Verification of item ${position}` });
   await visible(verify(2), 'both run items');
@@ -4685,7 +4393,6 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
   )[0];
   assert.deepEqual(passed.body, { status: 'passed', expectedRowVersion: 1 });
 
-  // Failed asks for a severity first, and sends the story back to the Developers.
   await verify(2).selectOption('failed');
   const editor = page.locator('.pqa-run form.qa-item-editor');
   await visible(
@@ -4710,14 +4417,11 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
     notes: 'The saved card is not offered at checkout.',
     defectSeverity: 'major',
   });
-  // The failed story went back to the Developers.
   await visible(
     page.getByText('Progress: In progress'),
     'the failed story back In progress',
   );
 
-  // No sign-off while an item is failed: the server refuses
-  // (QA_RUN_OPEN_DEFECTS), so the page says why and holds the button.
   await visible(
     page.getByText(
       '1 item is failed, blocked or returned to dev. Sign off once QA has verified the fix.',
@@ -4732,11 +4436,6 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
-/**
- * (b) QA Team, in QA Studio on uat: writes a test case under a story, which
- * holds the story's Passed until the test case passes; passes both stories;
- * signs the Project run off Approved.
- */
 async function qaVerifiesAndSignsOff({
   page,
   backend,
@@ -4744,7 +4443,6 @@ async function qaVerifiesAndSignsOff({
 }: JourneyContext) {
   await openStudio(page, baseUrl, 'QA Studio');
   await expectRoleBadge(page, 'qa');
-  // uat is the only QA environment: one deployment of it needs no control.
   assert.equal(
     await page.getByRole('combobox', { name: 'Environment' }).count(),
     0,
@@ -4756,7 +4454,6 @@ async function qaVerifiesAndSignsOff({
     'Project run start',
   );
 
-  // Test cases are written in the test suite editor, apart from the evidence.
   await page.getByRole('button', { name: 'Create test cases' }).click();
   const editor = page.getByRole('dialog', { name: 'Edit test suite' });
   await visible(editor, 'the test suite editor');
@@ -4768,7 +4465,6 @@ async function qaVerifiesAndSignsOff({
     .getByRole('textbox', { name: 'Category', exact: true })
     .fill('Happy path');
   await suite.getByRole('button', { name: 'Add category' }).click();
-  // The form closes once the server has the category.
   await visible(
     suite.getByRole('heading', { name: 'Happy path' }),
     'the new category',
@@ -4816,7 +4512,6 @@ async function qaVerifiesAndSignsOff({
     .click();
   await absent(editor, 'the test suite editor');
 
-  // The story cannot pass while its test case is open.
   const verify = (position: number) =>
     page.getByRole('combobox', { name: `Verification of item ${position}` });
   const offered = async (position: number) =>
@@ -4836,7 +4531,6 @@ async function qaVerifiesAndSignsOff({
     'no Passed while a test case is open',
   );
 
-  // Pass the test case, then the story.
   await page
     .getByRole('combobox', { name: 'Result of Pay with the saved Visa' })
     .selectOption('passed');
@@ -4859,7 +4553,6 @@ async function qaVerifiesAndSignsOff({
     'both stories passed',
   );
 
-  // Sign off Approved.
   await page.getByRole('button', { name: 'Sign off', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign off this run' });
   await dialog.getByRole('radio', { name: /Approved/ }).check();
@@ -4878,7 +4571,6 @@ async function qaVerifiesAndSignsOff({
   await visible(page.locator('.qa-signoff-banner'), 'the signed-off banner');
 }
 
-/** (c) A developer fixes what QA returned and asks for a re-test. */
 async function developerRequestsRetest({
   page,
   backend,
@@ -4886,14 +4578,12 @@ async function developerRequestsRetest({
 }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Overview');
   await expectRoleBadge(page, 'member');
-  // A Developer has no QA Studio, only the Project's progress.
   const tabs = page.getByRole('tablist', { name: 'Project sections' });
   assert.equal(
     await tabs.getByRole('tab', { name: 'QA Studio' }).count(),
     0,
     'no QA Studio tab for a Developer',
   );
-  // The Overview carries only a summary: a count per state and a way in.
   const states = page.getByRole('list', { name: 'Progress by state' });
   const count = (state: string) =>
     states.getByRole('listitem').filter({ hasText: state });
@@ -4905,7 +4595,6 @@ async function developerRequestsRetest({
     'the Checklists tab, opened from the summary',
   );
 
-  // The failed story is back In progress, with what QA found.
   const features = page.locator('section.rq-section[data-kind="functional"]');
   await features.getByRole('button', { name: FEATURE.name }).click();
   await visible(
@@ -4920,7 +4609,6 @@ async function developerRequestsRetest({
     'the failed story reads In progress',
   );
 
-  // Fixed: Done hands it back to QA (request-retest is an alias for this).
   await group.getByRole('radio', { name: 'Done' }).click();
   await visible(
     page.getByText('QA has been told this is ready.'),
@@ -4938,7 +4626,6 @@ async function developerRequestsRetest({
   );
 }
 
-/** (d) A QA Team member sees their badge, cannot create a workspace or manage checklists. */
 async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
   await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded' });
   await expectRoleBadge(page, 'qa');
@@ -4953,7 +4640,6 @@ async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
     'no create-workspace button',
   );
 
-  // QA Team reads the roster but cannot change it.
   await visible(page.getByText('Tone Lead').first(), 'the team roster');
   await neverShown(
     backend,
@@ -4961,7 +4647,6 @@ async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
     'Add member for QA Team',
   );
 
-  // Checklists are readable, not writable, for QA Team.
   await openChecklistsPage(page, baseUrl);
   const row = page
     .locator('button.qa-list-row')
@@ -4986,8 +4671,6 @@ async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
     );
   }
 
-  // Activity & audit is for the team's leads (the server answers 403), so the
-  // sidebar does not offer it; typed in, the page says so instead of failing.
   await neverShown(
     backend,
     sidebarLink(page, 'Activity'),
@@ -5006,7 +4689,6 @@ async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
-/** (e) The capabilities response lacks qaChecklists: every QA surface is gone. */
 async function capabilityAbsentHidesQa({
   page,
   backend,
@@ -5018,14 +4700,11 @@ async function capabilityAbsentHidesQa({
     tabs.getByRole('tab', { name: 'Settings' }),
     'the rest of the tab strip',
   );
-  // A Product owner's strip is Overview, Checklists, QA Studio, Audit and
-  // Settings; without the capability, Overview, Audit and Settings.
   assert.deepEqual(
     await tabs.getByRole('tab').allTextContents(),
     ['Overview', 'Audit', 'Settings'],
     "a Product owner's tabs",
   );
-  // A deep link to a tab the role does not get lands on Overview.
   await page.goto(`${baseUrl}/projects/${PROJECT_ID}#hosting`, {
     waitUntil: 'domcontentloaded',
   });
@@ -5034,7 +4713,6 @@ async function capabilityAbsentHidesQa({
     'Overview for a #hosting deep link',
   );
 
-  // Audit: newest first, in words, who and when, the Project tag, Load more.
   await tabs.getByRole('tab', { name: 'Audit', exact: true }).click();
   const trail = page.locator('section.audit-trail');
   const rows = trail.locator('li.audit-trail__row');
@@ -5090,8 +4768,6 @@ async function capabilityAbsentHidesQa({
     ],
     'the cursor goes back unchanged',
   );
-  // GitHub activity: the last read failed, so the sync line says so; Sync now
-  // asks the server to read GitHub and re-reads the first page.
   await expectText(
     trail.locator('.audit-trail__sync'),
     "Couldn't reach GitHub just now",
@@ -5114,8 +4790,6 @@ async function capabilityAbsentHidesQa({
     'the sync line after a sync',
   );
   await tabs.getByRole('tab', { name: 'Overview', exact: true }).click();
-  // Positive control: the Overview only asks for previews once it has read a
-  // capabilities response (previewDeployments), so the flags are applied.
   await eventually(
     'the capability-gated previews request',
     () =>
@@ -5128,7 +4802,6 @@ async function capabilityAbsentHidesQa({
       `the ${hidden} tab`,
     );
   }
-  // A returned item exists on the server, but without the capability the card is not drawn.
   await neverShown(
     backend,
     page.getByRole('heading', { name: /Returned by QA/ }),
@@ -5141,8 +4814,6 @@ async function capabilityAbsentHidesQa({
     page.getByRole('heading', { name: /^Members/ }),
     'the Members section',
   );
-  // The sidebar drops Checklists without the capability, and Activity is
-  // hidden for everyone (SIDEBAR_SHOWS_ACTIVITY), even for a lead who may read it.
   await neverShown(
     backend,
     sidebarLink(page, 'Checklists'),
@@ -5155,7 +4826,6 @@ async function capabilityAbsentHidesQa({
     "the sidebar's Activity link",
     teamsLoadedAt,
   );
-  // The route still works: typed in, a lead's Activity opens on its card, with no hero above it.
   await page.goto(`${baseUrl}/activity`, { waitUntil: 'domcontentloaded' });
   await eventually(
     'the /activity page',
@@ -5172,15 +4842,12 @@ async function capabilityAbsentHidesQa({
     'no hero container on /activity',
   );
 
-  // Typed straight in, /checklists says the feature is off instead of loading it.
   await page.goto(`${baseUrl}/checklists`, { waitUntil: 'domcontentloaded' });
   await visible(
     page.getByText('QA checklists are not switched on for this deployment.'),
     'the checklists-off notice',
   );
 
-  // Nothing QA was even asked for: the tabs are hidden because the flag is
-  // missing, not because a QA request failed.
   assert.deepEqual(
     backend.calls
       .filter((call) => /qa-/.test(call.path))
@@ -5189,14 +4856,6 @@ async function capabilityAbsentHidesQa({
   );
 }
 
-/** (h) Team lead: the project explorer — list, open, attach, move (409 then real), archive, create links. */
-/**
- * A multi-repository Project reads as one product for a Team lead: its card
- * opens the frontend's page, titled with the Project, with the sections in the
- * title row and no switch to the backend. The Checklists tab carries the
- * Project's QA, so there is no "Manage project" either; in the Projects
- * explorer only the frontend's chip opens a page.
- */
 async function leadSwitchesRepositories({
   page,
   backend,
@@ -5233,7 +4892,6 @@ async function leadSwitchesRepositories({
     'no Manage project for a Team lead',
   );
 
-  // The Project's QA lives in the Checklists tab itself.
   await tabs.getByRole('tab', { name: 'Checklists', exact: true }).click();
   const panel = page.locator('#project-detail-panel-checklists');
   await visible(
@@ -5241,7 +4899,6 @@ async function leadSwitchesRepositories({
     "the Project's QA workspace in the Checklists tab, a Product owner's Requirements",
   );
 
-  // The explorer's Manage view: the frontend opens, the backend is a label.
   await page.goto(
     `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
     { waitUntil: 'domcontentloaded' },
@@ -5275,7 +4932,6 @@ async function leadSwitchesRepositories({
     'the backend page was never opened',
   );
 
-  // An old link from before the split still lands on the same detail.
   await page.goto(
     `${baseUrl}/teams?workspace=${WORKSPACE.id}&section=projects&project=${STOREFRONT_FOLDER}`,
     { waitUntil: 'domcontentloaded' },
@@ -5301,13 +4957,11 @@ async function leadOrganisesProjects({
 }: JourneyContext) {
   await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded' });
   await expectRoleBadge(page, 'lead');
-  // The team rail is gone: /teams is members only, and Projects is the sidebar's.
   assert.equal(
     await page.getByRole('tablist', { name: 'Team sections' }).count(),
     0,
     'no team section rail',
   );
-  // The team Checklists page left the sidebar (SIDEBAR_SHOWS_CHECKLISTS).
   await visible(sidebarLink(page, 'Projects'), "the sidebar's Projects link");
   assert.equal(
     await sidebarLink(page, 'Checklists').count(),
@@ -5316,21 +4970,18 @@ async function leadOrganisesProjects({
   );
   await openSidebarPage(page, 'Projects', '/workflows');
 
-  // One heading, the team's Project count beside it; no team dropdown.
   const heading = page.locator('.current-projects-title');
   await expectText(
     heading,
     /Projects\s*2/,
     'the Projects heading with its count',
   );
-  // (The header's own team picker is a listbox button too; the page has none.)
   assert.equal(
     await page.locator("#main-content [aria-haspopup='listbox']").count(),
     0,
     'no team dropdown on the page',
   );
 
-  // The list, in the server's order (by name).
   const cards = page.locator('li.pf-card');
   await eventually(
     'two Project cards',
@@ -5343,7 +4994,6 @@ async function leadOrganisesProjects({
   const storefront = cards.filter({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
   });
-  // No per-repository BACKEND/FRONTEND chips on a card.
   assert.equal(
     await cards.locator('.pf-chip').count(),
     0,
@@ -5369,8 +5019,6 @@ async function leadOrganisesProjects({
     'every repository is filed',
   );
 
-  // A Product owner's one create action: Create project, the New Project
-  // dialog (name + description). No ⋯ menu: Developers add the repositories.
   assert.equal(
     await page.getByTestId('create-project-button').count(),
     1,
@@ -5407,8 +5055,6 @@ async function leadOrganisesProjects({
   );
   await expectText(heading, /Projects\s*3/, 'the heading count after creating');
 
-  // The card opens storefront as one product, on its frontend's page; Manage
-  // (beside it, not inside it) opens the Project's detail.
   assert.equal(
     await storefront.locator('a.pf-card__open').getAttribute('href'),
     `/projects/${PROJECT_ID}`,
@@ -5419,14 +5065,12 @@ async function leadOrganisesProjects({
     'an empty Project has no page to open',
   );
 
-  // Open storefront.
   await storefront.getByRole('button', { name: 'Manage storefront' }).click();
   await expectText(
     page.locator('.pf-detail__title'),
     'storefront',
     'the Project detail title',
   );
-  // A Team lead's way in is PO Studio, where they accept the system and merge it.
   assert.equal(
     await page
       .getByRole('link', { name: 'Open PO Studio' })
@@ -5439,12 +5083,10 @@ async function leadOrganisesProjects({
     'no Add repository for a Product owner',
   );
 
-  // Requirements and QA belong to the Project now: no per-repository checklist attach.
   await visible(
     page.locator('section.rq-workspace'),
     'the Project QA workspace',
   );
-  // System requirements are hidden for now (SHOWN_REQUIREMENT_KINDS): Features only.
   await visible(
     page.locator('section.rq-section[data-kind="functional"]'),
     'the Features section',
@@ -5465,7 +5107,6 @@ async function leadOrganisesProjects({
     'never a repository share',
   );
 
-  // Move: someone else moves orders-api first (409), then a real move.
   backend.moveConflictArmed = true;
   const foldersReads = () =>
     backend.callsTo('GET', /^\/groups\/ws-checkout\/project-folders$/).length;
@@ -5513,7 +5154,6 @@ async function leadOrganisesProjects({
     'the emptied-Project notice',
   );
 
-  // Archive the emptied Project: it leaves the list.
   await notice.getByRole('button', { name: 'Archive storefront' }).click();
   await expectText(notice, 'Archived storefront.', 'the archive confirmation');
   onlyCall(
@@ -5535,7 +5175,6 @@ async function leadOrganisesProjects({
     'loyalty now holds both repositories',
   );
 
-  // loyalty's detail offers a Product owner no Add repository either.
   await loyalty.getByRole('button', { name: 'Manage loyalty' }).click();
   await expectText(
     page.locator('.pf-detail__title'),
@@ -5548,7 +5187,6 @@ async function leadOrganisesProjects({
     'no Add repository in the detail',
   );
 
-  // Typed in, the wizard says who creates repositories instead of offering it.
   await page.goto(`${baseUrl}/workflows?tab=setup&group=${WORKSPACE.id}`, {
     waitUntil: 'domcontentloaded',
   });
@@ -5568,11 +5206,6 @@ async function leadOrganisesProjects({
   );
 }
 
-/**
- * (j) Developer: no Create project; Add repository on a Project's card and in
- * its detail opens the wizard filed in that Project; a bare wizard link asks
- * which of the team's Projects the repository belongs to.
- */
 async function developerAddsRepositoryToProject({
   page,
   backend,
@@ -5596,7 +5229,6 @@ async function developerAddsRepositoryToProject({
     'no ⋯ menu for a Developer',
   );
 
-  // Add repository rides beside Manage on every card, filed in that Project.
   const storefront = cards.filter({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
   });
@@ -5613,7 +5245,6 @@ async function developerAddsRepositoryToProject({
     'never nested inside the card link',
   );
 
-  // ...and in the Project's detail.
   const loyalty = cards.filter({
     has: page.locator('.pf-card__name', { hasText: /^loyalty$/ }),
   });
@@ -5640,14 +5271,12 @@ async function developerAddsRepositoryToProject({
     `Project: ${WORKSPACE.name} / loyalty`,
     'the wizard Project line',
   );
-  // Dev StrictMode runs the lookup effect twice; what matters is that it was resolved at all.
   assert.ok(
     backend.callsTo('GET', new RegExp(`^/delivery-projects/${LOYALTY_FOLDER}$`))
       .length > 0,
     'the wizard Project lookup',
   );
 
-  // A bare wizard link: the Repository step asks for the Project, from the team's own.
   await page.goto(`${baseUrl}/workflows?tab=setup&group=${WORKSPACE.id}`, {
     waitUntil: 'domcontentloaded',
   });
@@ -5691,12 +5320,6 @@ async function developerAddsRepositoryToProject({
   );
 }
 
-/**
- * (m) Developer, Features before repositories: on a Project with no Feature
- * the card hides Add repository, the wizard lists the Project as
- * "(no Features yet)" and blocks a link to it; once the Product
- * owner writes the first Feature, the same Developer goes ahead.
- */
 async function developerWaitsForFirstFeature({
   page,
   backend,
@@ -5717,7 +5340,6 @@ async function developerWaitsForFirstFeature({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
   });
 
-  // Only storefront has a Feature, so only its card offers Add repository.
   assert.equal(
     await storefront
       .getByRole('link', { name: 'Add repository to storefront' })
@@ -5744,7 +5366,6 @@ async function developerWaitsForFirstFeature({
     'no nudge for a Developer',
   );
 
-  // The detail still explains why repository creation is unavailable.
   await loyalty.getByRole('button', { name: 'Manage loyalty' }).click();
   await expectText(
     page.locator('.pf-detail__title'),
@@ -5764,7 +5385,6 @@ async function developerWaitsForFirstFeature({
     'the empty repository list',
   );
 
-  // The wizard: a bare link lists loyalty disabled; a ?project= link to it is blocked.
   await page.goto(`${baseUrl}/workflows?tab=setup&group=${WORKSPACE.id}`, {
     waitUntil: 'domcontentloaded',
   });
@@ -5803,7 +5423,6 @@ async function developerWaitsForFirstFeature({
     'Create can never be reached',
   );
 
-  // The Product owner writes loyalty's first Feature.
   backend.seedRequirement(LOYALTY_FOLDER, {
     kind: 'functional',
     name: 'Points on every order',
@@ -5841,7 +5460,6 @@ async function developerWaitsForFirstFeature({
   );
 }
 
-/** "Ready for production" in the run column's tab bar: the chip, its popover, and Merge to main beside it. */
 function promotionCard(page: Page) {
   return {
     chip: page.locator('button.qa-promo-chip'),
@@ -5850,7 +5468,6 @@ function promotionCard(page: Page) {
   };
 }
 
-/** The chip's accessible name: the full sentence, whatever the column's width shows. */
 async function chipSays(chip: Locator, expected: string, description: string) {
   await eventually(
     `${description} to say ${expected}`,
@@ -5860,11 +5477,6 @@ async function chipSays(chip: Locator, expected: string, description: string) {
   );
 }
 
-/**
- * (f) Product owner, in PO Studio: QA signed the Project run off Approved, so
- * the gate waits on the Product owner's own check. Pass each item, the chip
- * turns Ready, Merge to main merges the repository and it reaches main.
- */
 async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
   await openStudio(page, baseUrl, 'PO Studio');
   await expectRoleBadge(page, 'lead');
@@ -5888,7 +5500,6 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
     .getByRole('region', { name: 'Your check' });
   await expectText(check, '0 of 2 passed by you', "the Product owner's check");
 
-  // The Product owner passes each story QA passed.
   for (const story of FEATURE.stories)
     await check
       .getByRole('group', { name: `Your decision on ${story}` })
@@ -5905,7 +5516,6 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
     expectedRowVersion: 1,
   });
 
-  // The chip re-reads readiness on its own.
   await chipSays(chip, 'Ready for production', 'the ready chip');
   assert.equal(
     await merge.isDisabled(),
@@ -5913,7 +5523,6 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
     'Merge to main is enabled once eligible',
   );
 
-  // Merge to main, confirmed. A Project repository is named, not its branches.
   await merge.click();
   const confirm = page.getByRole('dialog', {
     name: 'Merge tone/storefront-web into main?',
@@ -5933,7 +5542,6 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
   );
   const outcome = page.locator('.qa-promo-outcome');
   await expectText(outcome, 'Merged into main', 'the merged outcome');
-  // The repository is delivered: no second merge, and the button says why.
   await eventually('Merge to main disabled after the merge', () =>
     merge.isDisabled(),
   );
@@ -5946,7 +5554,6 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
-/** (g) Product owner: GitHub refuses the merge (required review), its words shown verbatim. */
 async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
   await openStudio(page, baseUrl, 'PO Studio');
   const { chip, merge } = promotionCard(page);
@@ -5973,7 +5580,6 @@ async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
     'A reviewer must approve the pull request',
     'the unblock hint',
   );
-  // A Project's view keeps to the Project: no pull request, no link out.
   await absent(outcome.locator('.qa-promo__pr'), 'the pull request');
   await absent(outcome.locator('a'), 'any link out of the refusal');
   onlyCall(backend.callsTo('POST', /\/qa\/promotion\/merge$/), 'merge request');
@@ -5984,8 +5590,6 @@ async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
-/* A shared checklist whose run on uat's current head has every item passed; signed off Approved when `approved`. */
-/* A run on main that QA already worked through: 1 passed, 2 and 3 returned. */
 function seedReturnedRun(backend: QaMockBackend) {
   const checklist = backend.seedChecklist(
     {
@@ -6026,11 +5630,6 @@ function seedReturnedRun(backend: QaMockBackend) {
   });
 }
 
-/**
- * (p) Admin: the project page's working tabs and Settings render on the
- * mocked backend with no failed request and no console error (the checks of
- * the old dashboard audit, on this file's contract-shaped mock).
- */
 async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Pipeline');
   await expectRoleBadge(page, 'admin');
@@ -6152,7 +5751,6 @@ export const JOURNEYS: Journey[] = [
       const run = backend.seedProjectRun(STOREFRONT_FOLDER, {
         failFirst: true,
       });
-      // The second story is still QA's to verify.
       run.items[1].status = 'pending';
       return backend;
     },
@@ -6209,7 +5807,6 @@ export const JOURNEYS: Journey[] = [
     title:
       'Capabilities without qaChecklists: no Checklists / QA Studio tab, no sidebar Checklists, /checklists says off',
     backend: () => {
-      // A lead, so nothing is hidden by role: only the missing field can hide it.
       const backend = new QaMockBackend('lead', 'absent');
       seedReturnedRun(backend);
       return backend;
@@ -6269,8 +5866,6 @@ export const JOURNEYS: Journey[] = [
   },
 ];
 
-/* What GET /deployment-providers says each provider can do
- * (legacy-provider.shared.ts and onprem-compose.provider.ts). */
 const HOSTED_PROVIDER_CAPABILITIES = {
   envVars: true,
   logs: true,
@@ -6298,19 +5893,15 @@ const ONPREM_PROVIDER_CAPABILITIES = {
   previewDeployments: false,
 } as const;
 
-/* ── Runner ──────────────────────────────────────────────────────────────── */
-
 const PREVIEW_HTML =
   '<!doctype html><title>Storefront</title><h1>Checkout</h1>';
 
-/** A failed step, with what was on screen and what the mock refused. */
 async function withFailureContext(
   error: unknown,
   page: Page,
   backend: QaMockBackend,
 ): Promise<Error> {
   const lines = [error instanceof Error ? error.message : String(error)];
-  // Where in the journey it stopped: the helper and the journey step that called it.
   const frames = (error instanceof Error ? (error.stack ?? '') : '')
     .split('\n')
     .filter((line) => line.includes('qa-journeys'))
@@ -6329,11 +5920,6 @@ async function withFailureContext(
   return new Error(lines.join('\n'));
 }
 
-/**
- * Runs one journey on the test's own page and context: its mock backend
- * answers every /api/v1 call, and any page error, console error or refused
- * call fails it.
- */
 export async function runJourney(
   {
     page,
@@ -6346,7 +5932,6 @@ export async function runJourney(
   const problems: string[] = [];
   if (journey.permissions)
     await context.grantPermissions(journey.permissions, { origin: baseURL });
-  // Context-wide, so the print page opened by Download PDF is mocked too.
   await context.route('**/api/v1/**', (route) => backend.handle(route));
   for (const origin of [PREVIEW_ORIGIN, MAIN_PREVIEW_ORIGIN]) {
     await context.route(`${origin}/**`, (route) =>
@@ -6369,8 +5954,6 @@ export async function runJourney(
   } catch (error) {
     throw await withFailureContext(error, page, backend);
   }
-  // The browser logs every 4xx as a console error; one per reply the journey
-  // provoked on purpose is expected, anything beyond that still fails.
   for (const expected of backend.expectedErrors) {
     const status = expected.split(' ')[0];
     const index = problems.findIndex((line) =>

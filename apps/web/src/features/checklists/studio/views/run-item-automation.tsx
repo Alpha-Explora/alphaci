@@ -41,11 +41,6 @@ function sentenceOf({
   });
 }
 
-/**
- * The Automated badge as a disclosure button: hover shows the sentence,
- * activating it opens the details below the item. It sits beside the manual
- * status pill and never changes it.
- */
 export function AutomatedToggle({
   context,
   open,
@@ -81,7 +76,6 @@ export function AutomatedToggle({
   );
 }
 
-/** "Playwright E2E · This spec · Verify stage · 3m ago". */
 function metaLine(result: QaAutomatedItemResult): string {
   return [
     automatedSourceLabel(result.source),
@@ -93,7 +87,6 @@ function metaLine(result: QaAutomatedItemResult): string {
     .join(' · ');
 }
 
-/** The expanded details: the sentence, where it came from, and the matched failure. */
 export function AutomatedDetails({
   id,
   context,
@@ -129,7 +122,6 @@ export function AutomatedDetails({
   );
 }
 
-/** A quiet note, never a prompt: the recorded status is the tester's call. */
 export function AutomatedDiffersHint({
   recorded,
   result,

@@ -2,7 +2,6 @@ import { ReleaseRegistryService } from './release-registry.service';
 
 const token = 'onprem_machine_' + 'x'.repeat(43);
 
-/** A machine binding whose tunnel may or may not be running with an address. */
 function binding(tunnelReady: boolean, mode: 'tunnel' | 'direct' = 'tunnel') {
   return {
     id: 'binding',
@@ -24,7 +23,6 @@ function binding(tunnelReady: boolean, mode: 'tunnel' | 'direct' = 'tunnel') {
   };
 }
 
-/** The registry with one pending deployment in the environment, for the binding. */
 function registry(bindings: unknown[], role: 'production' | 'non_production') {
   const releases = {
     listHostAssignments: jest.fn().mockResolvedValue([

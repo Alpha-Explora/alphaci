@@ -183,8 +183,6 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
       },
     );
 
-    // One commit for every staged file: each extra push started its own
-    // pipeline chain on the new repository.
     expect(support.pushWorkflowFile).not.toHaveBeenCalled();
     const commitFiles = (
       githubService as unknown as { commitFilesToNewBranch: jest.Mock }

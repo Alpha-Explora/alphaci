@@ -9,17 +9,6 @@ import {
   type RenderServiceBranch,
 } from './render-conventions';
 
-/*
- * Provisioning points the Render service at an image; the generated pipeline
- * builds and pushes one. Render can only deploy the image its service names,
- * so if these two disagree nothing the pipeline produces can ever be released.
- *
- * They did disagree, in production, for every managed backend: the service was
- * created for `alphaci-backend-uat-<project>-uat` because provisioning appended
- * the branch to a project name that already ended in it, while the pipeline
- * pushed `alphaci-backend-uat-<project>`. Both halves passed their own tests -
- * there was no test that put them side by side.
- */
 describe('Render provisioning and the generated pipeline agree on the image', () => {
   const repoFullName = 'Alphaexplora-Sandbox/myvercel-be';
   const policy = new RenderDeploymentPolicy({} as RenderCostPolicyService);
@@ -72,8 +61,6 @@ describe('Render provisioning and the generated pipeline agree on the image', ()
     const pipeline = pipelineImagesByBranch();
 
     for (const [branch, serviceImage] of Object.entries(services)) {
-      // The tag may differ - Render accepts a different tag on a deploy, and
-      // the release path uses the commit tag. The repository may not.
       const [repository, tag] = serviceImage.split(':');
       expect(repository).toBe(pipeline[branch]);
       expect(tag).toBe(branch);
@@ -82,8 +69,6 @@ describe('Render provisioning and the generated pipeline agree on the image', ()
 
   it('does not repeat the branch inside the image name', () => {
     for (const image of Object.values(serviceImagesByBranch())) {
-      // Repository only: the tag is the branch by design, and counting it
-      // would make every correct name look duplicated.
       const name = (image.split(':')[0] ?? '').split('/').pop() ?? '';
       expect(name.match(/uat/g)?.length ?? 0).toBeLessThanOrEqual(1);
       expect(name.match(/main/g)?.length ?? 0).toBeLessThanOrEqual(1);
@@ -91,15 +76,6 @@ describe('Render provisioning and the generated pipeline agree on the image', ()
   });
 });
 
-/*
- * The credential half of the same question.
- *
- * The generated deploy job and the secret installer are written in different
- * files, and they used to disagree about which Render secrets existed at all:
- * the installer wrote an account-wide API key that no job ever read. Now the
- * platform performs the release, so neither side may put a hosting credential
- * in a customer repository.
- */
 describe('neither half puts a hosting credential in the repository', () => {
   const installer = new RenderCiSecretsService({
     setActionsSecretStrict: jest.fn(),
@@ -145,10 +121,7 @@ describe('neither half puts a hosting credential in the repository', () => {
     expect(RENDER_SERVICE_BRANCHES).toContain(renderBranchFor('nonsense'));
     expect(renderBranchFor('main')).toBe('main');
     expect(renderBranchFor('uat')).toBe('uat');
-    // dev is not hosted, so it resolves like any other unknown branch.
     expect(RENDER_SERVICE_BRANCHES).toContain(renderBranchFor('dev'));
-    // The fallback is never production: guessing wrong must not point a deploy
-    // at the customer's live environment.
     expect(renderBranchFor('something-else')).not.toBe('main');
     expect(renderBranchFor('dev')).not.toBe('main');
   });

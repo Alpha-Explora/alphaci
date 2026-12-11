@@ -10,18 +10,10 @@ import type {
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface StudioVisualSummaryViewModel {
-  /** "error" leaves the line out: it is a pointer to Pipeline runs, not a report. */
   status: 'loading' | 'ready' | 'error';
   checks: VisualChecksResponse | null;
 }
 
-/**
- * The visual checks a studio's Playwright tab summarises in one line: the
- * branch's latest screenshots for one repository. Read once when the tab
- * first shows that repository (nothing here calls GitHub) and never polled —
- * screenshots change once per deploy. Reviewing and approving them stays on
- * the Pipeline runs tab's Verify stage.
- */
 export function useStudioVisualSummaryViewModel(options: {
   projectId: string;
   branch: VisualBranch;

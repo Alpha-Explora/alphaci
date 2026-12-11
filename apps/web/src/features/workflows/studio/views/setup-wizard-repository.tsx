@@ -9,10 +9,6 @@ import {
 import { ProjectNameField } from './setup-project-name-field';
 import type { WizardStepProps } from './setup-wizard-props';
 
-/**
- * Where the repository is created. Read-only: every repository goes to the
- * organization the GitHub App is installed in with all-repositories access.
- */
 function RepositoryOwnerField({
   github,
 }: Readonly<{ github: GithubInstallationsState }>) {
@@ -31,16 +27,6 @@ function RepositoryOwnerField({
   );
 }
 
-/**
- * The Repository step: the Project (named, chosen, or the one being joined),
- * then the repository's owner, name and visibility. The service is named
- * after the repository and sits at its root, so neither is asked for.
- */
-/**
- * The Project row: the Developer's select, or the new Project's name. A joined
- * Project is already named by the "Project: Team / Project" line above the
- * steps, so it is not repeated here as "Adding to Project".
- */
 function ProjectRow({
   form,
   joinedProjectName,

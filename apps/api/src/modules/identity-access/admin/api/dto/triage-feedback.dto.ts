@@ -5,7 +5,6 @@ import {
   type FeedbackStatus,
 } from '#kernel/ports/feedback.port';
 
-/** Body of PATCH /admin/feedback/:id. */
 export class TriageFeedbackDto {
   @IsOptional()
   @IsIn(FEEDBACK_STATUSES)

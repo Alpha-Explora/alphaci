@@ -17,15 +17,6 @@ export interface GroupActivityRow {
 export class GroupActivityRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Cursor-paginated activity list. Fetches one extra row beyond `limit` to
-   * detect whether a next page exists, then trims back down to `limit` —
-   * the caller (GroupActivityService) turns the trimmed-off row's
-   * created_at into `nextCursor` (activity-feed contract's { items, nextCursor } shape).
-   * Without this, the FE's "Load more" button — gated on nextCursor being
-   * non-null — never renders, silently hard-capping the feed at `limit`
-   * items with no way to reach older activity.
-   */
   async list(
     groupId: string,
     query: QueryActivityDto,
@@ -58,12 +49,6 @@ export class GroupActivityRepository {
       );
     }
     if (query.activityType) {
-      // Maps the FE's coarse activityType filter (activity-feed contract) onto the
-      // hierarchy.* event_code namespace. 'github' intentionally matches
-      // nothing yet — no hierarchy event_code originates from a GitHub
-      // webhook this session (activity-feed contract: "out of scope to *originate* this
-      // session"); the filter option exists so the UI doesn't need a
-      // breaking change once webhook-sourced rows are added later.
       const eventCodePrefixes: Record<string, string[]> = {
         assignment: ['hierarchy.assignment.'],
         configuration: ['hierarchy.configuration.'],
@@ -72,9 +57,6 @@ export class GroupActivityRepository {
       };
       const prefixes = eventCodePrefixes[query.activityType] ?? [];
       if (prefixes.length === 0) {
-        // No possible match (activityType='github', or an unrecognized
-        // value the DTO's @IsIn already rejected) — force an empty result
-        // set rather than silently ignoring the filter.
         conditions.push('FALSE');
       } else {
         const likeConditions = prefixes.map((prefix) => {
@@ -97,7 +79,6 @@ export class GroupActivityRepository {
       conditions.push(`event.created_at < $${values.length}`);
     }
 
-    // Fetch one extra row to detect a next page without a separate COUNT query.
     values.push(limit + 1);
 
     const result = await this.databaseService.query<GroupActivityRow>(

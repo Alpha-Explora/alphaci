@@ -2,8 +2,6 @@ import { diagnoseRunWithoutJobs } from '@/features/projects/detail/model/run-dia
 
 describe('diagnoseRunWithoutJobs', () => {
   it('names a rejected workflow instead of guessing at cancellation', () => {
-    // The case every .NET failure this session actually was: the run concluded
-    // in seconds having executed nothing, because the file itself was refused.
     const result = diagnoseRunWithoutJobs({
       status: 'completed',
       conclusion: 'failure',
@@ -34,8 +32,6 @@ describe('diagnoseRunWithoutJobs', () => {
   });
 
   it('does not call a still-queued run a failure', () => {
-    // Jobs appear once GitHub schedules them; saying anything else here would
-    // reintroduce the wrong guess in the other direction.
     const result = diagnoseRunWithoutJobs({
       status: 'queued',
       conclusion: null,

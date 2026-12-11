@@ -194,7 +194,6 @@ describe('Hosting service header', () => {
     expect(menuItem('Edit build settings')).toBeDefined();
     expect(menuItem('Reinstall deployment secrets')).toBeDefined();
     expect(menuItem('Detach')).toBeDefined();
-    // No way into the provider's dashboard: it is ALPHACI's own account.
     expect(menuItem('Open in Render')).toBeUndefined();
     expect(
       container.querySelector('a[href*="render.com"], a[href*="vercel.com"]'),
@@ -242,7 +241,6 @@ describe('Hosting service header', () => {
   });
 });
 
-/* Reached from the header's Logs, or from the Overview card's "Full logs". */
 describe('Hosting service logs', () => {
   it("opens straight onto the focused target's deploy logs", async () => {
     const window = { startTime: '2026-09-24T09:59:00.000Z', endTime: null };
@@ -270,11 +268,6 @@ describe('Hosting service logs', () => {
   });
 });
 
-/**
- * Reinstall is gated on two independent things: the viewer's role
- * (Developer/admin, the hosting rule) AND the server's own per-target
- * descriptor. Neither alone is enough to offer it.
- */
 describe('Hosting service reinstall deployment secrets', () => {
   it('is not offered to a Product owner, even though the descriptor is enabled', async () => {
     await render('lead');

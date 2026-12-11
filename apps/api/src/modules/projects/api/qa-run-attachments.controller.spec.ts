@@ -62,7 +62,6 @@ describe('DeliveryProjectQaAttachmentsController (HTTP)', () => {
       };
       next();
     });
-    // The same pipe main.ts installs: multipart fields must survive it.
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,

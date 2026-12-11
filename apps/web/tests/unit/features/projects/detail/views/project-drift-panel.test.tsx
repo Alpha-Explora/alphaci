@@ -165,7 +165,6 @@ describe('ProjectDriftPanel', () => {
       'repair_ci_api_url',
     );
     expect(repo.runDrift).toHaveBeenCalledWith('p1');
-    // No GitHub address, as a link or as text: the pull request opens in the Pull requests tab.
     expect(text()).toContain('Opened a pull request into dev.');
     expect(text()).not.toContain(PR_URL);
     expect(links()).toEqual([]);

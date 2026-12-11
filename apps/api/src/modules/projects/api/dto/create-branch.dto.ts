@@ -3,7 +3,6 @@ import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 const BRANCH_NAME =
   /^(?!-)(?!.*\.\.)(?!.*\.$)(?!.*\/$)(?!.*\/\/)(?!.*@\{)(?!.*\.lock$)[^\s~^:?*[\\]+$/;
 
-/** A branch name only; the service always creates it from dev. */
 export class CreateBranchDto {
   @IsString()
   @IsNotEmpty()

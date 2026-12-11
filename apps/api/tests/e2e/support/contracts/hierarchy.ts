@@ -5,15 +5,6 @@ import type {
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
 
-/*
- * Runtime schemas for the hierarchy responses declared in
- * @alphaci/api-contracts. The type is the contract; the schema lets an e2e spec
- * check a real response against it. `Matches<Schema, Contract>` makes the
- * compiler fail when the two stop describing the same shape, and strictObject
- * makes a response fail when it sends a field the contract does not name, so a
- * drift in either direction shows up in this suite, not in a browser.
- */
-
 type Matches<Schema extends z.ZodType, Contract> =
   z.output<Schema> extends Contract
     ? Contract extends z.output<Schema>

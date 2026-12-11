@@ -594,7 +594,6 @@ describe('env provisioning hooks', () => {
         ],
         variableGroups: [
           {
-            // name and appliesTo and targetBranches all omitted — all optional
             provider: 'render',
             env: [{ lane: 'preview', vars: [{ key: 'SECRET', value: 'abc' }] }],
           },
@@ -607,7 +606,6 @@ describe('env provisioning hooks', () => {
     expect(group).toBeDefined();
     expect(group?.name).toBe('Variable group 1');
     expect(group?.appliesTo).toBe('all');
-    // "all" groups must not carry a targetBranches key
     expect(group).not.toHaveProperty('targetBranches');
   });
 
@@ -674,7 +672,7 @@ describe('env provisioning hooks', () => {
         variableGroups: [
           {
             name: 'Vercel Only',
-            provider: 'vercel', // render is the only active provider — vercel gets filtered
+            provider: 'vercel',
             appliesTo: 'all',
             env: [{ lane: 'preview', vars: [{ key: 'X', value: 'y' }] }],
           },
@@ -742,7 +740,7 @@ describe('env provisioning hooks', () => {
             name: 'Selected No Branches',
             provider: 'render',
             appliesTo: 'selected',
-            targetBranches: [], // empty — gets filtered
+            targetBranches: [],
             env: [{ lane: 'preview', vars: [{ key: 'X', value: 'y' }] }],
           },
         ],

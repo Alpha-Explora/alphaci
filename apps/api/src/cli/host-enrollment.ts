@@ -2,12 +2,6 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import type { SqlRunner } from './admin-grant';
 
-/**
- * A one-time host enrollment, made from the server itself so the AlphaCI
- * server can enroll its own on-prem agent without a browser: the same row the
- * Hosts page creates (`onprem_enrollments`, code stored as its SHA-256), for a
- * team and on behalf of a user who has signed in once.
- */
 export class HostEnrollmentError extends Error {
   constructor(message: string) {
     super(message);

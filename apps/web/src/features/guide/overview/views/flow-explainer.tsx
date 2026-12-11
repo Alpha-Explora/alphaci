@@ -3,8 +3,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { PROMOTION_BRANCHES } from '@/shared/api/pipeline-branches';
 
-/* ── Stage motif icons (shared visual language with the /runs pipeline) ──── */
-
 function AccessMotif() {
   return (
     <svg
@@ -86,33 +84,16 @@ const GATE_STAGES = [
   },
 ] as const;
 
-// Derived from the branch model rather than listed, which is how this came to
-// show only the tiers above the working branch.
 const PROMOTION_RUNGS = PROMOTION_BRANCHES;
 
 export type FlowExplainerVariant = 'full' | 'compact';
 
 interface FlowExplainerProps {
-  /**
-   * "full" shows gated stages + promotion ladder + deploy line (guide, empty state).
-   * "compact" shows only the gated-stage row, sized for tighter spaces (welcome modal).
-   */
   variant?: FlowExplainerVariant;
-  /** Optional heading rendered above the stages. Pass null to omit entirely. */
   heading?: string | null;
   className?: string;
 }
 
-/**
- * Shared visual explainer for ALPHACI's core mental model:
- * 3 gated stages (Access -> Quality -> Package) and the uat -> main
- * promotion ladder, with a short Render/Vercel deploy note.
- *
- * Reuses the motif iconography and connector language from the /runs pipeline
- * visualization (StageNode/StageConnector) but is status-agnostic — there is
- * no live run behind this, so it never claims success/failure, only explains
- * what each stage *does*.
- */
 export function FlowExplainer({
   variant = 'full',
   heading = 'How ALPHACI works',
@@ -124,7 +105,6 @@ export function FlowExplainer({
     <div className={['flow-explainer', className].filter(Boolean).join(' ')}>
       {heading ? <p className="flow-explainer__heading">{heading}</p> : null}
 
-      {/* Gated stage row */}
       <div
         className="flow-explainer__stages"
         role="group"
@@ -162,7 +142,6 @@ export function FlowExplainer({
 
       {variant === 'full' ? (
         <>
-          {/* Promotion ladder */}
           <div
             className="flow-explainer__promotion"
             role="group"

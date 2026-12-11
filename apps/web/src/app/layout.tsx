@@ -50,8 +50,6 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
-        {/* Before first paint: a pinned left rail starts open rather than
-            opening, and shoving the page aside, once React hydrates. */}
         <script dangerouslySetInnerHTML={{ __html: SIDEBAR_PIN_BOOT_SCRIPT }} />
       </head>
       <body

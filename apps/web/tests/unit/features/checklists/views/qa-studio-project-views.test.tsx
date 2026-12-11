@@ -150,7 +150,6 @@ async function studio(
   return container;
 }
 
-/** The readiness chip's popover (hidden until the chip is pressed). */
 function readiness(container: HTMLElement): {
   chip: HTMLButtonElement;
   popover: HTMLElement;
@@ -244,11 +243,9 @@ describe('QA Studio — Project-level QA', () => {
     expect(section.textContent).toContain(
       'Project run is stale: uat moved since sign-off',
     );
-    // A Product owner gets no per-repository head rows in the gate.
     expect(section.textContent).not.toContain(
       'orders-api moved since this run (e4f5a6b → ffffeee)',
     );
-    // The server's per-repository reason, in Project words.
     expect(section.textContent).not.toContain('"orders-api" moved');
     expect(section.textContent).toContain(
       "The Project's code on uat changed since QA signed it off.",
@@ -314,7 +311,6 @@ describe('QA Studio — Project-level QA', () => {
     expect(container.textContent).toContain(
       'uat changed since the latest Project run',
     );
-    // The QA Team sees the Project: one sentence, no repository or commit.
     expect(container.textContent).toContain(
       "The Project's code on uat changed since this run started.",
     );
@@ -381,8 +377,6 @@ function typeInto(field: HTMLTextAreaElement, value: string) {
   });
 }
 
-/* PO Studio: QA Studio's shell for a Product owner — the same uat preview,
- * with the Product owner's own check of QA's run and the merge to main. */
 describe('PO Studio', () => {
   it("waits for QA's sign-off, showing QA's run item by item with nothing to decide yet", async () => {
     setup(
@@ -413,12 +407,10 @@ describe('PO Studio', () => {
     expect(status?.textContent).toContain(
       '1 of 2 items passed, 1 still with QA.',
     );
-    // The preview is the same uat deployment QA tests.
     expect(
       container.querySelector('.qa-device__frame')?.getAttribute('src'),
     ).toBe('https://shop.example.com/');
 
-    // Every item, open, with QA's verdict; no decision before QA signs off, and no QA control.
     const items = [...container.querySelectorAll('.po-check__item')];
     expect(items.map((item) => item.getAttribute('data-status'))).toEqual([
       'passed',
@@ -433,7 +425,6 @@ describe('PO Studio', () => {
     expect(
       container.querySelector('.po-check select, .pqa-verify, .qa-run-item'),
     ).toBeNull();
-    // No sign-off banner and no "Delivery to main" section in the panel.
     expect(container.querySelector('.qa-signoff-banner')).toBeNull();
     expect(container.textContent).not.toContain('Delivery to main');
   });
@@ -489,7 +480,6 @@ describe('PO Studio', () => {
     const status = container.querySelector('.po-accept__status');
     expect(status?.textContent).toContain('Waiting for your check');
     expect(status?.textContent).toContain('2 items are still waiting for you');
-    // The sign-off banner, Reopen and "Delivery to main" are gone from the panel.
     expect(container.querySelector('.qa-signoff-banner')).toBeNull();
     expect(buttonNamed(container, 'Reopen run')).toBeUndefined();
     expect(container.textContent).not.toContain('Delivery to main');
@@ -714,7 +704,6 @@ describe('PO Studio', () => {
       normalizeProjectRunCurrent({ run: null }),
     );
     const container = await studio('lead', { kind: 'repository' }, {});
-    // Not filed under a Project: the legacy run column, as QA Studio shows it.
     expect(container.textContent).toContain(
       'This repository is not filed under a Project',
     );

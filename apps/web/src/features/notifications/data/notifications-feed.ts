@@ -44,7 +44,6 @@ function remembered(userId: string): Set<string> {
   }
 }
 
-/** One transport and one cache shared by the shell and Inbox for an account. */
 class NotificationFeed {
   state = EMPTY_NOTIFICATION_FEED;
   readonly listeners = new Set<() => void>();
@@ -87,9 +86,7 @@ class NotificationFeed {
         `alphaci.notifications.popped.${this.userId}`,
         JSON.stringify([...this.seen].slice(-200)),
       );
-    } catch {
-      /* Storage may be disabled. */
-    }
+    } catch {}
     this.initialized = true;
     this.version += 1;
     const locallyRead = response.items.filter(
@@ -217,7 +214,6 @@ export const notificationsFeed = {
   },
   subscribe(userId: string | null, listener: () => void): () => void {
     if (!userId) return () => undefined;
-    // The browser has one session identity. Shut down old-account readers immediately.
     for (const [id, feed] of feeds) if (id !== userId) feed.reset();
     let feed = feeds.get(userId);
     if (!feed) {

@@ -385,15 +385,6 @@ function defaultProviderForSlot(slot: EnvTargetSlot): CreatableEnvProvider {
   return slot === 'frontend' ? 'vercel' : 'render';
 }
 
-/**
- * Root directory for a slot, given the repo shape.
- *
- * Only the microservices scaffold has backend/ and frontend/ directories. A
- * single-app repo carries its service at the root, and each multi-repo
- * repository carries a flat standalone scaffold. Defaulting every backend slot
- * to "backend" pointed Render at a folder that does not exist, and the deploy
- * failed after a green build.
- */
 function defaultRootDirectory(
   slot: EnvTargetSlot,
   repoShapeId: string | undefined,
@@ -401,12 +392,6 @@ function defaultRootDirectory(
   return repoShapeId === 'microservices' ? slot : '.';
 }
 
-/**
- * The hosted target a slot starts with. The build and start commands, runtime
- * and deploy method are still sent as before, but the wizard no longer shows
- * them: a centrally managed Render service always deploys the image the
- * pipeline builds from ./Dockerfile, and the backend ignores those fields.
- */
 export function defaultProvisioningTarget(
   slot: EnvTargetSlot,
   projectName: string,
@@ -419,8 +404,6 @@ export function defaultProvisioningTarget(
   return {
     slot: normalizedSlot,
     provider,
-    // BYO hosting is archived: every target deploys on the platform's
-    // centralized Render/Vercel accounts.
     ownershipMode: 'flowci_managed',
     projectName,
     branchName: 'uat',
@@ -431,8 +414,6 @@ export function defaultProvisioningTarget(
     renderServiceType: render ? 'web_service' : undefined,
     renderRuntime: render ? 'docker' : undefined,
     renderInstanceType: render ? 'free' : undefined,
-    // Preview with no branch named: the wizard means "the branch this target
-    // tracks", which the backend resolves from the target itself.
     env: [{ lane: 'preview' as const, vars: [] }],
   };
 }
@@ -447,13 +428,6 @@ function sameSlots(
   );
 }
 
-/**
- * The hosted targets after the repository name, shape or stack changed.
- *
- * Same slots: every target keeps what was typed into it (variables, region),
- * and a name still equal to the old default (or empty) follows the new one; a
- * name the person changed stays. Different slots: fresh default targets.
- */
 export function reseedTargets(
   targets: readonly DeploymentProvisioningTargetRequest[],
   previous: readonly { slot: EnvTargetSlot; projectName: string }[],
@@ -475,10 +449,6 @@ export function reseedTargets(
   });
 }
 
-/**
- * Where a target's variables are written: the branch the target tracks (the
- * preview lane), or the provider's production environment.
- */
 export function variableLaneLabel(
   lane: EnvLane,
   target: DeploymentProvisioningTargetRequest,
@@ -488,7 +458,6 @@ export function variableLaneLabel(
     : `${activeBranch(target.branchName)} branch`;
 }
 
-/** The provider's word for what it creates: a Render service, a Vercel project. */
 export function targetNameLabel(
   target: DeploymentProvisioningTargetRequest,
 ): string {

@@ -1,4 +1,3 @@
-/* Domain barrel — shared types and pure rules only. */
 export type {
   SettingsSection,
   WorkspacesMeResponse,

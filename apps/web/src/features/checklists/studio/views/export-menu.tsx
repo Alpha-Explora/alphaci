@@ -41,17 +41,8 @@ function MenuItemBody({
   );
 }
 
-/**
- * "Export report": a menu button (WAI-ARIA pattern) with Download PDF and
- * Download Excel. Where the server has no Excel export (a CI run report) it
- * offers Copy PR Markdown and Download JSON instead.
- * Download PDF is a real link to the print page — a new tab opened from a
- * click is never popup-blocked — and the two fetch-based exports report back
- * through the status line below the run header.
- */
 const DEFAULT_LABEL = 'Export report';
 
-/** What the trigger says: the action in progress, else the label it rests on. */
 function triggerLabel(
   status: QaExportStatus,
   resting: string | undefined,
@@ -59,7 +50,6 @@ function triggerLabel(
   return TRIGGER_LABELS[status] ?? resting ?? DEFAULT_LABEL;
 }
 
-/** One fetch-based export: a menu item that closes the menu and runs it. */
 function ActionItem({
   busy,
   onRun,
@@ -79,7 +69,6 @@ function ActionItem({
   );
 }
 
-/** Excel where the server builds it; Markdown and JSON where it does not. */
 function DataExports({
   vm,
   busy,
@@ -126,7 +115,7 @@ export function ExportMenu({
   label,
 }: Readonly<{
   vm: QaExportViewModel;
-  /** What the trigger says at rest. */ label?: string;
+  label?: string;
 }>) {
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -189,7 +178,6 @@ export function ExportMenu({
   );
 }
 
-/** What the last export did. Success is announced; a failure stays until dismissed. */
 export function ExportStatus({ vm }: Readonly<{ vm: QaExportViewModel }>) {
   const failed = vm.status === 'failed';
   return (

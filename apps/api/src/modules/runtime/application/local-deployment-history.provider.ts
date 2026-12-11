@@ -52,9 +52,6 @@ export class LocalDeploymentHistoryProvider {
         createdAt: now,
         readyAt: now,
         deploymentUrl: this.publicUrl(target),
-        // The fixture feed stands in for provider history that hasn't been
-        // connected yet, so it has no pull request or per-deployment console
-        // to point at.
         pullRequestNumber: null,
         inspectorUrl: null,
         dashboardUrl: this.dashboardUrl(target),
@@ -94,7 +91,6 @@ export class LocalDeploymentHistoryProvider {
       return 'failed';
     }
     if (['canceled', 'cancelled'].includes(normalized)) return 'canceled';
-    // Render's word for a deploy that went live and was then replaced.
     if (normalized === 'deactivated') return 'superseded';
     return 'unknown';
   }

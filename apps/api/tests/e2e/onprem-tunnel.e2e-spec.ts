@@ -12,7 +12,6 @@ type Assignment = ReturnType<Fixture['assignment']>;
 
 describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
   beforeAll(buildShellFixture);
-  /** The binding the heartbeat reply names for a tunnel-mode assignment. */
   function binding(f: Fixture, port: number) {
     const a = f.assignment(port);
     return {
@@ -54,7 +53,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
     f.run(
       '/work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; /work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; /work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1',
     );
-    // systemd keeps one unit running; a later check-in does not start another.
     expect(units(f).filter((line) => line.startsWith('start '))).toHaveLength(
       1,
     );
@@ -107,7 +105,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
     expect(String(state['message'])).toContain('cloudflared is not installed');
     expect(calls(f)).toEqual([]);
     expect(units(f).some((line) => line.startsWith('start '))).toBe(false);
-    // The rest of the machine still publishes its reserved port.
     expect(
       JSON.parse(
         readFileSync(join(f.work, 'host/published-ports.json'), 'utf8'),
@@ -158,7 +155,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       join(f.work, 'heartbeat-reply-empty.json'),
       JSON.stringify({ ports: [18155], tunnels: [] }),
     );
-    // Later check-ins must not stop the same tunnel again: its folder is gone.
     f.run(
       '/work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; cp /work/heartbeat-reply-empty.json /work/heartbeat-reply.json; /work/host/bin/alphaci-supervisor --heartbeat-only; sleep 2; /work/host/bin/alphaci-supervisor --heartbeat-only; /work/host/bin/alphaci-supervisor --heartbeat-only',
     );
@@ -239,7 +235,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       join(f.work, 'heartbeat-reply.json'),
       JSON.stringify({ ports: [18160], tunnels: [tunnel] }),
     );
-    // A record can say "running" after a reboot while nothing runs: systemd decides.
     const record = {
       assignmentId: tunnel.assignmentId,
       port: 18160,
@@ -262,7 +257,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       join(f.work, 'heartbeat-reply.json'),
       JSON.stringify({ ports: [18162], tunnels: [tunnel] }),
     );
-    // Only the first start prints an address: the restarted tunnel prints nothing.
     writeFileSync(join(f.work, 'tunnel-once'), '1');
     f.run(
       `/work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; /work/host/bin/alphaci-supervisor --heartbeat-only; kill $(cat /work/units/${a.assignment.environmentId}.pid); sleep 2; /work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; /work/host/bin/alphaci-supervisor --heartbeat-only`,
@@ -272,7 +266,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       'stop',
       startLine(a, 18162),
     ]);
-    // Had the first address survived the restart, it would be reported as running.
     expect(stateOf(f, a)).toMatchObject({
       status: 'starting',
       publicUrl: null,
@@ -287,7 +280,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       join(f.work, 'heartbeat-reply.json'),
       JSON.stringify({ ports: [18163], tunnels: [tunnel] }),
     );
-    // The victim holds a real quick-tunnel address; root must not take it from there.
     writeFileSync(
       join(f.work, 'victim-address'),
       'https://quiet-fox-blue-cloud.trycloudflare.com\n',
@@ -312,7 +304,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
       JSON.stringify({ ports: [18165], tunnels: [tunnel] }),
     );
     const run = `/work/host/tunnels/${a.assignment.environmentId}/run`;
-    // A reader that opened a FIFO with no writer would block forever: check-ins must not.
     f.run(
       `/work/host/bin/alphaci-supervisor --heartbeat-only; sleep 1; rm -f ${run}/address; mkfifo ${run}/address; timeout 20 /work/host/bin/alphaci-supervisor --heartbeat-only`,
     );
@@ -330,7 +321,6 @@ describe('Automatic HTTPS address (tunnel) with recording fixture', () => {
     );
     writeFileSync(join(f.work, 'victim-state'), 'keep\n');
     const dir = `/work/host/tunnels/${a.assignment.environmentId}`;
-    // A stale port forces tunnel.env to be rewritten; the links sit where root writes.
     f.run(
       `mkdir -p ${dir}/run; printf 'ALPHACI_TUNNEL_PORT=1\\n' > ${dir}/tunnel.env; ln -s /work/victim-state ${dir}/tunnel.env.new; ln -s /work/victim-state ${dir}/tunnel.json; ln -s /work/victim-state ${dir}/config.yml; /work/host/bin/alphaci-supervisor --heartbeat-only`,
     );

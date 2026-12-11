@@ -19,8 +19,6 @@ import { useGroupProjectsViewModel } from '../view-models/use-group-projects-vie
 function ProjectsInner({ group }: Readonly<{ group: GroupSummary }>) {
   const vm = useGroupProjectsViewModel(group.id);
 
-  // "Create project" opens the New Project dialog on this group's Projects
-  // page: a Product owner creates the Project, a Developer fills it.
   const createButton =
     vm.canManage && group.status === 'active' ? (
       <Link className="primary-button" href={vm.createProjectHref}>
@@ -133,7 +131,6 @@ function ProjectsResolver() {
   return <ProjectsInner group={vm.group} />;
 }
 
-/** Public view for the group projects route. */
 export function GroupProjectsView() {
   return <HierarchyPageShell>{() => <ProjectsResolver />}</HierarchyPageShell>;
 }

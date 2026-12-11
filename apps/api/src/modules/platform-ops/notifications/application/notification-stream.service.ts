@@ -25,7 +25,6 @@ interface Reader {
   subscribers: number;
 }
 
-/** Shared DB reads per recipient, independent of which instance delivered the outbox event. */
 @Injectable()
 export class NotificationStreamService implements OnModuleDestroy {
   private readonly readers = new Map<string, Reader>();

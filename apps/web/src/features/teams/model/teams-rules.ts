@@ -1,16 +1,7 @@
-/* Pure rules for the teams domain. No React, no Next, no fetch. */
 import { ApiError } from '@/shared/api/request';
 
 import type { Team } from './teams-types';
 
-/**
- * Which team this page shows.
- *
- * The header owns the selection, but fall back to the first team so the page is
- * never blank merely because nothing has been picked yet this session. Resolved
- * as a rule rather than at render time because the project fetch is scoped to
- * whatever this returns.
- */
 export function resolveSelectedTeam(
   teams: readonly Team[] | null,
   selectedId: string | null,
@@ -19,19 +10,12 @@ export function resolveSelectedTeam(
   return list.find((team) => team.id === selectedId) ?? list[0] ?? null;
 }
 
-/** Plural-aware member count, e.g. "1 member" / "4 members". */
 export function memberCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'member' : 'members'}`;
 }
 
 const GENERIC_LOAD_ERROR = 'Could not load this team.';
 
-/**
- * Map a thrown value to a message safe to render.
- *
- * The route collapsed every failure into one string, so a signed-out session
- * and a deleted team read identically. Views receive this, never the error.
- */
 export function toUserError(err: unknown): string {
   if (!(err instanceof ApiError)) return GENERIC_LOAD_ERROR;
 
@@ -47,12 +31,10 @@ export function toUserError(err: unknown): string {
   }
 }
 
-/** What a /teams link asks to open. Every field is optional in the URL. */
 export interface TeamsDeepLink {
   workspaceId: string | null;
   section: string | null;
   checklistId: string | null;
-  /** A Project (hierarchy delivery project) to open in the explorer. */
   projectId: string | null;
 }
 
@@ -63,13 +45,8 @@ export const EMPTY_TEAMS_DEEP_LINK: TeamsDeepLink = {
   projectId: null,
 };
 
-/** `?section=projects`: the team's Projects explorer (now the Projects page). */
 export const TEAMS_PROJECTS_SECTION = 'projects';
 
-/**
- * Read `?workspace=…&section=…&checklist=…&project=…` from a location search
- * string. The team pages read it once on arrival, through useSearchParams.
- */
 export function parseTeamsDeepLink(search: string): TeamsDeepLink {
   const params = new URLSearchParams(search);
   return {
@@ -80,10 +57,6 @@ export function parseTeamsDeepLink(search: string): TeamsDeepLink {
   };
 }
 
-/**
- * Whether a link opens the Projects section: by naming it, or by naming a
- * Project (`?project=` alone is enough — a Project only lives there).
- */
 export function linksToProjects(
   deepLink: TeamsDeepLink | null | undefined,
 ): boolean {
@@ -92,12 +65,6 @@ export function linksToProjects(
   );
 }
 
-/**
- * The item a link opens on this team (a checklist, a Project), or null. A
- * link made for another team must not open a same-id item here, so a named
- * team has to match; a link that names no team applies to whichever team is
- * on screen.
- */
 export function linkedItemId(
   itemId: string | null | undefined,
   linkedTeamId: string | null | undefined,
@@ -108,9 +75,6 @@ export function linkedItemId(
   return itemId;
 }
 
-/* ── Where the old /teams sections live now ──────────────────────────────── */
-
-/** The team pages, one per former section of the team rail. */
 export const TEAM_PAGE_PATHS = {
   members: '/teams',
   checklists: '/checklists',
@@ -119,7 +83,6 @@ export const TEAM_PAGE_PATHS = {
   projects: '/workflows',
 } as const;
 
-/** `/settings?tab=team`: the Settings page opened on its Team tab. */
 export const SETTINGS_TEAM_TAB = 'team';
 
 function withQuery(
@@ -134,15 +97,6 @@ function withQuery(
   return query ? `${path}?${query}` : path;
 }
 
-/**
- * Where an old `/teams?section=…` link goes now, or null to stay on /teams.
- *
- * The team rail is gone: each of its sections is a page of its own, so a link
- * minted before the split (a bookmark, an email, a notification, another
- * page's "Manage" link) is forwarded rather than landing on Members. The team
- * the link named rides along, so the destination opens on the same team.
- * Members and Overview are what /teams is now, so they stay.
- */
 export function legacyTeamsRedirect(deepLink: TeamsDeepLink): string | null {
   const { workspaceId, section, checklistId, projectId } = deepLink;
   if (section === 'qa-checklists') {
@@ -169,26 +123,17 @@ export function legacyTeamsRedirect(deepLink: TeamsDeepLink): string | null {
   return null;
 }
 
-/**
- * Team roles that may change the team itself (rename, transfer the Lead,
- * archive, delete): its Lead (wire value "admin") and a Delegated lead. An
- * allow-list, so a role added later (qa, …) gets no power until named here.
- * The backend reports "admin" for app-role leads and admins on their teams,
- * and for a platform admin on any team, so this is also "lead/admin only".
- */
 const TEAM_SETTINGS_ROLES: ReadonlySet<string> = new Set([
   'admin',
   'delegated_lead',
 ]);
 
-/** Whether the Settings page shows the Team tab for a team the caller holds this role in. */
 export function canManageTeamSettings(
   teamRole: string | null | undefined,
 ): boolean {
   return Boolean(teamRole) && TEAM_SETTINGS_ROLES.has(teamRole as string);
 }
 
-/** The Members page for one team. */
 export function teamMembersHref(workspaceId?: string | null): string {
   return withQuery(TEAM_PAGE_PATHS.members, [
     ['workspace', workspaceId ?? null],

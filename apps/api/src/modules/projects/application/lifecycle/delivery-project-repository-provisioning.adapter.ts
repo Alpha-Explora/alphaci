@@ -13,15 +13,6 @@ import {
 } from '../../api/dto/create-project.dto';
 import { ProjectProvisioningApplicationService } from './project-provisioning-application.service';
 
-/**
- * Implements DELIVERY_PROJECT_REPOSITORY_PROVISIONING for hierarchy's
- * "Add repository" inside a Project. It does not provision anything itself:
- * it hands the request to the same ProjectProvisioningApplicationService the
- * POST /projects wizard uses, with `deliveryProjectId` set so the repository
- * is filed under the existing Project, so workflows and hosting can never
- * drift from what the wizard does. Registered by ProjectProvisioningModule
- * (the @Global bridge), so identity-access needs no import edge into Projects.
- */
 @Injectable()
 export class DeliveryProjectRepositoryProvisioningAdapter implements DeliveryProjectRepositoryProvisioningPort {
   constructor(
@@ -31,9 +22,6 @@ export class DeliveryProjectRepositoryProvisioningAdapter implements DeliveryPro
   async provisionRepository(
     input: ProvisionDeliveryProjectRepositoryInput,
   ): Promise<ProvisionedDeliveryProjectRepository> {
-    // The hosting request arrives as a plain object (identity-access cannot
-    // import this DTO), so it gets the exact validation POST /projects applies,
-    // before anything is created on GitHub.
     const deploymentProvisioning =
       input.deploymentProvisioning === undefined
         ? undefined
@@ -41,7 +29,6 @@ export class DeliveryProjectRepositoryProvisioningAdapter implements DeliveryPro
             input.deploymentProvisioning,
           );
 
-    // exactOptionalPropertyTypes: optional keys are omitted, never undefined.
     const dto = {
       repoName: input.repoName,
       visibility: input.visibility,
@@ -95,8 +82,6 @@ export class DeliveryProjectRepositoryProvisioningAdapter implements DeliveryPro
       forbidNonWhitelisted: true,
     });
     if (errors.length > 0) {
-      // A list of messages, one per invalid field, as Nest's validation pipe
-      // sends; the coded-error factories take a single sentence.
       throw new BadRequestException({
         statusCode: 400,
         error: 'Bad Request',

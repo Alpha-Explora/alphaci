@@ -19,7 +19,6 @@ import {
   type StoryScheduleViewModel,
 } from '../view-models/use-story-schedule-view-model';
 
-/** "Urgent" and "Overdue by 2 days" beside a story; nothing without a schedule. */
 function ScheduleChips({ item }: Readonly<{ item: RequirementItem }>) {
   const today = todayDateOnly();
   const state = dueState(item, today);
@@ -106,7 +105,6 @@ function ScheduleEditor({
   );
 }
 
-/** Reschedule (or Set due date) while closed, the editor while open. */
 function ScheduleAction({
   vm,
   item,
@@ -119,10 +117,6 @@ function ScheduleAction({
   );
 }
 
-/**
- * A story's due date and priority: chips for everyone, and Schedule for a
- * Product owner or admin once the server supports it.
- */
 export function StorySchedule({
   item,
   canManage,

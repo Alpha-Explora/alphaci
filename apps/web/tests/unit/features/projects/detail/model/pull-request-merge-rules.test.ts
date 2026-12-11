@@ -22,8 +22,6 @@ describe('explainMergeState', () => {
   });
 
   it('does not tell an author they need a reviewer when nothing is blocking', () => {
-    // The old copy told every author a second reviewer was needed, even on a
-    // branch with no review rule — which read as "you cannot merge".
     for (const state of ['clean', 'unstable', 'has_hooks']) {
       expect(explainMergeState(state, true).message).not.toMatch(/review/i);
     }
@@ -64,10 +62,6 @@ describe('mergeButtonLabel', () => {
   });
 });
 
-/**
- * Phase 1 security gates: the two 403s the backend sends for
- * `POST .../pull-requests/:number/merge` (docs/design/persona-workflow.md §5, §8.1).
- */
 describe('workspaceMergeGate / canMergeViaWorkspace', () => {
   const ROLES: ReadonlyArray<AppRole> = ['admin', 'lead', 'member'];
 

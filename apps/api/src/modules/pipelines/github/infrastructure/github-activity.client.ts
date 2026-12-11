@@ -11,7 +11,6 @@ import type {
 import type { GithubHttp } from './github-http';
 import { userWriteRefusal } from './github-workspace.mapping';
 
-/** GitHub keeps at most 300 events (3 pages of 100) for 90 days. */
 const EVENTS_PER_PAGE = 100;
 const EVENTS_MAX_PAGES = 3;
 
@@ -34,11 +33,6 @@ interface EventRow {
   payload?: Record<string, unknown>;
 }
 
-/**
- * GitHub reads behind the commits list and the Audit trail's GitHub activity.
- * Kept apart from GithubService (already the largest file in the product)
- * because none of it shares state with provisioning.
- */
 export class GithubActivityClient {
   constructor(private readonly http: GithubHttp) {}
 
@@ -57,8 +51,6 @@ export class GithubActivityClient {
       { headers: this.http.workspaceHeaders(accessToken) },
     );
 
-    // 404 (branch or repository not visible) and 409 (empty repository) are
-    // normal states of a browsing UI: an empty list, not an error banner.
     if (response.status === 404 || response.status === 409) {
       return { items: [], hasNextPage: false };
     }

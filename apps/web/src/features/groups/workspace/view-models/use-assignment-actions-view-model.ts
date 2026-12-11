@@ -9,7 +9,6 @@ import {
 import type { RepositoryAssignment } from '../../data/hierarchy-contracts';
 
 export interface AssignmentActionsViewModel {
-  /** `busy` while one row's action runs; `error` after one failed. */
   status: 'idle' | 'busy' | 'error';
   busyId: string | null;
   error: string | null;
@@ -17,7 +16,6 @@ export interface AssignmentActionsViewModel {
   reconcile: (assignment: RepositoryAssignment) => Promise<void>;
 }
 
-/** Revoking or repairing one repository assignment, one row at a time. */
 export function useAssignmentActionsViewModel({
   repositoryId,
   onAssignmentsChange,

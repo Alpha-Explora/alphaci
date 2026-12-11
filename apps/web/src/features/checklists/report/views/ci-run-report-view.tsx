@@ -100,11 +100,6 @@ function CiRunReportPage() {
   );
 }
 
-/**
- * The printable CI run report: what failed and how to fix it, then every stage
- * with its figures, without the app shell so the PDF holds the report and
- * nothing else. Which execution comes from the query.
- */
 export function CiRunReportView() {
   return (
     <Suspense

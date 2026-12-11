@@ -896,9 +896,6 @@ describe('RenderEnvClient', () => {
           commitMessage: 'feat: add logs endpoint',
           createdBy: null,
           trigger: 'auto_deploy',
-          // Render serves every deploy from one stable service URL and
-          // reports no lane, PR, or per-deploy console link, so callers fall
-          // back to what the target knows.
           deploymentUrl: null,
           environment: null,
           pullRequestNumber: null,
@@ -1091,9 +1088,6 @@ describe('RenderEnvClient', () => {
     });
 
     it('reverses a default (backward) page so lines tied at the same millisecond come out in emission order', async () => {
-      // Render's direction defaults to backward (newest first) when the
-      // caller doesn't specify one — queryLogs must pass that through to
-      // mapRenderLogsPage so it knows to reverse before its stable sort.
       const tiedTimestamp = '2026-07-12T00:00:00.123Z';
       global.fetch = jest.fn().mockResolvedValueOnce(
         jsonResponse({

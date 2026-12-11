@@ -14,11 +14,6 @@ import { useDeploymentProvisioningForm } from './use-deployment-provisioning-for
 import { useHostingChoice } from './use-hosting-choice';
 import type { ProjectOptionsCatalogState } from './use-project-options-catalog';
 
-/**
- * The create wizard's hosting: the project-wide Hosting choice, the Vercel /
- * Render targets (named after the repository until edited), whether the
- * Render-variable rule holds, and the create input the choice decides.
- */
 export function useWizardHosting(input: {
   createForm: CreateProjectFormState;
   envProvisioningEnabled: boolean;
@@ -29,8 +24,6 @@ export function useWizardHosting(input: {
     input;
   const { layout, isDualShape, selectedProjectKind } =
     wizardShape(projectCatalog);
-  // The targets' own on/off stays off: the Hosting choice decides, and the
-  // existing-repo path keeps sending no provisioning, as before.
   const deploymentProvisioning = useDeploymentProvisioningForm(
     projectCatalog.selectedRepoShapeId,
     {
@@ -47,7 +40,6 @@ export function useWizardHosting(input: {
     onprem: onpremHosting,
     layout,
     selectedProjectKind,
-    // Pre-filled from the backend's catalog: each scaffold's port and health path.
     onpremRuntimes: onpremSlotRuntimes({
       layout,
       selectedProjectType: projectCatalog.selectedProjectType,
@@ -57,12 +49,9 @@ export function useWizardHosting(input: {
     }),
   });
 
-  /** The deployment fields of the create input, for the current choice. */
   function createFields(): HostingCreateFields {
     return hostingCreateFields({
       choice: hosting.choice,
-      // Without provisioning on this deployment, nothing is sent and the
-      // backend adds its default target, as it always has.
       hostedProvisioning: envProvisioningEnabled
         ? deploymentProvisioning.hostedPayload
         : undefined,
@@ -75,7 +64,6 @@ export function useWizardHosting(input: {
   return {
     deploymentProvisioning,
     hosting,
-    /** Only Vercel / Render has a Render service to configure. */
     renderVariablesMissing: renderVariablesBlockingFor({
       choice: hosting.choice,
       provisioningOffered: envProvisioningEnabled,

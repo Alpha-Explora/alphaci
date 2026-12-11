@@ -31,7 +31,6 @@ import type { RequirementItemsViewModel } from '../view-models/use-requirement-i
 import { ArrowDownIcon, ArrowUpIcon } from './requirement-icons';
 import { StorySchedule } from './story-schedule';
 
-/** Add or edit one story / item, in place. */
 export function ItemForm({
   vm,
   itemLabel,
@@ -248,7 +247,6 @@ function isEditing(vm: RequirementItemsViewModel, itemId: string): boolean {
   return vm.editing?.mode === 'edit' && vm.editing.itemId === itemId;
 }
 
-/** A failed write on this row (not one from its open form). */
 function RowError({
   vm,
   itemId,
@@ -307,10 +305,6 @@ function ItemFoot({
   );
 }
 
-/**
- * QA's verdict on the item, beside its title: nothing while it is pending
- * (QA has not looked), and how bad it is when QA failed it or sent it back.
- */
 function Verdict({
   verdict,
 }: Readonly<{ verdict: ProjectQaRunItem | undefined }>) {
@@ -325,11 +319,6 @@ function Verdict({
   );
 }
 
-/**
- * What QA will check on this story: its test case categories and test
- * cases, read-only and folded. The QA Team writes them from the QA checklist.
- * Nothing when QA has written none.
- */
 function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
   const total = item.testCategories.reduce(
     (sum, category) => sum + category.testCases.length,
@@ -365,13 +354,6 @@ function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
   );
 }
 
-/**
- * One story or item: what it is, how QA knows it is done, and its Progress.
- * Developers get the Progress control and nothing else; Product owners and
- * admins also edit, reorder and delete it. Given QA's `verdict` (the
- * Project checklist), it shows that too, with QA's notes when the item
- * was sent back, failed or blocked.
- */
 export function RequirementItemRow({
   item,
   index,

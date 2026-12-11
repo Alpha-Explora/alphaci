@@ -52,7 +52,6 @@ function setup({
   member?: boolean;
   requirement?: QaChecklistRow | null;
   delivered?: boolean;
-  /** The deployment's testCaseAuthors option; omitted builds no options port. */
   authors?: 'qa-team' | 'qa-team-and-leads';
 } = {}) {
   const checklists = {
@@ -93,7 +92,6 @@ function setup({
     access,
     iterations,
     audit,
-    // 'qa-team' is the catalog default for the option.
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
     }),

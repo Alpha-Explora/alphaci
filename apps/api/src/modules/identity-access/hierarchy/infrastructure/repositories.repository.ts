@@ -17,9 +17,7 @@ export interface RepositoryRecord {
   provisionedProjectId: string | null;
   createdAt: string;
   updatedAt: string;
-  /** Active-assignment ("developers") count — at-a-glance chip (current hierarchy summary contract). */
   assignmentCount: number;
-  /** Derived from repoFullName — null until the GitHub repo is created. */
   htmlUrl: string | null;
 }
 
@@ -71,7 +69,6 @@ export class RepositoriesRepository {
     );
     const row = result.rows[0];
     if (!row) throw new Error('Repository insert did not return a row');
-    // A freshly created Repository has zero assignments yet.
     return this.toRecord(row, 0);
   }
 
@@ -96,11 +93,6 @@ export class RepositoriesRepository {
     );
   }
 
-  /**
-   * Developer/viewer visibility: only repositories where the caller holds an
-   * assignment with status='active' (current hierarchy API contract — server-side filtering, never
-   * "returned then hidden by the FE").
-   */
   async listByDeliveryProjectForAssignee(
     deliveryProjectId: string,
     userId: string,
@@ -127,12 +119,6 @@ export class RepositoriesRepository {
     );
   }
 
-  /**
-   * Repositories of a Project that can take an AUTOMATIC GitHub grant: active,
-   * with a real GitHub repository behind them, and created by ALPHACI.
-   * Attached (pre-existing) repositories are excluded: access to those comes
-   * only from an explicit per-repository assignment by a lead or admin.
-   */
   async listActiveForGrantWithClient(
     client: SqlExecutor,
     deliveryProjectId: string,
@@ -174,7 +160,6 @@ export class RepositoriesRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /** True when ALPHACI created the repository (so automatic grants are allowed). */
   async isCreatedByAlphaci(repositoryId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `SELECT 1 FROM hierarchy.repositories WHERE id = $1 AND origin = 'created';`,
@@ -183,7 +168,6 @@ export class RepositoriesRepository {
     return (result.rowCount ?? 0) > 0;
   }
 
-  /** The hierarchy row linked to an AlphaCI project, when the link was written. */
   async findByProvisionedProjectId(
     provisionedProjectId: string,
   ): Promise<RepositoryRecord | null> {
@@ -203,7 +187,6 @@ export class RepositoriesRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /** Active-assignment counts, batched by repository id (current hierarchy summary contract). */
   private async getAssignmentCounts(
     repositoryIds: string[],
   ): Promise<Map<string, number>> {
@@ -251,12 +234,6 @@ export class RepositoriesRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /**
-   * Re-points one repository at another delivery project. The WHERE clause
-   * only matches while the repository still sits in `fromDeliveryProjectId`
-   * and the target is in the same team, so a concurrent move (or a target
-   * from another team) updates nothing and returns null.
-   */
   async moveToDeliveryProject(
     repositoryId: string,
     fromDeliveryProjectId: string,
@@ -273,7 +250,6 @@ export class RepositoriesRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
-  /** The same move inside the caller's transaction; false when nothing moved. */
   async moveToDeliveryProjectWithClient(
     client: SqlExecutor,
     repositoryId: string,
@@ -314,7 +290,6 @@ export class RepositoriesRepository {
     return result.rows[0] ?? null;
   }
 
-  /** Non-archived repositories left in one delivery project. */
   async countActiveInDeliveryProject(
     deliveryProjectId: string,
   ): Promise<number> {
@@ -329,14 +304,6 @@ export class RepositoriesRepository {
     return result.rows[0]?.count ?? 0;
   }
 
-  /**
-   * Hard-deletes one repository row (used by delivery-project delete, after
-   * its linked AlphaCI project — if any — has already been disconnected).
-   * FK CASCADE on hierarchy.repository_assignments and
-   * hierarchy.repository_configuration_changes (and, transitively,
-   * hierarchy.github_access_sync) removes everything hanging off it; no
-   * separate cleanup is needed. Returns false if the row was already gone.
-   */
   async deleteById(repositoryId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `DELETE FROM hierarchy.repositories WHERE id = $1;`,
@@ -382,10 +349,6 @@ export class RepositoriesRepository {
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       assignmentCount,
-      // GitHub always assigns https://github.com/<owner>/<repo> as the repo
-      // URL for a repo created through the normal API — deriving it from
-      // repo_full_name avoids a second persisted column for a value that's
-      // fully determined by an existing one.
       htmlUrl: row.repo_full_name
         ? `https://github.com/${row.repo_full_name}`
         : null,

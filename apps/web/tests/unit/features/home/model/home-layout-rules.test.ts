@@ -19,7 +19,6 @@ type Row = [
   string[],
 ];
 
-/* The role table: persona, metrics, main blocks, side blocks, shortcuts. */
 const TABLE: Row[] = [
   [
     'member',
@@ -264,7 +263,6 @@ describe('block states', () => {
     expect(homeBlockState('returned-by-qa', qaFailed).error).toBe(
       'Could not load QA progress.',
     );
-    // Runs still show, team-wide, when the scope could not be read.
     expect(homeBlockState('scoped-runs', qaFailed).error).toBeNull();
     expect(homeBlockState('my-work', qaFailed).error).toBeNull();
   });

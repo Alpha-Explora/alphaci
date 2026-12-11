@@ -25,11 +25,6 @@ import type {
   DeploymentTargetDeps,
 } from './deployment-target-support';
 
-/**
- * What a person may do on a target beyond editing it: reinstall its
- * deployment secrets, roll back a deploy, and resume deploys after a
- * rollback.
- */
 export class DeploymentTargetActions {
   private readonly appRoleLookup: DeploymentTargetDeps['appRoleLookup'];
   private readonly ciSecretsInstallers: DeploymentTargetDeps['ciSecretsInstallers'];
@@ -67,11 +62,6 @@ export class DeploymentTargetActions {
       targetId: target.id,
       provider: target.provider,
       actions: {
-        // Capability descriptor, not an outcome: mirrors what
-        // syncDeploymentTarget will *attempt* — a live provider check when a
-        // providerProjectId is tracked (outcome still depends on live
-        // reachability at call time), or a local-metadata-only check when
-        // there's nothing to look up against.
         sync: {
           enabled: true,
           mode: target.providerProjectId?.trim()
@@ -95,16 +85,6 @@ export class DeploymentTargetActions {
     };
   }
 
-  /**
-   * Whether the reinstall action can do anything for this target: only a
-   * provider WITH an installer registered, whose installer's own `supports()`
-   * accepts this target's deployment strategy, can be asked to reinstall
-   * anything — the same test `installCiSecretsIfSupported` already applies
-   * during provisioning (see project-deployment-provisioning.service.ts).
-   * Currently that means Vercel CI-pushed targets and Render image-pushed /
-   * existing-service targets; a Git-connected Vercel project or a Render
-   * native-Git target has no CI secrets of its own to reinstall.
-   */
   private reinstallSecretsDescriptor(
     target: DeploymentTargetSummary,
   ): { enabled: true } | { enabled: false; reason: string } {
@@ -121,21 +101,6 @@ export class DeploymentTargetActions {
     };
   }
 
-  /**
-   * Re-runs this target's CI secrets install — the same step provisioning
-   * performs once, up front (see
-   * ProjectDeploymentProvisioningService.installCiSecretsIfSupported) —
-   * without recreating anything at the provider. For a target whose secrets
-   * were never installed (an early provisioning failure, a provider that
-   * added bypass-secret support after this target already existed) or whose
-   * installed secrets need rotating.
-   *
-   * Requires the signed-in user's own GitHub token, the same way every other
-   * GitHub-writing endpoint in this codebase reads it — a missing token
-   * answers with the same "sign in again" wording `syncProjects` uses rather
-   * than a generic 401, since there is nothing else this call can do without
-   * one.
-   */
   async reinstallDeploymentSecrets(
     projectId: string,
     targetId: string,
@@ -146,13 +111,6 @@ export class DeploymentTargetActions {
       throw new BadRequestException('Project target management is disabled');
     }
 
-    // Visibility first (getOwnedTargetOrThrow's own getProjectOrThrow — 404
-    // for a project/target this user cannot see), then the persona check:
-    // app_role admin | member (see persona-access.rules.ts's
-    // canManageHosting), the sole authority now — this rewrites
-    // the repository's deployment credentials, and for an ALPHACI-managed
-    // target that means writing the platform's own provider token, the
-    // same bar Detach sets for touching a provider.
     const target = await this.support.getOwnedTargetOrThrow(
       projectId,
       targetId,
@@ -190,10 +148,6 @@ export class DeploymentTargetActions {
       ),
     });
 
-    // Persisted the same way provisioning persists it, so a target reinstalled
-    // by hand reads identically to one whose secrets were written at create
-    // time — nothing downstream (the actions descriptor above, the setup
-    // panel) can tell the two apart.
     const providerMetadata = {
       ...target.providerMetadata,
       githubSecrets: result.githubSecrets,
@@ -231,19 +185,6 @@ export class DeploymentTargetActions {
     };
   }
 
-  /**
-   * Puts an earlier deploy of this service back live, from inside ALPHACI, so
-   * nobody needs the provider's dashboard. Developers and admins only, the
-   * same bar as every other hosting action (canManageHosting). Only a deploy
-   * that went live and is not live now can be chosen, and a reason is
-   * required: it goes into the Audit trail with who did it.
-   *
-   * Render redeploys the old build as a new "rollback" deploy and keeps
-   * deploying as usual, so the next pipeline deploy replaces it. Vercel's
-   * Instant Rollback holds new production deploys off the domains until
-   * resumeDeploymentTarget, so the hold is kept on the target for the UI.
-   */
-  /** The slug of the environment a target belongs to; null for a legacy target. */
   async environmentSlugFor(
     projectId: string,
     environmentId: string | null | undefined,
@@ -331,10 +272,6 @@ export class DeploymentTargetActions {
     };
   }
 
-  /**
-   * Ends a Vercel rollback: the newest production deploy goes back live and
-   * new production deploys reach the domains again.
-   */
   async resumeDeploymentTargetDeploys(
     projectId: string,
     targetId: string,
@@ -375,7 +312,6 @@ export class DeploymentTargetActions {
     return { resumed: true, targetId: target.id, deployId };
   }
 
-  /** The owned target and its client, once the caller may act on its hosting at all. */
   private async rollbackContext(
     projectId: string,
     targetId: string,
@@ -409,7 +345,6 @@ export class DeploymentTargetActions {
     return { target, client: this.clientRegistry.getClient(target.provider) };
   }
 
-  /** Token, provider id and team scope for one call on this target's provider. */
   private async providerInputFor(
     target: DeploymentTargetSummary,
     userId: string,
@@ -442,20 +377,17 @@ export class DeploymentTargetActions {
     );
   }
 
-  /** Whether Roll back is offered for this target, and whether a hold can be resumed. */
   private rollbackDescriptor(target: DeploymentTargetSummary): {
     enabled: boolean;
     resumable: boolean;
     reason?: string;
   } {
-    let client: ReturnType<ProviderClientRegistryPort['getClient']> | null =
-      null;
+    let client: ReturnType<ProviderClientRegistryPort['getClient']> | null;
     try {
       client = this.clientRegistry.getClient(target.provider);
     } catch {
-      // A provider without a registered client offers no rollback.
+      client = null;
     }
-    // Presence checks only (`in`), so no method is pulled off its client.
     const supported =
       client !== null &&
       'rollbackDeploy' in client &&

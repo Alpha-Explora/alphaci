@@ -4,12 +4,6 @@ import type {
   ProjectDeploymentHistoryItem,
 } from '@/shared/api/contracts';
 
-/*
- * How one deploy reads wherever it is listed: the Overview's environment
- * cards and the Hosting tab's deploy rows say the same words for the same
- * deploy. Pure rules; the views draw what these return.
- */
-
 const DEPLOY_STATUS_WORDS: Record<DeploymentHistoryStatus, string> = {
   queued: 'Queued',
   building: 'Building',
@@ -20,14 +14,12 @@ const DEPLOY_STATUS_WORDS: Record<DeploymentHistoryStatus, string> = {
   unknown: 'Unknown',
 };
 
-/** "Live", "Replaced", "Failed"…; a status this app does not know reads as itself. */
 export function deployStatusWord(status: string): string {
   return DEPLOY_STATUS_WORDS[status as DeploymentHistoryStatus] ?? status;
 }
 
 export type DeployDotTone = 'ok' | 'pending' | 'danger' | 'idle';
 
-/** A listed deploy's dot: a replaced or unknown deploy is quiet, not amber. */
 export function deployDotTone(status: string): DeployDotTone {
   if (status === 'ready') return 'ok';
   if (status === 'failed' || status === 'canceled') return 'danger';
@@ -46,7 +38,6 @@ const TRIGGER_WORDS: Readonly<Record<string, string>> = {
   service_updated: 'Service updated',
 };
 
-/** "API", "New commit"; an unknown word with its underscores spaced out; null when the host did not say. */
 export function deployTriggerLabel(
   trigger: string | null | undefined,
 ): string | null {
@@ -58,11 +49,6 @@ export function deployTriggerLabel(
   return `${spaced.slice(0, 1).toUpperCase()}${spaced.slice(1)}`;
 }
 
-/**
- * How long a finished deploy took, "20s" or "1m 05s", from when the host began
- * it (or, without that, when it was created) to when it finished. Null while
- * it runs, or when the times do not parse.
- */
 export function deployDurationLabel(deploy: {
   createdAt: string | null;
   startedAt?: string | null;
@@ -77,10 +63,6 @@ export function deployDurationLabel(deploy: {
   return `${minutes}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
-/**
- * The Hosting deploy rows, with the commit message the branch previews
- * already looked up where the host sent none (a Render image deploy).
- */
 export function withPreviewCommitMessages(
   deploys: ReadonlyArray<ProjectDeploymentHistoryItem>,
   previews: ReadonlyArray<ProjectBranchPreview> | null,

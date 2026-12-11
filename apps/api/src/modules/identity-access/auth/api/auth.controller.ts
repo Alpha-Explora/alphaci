@@ -80,15 +80,12 @@ export class AuthController {
     return { ok: true };
   }
 
-  /** GET /auth/config-check — non-sensitive config diagnostic (no secrets exposed) */
   @SkipThrottle()
   @UseGuards(DevOnlyGuard)
   @Get('config-check')
   configCheck() {
     const cfg = this.configService.getOrThrow<AppConfig>('app');
     return {
-      // Deploy-freshness marker: only present once this exact commit is live.
-      // Safe to delete once the enforced-org deploy-staleness issue is resolved.
       diagnosticBuildTag: 'enforced-org-diag-1',
       githubScope: cfg.github.scope || '(empty)',
       githubAppSlug: cfg.github.appSlug || '(empty)',
@@ -113,23 +110,15 @@ export class AuthController {
   @Get('me')
   async me(@Req() req: Request): Promise<AuthMeResponse> {
     const user = await this.authService.getSessionUser(req);
-    // SessionAuthGuard has already refused a request without a session, so
-    // there is no signed-out answer: a client reads a 401 as signed out.
     if (!user) {
       throw unauthorized('AUTHENTICATION_REQUIRED', 'Authentication required');
     }
 
-    // Role + provenance in one round-trip.
     const { role: storedAppRole, source: appRoleSource } =
       await this.platformAdminAccessService.findAppRoleWithSource(user.id);
     const platformRole = await this.platformAdminAccessService.findRole(
       user.id,
     );
-    // Effective persona, folded exactly like the server gates
-    // (ProjectsRepository.findAppRole): any platform_admins row is 'admin',
-    // otherwise the stored app_role. Without this a platform admin whose
-    // stored app_role is 'member' got member UI while every API gate treated
-    // them as admin.
     const appRole = platformRole !== null ? 'admin' : storedAppRole;
     const specialAccess =
       await this.platformAdminAccessService.findSpecialAccess(user.id);
@@ -137,19 +126,9 @@ export class AuthController {
     return {
       authenticated: true,
       user,
-      // null for ordinary users; 'admin' | 'super_admin' for platform admins.
-      // The frontend uses this to gate the /admin surface.
       platformRole,
-      // Global hierarchy role ('admin' | 'lead' | 'qa' | 'member'). The frontend uses
-      // this to gate create actions (systems/repositories) — only admin/lead,
-      // and to show the "Team lead" / "Developer" badge in the sidebar.
       appRole,
-      // 'github_team' (follows the org teams) or 'manual' (pinned in the
-      // Console). Surfaced so the Admin Console can explain WHY a role is
-      // what it is.
       appRoleSource,
-      // Admin-granted extras: 'qa_release' (acts as QA, may sign off and
-      // merge) and 'deployment_override' (may merge past a blocked gate).
       specialAccess,
       subscription: await Promise.resolve(
         this.subscriptionService.getForUser(user),
@@ -175,13 +154,6 @@ export class AuthController {
     };
   }
 
-  /**
-   * DELETE /auth/account
-   *
-   * Soft-deletes (archives) the authenticated user's account. All data is
-   * preserved but the account becomes inaccessible until a restore is
-   * explicitly requested. Returns { ok: true, archived: true }.
-   */
   @UseGuards(SessionAuthGuard)
   @Delete('account')
   async deleteAccount(
@@ -199,15 +171,6 @@ export class AuthController {
     return { ok: true, archived: true };
   }
 
-  /**
-   * GET /auth/account/pending
-   *
-   * Returns information about the archived account whose GitHub login was
-   * used in the most recent OAuth callback that resulted in archived_choice.
-   * The user is NOT authenticated (no SessionAuthGuard). Safe because the
-   * pendingArchived payload was set by a real OAuth callback, not by the
-   * client.
-   */
   @SkipThrottle()
   @Get('account/pending')
   async getPendingArchivedAccount(
@@ -216,16 +179,6 @@ export class AuthController {
     return this.authService.getPendingArchivedAccount(req);
   }
 
-  /**
-   * POST /auth/account/restore
-   *
-   * Restores the archived account identified by req.session.pendingArchived
-   * and establishes a full authenticated session. The user is NOT authenticated
-   * prior to calling this — their identity is validated via pendingArchived
-   * which was set by a real OAuth callback.
-   *
-   * Returns { ok: true, restored: true }.
-   */
   @Post('account/restore')
   async restoreArchivedAccount(@Req() req: Request) {
     if (!req.session.pendingArchived) {
@@ -238,16 +191,6 @@ export class AuthController {
     return { ok: true, restored: true };
   }
 
-  /**
-   * POST /auth/account/start-fresh
-   *
-   * Hard-deletes the archived account identified by req.session.pendingArchived
-   * (cascading to all child rows) and inserts a brand-new active account.
-   * A default free subscription is provisioned and a full session is
-   * established. The user is NOT authenticated prior to calling this.
-   *
-   * Returns { ok: true, created: true }.
-   */
   @Post('account/start-fresh')
   async startFreshAccount(@Req() req: Request) {
     if (!req.session.pendingArchived) {

@@ -1,8 +1,3 @@
-/**
- * Runtime-owned facts used by billing to account for managed deployment
- * capacity. The billing context consumes the dimensions as data and does not
- * need to know provider-specific identifiers or configuration field names.
- */
 export interface DeploymentUsageFact {
   readonly providerId: string;
   readonly quotaCode: 'managed_render_services' | 'managed_vercel_projects';

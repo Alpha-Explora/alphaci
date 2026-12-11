@@ -9,11 +9,6 @@ const MIGRATION = join(
   '../../supabase/migrations/identity-access/20261120000000_platform_admin_super_only.sql',
 );
 
-/**
- * The Admin tier is app_role 'admin'; identity.platform_admins holds only the
- * super-admin. Failure mode: a bare platform 'admin' row made /auth/me and the
- * team and project gates say admin while the Admin Console answered 403.
- */
 describe('Platform admin tier', () => {
   let e2e: E2eApplication;
 
@@ -27,7 +22,6 @@ describe('Platform admin tier', () => {
 
   it('turns a legacy platform admin row into the Admin app role, with Console access', async () => {
     const { agent, userId } = await e2e.signIn('lead');
-    // A row as the old two-tier table allowed it.
     await e2e.query(
       'ALTER TABLE identity.platform_admins DROP CONSTRAINT platform_admins_role_check',
     );

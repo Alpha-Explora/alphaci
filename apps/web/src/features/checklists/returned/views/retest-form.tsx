@@ -10,11 +10,6 @@ import {
   type RetestTarget,
 } from '../view-models/use-request-retest-view-model';
 
-/**
- * "Mark fixed & request re-test": a button until pressed, then an optional
- * note to QA and one request. The caller only renders it where the viewer may
- * ask — this component never decides that.
- */
 export function RetestForm({
   vm,
   target,

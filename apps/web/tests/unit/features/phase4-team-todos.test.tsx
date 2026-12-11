@@ -12,8 +12,6 @@ import type { TeamTodo } from '@/features/checklists/model/team-todo-types';
 import { TeamTodosCard } from '@/features/checklists/todos';
 import { notificationHref } from '@/features/notifications/model/notification-links';
 
-/* Phase 4, item 13: team to-dos with an assignee, due date and priority. */
-
 jest.mock('@/features/checklists/data/team-todos-repository', () => ({
   teamTodosRepository: {
     list: jest.fn(),

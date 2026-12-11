@@ -12,13 +12,6 @@ import { useAuthSession } from '@/features/auth/session';
 
 import { HomeDashboardContent } from './home-dashboard-content';
 
-/**
- * Public view for the home route.
- *
- * Owns the session guards and the WorkspaceProvider the dashboard reads its
- * selection from. Sign-out goes through useAuthSession rather than calling
- * logout() here — a view performing its own I/O is what this layer prevents.
- */
 export function HomeDashboardView() {
   const router = useRouter();
   const {
@@ -29,13 +22,9 @@ export function HomeDashboardView() {
     signOut,
     isSigningOut,
   } = useAuthSession();
-  // Surfaced in the dashboard header rather than swallowed: a failed sign-out
-  // leaves the user still signed in, and they need to know that.
   const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
 
-  // Internal workspace: there is no guest/preview mode. Unauthenticated
-  // visitors are sent to sign-in rather than shown a preview dashboard.
   useEffect(() => {
     if (status === 'signed-out') router.replace('/login?next=/home');
   }, [status, router]);

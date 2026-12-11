@@ -95,7 +95,6 @@ describe('normalizePlaywrightLive', () => {
     expect([live.done, live.passed, live.failed, live.skipped]).toEqual([
       2, 1, 1, 0,
     ]);
-    // A running test with only a file is still named by it.
     expect(live.running).toEqual([
       {
         id: 'e2e/a.spec.ts:e2e/a.spec.ts:1',

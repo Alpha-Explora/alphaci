@@ -34,7 +34,6 @@ export interface TodoActor {
   userLogin: string | null;
 }
 
-/** Personas that work on a Project. Anything else (an unknown role) gets nothing. */
 const TEAM_ROLES: ReadonlySet<PlatformAppRole> = new Set([
   'lead',
   'member',
@@ -42,7 +41,6 @@ const TEAM_ROLES: ReadonlySet<PlatformAppRole> = new Set([
   'admin',
 ]);
 
-/** The creator, a Product owner or an admin edits the details and deletes. */
 export function canEditTodo(
   row: Pick<ProjectTodoRow, 'created_by'>,
   userId: string,
@@ -62,12 +60,6 @@ function todoError(
   return conflict(code, message);
 }
 
-/**
- * Team to-dos: a Project's engineering and QA action items beside its
- * stories. Everyone on the Project team sees them, adds them and ticks them
- * done; the creator, Product owners and admins edit and delete them. Assigning
- * someone else notifies them.
- */
 @Injectable()
 export class ProjectTodosService {
   private readonly logger = new Logger(ProjectTodosService.name);
@@ -143,8 +135,6 @@ export class ProjectTodosService {
     const role = await this.requireTeamRole(actor.userId);
     const current = await this.requireTodo(deliveryProjectId, todoId);
     const { status, expectedRowVersion, ...details } = dto;
-    // The validation pipe builds a class instance whose optional fields exist
-    // as undefined keys, so count only the details actually sent.
     const editsDetails = Object.values(details).some(
       (value) => value !== undefined,
     );
@@ -196,8 +186,6 @@ export class ProjectTodosService {
     }
     await this.todos.delete(deliveryProjectId, todoId);
   }
-
-  // ---------------------------------------------------------------------
 
   private async patchFrom(
     project: QaProjectContext,
@@ -264,7 +252,6 @@ export class ProjectTodosService {
     }
   }
 
-  /** Only an active member of the Project's team can be assigned. */
   private async resolveAssignee(
     project: QaProjectContext,
     assigneeId: string,
@@ -284,7 +271,6 @@ export class ProjectTodosService {
     return { id: member.id, login: member.login ?? '' };
   }
 
-  /** Best effort: the to-do is saved whether or not the notification is. */
   private async notifyAssignee(
     project: QaProjectContext,
     row: ProjectTodoRow,

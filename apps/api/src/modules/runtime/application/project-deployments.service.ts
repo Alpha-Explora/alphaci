@@ -29,20 +29,11 @@ import type { ProviderDeployEvent } from './ports/runtime-env-provider.client';
 import { ShortTtlCoalescer } from './short-ttl-coalescer';
 import { DeploymentHistorySourceRegistry } from '../core/deployment-history-source.registry';
 
-/**
- * Deploy history is read on every Overview load / preview card / QA lookup,
- * i.e. once per viewer request, but a provider rate-limits per credential. A
- * result this young is shared between viewers instead of refetched; short
- * enough that a deploy's status still looks live.
- */
 const DEPLOY_HISTORY_SHARE_TTL_MS = 12_000;
 
-/** One target's contribution to the live fetch. */
 interface TargetFetchOutcome {
   items: ProjectDeploymentHistoryItem[];
-  /** True when a provider request was actually issued. */
   attempted: boolean;
-  /** The provider whose request failed, if it did. */
   failedProvider: string | null;
 }
 
@@ -87,8 +78,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     const live = await this.fetchLiveDeployments(targets, userId);
     const providerError = this.providerErrorMessage(live.failedProviders);
 
-    // Nothing was asked: no registry, no targets, or no target with a
-    // resolvable token. That is the only case where "not connected" is true.
     if (live.attempted === 0) {
       return {
         enabled: true,
@@ -99,8 +88,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
       };
     }
 
-    // Asked and got nothing but failures. Falling back to the fixture feed
-    // here is what used to report a provider outage as "simulated data".
     if (live.items.length === 0 && live.failedProviders.size > 0) {
       return {
         enabled: true,
@@ -111,8 +98,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
       };
     }
 
-    // Answered — possibly with an empty list, which is a real answer and must
-    // not fall through to the fixtures.
     return {
       enabled: true,
       mode: 'live',
@@ -122,22 +107,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     };
   }
 
-  /**
-   * The environments this project is configured to have, deployed or not.
-   *
-   * A project provisioned an hour ago has a uat and a main environment with
-   * real addresses and nothing released to either. Answering only from history
-   * made that project look like it had no environments at all - the opposite
-   * of what provisioning had just done - so the one screen meant to show where
-   * a deployment lives was empty exactly when someone first goes looking.
-   *
-   * Which branches a slot answers on is derived rather than asked of the
-   * provider: a target that names a branch describes that branch, and a slot
-   * with a single target serves every hosted branch from it. That covers both
-   * shapes in use - a service per branch, and one project serving all of them -
-   * without this file knowing which provider is which, and
-   * check:provider-encapsulation would reject it if it did.
-   */
   async listEnvironments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]> {
@@ -188,13 +157,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     return environments;
   }
 
-  /**
-   * Fetches deploy history from every target's provider.
-   *
-   * Reports what was attempted and what failed rather than collapsing both
-   * into an empty list, so the caller can tell "nothing to show" apart from
-   * "could not reach the provider".
-   */
   private async fetchLiveDeployments(
     targets: DeploymentTargetSummary[],
     userId: string,
@@ -218,12 +180,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     return { items, attempted, failedProviders };
   }
 
-  /**
-   * A message naming the providers that failed, safe to show to the reader.
-   *
-   * Deliberately does not carry the provider's own error text: that can hold
-   * a URL or a token fragment. The detail is logged instead.
-   */
   private providerErrorMessage(failedProviders: Set<string>): string | null {
     if (failedProviders.size === 0) {
       return null;
@@ -271,15 +227,10 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
       if (!target.providerProjectId?.trim()) return skipped;
       const client = this.clientRegistry.getClient(target.provider);
       if (!client.getDeployHistory) return skipped;
-      // Resolving the token is part of "is this connected at all", not part
-      // of the request, so a missing one is a skip rather than a failure.
       const token = await this.resolveProviderToken(target, userId);
       if (!token) return skipped;
       const getDeployHistory = client.getDeployHistory.bind(client);
       const providerProjectId = target.providerProjectId;
-      // Keyed by target AND credential, and only reached once THIS user's
-      // token resolved, so sharing never hands history to someone who could
-      // not have fetched it.
       const events = await this.deployHistoryReads.run(
         `${target.id}|${target.providerConnectionId ?? target.ownershipMode ?? 'default'}`,
         DEPLOY_HISTORY_SHARE_TTL_MS,
@@ -296,12 +247,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
         targetName: target.providerProjectName,
         provider: target.provider,
         slot: target.slot,
-        // The provider's own lane wins when it reports one; the target's
-        // configured Render environment is the fallback for providers that
-        // don't distinguish production from preview.
         environment: event.environment ?? target.renderEnvironmentName ?? null,
-        // Likewise: Vercel names the branch on the deployment itself, Render
-        // only knows the branch the target tracks.
         branch: event.commitRef ?? target.branchName,
         commitSha: event.commitSha,
         commitMessage: event.commitMessage,
@@ -311,8 +257,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
         startedAt: event.startedAt ?? null,
         readyAt: event.readyAt,
         trigger: event.trigger,
-        // Per-deployment hostname where the provider issues one, otherwise
-        // the target's stable public URL.
         deploymentUrl:
           event.deploymentUrl ??
           this.providerRegistry
@@ -332,10 +276,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
 
       return { items, attempted: true, failedProvider: null };
     } catch (error) {
-      // Other targets still get their turn, but the failure is reported
-      // rather than swallowed: an unreported one reached the reader as
-      // "no provider integration is connected yet", which sent people to
-      // reconnect a working integration during a provider outage.
       this.logger.warn(
         `Deploy history unavailable for target ${target.id} on ${target.provider}: ${this.sanitizeError(error)}`,
       );
@@ -343,7 +283,6 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     }
   }
 
-  /** Strips credentials before a provider message reaches the log. */
   private sanitizeError(error: unknown): string {
     const raw = error instanceof Error ? error.message : String(error);
     return raw.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').slice(0, 500);

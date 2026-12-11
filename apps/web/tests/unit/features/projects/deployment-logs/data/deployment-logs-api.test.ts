@@ -89,7 +89,6 @@ describe('deployment logs data', () => {
     expect(onError).toHaveBeenCalledTimes(2);
     expect(onError).toHaveBeenLastCalledWith('malformed');
 
-    // A transient drop reconnects on its own and is not reported.
     source.fail(FakeEventSource.CONNECTING);
     expect(onError).toHaveBeenCalledTimes(2);
     source.fail(FakeEventSource.CLOSED);

@@ -1,8 +1,3 @@
-/**
- * The report page's glyphs, inline (the app has no icon package). Decorative
- * only — every use sits beside text that carries the meaning.
- */
-
 import type { ReactNode } from 'react';
 
 function Glyph({

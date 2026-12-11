@@ -117,10 +117,6 @@ function PanelState({
   );
 }
 
-/**
- * For a repository filed under a Project: its requirements live on the
- * Project now, edited there by the Product owner; this tab only lists them.
- */
 function ProjectPointer({ scope }: Readonly<{ scope: QaScope }>) {
   if (scope.kind !== 'project') return null;
   return (
@@ -142,11 +138,6 @@ function ProjectPointer({ scope }: Readonly<{ scope: QaScope }>) {
   );
 }
 
-/**
- * The project's Checklists tab: every checklist shared to this project, with
- * its items in order. Read-only for everyone — checklists are written at the
- * team — so leads get a way to the team page instead of an editor here.
- */
 export function ProjectChecklistsPanel({
   projectId,
   workspaceId,
@@ -154,11 +145,8 @@ export function ProjectChecklistsPanel({
   myItems = null,
 }: Readonly<{
   projectId: string;
-  /** The owning team. Null for a project outside any team: no manage link then. */
   workspaceId: string | null;
-  /** A repository in a Project points at the Project's requirements instead of team templates. */
   qaScope?: QaScope;
-  /** The viewer's "My QA items" list, when this tab carries it (shown above the checklists). */
   myItems?: ReactNode;
 }>) {
   const inProject = qaScope.kind === 'project';

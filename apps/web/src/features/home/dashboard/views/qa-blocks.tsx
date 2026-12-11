@@ -32,8 +32,6 @@ import {
   type BlockContext,
 } from './persona-blocks';
 
-/* ── QA Team: "What do I verify next?" ──────────────────────────────────── */
-
 export const NEEDS_NEWER_BACKEND = 'Needs a newer backend.';
 
 function VerificationLink({
@@ -65,7 +63,6 @@ function VerificationLink({
   );
 }
 
-/** Every Project with a run, open ones first; each opens QA Studio on its frontend. */
 export function verificationBlock(ctx: BlockContext): ReactNode {
   const { data, reduced } = ctx;
   return (
@@ -112,7 +109,6 @@ function UatLink({ row }: Readonly<{ row: UatAutomationRow }>) {
   );
 }
 
-/** The newest uat run of each repository, with what its verify stage found. */
 export function uatAutomationBlock(ctx: BlockContext): ReactNode {
   const { data, reduced } = ctx;
   return (
@@ -170,7 +166,6 @@ function RetestList({
   );
 }
 
-/** Items a Developer marked done that QA has not verified again yet. */
 export function retestBlock(ctx: BlockContext): ReactNode {
   const rows = ctx.data.retest;
   return (
@@ -223,7 +218,6 @@ function DefectBreakdown({ ctx }: Readonly<{ ctx: BlockContext }>) {
   );
 }
 
-/** Open defects across the Projects in scope, by severity. */
 export function defectsBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeSideBlock

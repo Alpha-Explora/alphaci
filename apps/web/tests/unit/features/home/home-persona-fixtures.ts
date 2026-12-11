@@ -9,13 +9,6 @@ import type {
   TeamQaProject,
 } from '../../../../src/features/home/model/home-types';
 
-/* One small team, read by every Home test:
- *   Storefront (dp-shop): shop-fe + shop-be, 2 Features, an open QA run,
- *     items returned to development; the viewer is its Developer.
- *   Payments (dp-pay): pay-be, 0 Features, signed off Approved and not
- *     merged yet; no Developer members; the viewer is its QA.
- *   Loyalty (dp-new): no repositories and no run. */
-
 export function repository(
   name: string,
   projectId: string | null,
@@ -137,7 +130,6 @@ export const SHOP = qaProject('dp-shop', 'Storefront', {
       blocked: 1,
       returned_to_dev: 2,
     }),
-    // Archived: never counted.
     requirementSummary(
       { returned_to_dev: 9 },
       { id: 'req-old', archivedAt: '2026-09-01T00:00:00Z' },
@@ -219,7 +211,6 @@ export function overview(
   return { projects, supports: { ...ALL_SUPPORTED, ...supports } };
 }
 
-/** The same Projects as an older backend sends them: no latestRun, counts, promotion or membership. */
 export function olderOverview(): TeamQaOverview {
   const strip = (project: TeamQaProject): TeamQaProject => ({
     ...project,
@@ -276,7 +267,6 @@ export function run(
   };
 }
 
-/** Newest first, as the server sends them. */
 export const RUNS: RunGroup[] = [
   run('shop-fe', 'dev', 'failure', '2026-10-13T10:00:00Z'),
   run('pay-be', 'dev', 'running', '2026-10-13T09:00:00Z'),

@@ -1,11 +1,5 @@
 import { startApplication, type E2eApplication } from './support/application';
 
-/**
- * Deleting an account ends every session of it, not only the one that asked.
- * Failure mode: a second browser, signed in before the deletion, kept acting
- * as the archived account because the session guard trusted the session's
- * cached copy of the user.
- */
 describe('Account deletion and other sessions', () => {
   let e2e: E2eApplication;
 

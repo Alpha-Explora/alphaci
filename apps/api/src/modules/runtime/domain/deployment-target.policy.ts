@@ -1,12 +1,3 @@
-/**
- * Provider/slot compatibility rules (framework- and vendor-independent).
- *
- * A deployment target pairs exactly one provider with one slot. Slot support
- * comes from the registered provider descriptor rather than a closed vendor
- * list, so a new provider can contribute its own capabilities without editing
- * this policy.
- */
-
 export interface ProviderSlotDefinition {
   label: string;
   supportedSlots: readonly string[];
@@ -50,13 +41,6 @@ export function assertProviderSlotAllowed(
   });
 }
 
-/**
- * Environment scope value object: lane + branch validated together.
- *
- * Production has no branch (the provider resolves it from its own production
- * branch setting); preview is meaningless without one. The database enforces
- * the same pairing (project_env_var_metadata_lane_branch_check).
- */
 export const GIT_BRANCH_PATTERN =
   /^(?!\/)(?!.*\/\/)(?!.*\.\.)[\w\-./]{1,255}(?<!\/)$/;
 

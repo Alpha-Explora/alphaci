@@ -49,24 +49,12 @@ type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
 
 const TEST_CASES_CHANGED_EVENT = 'qa.requirement.test_cases_changed';
 
-/** The story a test case write targets, after every check passed. */
 interface StoryScope {
   requirement: QaChecklistRow;
   item: QaChecklistItemRow;
   userId: string;
 }
 
-/**
- * QA's test cases under a User story (ADR-0014, amendment 10): categories and
- * the cases inside them. Only QA and admins write them; any member of the
- * Project's group reads them (they ride on the requirement and run payloads).
- *
- * Same two authorization layers as requirements: a non-member of the group
- * gets 404, then the allow-list (canManageTestCases). The story must belong
- * to a Feature (functional requirement) that is neither archived nor in a
- * delivered Iteration. Every write answers the story's whole set of test
- * cases, and re-syncs the Iteration's open QA runs in the same transaction.
- */
 @Injectable()
 export class QaTestCasesService {
   constructor(
@@ -271,7 +259,6 @@ export class QaTestCasesService {
       testCaseId,
       dto.expectedRowVersion,
       {
-        // exactOptionalPropertyTypes: omit absent keys.
         ...(dto.title !== undefined
           ? { title: requireNonBlank(dto.title, 'title') }
           : {}),
@@ -318,7 +305,6 @@ export class QaTestCasesService {
     };
   }
 
-  /** 404 for a non-member or a missing story, then the role, the Iteration, the archive and the kind. */
   private async requireWritableStory(
     requirementId: string,
     itemId: string,
@@ -339,7 +325,6 @@ export class QaTestCasesService {
     if (!item) {
       throw new NotFoundException('Requirement item not found');
     }
-    // QA role: a Developer holding qa_release writes test cases as QA.
     if (
       !canManageTestCases(
         await this.access.findQaRole(userId),

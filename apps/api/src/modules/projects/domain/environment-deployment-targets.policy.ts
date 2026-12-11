@@ -1,16 +1,9 @@
-/** A creation-time target, optionally limited to one environment. */
 export interface EnvironmentScopedTarget {
   slot: string;
   provider: string;
   environmentSlug?: string | undefined;
 }
 
-/**
- * The targets one environment is created with: its own target for a slot
- * where it has one, and otherwise the target every environment shares. This
- * is how test and UAT run on hosted providers while production runs on an
- * on-prem host.
- */
 export function targetsForEnvironment<Target extends EnvironmentScopedTarget>(
   targets: readonly Target[],
   environmentSlug: string,
@@ -28,10 +21,6 @@ export function targetsForEnvironment<Target extends EnvironmentScopedTarget>(
   ];
 }
 
-/**
- * Why a project's creation targets cannot be provisioned, or null. Checked
- * before the repository exists, so a refused request leaves nothing behind.
- */
 export function environmentTargetsProblem(
   environments: readonly { slug: string }[] | undefined,
   targets: readonly EnvironmentScopedTarget[],

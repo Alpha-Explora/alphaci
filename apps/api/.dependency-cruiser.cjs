@@ -1,15 +1,3 @@
-/**
- * Module boundary enforcement.
- *
- * The structure in src/modules/ is only real if crossing a boundary fails
- * the build.
- *
- *   npm run boundaries        # report (ignores known violations)
- *   npm run boundaries:new    # strict report (no ignore list)
- *   npm run boundaries:graph  # visual graph (needs graphviz)
- */
-// The top-level module folders are the six bounded contexts. Keep this map
-// next to the dependency rules so every gate uses the same context data.
 const contextByModule = Object.freeze({
   'identity-access': 'identity-access',
   projects: 'projects',

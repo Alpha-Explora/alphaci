@@ -17,7 +17,6 @@ import { AuthIdentityModule } from './auth-identity.module';
     AuthIdentityModule,
     EventsModule,
     AdminModule,
-    // GithubTeamRoleService — derives app_role from GitHub org teams at login.
     GithubModule,
   ],
   controllers: [AuthController],

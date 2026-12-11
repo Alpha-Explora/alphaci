@@ -19,11 +19,6 @@ export class MeController {
     private readonly assignmentsRepository: AssignmentsRepository,
   ) {}
 
-  /**
-   * Developer dashboard "My groups" (current hierarchy API contract). Wrapped
-   * in { items } — the /me/* and activity endpoints return objects, not bare
-   * arrays, matching how GroupActivityService already wraps its own response.
-   */
   @Get('groups')
   async getMyGroups(@Req() req: Request) {
     const items = await this.groupsRepository.listForUser(
@@ -32,7 +27,6 @@ export class MeController {
     return { items };
   }
 
-  /** Developer dashboard "My assigned repositories" + "Repository access status" (current hierarchy API contract). */
   @Get('assigned-repositories')
   async getMyAssignedRepositories(@Req() req: Request) {
     const items =

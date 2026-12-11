@@ -1,8 +1,3 @@
-/* Domain barrel — shared types and pure rules only.
- *
- * Actions are imported from their own slice (`@/features/teams/detail`,
- * `@/features/teams/settings`, …) so a consumer pulls in one action rather
- * than the whole domain. */
 export type {
   ProvisionedProject,
   Team,

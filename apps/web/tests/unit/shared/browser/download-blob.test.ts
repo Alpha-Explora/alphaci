@@ -22,7 +22,6 @@ describe('downloadBlob', () => {
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(function (this: HTMLAnchorElement) {
         clicked.push(this);
-        // Attached while clicked (Firefox ignores detached anchors).
         expect(document.body.contains(this)).toBe(true);
       });
     const blob = new Blob(['{}'], { type: 'application/json' });
@@ -36,7 +35,6 @@ describe('downloadBlob', () => {
     );
     expect(clicked[0].getAttribute('href')).toBe('blob:report-1');
     expect(document.querySelector('a')).toBeNull();
-    // Revoked on the next task, not in the click's own tick.
     expect(revokeObjectURL).not.toHaveBeenCalled();
     jest.runAllTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:report-1');

@@ -1,6 +1,5 @@
 'use client';
 
-/* `message` is always the view-model's user-safe error, never a raw ApiError. */
 export function RunsErrorState({
   message,
   onRetry,

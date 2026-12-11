@@ -22,7 +22,6 @@ import { formatApiError } from '../model/workflow-studio-rules';
 import { roleGateErrorMessage } from '../model/role-gate-rules';
 import { navigateToExternalUrl } from './navigation';
 
-/** The `installation_id` GitHub's install redirect left in the URL, if any. */
 function callbackInstallationId(): string | null {
   if (typeof window === 'undefined') return null;
   return new URLSearchParams(window.location.search).get('installation_id');
@@ -39,7 +38,6 @@ export function useGithubInstallations(
 ) {
   const [linkedRepos, setLinkedRepos] = useState<LinkedGitHubRepo[]>([]);
   const [selectedRepoFullName, setSelectedRepoFullName] = useState('');
-  // The mount effect starts both reads, so both are loading from the first render.
   const [loadingLinkedRepos, setLoadingLinkedRepos] = useState(true);
   const [linkedReposLoaded, setLinkedReposLoaded] = useState(false);
   const [installationAccounts, setInstallationAccounts] = useState<
@@ -52,9 +50,6 @@ export function useGithubInstallations(
   const [installUrl, setInstallUrl] = useState<string | null>(null);
   const [appSlug, setAppSlug] = useState<string | null>(null);
   const [loadingInstallUrl, setLoadingInstallUrl] = useState(false);
-  // A GitHub install redirect carries the installation to link: the callback
-  // effect below links it, so it starts as the typed id and as linking.
-  // Neither value is rendered, so the server render's defaults cannot mismatch.
   const [installationId, setInstallationId] = useState(
     () => callbackInstallationId() ?? '',
   );
@@ -99,10 +94,6 @@ export function useGithubInstallations(
     return url.toString();
   }, []);
 
-  /**
-   * Reads linked repos; a loud read also ends the loading state it was started
-   * under. State is only written from the answer, never before the request.
-   */
   const readLinkedRepos = useCallback(
     (silent: boolean): Promise<void> =>
       getLinkedGithubRepos()
@@ -125,10 +116,6 @@ export function useGithubInstallations(
     [setStatusMessage],
   );
 
-  /**
-   * Reads installation accounts; a loud read also ends the loading state it
-   * was started under. State is only written from the answer.
-   */
   const readInstallationAccounts = useCallback(
     (silent: boolean): Promise<void> =>
       getGithubInstallationAccounts()
@@ -233,7 +220,6 @@ export function useGithubInstallations(
     const urlInstallationId = params.get('installation_id');
     if (!urlInstallationId) return;
 
-    // installationId and linkingInstallation already start from this param.
     autoLinkFiredRef.current = true;
 
     params.delete('installation_id');

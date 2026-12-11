@@ -37,7 +37,6 @@ const API_VERIFY = verifyFailure({
   },
 });
 
-/** A Project run: a frontend (18/20 browser tests) and a backend (9/9 API tests), both with unit tests. */
 function results(): PlaywrightResults {
   const run = normalizeProjectRunCurrent({
     run: projectRunWire({

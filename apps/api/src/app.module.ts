@@ -14,9 +14,6 @@ import { CorrelationIdMiddleware } from '#kernel/http/middleware/correlation-id.
 import { HealthModule } from './health/health.module.js';
 import { CompositionModule } from '#kernel/composition/composition.module.js';
 
-// Bounded-context composition roots. Feature modules are wired behind these
-// six roots so adding or extracting a context does not require editing the
-// application module's feature list.
 import { IdentityAccessModule } from '#modules/identity-access/identity-access.module.js';
 import { BillingModule } from '#modules/billing/billing.module.js';
 import { PipelinesModule } from '#modules/pipelines/pipelines.module.js';
@@ -35,14 +32,9 @@ import { PlatformOpsModule } from '#modules/platform-ops/platform-ops.module.js'
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['.env.local', '.env'],
-      // The E2E suite sets this so a developer's local credentials can never
-      // reach a test run; every value then comes from the process environment.
       ignoreEnvFile: process.env['ALPHACI_IGNORE_ENV_FILE'] === 'true',
       cache: true,
       load: [appConfig],
-      // validateEnv runs unconditionally in all environments so that
-      // missing/malformed secrets cause a hard crash at startup rather than
-      // silently degrading to insecure fallbacks during local development.
       validate: validateEnv,
     }),
     ThrottlerModule.forRoot({
@@ -55,13 +47,11 @@ import { PlatformOpsModule } from '#modules/platform-ops/platform-ops.module.js'
         },
         ...ONPREM_AGENT_THROTTLERS,
       ],
-      // Per-key fixed windows; the bundled storage cancels other keys' expiry timers.
       storage: new FixedWindowThrottlerStorage(),
     }),
     CompositionModule,
     HealthModule,
 
-    // Bounded contexts
     IdentityAccessModule,
     BillingModule,
     PipelinesModule,

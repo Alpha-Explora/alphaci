@@ -30,7 +30,6 @@ export interface GithubInstallation {
 
 import type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-contracts';
 
-/** A repository an installation gives ALPHACI access to: the wire's LinkedGitHubRepo. */
 export type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-contracts';
 
 @Injectable()
@@ -39,10 +38,6 @@ export class GithubInstallationsRepository {
 
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Upsert a GitHub App installation record for the given user.
-   * Returns the stored installation row.
-   */
   async upsert(
     userId: string,
     installationId: number,
@@ -96,7 +91,6 @@ export class GithubInstallationsRepository {
     return this.toInstallation(row);
   }
 
-  /** Return all installations belonging to the given user. */
   async findByUserId(userId: string): Promise<GithubInstallation[]> {
     const result = await this.databaseService.query<GithubInstallationRow>(
       `
@@ -126,14 +120,6 @@ export class GithubInstallationsRepository {
     return result.rows.map((row) => this.toInstallation(row));
   }
 
-  /**
-   * Installation id for an org, independent of any one user.
-   *
-   * Background jobs (the role-reconciliation worker) have no acting user, so
-   * they cannot go through getInstallationAccessTokenForUser. Any non-suspended
-   * row for the org yields the same installation id — the account is the org,
-   * not the user who happened to link it — so the newest is as good as any.
-   */
   async findInstallationIdByAccountLogin(
     accountLogin: string,
   ): Promise<number | null> {
@@ -164,7 +150,6 @@ export class GithubInstallationsRepository {
     );
   }
 
-  /** Return all repos linked to installations belonging to the given user. */
   async findReposByUserId(userId: string): Promise<GithubInstallationRepo[]> {
     const result = await this.databaseService.query<GithubInstallationRepoRow>(
       `

@@ -68,8 +68,6 @@ function FixState({
   canRequest: boolean;
   vm: RequestRetestViewModel;
 }>) {
-  // Status decides, not the presence of a fix request: an item QA returned
-  // again is actionable even if an earlier round was marked fixed.
   if (canRequest && entry.item.status === 'returned_to_dev') {
     return (
       <RetestForm
@@ -125,7 +123,6 @@ function ReturnedRow({
   );
 }
 
-/** Section 1: what QA sent back, with "Mark fixed & request re-test". */
 function ReturnedSection({
   items,
   canRequest,
@@ -160,7 +157,6 @@ function ReturnedSection({
   );
 }
 
-/** Section 2: the current uat run's developer items, one group per commit. */
 function DeveloperSection({
   items,
   vm,
@@ -221,29 +217,11 @@ type MyQaItemsCardProps = Readonly<{
   projectId: string;
   enabled: boolean;
   appRole: AppRole | null | undefined;
-  /** A notification deep-link (spec §8.6, `?focus=my-qa-items`) asking this
-   * card to scroll into view and briefly highlight itself once it has
-   * something to show. */
   highlightRequested?: boolean;
-  /**
-   * Where this repository's QA happens. Filed under a Project, the card is
-   * the Project-wide list; otherwise (or on a server without it) the
-   * per-repository card below.
-   */
   qaScope?: QaScope;
-  /**
-   * For a repository in a Project: the Project page carries the Project-wide
-   * list, so draw nothing here unless the server has no such list (an older
-   * backend), in which case the per-repository card stands in for it.
-   */
   projectListElsewhere?: boolean;
 }>;
 
-/**
- * The Overview's "My QA items" card. For a repository filed under a Project
- * it lists the whole Project's items (QA verifies the Project, so the work is
- * shared); for any other repository it is the per-repository card.
- */
 export function MyQaItemsCard({
   qaScope = REPOSITORY_SCOPE,
   projectListElsewhere = false,
@@ -273,7 +251,6 @@ export function MyQaItemsCard({
   return <RepositoryMyQaItemsCard {...props} />;
 }
 
-/** The per-repository card, only while the server has no Project-wide list. */
 function RepositoryCardWithoutProjectList({
   deliveryProjectId,
   ...props
@@ -287,12 +264,6 @@ function RepositoryCardWithoutProjectList({
   return <RepositoryMyQaItemsCard {...props} />;
 }
 
-/**
- * The per-repository "My QA items" card: what QA returned on this project (with
- * "Mark fixed & request re-test"), and the current uat run's developer items
- * with the same status control QA Studio uses. It appears only while there is
- * something in either list; the server decides who may change each item.
- */
 function RepositoryMyQaItemsCard({
   projectId,
   enabled,
@@ -311,9 +282,6 @@ function RepositoryMyQaItemsCard({
   const highlightedOnce = useRef(false);
   const prefersReducedMotion = useReducedMotion();
 
-  // Runs once, only after the card has real content to focus. Guarded by a
-  // ref rather than clearing `highlightRequested` so an unrelated re-render
-  // (a re-test submitted, a reload) can never replay the scroll/focus.
   useEffect(() => {
     if (!highlightRequested || !ready || highlightedOnce.current) return;
     const node = headingRef.current;

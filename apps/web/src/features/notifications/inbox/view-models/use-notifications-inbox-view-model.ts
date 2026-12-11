@@ -45,10 +45,8 @@ export interface NotificationsInboxViewModel {
   error: string | null;
   filter: NotificationsInboxFilter;
   setFilter: (filter: NotificationsInboxFilter) => void;
-  /** Narrows All or Unread to one kind of event. */
   category: NotificationCategoryFilter;
   setCategory: (category: NotificationCategoryFilter) => void;
-  /** The categories in the current All/Unread list, with counts; empty when it is empty. */
   categoryCounts: CategoryCount[];
   markingId: string | null;
   isMarkingAll: boolean;
@@ -63,11 +61,6 @@ const EMPTY_RESPONSE: NotificationsResponse = {
   unreadCount: 0,
 };
 
-/**
- * Shares recipient data with the app shell, including live and read updates.
- * While `/capabilities` reports notifications off, nothing is requested and
- * the Inbox shows its "not enabled" state.
- */
 export function useNotificationsInboxViewModel(
   active = true,
   userId: string | null = null,
@@ -95,7 +88,6 @@ export function useNotificationsInboxViewModel(
     () => notificationCategoryCounts(listed),
     [listed],
   );
-  // A category that the list no longer holds falls back to every category.
   const shownCategory = categoryCounts.some(
     (entry) => entry.category === category,
   )

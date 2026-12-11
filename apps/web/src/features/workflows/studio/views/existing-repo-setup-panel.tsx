@@ -104,13 +104,6 @@ function ExistingRepoDiscovery({
         </span>
       </div>
 
-      {/*
-        What setup is about to do to a repository that already has
-        work in it, said while the user can still change their mind.
-        Onboarding commits files and installs secrets; discovering
-        a protected branch or an existing SonarCloud setup AFTER
-        the fact is too late to be useful.
-      */}
       <DiscoveryNotices
         baseBranch={discovery.baseBranch}
         warnings={discovery.warnings}
@@ -152,7 +145,6 @@ function ExistingRepoSetupFields({
         <LinkedReposEmptyState onRetry={() => void onRetryLinkedRepos()} />
       ) : null}
 
-      {/* This path never joins an existing Project, so the name is always asked for. */}
       <div className="wizard-field">
         <ProjectNameField
           joinedProjectName={null}

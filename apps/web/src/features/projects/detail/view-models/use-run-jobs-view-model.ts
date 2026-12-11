@@ -11,35 +11,17 @@ import {
 import type { ProjectStatus } from '../../model/projects-types';
 import { RUNS_POLL_MS } from './use-pipeline-runs-view-model';
 
-/* Re-exported so the views name these shapes without reaching into `data/`. */
 export type { JobLogResponse, RunJob };
 
 export interface RunJobsViewModel {
   open: boolean;
   toggle: () => void;
-  /** "ready" before the first expand, too: nothing is loading. */
   status: ProjectStatus;
   jobs: RunJob[] | null;
   error: string | null;
   retry: () => void;
 }
 
-/**
- * One workflow run's jobs, loaded when someone expands the run.
- *
- * Moved out of the row component, which called the API itself — the
- * views-must-not-fetch rule could not see it because the import went through
- * the `@/features/projects` barrel.
- *
- * THE FETCHING RULE is unchanged. Jobs load on expand and are never fetched by
- * the run list's poll. The one narrow exception: an EXPANDED run that has not
- * completed re-reads its own jobs on the list's interval, and stops the moment
- * it completes or is closed. Fetching jobs for every listed run on every tick
- * would drain the organisation-wide GitHub rate limit.
- *
- * Refreshes never raise the spinner: blanking the panel every fifteen seconds
- * while someone reads a step would be worse than a slightly stale list.
- */
 export function useRunJobsViewModel(options: {
   projectId: string;
   runId: number;
@@ -94,14 +76,6 @@ export interface JobLogViewModel {
   retry: () => void;
 }
 
-/**
- * One job's full log: the largest response in the product, so it loads when
- * someone opens it, once, and is never polled.
- *
- * `ready` is false while the job is queued or running: GitHub has no log to
- * give until the job finishes, so opening it then fetches nothing. Once the
- * job finishes the panel offers to load it.
- */
 export function useJobLogViewModel(options: {
   projectId: string;
   jobId: number;

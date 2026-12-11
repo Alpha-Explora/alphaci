@@ -305,7 +305,6 @@ function ReleaseSteps({ reduced }: ReleaseLanesSectionProps) {
       <div className={styles.timelineLineBase} aria-hidden="true" />
       <div className={styles.timelineLineGlow} aria-hidden="true" />
 
-      {/* Animated Energy Beam */}
       <motion.div
         className="absolute top-[2.25rem] h-[2px] w-[15%] bg-gradient-to-r from-transparent via-blue-400 to-transparent blur-[2px] max-[960px]:hidden"
         animate={reduced ? undefined : { left: ['10%', '85%', '10%'] }}
@@ -359,7 +358,6 @@ function ReleaseStepCard({
         ease: [0.16, 1, 0.3, 1],
       }}
     >
-      {/* Top Glowing Node with Pulsing Effect */}
       <div className={styles.stepNodeWrap} aria-hidden="true">
         <motion.div
           className={styles.stepNodeInner}
@@ -385,9 +383,7 @@ function ReleaseStepCard({
         </motion.div>
       </div>
 
-      {/* Card */}
       <div className={styles.stepCard}>
-        {/* Breathing Inner Glow */}
         <motion.div
           className={styles.stepCardGlow}
           aria-hidden="true"
@@ -407,7 +403,6 @@ function ReleaseStepCard({
           }}
         />
 
-        {/* Glass Shimmer Sweep */}
         <motion.div
           className="absolute inset-0 -z-10 -translate-x-full skew-x-12 bg-gradient-to-r from-transparent via-white/5 to-transparent"
           animate={reduced ? undefined : { translateX: ['-100%', '200%'] }}

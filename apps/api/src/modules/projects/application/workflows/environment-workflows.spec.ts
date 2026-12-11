@@ -11,18 +11,6 @@ import {
   type StagedWorkflowOptions,
 } from './staged-workflow.builder';
 
-/*
- * Failure modes of a pipeline generated from project environments:
- * - a push to a later environment's branch deploys, or a shared branch is
- *   triggered twice or not at all;
- * - a deploy job resolves its destination from the branch instead of naming
- *   its environment, GitHub Environment, and target;
- * - the promotion workflow deploys an environment other than the one
- *   dispatched, rebuilds instead of using the release's digest, or can deploy
- *   the first environment;
- * - a branch name that is unsafe in a workflow expression is emitted;
- * - a project without environments gets a different pipeline.
- */
 const template: WorkflowTemplate = {
   id: 'be-nestjs',
   name: 'Backend API',
@@ -290,7 +278,6 @@ describe('release signer on the sign-release job', () => {
       'projects/123456789/locations/global/workloadIdentityPools/alphaci-release/providers/github',
     serviceAccount: 'release-signer@alphaci-prod.iam.gserviceaccount.com',
   };
-  // The first environment deploys to a host, so its pipeline has the sign job.
   const onpremFirst: StagedWorkflowOptions = {
     ...options,
     environmentTargets: (options.environmentTargets ?? []).map((target) =>

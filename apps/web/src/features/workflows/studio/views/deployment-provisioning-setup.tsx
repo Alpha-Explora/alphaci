@@ -36,12 +36,6 @@ import { DeploymentTargetCard } from './deployment-target-card';
 interface DeploymentProvisioningSetupProps {
   repoShape: string;
   selectedProjectKind?: 'frontend' | 'backend';
-  /**
-   * Ownership mode this deployment offers (from capabilities). BYO is
-   * archived, so this defaults to 'flowci_managed': deployments centralize on
-   * the platform's Render/Vercel and the bring-your-own provider-connection
-   * UI stays hidden.
-   */
   ownershipMode?: EnvOwnershipMode;
   value: DeploymentProvisioningRequest;
   onChange: (value: DeploymentProvisioningRequest) => void;
@@ -71,7 +65,6 @@ function RemoveIcon() {
   );
 }
 
-/** Picks a saved provider connection for every BYO target that has none yet. */
 function useByoConnectionDefaults(input: {
   targets: DeploymentProvisioningTargetRequest[];
   value: DeploymentProvisioningRequest;
@@ -127,11 +120,6 @@ function defaultConnectionId(
   return matching[0]?.id;
 }
 
-/**
- * The Vercel / Render hosting targets: one card per target with the fields
- * that take effect (name, region and instance for Render, the target's own
- * variables), then optional shared defaults, collapsed until opened.
- */
 export function DeploymentProvisioningSetup({
   repoShape,
   selectedProjectKind,
@@ -171,10 +159,6 @@ export function DeploymentProvisioningSetup({
   );
 }
 
-/**
- * Variable groups sent to more than one target. Optional, and collapsed by
- * default: most projects only need each card's own variables.
- */
 function SharedDefaults({
   targets,
   value,
@@ -188,8 +172,6 @@ function SharedDefaults({
     ...new Set(targets.map((target) => target.provider)),
   ];
   const variableGroups = variableGroupsForValue(value, targetProviders);
-  // A provider's groups stay visible even when no target uses it any more, so
-  // editing a target never makes groups silently disappear.
   const displayProviders = [
     ...new Set([
       ...targetProviders,

@@ -19,7 +19,6 @@ const template = {
   workflowPath: '/template.yml',
 } as WorkflowTemplate;
 
-/** The verify workflow exactly as the builder generates it for a new project. */
 function generatedVerifyYaml(): string {
   const bundle = buildStagedWorkflowBundle(
     template,
@@ -44,10 +43,6 @@ function generatedVerifyYaml(): string {
   return bundle.workflowFiles.find((file) => file.stage === 'verify')!.yaml;
 }
 
-/**
- * The ui-tests jobs of Alphaexplora-Sandbox/logistics2cicd-fe's uat verify
- * workflow, generated before visual testing existed (trimmed to what matters).
- */
 const OLD_VERIFY_YAML = `
 name: logistics2cicd-frontend - ALPHACI Verify
 jobs:
@@ -81,7 +76,6 @@ jobs:
       VERCEL_AUTOMATION_BYPASS_SECRET: \${{ secrets.VERCEL_FRONTEND_AUTOMATION_BYPASS_SECRET }}
 `;
 
-/** One Playwright job, wired as the builder wires it, with overrides. */
 function workflowWith(job: {
   with?: Record<string, unknown>;
   secrets?: unknown;
@@ -155,7 +149,6 @@ describe('readVisualTestingFlag', () => {
         workflowWith({ with: { 'visual-baselines': false } }),
       ),
     ).toBe(false);
-    // A string is not the boolean the reusable workflow's input expects.
     expect(
       readVisualTestingFlag(
         workflowWith({ with: { 'visual-baselines': 'true' } }),

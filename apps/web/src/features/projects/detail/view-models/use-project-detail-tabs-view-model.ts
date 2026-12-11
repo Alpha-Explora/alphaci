@@ -52,69 +52,25 @@ import type { ProjectWorkflowSettingsViewModel } from './use-project-workflow-se
 export interface ProjectDetailTabsViewModel {
   tab: ProjectDetailTab;
   setTab: (tab: ProjectDetailTab) => void;
-  /** The tabs this viewer gets, in strip order. */
   visibleTabs: ProjectDetailTab[];
-  /** The viewer's app role, for the QA surfaces. Rights still come from the server. */
   appRole: AppRole | undefined;
-  /** The persona QA Studio works with: 'qa' for a Developer holding qa_release, else appRole. */
   qaRole: AppRole | undefined;
-  /** The viewer's GitHub login, for recognising their own branches. */
   viewerLogin: string | undefined;
-  /** The QA checklists capability: gates QA Studio and the "Returned by QA" card. */
   qaChecklistsEnabled: boolean;
-  /**
-   * Set once from `?focus=my-qa-items` at mount: a notification deep-link
-   * (spec §8.6) asking the Overview to scroll to and briefly highlight the
-   * "My QA items" card.
-   */
   highlightMyQaItems: boolean;
-  /**
-   * The Overview's "Open checklist": the Checklists tab, which embeds the
-   * Project's QA workspace in the viewer's own view.
-   */
   openMyQaItems: () => void;
-  /**
-   * The target whose logs Hosting should open with, set when the Overview's
-   * card asks for its full logs. Cleared by choosing a tab by hand.
-   */
   logFocus: DeploymentLogFocus | null;
   openTargetLogs: (focus: DeploymentLogFocus) => void;
-  /**
-   * What Hosting should bring into view when it opens: `variables` for an old
-   * `#environment` link (Production, with the Variables card focused). Read
-   * once from the hash at mount; cleared by choosing a tab by hand or by any
-   * other deep link.
-   */
   hostingFocus: HostingFocus | null;
-  /**
-   * The pull request the Pull requests tab should open expanded, set when a
-   * commit on the Code tab links to it. Cleared by choosing a tab by hand.
-   */
   pullFocus: number | null;
   openPullRequest: (pullRequestNumber: number) => void;
-  /**
-   * The branch the Commits tab opens on, set by a deep link (`#commits` with
-   * `?branch=`, or `openCommits(branch)`); null means the server's default.
-   * Cleared by choosing a tab by hand.
-   */
   commitsBranch: string | null;
   openCommits: (branch?: string | null) => void;
-  /**
-   * The commit the Code tab opens on, set by the Commits tab's "Browse
-   * files"; null means a branch. Cleared by choosing a tab by hand.
-   */
   codeCommit: BrowseCommit | null;
   openCodeAt: (commit: BrowseCommit) => void;
-  /**
-   * The Pipeline tab's view: Runs (the default) or Configuration (the old
-   * Workflow tab). `#workflow` opens Configuration; choosing a tab by hand
-   * goes back to Runs. Always Runs where Configuration is not offered.
-   */
   pipelineView: PipelineView;
   setPipelineView: (view: PipelineView) => void;
-  /** Whether the Pipeline tab offers Configuration; without it there is no toggle. */
   pipelineConfigurationAvailable: boolean;
-  /** Opens the Pipeline tab on a view: Runs' "Update the workflow", the studios' links. */
   openPipeline: (view: PipelineView) => void;
   status: ProjectStatus;
   error: string | null;
@@ -132,15 +88,12 @@ export interface ProjectDetailTabsViewModel {
   projectTargetManagementEnabled: boolean;
   workflowSettingsPreviewEnabled: boolean;
   workflowUpdatePrEnabled: boolean;
-  /** Whether "Update the workflow" (Browser tests card) may send this viewer to the update pull request. */
   workflowUpdateAccess: WorkflowUpdateAccess;
   ciRuns: RunsResponse | null;
   ciRunsError: string | null;
   deployments: ProjectDeploymentsResponse | null;
   deploymentsError: string | null;
-  /** Hosting's Retry: read the deployment history again. */
   reloadDeployments: () => void;
-  /** The Audit tab's rows, read the first time the tab opens. */
   audit: ProjectAuditViewModel;
   workflow: ProjectWorkflowSettingsViewModel;
 }
@@ -155,7 +108,6 @@ function loadDeployments(
   return projectsRepository.deployments(projectId);
 }
 
-/** ViewModel for the project detail tab set. */
 export function useProjectDetailTabsViewModel(options: {
   projectId: string;
   repoFullName?: string;
@@ -174,8 +126,6 @@ export function useProjectDetailTabsViewModel(options: {
     viewerLogin,
     canAccessQa = true,
   } = options;
-  // A deep link (#qa) picks the first tab. Safe to read window here: the tab
-  // set only mounts client-side, once the project overview has loaded.
   const [selectedTab, setTabState] = useState<ProjectDetailTab>(
     () =>
       (typeof window === 'undefined'
@@ -213,8 +163,6 @@ export function useProjectDetailTabsViewModel(options: {
     { qaChecklistsEnabled },
     specialAccess,
   );
-  // Derived, not reset by an effect: if the flag turns off under a selected
-  // Checklists tab, the strip falls back to Overview on the same render.
   const tab = resolveVisibleTab(selectedTab, visibleTabs);
   const configurationAvailable = pipelineConfigurationAvailable(visibleTabs);
   const pipelineView = resolvePipelineView(

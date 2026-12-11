@@ -14,18 +14,14 @@ import type {
 export interface AdminFeedbackViewModel {
   items: FeedbackRecord[];
   status: AdminStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   filter: FeedbackStatus | 'all';
   setFilter: (filter: FeedbackStatus | 'all') => void;
-  /** Id of the record whose triage is in flight, or null. */
   busyId: string | null;
-  /** Advances one record to the next status in the triage cycle. */
   advance: (item: FeedbackRecord) => Promise<void>;
   retry: () => void;
 }
 
-/** ViewModel for the admin feedback queue. */
 export function useAdminFeedbackViewModel(): AdminFeedbackViewModel {
   const [items, setItems] = useState<FeedbackRecord[]>([]);
   const [status, setStatus] = useState<AdminStatus>('loading');
@@ -36,8 +32,6 @@ export function useAdminFeedbackViewModel(): AdminFeedbackViewModel {
   const [nonce, setNonce] = useState(0);
   const requests = useLatestRequestSequence();
 
-  // As with the user list: the effect resolves, the handlers own the transition
-  // into "loading" so no state is set synchronously in an effect body.
   useEffect(() => {
     const lease = requests.begin();
 
@@ -65,8 +59,6 @@ export function useAdminFeedbackViewModel(): AdminFeedbackViewModel {
         item.id,
         NEXT_FEEDBACK_STATUS[item.status],
       );
-      // Re-read rather than patch in place: the active filter may now exclude
-      // the record that just moved.
       setNonce((n) => n + 1);
     } finally {
       setBusyId(null);

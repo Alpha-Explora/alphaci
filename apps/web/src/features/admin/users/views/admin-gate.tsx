@@ -22,12 +22,6 @@ export function useAdminContext(): AdminContextValue {
   return ctx;
 }
 
-/**
- * Client-side gate for the /admin surface. This is a UX guard only — the real
- * authorization is enforced server-side by the BE PlatformAdminGuard. It blocks
- * the admin UI from rendering for non-admins and exposes the caller's role to
- * child pages (so super-admin-only actions can be conditionally shown).
- */
 export function AdminGate({ children }: { children: React.ReactNode }) {
   const { status, session } = useAuthSession();
   const router = useRouter();

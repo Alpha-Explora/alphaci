@@ -19,8 +19,6 @@ import { AutomatedResultsBody } from './qa-report-automation';
 import { ChecklistTable, DefectLog, SignoffRecord } from './qa-report-sections';
 import { LockIcon, PulseIcon } from './report-icons';
 
-/* ── Building blocks ─────────────────────────────────────────────────────── */
-
 export function ReportSection({
   id,
   number,
@@ -58,8 +56,6 @@ export function Meta({
     </div>
   );
 }
-
-/* ── 1. Header and metadata ──────────────────────────────────────────────── */
 
 export function VerdictStamp({
   report,
@@ -149,8 +145,6 @@ function MetaGrid({ report }: Readonly<{ report: QaReport }>) {
     </dl>
   );
 }
-
-/* ── 2. Executive summary ────────────────────────────────────────────────── */
 
 function CompletionBar({
   report,
@@ -244,8 +238,6 @@ export function ExecutiveSummary({
   );
 }
 
-/* ── 3. Automated results ────────────────────────────────────────────────── */
-
 function AutomatedResults({ report }: Readonly<{ report: QaReport }>) {
   return (
     <ReportSection
@@ -258,9 +250,6 @@ function AutomatedResults({ report }: Readonly<{ report: QaReport }>) {
   );
 }
 
-/* ── The document ────────────────────────────────────────────────────────── */
-
-/** The fixed report template. Pure rendering of a server-built `qa-report/v1`. */
 export function QaReportDocument({ report }: Readonly<{ report: QaReport }>) {
   return (
     <article

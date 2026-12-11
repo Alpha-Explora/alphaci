@@ -9,7 +9,6 @@ import {
 
 type Fixture = ReturnType<typeof shellFixture>;
 
-/** A self-signed certificate and its key, as AlphaCI would deliver them. */
 function certificatePair(hostname: string) {
   const keys = forge.pki.rsa.generateKeyPair(1024);
   const cert = forge.pki.createCertificate();
@@ -83,7 +82,6 @@ describe('Bound addresses (IIS-style bindings) with recording fixture', () => {
       assignmentId: bound.assignmentId,
       status: 'starting',
     });
-    // A Windows host forwards these into WSL, so the proxy's ports are listed.
     expect(
       JSON.parse(
         readFileSync(join(f.work, 'host/published-ports.json'), 'utf8'),
@@ -198,7 +196,6 @@ describe('Bound addresses (IIS-style bindings) with recording fixture', () => {
     expect(report(f, absent.environmentId).message).toContain(
       '10.9.9.9 is not an address of this machine',
     );
-    // Nothing to serve: the proxy is not started.
     expect(dockerCalls(f).some((line) => line.startsWith('run -d'))).toBe(
       false,
     );
@@ -264,11 +261,7 @@ describe('Bound addresses (IIS-style bindings) with recording fixture', () => {
     reply(f, [bound]);
     f.run(checkIn);
     writeFileSync(join(f.work, 'revoked'), '1');
-    try {
-      f.run(checkIn);
-    } catch {
-      // The supervisor exits 1 after a 401.
-    }
+    expect(() => f.run(checkIn)).toThrow();
     expect(existsSync(dir(f, bound.environmentId))).toBe(false);
   });
 

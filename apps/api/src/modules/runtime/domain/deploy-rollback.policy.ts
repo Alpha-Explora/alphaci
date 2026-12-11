@@ -1,23 +1,9 @@
-/**
- * Which earlier deploy a service may be put back on, and the rollback a
- * target is held on. Pure: no provider calls, no persistence.
- *
- * A rollback puts a deploy that already went live back in front of traffic.
- * It never builds anything, so only a deploy that succeeded can be chosen,
- * and never the one that is live right now.
- */
-
 import type { DeploymentRollbackHold } from '@alphaci/api-contracts';
 
-/**
- * What ALPHACI keeps on a target's providerMetadata while it is rolled back.
- * The rollback response returns it, so its shape is the wire type.
- */
 export type DeployRollbackState = DeploymentRollbackHold;
 
 export const DEPLOY_ROLLBACK_METADATA_KEY = 'rollback';
 
-/** The subset of a provider deploy event the policy reads. */
 export interface RollbackCandidateEvent {
   id: string;
   status: string;
@@ -31,7 +17,6 @@ const WENT_LIVE = new Set([
   'live',
   'succeeded',
   'success',
-  // Render's word for a deploy that was live and was then replaced.
   'deactivated',
   'superseded',
 ]);
@@ -39,7 +24,6 @@ const WENT_LIVE = new Set([
 export const ROLLBACK_REASON_MIN = 3;
 export const ROLLBACK_REASON_MAX = 500;
 
-/** The reason, trimmed, or a sentence saying what is wrong with it. */
 export function rollbackReasonProblem(reason: unknown): string | null {
   if (typeof reason !== 'string') return 'Say why you are rolling back.';
   const trimmed = reason.trim();
@@ -55,11 +39,6 @@ function wentLive(event: RollbackCandidateEvent): boolean {
   return WENT_LIVE.has(event.status.toLowerCase());
 }
 
-/**
- * The deploy serving traffic now: the rollback's own deploy while one holds
- * the target; otherwise Render's `live` deploy, or Vercel's newest production
- * deploy that went live (events arrive newest first).
- */
 export function currentLiveDeployId(
   provider: string,
   events: ReadonlyArray<RollbackCandidateEvent>,
@@ -79,11 +58,6 @@ export function currentLiveDeployId(
   );
 }
 
-/**
- * The chosen deploy, or the sentence that explains why it cannot be put back:
- * not among the recent deploys, never went live, not production on Vercel, or
- * already live.
- */
 export function rollbackCandidate(input: {
   provider: string;
   deployId: string;
@@ -122,7 +96,6 @@ export function rollbackCandidate(input: {
   return { ok: true, event };
 }
 
-/** The rollback a target is held on, read back from its providerMetadata. */
 export function readRollbackState(
   metadata: Record<string, unknown> | null | undefined,
 ): DeployRollbackState | null {

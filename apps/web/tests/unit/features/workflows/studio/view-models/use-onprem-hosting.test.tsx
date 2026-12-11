@@ -36,7 +36,6 @@ async function settle(cycles = 3) {
 function renderHook(open: boolean, guest = false) {
   let snapshot: OnpremHosting | null = null;
   function Probe({ on }: Readonly<{ on: boolean }>) {
-    // A probe hands the hook's value back to the test; the write is the assertion.
     // eslint-disable-next-line react-hooks/globals
     snapshot = useOnpremHosting({ guest, open: on });
     return null;

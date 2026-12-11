@@ -1,9 +1,3 @@
-/**
- * The studio's glyphs, inline: the app has no icon package, and a handful of
- * strokes do not justify one. Decorative only — every use sits beside text or
- * inside a control that carries its own label.
- */
-
 import type { ReactNode } from 'react';
 
 function Glyph({
@@ -99,7 +93,6 @@ export function CrossIcon() {
   );
 }
 
-/** A test skipped: a short dash, quieter than a check or a cross. */
 export function SkipIcon() {
   return (
     <Glyph>
@@ -197,7 +190,6 @@ export function BracesIcon() {
   );
 }
 
-/** A spreadsheet: the Excel export. */
 export function SheetIcon() {
   return (
     <Glyph>
@@ -233,7 +225,6 @@ export function InfoIcon() {
   );
 }
 
-/** A device turning a quarter: rotate portrait ⇄ landscape. */
 export function RotateIcon() {
   return (
     <Glyph>
@@ -260,10 +251,6 @@ export function CollapseIcon() {
   );
 }
 
-/**
- * The run rail's pin: a window with its right column, filled while pinned —
- * the app's left rail toggle, mirrored to the side this rail is on.
- */
 export function RailPinIcon({ pinned }: Readonly<{ pinned: boolean }>) {
   return (
     <Glyph>
@@ -294,7 +281,6 @@ export function ChecklistIcon() {
   );
 }
 
-/** A git merge: two lines of history joining. "Merge to main". */
 export function MergeIcon() {
   return (
     <Glyph>
@@ -306,7 +292,6 @@ export function MergeIcon() {
   );
 }
 
-/** A camera: "Capture" the preview. */
 export function CameraIcon() {
   return (
     <Glyph>
@@ -316,7 +301,6 @@ export function CameraIcon() {
   );
 }
 
-/** An arrow into a tray: "Upload" a file. */
 export function UploadIcon() {
   return (
     <Glyph>
@@ -325,7 +309,6 @@ export function UploadIcon() {
   );
 }
 
-/** A picture: the Evidence heading. */
 export function ImageIcon() {
   return (
     <Glyph>
@@ -336,7 +319,6 @@ export function ImageIcon() {
   );
 }
 
-/** A bin: delete a screenshot. */
 export function TrashIcon() {
   return (
     <Glyph>
@@ -345,7 +327,6 @@ export function TrashIcon() {
   );
 }
 
-/** Previous / next image in the lightbox. */
 export function ChevronLeftIcon() {
   return (
     <Glyph>

@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(__dirname, '..', '..');
-// render.yaml sits at the monorepo root, two levels above apps/api.
 const monorepoRoot = join(root, '..', '..');
 
 describe('outbox scheduler wiring', () => {

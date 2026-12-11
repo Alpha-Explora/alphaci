@@ -19,7 +19,6 @@ const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
   'bruno',
 ];
 
-/** One item in a checklist's ordered item list. `position` is the array index. */
 export class QaChecklistItemDto {
   @IsString()
   @MinLength(1)

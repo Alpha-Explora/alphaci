@@ -1,5 +1,3 @@
-/** Iteration wire shapes, exactly as the Iterations phase 2 contract describes them. */
-
 export const DELIVERED_AT = '2026-10-14T10:00:00.000Z';
 
 export function currentWire(
@@ -39,7 +37,6 @@ export function currentWire(
   };
 }
 
-/** A delivered iteration: two repositories, one merged and one already in main. */
 export function deliveredWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -90,14 +87,12 @@ export function deliveredWire(
   });
 }
 
-/** Delivered, seen by a Product owner the server lets start the next iteration. */
 export function startableWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return deliveredWire({ canStartNext: true, ...overrides });
 }
 
-/** Delivered, seen by someone who waits (QA, a Developer): `canStartNext` is false. */
 export function waitingWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {

@@ -7,7 +7,6 @@ export class CreateRepositoryDto {
   @Matches(/\S/, { message: 'name must contain a non-whitespace character' })
   name: string = '';
 
-  // Private only — enforced, not just defaulted (current hierarchy API contract).
   @IsIn(['private'])
   visibility = 'private' as const;
 }

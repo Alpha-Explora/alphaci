@@ -10,20 +10,6 @@ import {
 } from './constants';
 import type { DeployBranch } from './context';
 
-/**
- * Jobs several stage workflows share: the pipeline context, the upstream
- * work check, access validation, branch policy, the production gate and
- * promotion.
- */
-
-/**
- * Resolves the originating branch and commit, and republishes them for the
- * stage after this one.
- *
- * The fallback is not a nicety: the first chained stage legitimately has no
- * artifact to read, and a manual dispatch has no upstream run at all. In both
- * cases the payload - or the ref the dispatch chose - is the right answer.
- */
 function pipelineContextJob() {
   const shell = [
     'set -euo pipefail',
@@ -65,12 +51,6 @@ function pipelineContextJob() {
   ];
 
   return {
-    /*
-     * Skipped, not failed, for a fork's run: every other job needs this one,
-     * so the whole stage skips with it, and a fork pull request does not
-     * leave a red run on whatever branch name the fork happened to use. The
-     * duplicate chain of a pipeline branch's pull request skips the same way.
-     */
     if: `\${{ ${CHAIN_RUN_ALLOWED} }}`,
     runs_on: 'ubuntu-latest',
     permissions: {
@@ -100,8 +80,6 @@ function pipelineContextJob() {
         run: shell.join('\n'),
       },
       {
-        // Republished rather than forwarded: the stage after this one reads it
-        // from THIS run, because that is the only run it can address.
         name: 'Publish the context for the next stage',
         uses: 'actions/upload-artifact@v4',
         with: {
@@ -114,38 +92,6 @@ function pipelineContextJob() {
   };
 }
 
-/*
- * Did the stage this one follows actually do anything?
- *
- * `workflow_run.conclusion` cannot answer that. A workflow whose jobs ALL
- * skipped concludes `success`, because skipped is not failed - so a stage
- * whose own gate was closed hands the next stage a green light. Observed:
- * quality failed, every job in the build stage skipped, the run concluded
- * success, and the post-deploy stage opened its gate and began testing a
- * commit that had never been deployed. Nothing bad happened only because a
- * missing variable stopped it; with that variable set, the suite would have
- * run against a stale deployment, passed, and recorded a green stage for a
- * commit that was never shipped.
- *
- * The answer lives in the previous run's JOBS, so this asks for them, and
- * reads ONE of them: the previous stage's own access gate. Every stage has
- * one under the same id, and every job that does work waits on it, so "the
- * gate passed" is exactly "the stage did its work".
- *
- * It used to count the jobs that did not skip, minus the reporting job. That
- * is a deny-list, and it broke the moment a job that always runs was added:
- * `pipeline-context` and this check itself run in every chained stage, so the
- * count never dropped below 2 and the gate never closed. Observed on uat:
- * quality failed on coverage, the build stage skipped all its work, and
- * post-deploy tests ran against a hostname that had never been deployed and
- * failed on its 404. Naming the job that matters cannot be outgrown that way.
- *
- * This job never fails. It publishes a fact, and the gate below consumes it,
- * so a stage with no work to build on SKIPS rather than turning red. A red
- * stage here would blame the wrong one: the fault is upstream, and the
- * platform already renders a stage that reported nothing as blocked, naming
- * the stage that stopped it.
- */
 export function upstreamWorkCheckJob() {
   return {
     runs_on: 'ubuntu-latest',
@@ -217,15 +163,6 @@ export function upstreamWorkCheckJob() {
   };
 }
 
-/**
- * Puts the context job in front of a chained stage and makes every other job
- * wait for it.
- *
- * Applied to the whole job map rather than written out per job, because the
- * cost of forgetting it on one job is silent: that job reads an empty branch,
- * its `if` selects nothing, and the stage reports success having skipped the
- * work. A job added later inherits the wiring for free.
- */
 export function withPipelineContext(
   jobs: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -252,39 +189,7 @@ export function withPipelineContext(
   return { [PIPELINE_CONTEXT_JOB_ID]: pipelineContextJob(), ...wired };
 }
 
-/*
- * The chained stages carry NO `concurrency` block, and that is the fix rather
- * than an omission.
- *
- * They had one. It was added to stop two package runs racing on the buildx
- * cache, and it keyed the group on the repository alone - the only thing
- * available, because `concurrency` is evaluated before any job runs and so
- * cannot read `pipeline-context`. That put dev, uat and main in ONE group, and
- * GitHub keeps a single pending run per group: every new arrival cancels the
- * one queued behind it. On testsandbox-fe, with every other fix in place, dev
- * and uat recorded an access report and nothing else - their quality runs were
- * cancelled, five of seven, while main's went through.
- *
- * A cancelled pipeline reports nothing at all, which is strictly worse than
- * the cache collision it was guarding: that fails one run, loudly, with the
- * reason in the log.
- *
- * The collision is also mostly gone on its own. The cache scope is derived
- * from the image name, which carries the branch - `alphaci-backend-main-…`
- * against `alphaci-backend-dev-…` - so once a stage resolves its branch
- * correctly the scopes differ and cross-branch runs cannot contend. What
- * remains is two runs of the SAME branch, which happens because a push and a
- * pull_request both fire the chain; that is a duplicate-trigger problem and
- * belongs where the triggers are, not in a group key that cannot see the
- * branch.
- */
-
 export function validationJob(stage: WorkflowStage) {
-  /*
-   * The commit reported to the platform must be the one that was pushed. On a
-   * chained stage the event's head_sha is the DEFAULT branch's commit, so
-   * reporting it filed every dev and uat run against main.
-   */
   const shaExpr =
     stage === 'access'
       ? '${{ github.sha }}'
@@ -327,19 +232,6 @@ export function validationJob(stage: WorkflowStage) {
   };
 }
 
-/**
- * Resolves the per-branch governance policy once so every downstream job
- * consumes the same decision. Coverage is the Project's one threshold on
- * every branch: a commit that passes on dev must not fail the same bar on
- * uat or main, which is what a stricter uat/main threshold (it used to add
- * 10 points) did. `uat` and `main` stay strict in the other ways: warnings
- * fail and the Sonar gate is awaited. Sonar participation is detected from
- * secret presence (job-level `if` cannot read secrets context).
- *
- * `promotion-coverage-threshold` is still published, equal to the gate, for
- * the central test workflows that read it: they warn only when coverage clears
- * the gate but not the promotion bar, which can no longer happen.
- */
 export function branchPolicyJob(coverageThreshold: number) {
   return {
     needs: ['validate-access'],
@@ -386,12 +278,6 @@ export function branchPolicyJob(coverageThreshold: number) {
   };
 }
 
-/**
- * Production-readiness gate, main branch only. Routes through the GitHub
- * `production` environment so required reviewers (when the customer
- * configures them) block the deploy; the checklist + audit trail run either
- * way.
- */
 export function productionGateJob(
   serviceName: string,
   isBackend: boolean,
@@ -410,18 +296,6 @@ export function productionGateJob(
   };
 }
 
-/**
- * Auto-promotion PR after a fully green package stage on a promotion source
- * branch: uat → main once everything passed on uat. The package stage only
- * starts after the quality stage concluded successfully, so a created PR
- * implies tests, lint, security, and Sonar all passed under the uat policy.
- *
- * `promotion.yml` updates the existing open PR instead of stacking
- * duplicates, and skips when the source branch has no commits ahead of the
- * target. Uses GH_PR_TOKEN (a PAT) when provisioned so the PR triggers the
- * access-gate `pull_request` checks; falls back to github.token, which still
- * creates the PR but GitHub suppresses workflow triggers for it.
- */
 export function promotionJob(
   direction: 'dev-to-uat' | 'uat-to-main',
   sourceBranch: Exclude<DeployBranch, 'main'>,
@@ -435,18 +309,6 @@ export function promotionJob(
     '!cancelled()',
     `(${BRANCH_EXPR}) == '${sourceBranch}'`,
     "needs.build.result == 'success'",
-    /*
-     * `success`, not `success || skipped`.
-     *
-     * These jobs are branch-scoped to the branch being promoted FROM, and the
-     * promotion only runs on that branch, so on a real run they are active. A
-     * skipped one therefore does not mean "not applicable here" - it means
-     * something upstream of it failed and it never ran. Accepting that opened
-     * a promotion PR for a commit whose deployment never happened, which is
-     * the same mistake as treating a stage whose jobs all skipped as a stage
-     * that succeeded. A provider with no job for this branch is absent from
-     * `needs` entirely and never reaches this line.
-     */
     ...additionalNeeds.map((need) => `needs['${need}'].result == 'success'`),
   ];
 
@@ -463,8 +325,6 @@ export function promotionJob(
       direction,
       'system1-name': serviceName,
       'pipeline-result': 'success',
-      // Omitted entirely (not sent as "") when there is no sibling, so a
-      // single-repo pipeline's generated YAML is byte-for-byte unchanged.
       ...(siblingRepoFullName !== undefined && {
         'sibling-repo': siblingRepoFullName,
       }),

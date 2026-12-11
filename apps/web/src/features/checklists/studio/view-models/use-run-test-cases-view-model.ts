@@ -21,22 +21,16 @@ import type {
 export interface RunTestCasesError {
   itemId: string;
   message: string;
-  /** A reload fixes it (someone else changed the test case or the run). */
   stale: boolean;
 }
 
 export interface RunTestCasesViewModel {
-  /** Whether this viewer may write test cases under this story here (QA Team or admin, open run, a Feature's story). */
   canManage: (item: ProjectQaRunItem) => boolean;
-  /** Whether this viewer may record results on this run (the Verification track). */
   canRecord: boolean;
-  /** The test case, category or form whose write is in flight. */
   busyKey: string | null;
   form: TestCaseForm | null;
-  /** Why the open form cannot be sent yet. Shown once Save was tried. */
   formError: string | null;
   error: RunTestCasesError | null;
-  /** `category:<id>` or `case:<id>` while its Delete waits for a second click. */
   confirmingDelete: string | null;
   setResult: (
     item: ProjectQaRunItem,
@@ -68,7 +62,6 @@ const RESULT_ERROR =
   'The test case result could not be saved. Try again in a moment.';
 const WRITE_ERROR = 'The test cases could not be saved. Try again in a moment.';
 
-/** The story behind a run item, when test cases can be written for it. */
 function storyOf(
   item: ProjectQaRunItem,
 ): { requirementId: string; itemId: string } | null {
@@ -83,7 +76,6 @@ function storyOf(
 
 type Story = { requirementId: string; itemId: string };
 
-/** The definition write a form sends, or null for a note (a result write, not a definition). */
 function definitionWrite(
   form: TestCaseForm,
 ): ((story: Story) => Promise<unknown>) | null {
@@ -134,16 +126,6 @@ function definitionWrite(
   }
 }
 
-/**
- * ViewModel for the Test cases section of each story in a Project run.
- *
- * Results save the moment they are picked, on the Verification track (QA
- * Team, Product owners, admins), and carry the run copy's row version. The
- * QA Team and admins also write the test cases themselves: categories and
- * test cases are saved on the story, and the server copies them into the
- * open run, so every definition write reads the run again. One form is open
- * at a time; a delete asks for a second click.
- */
 export function useRunTestCasesViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;
@@ -159,7 +141,6 @@ export function useRunTestCasesViewModel(options: {
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
 
   const open = run.status === 'open';
-  // The QA Team records results; a Product owner reads them.
   const canRecord = open && permissions.canRecordTestCases;
   const canManage = (item: ProjectQaRunItem) =>
     open && permissions.canManageTestCases && storyOf(item) !== null;
@@ -190,7 +171,6 @@ export function useRunTestCasesViewModel(options: {
     }
   }
 
-  /** A definition write: the reply is the story's set, so the run (which the server re-synced) is read again. */
   async function define(
     item: ProjectQaRunItem,
     key: string,

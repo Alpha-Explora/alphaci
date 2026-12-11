@@ -32,10 +32,6 @@ export interface PullRequestsViewModel {
   handleViewExisting: (pullNumber: number) => void;
 }
 
-/**
- * The Pull requests tab's list. Arriving on a pull request, the list starts on
- * All and that row starts expanded: the one behind a commit is usually merged.
- */
 export function usePullRequestsViewModel({
   projectId,
   initialFocusNumber,
@@ -48,12 +44,7 @@ export function usePullRequestsViewModel({
   );
   const [composing, setComposing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // Bumped to re-read the list when the filter did not change, e.g. after
-  // opening a pull request while "Open" was already selected.
   const [reloadKey, setReloadKey] = useState(0);
-  // The pull request to open expanded when the list next renders: the one
-  // just created, so its merge controls are right there, or one the compose
-  // screen pointed at because it already exists.
   const [focusNumber, setFocusNumber] = useState<number | null>(
     initialFocusNumber ?? null,
   );
@@ -62,11 +53,6 @@ export function usePullRequestsViewModel({
   const [error, setError] = useState<string | null>(null);
   const requests = useLatestRequestSequence();
 
-  /*
-   * No synchronous setState — see the note in pipeline-runs-tab. `loading`
-   * starts true for the first paint, and the handlers below raise it
-   * themselves. A newer request (another filter) makes this one stale.
-   */
   const load = useCallback(() => {
     const lease = requests.begin();
     getProjectPullRequests(projectId, filter)
@@ -124,8 +110,6 @@ export function usePullRequestsViewModel({
       setFocusNumber(pr.number);
       reloadAt('open');
     },
-    // A merge changes the row's state and usually empties it from "Open", so
-    // the list is re-read rather than patched in place.
     handleMerged: (pullNumber) => {
       setNotice(`Pull request #${String(pullNumber)} merged.`);
       setFocusNumber(null);
@@ -149,11 +133,6 @@ export interface PullRequestFilesViewModel {
   retry: () => void;
 }
 
-/**
- * One pull request row's changed files. They load on expand: a diff for every
- * pull request in the list would be dozens of requests for something nobody
- * has asked to read yet. A focused row starts expanded and loads at once.
- */
 export function usePullRequestFilesViewModel({
   projectId,
   pullNumber,
@@ -169,7 +148,6 @@ export function usePullRequestFilesViewModel({
   const [error, setError] = useState<string | null>(null);
   const requests = useLatestRequestSequence();
 
-  // Resolves only; whoever starts a load raises `loading` first.
   const fetchFiles = useCallback(() => {
     const lease = requests.begin();
     getProjectPullRequestFiles(projectId, pullNumber)
@@ -190,8 +168,6 @@ export function usePullRequestFilesViewModel({
     fetchFiles();
   }, [fetchFiles]);
 
-  // `loading` already started true for a focused row, so nothing is set
-  // synchronously here.
   useEffect(() => {
     if (focused) fetchFiles();
   }, [focused, fetchFiles]);

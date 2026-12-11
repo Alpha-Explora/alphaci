@@ -10,24 +10,7 @@ interface UpsertGitHubUserInput {
   name?: string;
   email?: string;
   avatarUrl?: string;
-  /**
-   * Internal-org membership to persist:
-   *  - `true`/`false`: the deployment can verify membership (internal
-   *    deployment) and authoritatively sets the flag on every sign-in, so
-   *    leaving/joining the org self-heals.
-   *  - `null`: the deployment cannot verify membership (external/sold
-   *    deployment, GITHUB_INTERNAL_ORG unset). Preserve the existing flag on
-   *    updates; brand-new rows default to false. This keeps an employee's
-   *    internal status from being clobbered when they use the sold platform.
-   */
   isInternal: boolean | null;
-  /**
-   * Global hierarchy role to SEED on first login ONLY. It is written into the
-   * INSERT VALUES for a brand-new row (Alpha-Explora org owners → 'admin',
-   * everyone else → 'member') but is deliberately absent from the ON CONFLICT
-   * DO UPDATE clause, so a returning user keeps whatever the Admin Console has
-   * since assigned. `null`/undefined falls back to the column default ('member').
-   */
   seedAppRole?: 'admin' | 'lead' | 'qa' | 'member' | null;
 }
 
@@ -58,12 +41,6 @@ export interface ArchivedUserLookup {
   githubUserId: string | null;
 }
 
-/**
- * Also serves as the SESSION_USER_LOOKUP adapter (AuthIdentityModule aliases
- * the token to this class with useExisting). Nest does not type-check an
- * alias against its contract, so `implements` is what makes the compiler
- * hold this class to it.
- */
 @Injectable()
 export class UsersRepository implements SessionUserLookup {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -182,10 +159,6 @@ export class UsersRepository implements SessionUserLookup {
     ]);
   }
 
-  /**
-   * Soft-delete: sets archived_at to NOW(). ON DELETE CASCADE children are
-   * preserved. Skips already-archived rows (AND archived_at IS NULL guard).
-   */
   async archiveById(userId: string): Promise<void> {
     await this.databaseService.query(
       `UPDATE app_users
@@ -196,11 +169,6 @@ export class UsersRepository implements SessionUserLookup {
     );
   }
 
-  /**
-   * Look up a user by their GitHub provider id, including rows that are
-   * archived. Used by the OAuth callback to detect whether a returning user
-   * has previously archived their account.
-   */
   async findByGithubUserIdIncludingArchived(
     githubUserId: string,
   ): Promise<ArchivedUserLookup | null> {
@@ -223,10 +191,6 @@ export class UsersRepository implements SessionUserLookup {
     };
   }
 
-  /**
-   * Restore an archived account: clears archived_at and touches last_login_at.
-   * Returns the full SessionUser so the caller can establish the session.
-   */
   async restoreByGithubUserId(
     githubUserId: string,
     isInternal: boolean | null,
@@ -247,10 +211,6 @@ export class UsersRepository implements SessionUserLookup {
     return this.toSessionUser(row);
   }
 
-  /**
-   * Hard-delete an archived row so that a start-fresh upsert produces a clean
-   * new account with no conflict. All child rows cascade automatically.
-   */
   async hardDeleteByGithubUserId(githubUserId: string): Promise<void> {
     await this.databaseService.query(
       `DELETE FROM app_users WHERE github_user_id = $1;`,
@@ -258,13 +218,6 @@ export class UsersRepository implements SessionUserLookup {
     );
   }
 
-  /**
-   * Invoke the DB-side retention purge function. Returns the number of rows
-   * that were permanently deleted.
-   *
-   * NOTE: @nestjs/schedule is not installed. Wire this to an OS/pg_cron job or
-   * use the companion script at scripts/purge-archived-accounts.ts.
-   */
   async purgeExpiredArchived(retentionDays: number): Promise<number> {
     const result = await this.databaseService.query<{ count: string }>(
       `SELECT purge_expired_archived_accounts($1) AS count;`,
@@ -290,12 +243,10 @@ export class UsersRepository implements SessionUserLookup {
     return row ? this.toSessionUser(row) : null;
   }
 
-  /** SessionUserLookup: the session guard and the GitHub access sync resolve a user by id. */
   findSessionUser(userId: string): Promise<SessionUser | null> {
     return this.findById(userId);
   }
 
-  /** SessionUserLookup: the session guard, on every request. */
   async findActiveSessionUser(userId: string): Promise<SessionUser | null> {
     const result = await this.databaseService.query<PersistedUserRow>(
       `

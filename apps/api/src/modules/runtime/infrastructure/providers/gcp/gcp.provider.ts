@@ -15,9 +15,6 @@ export interface GcpDeploymentProviderConfig {
 }
 
 const capabilities: ProviderCapabilities = {
-  // GCP provisioning is currently exposed by GcpProvisioningService, not by
-  // the RuntimeEnvProviderClient surface. Keep the catalog honest until a
-  // provider client owns these operations.
   envVars: false,
   logs: false,
   deployHistory: false,

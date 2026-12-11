@@ -1,9 +1,3 @@
-/* Pure rules for the project explorer. No React, no Next, no fetch.
- *
- * Every wire field is read through a reader here, so a response that is
- * missing a field (an older backend, a partial row) degrades to a safe default
- * instead of crashing the Teams page. */
-
 import type {
   DeletedRepository,
   DeleteProjectFailure,
@@ -31,8 +25,6 @@ import type { AppRole } from '@/shared/api/contracts';
 
 type Json = Record<string, unknown>;
 
-/* ── Primitive readers ──────────────────────────────────────────────────── */
-
 function asRecord(value: unknown): Json | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Json)
@@ -47,12 +39,10 @@ function readString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-/** An exact boolean, or null when the field is missing or anything else. */
 function readFlag(value: unknown): boolean | null {
   return typeof value === 'boolean' ? value : null;
 }
 
-/** A non-empty string, or null. */
 function readOptionalString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
@@ -64,12 +54,9 @@ const ROLES: ReadonlyArray<RepoRole> = [
   'app',
 ];
 
-/** Unknown or missing roles read as "app": the one role that claims nothing. */
 export function readRole(value: unknown): RepoRole {
   return ROLES.includes(value as RepoRole) ? (value as RepoRole) : 'app';
 }
-
-/* ── Normalisers ────────────────────────────────────────────────────────── */
 
 function readFolderProject(value: unknown): FolderProject | null {
   const raw = asRecord(value);
@@ -111,7 +98,6 @@ function readFolder(value: unknown): ProjectFolder | null {
     name: readOptionalString(raw.name) ?? 'Untitled Project',
     createdAt: readOptionalString(raw.createdAt),
     featureCount: readFeatureCount(raw.featureCount),
-    // Creation order, exactly as the server sends it.
     repositories: asArray(raw.repositories)
       .map(readRepository)
       .filter(isPresent),
@@ -133,15 +119,6 @@ function readUnfiled(value: unknown): UnfiledProject | null {
   };
 }
 
-/**
- * The explorer's view of GET /groups/:groupId/project-folders.
- *
- * Folders keep the server's order (by name, case-insensitive). `canManage` is
- * only true when the server says exactly `true` — a missing flag must never
- * hand out lead actions. `canCreateProject` and `canCreateRepository` stay
- * null when the server sends no boolean, so the caller falls back to the
- * app-role allow-list.
- */
 export function normaliseProjectFolders(
   value: unknown,
   requestedGroupId: string,
@@ -178,7 +155,6 @@ function readDeletedRepository(value: unknown): DeletedRepository | null {
   };
 }
 
-/** The 200 body of DELETE /delivery-projects/:id. */
 export function normaliseDeleteOutcome(
   value: unknown,
   requestedId: string,
@@ -192,8 +168,6 @@ export function normaliseDeleteOutcome(
       .filter(isPresent),
   };
 }
-
-/* ── Labels ─────────────────────────────────────────────────────────────── */
 
 const ROLE_LABELS: Record<RepoRole, string> = {
   frontend: 'Frontend',
@@ -218,7 +192,6 @@ export function repositoryCountLabel(count: number): string {
   return plural(count, 'repository', 'repositories');
 }
 
-/** The short repository name: "Org/testfinals-fe" -> "testfinals-fe". */
 export function repoDisplayName(repo: {
   name: string;
   repoFullName: string | null;
@@ -227,9 +200,6 @@ export function repoDisplayName(repo: {
   return repo.repoFullName.split('/').at(-1) || repo.repoFullName;
 }
 
-/* ── Folder rules ───────────────────────────────────────────────────────── */
-
-/** The AlphaCI project ids of a Project's linked repositories, in order. */
 export function folderProjectIds(folder: ProjectFolder): string[] {
   const ids: string[] = [];
   for (const repo of folder.repositories) {
@@ -239,10 +209,6 @@ export function folderProjectIds(folder: ProjectFolder): string[] {
   return ids;
 }
 
-/**
- * The project QA Studio opens for "Verify in QA Studio": the frontend
- * repository's, else an app's. A backend or service has nothing to preview.
- */
 export function verifyProjectId(folder: ProjectFolder): string | null {
   const linked = folder.repositories
     .map((repo) => repo.project)
@@ -252,11 +218,6 @@ export function verifyProjectId(folder: ProjectFolder): string | null {
   return (frontend ?? app)?.id ?? null;
 }
 
-/**
- * The page a Project card opens: its frontend repository's project, else the
- * first linked repository's. Null when nothing in the Project has a page yet,
- * and the card then opens the Project's detail instead.
- */
 export function folderLandingProjectId(folder: ProjectFolder): string | null {
   const linked = folder.repositories
     .map((repo) => repo.project)
@@ -267,7 +228,6 @@ export function folderLandingProjectId(folder: ProjectFolder): string | null {
   );
 }
 
-/** Every Project of the team except the one the repository is in. */
 export function moveTargets(
   folders: ReadonlyArray<ProjectFolder>,
   currentFolderId: string,
@@ -288,28 +248,17 @@ export function findFolder(
   );
 }
 
-/* ── Features before repositories ───────────────────────────────────────── */
-
 export const FEATURES_REQUIRED_NOTE = PROJECT_FEATURES_REQUIRED_MESSAGE;
 export const FEATURE_NUDGE_MESSAGE =
   'Add a Feature so Developers can add repositories.';
 
-/** How a Project offers "Add repository": a link, a disabled control with the note, or nothing. */
 export type AddRepositoryState = 'enabled' | 'blocked' | 'hidden';
 
 export interface FolderFeatureGate {
   addRepository: AddRepositoryState;
-  /** A Product owner (or admin) is asked to add the first Feature. */
   featureNudge: boolean;
 }
 
-/**
- * What a Project offers by its Feature count. A Developer may add a
- * repository only once the Project has a Feature (admins are exempt); while
- * it has none, the control stays on screen, disabled, with the reason. A
- * Product owner or admin who can write requirements is nudged to add the
- * first one. An unknown count changes nothing: the server decides.
- */
 export function folderFeatureGate(
   folder: Pick<ProjectFolder, 'featureCount'>,
   caller: {
@@ -331,13 +280,6 @@ export function folderFeatureGate(
   };
 }
 
-/**
- * Whether a Project's page carries its Requirements / Progress / QA testing
- * workspace. A Developer works from each repository's Checklists tab, which is
- * the same workspace, so here it would only repeat it; with no repository yet
- * it stays, so the Developer can read the Features before building the first
- * one. Every other role keeps it (a Product owner writes the Features here).
- */
 export function showsProjectQaWorkspace(
   appRole: AppRole | null | undefined,
   repositoryCount: number,
@@ -345,7 +287,6 @@ export function showsProjectQaWorkspace(
   return !(appRole === 'member' && repositoryCount > 0);
 }
 
-/** The folders with locally known Feature counts (a Feature just written) laid over the server's. */
 export function withFeatureCounts(
   folders: ReadonlyArray<ProjectFolder>,
   counts: Readonly<Record<string, number>>,
@@ -358,19 +299,10 @@ export function withFeatureCounts(
   });
 }
 
-/* ── Links ──────────────────────────────────────────────────────────────── */
-
 export function projectDashboardHref(projectId: string): string {
   return `/projects/${encodeURIComponent(projectId)}`;
 }
 
-/**
- * Whether a repository chip opens that repository's page for this viewer.
- * The QA Team and Product owners open a Project, which lands on its frontend
- * (`folderLandingProjectId`), and their page has no switch to a sibling; a
- * backend chip would strand them on a repository that is not theirs, so for
- * them only a frontend chip is a link. Everyone else opens any repository.
- */
 export function repoChipOpens(
   appRole: AppRole | null | undefined,
   role: RepoRole | null,
@@ -378,12 +310,6 @@ export function repoChipOpens(
   return !seesProjectAsProduct(appRole) || role === 'frontend';
 }
 
-/**
- * The Project detail's way into the viewer's studio, on the repository it
- * opens on: "Verify in QA Studio" for the QA Team and admins, "Open PO
- * Studio" for a Product owner, who accepts the system there and merges it.
- * Null for a role with no studio.
- */
 export function studioLinkFor(
   appRole: AppRole | null | undefined,
   projectId: string,
@@ -396,7 +322,6 @@ export function studioLinkFor(
   };
 }
 
-/** The create-project wizard, pre-scoped to this team and Project. */
 export function createRepositoryHref(
   groupId: string,
   deliveryProjectId?: string,
@@ -406,17 +331,10 @@ export function createRepositoryHref(
   return `/workflows?${params.toString()}`;
 }
 
-/* ── Role copy ──────────────────────────────────────────────────────────── */
-
 export const EMPTY_PROJECTS_CREATOR_LINE =
   'Create the first Project for this team.';
 export const EMPTY_PROJECTS_DEVELOPER_LINE = NO_PROJECT_YET_MESSAGE;
 
-/**
- * The role line under "No Projects yet": a Product owner (or admin) is asked
- * to create one, a Developer is told who does, and anyone else (QA Team) gets
- * no line at all.
- */
 export function emptyProjectsCopy(caller: {
   canCreateProject: boolean;
   canCreateRepository: boolean;
@@ -426,18 +344,14 @@ export function emptyProjectsCopy(caller: {
   return null;
 }
 
-/** Under an empty Project's repository list, by what the caller may do. */
 export function emptyRepositoriesCopy(canCreateRepository: boolean): string {
   return canCreateRepository
     ? 'No repositories in this Project yet. Add the first one and it lands here.'
     : 'No repositories in this Project yet. Developers add them.';
 }
 
-/* ── Validation ─────────────────────────────────────────────────────────── */
-
 export const PROJECT_NAME_MAX = 200;
 
-/** Why a Project name cannot be saved, or null when it can. */
 export function projectNameError(name: string): string | null {
   const trimmed = name.trim();
   if (!trimmed) return 'Give the Project a name.';
@@ -447,14 +361,11 @@ export function projectNameError(name: string): string | null {
   return null;
 }
 
-/* ── Errors (display strings, never API objects) ────────────────────────── */
-
 function errorStatus(cause: unknown): number | null {
   const raw = asRecord(cause);
   return typeof raw?.status === 'number' ? raw.status : null;
 }
 
-/** The parsed JSON error body ApiError carries in `details`, or `{}`. */
 function errorDetails(cause: unknown): Json {
   const raw = asRecord(cause);
   return asRecord(raw?.details) ?? {};
@@ -467,7 +378,6 @@ function errorCode(cause: unknown): string | null {
 const LOAD_MESSAGES: Record<number, string> = {
   401: 'Your session expired. Please sign in again.',
   403: "You do not have access to this team's Projects.",
-  // A non-member gets 404, as does a team that no longer exists.
   404: "This team's Projects are not available.",
 };
 
@@ -499,11 +409,6 @@ export function isConflict(cause: unknown): boolean {
   return errorStatus(cause) === 409;
 }
 
-/**
- * Who would lose GitHub Write by this move, from the 409 MOVE_REVOKES_ACCESS
- * answer, or null for any other failure. That 409 is a question for the lead,
- * not a sign that someone else moved the repository first.
- */
 export function accessLossFrom(cause: unknown): MoveAccessLoss | null {
   if (
     errorStatus(cause) !== 409 ||
@@ -542,8 +447,6 @@ export function createErrorMessage(cause: unknown): string {
   );
 }
 
-/* ── Delete Project ─────────────────────────────────────────────────────── */
-
 export const DELETE_NAME_MISMATCH_MESSAGE =
   "That name doesn't match. Type it exactly to confirm.";
 
@@ -553,7 +456,6 @@ const DELETE_MESSAGES: Record<number, string> = {
   429: 'Too many requests. Try again in a moment.',
 };
 
-/** Display-string mapping for every non-409 delete failure. */
 export function deleteErrorMessage(cause: unknown): string {
   const status = errorStatus(cause);
   if (status === 400 && errorCode(cause) === 'DELIVERY_PROJECT_NAME_MISMATCH') {
@@ -584,10 +486,6 @@ function readFailedRepository(
 const DELETE_PARTIAL_FALLBACK =
   'Some repositories could not be deleted. Try again in a moment.';
 
-/**
- * The 409 body: one repository failed (a provider call, most likely), so the
- * Project is kept with whatever it managed to delete before that.
- */
 export function deletePartialFailure(cause: unknown): DeleteProjectFailure {
   const details = errorDetails(cause);
   return {
@@ -600,12 +498,10 @@ export function deletePartialFailure(cause: unknown): DeleteProjectFailure {
   };
 }
 
-/** Submit is disabled until this matches the Project's name exactly. */
 export function deleteConfirmMatches(input: string, name: string): boolean {
   return input === name;
 }
 
-/** The explorer's status notice once the delete lands. */
 export function deleteNoticeText(outcome: DeleteProjectOutcome): string {
   return `Deleted ${outcome.name} and ${repositoryCountLabel(outcome.deletedRepositories.length)}.`;
 }

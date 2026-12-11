@@ -12,18 +12,6 @@ import type { WorkflowTemplate } from '../catalog/catalog.service';
 import { buildStagedWorkflowBundle } from './staged-workflow.builder';
 import type { StagedWorkflowOptions } from './staged-workflow.builder';
 
-/**
- * The branch model has two halves that must agree and neither owns the other:
- * the generator writes branch names into every trigger, and provisioning
- * creates the branches those triggers watch.
- *
- * They did disagree. Provisioning created `develop` while the generated
- * pipelines listened on `dev`, and nothing failed — the dev tier simply never
- * ran, because no workflow watched the branch that existed and the branch every
- * workflow watched was never created. Both halves now derive from one
- * declaration; these tests are what keep that true.
- */
-
 const template = {
   id: 'be-nestjs',
   name: 'Backend NestJS',
@@ -64,9 +52,6 @@ function generatedTriggers(): Map<string, TriggerBlock> {
 
 describe('pipeline branch model', () => {
   it('creates every branch the pipeline listens on', () => {
-    // The invariant that was broken. Provisioning starts a repository on the
-    // default branch and creates the rest, so the two together must cover the
-    // whole flow -- a tier nothing creates is a tier that never runs.
     const provisioned = [DEFAULT_BRANCH, ...BRANCHES_CREATED_ON_PROVISION];
 
     expect([...provisioned].sort()).toEqual([...PIPELINE_BRANCHES].sort());
@@ -79,7 +64,6 @@ describe('pipeline branch model', () => {
   });
 
   it('requires a pull request on every tier, dev included', () => {
-    // Nobody pushes to dev, uat or main: work arrives by pull request.
     expect([...PROTECTED_BRANCHES].sort()).toEqual(
       [...PIPELINE_BRANCHES].sort(),
     );
@@ -94,9 +78,6 @@ describe('pipeline branch model', () => {
   });
 
   it('triggers the env guard on exactly the pipeline branches', () => {
-    // The env guard's check context is what branch protection requires, so a
-    // branch it does not run on is a branch whose pull requests can never
-    // report the required check.
     const triggers = generatedTriggers();
     const guard = triggers.get('.github/workflows/05-alphaci-env-guard.yml');
 
@@ -105,8 +86,6 @@ describe('pipeline branch model', () => {
   });
 
   it('runs nothing on a branch outside the flow', () => {
-    // A developer's own branch must not start a pipeline. Only the two
-    // push-triggered files can, and both are restricted to the flow.
     const triggers = generatedTriggers();
 
     for (const [path, on] of triggers) {

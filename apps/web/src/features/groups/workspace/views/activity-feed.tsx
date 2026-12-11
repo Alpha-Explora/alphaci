@@ -14,10 +14,6 @@ const ACTIVITY_TYPES: { value: GroupActivityType; label: string }[] = [
   { value: 'github', label: 'GitHub' },
 ];
 
-/**
- * Filter bar for the PM activity/audit feed. Every field maps 1:1 to a
- * GET /groups/:groupId/activity query param (plan §2.8).
- */
 export function ActivityFilters({
   value,
   onChange,

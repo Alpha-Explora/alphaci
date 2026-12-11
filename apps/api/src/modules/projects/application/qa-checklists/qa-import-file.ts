@@ -18,8 +18,6 @@ const MAX_EXPANDED = 10 * 1024 * 1024;
 const MAX_ROWS = 1000;
 const MAX_COLUMNS = 12;
 
-/** Bounds actual inflated bytes before ExcelJS parses any XML. Rejects ZIP64,
- * encryption, macros, external links, duplicate names and inconsistent sizes. */
 function checkXlsxZip(data: Buffer): void {
   let end = -1;
   for (let i = data.length - 22; i >= Math.max(0, data.length - 65557); i--) {
@@ -102,7 +100,6 @@ function cellText(value: CellValue): string {
   return String(value);
 }
 
-/** A Playwright spec or JSON report, scanned as text: never executed or imported. */
 function parsePlaywrightFile(file: QaImportFile): { sheets: ImportSheet[] } {
   try {
     return {
@@ -122,7 +119,6 @@ function parsePlaywrightFile(file: QaImportFile): { sheets: ImportSheet[] } {
   }
 }
 
-/** Read-only preview. No formulas or scripts execute, no URLs are followed, no file is stored. */
 export async function parseQaImportFile(
   file: QaImportFile | undefined,
 ): Promise<QaImportPreviewResponse> {

@@ -123,7 +123,6 @@ describe('deriveServiceLink', () => {
     ).toEqual({});
   });
   it('does not link when the other half is on another machine', () => {
-    // The machine's bindings are the candidates: the backend is not among them.
     expect(deriveServiceLink(frontend, [frontend])).toBeNull();
   });
   it('does not link when one side is missing', () => {

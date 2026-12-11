@@ -18,7 +18,6 @@ import { RequiresCapability } from '#kernel/composition/requires-capability.deco
 import type { AssignmentRequestConfig } from '#kernel/ports/onprem-assignment.port';
 import { OnpremAssignmentsService } from '../application/onprem/onprem-assignments.service';
 class AssignDto {
-  /** Omitted when the workspace has a single healthy machine. */
   @IsOptional() @IsUUID() machineId?: string;
   @ValidateIf((_object, value: unknown) => value !== null)
   @IsUUID()
@@ -46,7 +45,6 @@ export class OnpremAssignmentsController {
       req.session.user!.id,
     );
   }
-  /** Container port and health path per slot to start an assignment from. */
   @Get('defaults')
   defaults(
     @Param('projectId', ParseUUIDPipe) projectId: string,

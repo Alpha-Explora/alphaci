@@ -15,7 +15,6 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 
 export function useProviderConnections(enabled = true) {
   const [connections, setConnections] = useState<ProviderConnection[]>([]);
-  // Loading until a read settles; `loadConnections` (a handler) clears it to read again.
   const [settled, setSettled] = useState(false);
   const [saving, setSaving] = useState(false);
   const requests = useLatestRequestSequence();

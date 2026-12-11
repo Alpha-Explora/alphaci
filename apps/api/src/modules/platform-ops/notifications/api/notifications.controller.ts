@@ -51,7 +51,6 @@ export class NotificationsController {
       ),
       map(() => ({ type: 'heartbeat', data: {} })),
     );
-    // Reconnection re-runs capability/session guards, including session expiry.
     return merge(this.streams.open(userId), heartbeat).pipe(
       takeUntil(merge(timer(300000), this.streams.closed$)),
     );

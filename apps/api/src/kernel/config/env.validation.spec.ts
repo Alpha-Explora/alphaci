@@ -1,9 +1,5 @@
 import { validateEnv } from '#kernel/config/env.validation';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function validEnv(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -25,10 +21,6 @@ function validEnv(
     ...overrides,
   };
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('validateEnv', () => {
   describe('happy path', () => {

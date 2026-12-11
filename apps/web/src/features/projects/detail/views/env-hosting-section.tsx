@@ -414,7 +414,6 @@ function EnvRegisterFields({
   );
 }
 
-/** A visible label around one control of the target form. */
 function FieldLabel({
   label,
   children,

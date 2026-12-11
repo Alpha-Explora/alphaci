@@ -25,7 +25,6 @@ export function QaItemHistory({ itemId }: Readonly<{ itemId: string | null }>) {
   ) : null;
 }
 
-/** The whole audit trail as .xlsx (the Project-wide timeline only). */
 function AuditTrailExport({
   vm,
 }: Readonly<{ vm: ReturnType<typeof useQaHistoryViewModel> }>) {
@@ -46,7 +45,6 @@ function AuditTrailExport({
   );
 }
 
-/** Loaded only when opened, in the checklist and Release history. */
 export function QaProgressHistory({
   projectId,
   itemId,

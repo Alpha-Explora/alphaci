@@ -764,7 +764,6 @@ describe('API client project setup helpers', () => {
       'http://localhost:4000/api/v1/notifications/preferences',
       expect.objectContaining({ method: 'PATCH' }),
     );
-    // The roster is read-only here: no member write goes to /workspaces/:id/members.
     expect(
       fetchMock.mock.calls.filter(
         ([url, init]) =>
@@ -1449,9 +1448,7 @@ describe('API client project setup helpers', () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const { getApiBaseUrl } = await import('../support/api-client');
-      // Build must not crash — it degrades to localhost...
       expect(getApiBaseUrl()).toBe('http://localhost:4000/api/v1');
-      // ...but the misconfiguration is surfaced loudly for the operator.
       expect(errorSpy).toHaveBeenCalledWith(
         expect.stringContaining('Neither NEXT_PUBLIC_API_BASE_URL'),
       );

@@ -1,11 +1,5 @@
 import { createHash } from 'node:crypto';
 
-/**
- * The signed on-prem release manifest (schema version 1). W2 builds and signs
- * it in CI; C1 checks it against the registered release and stores it; the
- * host verifies the signature with its pinned public key before pulling.
- * docs/architecture/api/onprem-release-manifest-schema.json at the repository root is the published form.
- */
 export type ReleaseSlot = 'backend' | 'frontend' | 'standalone';
 export const RELEASE_SLOTS: readonly ReleaseSlot[] = [
   'backend',
@@ -45,7 +39,6 @@ export interface ReleaseManifest {
   workflowRun: WorkflowRun;
 }
 
-/** The registered facts a manifest must restate exactly. */
 export interface RegisteredReleaseFacts {
   releaseId: string;
   projectId: string;
@@ -56,7 +49,6 @@ export interface RegisteredReleaseFacts {
   workflowRun: WorkflowRun;
 }
 
-/** Signature algorithms a host verifier accepts (Cloud KMS EC_SIGN_P256_SHA256). */
 export const SIGNATURE_ALGORITHMS = ['ecdsa-p256-sha256'] as const;
 
 export const COMMIT_SHA = /^[0-9a-f]{40}$/;
@@ -64,10 +56,6 @@ const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const IMAGE =
   /^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::[0-9]+)?(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)+$/;
 
-/**
- * Split an `image@sha256:<64 hex>` reference. Tags, including a tag next to a
- * digest, are refused: a release names exactly one immutable image.
- */
 export function parseImageReference(
   reference: string,
 ): { image: string; digest: string } | null {
@@ -79,11 +67,6 @@ export function parseImageReference(
   return { image, digest };
 }
 
-/**
- * RFC 8785 JSON canonicalization for the values a manifest can hold: object
- * keys sorted by UTF-16 code units, no insignificant whitespace, ECMAScript
- * number serialization. Anything JSON cannot represent is refused.
- */
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value === 'boolean')
     return JSON.stringify(value);
@@ -117,11 +100,6 @@ export function canonicalJson(value: unknown): string {
   throw new TypeError('Canonical JSON cannot represent a ' + typeof value);
 }
 
-/**
- * The manifest the sign-release job builds from a registered release
- * (`sign-release.yml`, "Build the canonical manifest"): the same fields, with
- * artifacts and workflow run reduced to exactly the keys it keeps.
- */
 export function manifestFromRelease(release: {
   id: string;
   projectId: string;
@@ -154,7 +132,6 @@ export function manifestFromRelease(release: {
   };
 }
 
-/** Lowercase hex SHA-256 of the canonical manifest; the value that is signed. */
 export function manifestSha256(manifest: unknown): string {
   return createHash('sha256')
     .update(canonicalJson(manifest), 'utf8')
@@ -173,10 +150,6 @@ const sameArtifacts = (left: ReleaseArtifact[], right: ReleaseArtifact[]) => {
   );
 };
 
-/**
- * Why a submitted manifest cannot be accepted for this release, or null when
- * it is well formed and restates the registered release exactly.
- */
 export function manifestProblem(
   manifest: unknown,
   release: RegisteredReleaseFacts,

@@ -1,11 +1,5 @@
 import { SonarCloudSetupService } from './sonar-cloud-setup.service';
 
-/*
- * SonarCloud turns Automatic Analysis on for every project the org's GitHub
- * App binds, and then refuses each CI scan ("You are running CI analysis while
- * Automatic Analysis is enabled"). Provisioning switches it off right after the
- * project exists; the repair does the same for older projects.
- */
 describe('SonarCloudSetupService Automatic Analysis', () => {
   const configService = (sonarToken?: string, sonarOrganization?: string) => ({
     getOrThrow: jest.fn().mockReturnValue({

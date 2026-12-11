@@ -25,14 +25,8 @@ type PendingRepair = {
   action: ProjectDriftRepairAction;
 } | null;
 
-/** What a repair reports: the message, and the pull request it opened, if any. */
 type RepairNotice = { text: string; pullRequest: number | null } | null;
 
-/**
- * The project's health findings, for Settings. Anyone may run the checks; the
- * repair buttons follow the backend's gate (the roles that manage the project).
- * A repair asks once more before it acts, because it opens a pull request.
- */
 export function ProjectDriftPanel({
   projectId,
   appRole,
@@ -40,7 +34,6 @@ export function ProjectDriftPanel({
 }: Readonly<{
   projectId: string;
   appRole?: AppRole | null;
-  /** Opens the Pull requests tab on a pull request; without it the number is plain text. */
   onOpenPullRequest?: (pullRequestNumber: number) => void;
 }>) {
   const vm = useProjectDriftViewModel(projectId);
@@ -289,7 +282,6 @@ function RepairControl({
   );
 }
 
-/** The pull request a repair opened: in the Pull requests tab when there is one, else its number. */
 function RepairPullRequest({
   number,
   onOpen,

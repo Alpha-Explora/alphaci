@@ -17,15 +17,9 @@ export interface QaHeadsActor {
 }
 
 export interface ReadHeadOptions {
-  /**
-   * Reuse a reading of the same repository taken less than this many ms ago.
-   * For display paths only (a run view re-reads on every item write); the
-   * merge gate and run creation always read fresh.
-   */
   maxAgeMs?: number;
 }
 
-/** Which credential a QA-flow GitHub write was made with. */
 export type QaWriteVia = 'github_app' | 'user_token';
 
 export interface QaWriteCredential {
@@ -33,20 +27,11 @@ export interface QaWriteCredential {
   via: QaWriteVia;
 }
 
-/** What reading one repository's uat head came to. */
 export type QaUatHeadReading =
   | { kind: 'ok'; repository: QaProjectRepository; sha: string }
   | { kind: 'branch_missing'; repository: QaProjectRepository }
   | { kind: 'unreadable'; repository: QaProjectRepository };
 
-/**
- * Server-authoritative reading of the uat head of every repository of a
- * Project (ADR-0013 rule 4: the client never sends a SHA). Reads in parallel
- * with the same three-tier token precedence the per-repository gate always
- * used: the enforced-org installation token, then the per-user-repo
- * installation token, then the caller's own OAuth token. A caller with no
- * personal GitHub sign-in still sees the gate through an installation token.
- */
 @Injectable()
 export class QaUatHeadsService {
   private readonly logger = new Logger(QaUatHeadsService.name);
@@ -126,7 +111,6 @@ export class QaUatHeadsService {
     }
   }
 
-  /** The token used to read `repoFullName`, or null when none is available. */
   async resolveReadToken(
     repoFullName: string,
     userId: string,
@@ -137,10 +121,6 @@ export class QaUatHeadsService {
     );
   }
 
-  /**
-   * The GitHub App installation token for `repoFullName` (enforced-org
-   * installation, then the caller's per-user-repo installation), or null.
-   */
   async resolveInstallationToken(
     repoFullName: string,
     userId: string,
@@ -163,15 +143,6 @@ export class QaUatHeadsService {
     }
   }
 
-  /**
-   * The credential for a QA-flow GitHub WRITE (Run Playwright, Merge to
-   * main). Callers run ALPHACI's own role / visibility / gate checks first;
-   * the write then goes out as the ALPHACI GitHub App because the default
-   * repository permission is read, so a person's own OAuth token cannot
-   * dispatch or merge. The person's token is only the fallback when no
-   * installation resolves. `via` is recorded in the audit event; the person
-   * stays named by actorUserId.
-   */
   async resolveWriteCredential(
     repoFullName: string,
     userId: string,
@@ -213,11 +184,6 @@ export class QaUatHeadsService {
   }
 }
 
-/**
- * sha256 hex of the sorted "<provisioned_project_id>:<head_sha>" lines: the
- * idempotency key of a Project run. Order-independent, so the same set of
- * heads always yields the same fingerprint.
- */
 export function fingerprintHeads(
   heads: ReadonlyArray<{ projectId: string; headSha: string }>,
 ): string {

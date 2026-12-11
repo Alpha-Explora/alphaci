@@ -48,8 +48,6 @@ function EditorFooter({
   dirty: boolean;
   onCancel: () => void;
 }>) {
-  // A new checklist can always be submitted — validation explains what is
-  // missing. An edit with nothing changed has nothing to save.
   const blocked = saving || (!isNew && !dirty);
   return (
     <div className="qa-editor__footer">
@@ -127,10 +125,6 @@ function DetailsFields({
   );
 }
 
-/**
- * Create or edit one checklist. Nothing is written until Save, so a lead can
- * reorder and retype freely and Cancel really does throw it away.
- */
 export function ChecklistEditor({
   workspaceId,
   checklist,

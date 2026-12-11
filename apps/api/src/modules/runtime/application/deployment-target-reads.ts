@@ -9,10 +9,6 @@ import type {
   DeploymentTargetDeps,
 } from './deployment-target-support';
 
-/**
- * Reading a project's deployment targets, with their links, and the target
- * that serves one environment's slot.
- */
 export class DeploymentTargetReads {
   private readonly deploymentTargetsRepository: DeploymentTargetDeps['deploymentTargetsRepository'];
   private readonly projectReferenceLookup: DeploymentTargetDeps['projectReferenceLookup'];
@@ -39,8 +35,6 @@ export class DeploymentTargetReads {
         environmentId,
       );
 
-    // Enrich with copyable links: the live service URL and the provider
-    // dashboard, so the UI never has to re-derive provider URL conventions.
     return Promise.all(
       targets.map(async (target) => ({
         ...target,
@@ -50,7 +44,6 @@ export class DeploymentTargetReads {
     );
   }
 
-  /** The configured target for an environment and slot, with its URLs. */
   async getEnvironmentTarget(
     projectId: string,
     environmentId: string,
@@ -87,10 +80,6 @@ export class DeploymentTargetReads {
     };
   }
 
-  /**
-   * Resolve the target a release must deploy to. There is no fallback: an
-   * absent, missing, or failed target stops the caller.
-   */
   async resolve(input: {
     projectId: string;
     environmentId: string;

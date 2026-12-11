@@ -20,19 +20,6 @@ import {
 import { studioSessionFields } from '../model/workflow-studio-rules';
 import { readProjectsDeepLink } from '../model/current-projects-rules';
 
-/* Level 0 in the skill's progressive depth: the studio's data belongs to
- * WorkflowBuilder and the hooks it owns, so this surface has no view-model and
- * no data layer of its own. Sign-out is the one action, via useAuthSession. */
-
-/**
- * Public view for /workflows.
- *
- * `?group=` (a "Manage project" link, a forwarded `/teams?section=projects`
- * link, the Create Project wizard's links) selects that team in the HEADER on
- * arrival — the Projects view has no team picker of its own, so the header is
- * the one place a link can point it at a team. Read with useSearchParams,
- * whose Suspense boundary this owns so the route stays static.
- */
 export function WorkflowStudioView() {
   return (
     <Suspense fallback={<PipelineLoader label="Loading Workflow Studio" />}>
@@ -43,12 +30,9 @@ export function WorkflowStudioView() {
 
 function WorkflowStudioRoute() {
   const searchParams = useSearchParams();
-  // Read once on arrival: later ?group= changes belong to the wizard.
   const [linkedTeamId] = useState(
     () => readProjectsDeepLink(searchParams).groupId,
   );
-  // Creation is a new page scope even when Next keeps /workflows mounted.
-  // Reset the provider and wizard together; ordinary wizard links keep state.
   const createdWorkspaceId =
     searchParams.get('created') === 'workspace'
       ? readProjectsDeepLink(searchParams).groupId

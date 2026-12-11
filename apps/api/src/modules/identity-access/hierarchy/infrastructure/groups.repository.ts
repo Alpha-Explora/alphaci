@@ -10,14 +10,8 @@ import type {
   MemberStatus,
 } from '../domain/hierarchy.types';
 
-/**
- * A group as a query leaves it. `role` (the caller's) is only there when the
- * query joins the caller; the services add it before anything is sent, and
- * send a `Group`, which @alphaci/api-contracts defines.
- */
 export type GroupRecord = Omit<Group, 'role'> & { role?: GroupRole };
 
-/** The wire shape of a group member; defined once in @alphaci/api-contracts. */
 export type GroupMemberRecord = GroupMember;
 
 function archivedGroupConflict(): ConflictException {
@@ -27,7 +21,6 @@ function archivedGroupConflict(): ConflictException {
   });
 }
 
-/** Holds the group's lifecycle state steady until the dependent write commits. */
 export async function requireActiveGroup(
   client: SqlExecutor,
   groupId: string,
@@ -130,12 +123,6 @@ export class GroupsRepository {
     });
   }
 
-  /**
-   * Moves the team's ownership (orgs.workspaces.owner_user_id) to an active
-   * member. What a person may do in the team comes from their app role, not
-   * from a stored team role, so nothing else changes. False when the target
-   * is not an active member.
-   */
   async transferOwner(
     groupId: string,
     newOwnerUserId: string,
@@ -241,11 +228,6 @@ export class GroupsRepository {
     return this.toGroup(row, counts.get(row.id));
   }
 
-  /**
-   * Active-member / active-system counts for the "at a glance" chips on
-   * GroupSummary (current hierarchy summary contract) — batched by group id to stay N+1-free
-   * when called from listForUser.
-   */
   private async getCountsForGroups(
     groupIds: string[],
   ): Promise<Map<string, { memberCount: number; systemCount: number }>> {
@@ -277,7 +259,6 @@ export class GroupsRepository {
     );
   }
 
-  /** Active membership only — the choke point every group-scoped authz check uses. */
   async findActiveMembership(
     groupId: string,
     userId: string,
@@ -473,7 +454,6 @@ export class GroupsRepository {
     return row ? this.toMember(row) : null;
   }
 
-  /** Offboarding — recorded event, not a hard delete (member-management contract). */
   async markMemberRemoved(
     groupId: string,
     memberId: string,
@@ -491,15 +471,6 @@ export class GroupsRepository {
     return this.findMemberById(groupId, memberId);
   }
 
-  /**
-   * Race-free "keep at least one manager" guard for member removal (hierarchy
-   * ownership contract "must keep at least one owner"). A manager is an
-   * active member whose app role is lead or admin and whose account is not
-   * archived: the same rule findActiveMembership authorizes with, so the
-   * guard and the permission checks can never disagree. Every active member
-   * row of the team is locked first, so two concurrent removals cannot both
-   * read "two managers left" and leave none.
-   */
   async removeMemberGuarded(
     groupId: string,
     memberId: string,
@@ -517,11 +488,6 @@ export class GroupsRepository {
     );
   }
 
-  /**
-   * Removes a member against a caller-owned transaction. The caller can use
-   * the same transaction to enqueue the member's assignment revokes, so a
-   * partial offboarding cannot commit without its durable follow-up work.
-   */
   async removeMemberGuardedWithClient(
     client: Pick<PoolClient, 'query'>,
     groupId: string,
@@ -606,15 +572,6 @@ export class GroupsRepository {
     };
   }
 
-  /**
-   * Grants membership immediately — there is no invitation and no pending
-   * state. Upserting on (workspace_id, user_id) makes re-adding a previously
-   * removed member a reinstatement rather than a unique violation.
-   *
-   * invited_by / invited_at keep their column names (renaming them would be a
-   * migration for no behavioural gain) but now record who added the member and
-   * when.
-   */
   async addMemberDirect(
     groupId: string,
     userId: string,
@@ -657,7 +614,6 @@ export class GroupsRepository {
     });
   }
 
-  /** A listing query selects the caller's role; one that did not is a bug. */
   private toGroupForCaller(
     row: GroupRow,
     counts?: { memberCount: number; systemCount: number },
@@ -706,13 +662,6 @@ export class GroupsRepository {
     };
   }
 
-  /**
-   * Hard-deletes a Group (team workspace). FK cascades remove its members,
-   * invitations, systems, delivery projects and hierarchy repositories; any
-   * provisioned_projects rows survive with workspace_id set to NULL (ON DELETE
-   * SET NULL), i.e. their GitHub repos are detached to "individual", never
-   * destroyed. Returns false when no such team workspace existed.
-   */
   async deleteGroup(groupId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `DELETE FROM orgs.workspaces WHERE id = $1 AND kind = 'team';`,

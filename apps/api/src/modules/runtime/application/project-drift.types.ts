@@ -1,4 +1,3 @@
-/** Deployment-owned drift vocabulary. Project-facing names remain stable. */
 export type {
   ProjectDriftFinding,
   ProjectDriftFindingInput,

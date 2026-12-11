@@ -14,7 +14,6 @@ import type { CreateProjectFolderViewModel } from '../view-models/use-create-pro
 import type { DeleteProjectViewModel } from '../view-models/use-delete-project-view-model';
 import type { MoveRepositoryViewModel } from '../view-models/use-move-repository-view-model';
 
-/** New Project: an empty Project in this team, filled by creating or moving repositories. */
 export function NewProjectDialog({
   vm,
   teamName,
@@ -55,7 +54,6 @@ export function NewProjectDialog({
   );
 }
 
-/** Move one repository to another Project of the same team. */
 export function MoveRepositoryDialog({
   vm,
   targets,
@@ -150,7 +148,6 @@ function DeleteOptInRow({
   );
 }
 
-/** Delete a Project and every repository inside it. Irreversible. */
 export function DeleteProjectDialog({
   vm,
 }: Readonly<{ vm: DeleteProjectViewModel }>) {

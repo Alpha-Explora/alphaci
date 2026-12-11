@@ -7,7 +7,6 @@ import { CapabilityGuard } from '#kernel/composition/capability.guard';
 import { RequiresCapability } from '#kernel/composition/requires-capability.decorator';
 import { DeploymentTargetsService } from '../application/deployment-targets.service';
 
-/** Where an environment deploys: its target for one slot, with its URLs. */
 @Controller(
   'projects/:projectId/environments/:environmentId/deployment-targets',
 )

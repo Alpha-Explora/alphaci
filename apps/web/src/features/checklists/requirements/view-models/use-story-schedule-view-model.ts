@@ -22,11 +22,6 @@ export interface StoryScheduleViewModel {
   save: () => Promise<void>;
 }
 
-/**
- * The inline due date and priority editor of one story. Saves only what
- * changed, then lets the list read again; a refusal keeps the editor open
- * with the reason. The server re-checks who may schedule.
- */
 export function useStoryScheduleViewModel(
   item: RequirementItem,
   onSaved: () => void,

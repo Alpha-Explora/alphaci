@@ -6,15 +6,6 @@ import {
 import { groupRunsByPipelineBranch } from '@/features/projects/detail/model/runs-by-branch';
 import type { RunGroup, StageReport } from '@/shared/api/contracts';
 
-/*
- * The values below are from Alphaexplora-Sandbox/testsandbox-fe, where the tab
- * showed "dev - no runs" and "uat - no runs" while GitHub had runs for both.
- *
- * The scaffolder pushed five commits in about thirty seconds, so `fb0b76b1`
- * was main's head by the time the chained stages ran, and GitHub stamped every
- * one of them with that commit and with `main` - including runs whose own
- * display title read "dev - ci: add ALPHACI workflow".
- */
 const HEAD = 'fb0b76b1';
 const TRIGGERING = '317f7de9';
 
@@ -50,7 +41,6 @@ function report(
   };
 }
 
-/** A chained run as GitHub describes it: default branch, branch head. */
 function chainedRun(id: number) {
   return {
     id,
@@ -78,8 +68,6 @@ describe('reported run identity', () => {
   });
 
   it("keeps GitHub's labels for a run we never graded", () => {
-    // access is push-triggered, so GitHub's labels are already right, and an
-    // unreported run is one we know nothing better about.
     const index = indexReportedIdentities([]);
     const run = {
       id: 34806738674,
@@ -92,11 +80,6 @@ describe('reported run identity', () => {
     expect(reportedCommitSha(run, index)).toBe(HEAD);
   });
 
-  /*
-   * Two unknowns are not a match. An absent run id is still a usable Map key,
-   * so indexing it would file every id-less stage under one entry and hand the
-   * first one's branch to any id-less run that came looking.
-   */
   it('never matches a stage with no run id to a run with no run id', () => {
     const orphan = {
       stage: 'quality',
@@ -125,11 +108,6 @@ describe('reported run identity', () => {
   });
 });
 
-/*
- * The symptom the whole change exists for: GitHub labels 27 of 31 runs `main`,
- * so grouping on its labels left two declared branches reading "no runs" while
- * the runs were sitting in the list under the wrong heading.
- */
 describe('groupRunsByPipelineBranch, with mislabelled chained runs', () => {
   it('puts a dev pipeline under dev even though GitHub called it main', () => {
     const sections = groupRunsByPipelineBranch(
@@ -147,9 +125,6 @@ describe('groupRunsByPipelineBranch, with mislabelled chained runs', () => {
   });
 
   it('attaches the report, so the stage stops reading as never started', () => {
-    // Quality ran seven times and reported real failures. It rendered as
-    // "Stage never started" only because the report was filed under the
-    // triggering commit and the run group under the branch head.
     const sections = groupRunsByPipelineBranch(
       [chainedRun(34806787075)],
       [report('dev', TRIGGERING, [stage(34806787075)])],
@@ -161,8 +136,6 @@ describe('groupRunsByPipelineBranch, with mislabelled chained runs', () => {
   });
 
   it("leaves out a pull request's chained run instead of filing it under main", () => {
-    // GitHub labels it `main`; our report says it ran for `7/merge`. The
-    // filter has to see the corrected branch, or the PR's run lands on main.
     const sections = groupRunsByPipelineBranch(
       [chainedRun(34806900001)],
       [report('7/merge', TRIGGERING, [stage(34806900001)])],

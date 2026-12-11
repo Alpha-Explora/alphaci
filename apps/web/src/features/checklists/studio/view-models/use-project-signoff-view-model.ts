@@ -10,11 +10,6 @@ import { useReopenRunViewModel } from './use-qa-reopen-view-model';
 import type { QaSignoffViewModel } from './use-qa-signoff-view-model';
 import { useSignoffViewModel } from './use-qa-signoff-view-model';
 
-/**
- * Signing a Project run off: the same dialog, verdict rules and copy as a
- * repository run, sent to the Project run route. Open runs only, and only
- * when the server (or, without its flag, the app role) allows it.
- */
 export function useProjectSignoffViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;
@@ -32,7 +27,6 @@ export function useProjectSignoffViewModel(options: {
   });
 }
 
-/** Reopening a signed-off Project run (Product owner, admin), so its items can change again. */
 export function useProjectReopenViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;

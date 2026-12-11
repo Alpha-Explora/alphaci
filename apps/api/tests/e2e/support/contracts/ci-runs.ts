@@ -6,16 +6,6 @@ import type {
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
 
-/*
- * Runtime schemas for the CI run responses declared in @alphaci/api-contracts:
- * the pipeline's reports grouped by run (GET /ci/runs) and a project's
- * workflow runs. As in hierarchy.ts, strictObject fails a response that sends
- * an undeclared field, and Matches fails the compile when a schema and its
- * type stop describing the same shape. Optional fields use exactOptional:
- * the API compiles with exactOptionalPropertyTypes, so a field that is absent
- * is never present as `undefined`.
- */
-
 type Matches<Schema extends z.ZodType, Contract> =
   z.output<Schema> extends Contract
     ? Contract extends z.output<Schema>

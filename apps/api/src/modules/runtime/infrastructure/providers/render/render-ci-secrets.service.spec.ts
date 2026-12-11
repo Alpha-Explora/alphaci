@@ -76,17 +76,6 @@ describe('RenderCiSecretsService', () => {
     });
   });
 
-  /*
-   * The same address as a secret AND as a variable, which is not redundancy.
-   *
-   * render-deploy.yml is handed it through `secrets:`, while the post-deploy
-   * verify stage is triggered by `workflow_run` and can only be handed a
-   * variable: GitHub rejects a workflow file that names a secret inside a
-   * reusable-workflow `with:` block, and redacts one routed through a job
-   * output. Installing only the secret is what made every post-deploy API
-   * test fail with "Repository variable RENDER_HEALTHCHECK_URL_UAT is not
-   * set" on a repository where that secret demonstrably existed.
-   */
   it('publishes the service address as a variable as well as a secret', async () => {
     const result = await install();
 
@@ -108,16 +97,6 @@ describe('RenderCiSecretsService', () => {
     expect(githubService.setActionsVariableStrict).not.toHaveBeenCalled();
   });
 
-  /*
-   * The regression this class exists to prevent now.
-   *
-   * It used to write the platform's Render API key, owner id and service id
-   * into every customer repository. Render issues a key on an account and
-   * offers no way to scope it to one service, so anyone able to push a workflow
-   * to any generated repository could manage every service on the account -
-   * including the platform's own. The release runs on the platform instead, so
-   * no credential belongs in the repository at all.
-   */
   it('never writes a Render credential into a customer repository', async () => {
     await install();
 
@@ -145,12 +124,6 @@ describe('RenderCiSecretsService', () => {
     );
   });
 
-  /*
-   * dev is not hosted, so it has no service and no secret of its own. The name
-   * falls back to the first hosted tier rather than to production: a target
-   * that should never have reached here must not end up addressing the
-   * customer's live environment.
-   */
   it('falls back to the first hosted tier for an unhosted branch', async () => {
     await install({ ...baseTarget, branchName: 'dev' });
 

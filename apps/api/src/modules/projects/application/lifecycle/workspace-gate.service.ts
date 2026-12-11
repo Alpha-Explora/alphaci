@@ -26,12 +26,6 @@ import {
   repositoryCreateRequiresProject,
 } from '#kernel/rules/persona-access.rules';
 
-/**
- * Workspace gating for project creation.
- *
- * The Developer/Admin repository creator gate and the workspace resolution
- * rules (explicit group membership or the single-team implicit default).
- */
 @Injectable()
 export class WorkspaceGateService {
   constructor(
@@ -42,27 +36,6 @@ export class WorkspaceGateService {
     private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
   ) {}
 
-  /**
-   * Creating a REPOSITORY (the create wizard, existing-repo setup) is a
-   * Developer/Admin action, and a Developer always files it into an existing
-   * Project. Product owners ('lead') and QA create Projects, not repositories.
-   *
-   *   admin:        allowed, Project optional (unchanged).
-   *   member:       allowed only with a deliveryProjectId (400 PROJECT_REQUIRED).
-   *   lead, qa:     403 REPOSITORY_CREATE_FORBIDDEN.
-   *
-   * A member also needs at least one active Feature in the Project (409
-   * PROJECT_FEATURES_REQUIRED) unless `requireFeatures` is false. Admins are
-   * exempt and the rule is skipped when the QA capability is off. Callers that
-   * run AFTER the GitHub repository exists pass `requireFeatures: false`: the
-   * gate already passed up front, and refusing now (a lead archived the last
-   * Feature mid-provisioning) would strand the repository.
-   *
-   * Keyed on the GLOBAL app_role (ProjectsRepository.findAppRole folds platform
-   * admins into 'admin'), never the workspace role. Whether the Project exists,
-   * is active and belongs to the chosen team is checked separately by
-   * assertDeliveryProjectAvailableForCreate.
-   */
   async assertCanCreateRepositories(
     userId: string,
     deliveryProjectId?: string | null,
@@ -80,12 +53,6 @@ export class WorkspaceGateService {
     }
   }
 
-  /**
-   * The Feature rule alone. Callers that validate the Project's existence,
-   * team and availability themselves (createProject, setup) run it AFTER that
-   * check, so a member cannot learn whether another team's Project has
-   * Features from the 409-versus-404 difference.
-   */
   async assertProjectHasFeatures(
     userId: string,
     deliveryProjectId?: string | null,
@@ -103,16 +70,6 @@ export class WorkspaceGateService {
     );
   }
 
-  /**
-   * Workspace for a create that did not name one.
-   *
-   * This deliberately does NOT fall back to items[0]. That silently picked
-   * the caller's oldest workspace by created_at, which - while personal
-   * workspaces were auto-created on first read - was reliably the personal one,
-   * so projects created outside a team landed somewhere no teammate could see
-   * them. With one team the choice is unambiguous; with several it belongs to
-   * the caller, not to a sort order.
-   */
   async resolveImplicitWorkspaceId(userId: string): Promise<string> {
     const items = (await this.workspacesService.getMyWorkspaces(userId)).items;
 
@@ -131,14 +88,6 @@ export class WorkspaceGateService {
       'Select which team this project belongs to before creating it.',
     );
   }
-  /**
-   * Workspace a newly-created project belongs to. When the caller creates from
-   * inside a group (the "Create project" form passes that group's id), the
-   * project is owned by that group — but only if the caller actually belongs to
-   * it (or is a global admin), so a project can't be smuggled into a group the
-   * caller has no access to. Otherwise it falls back to the caller's default
-   * (personal) workspace.
-   */
   async resolveWorkspaceIdForCreate(
     userId: string,
     workspaceId?: string | null,

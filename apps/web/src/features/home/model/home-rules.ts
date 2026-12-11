@@ -1,17 +1,8 @@
-/* Pure rules for the home dashboard. No React, no Next, no fetch — all of this
- * is directly callable from a test. It came out of a 1,492-line route where the
- * only way to assert any of it was to render the page. */
 export {
   isGroupManagerRole,
-  /* Who may create a project. Mirrors the server gate, which is the same one
-   * that guards systems, delivery projects and repositories: Lead and Admin
-   * yes, Developer no. */
   isGlobalCreatorRole,
-  /* Who may create a Project (an empty one, from Create project): Product
-   * owner (lead) or admin. A Developer adds repositories to one instead. */
   canCreateProjectFolder,
 } from '@/features/groups';
-/* "Create project" from Home: the Projects page, New Project dialog open. */
 export { newProjectHref } from '@/features/workflows';
 
 import type {
@@ -41,11 +32,6 @@ export const RUN_STAGE_LABELS: Record<StageId, string> = {
   verify: 'Verify',
 };
 
-/**
- * Coarse relative time: "just now", "12m ago", "5h ago", "3d ago".
- *
- * Reads the clock, so a caller that needs determinism passes `now`.
- */
 export function timeAgo(iso: string, now: number = Date.now()): string {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60000);
   if (minutes < 1) return 'just now';
@@ -55,18 +41,16 @@ export function timeAgo(iso: string, now: number = Date.now()): string {
   return `${Math.floor(hours / 24)}d ago`;
 }
 
-/** "acme/orders-api" -> "orders-api". Falls back to the whole string. */
 export function shortRepoName(repoFullName: string | null | undefined): string {
   if (!repoFullName) return 'Repository';
   return repoFullName.split('/')[1] ?? repoFullName;
 }
 
-/** Status-badge tone for a provisioned project. */
 export function projectTone(status: ProvisionedProject['status']): ProjectTone {
   if (status === 'provisioned') return 'ok';
   if (status === 'provisioning') return 'warn';
   if (status === 'failed') return 'danger';
-  return 'muted'; // orphaned
+  return 'muted';
 }
 
 export function failedDeliveryProjects(
@@ -103,11 +87,6 @@ export function workspacePortfolioCounts(portfolio: DeliveryPortfolioNode[]): {
   return { deliveryProjectCount, repositoryCount };
 }
 
-/**
- * A team with no projects and no delivery projects is empty whatever runs
- * arrived: runs belong to projects, so any run beside zero projects is another
- * team's and must not hide the get-started journey.
- */
 export function isEmptyWorkspace(input: {
   loading: boolean;
   projectCount: number;
@@ -120,11 +99,6 @@ export function isEmptyWorkspace(input: {
   );
 }
 
-/**
- * The runs to show for the header team. The backend already narrows by team;
- * this guards the case where it did not: with zero projects loaded, no run can
- * be this team's.
- */
 export function runsForTeam(
   runs: RunGroup[],
   projects: readonly ProvisionedProject[],
@@ -207,20 +181,15 @@ export function shouldShowWelcomeModal(input: {
   );
 }
 
-/** Human label for a provisioned-project status. */
 export function projectBadgeLabel(
   status: ProvisionedProject['status'],
 ): string {
   if (status === 'provisioned') return 'Active';
   if (status === 'provisioning') return 'Provisioning';
   if (status === 'failed') return 'Failed';
-  return 'Idle'; // orphaned
+  return 'Idle';
 }
 
-/**
- * Colour a connector segment from the stages it links: green while progress
- * holds, red into a failing stage, an animated flow into a running stage.
- */
 export function connectorTone(
   prev: StageStatus,
   next: StageStatus,
@@ -231,13 +200,6 @@ export function connectorTone(
   return 'pending';
 }
 
-/**
- * Run analytics over the recent-runs window.
- *
- * Rate and breakdown use the newest 10; `running` and `failureStreak` read the
- * whole list, because an in-flight run or an ongoing outage outside that window
- * still matters to someone looking at the dashboard.
- */
 export function computeRunStats(runs: RunGroup[]): RunStats {
   const sample = runs.slice(0, 10);
   const finished = sample.filter((run) => run.overallStatus !== 'running');

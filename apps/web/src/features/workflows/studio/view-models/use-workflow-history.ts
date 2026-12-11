@@ -9,14 +9,9 @@ export function useWorkflowHistory(
   setStatusMessage: (message: string) => void,
 ) {
   const [history, setHistory] = useState<WorkflowHistoryItem[]>([]);
-  // The mount effect starts the first read, so history is loading from the first render.
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
-  /**
-   * Reads history; a loud read also ends the loading state it was started
-   * under. State is only written from the answer, never before the request.
-   */
   const readHistory = useCallback(
     (silent: boolean): Promise<void> =>
       getWorkflowHistory(25)
@@ -58,7 +53,6 @@ export function useWorkflowHistory(
     history,
     loadHistory,
     loadingHistory,
-    /** User-safe load error, for surfaces that render it inline. */
     error: historyError,
   };
 }

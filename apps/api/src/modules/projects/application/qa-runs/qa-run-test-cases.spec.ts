@@ -100,7 +100,6 @@ describe('groupRunTestCases', () => {
       ['cat-1', 1],
       ['cat-0', 0],
     ]);
-    // The definition row versions, so QA can edit from the run.
     expect(groups[0]?.rowVersion).toBe(3);
     expect(groups[0]?.testCases[0]?.definitionRowVersion).toBe(4);
   });

@@ -1,10 +1,3 @@
-/* Project members: who may manage them, who may be added, and what each
- * change does on GitHub. Pure: no React, no fetch.
- *
- * Mirrors the backend (DeliveryProjectMembersService): leads and admins
- * manage; Developers (app role `member`) and QA Team (`qa`) are the only
- * people a Project holds; a Developer's membership carries GitHub Write on
- * the repositories CREATED in the Project, QA's carries none. */
 import type { AppRole } from '@/shared/api/contracts';
 import { ApiError } from '@/shared/api/request';
 
@@ -17,13 +10,8 @@ import type {
 
 type Role = AppRole | null | undefined;
 
-/** Allow-list: a role added later manages nothing until it is named here. */
 const MEMBER_MANAGERS: ReadonlyArray<AppRole> = ['lead', 'admin'];
 
-/**
- * Whether the caller manages this Project's members. The list endpoint itself
- * is lead/admin only, so nobody else gets a panel (not even read-only).
- */
 export function canManageProjectMembers(appRole: Role): boolean {
   return (
     appRole !== null &&
@@ -32,10 +20,8 @@ export function canManageProjectMembers(appRole: Role): boolean {
   );
 }
 
-/** The members panel's anchor on the Project page. */
 export const PROJECT_MEMBERS_ANCHOR = 'members';
 
-/** The Project page, opened on its members panel. */
 export function projectMembersHref(
   groupId: string,
   deliveryProjectId: string,
@@ -43,7 +29,6 @@ export function projectMembersHref(
   return `/groups/${encodeURIComponent(groupId)}/delivery-projects/${encodeURIComponent(deliveryProjectId)}#${PROJECT_MEMBERS_ANCHOR}`;
 }
 
-/** Whether the page was opened through a link to the members panel. */
 export function opensOnProjectMembers(hash: string): boolean {
   return hash === `#${PROJECT_MEMBERS_ANCHOR}`;
 }
@@ -55,7 +40,6 @@ export const MEMBER_KIND_LABELS: Readonly<
   qa: 'QA Team',
 };
 
-/** The kind a team member would join as, or null when their app role is unknown. */
 export function candidateKind(
   member: Pick<GroupMember, 'appRole'>,
 ): DeliveryProjectMemberKind | null {
@@ -64,17 +48,11 @@ export function candidateKind(
   return null;
 }
 
-/**
- * Leads and admins are never Project members. With the app role known, only
- * Developers and QA Team qualify; without it, team managers are left out and
- * the server decides the rest (PROJECT_MEMBER_ROLE_NOT_ALLOWED).
- */
 function isEligibleRole(member: GroupMember): boolean {
   if (member.appRole) return candidateKind(member) !== null;
   return member.role !== 'admin' && member.role !== 'delegated_lead';
 }
 
-/** Active team members who could join: no leads/admins, nobody already in. */
 export function eligibleProjectMemberCandidates(
   teamMembers: ReadonlyArray<GroupMember>,
   projectMembers: ReadonlyArray<DeliveryProjectMember>,
@@ -98,8 +76,6 @@ export function memberDisplayName(
   return member.name || member.login || 'Member';
 }
 
-/* ── Copy ─────────────────────────────────────────────────────────────── */
-
 export const QA_ACCESS_NOTE =
   'QA Team get no GitHub write access. They run Playwright in QA Studio through ALPHACI.';
 
@@ -113,7 +89,6 @@ function repositories(count: number): string {
   return count === 1 ? '1 repository' : `${count} repositories`;
 }
 
-/** What an add did on GitHub, as one sentence for the panel. */
 export function addedMessage(
   member: DeliveryProjectMember,
   access: ProjectMemberGithubAccess,
@@ -129,7 +104,6 @@ export function addedMessage(
   return `${name} joined as a Developer. Write is granted on each repository created in this Project.`;
 }
 
-/** What a removal did on GitHub. */
 export function removedMessage(
   member: DeliveryProjectMember,
   access: ProjectMemberGithubAccess,
@@ -151,8 +125,6 @@ export function resyncedMessage(repositoriesQueued: number): string {
     : "Every Developer already has Write on this Project's repositories.";
 }
 
-/* ── Refusals ─────────────────────────────────────────────────────────── */
-
 export type MemberAction = 'load' | 'add' | 'remove' | 'sync';
 
 const CODE_MESSAGES: Readonly<Record<string, string>> = {
@@ -173,7 +145,6 @@ const FALLBACKS: Readonly<Record<MemberAction, string>> = {
   sync: 'GitHub access could not be re-synced. Please try again.',
 };
 
-/** The upper-cased `code` of an ApiError body, or "" for anything else. */
 export function apiErrorCode(cause: unknown): string {
   if (!(cause instanceof ApiError)) return '';
   const body = cause.details;
@@ -193,7 +164,6 @@ function statusMessage(cause: unknown): string | null {
   return null;
 }
 
-/** One clear sentence for a failed members call. */
 export function projectMemberErrorMessage(
   cause: unknown,
   action: MemberAction,

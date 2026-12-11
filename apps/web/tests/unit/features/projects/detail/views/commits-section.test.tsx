@@ -136,7 +136,6 @@ describe('Commits tab', () => {
     const container = await render();
     await poll(() => rows(container).length === 1);
     expect(container.querySelector('.commits__tag')).toBeNull();
-    // A branch the tab was opened on is always offered, even if not dev/uat/main.
     expect(
       container.querySelector<HTMLSelectElement>('select.commits__select')!
         .value,
@@ -270,7 +269,6 @@ describe('Commits tab', () => {
 
     const sha = container.querySelector<HTMLButtonElement>('.commits__sha')!;
     expect(sha.getAttribute('aria-label')).toBe('Copy commit SHA aaaaaaa');
-    // A visible copy icon says the chip copies.
     expect(sha.querySelector('.commits__sha-icon svg')).not.toBeNull();
     await act(async () => sha.click());
     expect(writeText).toHaveBeenCalledWith('a'.repeat(40));

@@ -1,9 +1,3 @@
-/**
- * The only topics that the application-owned outbox currently emits and
- * consumes. Keeping this registry in the kernel gives both producers and the
- * single relay a compile-time and runtime allow-list; an event without an
- * owner must not become an invisible pending-row backlog.
- */
 export const OUTBOX_TOPICS = {
   platformAuditRecorded: 'platform.audit.recorded',
   platformNotificationRequested: 'platform.notification.requested',

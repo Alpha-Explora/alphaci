@@ -77,7 +77,6 @@ describe('buildStagedWorkflowBundle', () => {
     expect(
       resolveDefaultCentralWorkflowRef({ CENTRAL_WORKFLOW_REF: 'internal-v1' }),
     ).toBe('internal-v1');
-    // Blank/whitespace falls back to v1.
     expect(
       resolveDefaultCentralWorkflowRef({ CENTRAL_WORKFLOW_REF: '  ' }),
     ).toBe('v1');
@@ -137,7 +136,6 @@ describe('buildStagedWorkflowBundle', () => {
       serviceName: 'orders-api',
     });
 
-    // the standalone env guard never reports to the platform
     for (const file of bundle.workflowFiles.filter(
       (item) => item.stage !== 'guard',
     )) {
@@ -145,24 +143,19 @@ describe('buildStagedWorkflowBundle', () => {
       const reportJob = wf.jobs['report-results'];
 
       expect(reportJob).toBeDefined();
-      // must always run, even on failure or cancellation
       expect(reportJob?.if).toBe(
         "${{ always() && ((github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) && (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request' || !contains(fromJSON('[\"dev\",\"uat\",\"main\"]'), github.event.workflow_run.pull_requests[0].head.ref))) }}",
       );
     }
 
-    // access: only needs validate-access
     const access = loadYaml(bundle.workflowFiles[0]!.yaml) as ParsedWorkflow;
     expect(access.jobs['report-results']?.needs).toEqual(['validate-access']);
 
-    // quality: needs every substantive quality job
     const quality = loadYaml(bundle.workflowFiles[1]!.yaml) as ParsedWorkflow;
     expect(quality.jobs['report-results']?.needs).toContain('backend-tests');
     expect(quality.jobs['report-results']?.needs).toContain('sonar');
     expect(quality.jobs['report-results']?.needs).toContain('typecheck');
 
-    // package: needs validate-access + build, and the promotion jobs so the
-    // report is sent after them rather than before
     const pkg = loadYaml(bundle.workflowFiles[2]!.yaml) as ParsedWorkflow;
     expect(pkg.jobs['report-results']?.needs).toEqual([
       'pipeline-context',
@@ -181,22 +174,16 @@ describe('buildStagedWorkflowBundle', () => {
     });
 
     const qualityYaml = bundle.workflowFiles[1]!.yaml;
-    // test job must still emit a JSON summary (consumed by the test runner itself)
     expect(qualityYaml).toContain('--json');
     expect(qualityYaml).toContain('--outputFile=test-results.json');
-    // report step must read coverage from the upstream test job output and branch-policy output,
-    // not parse local coverage-summary.json (which does not exist on the fresh report runner)
     expect(qualityYaml).toContain(
       'needs.backend-tests.outputs.coverage-percent',
     );
     expect(qualityYaml).toContain(
       'needs.branch-policy.outputs.coverage-threshold',
     );
-    // must NOT reference the dead local file path
     expect(qualityYaml).not.toContain('coverage/coverage-summary.json');
-    // payload must be built with jq, not a heredoc interpolating context values
     expect(qualityYaml).toContain('jq -n');
-    // curl must POST to ALPHACI_REPORT_URL with ALPHACI_TOKEN
     expect(qualityYaml).toContain('ALPHACI_REPORT_URL');
     expect(qualityYaml).toContain('ALPHACI_TOKEN');
   });
@@ -213,7 +200,6 @@ describe('buildStagedWorkflowBundle', () => {
       expect(file.yaml).toContain('ALPHACI_REPORT_URL');
       expect(file.yaml).toContain('FAILED_JOBS');
       expect(file.yaml).toContain('rawLogs');
-      // graceful degradation: curl failure must not fail the pipeline
       expect(file.yaml).toContain(
         '|| echo "::warning::Failed to report pipeline results to ALPHACI"',
       );
@@ -232,7 +218,6 @@ describe('buildStagedWorkflowBundle', () => {
       '.github/workflows/00-alphaci-access-backend.yml',
       '.github/workflows/10-alphaci-quality-backend.yml',
       '.github/workflows/20-alphaci-package-backend.yml',
-      // repo-wide env guard rides with the backend bundle, unsuffixed
       '.github/workflows/05-alphaci-env-guard.yml',
     ]);
 
@@ -335,13 +320,10 @@ describe('buildStagedWorkflowBundle', () => {
     const quality = loadYaml(bundle.workflowFiles[1]!.yaml) as ParsedWorkflow;
     const policy = bundle.workflowFiles[1]!.yaml;
 
-    // One coverage threshold on every branch: dev, uat and main all need 80,
-    // so a commit that passes dev cannot fail the same bar on promotion.
     expect(policy.match(/COVERAGE_THRESHOLD=\d+/g)).toEqual([
       'COVERAGE_THRESHOLD=80',
     ]);
     expect(policy).not.toContain('COVERAGE_THRESHOLD=90');
-    // branch resolution must use the originating branch, not ref_name alone
     expect(policy).toContain(
       'github.event.workflow_run.head_branch || github.ref_name',
     );
@@ -349,7 +331,6 @@ describe('buildStagedWorkflowBundle', () => {
     expect(quality.jobs['backend-tests']?.with?.['coverage-threshold']).toBe(
       '${{ fromJson(needs.branch-policy.outputs.coverage-threshold) }}',
     );
-    // Still published for the central test workflows, equal to the gate.
     expect(policy).toContain(
       'echo "promotion-coverage-threshold=$COVERAGE_THRESHOLD"',
     );
@@ -422,7 +403,6 @@ describe('buildStagedWorkflowBundle', () => {
       SONAR_PROJECT_KEY: '${{ secrets.SONAR_PROJECT_KEY }}',
       SONAR_ORGANIZATION: '${{ secrets.SONAR_ORGANIZATION }}',
     });
-    // sonar needs lcov in the coverage artifact
     expect(quality.jobs['backend-tests']?.with?.['test-command']).toContain(
       '--coverageReporters=lcov',
     );
@@ -525,8 +505,6 @@ describe('buildStagedWorkflowBundle', () => {
     expect(pkg.jobs['docker-backend-uat']?.uses).toBe(
       'Alpha-Explora/alphaci-workflow/.github/workflows/docker-build.yml@v1',
     );
-    // Host-neutral: the pipeline asks the platform to release what it built,
-    // so the job names no host and carries no hosting credential.
     expect(pkg.jobs['deploy-render-backend-uat']?.uses).toBe(
       'Alpha-Explora/alphaci-workflow/.github/workflows/release.yml@v1',
     );
@@ -560,8 +538,6 @@ describe('buildStagedWorkflowBundle', () => {
       });
     }
 
-    // Both jobs exist in every generated pipeline; the branch gate is what
-    // decides which one acts, so a run on dev cannot open the production PR.
     expect(toUat?.with?.['direction']).toBe('dev-to-uat');
     expect(toUat?.if).toContain("== 'dev'");
     expect(toUat?.if).not.toContain("== 'uat'");
@@ -609,9 +585,7 @@ describe('buildStagedWorkflowBundle', () => {
         push: { branches: ['dev', 'uat', 'main'] },
         pull_request: { branches: ['dev', 'uat', 'main'] },
       });
-      // read-only by default; the guard job grants itself the writes
       expect(wf['permissions']).toEqual({ contents: 'read' });
-      // job id must match the branch-protection required context
       const jobs = wf['jobs'] as Record<
         string,
         { permissions?: Record<string, string> }
@@ -626,9 +600,7 @@ describe('buildStagedWorkflowBundle', () => {
     it('detects dotenv files but allows committable placeholders', () => {
       const guard = guardOf()!;
       expect(guard.yaml).toContain('git ls-files');
-      // .env, .env.local, nested backend/.env.production are all matched
       expect(guard.yaml).toContain('(^|/)\\.env(\\.[^/]*)?$');
-      // the scaffold ships .env.example and must never trip the guard
       expect(guard.yaml).toContain('(^|/)\\.env\\.(example|sample|template)$');
     });
 
@@ -639,7 +611,6 @@ describe('buildStagedWorkflowBundle', () => {
       expect(guard.yaml).toContain('rotate any exposed secrets');
       expect(guard.yaml).toContain('gh issue create');
       expect(guard.yaml).toContain('exit 1');
-      // write steps must never run for pull_request events (fork tokens are read-only)
       expect(guard.yaml).toContain("github.event_name == 'push'");
     });
   });
@@ -663,14 +634,6 @@ describe('failure capture in the reporting job', () => {
     return parsed.jobs['report-results']!.steps![0]!.run!;
   };
 
-  /*
-   * The bug this exists to prevent: the capture worked on every public test
-   * repo and on none of the private ones, because `permissions:` sets every
-   * unlisted scope to none and the jobs API needs `actions: read` unless the
-   * repository is public. `|| true` swallowed the 401, so the product recorded
-   * a failure with nothing said about it — on private repos, which is what
-   * real customers use.
-   */
   it('grants the reporting job the scopes its API calls need', () => {
     const bundle = buildStagedWorkflowBundle(makeTemplate(), {
       templateId: 'be-nestjs',
@@ -692,9 +655,6 @@ describe('failure capture in the reporting job', () => {
   });
 
   it('keeps jq string interpolation intact through the JS string literal', () => {
-    // A single backslash would be eaten by JS, leaving jq to emit the literal
-    // text "($job.name)" instead of the job's name. Only the emitted script
-    // shows whether the escaping survived.
     const script = reportScript();
 
     expect(script).toContain('\\($job.name)');
@@ -714,8 +674,6 @@ describe('failure capture in the reporting job', () => {
   });
 
   it('keeps the shell line continuations that build the payload', () => {
-    // One trailing backslash continues the jq command onto the next line.
-    // Two would end it, and jq would be handed a truncated argument list.
     const line = reportScript()
       .split('\n')
       .find((l) => l.includes('--argjson annotations'));
@@ -745,12 +703,6 @@ describe('test results in the reporting payload', () => {
     return { run: step.run!, env: step.env ?? {} };
   };
 
-  /*
-   * translate-results.ts could already turn counts into "2 test(s) failed"
-   * with the failing names listed, and had been able to since it was written.
-   * The pipeline never sent them: RESULTS only ever carried coverage, so that
-   * whole path was unreachable and every failing test showed up as a job name.
-   */
   it('reads the test outputs the central workflow publishes', () => {
     const { env } = qualityStep();
 
@@ -759,11 +711,6 @@ describe('test results in the reporting payload', () => {
     expect(env['TESTS_FAILURES']).toContain('outputs.tests-failures');
   });
 
-  /*
-   * The same story as the tests: both audit workflows already had the findings
-   * and published only a count, or only echoed them. `security` was as
-   * unreachable in the translator as `tests` was.
-   */
   it('reads the vulnerability outputs the security job publishes', () => {
     const { env } = qualityStep();
 
@@ -805,9 +752,6 @@ describe('test results in the reporting payload', () => {
   });
 
   it('omits tests when the central workflow published nothing', () => {
-    // An older centralWorkflowRef has no such outputs, so the variables arrive
-    // empty. Guarding on a numeric, non-zero total keeps that pipeline
-    // reporting exactly as it did rather than posting a malformed payload.
     const { run } = qualityStep();
 
     expect(run).toContain('if echo "$TESTS_TOTAL" | grep -qE');
@@ -834,25 +778,10 @@ describe('annotation capture keeps the real diagnostics', () => {
       jobs: Record<string, { steps?: { run?: string }[] }>;
     };
     const run = parsed.jobs['report-results']!.steps![0]!.run!;
-    // The jq program itself, not the surrounding comments — which mention the
-    // old filter by name in explaining why it was wrong.
     return run.split('\n').find((line) => line.includes('unique_by'))!;
   };
 
-  /*
-   * Verified against the live annotations of the failing SonarCloud job on
-   * Alphaexplora-Sandbox/testapp1234 (check run 102388067502): nine raw
-   * annotations reduce to the four real diagnostics.
-   *
-   * The previous filter kept `annotation_level == "failure"` only, which is
-   * the one annotation that says nothing — the runner's own "Process completed
-   * with exit code 1", whose path is the workflow file. Every diagnostic
-   * naming a real problem arrives at WARNING level, because that is how Roslyn
-   * analyzers and formatters report.
-   */
   it('does not filter code annotations on annotation_level, which dropped every real one', () => {
-    // Level only appears as the exception for `.github` (below); there is no
-    // `select(.annotation_level ...)` gating annotations that point at code.
     expect(captureLine()).not.toMatch(/select\(\.annotation_level/);
     expect(captureLine()).not.toMatch(/select\(\.path and \.annotation_level/);
   });
@@ -861,12 +790,6 @@ describe('annotation capture keeps the real diagnostics', () => {
     expect(captureLine()).toContain('startswith(".github")');
   });
 
-  /*
-   * Every `::error::` a workflow step prints is attributed to `.github`:
-   * "AlphaCI refused the release (HTTP 502)", "Repository variable
-   * VERCEL_ALIAS is not set". The filter dropped them with the runner noise,
-   * so the one place the real reason was written never reached the product.
-   */
   it('keeps failure-level annotations that point at the workflow file', () => {
     expect(captureLine()).toContain(
       'select(.path and ((.path | startswith(".github") | not) or .annotation_level == "failure"))',
@@ -897,20 +820,6 @@ describe('annotation capture keeps the real diagnostics', () => {
   });
 });
 
-/*
- * A stage that did no work must report nothing at all.
- *
- * These exist because of 24 rows. Every `package` report the platform had ever
- * stored said `success` with an empty payload, and the quality stage that gates
- * it had never once passed — so the package stage had never legitimately run,
- * and every one of those successes was invented. Two skips produced them:
- * the access gate skipping when the previous stage failed, and `build` skipping
- * on a pull request, whose head branch is the PR branch rather than dev.
- *
- * `skipped` is neither `failure` nor `cancelled`, so both fell through to the
- * final `else` and were graded a success. Reporting nothing is the honest
- * answer and also the useful one: a stage with no report resolves to `blocked`.
- */
 describe('a stage that never ran reports nothing', () => {
   const stageStep = (
     pathFragment: string,
@@ -932,12 +841,6 @@ describe('a stage that never ran reports nothing', () => {
     return { run: step.run!, env: step.env ?? {} };
   };
 
-  /*
-   * The precise fix. `contains(needs.*.result, 'success')` spans every job in
-   * `needs`, and `validate-access` is in every stage's needs — so the signal
-   * went true the moment the gate passed, which says nothing about whether the
-   * stage built anything. Reading `build` alone is the whole difference.
-   */
   it('asks whether the package stage built, not whether its gate passed', () => {
     const { env } = stageStep('20-alphaci-package');
 
@@ -949,9 +852,6 @@ describe('a stage that never ran reports nothing', () => {
   it('ignores the gate, the policy job and Sonar in the quality stage', () => {
     const { env } = stageStep('10-alphaci-quality');
 
-    // Sonar is secret-gated and skips wherever it is unconfigured; the policy
-    // job and the access gate run regardless of whether any check does. None
-    // of the three can stand in for "the quality stage ran".
     expect(env['STAGE_WORK_RAN']).not.toContain('validate-access');
     expect(env['STAGE_WORK_RAN']).not.toContain('branch-policy');
     expect(env['STAGE_WORK_RAN']).not.toContain('sonar');
@@ -970,21 +870,11 @@ describe('a stage that never ran reports nothing', () => {
 
       expect(env['STAGE_WORK_RAN']).toBeDefined();
       expect(run).toContain('"$STAGE_WORK_RAN" != "true"');
-      // The old signal graded a skip as a success. It must be gone, not
-      // merely unread — an unused env var invites a future reader to key on it.
       expect(env['STAGE_SUCCEEDED']).toBeUndefined();
       expect(run).not.toContain('STAGE_SUCCEEDED');
     }
   });
 
-  /*
-   * Order is the correctness condition, not a style choice.
-   *
-   * A failure has to be tested before the guard: when the access gate FAILS,
-   * the work skips too, so a guard placed first would swallow a real failure
-   * and report nothing. Testing failure and cancellation first means the guard
-   * only ever catches the case where nothing went wrong because nothing ran.
-   */
   it('lets a real failure outrank the guard', () => {
     const lines = stageStep('20-alphaci-package')
       .run.split('\n')
@@ -1014,37 +904,12 @@ describe('a stage that never ran reports nothing', () => {
     expect(guard).toBeGreaterThan(-1);
     expect(exit).toBeGreaterThan(guard);
 
-    /*
-     * Nothing reaches the network between the guard and its exit.
-     *
-     * Checked over the branch itself rather than by asking where the first
-     * `curl` in the script appears. The status helper is a function DEFINITION
-     * containing a curl, and it has to be defined up front so every path that
-     * reaches a verdict can call it — a definition is not a request, and the
-     * cruder test read it as one.
-     */
     const branch = run.slice(guard, exit);
 
     expect(branch).not.toContain('curl');
     expect(branch).not.toContain('post_commit_status ');
   });
 
-  /*
-   * A stage that did no work must not put a green status on the commit.
-   *
-   * It would claim the commit cleared a stage that never examined it — the
-   * same false claim as a package row recording a build of nothing as a
-   * successful deploy, moved to the one place that decides whether code
-   * reaches uat and main.
-   */
-  /*
-   * A chained stage runs via `workflow_run`, and GitHub does not attach those
-   * runs to a pull request as checks. So the stage that runs the tests was
-   * invisible to branch protection, which could only require `env-guard` - five
-   * seconds, environment variables - and a pull request into uat could be
-   * merged with every test failing. A commit status is the one verdict from a
-   * workflow_run chain that protection can see.
-   */
   describe('the commit status a stage puts on its commit', () => {
     const reportRun = (file: string) => stageStep(file).run;
 
@@ -1086,11 +951,6 @@ describe('a stage that never ran reports nothing', () => {
       expect(run).toContain('post_commit_status "success"');
     });
 
-    /*
-     * Defined before the branch that exits, because a REQUIRED status that
-     * never arrives leaves a pull request pending for ever. Blocking every
-     * merge would be a worse failure than the one this prevents.
-     */
     it('defines the helper before anything can exit', () => {
       const run = reportRun('10-alphaci-quality');
 
@@ -1099,11 +959,6 @@ describe('a stage that never ran reports nothing', () => {
       );
     });
 
-    /*
-     * A green pipeline must not turn red because GitHub would not take a
-     * status - but a silently broken status path is how a gate stops gating
-     * without anyone noticing, so it warns rather than passing in silence.
-     */
     it('never fails the stage, and never fails it quietly', () => {
       const run = reportRun('10-alphaci-quality');
 
@@ -1129,16 +984,6 @@ describe('a stage that never ran reports nothing', () => {
   });
 });
 
-/*
- * Per-tool visibility, on the branch where it matters most.
- *
- * The capture used to sit behind `if [ "$CONCLUSION" = "failure" ]`. On dev the
- * gates are advisory — `fail-on-warning` is false — so a stage carrying real
- * diagnostics concludes SUCCESS, skipped the capture entirely, and the
- * developer saw a green tick and a coverage number. The warnings that would
- * block them at uat were recorded on no branch where there was time to fix
- * them.
- */
 describe('the reporting job captures on success, not only on failure', () => {
   const qualityStep = (
     stack: WorkflowTemplate['stack'] = 'dotnet',
@@ -1160,7 +1005,6 @@ describe('the reporting job captures on success, not only on failure', () => {
     return { run: step.run!, env: step.env ?? {} };
   };
 
-  /** Lines of the emitted script, trimmed, with blank lines and comments gone. */
   const codeLines = (run: string): string[] =>
     run
       .split('\n')
@@ -1177,7 +1021,6 @@ describe('the reporting job captures on success, not only on failure', () => {
 
     expect(fetchAt).toBeGreaterThanOrEqual(0);
     expect(firstFailureGuard).toBeGreaterThanOrEqual(0);
-    // The fetch has to come FIRST. Behind the guard it never runs on dev.
     expect(fetchAt).toBeLessThan(firstFailureGuard);
   });
 
@@ -1190,8 +1033,6 @@ describe('the reporting job captures on success, not only on failure', () => {
     );
 
     expect(idsAt).toBeGreaterThan(firstFailureGuard);
-    // Sorted so failures come first, then capped — a cap that dropped the
-    // failing job's diagnostics would defeat the point.
     const ids = lines[idsAt]!;
     expect(ids).toContain('sort_by(.conclusion != "failure")');
     expect(ids).not.toContain('select(.conclusion == "failure")');
@@ -1203,23 +1044,13 @@ describe('the reporting job captures on success, not only on failure', () => {
     expect(run).toContain('CHECKS=$(');
     expect(run).toContain('--argjson checks "$CHECKS"');
     expect(run).toContain('checks:$checks');
-    // The reporting job is still running while it reports, so its own
-    // conclusion is null and it is not a check anyone asked for.
     expect(run).toContain('select(.name != "report-results")');
   });
 
   it('keeps the annotation level, which is what separates advice from a block', () => {
-    // The same formatter diagnostic is a warning on dev and the thing that
-    // fails the build on uat. Without the level they are indistinguishable.
     expect(qualityStep().run).toContain('level: .annotation_level');
   });
 
-  /*
-   * `forbidNonWhitelisted` is on, so an undeclared property does not get
-   * stripped — it rejects the whole report with a 400. A count read for a job
-   * the toolchain never declared would arrive as an empty string and post a
-   * count of nothing as though it were a count of zero.
-   */
   it('reads the advisory counts only for a stack that declares those jobs', () => {
     const dotnet = qualityStep('dotnet').env;
 
@@ -1235,7 +1066,6 @@ describe('the reporting job captures on success, not only on failure', () => {
 
     const node = qualityStep('nestjs').env;
 
-    // Node fills four quality slots and has no licence inventory to take.
     expect(node['SECRETS_FINDINGS']).toBeUndefined();
     expect(node['LICENSE_FORBIDDEN']).toBeUndefined();
     expect(node['SBOM_COMPONENTS']).toBeUndefined();
@@ -1244,9 +1074,6 @@ describe('the reporting job captures on success, not only on failure', () => {
   it('omits a count that arrived empty rather than posting it as zero', () => {
     const { run } = qualityStep();
 
-    // Guarded on a digit, so an absent output leaves the key out. Zero is a
-    // real answer — "the scan ran and found nothing" — and an empty string
-    // must never be allowed to impersonate it.
     expect(run).toContain(
       'if echo "$SECRETS_FINDINGS" | grep -qE \'^[0-9]+$\'; then',
     );
@@ -1254,16 +1081,7 @@ describe('the reporting job captures on success, not only on failure', () => {
   });
 });
 
-/*
- * The verify stage: exercise the service that was just deployed.
- *
- * Every earlier stage reads source. None of them can answer whether the thing
- * now running actually behaves, which is why this needs a stage rather than a
- * job inside package — its subject is a deployment, not a commit.
- */
 describe('the verify stage', () => {
-  // Scoped here: the registry in the first describe is not in scope, and the
-  // verify stage only exists when a deployment fragment produced jobs.
   const workflowFragmentRegistry = new WorkflowFragmentRegistry([
     renderWorkflowFragment,
     vercelWorkflowFragment,
@@ -1301,20 +1119,10 @@ describe('the verify stage', () => {
     return file ? (loadYaml(file.yaml) as ParsedWorkflow) : null;
   };
 
-  /*
-   * Its subject is a running service. A repository with no deployment targets
-   * has no URL to point a suite at, and emitting the stage anyway would report
-   * the absence of an environment as a failure of the code.
-   */
   it('is not emitted when nothing is deployed', () => {
     expect(verifyOf([])).toBeNull();
   });
 
-  /*
-   * ASP.NET Core serves its OpenAPI document only at runtime, so the contract
-   * tests read it from the deployed service. Without the path they looked for
-   * a build-time file, found none, and tested nothing.
-   */
   it('points the contract tests at the schema the running service serves', () => {
     const verify = verifyOf([renderTarget('uat')]);
     expect(verify?.jobs['contract-tests-uat']?.with?.['schema-url-path']).toBe(
@@ -1322,14 +1130,6 @@ describe('the verify stage', () => {
     );
   });
 
-  /*
-   * The browser suite reported the way every other test job is.
-   *
-   * A Playwright run that executed forty tests and failed three used to leave
-   * the verify stage posting `results: {}` — the counts and the failing names
-   * existed only inside an uploaded artifact nothing reads, so the product
-   * could say the stage was red and nothing else.
-   */
   describe('browser-suite results', () => {
     const uiVerify = () => {
       const bundle = buildStagedWorkflowBundle(
@@ -1365,8 +1165,6 @@ describe('the verify stage', () => {
     it('reads the counts from both branch jobs', () => {
       const env = reportStep(uiVerify())?.env ?? {};
 
-      // One slot per branch job, because only the branch's own job runs and
-      // the other is skipped.
       expect(env['E2E_TOTAL_0']).toBe(
         '${{ needs.ui-tests-uat.outputs.tests-total }}',
       );
@@ -1385,11 +1183,6 @@ describe('the verify stage', () => {
       expect(run).toContain('E2E_FAILURES_');
     });
 
-    /*
-     * "No tests failed" and "we could not tell" must not look the same: a
-     * suite whose project has not enabled the json reporter publishes an
-     * empty string, and `tests` is left out rather than posted as zeros.
-     */
     it('omits the counts rather than posting zeros when none were published', () => {
       const run = reportStep(uiVerify())?.run ?? '';
 
@@ -1397,11 +1190,6 @@ describe('the verify stage', () => {
       expect(run).toContain('-eq 0 ]; then continue');
     });
 
-    /*
-     * A backend has no browser suite, and reading outputs off a job that is
-     * not in `needs` evaluates to empty — which would post a count of nothing
-     * as though it were a count of zero.
-     */
     it('reads nothing for a stack with no browser suite', () => {
       const parsed = verifyOf([renderTarget('uat')])!;
 
@@ -1409,15 +1197,6 @@ describe('the verify stage', () => {
     });
   });
 
-  /*
-   * The stack has to supply the suite, not just the provider a URL.
-   *
-   * A React bundle on a CDN has no /health to poll and no JSON to assert, and
-   * its scaffold ships no collection — so emitting this stage for it pointed a
-   * Bruno run at a Render secret a Vercel project does not have, at a
-   * collection that was never generated. Every React pipeline would have gone
-   * red at its last stage.
-   */
   it('gives a browser stack UI jobs and no API jobs', () => {
     const bundle = buildStagedWorkflowBundle(
       makeTemplate('react'),
@@ -1448,24 +1227,12 @@ describe('the verify stage', () => {
     const parsed = loadYaml(file!.yaml) as ParsedWorkflow;
     const jobs = Object.keys(parsed.jobs);
 
-    // A browser suite, because a bundle on a CDN has no /health to poll and no
-    // JSON to assert. Pointing Bruno at it would send a Vercel project to a
-    // Render secret, for a collection its scaffold never generates.
     expect(jobs).toContain('ui-tests-uat');
     expect(jobs).toContain('ui-tests-main');
     expect(jobs.some((id) => id.startsWith('api-tests'))).toBe(false);
     expect(jobs.some((id) => id.startsWith('contract-tests'))).toBe(false);
   });
 
-  /*
-   * Vercel's Standard Protection answers every request against a uat/main
-   * preview — Playwright's included — with a redirect to its own SSO page,
-   * so the browser suite needs this to reach the deployment at all. Reusing
-   * the same helper VercelCiSecretsService writes the secret under is what
-   * keeps the name read here and the name written there from drifting apart.
-   * `secrets:`, not `with:`: GitHub rejects a reusable-workflow call outright
-   * if `secrets.*` is read inside `with:`.
-   */
   it('hands the browser suite the Vercel automation bypass secret, for both branches', () => {
     const bundle = buildStagedWorkflowBundle(
       makeTemplate('react'),
@@ -1497,20 +1264,11 @@ describe('the verify stage', () => {
       expect(verify.jobs[jobId]?.secrets).toEqual({
         VERCEL_AUTOMATION_BYPASS_SECRET:
           '${{ secrets.VERCEL_FRONTEND_AUTOMATION_BYPASS_SECRET }}',
-        // Bearer for the visual-baseline calls (reusable-call secret, not with:).
         ALPHACI_TOKEN: '${{ secrets.ALPHACI_TOKEN }}',
       });
     }
   });
 
-  /*
-   * One variable for a Vercel project, because one project serves every
-   * branch and the branch is a prefix on its hostname.
-   *
-   * A Render service is per-branch and so is its variable; asking for
-   * VERCEL_ALIAS_DEV, _UAT and _MAIN was asking for three copies of one
-   * hostname, none of which anything installed.
-   */
   it('reads one alias variable and derives each branch hostname from it', () => {
     const bundle = buildStagedWorkflowBundle(
       makeTemplate('react'),
@@ -1543,19 +1301,11 @@ describe('the verify stage', () => {
       Object.keys(step?.env ?? {}).filter((key) => key.startsWith('VERCEL')),
     ).toEqual(['VERCEL_ALIAS']);
     expect(step?.env?.['VERCEL_ALIAS']).toBe('${{ vars.VERCEL_ALIAS }}');
-    // main is the base host: a production deploy already lands there, so it
-    // carries no prefix and needs no alias of its own.
     expect(step?.run).toContain('echo "ui-main=${VERCEL_ALIAS}"');
     expect(step?.run).toContain('echo "ui-uat=uat-${VERCEL_ALIAS}"');
     expect(step?.run).toContain('require ui "VERCEL_ALIAS"');
   });
 
-  /*
-   * Provisioning writes each preview branch's variables - the backend URL
-   * among them - scoped to that branch, and `vercel pull` only includes a
-   * branch-scoped variable when it is told the branch. Without this the uat
-   * build pulled nothing and shipped with no API URL.
-   */
   it('tells a preview deploy which branch to pull variables for', () => {
     const bundle = buildStagedWorkflowBundle(
       makeTemplate('react'),
@@ -1586,19 +1336,11 @@ describe('the verify stage', () => {
     expect(
       parsed.jobs['deploy-vercel-frontend-uat']?.with?.['git-branch'],
     ).toBe('uat');
-    // Production variables are not branch-scoped, so main names none.
     expect(
       parsed.jobs['deploy-vercel-frontend-main']?.with?.['git-branch'],
     ).toBeUndefined();
   });
 
-  /*
-   * Every variable a branch needs, checked one per line.
-   *
-   * These used to be one `case` arm per variable, so a repository with both an
-   * API and a UI suite got two `uat)` labels in one statement — and a `case`
-   * stops at the first match, leaving the second variable unchecked.
-   */
   it('checks each required variable in its own branch arm', () => {
     const verify = verifyOf([renderTarget('uat'), renderTarget('main')])!;
     const run = verify.jobs['resolve-targets']?.steps?.[0]?.run ?? '';
@@ -1606,23 +1348,11 @@ describe('the verify stage', () => {
     expect(run).toContain('require() {');
     expect(run).toContain('require api "RENDER_HEALTHCHECK_URL_UAT"');
     expect(run).toContain('require api "RENDER_HEALTHCHECK_URL_MAIN"');
-    // A dev run tests no deployed service, so it must not demand either.
     expect(run).toContain(
       'echo "Branch ${BRANCH} runs no tests against a deployed environment."',
     );
   });
 
-  /*
-   * playwright-e2e.yml carries a branch gate of its own, defaulting to `test`
-   * and comparing against github.ref_name. A workflow_run stage always reports
-   * the DEFAULT branch there, so that comparison was `main != test` on every
-   * run: the suite reported `skipped`, which finalises as a pass. Playwright
-   * had therefore never executed once on a generated pipeline.
-   *
-   * The branch is decided by this job's own `if:`, from the resolved
-   * originating branch, so the inner gate is switched off rather than fed a
-   * value it cannot read correctly.
-   */
   it('disables the browser suite inner branch gate, having already scoped it', () => {
     const bundle = buildStagedWorkflowBundle(
       makeTemplate('react'),
@@ -1653,7 +1383,6 @@ describe('the verify stage', () => {
     for (const jobId of ['ui-tests-uat', 'ui-tests-main']) {
       expect(verify.jobs[jobId]?.with?.['run-only-on-branch']).toBe('*');
     }
-    // The scoping that does the work still lives here.
     expect(verify.jobs['ui-tests-uat']?.if).toContain("== 'uat'");
     expect(verify.jobs['ui-tests-main']?.if).toContain("== 'main'");
   });
@@ -1670,7 +1399,6 @@ describe('the verify stage', () => {
     const verify = verifyOf([renderTarget('uat')]);
 
     expect(verify).not.toBeNull();
-    // Chained off package, so it runs after the artifact is live.
     expect(verify!.on.workflow_run?.workflows).toEqual([
       'ALPHACI 3 Build and Deploy',
     ]);
@@ -1679,11 +1407,7 @@ describe('the verify stage', () => {
   it('runs the whole collection on uat and only the read-only folder on main', () => {
     const verify = verifyOf([renderTarget('uat'), renderTarget('main')])!;
 
-    // uat is the QA tier: everything, including requests that write.
     expect(verify.jobs['api-tests-uat']?.with?.['folder']).toBeUndefined();
-    // A CRUD suite aimed at production is not a test, it is a write. main is
-    // reached only by promotion from uat, so the destructive coverage has
-    // already run against this same artifact.
     expect(verify.jobs['api-tests-main']?.with?.['folder']).toBe('smoke');
   });
 
@@ -1705,12 +1429,6 @@ describe('the verify stage', () => {
     expect(verify.jobs['api-tests-main']?.if).toContain("== 'main'");
   });
 
-  /*
-   * Both API jobs are branch-scoped, so one always skips — and on dev both do.
-   * Without naming them as the work, the access gate passing would be enough
-   * to report the stage a success it did not earn, which is the bug this
-   * whole guard exists for.
-   */
   it('counts only the test jobs as the work of the stage', () => {
     const bundle = bundleWith([renderTarget('uat'), renderTarget('main')]);
     const file = bundle.workflowFiles.find(
@@ -1730,22 +1448,6 @@ describe('the verify stage', () => {
   });
 });
 
-/*
- * The invariant that D-04 violated, asserted directly.
- *
- * GitHub does not allow the `secrets` context inside a reusable workflow
- * call's `with:` block, and it does not fail the one job - it refuses to parse
- * the FILE. The run lasts zero seconds, has no jobs, and is listed by filename
- * because the workflow's own name could not be read either. Three generated
- * expressions had this shape and the verify stage never executed once on a
- * real project as a result.
- *
- * Checked here rather than left to actionlint because this suite is what runs
- * on every change to the generator, and because the rule is narrow enough to
- * state exactly: a job with `uses:` is a reusable workflow call, and nothing
- * under its `with:` may mention `secrets.`. A job's `secrets:` block is a
- * different thing and remains the correct place for a credential.
- */
 describe('generated workflows never put a secret in a reusable call input', () => {
   const registry = new WorkflowFragmentRegistry([
     renderWorkflowFragment,
@@ -1815,21 +1517,6 @@ describe('generated workflows never put a secret in a reusable call input', () =
   );
 });
 
-/*
- * The branch a chained stage acts on must come from the context job, never the
- * event.
- *
- * A `workflow_run` stage executes in the DEFAULT branch context, so two hops
- * from the push every branch and sha field in the event says `main`. Reading
- * them made a push to dev run the production gate, build the main image and
- * attempt a PRODUCTION deploy - of main's code, not the pushed commit - while
- * promote-to-uat could never fire because the branch never read `dev`.
- *
- * Asserted on the emitted YAML rather than on the builder's constants, because
- * the deploy jobs come from provider fragments that construct their own
- * conditions and had to be fixed separately. A future fragment that reaches for
- * the event expression fails here.
- */
 describe('chained stages read the branch from the context job', () => {
   const registry = new WorkflowFragmentRegistry([
     renderWorkflowFragment,
@@ -1910,21 +1597,6 @@ describe('chained stages read the branch from the context job', () => {
   });
 });
 
-/*
- * A concurrency group that spans branches DROPS pipelines.
- *
- * These stages had one. It keyed on the repository alone - the only thing
- * available, since `concurrency` is evaluated before any job runs and cannot
- * read `pipeline-context` - which put dev, uat and main in one group. GitHub
- * keeps a single pending run per group and cancels the one queued behind it,
- * so on testsandbox-fe, with every other fix in place, dev and uat recorded an
- * access report and nothing else: their quality runs were cancelled, five of
- * seven, while main's went through.
- *
- * A cancelled pipeline reports nothing at all. That is strictly worse than the
- * cache collision the group was guarding, which fails one run loudly with the
- * reason in the log.
- */
 describe('no chained stage can cancel another branch', () => {
   const bundle = () =>
     buildStagedWorkflowBundle(
@@ -1949,7 +1621,6 @@ describe('no chained stage can cancel another branch', () => {
   });
 
   it('leaves the push-triggered access stage alone', () => {
-    // Access is cheap, has no cache and no deploy, and never had one.
     const access = bundle().workflowFiles.find(
       (file) => file.stage === 'access',
     );
@@ -1958,11 +1629,6 @@ describe('no chained stage can cancel another branch', () => {
     expect(parsed.concurrency).toBeUndefined();
   });
 
-  /*
-   * The env guard keeps its group, and should: it is push-triggered, so
-   * `github.ref` is the real branch and the key separates them. It is the
-   * counter-example that shows the problem was the KEY, not the mechanism.
-   */
   it('keeps the env guard serialized per ref, where the branch is knowable', () => {
     const guard = bundle().workflowFiles.find((file) => file.stage === 'guard');
     const parsed = loadYaml(guard!.yaml) as {
@@ -2053,10 +1719,6 @@ describe('generated CI against a stale API base', () => {
     vercelWorkflowFragment,
   ]);
 
-  /**
-   * The builder reads its base once, at import, so the module is loaded fresh
-   * under `base` and the real bundle is generated from it.
-   */
   function buildUnder(
     base: string,
     extra: Partial<Parameters<typeof buildStagedWorkflowBundle>[1]> = {},

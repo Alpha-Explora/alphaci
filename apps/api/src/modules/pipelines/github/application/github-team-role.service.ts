@@ -18,18 +18,12 @@ import {
 } from '#kernel/ports/github.port';
 import { GithubInstallationsRepository } from '../infrastructure/github-installations.repository';
 
-/** Sonar S6551-safe stringification of an unknown thrown value. */
 function describeError(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === 'string') return error;
   return JSON.stringify(error) ?? 'unknown error';
 }
 
-/**
- * Outcome of a sync attempt. `unknown` is deliberately distinct from
- * `unchanged`: the first means GitHub could not be read (and nothing was
- * touched), the second means GitHub was read and already agreed.
- */
 export type RoleSyncOutcome =
   | { status: 'disabled' }
   | { status: 'pinned'; role: AppRole }
@@ -37,69 +31,31 @@ export type RoleSyncOutcome =
   | { status: 'unchanged'; role: AppRole }
   | { status: 'updated'; from: AppRole; to: AppRole };
 
-/**
- * Combines the three team reads once `team-lead` was NOT a positive hit
- * (inLeadTeam is false or null here). Each read is true | false | null.
- *
- * Returns the implied role, or null to mean "unknown: change nothing".
- * Exported for unit tests.
- */
 export function combineLowerTeamReads(
   inLeadTeam: boolean | null,
   inQaTeam: boolean | null,
   inDeveloperTeam: boolean | null,
 ): AppRole | null {
   if (inQaTeam === true) return 'qa';
-  // qa outranks developers, so an unreadable qa read cannot be settled by a
-  // developers hit: resolving 'member' here would demote a real QA tester on
-  // one bad response (safety rule 2).
   if (inQaTeam === null) return null;
   if (inDeveloperTeam === true) return 'member';
-  // In the org, on no role team: 'member' is the floor.
   if (inLeadTeam === false && inDeveloperTeam === false) return 'member';
   return null;
 }
 
-/**
- * The role the reconcile sweep assigns one synced user, or null to skip them.
- * Rosters are lower-cased login sets. Exported for unit tests.
- */
 export function deriveReconciledRole(
   user: { login: string; appRole: AppRole },
   leads: ReadonlySet<string>,
   qa: ReadonlySet<string>,
   qaRosterKnown: boolean,
 ): AppRole | null {
-  // Rule 3 still applies: admins are owner/Console territory.
   if (user.appRole === 'admin') return null;
   const login = user.login.toLowerCase();
   if (leads.has(login)) return 'lead';
   if (qaRosterKnown) return qa.has(login) ? 'qa' : 'member';
-  // Unknown qa roster: keep existing qa users, everyone else is 'member'.
   return user.appRole === 'qa' ? null : 'member';
 }
 
-/**
- * Derives identity.app_users.app_role from GitHub org team membership.
- *
- * Mapping (Alpha-Explora):
- *   org owner            → 'admin'   (login path only — needs the user token)
- *   member of `team-lead`   → 'lead'    (may create projects)
- *   member of `qa-team`     → 'qa'      (verify and sign off, cannot create)
- *   member of `developers`  → 'member'  (assigned work only)
- *   in the org, no role team → 'member'
- *
- * Four safety rules, in priority order — every one of them exists to make a
- * GitHub outage or a permission gap harmless rather than destructive:
- *
- *  1. A user pinned to app_role_source = 'manual' is never touched.
- *  2. An UNREADABLE team check (null, not false) changes nothing. A transient
- *     403/5xx must never be read as "not a member" — that would demote the
- *     whole org on one bad response.
- *  3. An existing 'admin' is never auto-downgraded. Admin is org-owner and
- *     Console territory; the webhook path cannot even see ownership.
- *  4. Nothing happens at all unless GITHUB_TEAM_ROLE_SYNC opts in.
- */
 @Injectable()
 export class GithubTeamRoleService {
   private readonly logger = new Logger(GithubTeamRoleService.name);
@@ -113,10 +69,6 @@ export class GithubTeamRoleService {
     private readonly auditEventsService: AuditEventPublisher,
     private readonly installationsRepository: GithubInstallationsRepository,
   ) {
-    // Fire-and-forget, matching RepositoryDeletedListener in Projects:
-    // handleWebhook() has already ack'd the delivery to GitHub by the time this
-    // runs, so a failure is logged rather than thrown. The periodic worker
-    // (Phase 4b) is the backstop for anything dropped here.
     this.githubService.onTeamMembershipChanged(
       (event: GithubTeamMembershipChangedEvent) => {
         this.handleMembershipEvent(event).catch((error: unknown) => {
@@ -128,12 +80,6 @@ export class GithubTeamRoleService {
     );
   }
 
-  /**
-   * Only the three configured role teams matter. A membership change on any
-   * other org team (including the per-repository `{repo}-developers` access
-   * teams this product creates itself) must not touch app_role — otherwise
-   * granting someone repo access would silently re-role them.
-   */
   private async handleMembershipEvent(
     event: GithubTeamMembershipChangedEvent,
   ): Promise<void> {
@@ -160,17 +106,6 @@ export class GithubTeamRoleService {
     return this.mode !== 'off';
   }
 
-  /**
-   * Reads the role-team memberships and returns the role they imply.
-   * Precedence: team-lead > qa-team > developers.
-   *
-   * Each read is true (active member), false (not a member, or the team does
-   * not exist: GitHub answers 404 for both), or null (unreadable).
-   *
-   * Returns null when the answer is genuinely unknown, which leaves the stored
-   * role untouched. A positive `team-lead` hit short-circuits, so a broken
-   * read of a lower team can never block a promotion.
-   */
   async resolveRoleFromTeams(
     login: string,
     token: string,
@@ -198,17 +133,11 @@ export class GithubTeamRoleService {
     return combineLowerTeamReads(inLeadTeam, inQaTeam, inDeveloperTeam);
   }
 
-  /**
-   * Applies the derived role to a user, honouring every safety rule above.
-   * Safe to call on any path; it no-ops unless sync is enabled.
-   */
   async syncRoleForUser(input: {
     userId: string;
     login: string;
     token: string;
-    /** Set at login when the user owns the enforced org — an upgrade only. */
     isOrgOwner?: boolean;
-    /** Free-text provenance for the audit trail, e.g. 'login' or 'webhook'. */
     trigger: string;
   }): Promise<RoleSyncOutcome> {
     if (this.mode !== 'enforce') return { status: 'disabled' };
@@ -216,14 +145,12 @@ export class GithubTeamRoleService {
     const { role: currentRole, source } =
       await this.roleAccess.findAppRoleWithSource(input.userId);
 
-    // Rule 1 — a deliberate Console decision wins until explicitly reset.
     if (source === 'manual') return { status: 'pinned', role: currentRole };
 
     const derived = input.isOrgOwner
       ? 'admin'
       : await this.resolveRoleFromTeams(input.login, input.token);
 
-    // Rule 2 — unreadable means untouched.
     if (derived === null) {
       this.logger.warn(
         `Team role sync for ${input.login} (${input.trigger}): GitHub unreadable, leaving app_role='${currentRole}' unchanged.`,
@@ -231,7 +158,6 @@ export class GithubTeamRoleService {
       return { status: 'unknown' };
     }
 
-    // Rule 3 — never auto-downgrade an admin.
     if (currentRole === 'admin' && derived !== 'admin') {
       return { status: 'unchanged', role: currentRole };
     }
@@ -240,8 +166,6 @@ export class GithubTeamRoleService {
 
     await this.roleAccess.setAppRole(input.userId, derived, 'github_team');
 
-    // Automatic role changes MUST be auditable — without this, a user's
-    // capabilities can change with no record of why, which is undebuggable.
     await this.recordRoleChange({
       userId: input.userId,
       login: input.login,
@@ -256,11 +180,6 @@ export class GithubTeamRoleService {
     return { status: 'updated', from: currentRole, to: derived };
   }
 
-  /**
-   * Role to seed on a brand-new account. Used under both 'seed' and 'enforce';
-   * returns null when sync is off or GitHub could not be read, letting the
-   * caller fall back to the legacy org-ownership seed.
-   */
   async resolveSeedRole(
     login: string,
     token: string,
@@ -272,37 +191,9 @@ export class GithubTeamRoleService {
     const fromUserToken = await this.resolveRoleFromTeams(login, token);
     if (fromUserToken !== null) return fromUserToken;
 
-    // The user's OAuth token could not answer. Ask again as the App before
-    // giving up, because this path is NOT symmetric with the returning-login
-    // path and an unreadable answer here is not harmless:
-    //
-    //   - Returning login (syncRoleForUser) applies Rule 2 — unreadable means
-    //     untouched, so the user keeps the role they already had.
-    //   - FIRST login has no role to keep. The caller in auth.service.ts turns
-    //     our null into `isOrgOwner ? 'admin' : 'member'` and writes it with
-    //     app_role_source = 'github_team' — a guess, recorded as though GitHub
-    //     had confirmed it. A genuine `team-lead` then signs in as a Member,
-    //     sees no create-workspace affordance, and has no way to fix it from
-    //     inside the app.
-    //
-    // The installation token is the stronger reader: it carries the App's org
-    // Members:Read grant, so it works where a user token is missing read:org
-    // or the org has OAuth App access restrictions turned on — the two most
-    // common causes of the null above, and both of them permanent rather than
-    // transient. This is the same authority the reconcile sweep already uses;
-    // borrowing it here just moves the correction from "up to one sweep
-    // interval later" to "before the row is ever written".
     return this.resolveRoleFromTeamsAsApp(login);
   }
 
-  /**
-   * Derives the role using an App installation token instead of a user token.
-   *
-   * Returns null on every failure — no installation for the org, no token, or
-   * teams still unreadable. Callers must treat null as "unknown", never as
-   * "not a member": this runs precisely when we already know one reader is
-   * blind, so a second blind answer must not be upgraded into a fact.
-   */
   private async resolveRoleFromTeamsAsApp(
     login: string,
   ): Promise<AppRole | null> {
@@ -332,12 +223,6 @@ export class GithubTeamRoleService {
     }
   }
 
-  /**
-   * Webhook entry point. GitHub's `membership` event carries the org
-   * installation id, so we mint an installation token rather than depending on
-   * the affected user having their own installation — a developer being added
-   * to a team usually has none.
-   */
   async syncFromMembershipEvent(input: {
     login: string;
     installationId: number;
@@ -346,8 +231,6 @@ export class GithubTeamRoleService {
 
     const userId = await this.roleAccess.findUserIdByGithubLogin(input.login);
     if (!userId) {
-      // Org member who has never signed into AlphaCI — nothing to update. They
-      // pick up the right role from the seed on their first login.
       return { status: 'unknown' };
     }
 
@@ -371,21 +254,6 @@ export class GithubTeamRoleService {
     });
   }
 
-  /**
-   * Periodic sweep that reconciles every GitHub-synced user against the two
-   * team rosters. The safety net for webhook deliveries that were missed,
-   * dropped, or arrived while the service was down.
-   *
-   * Reads the two rosters ONCE (2 API calls) and reconciles in memory, rather
-   * than issuing a membership check per user — with a few dozen users that is
-   * the difference between 2 requests and 100.
-   *
-   * Bails out entirely if the lead or developer roster could not be read, or
-   * if both come back empty (an empty answer for both is indistinguishable
-   * from an unreadable one). Treating "unreadable" as "nobody is in
-   * team-lead" would demote every lead in the org in one pass. Refusing to act
-   * on an ambiguous read is the whole point.
-   */
   async reconcileAll(): Promise<{
     status: 'disabled' | 'unreadable' | 'completed';
     checked?: number;
@@ -422,9 +290,6 @@ export class GithubTeamRoleService {
       return { status: 'unreadable' };
     }
 
-    // An unreadable lead or developer roster is not an empty one: acting on
-    // it would demote every lead (or promote nobody) for one refused request.
-    // The qa roster may be unknown; that is handled below as "keep qa as is".
     if (leadMembers === null || developerMembers === null) {
       this.logger.warn(
         'Role reconciliation skipped: the lead or developer team roster could not be read.',
@@ -441,8 +306,6 @@ export class GithubTeamRoleService {
 
     const leads = new Set(leadMembers.map((login) => login.toLowerCase()));
     const qa = new Set((qaMembers ?? []).map((login) => login.toLowerCase()));
-    // An unreadable or empty qa roster is ambiguous (unreadable and "no QA
-    // team" look alike here), so it may neither grant nor revoke 'qa'.
     const qaRosterKnown = qa.size > 0;
     const users = await this.roleAccess.listGithubTeamSyncedUsers();
 
@@ -477,9 +340,6 @@ export class GithubTeamRoleService {
     to: AppRole;
     trigger: string;
   }): Promise<void> {
-    // recordProjectEvent is the swallow-on-failure wrapper (its name is
-    // historical — it takes any audit event). An audit write must never block
-    // the role change itself.
     await this.auditEventsService.recordProjectEvent({
       actorUserId: null,
       eventCode: 'user.app_role.synced',

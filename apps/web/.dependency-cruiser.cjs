@@ -1,17 +1,3 @@
-/**
- * Feature boundary + MVVM enforcement.
- *
- * The MVVM split is only real if crossing a layer fails the build. A `ui/`
- * file that fetches its own data is not a View, whatever the folder is called.
- *
- *   npm run boundaries
- *
- * There is no known-violations baseline. There was one — it grandfathered a
- * cycle through the hierarchy page shell and app-nav's direct reach into the
- * notifications repository. Both are fixed, so the ratchet has nothing left to
- * hold and the check is simply strict. Do not reintroduce the baseline to land
- * a violation; fix the edge instead.
- */
 module.exports = {
   forbidden: [
     {
@@ -41,14 +27,9 @@ module.exports = {
       to: {
         path: '^src/features/',
         pathNot: [
-          // Within your own domain, reach freely — the skill sanctions
-          // features/<domain>/{model,data} as the share point between actions.
           '^src/features/$1/',
           '^src/features/[^/]+/index\\.ts$',
           '^src/features/[^/]+/[^/]+/index\\.ts$',
-          // A feature's I/O has its own public entry, data/index.ts, so that
-          // views-must-not-fetch sees a view that reaches another feature's
-          // data. The feature's index.ts re-exports them as types only.
           '^src/features/[^/]+/data/index\\.ts$',
           '^src/features/[^/]+/[^/]+/data/index\\.ts$',
         ],
@@ -63,8 +44,6 @@ module.exports = {
       from: { path: '^src/app/' },
       to: {
         path: '^src/features/',
-        // Legal targets are barrels only: the domain barrel, or an
-        // action-slice barrel under features/<domain>/<action>/index.ts.
         pathNot: [
           '^src/features/[^/]+/index\\.ts$',
           '^src/features/[^/]+/[^/]+/index\\.ts$',

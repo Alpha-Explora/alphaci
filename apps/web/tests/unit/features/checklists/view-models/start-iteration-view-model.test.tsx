@@ -44,7 +44,6 @@ const STARTED: StartedIteration = {
   },
 };
 
-/* The ViewModel under test, read after every render (never reassigned while rendering). */
 const latest: { vm: StartIterationViewModel | null } = { vm: null };
 
 function Harness({
@@ -81,7 +80,6 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-/** Lets every pending read and write settle, inside act. */
 async function settle() {
   for (let i = 0; i < 6; i += 1) {
     await act(async () => {
@@ -90,7 +88,6 @@ async function settle() {
   }
 }
 
-/** Polls (inside act) until the ViewModel says what the test waits for. */
 async function until(
   check: (vm: StartIterationViewModel) => boolean,
 ): Promise<StartIterationViewModel> {
@@ -199,7 +196,6 @@ describe('useStartIterationViewModel', () => {
     expect(onStarted).toHaveBeenCalledWith(STARTED);
     expect(vm().open).toBe(false);
     expect(iterations.current).toHaveBeenCalledTimes(2);
-    // The new version is active: nothing about a next one any more.
     expect((await until((model) => model.step.kind === 'none')).label).toBe('');
   });
 
@@ -231,7 +227,6 @@ describe('useStartIterationViewModel', () => {
       'Version 4 is still active. Deliver it before starting the next one.',
     );
 
-    // Someone else started it: closing reads the Project again.
     expect(iterations.current).toHaveBeenCalledTimes(1);
     await run((model) => model.close());
     expect(vm().open).toBe(false);

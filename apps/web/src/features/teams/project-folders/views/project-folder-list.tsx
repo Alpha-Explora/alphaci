@@ -56,20 +56,6 @@ function FolderMeta({
   );
 }
 
-/**
- * One Project. The card itself opens the Project as one product — its
- * frontend's page, which carries a switch to the other repositories — and
- * "Manage" (a sibling control, never nested inside the card's link) opens the
- * Project's detail: repositories, Move, requirements and QA, and Delete Project. A
- * Project with no linked repository has no page to open, so its card opens
- * the detail as it always did. A Developer (or admin) also gets "Add
- * repository" beside Manage when they can use the wizard for this Project.
- * A Product owner is nudged to add the first Feature.
- *
- * No per-repository BACKEND/FRONTEND chips: the card is the Project, the
- * count says how many repositories it holds, and the repositories themselves
- * are one click away (the page's repo switch, or Manage).
- */
 function FolderCard({
   folder,
   requirementCounts,
@@ -80,9 +66,7 @@ function FolderCard({
 }: Readonly<{
   folder: ProjectFolder;
   requirementCounts: Record<string, number> | null;
-  /** Repository availability and the Product owner's nudge. */
   gate: FolderFeatureGate;
-  /** The wizard filed in this Project. */
   addRepositoryHref: string;
   onOpen: () => void;
   onAddFeature: () => void;
@@ -220,7 +204,6 @@ function EmptyExplorer({
   );
 }
 
-/** The explorer's list screen: every Project, then anything unfiled. */
 export function ProjectFolderList({
   vm,
   onCreate,

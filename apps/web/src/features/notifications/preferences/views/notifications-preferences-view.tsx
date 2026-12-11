@@ -3,7 +3,6 @@
 import { useNotificationsPreferencesViewModel } from '../view-models/use-notifications-preferences-view-model';
 
 export function NotificationsPreferencesView() {
-  /* View only — state and persistence live in the ViewModel. */
   const {
     preferences,
     isSaving: saving,

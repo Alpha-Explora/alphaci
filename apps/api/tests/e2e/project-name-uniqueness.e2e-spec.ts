@@ -4,15 +4,6 @@ import {
   type SignedInAgent,
 } from './support/application';
 
-/**
- * A team's caller-named Projects are unique by trimmed, case-insensitive name
- * on every path, and enforcing that never stalls the API.
- *
- * Failure modes: four parallel creates of one name held all three pooled
- * connections (a session lock waited on each) so the lock holder could not
- * get one; every request then waited for the 10 s statement timeout and three
- * answered 500. Creating under a System and renaming skipped the rule.
- */
 describe('Project name uniqueness', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
@@ -124,7 +115,6 @@ describe('Project name uniqueness', () => {
       .patch(`/api/v1/delivery-projects/${fresh.id}`)
       .send({ name: 'TWO' })
       .expect(409);
-    // Its own name in another case is not a clash.
     await agent
       .patch(`/api/v1/delivery-projects/${fresh.id}`)
       .send({ name: 'six' })

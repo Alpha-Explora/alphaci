@@ -53,42 +53,21 @@ export interface QaRunTestCaseRow {
   updated_at: string;
 }
 
-/** A category definition with its cases, for one story. */
 export interface QaTestCategoryDefinition {
   category: QaTestCaseCategoryRow;
   cases: QaTestCaseRow[];
 }
 
-/** `undefined` = leave unchanged; `null` clears expectedResult. */
 export interface UpdateTestCasePatch {
   title?: string;
   expectedResult?: string | null;
 }
 
-/** `undefined` = leave unchanged; `null` clears notes. */
 export interface RecordTestCaseResultPatch {
   status: QaTestCaseStatus | undefined;
   notes: string | null | undefined;
 }
 
-/**
- * Brings every OPEN Project run of an Iteration in line with the test case
- * definitions of its stories: copies new test cases in as pending, updates
- * the snapshot columns of edited ones (changed expectations reset their result), and drops copies
- * whose definition was deleted. Signed-off runs are never touched.
- *
- * Takes the open run rows FOR SHARE first (the lock every run item write
- * takes), so a sign-off, which takes FOR UPDATE, serializes with it. Every
- * story whose copies changed gets its run item's row_version bumped: that is
- * what the sign-off's item fingerprint compares, so a test case change in
- * the middle of a sign-off is refused as "the run changed".
- *
- * Then it locks (FOR UPDATE, in id order) every run item that has a copy or
- * whose story has a category, BEFORE touching a copy: the lock order of a
- * result write is run, run item, test case, and this keeps to it.
- *
- * Returns how many run items were bumped.
- */
 export async function syncOpenRunTestCases(
   client: PoolClient,
   iterationId: string,
@@ -228,17 +207,10 @@ export function toTestCategories(
   }));
 }
 
-/**
- * QA's test cases: categories and cases under a User story (the definitions),
- * and each Project run's copy of them with QA's result. Every definition
- * write re-syncs the Iteration's open runs in the same transaction, so a run
- * never shows a test case its story no longer has, nor misses a new one.
- */
 @Injectable()
 export class QaTestCasesRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** Serialized, append-only import. Definition conflicts roll back the entire batch. */
   async importCases(
     itemId: string,
     requirementId: string,
@@ -373,7 +345,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Every story's categories (with cases), each in position order. Stories with none are absent. */
   async listByItemIds(
     itemIds: readonly string[],
   ): Promise<Map<string, QaTestCategoryDefinition[]>> {
@@ -425,7 +396,6 @@ export class QaTestCasesRepository {
     return result.rows[0] ?? null;
   }
 
-  /** The test case, only when it belongs to a category of `itemId`. */
   async findTestCase(
     itemId: string,
     testCaseId: string,
@@ -457,7 +427,6 @@ export class QaTestCasesRepository {
     return Number(result.rows[0]?.n ?? 0);
   }
 
-  /** Appends a category after the story's last one. A duplicate name raises the pg unique violation. */
   async createCategory(
     itemId: string,
     name: string,
@@ -479,7 +448,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Null = the row_version moved or the category is gone. */
   async renameCategory(
     itemId: string,
     categoryId: string,
@@ -501,7 +469,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Deletes the category and its cases. False when it was not there. */
   async deleteCategory(
     itemId: string,
     categoryId: string,
@@ -516,7 +483,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Appends a test case after the category's last one. */
   async createTestCase(
     categoryId: string,
     input: { title: string; expectedResult: string | null },
@@ -540,7 +506,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Null = the row_version moved or the test case is gone. */
   async updateTestCase(
     testCaseId: string,
     expectedRowVersion: number,
@@ -571,7 +536,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** False when it was not there. */
   async deleteTestCase(
     testCaseId: string,
     iterationId: string | null,
@@ -585,14 +549,12 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** Brings the Iteration's open runs in line with the definitions (see syncOpenRunTestCases). */
   async syncOpenRuns(iterationId: string): Promise<number> {
     return this.databaseService.withTransaction((client) =>
       syncOpenRunTestCases(client, iterationId),
     );
   }
 
-  /** One run's test case copies, by story, category and position. */
   async listForRun(runId: string): Promise<QaRunTestCaseRow[]> {
     const result = await this.databaseService.query<QaRunTestCaseRow>(
       `
@@ -605,7 +567,6 @@ export class QaTestCasesRepository {
     return result.rows;
   }
 
-  /** How many of a run's test cases are still pending, failed or blocked. */
   async countOpenForRun(runId: string): Promise<number> {
     const result = await this.databaseService.query<{ n: number }>(
       `
@@ -617,15 +578,6 @@ export class QaTestCasesRepository {
     return Number(result.rows[0]?.n ?? 0);
   }
 
-  /**
-   * Records QA's result on one test case of an open run. Lock order is the
-   * one every run item write uses: the run row (FOR SHARE, refuses a run that
-   * is no longer open with QaRunNotOpenError), then the run item (FOR UPDATE,
-   * so a story pass that checks its test cases waits for this), then the test
-   * case. Bumps the run item's row_version and writes an 'edited' item event.
-   *
-   * Null = the test case is not in that run item, or its row_version moved.
-   */
   async recordResult(
     runId: string,
     runItemId: string,
@@ -723,7 +675,6 @@ export class QaTestCasesRepository {
     });
   }
 
-  /** A definition write, then the open-run sync, in one transaction. */
   private async write<T>(
     iterationId: string | null,
     run: (client: PoolClient) => Promise<T>,

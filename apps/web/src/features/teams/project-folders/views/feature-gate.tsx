@@ -9,12 +9,6 @@ import {
 } from '../model/project-folder-rules';
 import { FeatureIcon, LockIcon, PlusIcon } from './project-folder-icons';
 
-/**
- * "Add repository": the wizard filed in this Project, or, while the Project
- * has no Feature yet, the same control disabled (aria-disabled, so it stays
- * focusable and its reason is read out) and described by the note beside it.
- * Never a dead link.
- */
 export function AddRepositoryAction({
   state,
   href,
@@ -26,11 +20,8 @@ export function AddRepositoryAction({
   state: AddRepositoryState;
   href: string;
   className: string;
-  /** A fuller accessible name (a card names its Project); the visible label otherwise. */
   ariaLabel?: string;
-  /** The id of the visible note that explains a blocked control. */
   noteId?: string;
-  /** Cards wrap the label in their own span (hidden on phones). */
   showLabel?: boolean;
 }>) {
   if (state === 'hidden') return null;
@@ -61,7 +52,6 @@ export function AddRepositoryAction({
   );
 }
 
-/** Why a Developer cannot add a repository yet. */
 export function FeaturesRequiredNote({
   id,
   className = 'pf-gate-note',
@@ -74,10 +64,6 @@ export function FeaturesRequiredNote({
   );
 }
 
-/**
- * A Product owner's (or admin's) nudge on a Project with no Feature: the
- * action opens that Project's New Feature dialog.
- */
 export function FeatureNudge({
   projectName,
   onAddFeature,

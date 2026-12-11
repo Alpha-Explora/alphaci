@@ -7,12 +7,6 @@ import {
 import { DatabaseService } from '#kernel/db/database.service';
 import { AuthIdentityModule } from './auth-identity.module';
 
-/**
- * Compiles the real module so the SESSION_USER_LOOKUP alias is resolved the
- * way the app resolves it. Specs that inject the token with a mock cannot see
- * an alias that points at a class without the contract's method, which is how
- * every GitHub access grant crashed in production while all tests passed.
- */
 describe('AuthIdentityModule', () => {
   it('resolves SESSION_USER_LOOKUP to a provider that implements findSessionUser', async () => {
     const query = jest.fn().mockResolvedValue({

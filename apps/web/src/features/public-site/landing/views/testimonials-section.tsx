@@ -9,8 +9,6 @@ type TestimonialsSectionProps = Readonly<{ reduced?: boolean | null }>;
 
 const heroEase: [number, number, number, number] = [0.25, 1, 0.5, 1];
 
-// Real photographs (Unsplash, actual humans). Swap for your own customer/lab
-// shots anytime — same layout, just change the URLs.
 const STORY_PHOTOS = {
   quote: 'https://images.pexels.com/photos/7988089/pexels-photo-7988089.jpeg',
   education:
@@ -89,7 +87,6 @@ function TestimonialsHeader({ reduced }: TestimonialsSectionProps) {
 function TestimonialsStoryGrid({ reduced }: TestimonialsSectionProps) {
   return (
     <div className="relative z-[1] grid grid-cols-2 gap-[clamp(1rem,2vw,1.5rem)] max-[960px]:grid-cols-1">
-      {/* Quote story card — dark, big photo beside the quote (monday.com style) */}
       <motion.figure
         className="m-0 grid grid-cols-[1fr_0.9fr] overflow-hidden rounded-3xl border border-white/10 bg-[#0f0f12]/90 backdrop-blur-md max-[640px]:grid-cols-1"
         data-story-card="quote"
@@ -138,7 +135,6 @@ function TestimonialsStoryGrid({ reduced }: TestimonialsSectionProps) {
         </div>
       </motion.figure>
 
-      {/* Stat story card — tinted panel with an honest number (monday.com style) */}
       <motion.article
         className="grid grid-cols-[1fr_0.9fr] overflow-hidden rounded-3xl border border-emerald-400/20 bg-[radial-gradient(circle_at_15%_0%,rgba(52,211,153,0.14),transparent_18rem),linear-gradient(180deg,rgba(6,20,17,0.95),rgba(4,13,11,0.9))] backdrop-blur-md max-[640px]:grid-cols-1"
         data-story-card="stat"
@@ -257,7 +253,6 @@ function TestimonialsReviewMarquee({ reduced }: TestimonialsSectionProps) {
             name: 'M. Perez',
             text: '“No more deployment anxiety. We just push code and let it work.”',
           },
-          // Duplicate for smooth infinite scroll
           {
             name: 'L. Lim.',
             text: '“It turns our deployments from stress into speed.”',

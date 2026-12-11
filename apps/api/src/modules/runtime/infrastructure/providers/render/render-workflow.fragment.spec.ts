@@ -5,19 +5,6 @@ import {
 
 import { renderWorkflowFragment } from './render-workflow.fragment';
 
-/**
- * What a Render deploy job is allowed to carry.
- *
- * Two failures live here. Actions rejects a `secrets:` entry the called
- * workflow does not declare, at startup, so the whole package stage failed to
- * run when the generator sent RENDER_*_TEST after the flow moved from `test` to
- * `dev`. And the deploy job used to be handed the platform's Render API key -
- * a credential Render issues per account, not per service - in every customer
- * repository.
- *
- * Both are answered by the same rule: a deploy job carries the project's own
- * AlphaCI token and the address to send it to, and nothing else.
- */
 const registry = new WorkflowFragmentRegistry([renderWorkflowFragment]);
 
 function releaseJob(branch: 'dev' | 'uat' | 'main' = 'uat'): {
@@ -57,14 +44,10 @@ describe('render deploy job', () => {
       'ALPHACI_API_URL',
       'ALPHACI_TOKEN',
     ]);
-    // The regression that matters: an account-wide Render key must never be
-    // written into a customer repository again.
     expect(JSON.stringify(secrets)).not.toMatch(/RENDER/i);
   });
 
   it('names the branch and commit from the context job, not the event', () => {
-    // A workflow_run stage reads `main` from the git context whichever branch
-    // was pushed, so a deploy that trusted it released the wrong branch.
     const job = releaseJob('dev');
 
     expect(job.with['branch']).toBe('dev');

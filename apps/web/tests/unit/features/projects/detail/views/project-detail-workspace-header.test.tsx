@@ -1,11 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-/* The project page's header: it names the project's own team, and picking
- * another team leaves for that team's Projects page. Before, the page had no
- * WorkspaceProvider, so the header showed the viewer's first team and a pick
- * did nothing. The real AppNav and switcher render; only data is mocked. */
-
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -35,8 +30,6 @@ jest.mock('../../../../../../src/features/auth/session', () => ({
   isGuest: () => false,
 }));
 
-/* The overview resolves after mount, as it does in the app: the test hands
- * the project's team over by re-rendering with `mockOverview` set. */
 let mockOverview: {
   project: { id: string; repoFullName: string; workspaceId: string | null };
 } | null = null;
@@ -133,7 +126,6 @@ let container: HTMLElement;
 beforeEach(() => {
   mockOverview = null;
   mockedGetWorkspaces.mockResolvedValue(TEAMS);
-  // The team the viewer last had open elsewhere: what the header used to show.
   window.localStorage.setItem('flowci.workspaceId', 't-blaine');
 });
 
@@ -195,7 +187,6 @@ describe('ProjectDetailView header team', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/workflows?group=t-c');
     expect(window.localStorage.getItem('flowci.workspaceId')).toBe('t-c');
-    // Re-rendering with the same project must not snap the header back.
     await render();
     expect(trigger().textContent).toContain('Team C');
   });

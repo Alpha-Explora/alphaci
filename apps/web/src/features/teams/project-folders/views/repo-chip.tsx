@@ -10,12 +10,6 @@ import {
 } from '../model/project-folder-rules';
 import type { RepoRole } from '../model/project-folder-types';
 
-/**
- * One repository as a compact chip: its role, then its short name. Linked
- * repositories open their project dashboard; an unlinked one has nowhere to
- * go, so it is drawn as plain text and says why. For the QA Team and Product
- * owners only the frontend opens (`repoChipOpens`); the rest are labels.
- */
 export function RepoChip({
   name,
   repoFullName,

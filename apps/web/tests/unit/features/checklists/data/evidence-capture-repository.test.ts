@@ -10,9 +10,6 @@ import {
 } from '../../../../../src/features/checklists/model/evidence-image-rules';
 import { errorCode } from '../../../../../src/features/checklists/model/wire-readers';
 
-/* jsdom has no canvas, no Screen Capture and no ImageCapture: each test hands
- * in just enough of them to watch what the adapter asks for. */
-
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
 const GIF_HEAD = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0, 0, 0, 0];
 
@@ -60,14 +57,12 @@ function useCanvas(encode: Encoder) {
     });
 }
 
-/** A Blob whose first bytes are `head` (jsdom's Blob reads them back through slice + arrayBuffer). */
 function fileOf(head: number[], type = 'image/png'): Blob {
   return new Blob([new Uint8Array([...head, 1, 2, 3])], { type });
 }
 
 const globals = globalThis as Record<string, unknown>;
 
-/* jsdom's Blob has no arrayBuffer(); every browser the app supports does. */
 beforeAll(() => {
   if (typeof Blob.prototype.arrayBuffer === 'function') return;
   Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
@@ -146,7 +141,6 @@ describe('compressImage', () => {
   });
 
   it('falls back to JPEG where the browser cannot encode WebP', async () => {
-    // A browser without a WebP encoder hands back a PNG.
     useCanvas((type) =>
       type === 'image/webp'
         ? { type: 'image/png', size: 10 }
@@ -252,7 +246,6 @@ describe('captureElement', () => {
         video: { displaySurface: 'browser' },
       }),
     );
-    // The element's CSS box, scaled 2x onto the frame.
     expect(drawImage).toHaveBeenCalledWith(
       frame,
       200,

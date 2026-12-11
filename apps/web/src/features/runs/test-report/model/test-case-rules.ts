@@ -1,10 +1,3 @@
-/* Browser test records — reading them from the wire, ordering and wording
- * them. Pure: no React, no fetch.
- *
- * The records come from the central Playwright workflow (one per test: title,
- * what it checks, steps, notes, error). A server that predates them sends
- * none; the passing names (`passes`) are then the fallback. */
-
 import type { TestCase, TestCaseStatus } from '@/shared/api/contracts';
 import { stripAnsi } from '@/shared/ui/strip-ansi';
 
@@ -23,7 +16,6 @@ function record(value: unknown): Loose | null {
     : null;
 }
 
-/** A non-blank string, without the terminal colour codes stored Playwright output keeps. */
 function text(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const plain = stripAnsi(value);
@@ -90,23 +82,16 @@ function caseOf(value: unknown): TestCase | null {
   };
 }
 
-/**
- * The records as the server sent them, malformed ones dropped. Null when it
- * sent none: an older pipeline, so the caller falls back to the names.
- */
 export function normalizeTestCases(value: unknown): TestCase[] | null {
   if (!Array.isArray(value)) return null;
   return value.map(caseOf).filter((entry): entry is TestCase => entry !== null);
 }
 
-/** Passing names as minimal records, for a pipeline that sends no detail. */
 export function casesFromPasses(
   passes: readonly string[] | undefined,
 ): TestCase[] {
   return (passes ?? []).map((title) => ({ title, status: 'passed' as const }));
 }
-
-/* ── Wording ────────────────────────────────────────────────────────────── */
 
 const STATUS_WORDS: Record<TestCaseStatus, string> = {
   passed: 'Passed',
@@ -132,11 +117,6 @@ export function testCaseTone(status: TestCaseStatus): TestCaseTone {
   return STATUS_TONES[status];
 }
 
-/**
- * The test's own name, without the spec file the title starts with:
- * "a11y.e2e-spec.ts > no critical … on /" reads "no critical … on /". The
- * describe blocks stay, joined with an arrow.
- */
 export function testCaseName(test: Pick<TestCase, 'title'>): string {
   const parts = test.title.split(' > ');
   const named =
@@ -147,13 +127,11 @@ export function testCaseName(test: Pick<TestCase, 'title'>): string {
   return named.join(' › ');
 }
 
-/** "1.2 s" or "340 ms"; null when unknown. */
 export function durationLabel(ms: number | undefined): string | null {
   if (ms === undefined) return null;
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${String(ms)} ms`;
 }
 
-/** "tests/e2e/a11y.e2e-spec.ts:11 · chromium · 1.8 s · 1 retry". */
 export function testCaseMeta(test: TestCase): string {
   const where = test.file
     ? `${test.file}${test.line !== undefined ? `:${String(test.line)}` : ''}`
@@ -166,18 +144,15 @@ export function testCaseMeta(test: TestCase): string {
     .join(' · ');
 }
 
-/** A note's label: "result" reads "Result", "visual" reads "Screenshot". */
 export function noteLabel(type: string): string {
   if (type.toLowerCase() === 'visual') return 'Screenshot';
   return type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-/** Whether a test has anything to unfold: steps, notes beyond nothing, or an error. */
 export function hasTestDetail(test: TestCase): boolean {
   return Boolean(test.error) || (test.steps?.length ?? 0) > 0;
 }
 
-/** Failures first, then passed on retry, passed, skipped; otherwise as the run listed them. */
 export function orderTestCases(cases: readonly TestCase[]): TestCase[] {
   const rank: Record<TestCaseStatus, number> = {
     failed: 0,
@@ -193,7 +168,6 @@ export function orderTestCases(cases: readonly TestCase[]): TestCase[] {
     .map(({ test }) => test);
 }
 
-/** "6 tests · 1 failed" or "6 of 40 tests listed · 1 failed". */
 export function testListHeading(
   cases: readonly TestCase[],
   total: number | null | undefined,
@@ -207,7 +181,6 @@ export function testListHeading(
   return failed > 0 ? `${head} · ${String(failed)} failed` : head;
 }
 
-/** A folding test list starts open only when a test failed: a passing run stays one line. */
 export function testListStartsOpen(cases: readonly TestCase[]): boolean {
   return cases.some((test) => test.status === 'failed');
 }

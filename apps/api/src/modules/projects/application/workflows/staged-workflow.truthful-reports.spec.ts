@@ -19,15 +19,6 @@ import {
   type StagedWorkflowFile,
 } from './staged-workflow.builder';
 
-/*
- * Pipeline run reports that tell the truth: what the GENERATED workflow does
- * when a promotion fails, when the deployment was never provisioned, and which
- * branches each stage runs on. Assertions are on the emitted YAML and, where a
- * shell script decides, on the script actually run - the generator builds shell
- * out of JS string literals, so a source-level check can pass on text that
- * emits something else.
- */
-
 interface Job {
   if?: string;
   needs?: string[];
@@ -80,7 +71,6 @@ const vercelTarget = {
   },
 };
 
-/** A dotnet API repository hosted on Render: the verify stage has API suites. */
 const apiBundle = () =>
   buildStagedWorkflowBundle(
     makeTemplate('dotnet'),
@@ -92,7 +82,6 @@ const apiBundle = () =>
     registry,
   );
 
-/** A React frontend on Vercel: the verify stage has a browser suite. */
 const uiBundle = () =>
   buildStagedWorkflowBundle(
     makeTemplate('react'),
@@ -124,7 +113,6 @@ const hasJq = (() => {
 })();
 const withJq = hasJq ? it : it.skip;
 
-/** Run a generated `resolve-targets` script; returns what it wrote to GITHUB_OUTPUT. */
 function runResolveTargets(
   file: StagedWorkflowFile,
   env: Record<string, string>,
@@ -140,7 +128,6 @@ function runResolveTargets(
       env: {
         PATH: process.env['PATH'] ?? '',
         GITHUB_OUTPUT: output,
-        // GitHub always defines a mapped variable, as '' when it is unset.
         RENDER_HEALTHCHECK_URL_UAT: '',
         RENDER_HEALTHCHECK_URL_MAIN: '',
         VERCEL_ALIAS: '',
@@ -173,7 +160,6 @@ describe('package stage: the report waits for the promotion', () => {
         'promote-to-main',
       ]),
     );
-    // Still reports after a failed or skipped promotion rather than waiting on it.
     expect(report?.if).toBe(
       "${{ always() && ((github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository) && (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request' || !contains(fromJSON('[\"dev\",\"uat\",\"main\"]'), github.event.workflow_run.pull_requests[0].head.ref))) }}",
     );
@@ -185,8 +171,6 @@ describe('package stage: the report waits for the promotion', () => {
     expect(env['STAGE_FAILED']).toBe(
       "${{ contains(needs.*.result, 'failure') }}",
     );
-    // The promotion is not "work": a skipped one must not make the stage look
-    // like it did something, so only `build` decides whether the stage ran.
     expect(env['STAGE_WORK_RAN']).toBe(
       "${{ needs.build.result != 'skipped' }}",
     );
@@ -225,8 +209,6 @@ describe('verify stage: a resolve-targets failure is reported', () => {
     expect(env['STAGE_FAILED']).toBe(
       "${{ contains(needs.*.result, 'failure') }}",
     );
-    // dev: every test job is branch-scoped out and the resolver succeeds, so
-    // the stage must still report nothing rather than a success it did not earn.
     expect(env['STAGE_WORK_RAN']).not.toContain('resolve-targets');
     expect(env['STAGE_WORK_RAN']).toContain('api-tests-uat');
   });
@@ -426,7 +408,6 @@ describe('the branch rule the generator and the reader share', () => {
         expect(stageRunsOnBranch('verify', branch)).toBe(true);
       }
     }
-    // ...and never dev, which is hosted nowhere.
     expect(stageRunsOnBranch('verify', 'dev')).toBe(false);
   });
 
@@ -484,7 +465,6 @@ describe('every generated script is valid shell', () => {
               `${file.stage}-${jobId}-${String(index)}.sh`,
             );
             writeFileSync(script, step.run);
-            // Throws on a syntax error, naming the script that has it.
             execFileSync('bash', ['-n', script]);
           }
         }

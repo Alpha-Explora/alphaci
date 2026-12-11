@@ -11,7 +11,6 @@ import {
 import type { ProjectIteration } from '../../model/iteration-types';
 import { useCurrentIterationViewModel } from '../view-models/use-current-iteration-view-model';
 
-/** A padlock, decorative: it always sits beside the sentence it marks. */
 function LockGlyph() {
   return (
     <svg
@@ -33,7 +32,6 @@ function LockGlyph() {
   );
 }
 
-/** "Iteration 3 · Active" or "Iteration 3 · Delivered 14 Oct" (with a goal, "Iteration 4 · Loyalty points · Active"), as a small pill. */
 export function IterationStatusPill({
   iteration,
   locale,
@@ -55,12 +53,6 @@ export function IterationStatusPill({
   );
 }
 
-/**
- * The Project header's iteration status. It reads the Project's current
- * iteration itself; while that is loading, or when the backend has no
- * iterations (404) or answers without one, it renders nothing at all, so the
- * header is exactly what it was before iterations existed.
- */
 export function IterationStatus({
   deliveryProjectId,
   enabled,
@@ -70,11 +62,6 @@ export function IterationStatus({
   return <IterationStatusPill iteration={vm.current.iteration} />;
 }
 
-/**
- * The read-only banner on a delivered iteration's QA run and requirements:
- * "Version 1.2.0 was delivered. Changes are locked." The controls themselves
- * are withheld by their screens; this says why.
- */
 export function IterationLockedNotice({
   iteration,
 }: Readonly<{ iteration: IterationNameInput }>) {

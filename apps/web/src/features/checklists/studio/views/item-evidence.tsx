@@ -38,7 +38,6 @@ function Byline({ attachment }: Readonly<{ attachment: QaAttachment }>) {
   return text ? <span className="qa-evidence__by">{text}</span> : null;
 }
 
-/** "Delete" asks first, inline: Delete / Keep, never a browser confirm. */
 function DeleteControl({
   vm,
   attachment,
@@ -116,7 +115,6 @@ function Thumbnails({
               onClick={() => vm.openLightbox(index)}
             >
               {attachment.url ? (
-                // A signed, short-lived URL from the backend: next/image cannot optimise it.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={attachment.url}
@@ -144,7 +142,6 @@ function Thumbnails({
   );
 }
 
-/** Capture (QA Studio only), Upload, and the Paste shortcut. */
 function AddControls({ vm }: Readonly<{ vm: ItemEvidenceViewModel }>) {
   const fileRef = useRef<HTMLInputElement>(null);
   if (!vm.canAdd || vm.draft) return null;
@@ -195,7 +192,6 @@ function AddControls({ vm }: Readonly<{ vm: ItemEvidenceViewModel }>) {
   );
 }
 
-/** The image waiting for its caption and Save. */
 function DraftComposer({
   vm,
   item,
@@ -212,7 +208,6 @@ function DraftComposer({
       }}
       noValidate
     >
-      {/* A local object URL of the compressed image. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="qa-evidence__draft-image"
@@ -270,7 +265,6 @@ function EvidenceError({ vm }: Readonly<{ vm: ItemEvidenceViewModel }>) {
   );
 }
 
-/** The read error of the run's whole list, shown once per item that has screenshots. */
 function ListError({
   evidence,
   count,
@@ -293,7 +287,6 @@ function pasteHandler(vm: ItemEvidenceViewModel) {
   };
 }
 
-/** One line about the browser's share prompt, until the first capture. */
 function CaptureHint({ vm }: Readonly<{ vm: ItemEvidenceViewModel }>) {
   if (!vm.canCapture || !vm.showCaptureHint || vm.draft) return null;
   return <p className="qa-evidence__hint">{CAPTURE_HINT}</p>;
@@ -362,12 +355,6 @@ function EvidenceBody({
   );
 }
 
-/**
- * One item's Evidence: its screenshots as thumbnails (click to enlarge), and
- * — for whoever the server lets add while the run is open — Capture (the QA
- * Studio preview), Paste and Upload. Hidden on a server without screenshots,
- * and when there is nothing to show and nothing this viewer may add.
- */
 export function ItemEvidence({
   item,
   evidence,

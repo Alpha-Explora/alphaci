@@ -6,11 +6,6 @@ export interface CreateHierarchyManagedProjectInput {
   workspaceId: string;
 }
 
-/**
- * What a repository is for inside its project, derived by Projects from the
- * declared stack and repository shape, never from the repository's name.
- * `app` covers a standalone or monorepo project and anything unclassified.
- */
 export type WorkspaceProjectRole = 'frontend' | 'backend' | 'service' | 'app';
 
 export interface WorkspaceProjectSummary {
@@ -26,7 +21,6 @@ export interface ProjectLookupPort {
   createHierarchyManagedProject(
     input: CreateHierarchyManagedProjectInput,
   ): Promise<{ id: string }>;
-  /** Every provisioned project owned by one workspace, oldest first. */
   listWorkspaceProjects(
     workspaceId: string,
   ): Promise<WorkspaceProjectSummary[]>;

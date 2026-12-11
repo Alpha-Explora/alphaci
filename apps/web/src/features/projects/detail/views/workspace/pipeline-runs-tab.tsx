@@ -26,47 +26,15 @@ import {
   type BrowserTestsVisual,
 } from '../../model/browser-test-rules';
 
-/**
- * Live GitHub Actions runs for this project: branch → run → jobs → steps → log.
- *
- * Runs are read PER BRANCH, because that is the unit a pipeline is actually
- * asked about: what is on dev, what reached uat, what shipped. A flat list
- * interleaved all three with nothing but a label to separate them.
- *
- * Every declared branch keeps its section even with no runs. An empty `uat`
- * means nothing has been promoted yet, and that is worth saying out loud — a
- * section that disappears cannot.
- *
- * THE FETCHING RULE: only the run list polls, in its view-model. A run's jobs
- * load when someone expands that run (use-run-jobs-view-model), a job's log
- * when someone opens that job, and a stage's error output when its card is
- * open and the stage actually ran — none of them is ever fetched on the tick. The GitHub rate limit is
- * shared by the entire organisation, so pulling jobs for ten runs every fifteen
- * seconds would drain it and take every other GitHub call in the product down
- * with it.
- *
- * This replaces the old "Runs" tab, which showed only what our own workflow had
- * reported back to us. That record is still the truth about grading; this is the
- * truth about EXECUTION. When a run is green here but never reported, the gap
- * between the two is the diagnosis — which is why the report badge sits on the
- * run row rather than in a separate tab.
- */
 export function PipelineRunsTab({
   projectId,
   appRole,
 }: {
   projectId: string;
-  /**
-   * Decides how much is open up front: a developer gets the deep-debug view,
-   * every other role the summary with logs behind a disclosure.
-   */
   appRole?: AppRole;
 }) {
   const viewMode = runsViewModeFor(appRole);
   const runsView = usePipelineRunsViewModel({ projectId });
-  // Read once when the tab opens, beside the run list rather than inside its poll:
-  // whether the Verify stage takes screenshots, for its visual results. The
-  // "Browser tests" setup card lives in QA / PO Studio's Playwright tab, not here.
   const browserTests = useBrowserTestsViewModel({ projectId });
 
   return (
@@ -169,7 +137,6 @@ function PipelineRunsBody({
   );
 }
 
-/** One branch's history, under a heading that names the branch. */
 function BranchSection({
   projectId,
   section,
@@ -184,12 +151,9 @@ function BranchSection({
   section: BranchRunSection<WorkflowRunSummary>;
   viewMode: RunsViewMode;
   appRole?: AppRole;
-  /** The workflow's visual setting, from the browser-tests status; null when unknown. */
   visual: BrowserTestsVisual | null;
   showBranchHeading: boolean;
 }) {
-  // Computed across the section: a title is only worth showing when it tells
-  // this commit apart from the others on the branch.
   const titles = useMemo(
     () => distinctCommitTitles(section.commits),
     [section.commits],

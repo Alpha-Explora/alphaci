@@ -78,7 +78,6 @@ describe('linkedProjectFolderId', () => {
     ).toBeNull();
   });
 
-  /* The wizard reads ?project= as where to create, not as what to open. */
   it("ignores a wizard link's ?project=", () => {
     expect(
       linkedProjectFolderId(link('tab=setup&group=g-1&project=dp-1'), 'g-1'),

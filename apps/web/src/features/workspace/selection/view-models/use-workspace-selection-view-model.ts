@@ -1,6 +1,5 @@
 'use client';
 
-/* Preserve local-storage hydration and the initial workspace probe timing. */
 /* eslint-disable react-hooks/set-state-in-effect */
 
 import { useCallback, useEffect, useState } from 'react';
@@ -22,7 +21,6 @@ export type WorkspaceSelectionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface WorkspaceSelectionViewModel {
   workspaces: WorkspaceList | null;
-  /** A platform admin's non-member teams; empty for everybody else. */
   otherTeams: WorkspaceSummary[];
   status: WorkspaceSelectionStatus;
   error: string | null;
@@ -31,10 +29,6 @@ export interface WorkspaceSelectionViewModel {
 
 const NO_TEAMS: WorkspaceSummary[] = [];
 
-/**
- * The other-teams list for a platform admin, or none. A failure here only
- * costs the extra heading, never the admin's own teams, so it resolves empty.
- */
 async function loadOtherTeams(
   includeOtherTeams: boolean,
   members: Promise<WorkspacesMeResponse>,
@@ -48,24 +42,9 @@ async function loadOtherTeams(
   }
 }
 
-/**
- * Owns the workspace list request while the context owns selection persistence.
- *
- * Nothing is requested until `/capabilities` reports workspaces on. Reported
- * off, the list is `WORKSPACES_OFF` and is published so a remembered team is
- * cleared, as it was when the API itself answered `enabled: false`.
- *
- * For a platform admin it also reads every team (`/groups`) in parallel and
- * publishes both lists in ONE update, so a remembered selection of a team the
- * admin is not in survives validation instead of being reset to their first
- * own team while the second request is still in flight.
- */
 export function useWorkspaceSelectionViewModel(options: {
-  /** False for a guest: there is nobody to list workspaces for. */
   enabled: boolean;
-  /** What `/capabilities` reports for workspaces. */
   capability: CapabilityAvailability;
-  /** Platform admins only: also list the teams they are not a member of. */
   includeOtherTeams?: boolean;
 }): WorkspaceSelectionViewModel {
   const { enabled, capability, includeOtherTeams = false } = options;

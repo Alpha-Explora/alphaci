@@ -5,15 +5,9 @@ import './filter-menu.css';
 export interface FilterMenuOption<T extends string> {
   id: T;
   label: string;
-  /** Shown beside the label; omitted where a filter has no count. */
   count?: number;
 }
 
-/**
- * One pill that opens the filter choices: "Filter · <active> · <count>",
- * closing again once a choice is made. Used wherever a list narrows by one
- * value (a run's verifications, the Audit trail's sources).
- */
 export function FilterMenu<T extends string>({
   options,
   value,

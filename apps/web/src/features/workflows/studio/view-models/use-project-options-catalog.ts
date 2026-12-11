@@ -66,7 +66,6 @@ function recipesForProject(
   );
 }
 
-/** The picked shape, project type, recipe and test options, changed together. */
 interface Selection {
   repoShapeId: string;
   projectTypeId: string;
@@ -106,7 +105,6 @@ function typesForShape(
   );
 }
 
-/** The current id while the options still have it, else the first option's. */
 function keepOrFirst(options: { id: string }[], current: string): string {
   if (options.some((option) => option.id === current)) {
     return current;
@@ -115,7 +113,6 @@ function keepOrFirst(options: { id: string }[], current: string): string {
   return options[0]?.id ?? '';
 }
 
-/** The current recipe while the project type still allows it, else its default, else the first. */
 function pickRecipe(
   projectType: ProjectTypeOption | null,
   recipes: WorkflowRecipeOption[],
@@ -135,7 +132,6 @@ function pickRecipe(
   return defaultRecipe?.id ?? recipes[0]?.id ?? '';
 }
 
-/** The project type and recipe objects a selection points at. */
 function resolveSelection(
   catalog: ProjectOptionsResponse,
   selection: Selection,
@@ -149,11 +145,6 @@ function resolveSelection(
   return { projectType, recipe };
 }
 
-/**
- * The project type once its list changed (a new shape or catalog): kept while
- * the new list has it, else the list's first. A dropped type also drops the
- * recipe, so the new type's default recipe applies.
- */
 function settleProjectType(
   types: ProjectTypeOption[],
   draft: Selection,
@@ -174,13 +165,6 @@ function settleProjectType(
   };
 }
 
-/**
- * Settles a selection after one of its inputs changed, the way the picks
- * cascade: a new catalog re-picks the shape; a new shape (or catalog)
- * re-picks the project type; a new project type (or catalog) re-picks the
- * recipe; a new project type or recipe resets the test options to their
- * defaults. A pick whose list did not change is kept as given.
- */
 function settleSelection(
   previous: OptionsState,
   catalog: ProjectOptionsResponse,
@@ -221,11 +205,6 @@ function settleSelection(
   };
 }
 
-/**
- * The create-project options and the picks made from them. Each pick is
- * settled where it changes (the catalog read, a setter), never in an effect,
- * so a dependent pick never renders stale.
- */
 export function useProjectOptionsCatalog() {
   const [options, setOptions] = useState<OptionsState>(initialOptions);
   const [loadingProjectOptions, setLoadingProjectOptions] = useState(false);
@@ -315,7 +294,6 @@ export function useProjectOptionsCatalog() {
     );
   }, [recipesForSelectedProject, selectedWorkflowRecipeId]);
 
-  /** Applies one pick, then settles the picks that depend on it. */
   const pick = useCallback((change: Partial<Omit<Selection, 'tests'>>) => {
     setOptions((current) =>
       settleSelection(current, current.catalog, {

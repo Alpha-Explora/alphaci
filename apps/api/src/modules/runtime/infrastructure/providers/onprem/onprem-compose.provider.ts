@@ -9,12 +9,6 @@ import { DeploymentProviderRegistry } from '../../../core/deployment-provider.re
 
 export const ONPREM_COMPOSE_PROVIDER_ID = 'onprem-compose';
 
-/**
- * A customer's own host, running Docker Compose, that pulls its environment's
- * signed releases. AlphaCI never connects to it and holds none of its
- * credentials, so the capabilities say so: connectivity is indirect (the host
- * calls in) and credential custody is external (the customer keeps them).
- */
 const capabilities: ProviderCapabilities = {
   envVars: false,
   logs: false,
@@ -64,7 +58,5 @@ export class OnpremComposeDeploymentProvider
         };
   }
 
-  validateConfig(): void {
-    // The host label is optional and free text; nothing else is configured here.
-  }
+  validateConfig(): void {}
 }

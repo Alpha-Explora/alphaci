@@ -63,13 +63,6 @@ export class GithubAccessSyncRepository {
     return this.upsertPendingWithClient(this.databaseService, assignmentId);
   }
 
-  /**
-   * A new grant request. It starts a fresh retry budget: the row lives as long
-   * as the assignment, so a count left from earlier requests would otherwise
-   * stop the bounded requeue after the first failure of this one.
-   *
-   * The caller owns the transaction when this method is used directly.
-   */
   async upsertPendingWithClient(
     client: SqlExecutor,
     assignmentId: string,
@@ -123,21 +116,6 @@ export class GithubAccessSyncRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /**
-   * The PM-facing "pending/active/failed/revoked access status" view (plan
-   * §2.6 GET /repositories/:repositoryId/access-status, §8). Joins
-   * repository_assignments (desired_state/effective_state/status) +
-   * github_access_sync (sync_state/retry bookkeeping) + the assignee's user
-   * profile into the exact shape the FE's RepositoryAccessStatus contract
-   * expects — including isHighPriorityFailure, derived server-side per plan
-   * §1.6 (sync_state='failed' AND desired_state='unassigned', i.e. a failed
-   * REVOCATION) so the FE only ever reads the boolean, never recomputes it.
-   * LEFT JOINs github_access_sync defensively — a sync row is created
-   * synchronously in the same request that creates the assignment
-   * (GithubSyncService.createAssignmentAndRequestGrant ->
-   * upsertPendingWithClient), but this view must
-   * not 500 if that invariant is ever violated.
-   */
   async listAccessStatusForRepository(repositoryId: string): Promise<
     Array<{
       assignmentId: string;

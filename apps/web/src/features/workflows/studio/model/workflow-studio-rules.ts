@@ -9,10 +9,8 @@ import {
   serverErrorMessage,
 } from '@/shared/api/error-message';
 
-/** The /workflows page shows one of two views: the projects (default) or the create form. */
 export type WorkflowView = 'setup' | 'current';
 
-/** The query string with `tab` removed and every other param kept. */
 export function searchWithoutTab(search: string): string {
   const params = new URLSearchParams(search);
   params.delete('tab');
@@ -316,10 +314,6 @@ function parseGenericServerMessage(message: string): string | null {
 }
 
 function isQuotaError(error: unknown): boolean {
-  // Detect quotas by explicit signal, never by bare HTTP status. A 403 usually
-  // means "no access" (e.g. the GitHub App is not installed on the org), not
-  // "quota reached", and mislabeling it as a quota error hides the real,
-  // actionable message and prompts a pointless upgrade.
   const apiError = error as Partial<ApiError>;
   const details = apiError.details;
 
@@ -335,7 +329,6 @@ function isQuotaError(error: unknown): boolean {
       upgradeRequired?: unknown;
     };
 
-    // The backend quota guard (BadRequestException) carries these fields.
     if (record.code === 'quota_exceeded') return true;
     if (typeof record.limitCode === 'string') return true;
     if (typeof record.upgradeRequired === 'boolean') return true;

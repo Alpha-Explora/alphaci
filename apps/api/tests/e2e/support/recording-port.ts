@@ -4,7 +4,6 @@ export interface RecordedCall {
   args: unknown[];
 }
 
-// Nest probes providers for lifecycle hooks, and await probes for "then".
 const NOT_A_PORT_METHOD = new Set([
   'then',
   'constructor',
@@ -19,17 +18,10 @@ const NOT_A_PORT_METHOD = new Set([
 type Member = (...args: unknown[]) => unknown;
 
 export interface RecordingPortBehaviour {
-  /** Synchronous, side-effect-free members, answered without recording. */
   silent?: Record<string, Member>;
-  /** External calls a scenario expects: recorded, then answered. */
   answers?: Record<string, Member>;
 }
 
-/**
- * Stand-in for an external provider port. Every call is recorded and fails,
- * so a scenario that reaches a provider it did not expect fails loudly, and a
- * scenario can assert that no external write happened.
- */
 export function recordingPort(
   port: string,
   calls: RecordedCall[],

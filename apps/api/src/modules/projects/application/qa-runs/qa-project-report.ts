@@ -2,14 +2,6 @@ import {
   escapeMarkdownHtml,
   markdownTableCell,
 } from '#kernel/text/markdown-table-cell';
-/**
- * QA report v2: the export of a Project run (docs/design/project-requirements.md,
- * section 2.4). v1 plus `repositories[]` (name, head SHA the run captured) and
- * the requirement name and kind on every item and defect. Pure and
- * deterministic: no Nest, no I/O, no `new Date()` - every input, including
- * `generatedAt`, is passed in. A signed-off report is built from the run frozen
- * into the sign-off, never rebuilt, so it cannot change after the fact.
- */
 
 import type {
   QaReportDefect,
@@ -39,9 +31,7 @@ export const TEST_CASE_STATUS_LABELS: Record<QaTestCaseStatus, string> = {
 export interface QaProjectReportRepository {
   projectId: string;
   repoFullName: string;
-  /** The repository's own name (last path segment of repoFullName). */
   name: string;
-  /** The uat head the run captured when it started. */
   headSha: string | null;
 }
 
@@ -53,7 +43,6 @@ export interface QaProjectReportDefect extends QaReportDefect {
 export interface QaProjectReport {
   schemaVersion: typeof QA_PROJECT_REPORT_SCHEMA_VERSION;
   generatedAt: string;
-  /** True when the run is signed off and `run` is the frozen report_json, not rebuilt. */
   frozen: boolean;
   project: { id: string; name: string };
   repositories: QaProjectReportRepository[];
@@ -103,15 +92,10 @@ export function buildQaProjectReport(
         requirementKind: item?.requirementKind ?? null,
       };
     }),
-    // A report frozen before automation existed has no key at all; treat as null.
     automatedResults: run.automation ?? null,
     signoffHistory: input.signoffHistory,
   };
 }
-
-// ---------------------------------------------------------------------
-// Filename and Markdown
-// ---------------------------------------------------------------------
 
 function sanitizeFilenamePart(value: string): string {
   const cleaned = value
@@ -122,7 +106,6 @@ function sanitizeFilenamePart(value: string): string {
   return cleaned || 'unknown';
 }
 
-/** `QA-Report-<project>-<run7>.<json|md|xlsx>`, every part sanitised to [A-Za-z0-9._-]. */
 export function buildQaProjectReportFilename(
   report: QaProjectReport,
   format: QaReportFormat,
@@ -206,10 +189,6 @@ function itemsByRequirement(
   return groups;
 }
 
-/**
- * One "Screenshot: <caption>" line per attachment, under the item it belongs
- * to. A report frozen before attachments existed has no `attachments` key.
- */
 function screenshotLines(items: readonly ProjectQaRunItem[]): string[] {
   const lines = items.flatMap((item) =>
     (item.attachments ?? []).map(
@@ -222,10 +201,6 @@ function screenshotLines(items: readonly ProjectQaRunItem[]): string[] {
   return lines.length > 0 ? ['', ...lines] : [];
 }
 
-/**
- * One table of test cases per story that has any, under its requirement. A
- * report frozen before test cases existed has no `testCategories` key.
- */
 function testCaseLines(items: readonly ProjectQaRunItem[]): string[] {
   return items.flatMap((item) => {
     const rows = (item.testCategories ?? []).flatMap((category) =>

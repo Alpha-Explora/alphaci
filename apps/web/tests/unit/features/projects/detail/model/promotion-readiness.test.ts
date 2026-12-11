@@ -6,12 +6,6 @@ const check = (name: string, conclusion: string): StageCheck => ({
   conclusion,
 });
 
-/*
- * These are the real package-stage checks from stpetertestfe, which is why the
- * four skipped deploy jobs are here: the stage runs one per branch and skips
- * the ones that do not apply. Reporting those as blockers would send a reader
- * after jobs that were never meant to run on this branch.
- */
 const PACKAGE_CHECKS = [
   check('validate-access', 'success'),
   check('build', 'success'),
@@ -47,10 +41,6 @@ describe('promotionReadiness', () => {
     expect(result.blockedBy).toEqual(['deploy-vercel-frontend-dev']);
   });
 
-  /*
-   * A dev run legitimately skips the uat and main deploy jobs. Listing them as
-   * reasons would hand the reader work that was never theirs.
-   */
   it("does not blame another branch's job", () => {
     const result = promotionReadiness('dev', PACKAGE_CHECKS);
 
@@ -70,11 +60,6 @@ describe('promotionReadiness', () => {
     expect(result.blockedBy).toEqual(['deploy-vercel-frontend-uat']);
   });
 
-  /*
-   * Skipped with nothing failing. We genuinely do not know why, and saying so
-   * beats inventing a cause — the failed-job hints told people to build locally
-   * when a registry push had failed, which is the same mistake.
-   */
   it('says the promotion did not run rather than guessing why', () => {
     const result = promotionReadiness('dev', [
       check('build', 'success'),
@@ -91,10 +76,6 @@ describe('promotionReadiness', () => {
     );
   });
 
-  /*
-   * A pipeline generated before per-tool reporting sends no checks. "Not known"
-   * must not render as "did not promote".
-   */
   it('is not applicable when the stage reported no checks', () => {
     expect(promotionReadiness('dev', undefined).state).toBe('not-applicable');
     expect(promotionReadiness('dev', []).state).toBe('not-applicable');
@@ -107,11 +88,6 @@ describe('promotionReadiness', () => {
   });
 });
 
-/*
- * The report is a snapshot taken when the package stage reports, and the
- * promotion job finishes AFTER that. "No promotion pull request was opened"
- * was false for every commit caught mid-flight; the live run settles it.
- */
 describe('promotionReadiness — a promotion still running at report time', () => {
   const inFlight = [
     check('build', 'success'),

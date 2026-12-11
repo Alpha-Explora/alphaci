@@ -1,9 +1,5 @@
 import type { ProjectDeploymentHistoryItem } from '@/shared/api/contracts';
 
-/**
- * A complete deployment history item with neutral values. Tests pass only the
- * fields they assert on, so a field added to the type is added here once.
- */
 export function deploymentHistoryItem(
   overrides: Partial<ProjectDeploymentHistoryItem> = {},
 ): ProjectDeploymentHistoryItem {

@@ -110,7 +110,6 @@ async function flush() {
   });
 }
 
-/** A promise the test resolves by hand, to order two in-flight requests. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((r) => {
@@ -127,8 +126,6 @@ describe('useCreatePullRequestViewModel', () => {
     vm = null;
     jest.resetAllMocks();
     mockBranches.mockResolvedValue({
-      // The repository's own default branch is `main` — the one branch the
-      // composer must not default into. See `defaultComposeBase`.
       defaultBranch: 'main',
       canCreateBranch: true,
       branches: [
@@ -279,7 +276,6 @@ describe('useCreatePullRequestViewModel', () => {
   });
 });
 
-/** Phase 1 security gates (docs/design/persona-workflow.md §5, §8.1). */
 describe('useCreatePullRequestViewModel, Phase 1 security gates', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -338,8 +334,6 @@ describe('useCreatePullRequestViewModel, Phase 1 security gates', () => {
     await renderWith('lead');
     mockCompare.mockResolvedValue(comparison('feature'));
 
-    // The base picker would never offer `main` (see `selectableBaseBranches`
-    // in the view), but the ViewModel itself does not trust that alone.
     act(() => current().setBase('main'));
     act(() => current().setHead('feature'));
     await flush();
@@ -378,7 +372,6 @@ describe('useCreatePullRequestViewModel, Phase 1 security gates', () => {
   });
 });
 
-/** Phase 3 presets (docs/design/persona-workflow.md section 8.4). */
 describe('useCreatePullRequestViewModel, Phase 3 presets', () => {
   let container: HTMLDivElement;
   let root: Root;

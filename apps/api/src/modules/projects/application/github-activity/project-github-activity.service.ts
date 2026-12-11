@@ -25,18 +25,13 @@ import {
 } from './github-activity.mapper';
 import { ProjectGithubTokenResolver } from './project-github-token.resolver';
 
-/** A repository is re-read from GitHub at most this often. */
 export const GITHUB_SYNC_MIN_INTERVAL_MS = 60_000;
-/** An Audit page waits this long for GitHub before returning stored events. */
 export const GITHUB_SYNC_BUDGET_MS = 3_000;
-/** A forced sync (POST) may wait longer than an Audit page view. */
 const FORCED_SYNC_BUDGET_MS = 10_000;
-/** Cap on per-sync detail lookups (compare / pull request) so one sync stays cheap. */
 const MAX_ENRICHMENT_CALLS = 15;
 const ENRICHMENT_CONCURRENCY = 5;
 
 export interface GithubSyncResult extends ProjectGithubSyncStatus {
-  /** Rows newly stored by this sync; null while it is still running. */
   ingested: number | null;
 }
 
@@ -44,28 +39,6 @@ interface SyncRun {
   promise: Promise<number>;
 }
 
-/**
- * Brings a repository's GitHub activity into its Audit trail.
- *
- * WHY POLLING. The GitHub App's webhooks do not reach the backend (zero
- * deliveries have ever been recorded), so nothing is pushed to us; the Events
- * API is read instead. It keeps the last 90 days / 300 events per repository
- * and supports ETags, so an unchanged repository costs one 304.
- *
- * THROTTLE. The last successful sync (time + ETag) is stored per repository in
- * audit.github_event_syncs via the audit ingest port, so the 60 second window
- * holds across backend instances. Two in-memory structures cover what the table
- * cannot, both per process and both lost on restart (harmless: the worst case
- * is one extra conditional GET):
- *   - `running`  coalesces concurrent syncs of one repository into one run;
- *   - `failures` remembers a failed attempt for the same 60 seconds so a
- *     repository GitHub cannot serve (revoked sign-in, no token, outage) is not
- *     hammered by every Audit page view.
- *
- * BOUNDED TIME. A sync that outlasts the budget is NOT cancelled: the page is
- * answered from stored events with status 'stale' and the run finishes in the
- * background, so the next view has the data.
- */
 @Injectable()
 export class ProjectGithubActivityService {
   private readonly logger = new Logger(ProjectGithubActivityService.name);
@@ -81,16 +54,10 @@ export class ProjectGithubActivityService {
     private readonly ingest: AuditExternalIngestPort,
   ) {}
 
-  /** Whether syncing is possible at all (recording on, audit module wired). */
   isEnabled(): boolean {
     return this.ingest.isRecording() === true;
   }
 
-  /**
-   * POST /projects/:id/audit/sync — any member who can see the repository may
-   * force a sync (404 otherwise). Ignores the 60 second throttle and waits
-   * longer than an Audit page view does.
-   */
   async syncProject(
     projectId: string,
     userId: string,
@@ -109,15 +76,9 @@ export class ProjectGithubActivityService {
       force: true,
       budgetMs: FORCED_SYNC_BUDGET_MS,
     });
-    // null = audit recording is off: nothing is read or stored.
     return result ?? { status: 'disabled', syncedAt: null, ingested: 0 };
   }
 
-  /**
-   * Sync `project` unless it was synced within the last minute.
-   * Returns null when recording is off (nothing is read or stored).
-   * Never throws: GitHub trouble is reported as `status`.
-   */
   async syncIfDue(
     project: ProvisionedProjectRow,
     userId: string,
@@ -183,7 +144,6 @@ export class ProjectGithubActivityService {
         ingested: outcome,
       };
     } catch {
-      // Already logged and remembered by start().
       return { status: 'failed', syncedAt, ingested: 0 };
     } finally {
       clearTimeout(timer);
@@ -206,9 +166,6 @@ export class ProjectGithubActivityService {
         this.running.delete(repo);
       },
     );
-    // Bookkeeping lives with the run, not the request: a run that outlives its
-    // request (status 'stale') still clears or sets the failure memory, and
-    // never becomes an unhandled rejection.
     promise.then(
       () => {
         this.failures.delete(repo);
@@ -282,8 +239,6 @@ export class ProjectGithubActivityService {
       workspaceId: project.workspace_id ?? null,
       events: mapped,
     });
-    // Saved last: a sync that died before this point is retried from the old
-    // ETag, and the unique external_id makes the retry safe.
     await ingest.saveGithubSyncState(repo, {
       etag: result.etag,
       syncedAt: new Date().toISOString(),
@@ -291,13 +246,6 @@ export class ProjectGithubActivityService {
     return inserted;
   }
 
-  /**
-   * GitHub's push events no longer list commits and its pull request events no
-   * longer carry a title, so the newest un-ingested ones are looked up
-   * (compare, pull request). Capped; a failed lookup just leaves that event
-   * with a less specific message. Events already stored are never looked up
-   * again, which is what keeps a steady-state sync at zero extra calls.
-   */
   private async enrich(
     token: string,
     repoFullName: string,
@@ -309,7 +257,6 @@ export class ProjectGithubActivityService {
     const pushes = new Map<string, GitHubPushCommits>();
     const pulls = new Map<number, GitHubPullRequestHeadline>();
 
-    // Events arrive newest first; the newest ones matter most.
     const jobs: Array<() => Promise<void>> = [];
     const seenPulls = new Set<number>();
     for (const event of fresh) {

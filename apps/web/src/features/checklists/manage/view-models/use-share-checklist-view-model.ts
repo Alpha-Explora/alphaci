@@ -14,7 +14,6 @@ import type {
 } from '../../model/checklist-types';
 
 export interface ShareChecklistViewModel {
-  /** "loading" while the new project set is being saved. */
   status: ChecklistsStatus;
   error: string | null;
   open: boolean;
@@ -29,10 +28,6 @@ export interface ShareChecklistViewModel {
 
 const SHARE_ERROR = 'Sharing could not be saved. Try again in a moment.';
 
-/**
- * ViewModel for the Share dialog. The selection is seeded from the checklist
- * every time the dialog opens, so cancelling really does discard.
- */
 export function useShareChecklistViewModel(options: {
   checklist: QaChecklist;
   onShared: (checklist: QaChecklist) => void;

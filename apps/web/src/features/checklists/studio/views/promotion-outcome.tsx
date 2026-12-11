@@ -14,11 +14,6 @@ import type {
 import type { QaPromotionViewModel } from '../view-models/use-qa-promotion-view-model';
 import { useShowRepositories } from '../view-models/repository-visibility';
 
-/**
- * Which pull request this is, as text. It names the PR without sending anyone to
- * GitHub: the Studio's readers work here, and the Pull requests tab is not one
- * every role of this screen can open.
- */
 export function PullRequestRef({ label }: Readonly<{ label: string }>) {
   return <span className="qa-promo__pr">{label}</span>;
 }
@@ -65,7 +60,6 @@ function Merged({
       title={`Merged into ${targetBranch}`}
       onDismiss={onDismiss}
     >
-      {/* The merge commit and pull request are repository detail. */}
       {showRepositories ? (
         <p className="qa-promo-outcome__text">
           {mergedLabel(result, targetBranch)}
@@ -78,7 +72,6 @@ function Merged({
   );
 }
 
-/** GitHub said no: its words, verbatim, and what usually unblocks it. */
 function Refused({
   result,
   onDismiss,
@@ -133,10 +126,6 @@ function Failed({
   );
 }
 
-/**
- * Nothing to merge because main already holds this commit: a success, never
- * an error. The server's sentence, verbatim, and no "a reviewer must approve".
- */
 function AlreadyInMain({
   result,
   targetBranch,
@@ -157,10 +146,6 @@ function AlreadyInMain({
   );
 }
 
-/**
- * A refusal is "already in main" when the reply says so, or when the status
- * read after it says this repository's main now holds the head.
- */
 function refusedAsAlreadyInMain(
   vm: QaPromotionViewModel,
   result: QaPromotionMergeResult,
@@ -206,12 +191,6 @@ function OutcomeBody({
   );
 }
 
-/**
- * How the last merge ended. Always mounted as a live region, so the result is
- * announced; visible even when the card is folded, because it answers the
- * button the viewer just pressed. `children`: how a merge of every
- * repository ended, in the same region.
- */
 export function PromotionOutcome({
   vm,
   targetBranch,

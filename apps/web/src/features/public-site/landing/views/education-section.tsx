@@ -16,7 +16,6 @@ const LAB_POINTS = [
   'Instructor oversight',
 ];
 
-// Class roster — letter chips for now; drop real photos in /public/people/ to replace them.
 const CLASS_AVATARS = [
   { initials: 'JR', photo: '/people/class-1.jpg', tone: 'brand' as const },
   { initials: 'LM', photo: '/people/class-2.jpg', tone: 'accent' as const },
@@ -25,7 +24,6 @@ const CLASS_AVATARS = [
   { initials: 'SD', photo: '/people/class-5.jpg', tone: 'rose' as const },
 ];
 
-// Real classroom photograph for the visual panel (replace with your own lab photo anytime).
 const CLASSROOM_PHOTO =
   'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80';
 

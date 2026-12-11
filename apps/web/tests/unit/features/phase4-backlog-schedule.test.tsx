@@ -13,8 +13,6 @@ import { normalizeRequirementItem } from '@/features/checklists/model/requiremen
 import type { RequirementItem } from '@/features/checklists/model/requirement-types';
 import { StorySchedule } from '@/features/checklists/requirements/views/story-schedule';
 
-/* Phase 4, item 10: stories in the backlog carry a due date and priority. */
-
 const TODAY = '2026-10-28';
 
 function story(overrides: Partial<RequirementItem> = {}): RequirementItem {

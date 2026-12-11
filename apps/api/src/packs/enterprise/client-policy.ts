@@ -17,13 +17,6 @@ const REGISTRY_KEYS: ReadonlySet<string> = new Set(
   CAPABILITIES.map((record) => record.key),
 );
 
-/**
- * Validate an Enterprise policy document from an untrusted source.
- *
- * Mounted policies arrive as JSON on a customer-controlled disk, so every
- * field is checked and every unknown field is rejected. The Enterprise pack
- * owns this document vocabulary; the kernel only owns generic narrowing.
- */
 export function parseClientPolicyDocument(
   value: unknown,
   origin: string,

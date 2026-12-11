@@ -55,14 +55,6 @@ import { forbidden } from '#kernel/http/coded-errors';
 const ENV_KEY_PATTERN = /^[A-Z_][A-Z0-9_]{1,127}$/;
 const MAX_ENV_VALUE_LENGTH = 16_384;
 
-/**
- * The target's Git link state, passed to the provider only when it was
- * actually recorded.
- *
- * Omitted rather than defaulted when absent: targets created before the flag
- * existed have no value for it, and sending `false` for them would refuse to
- * write variables to linked projects that have been working all along.
- */
 function gitConnectedFlag(
   providerMetadata: Record<string, unknown> | undefined,
 ): { gitConnected?: boolean } {
@@ -70,7 +62,6 @@ function gitConnectedFlag(
   return typeof gitConnected === 'boolean' ? { gitConnected } : {};
 }
 
-/** The env-var HTTP shapes are defined once in `@alphaci/api-contracts`. */
 export type ValidateEnvTextInput = ValidateEnvVarsRequest;
 export type ValidateEnvTextResponse = ValidateEnvVarsResponse;
 
@@ -95,19 +86,6 @@ export class EnvVarsService {
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
 
-  /**
-   * The gate for every HTTP-facing env-var route (list/provision/validate/
-   * delete) — called once by EnvVarsController before delegating to the
-   * method below, never by internal, non-HTTP callers (provisioning's own
-   * env injection calls provisionEnvVars directly and must keep working
-   * unattended; see persona-access.rules.ts's canManageEnvVars doc comment).
-   *
-   * Visibility first, so a project this user cannot see answers 404 without
-   * confirming it exists; a visible project the caller's persona may not
-   * manage answers 403. Both fail closed: an unresolvable project or role
-   * (the lookup ports absent, which does not happen in the wired app) is
-   * treated as "not allowed", never as "allowed by default".
-   */
   async assertHttpAccess(projectId: string, userId: string): Promise<void> {
     const project = await this.projectReferenceLookup.findProjectReference(
       projectId,
@@ -246,15 +224,6 @@ export class EnvVarsService {
     return result;
   }
 
-  /**
-   * Validates the lane/branch pairing and returns it as a scope.
-   *
-   * The single place this pairing is checked, so the invariant cannot drift
-   * between the provisioning path and the validation path. Rejecting a branch
-   * on the production lane matters as much as requiring one on preview: a
-   * production write that silently carried a branch would land on Vercel as a
-   * preview record and appear to have done nothing.
-   */
   private resolveScope(input: {
     lane: EnvLane;
     gitBranch?: string | null;
@@ -293,9 +262,6 @@ export class EnvVarsService {
       .deleteEnvironmentVariable({
         token,
         targetId: target.providerProjectId,
-        // The stored row's own scope, not a re-derived one: deleting has to hit
-        // the exact provider record this row describes, or it removes another
-        // branch's value.
         lane: metadata.lane,
         gitBranch: metadata.gitBranch,
         key: metadata.key,

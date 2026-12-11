@@ -3,11 +3,6 @@ import { Pool } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { WorkspacesRepository } from '../../src/modules/identity-access/workspaces/infrastructure/workspaces.repository';
 
-/*
- * Project-scoped workspace access (on-prem host assignment uses it) must end
- * when the person leaves the workspace. A removed member once kept it: they
- * could still put their project on the workspace's machine and deploy to it.
- */
 describe('Workspace membership through a project', () => {
   const pool = new Pool({
     connectionString: process.env['E2E_APP_DATABASE_URL'],

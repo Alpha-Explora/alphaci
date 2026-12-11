@@ -15,13 +15,6 @@ import type { RepositoriesService } from './repositories.service';
 import type { SystemsRepository } from '../infrastructure/systems.repository';
 import { SystemsService } from './systems.service';
 
-/**
- * `createEmptyProject`'s permission gate is `assertCanCreateInGroup` — the
- * SAME global-role gate `createSystem` already uses. This exercises the
- * REAL HierarchyAccessService (not a stub of the gate) against every role in
- * the app's single-role model, so a regression that loosens the gate itself
- * — not just SystemsService's use of it — fails here too.
- */
 function buildAccessService(options: {
   appRole: AppRole;
   isPlatformAdminRow?: boolean;

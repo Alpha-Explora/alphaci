@@ -22,10 +22,6 @@ import {
   type EnvironmentOperationsViewModel,
 } from '../view-models/use-environment-operations-view-model';
 
-/**
- * Each project environment in promotion order: where it deploys, what it
- * runs, what it ran, and the one release it may receive next.
- */
 export function EnvironmentOperationsPanel({
   projectId,
   targets,
@@ -51,7 +47,6 @@ export function EnvironmentOperationsPanel({
   if (vm.status === 'error') {
     return <p className="error-text">{vm.loadError}</p>;
   }
-  // Projects on the legacy branch path have no environments to show.
   if (vm.rows.length === 0) return null;
   return (
     <section className="envops" aria-labelledby="environments-heading">
@@ -330,10 +325,6 @@ function EnvironmentMessageLine({
   );
 }
 
-/**
- * The older per-environment host token and manual target slots. Reusable
- * machines (the Host section) replace both, so they stay out of the way.
- */
 function AdvancedHostTools({
   row,
   vm,

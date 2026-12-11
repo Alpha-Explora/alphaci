@@ -26,12 +26,6 @@ export type VercelDeploymentRow = {
   };
 };
 
-/**
- * Vercel reports a deployment's hostname without a scheme
- * (`my-app-abc123-team.vercel.app`), so it has to be prefixed before it is
- * usable as a link. Tolerates an already-absolute URL in case Vercel ever
- * starts returning one.
- */
 function normalizeDeploymentUrl(url: string | undefined): string | null {
   const trimmed = url?.trim();
   if (!trimmed) {
@@ -41,10 +35,6 @@ function normalizeDeploymentUrl(url: string | undefined): string | null {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/**
- * `meta.githubPrId` arrives as a string. Anything that is not a positive
- * integer is treated as absent rather than surfaced as NaN.
- */
 function parsePullRequestNumber(value: string | undefined): number | null {
   const trimmed = value?.trim();
   if (!trimmed) {
@@ -71,16 +61,10 @@ export function mapVercelDeployEvent(
     readyAt: deployment.ready ? new Date(deployment.ready).toISOString() : null,
     commitSha: deployment.meta?.githubCommitSha ?? null,
     commitMessage: deployment.meta?.githubCommitMessage ?? null,
-    // The GitHub login first, as Vercel's own deployment page shows it; the
-    // Vercel username covers a creator with no GitHub account linked.
     createdBy:
       deployment.creator?.githubLogin ?? deployment.creator?.username ?? null,
     trigger: deployment.source ?? null,
     deploymentUrl: normalizeDeploymentUrl(deployment.url),
-    // Anything that is not the production lane is a preview as far as
-    // Vercel's own UI is concerned — including the custom environments
-    // it reports as `staging` — so only an explicit 'production' maps
-    // to production.
     environment:
       deployment.target === 'production'
         ? ('production' as const)
@@ -99,7 +83,6 @@ export function mapVercelDeployHistory(
     .filter((event): event is ProviderDeployEvent => event !== null);
 }
 
-/** Two deploy lists as one: each deployment once, newest first. */
 export function mergeNewestFirst(
   ...lists: ReadonlyArray<ProviderDeployEvent[]>
 ): ProviderDeployEvent[] {
@@ -138,7 +121,6 @@ function vercelLineId(
   return providedId?.trim() || `${prefix}-${timestamp}-${index}`;
 }
 
-/** Vercel's runtime-log `type` is a stream name, not a level word; only these two carry one. */
 function vercelRuntimeLogLevel(
   entry: VercelRuntimeLogEntry,
 ): string | undefined {
@@ -148,12 +130,6 @@ function vercelRuntimeLogLevel(
   return undefined;
 }
 
-/**
- * Vercel's runtime-logs entries carry their own `type` ('stdout'/'stderr'/
- * a lambda lifecycle event) rather than a level word; only `err`/`error`
- * clearly means error, so anything else routes through normalizeLogLevel to
- * land on the shared vocabulary rather than inventing a second one here.
- */
 export function mapVercelRuntimeLogLine(
   entry: VercelRuntimeLogEntry,
   index: number,
@@ -173,7 +149,6 @@ export function mapVercelRuntimeLogLine(
   };
 }
 
-/** A build event with no `payload.text` is a structural/lifecycle event, not a log line. */
 export function mapVercelBuildEventLine(
   event: VercelBuildEventEntry,
   index: number,
@@ -196,11 +171,6 @@ export function mapVercelBuildEventLine(
   };
 }
 
-/**
- * Vercel's log APIs don't take `level`/`text` as server-side query params the
- * way Render's do, so those two filters are applied here instead — the page
- * shape the caller gets back is identical either way.
- */
 export function filterVercelLogLines(
   lines: readonly DeploymentLogLine[],
   filters: { level?: readonly string[]; text?: string },

@@ -83,8 +83,6 @@ jest.mock('../../src/features/projects/detail/data/projects-api', () => ({
   syncDeploymentTarget: jest.fn(),
   detachDeploymentTarget: jest.fn(),
   getDeploymentTargetActions: jest.fn(),
-  // Resolved by default: these panels fetch on mount, and a bare jest.fn()
-  // returns undefined, which the view-models then call .then() on.
   getProjectPreviews: jest.fn(() =>
     Promise.resolve({
       enabled: false,
@@ -101,15 +99,12 @@ jest.mock('../../src/features/projects/detail/data/projects-api', () => ({
   ),
 }));
 
-// WorkflowCurrentTab's view-model reads ?group= / ?project= once on arrival.
 jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/workflows',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 
-// Current Projects shows the header's team, resolved against the caller's
-// teams — resolve to "no teams" by default.
 jest.mock('../../src/features/groups/data/hierarchy-api', () => ({
   getGroups: jest.fn().mockResolvedValue([]),
 }));
@@ -174,13 +169,6 @@ const provisionedProject: ProvisionedProject = {
   githubCommitSha: 'abc123',
   githubCommitUrl: null,
   failureReason: null,
-  /*
-   * `isOwner` is viewer-relative and WorkflowCurrentTab requires it to place a
-   * project in the "individual repositories" bucket — a manager who can merely
-   * see a project must not have it listed as their own. Without it here the
-   * component fell through to its empty state and eighteen assertions in this
-   * file were checking an empty screen.
-   */
   isOwner: true,
 };
 
@@ -237,7 +225,6 @@ function render(ui: React.ReactNode) {
   return { container, root };
 }
 
-/** Opens the Pipeline tab from the strip; it opens on Runs and offers no view toggle. */
 async function openPipelineRuns(container: HTMLElement) {
   await act(async () => {
     Array.from(container.querySelectorAll('button'))
@@ -253,11 +240,6 @@ async function openPipelineRuns(container: HTMLElement) {
   ).not.toBeNull();
 }
 
-/**
- * The Runs | Configuration toggle is gone; Configuration opens from the
- * retired Workflow tab's `#workflow` link, which the page reads at mount.
- * Render with `renderAtWorkflowLink`, then confirm the view is on screen.
- */
 function renderAtWorkflowLink(ui: React.ReactNode) {
   window.history.replaceState(null, '', '#workflow');
   return render(ui);
@@ -267,7 +249,6 @@ async function expectPipelineConfiguration(container: HTMLElement) {
   await act(async () => {
     await Promise.resolve();
   });
-  // Configuration heads the panel itself; the runs list has its own head.
   expect(
     container.querySelector(
       '#project-detail-panel-pipeline > .pipeline-tab__head h2',
@@ -292,11 +273,6 @@ function changeValue(
   }
 
   act(() => {
-    /*
-     * Prefer the element's own prototype setter. `instanceof` and a foreign
-     * realm's HTMLInputElement.prototype both fail in jsdom when the node was
-     * created in a different document; tagName on a missing query is null.
-     */
     const proto = Object.getPrototypeOf(element) as object | null;
     const nodeName = (element.nodeName ?? '').toUpperCase();
     const fallbackPrototype =
@@ -324,7 +300,6 @@ function clickButton(container: ParentNode, label: string) {
   button.click();
 }
 
-/* The Hosting tab keeps Edit build settings and Detach in the service's "⋯" menu. */
 function clickServiceMenuItem(container: ParentNode, label: string) {
   const trigger = container.querySelector<HTMLButtonElement>(
     '.hosting-service button[aria-haspopup="menu"]',
@@ -488,8 +463,6 @@ describe('Project env provisioning UI', () => {
   let root: Root | null = null;
 
   beforeEach(() => {
-    // Baseline capabilities for every test; individual tests re-invoke
-    // mockCapabilities to override flags or the deployment ownership mode.
     mockCapabilities(true);
     mockedProjectApi.getProjectOverview.mockReturnValue(
       new Promise(() => undefined),
@@ -718,12 +691,6 @@ describe('Project env provisioning UI', () => {
     jest.clearAllMocks();
   });
 
-  /* The dropdown is teams and nothing else. The old rail once carried an
-   * "Ungrouped" bucket and a Repositories/Teams toggle for projects owned by
-   * no team — both removed with personal workspaces, since every project now
-   * belongs to a team and that bucket could never fill. */
-  /* The team dropdown was removed with the navigation cleanup: the page shows
-   * the header's team, so the heading is plain "Projects" with no picker. */
   it("shows the header team's Projects under a plain heading, with no team picker", async () => {
     mockCapabilities(true);
     mockEnvHook();
@@ -750,10 +717,8 @@ describe('Project env provisioning UI', () => {
     );
     root = rendered.root;
 
-    // Flush the teams fetch.
     await act(async () => {});
 
-    // No card and no rail, and no team dropdown in the heading either.
     expect(rendered.container.querySelector('.project-workspace')).toBeNull();
     expect(rendered.container.querySelector('.project-list-rail')).toBeNull();
     expect(rendered.container.querySelector("[role='tablist']")).toBeNull();
@@ -767,7 +732,6 @@ describe('Project env provisioning UI', () => {
     );
     expect(rendered.container.textContent).not.toContain('Platform');
 
-    // There is no ownership toggle beside it.
     expect(
       rendered.container.querySelector('.project-ownership-toggle'),
     ).toBeNull();
@@ -828,9 +792,6 @@ describe('Project env provisioning UI', () => {
     });
 
     const rendered = render(
-      // admin: this test asserts every section renders, Environment
-      // included — Environment is admin/Developer only, so a session with no
-      // role would not see it.
       <ProjectDetailTabs project={provisionedProject} appRole="admin" />,
     );
     root = rendered.root;
@@ -843,25 +804,18 @@ describe('Project env provisioning UI', () => {
       'project-1',
     );
     expect(rendered.container.textContent).toContain('Overview');
-    // The Overview no longer carries the snapshot, health checks or facts.
     expect(rendered.container.textContent).not.toContain('Local snapshot');
     expect(rendered.container.textContent).not.toContain('Sync now');
     expect(rendered.container.textContent).not.toContain('CI token');
-    // Pipeline runs and Workflow are one Pipeline tab now.
     expect(rendered.container.textContent).toContain('Pipeline');
     expect(rendered.container.textContent).toContain('Hosting');
-    // Environment merged into Hosting: no tab of its own any more.
     expect(
       Array.from(rendered.container.querySelectorAll('button')).some(
         (button) => button.textContent === 'Environment',
       ),
     ).toBe(false);
-    // "Activity" and "Audit" were once two sections; there is one now, and the
-    // rail calls it Audit.
     expect(rendered.container.textContent).toContain('Audit');
     expect(rendered.container.textContent).toContain('Settings');
-    // The three sections the workspace added — asserted here so a regression
-    // that drops one is caught by the same test that covers the rest.
     expect(rendered.container.textContent).toContain('Code');
     expect(rendered.container.textContent).toContain('Pull requests');
     for (const retired of ['Pipeline runs', 'Workflow']) {
@@ -898,7 +852,6 @@ describe('Project env provisioning UI', () => {
       await Promise.resolve();
     });
 
-    // The page header is gone, so this is the route's only title.
     const titles = rendered.container.querySelectorAll('h1');
     expect(titles).toHaveLength(1);
     expect(titles[0]?.textContent).toBe(provisionedProject.repoFullName);
@@ -1028,7 +981,6 @@ describe('Project env provisioning UI', () => {
       deploymentsTab.click();
     });
 
-    // One service at a time: the first, with a selector for the other.
     const header = () => rendered.container.querySelector('.hosting-service');
     expect(header()?.querySelector('h3')?.textContent).toBe('orders-api-test');
     expect(header()?.textContent).toContain(
@@ -1127,8 +1079,6 @@ describe('Project env provisioning UI', () => {
     expect(rendered.container.textContent).toContain(
       'Live deployment sync is not enabled',
     );
-    // The Render service tracks `test`: its deploy sits under Previews, so
-    // Production lists none and shows no empty "Recent deploys" heading.
     expect(
       rendered.container.querySelector('[aria-label="Recent deploys"]'),
     ).toBeNull();
@@ -1148,7 +1098,6 @@ describe('Project env provisioning UI', () => {
     expect(recent()?.textContent).toContain('Live');
     expect(recent()?.textContent).not.toContain('def456');
 
-    // The Vercel service's production deploy is its own.
     act(() => {
       Array.from(
         rendered.container.querySelectorAll('.hosting-services button'),
@@ -1158,7 +1107,6 @@ describe('Project env provisioning UI', () => {
     });
     expect(recent()?.textContent).toContain('def456');
     expect(recent()?.textContent).toContain('Building');
-    // Provider consoles are not linked from the history any more.
     expect(
       rendered.container.querySelector(
         'a[href="https://vercel.com/flowci-team/orders-web/deployments"]',
@@ -1498,8 +1446,6 @@ describe('Project env provisioning UI', () => {
       'target-render',
       { deleteProviderResource: false },
     );
-    // With the last target removed, the tab falls back to its empty state
-    // before the success message has a chance to render.
     expect(rendered.container.textContent).toContain('Host this repository');
   });
 
@@ -1532,7 +1478,6 @@ describe('Project env provisioning UI', () => {
 
     clickServiceMenuItem(rendered.container, 'Detach');
 
-    // Checkbox is unchecked by default — the opt-in must be explicit.
     const deleteResourceCheckbox = rendered.container.querySelector(
       'input[type="checkbox"]',
     ) as HTMLInputElement;
@@ -1552,7 +1497,6 @@ describe('Project env provisioning UI', () => {
       await Promise.resolve();
     });
 
-    // The checked box must flow through as an explicit true — never inferred.
     expect(mockedProjectApi.detachDeploymentTarget).toHaveBeenCalledWith(
       'project-1',
       'target-render',
@@ -1720,7 +1664,6 @@ describe('Project env provisioning UI', () => {
       'project-1',
       expect.objectContaining({ nodeVersion: '22' }),
     );
-    // The update PR is named by number and opens in the Pull requests tab.
     expect(rendered.container.textContent).toContain('Pull request #42');
     expect(rendered.container.textContent).not.toContain(
       'https://github.com/tone/orders-api/pull/42',
@@ -1730,7 +1673,6 @@ describe('Project env provisioning UI', () => {
     ).toBeNull();
   });
 
-  // A Product owner (lead) and QA Team have no Workflow tab at all.
   it.each([
     ['member', true],
     ['admin', true],
@@ -1888,7 +1830,6 @@ describe('Project env provisioning UI', () => {
       {
         ...vercelTarget,
         id: 'target-unknown',
-        // A provider this app does not know, on purpose.
         provider: 'railway',
         providerMetadata: {},
       } as unknown as typeof vercelTarget,
@@ -1927,15 +1868,12 @@ describe('Project env provisioning UI', () => {
       await Promise.resolve();
     });
 
-    // The Overview no longer reads drift findings.
     expect(mockedProjectApi.getProjectDrift).not.toHaveBeenCalled();
 
-    // Pipeline opens on Runs, so the runs are read before Configuration's settings.
     await openPipelineRuns(rendered.container);
     expect(rendered.container.textContent).toContain('Unable to load CI runs.');
     expect(mockedProjectApi.getWorkflowSettings).not.toHaveBeenCalled();
 
-    // Configuration opens only from the #workflow link, read at mount.
     act(() => root?.unmount());
     document.body.innerHTML = '';
     rendered = renderAtWorkflowLink(
@@ -2122,8 +2060,6 @@ describe('Project env provisioning UI', () => {
     );
     root = emptyRendered.root;
 
-    // Flush the groups fetch — the empty state only shows once the (empty)
-    // groups list has resolved.
     await act(async () => {});
 
     expect(emptyRendered.container.textContent).toContain(
@@ -2384,10 +2320,7 @@ describe('Project env provisioning UI', () => {
     const rendered = render(<ProjectEnvPanel project={provisionedProject} />);
     root = rendered.root;
 
-    // Heading is provider-specific now, not the generic "Hosting service".
     expect(rendered.container.textContent).toContain('Render backend service');
-    // Variables are no longer split by branch — one "Provisioned variables"
-    // list with target/environment/status filters replaced that section.
     expect(rendered.container.textContent).toContain('All environments');
     expect(rendered.container.textContent).toContain('Provisioned variables');
   });

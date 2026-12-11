@@ -98,7 +98,6 @@ async function render(node: ReactNode): Promise<HTMLElement> {
   return container;
 }
 
-/** Re-render the same root (a parent re-rendering with new props). */
 async function rerender(node: ReactNode) {
   await act(async () => {
     root!.render(node);
@@ -127,7 +126,6 @@ function dialog(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="dialog"]');
 }
 
-/** Polls (inside act) until the closing dialog's exit animation has finished. */
 async function dialogGone(): Promise<boolean> {
   for (let i = 0; i < 40 && dialog(); i += 1) {
     await act(async () => {
@@ -240,7 +238,6 @@ describe("QA Studio's run on a delivered iteration", () => {
     expect(container.querySelector('.pqa-delivered__text')?.textContent).toBe(
       'Its QA testing is archived in Release, read-only, exactly as QA signed it off. The next version is tested afresh.',
     );
-    // The run itself is gone from this tab: no items, no sign-off, no Reopen.
     expect(container.querySelector('.pqa-verify')).toBeNull();
     expect(container.querySelector('.qa-summary')).toBeNull();
     expect(buttonNamed(container, 'Reopen')).toBeUndefined();
@@ -298,7 +295,6 @@ describe('Project requirements on a delivered iteration', () => {
     expect(container.querySelector('.rq-delivered__text')?.textContent).toBe(
       "Its Features are archived in Release, read-only, with QA's results. The next version starts with an empty list.",
     );
-    // No Feature of the delivered version is listed any more.
     expect(container.querySelector('.rq-card')).toBeNull();
     expect(container.querySelector('.rq-section')).toBeNull();
     expect(buttonNamed(container, 'New Feature')).toBeUndefined();
@@ -336,8 +332,6 @@ describe('Project requirements on a delivered iteration', () => {
     expect(buttonNamed(container, 'Add user story')).toBeDefined();
   });
 });
-
-/* ── PO Studio ──────────────────────────────────────────────────────────── */
 
 const SCOPE: QaScope = {
   kind: 'project',
@@ -385,7 +379,6 @@ const NO_RUN = {
   requirementsChanged: false,
 } as unknown as ProjectRunViewModel;
 
-/** PO Studio as QaStudioPanel arranges it: the tab bar's merge, what it answered, then the column. */
 function PoStudio({
   promotion,
   role,
@@ -429,7 +422,6 @@ const READY = normalizePromotionStatus(
   readyWire({ scope: 'project', repositoryDelivered: false }),
 );
 
-/** This repository already reached main: alone, its Merge to main would be disabled. */
 function thisRepositoryMerged(data: QaPromotionStatus): QaPromotionViewModel {
   return {
     ...promotionVm(data),
@@ -444,12 +436,10 @@ describe('PO Studio: Merge to main on a Project of two repositories', () => {
       normalizeCurrentIteration(currentWire()),
     );
     const container = await render(po(thisRepositoryMerged(READY)));
-    // PO Studio's column no longer lists each covered repository's state (df2a1727).
     expect(container.querySelector('.po-delivery')).toBeNull();
     expect(container.textContent).not.toContain('Delivery to main');
     expect(buttonNamed(container, 'Merge all repositories')).toBeUndefined();
     const merge = buttonNamed(bar(container), 'Merge to main');
-    // Enabled although this repository is in main: it merges the rest.
     expect(merge?.disabled).toBe(false);
     expect(container.querySelectorAll('.qa-promo__merge')).toHaveLength(1);
   });
@@ -545,7 +535,6 @@ describe('PO Studio: Merge to main on a Project of two repositories', () => {
     const container = await render(po(promotionVm(READY)));
     expect(container.querySelector('.po-delivery')).toBeNull();
     expect(container.querySelector('.po-delivered')).toBeNull();
-    // Ready: no status box, the tab bar's chip says so (df2a1727).
     expect(
       container.querySelector('.po-accept')?.getAttribute('data-state'),
     ).toBe('ready');
@@ -615,7 +604,6 @@ describe('PO Studio: a delivered iteration', () => {
         {po(promotionVm(READY))}
       </ShowRepositoriesContext.Provider>,
     );
-    // No Delivery to main rows in the column any more (df2a1727): the merge confirmation names the Project.
     expect(container.querySelector('.po-delivery')).toBeNull();
     expect(container.textContent).not.toContain('tone/orders-api');
     await click(buttonNamed(bar(container), 'Merge to main'));

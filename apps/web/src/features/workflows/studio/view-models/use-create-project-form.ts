@@ -19,7 +19,6 @@ import { effectiveDualServiceName } from '../model/setup-tab-rules';
 import { toSlug } from '../model/workflow-studio-rules';
 
 interface BuildPayloadInput {
-  /** null when the repository joins an existing Project (no name is sent). */
   projectName: string | null;
   isMicroservicesShape: boolean;
   isMultiRepoShape: boolean;
@@ -30,15 +29,11 @@ interface BuildPayloadInput {
   ownerType?: 'personal' | 'organization';
   installationId?: number;
   deploymentProvisioning?: CreateProjectRequest['deploymentProvisioning'];
-  /** The project's own environments, sent only with on-prem hosting. */
   environments?: readonly EnvironmentDraft[];
-  /** The deployable slots, only when the deployment offers on-prem hosting. */
   onpremSlots?: readonly EnvTargetSlot[];
 }
 
 export function useCreateProjectForm() {
-  // Typed as-is: never derived from the repository or service names, and
-  // never rewritten. Trimming happens when the payload is built.
   const [projectName, setProjectNameState] = useState('');
   const [projectNameError, setProjectNameError] = useState<string | null>(null);
   const [repoName, setRepoNameState] = useState('');
@@ -50,13 +45,10 @@ export function useCreateProjectForm() {
   const [coverageThreshold, setCoverageThreshold] = useState('80');
   const [outputFileName, setOutputFileName] = useState('ci.yml');
   const [serviceNameTouched, setServiceNameTouched] = useState(false);
-  // The fixed dev, uat, main path. The wizard shows it read-only and sends it
-  // only with on-prem hosting; the editing rules stay in the model.
   const [environments, setEnvironments] = useState<EnvironmentDraft[]>([
     ...ENVIRONMENT_TEMPLATE,
   ]);
 
-  // Microservices dual-slot state
   const [backendProjectTypeId, setBackendProjectTypeId] = useState('nestjs');
   const [backendWorkflowRecipeId, setBackendWorkflowRecipeId] =
     useState('standard');
@@ -77,8 +69,6 @@ export function useCreateProjectForm() {
       const normalized = sanitizeRepoNameInput(value);
       setRepoNameState(normalized);
       if (!serviceNameTouched) {
-        // Service name feeds the workflow YAML as an identifier — keep it a
-        // strict slug even though the repo name may contain '.'/'_'.
         setServiceNameState(toSlug(normalized));
       }
     },
@@ -87,7 +77,6 @@ export function useCreateProjectForm() {
 
   const setProjectName = useCallback((value: string) => {
     setProjectNameState(value);
-    // A "name taken" refusal is about the old text; typing makes it stale.
     setProjectNameError(null);
   }, []);
 

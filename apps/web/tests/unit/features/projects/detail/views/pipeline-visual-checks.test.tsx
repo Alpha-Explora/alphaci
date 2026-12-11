@@ -253,7 +253,6 @@ describe('Verify stage visual checks', () => {
     expect(mockedChecks).toHaveBeenCalledTimes(1);
     expect(mockedChecks).toHaveBeenCalledWith('p1', 'uat', VERIFY_RUN);
 
-    // Closing and reopening the stage does not read it again.
     await openVerify();
     await openVerify();
     expect(mockedChecks).toHaveBeenCalledTimes(1);
@@ -359,7 +358,6 @@ describe('Verify stage visual checks', () => {
     );
     expect(added.querySelectorAll('img')).toHaveLength(1);
 
-    // Changed is visible on the stage and the stepper without opening anything else.
     expect(
       host.querySelector('.pipe-stage .pipe-visual-chip')?.textContent,
     ).toBe('Visual: 2 changed');

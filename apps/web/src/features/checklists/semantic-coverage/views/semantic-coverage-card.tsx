@@ -129,12 +129,6 @@ function Body({ vm }: Readonly<{ vm: SemanticCoverageViewModel }>) {
   return <Report coverage={vm.coverage} vm={vm} />;
 }
 
-/**
- * Semantic test coverage, folded: for every story, whether each outcome of its
- * acceptance criteria has a QA test case that says the same thing, and which
- * words none of them says yet. Matched by shared words, so it points QA and
- * the Product owner at gaps; it does not pass or fail anything.
- */
 export function SemanticCoverageCard({
   deliveryProjectId,
 }: Readonly<{ deliveryProjectId: string }>) {

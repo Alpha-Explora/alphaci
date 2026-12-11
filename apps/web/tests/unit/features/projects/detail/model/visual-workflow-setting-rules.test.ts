@@ -16,10 +16,6 @@ import {
 } from '../../../../../../src/features/projects/detail/model/visual-check-rules';
 import type { VisualChecksResponse } from '../../../../../../src/features/projects/detail/model/visual-check-types';
 
-/* Whether a repository's verify workflow takes screenshots (the browser-tests
- * status's `visual`), and every label that depends on it. An older backend
- * does not send the field: that must read exactly as before, never as "off". */
-
 function status(visual?: unknown): BrowserTestsStatus {
   const base: BrowserTestsStatus = {
     installed: true,

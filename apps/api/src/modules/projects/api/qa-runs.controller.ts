@@ -36,7 +36,6 @@ import {
 import type { QaReportFormat } from '../application/qa-runs/qa-report.contracts';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
-/** `format` query param on GET .../report: defaults to 'json', anything else is a 400. */
 export function parseReportFormat(raw: string | undefined): QaReportFormat {
   if (raw === undefined || raw === 'json') {
     return 'json';
@@ -60,12 +59,6 @@ export function requireUserId(req: Request): string {
   return userId;
 }
 
-/**
- * SessionAuthGuard (run before every route here) always populates
- * `req.session.user` from `req.session.userId` when only the latter was
- * present, so `.login` is reliable on any request that got past the guard —
- * see session-auth.guard.ts.
- */
 function requireUserLogin(req: Request): string {
   const login = req.session.user?.login;
   if (!login) {
@@ -90,14 +83,6 @@ export function parseLimit(limit: string | undefined): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-/**
- * Repository-scope QA runs, DEPRECATED and read-only history: QA verifies once
- * per Project now (see qa-project-runs.controller.ts). The reads stay so
- * history remains visible; every write answers 409 QA_RUN_LEGACY_READONLY,
- * except request-retest, which on a Project run is an alias that sets the
- * item's Progress to done. Entirely project-scoped - there is no
- * workspace-scoped route here.
- */
 @Controller('projects/:projectId/qa-runs')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -122,9 +107,6 @@ export class ProjectQaRunsController {
     });
   }
 
-  // Declared before ':runId' so Nest/Express match this literal segment
-  // first — a run id can never collide with the literal 'current', but
-  // route declaration order still matters for how they are matched.
   @Get('current')
   current(
     @Req() req: Request,
@@ -140,7 +122,6 @@ export class ProjectQaRunsController {
     );
   }
 
-  /** Refused: start the Project's run instead. The legacy body is not read. */
   @Post()
   create(@Req() req: Request, @Param('projectId') projectId: string) {
     return this.qaRunsService.create(projectId, actorContext(req));
@@ -155,12 +136,6 @@ export class ProjectQaRunsController {
     return this.qaRunsService.getById(projectId, requireUserId(req), runId);
   }
 
-  /**
-   * QA report export (Slice 4): JSON, Markdown or Excel, downloaded as an
-   * attachment. StreamableFile's `type`/`disposition` set Content-Type /
-   * Content-Disposition verbatim on the response (see
-   * ExpressAdapter.reply) -- no @Res({ passthrough: false }) needed.
-   */
   @Get(':runId/report')
   async report(
     @Req() req: Request,
@@ -204,7 +179,6 @@ export class ProjectQaRunsController {
     return this.qaRunsService.refuseWrite(projectId, actorContext(req), runId);
   }
 
-  /** On a Project run: an alias that sets the item's Progress to done. */
   @Post(':runId/items/:itemId/request-retest')
   requestRetest(
     @Req() req: Request,
@@ -251,7 +225,6 @@ export class ProjectQaRunsController {
   }
 }
 
-/** DEPRECATED: returned items of the repository's Project; read the Project-wide feed instead. */
 @Controller('projects/:projectId/qa-returned-items')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -264,11 +237,6 @@ export class ProjectQaReturnedItemsController {
   }
 }
 
-/**
- * DEPRECATED Overview "My QA items" card (Slice 6), derived from the
- * repository's Project. The Project-wide feed is
- * GET /delivery-projects/:id/qa/my-items.
- */
 @Controller('projects/:projectId/qa-my-items')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -281,14 +249,6 @@ export class ProjectQaMyItemsController {
   }
 }
 
-/**
- * QA promotion (Slice 6, "Merge to main"): the gate that decides whether a
- * QA-approved uat commit may go to main, and the merge action itself. The gate
- * is per Project. GET is readable by anyone who can see the project; POST is
- * lead|admin only, enforced inside QaPromotionService (a 403 there, not a 404
- * -- unlike checklist workspace-scoping, project visibility was already
- * established by the same GET this pairs with).
- */
 @Controller('projects/:projectId/qa/promotion')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -316,12 +276,6 @@ export class ProjectQaPromotionController {
   }
 }
 
-/**
- * Merge all repositories of a Project to main (ITERATIONS_PLAN.md P5): the
- * Project-level twin of POST projects/:projectId/qa/promotion/merge. lead|admin
- * only, enforced in QaPromotionService (403); the same gate, evaluated for the
- * Project.
- */
 @Controller('delivery-projects/:deliveryProjectId/promotion')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

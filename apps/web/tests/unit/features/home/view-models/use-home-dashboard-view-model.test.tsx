@@ -35,7 +35,6 @@ let latest: HomeDashboardViewModel | null = null;
 let probeRole: AppRole | undefined;
 
 function Probe() {
-  // A probe hands the hook's value back to the test; the write IS the read.
   // eslint-disable-next-line react-hooks/globals
   latest = useHomeDashboardViewModel({ enabled: true, appRole: probeRole });
   return null;
@@ -212,7 +211,6 @@ describe('useHomeDashboardViewModel reads only what the layout shows', () => {
     expect(repo.projectFolders).not.toHaveBeenCalled();
     expect(repo.teamQaOverview).not.toHaveBeenCalled();
     expect(repo.workspaceOverview).not.toHaveBeenCalled();
-    // Laid out as if QA were on meanwhile, so the QA blocks wait rather than vanish.
     expect(latest?.layout.qa).toBe(true);
     expect(latest?.sections.qaOverview.status).toBe('loading');
   });

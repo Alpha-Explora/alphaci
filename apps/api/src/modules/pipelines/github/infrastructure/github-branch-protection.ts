@@ -2,25 +2,8 @@ import type {
   GithubBranchProtectionOutcome,
   GithubPullRequestProtectionOptions,
 } from '#kernel/ports/github.port';
+import { jsonMessage } from '#kernel/text/json';
 import { githubTransportMessage, type GithubHttp } from './github-http';
-
-/**
- * Pull-request-only branch protection that never loosens what a branch
- * already has.
- *
- * The rule (see docs/design/persona-workflow.md, "Branch protection"): a pull request
- * is required before anything lands on dev, uat or main, force pushes and
- * deletion are blocked, and enforce_admins stays off so an organisation admin
- * keeps an escape hatch. Zero approvals are required: ALPHACI merges pull
- * requests on a person's behalf and a required approval nobody can give would
- * block every merge.
- *
- * The PUT /protection endpoint REPLACES the whole rule, so the payload is built
- * from the current rule: required status checks (and the app that must report
- * them), restrictions, an existing approval count, code-owner review and the
- * other switches are carried over. Only the pull-request requirement, force
- * push and deletion are forced.
- */
 
 interface ProtectionToggle {
   enabled?: boolean;
@@ -37,7 +20,6 @@ interface ProtectionActors {
   apps?: NamedActor[];
 }
 
-/** The slice of GET /branches/{branch}/protection this module reads. */
 export interface GithubProtectionRow {
   required_status_checks?: {
     strict?: boolean;
@@ -74,7 +56,6 @@ function actorPayload(
   };
 }
 
-/** True when the rule already satisfies every part of the policy. */
 export function satisfiesPullRequestPolicy(
   existing: GithubProtectionRow | null,
 ): boolean {
@@ -90,8 +71,6 @@ export function buildPullRequestProtectionPayload(
   existing: GithubProtectionRow | null,
   seedStatusChecks: readonly string[] = [],
 ): Record<string, unknown> {
-  // Checks, keeping the app each one must come from. `contexts` is the legacy
-  // spelling of the same list and cannot be sent together with `checks`.
   const kept = new Map<string, number | null>();
   const current = existing?.required_status_checks;
   for (const check of current?.checks ?? []) {
@@ -109,7 +88,6 @@ export function buildPullRequestProtectionPayload(
           strict: current?.strict ?? false,
           checks: [...kept].map(([context, appId]) => ({
             context,
-            // -1 means "any app"; omitting app_id is rejected by some plans.
             app_id: appId ?? -1,
           })),
         }
@@ -133,8 +111,6 @@ export function buildPullRequestProtectionPayload(
 
   const payload: Record<string, unknown> = {
     required_status_checks: requiredStatusChecks,
-    // Off for a new rule so an org admin keeps an escape hatch; an admin who
-    // deliberately turned it on is not overridden.
     enforce_admins: existing?.enforce_admins?.enabled === true,
     required_pull_request_reviews: requiredReviews,
     restrictions: actorPayload(existing?.restrictions) ?? null,
@@ -163,13 +139,7 @@ function failure(
   repoFullName: string,
   branch: string,
 ): GithubBranchProtectionOutcome {
-  let detail = body.slice(0, 200);
-  try {
-    const parsed = JSON.parse(body) as { message?: string };
-    if (parsed.message) detail = parsed.message.slice(0, 200);
-  } catch {
-    // Not JSON: keep the raw excerpt.
-  }
+  const detail = (jsonMessage(body) || body).slice(0, 200);
   const hint =
     status === 401
       ? 'the GitHub credential was rejected'
@@ -195,8 +165,6 @@ export async function ensurePullRequestProtection(
   const headers = http.workspaceHeaders(accessToken);
 
   try {
-    // A 404 from /protection cannot tell "no rule" from "no branch", so the
-    // branch is checked first.
     const branchResponse = await http.fetchWithRetry(base, { headers });
     if (branchResponse.status === 404) {
       return { status: 'missing' };

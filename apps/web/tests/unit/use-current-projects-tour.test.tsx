@@ -1,18 +1,8 @@
-/**
- * Unit tests for useCurrentProjectsTour hook.
- *
- * Uses the same Probe + createRoot pattern as use-onboarding-tour.test.tsx
- * to avoid multiple-React-instance issues with @testing-library/react
- * renderHook in this project's jest environment.
- */
-
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { useCurrentProjectsTour } from '../../src/features/workflows/studio/view-models/use-current-projects-tour';
 import type { AuthSession } from '../../src/features/auth/session';
-
-/* ── Mocks ───────────────────────────────────────────────────────────────── */
 
 jest.mock('../../src/features/auth/session/data/auth-api', () => ({
   completeOnboarding: jest.fn().mockResolvedValue({ ok: true }),
@@ -42,8 +32,6 @@ jest.mock('next/navigation', () => ({
     get: (key: string) => (key === 'tour' ? mockTourParam : null),
   }),
 }));
-
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
 
 function makeSession(onboardingCompleted: boolean): AuthSession {
   return {
@@ -104,8 +92,6 @@ async function waitForCondition(condition: () => boolean, attempts = 30) {
   }
   throw new Error('Condition not met');
 }
-
-/* ── Tests ───────────────────────────────────────────────────────────────── */
 
 describe('useCurrentProjectsTour', () => {
   let container: HTMLDivElement;

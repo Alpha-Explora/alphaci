@@ -77,10 +77,6 @@ describe('EnvVarsService', () => {
       }),
       ...overrides.projectReferenceLookup,
     };
-    // app_role is the authority for assertHttpAccess (the HTTP-facing gate,
-    // called by EnvVarsController — see persona-access.rules.ts's
-    // canManageEnvVars). Defaults to 'member' so tests unrelated to the gate
-    // do not each need to set it.
     const appRoleLookup = {
       findAppRole: jest.fn().mockResolvedValue('member'),
       ...overrides.appRoleLookup,
@@ -192,12 +188,6 @@ describe('EnvVarsService', () => {
     expect(envVarsRepository.listEnvMetadata).not.toHaveBeenCalled();
   });
 
-  // provisionEnvVars is called directly, with no assertHttpAccess gate — the
-  // same way ProjectDeploymentProvisioningService's own env injection calls
-  // it during provisioning/cross-linking, unattended by any particular
-  // user's app_role (see EnvVarsController's doc comment). This test proves
-  // that internal path keeps working: no role or project-reference lookup
-  // is consulted here at all.
   it('stores metadata only after provider env provisioning', async () => {
     const {
       auditEventsService,
@@ -347,8 +337,6 @@ describe('EnvVarsService', () => {
       key: 'DATABASE_URL',
     });
 
-    // The stored row's own scope reaches the provider, so the delete lands on
-    // that branch's record and not another branch's.
     expect(providerClient.deleteEnvironmentVariable).toHaveBeenCalledWith({
       token: 'vercel-token',
       targetId: 'prj_1',
@@ -428,7 +416,6 @@ describe('EnvVarsService', () => {
         'project-1',
         'user-1',
       );
-      // Visibility failed first; the role was never even looked up.
       expect(appRoleLookup.findAppRole).not.toHaveBeenCalled();
     });
 

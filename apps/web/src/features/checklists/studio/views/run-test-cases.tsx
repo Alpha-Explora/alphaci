@@ -38,7 +38,6 @@ function formOf<M extends TestCaseForm['mode']>(
   return match(typed) ? typed : null;
 }
 
-/** The small inline form every add, rename, edit and note uses. */
 function InlineForm({
   item,
   vm,
@@ -118,7 +117,6 @@ function TextField({
           className="hier-input"
           value={value}
           placeholder={placeholder}
-          // Opened by a click on Add or Edit: the field it opened is where typing goes.
           autoFocus={autoFocus}
           onChange={(event) => onChange(event.target.value)}
         />
@@ -127,7 +125,6 @@ function TextField({
   );
 }
 
-/** Delete, then "Delete?" with Yes and No: a removed test case takes its results in open runs with it. */
 function DeleteButton({
   vm,
   confirmKey,
@@ -271,7 +268,6 @@ type RowProps = Readonly<{
   vm: RunTestCasesViewModel;
 }>;
 
-/** Add note: anyone recording results, while no note form is open on it. */
 function NoteButton({ item, testCase, vm }: RowProps) {
   const noting =
     formOf(vm, item, 'note', (open) => open.runTestCaseId === testCase.id) !==
@@ -298,7 +294,6 @@ function NoteButton({ item, testCase, vm }: RowProps) {
   );
 }
 
-/** Edit and Delete: the QA Team and admins, on a test case whose definition still exists. */
 function ManageButtons({
   item,
   testCase,
@@ -632,7 +627,6 @@ function SectionError({ item, vm, onReload }: Props) {
   );
 }
 
-/** A story's categories, each with its test cases and add button, then Add category. */
 function CategoryList({
   item,
   vm,
@@ -695,14 +689,6 @@ function CategoryList({
   );
 }
 
-/**
- * A story's test cases in this run, by category, each with QA's result. The
- * QA Team and admins add categories and test cases here; anyone verifying
- * records a result per test case. Hidden on a System item, and on a story
- * with no test cases for a viewer who cannot add any. `managementOnly` is the
- * Edit test suite dialog: always open, no results or notes, Edit and Delete
- * on every test case.
- */
 export function RunTestCases({
   item,
   vm,

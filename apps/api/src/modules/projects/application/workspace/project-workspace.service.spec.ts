@@ -38,9 +38,6 @@ function build(
 
   const github = {
     getInstallationAccessTokenForUserRepo,
-    // Default: no enforced org, so the per-user lookup and the OAuth fallback
-    // keep the behaviour the tests below were written against. The
-    // enforced-org path is exercised explicitly further down.
     getEnforcedOrg: jest.fn(() => ''),
     getOrganizationProvisioningContextByLogin: jest.fn(() =>
       Promise.resolve({
@@ -66,9 +63,6 @@ function build(
     ),
     listPullRequests: jest.fn(() => Promise.resolve([])),
     getPullRequestFiles: jest.fn(() => Promise.resolve([])),
-    // Default base is a non-production branch so the merge-role gate does
-    // not interfere with tests unrelated to it; the production-branch and
-    // role-forbidden paths are exercised explicitly below.
     getPullRequest: jest.fn(() =>
       Promise.resolve({
         number: 7,
@@ -252,12 +246,6 @@ describe('ProjectWorkspaceService', () => {
       );
     });
 
-    /* github_app.github_installations is populated by this product's linking
-     * flow and by `installation` webhooks. An App installed straight from
-     * GitHub is absent from it, so the per-user lookup returns null and every
-     * read used to fall through to OAuth — which cannot see the enforced org,
-     * leaving each workspace tab reporting an unreadable repository against a
-     * project that had provisioned fine. */
     it('reads through the enforced org installation with nothing linked to the user', async () => {
       const { service, github } = build({
         installationToken: null,
@@ -304,7 +292,6 @@ describe('ProjectWorkspaceService', () => {
 
       await service.listBranches('p1', 'u1', null);
 
-      // An unreachable App must not turn a readable repository into an error.
       expect(github.listBranches).toHaveBeenCalledWith(
         'ghs_install',
         'Alpha-Explora/orders-api',
@@ -601,7 +588,6 @@ describe('ProjectWorkspaceService', () => {
       expect(promotion.lines.join('\n')).toContain("'read:org'");
       expect(promotion.hint).toMatch(/missing the read:org scope/);
       expect(promotion.foundErrorMarker).toBe(true);
-      // A failure with no recognisable signature carries no hint at all.
       expect(result.failures[2]).not.toHaveProperty('hint');
       expect(result.failures[0]!.stepName).toBe('Run eslint');
     });
@@ -936,7 +922,6 @@ describe('ProjectWorkspaceService', () => {
         comparison,
         existingPullRequest: open,
       });
-      // A read: the App token, same as every other workspace read.
       expect(github.compareBranches).toHaveBeenCalledWith(
         'ghs_install',
         'Alpha-Explora/orders-api',
@@ -960,10 +945,6 @@ describe('ProjectWorkspaceService', () => {
   });
 
   describe('create pull request', () => {
-    // Not 'main': that base is refused for every role (see the dedicated
-    // tests below), so the other tests in this block — which are about
-    // token/title/body/audit behaviour, not the base-branch gate — use a
-    // non-production branch.
     const INPUT = { base: 'dev', head: 'feature', title: '  Add login  ' };
     const CREATED = {
       created: true as const,

@@ -58,8 +58,6 @@ describe('ProjectDomainsView', () => {
   const noop = () => {};
   const noopAdd = async () => true;
 
-  /* The record is pasted into a DNS console character-for-character, so it has
-   * to appear exactly as the provider gave it. */
   it("shows the provider's DNS record verbatim", () => {
     render(
       <ProjectDomainsView
@@ -162,8 +160,6 @@ describe('ProjectDomainsView', () => {
     expect(container.textContent).toContain('branch: feat/checkout');
   });
 
-  /* A domain attaches to a deployment target, so offering the form without one
-   * would let someone fill it in only to be rejected. */
   it('explains that hosting is needed before a domain can be added', () => {
     render(
       <ProjectDomainsView
@@ -287,7 +283,6 @@ describe('ProjectDomainsView', () => {
     expect(labels).toContain('Check again');
   });
 
-  /* The Hosting tab: the list first, the form behind "+ Add domain". */
   it('keeps the add form behind + Add domain when asked to, after the list', () => {
     const onAdd = jest.fn(async () => true);
     render(

@@ -17,21 +17,10 @@ import {
   signQaAttachmentLink,
 } from './qa-attachment-link';
 
-/** Route that serves the bytes behind a signed link (see QaAttachmentContentController). */
 export const QA_ATTACHMENT_CONTENT_PATH = '/api/v1/qa-attachments/content';
 
 const UNIQUE_VIOLATION = '23505';
 
-/**
- * QA screenshot bytes in projects.qa_attachment_objects (bytea), for
- * deployments without Supabase (STORAGE_DRIVER=postgres, the self-hosted
- * default).
- *
- * Browsers get bytes through the backend, never a raw table: signedUrls() mints
- * an HMAC link to QA_ATTACHMENT_CONTENT_PATH, and readSignedLink() checks that
- * link before any row is read. The size cap is enforced here and by a CHECK in
- * the migration, so an oversize write fails whichever side is reached first.
- */
 @Injectable()
 export class PostgresQaAttachmentStorage implements QaAttachmentStoragePort {
   private readonly logger = new Logger(PostgresQaAttachmentStorage.name);
@@ -46,7 +35,6 @@ export class PostgresQaAttachmentStorage implements QaAttachmentStoragePort {
     );
   }
 
-  /** False when no DATABASE_URL is configured, so the UI hides attach controls. */
   isConfigured(): boolean {
     return this.database.isEnabled();
   }
@@ -94,10 +82,6 @@ export class PostgresQaAttachmentStorage implements QaAttachmentStoragePort {
     }
   }
 
-  /**
-   * path -> signed link. A path with no stored object is left out and logged,
-   * matching the Supabase adapter's "could not sign" behaviour.
-   */
   async signedUrls(paths: string[]): Promise<Map<string, string>> {
     const urls = new Map<string, string>();
     if (paths.length === 0) {

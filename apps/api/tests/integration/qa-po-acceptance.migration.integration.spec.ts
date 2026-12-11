@@ -11,16 +11,6 @@ import {
   QaRunsRepository,
 } from '../../src/modules/projects/infrastructure/qa-runs.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database, then exercises the
- * Product owner's acceptance through the real repositories: the default, a
- * pass only on a signed-off run, the count the merge gate reads, the reset a
- * QA status write makes, a re-run of the migration and the rollback. Real
- * Postgres, no mocks (ADR-0014, amendment 12).
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database
- * (same rule as qa-test-cases.migration.integration.spec.ts).
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -214,7 +204,6 @@ describeDatabase('qa_po_acceptance migration and repository', () => {
       { event_type: 'edited', payload: { poStatus: 'passed' } },
     ]);
 
-    // A stale row version is refused without a change.
     await expect(
       runs().acceptItem(runId, itemIds[1]!, 999, productOwner),
     ).resolves.toBeNull();
@@ -251,7 +240,6 @@ describeDatabase('qa_po_acceptance migration and repository', () => {
     });
     expect(await projectRuns().countItemsNotAccepted(runId)).toBe(2);
 
-    // A notes-only edit leaves an acceptance alone.
     await client.query(
       "UPDATE projects.qa_run_items SET po_status = 'passed', po_by = $2, po_by_login = 'po', po_at = NOW() WHERE id = $1;",
       [itemIds[1], productOwner.id],

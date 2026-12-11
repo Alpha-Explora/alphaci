@@ -3,7 +3,6 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { Dialog } from '../../../../../../src/features/groups/workspace/views/primitives';
 
-/* Lets the dialog's 0 ms "focus the first field" timer run. */
 async function flushTimers(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -61,8 +60,6 @@ describe('Dialog focus', () => {
     expect(document.activeElement).toBe(field('Name'));
   });
 
-  /* Callers pass a new onClose every render; a re-render (a keystroke) used to
-   * re-run the open effect and pull focus back to the first field. */
   it('keeps focus where the user put it when it re-renders with a new onClose', async () => {
     await act(async () =>
       root.render(<Harness onClose={() => undefined} tick={0} />),

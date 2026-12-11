@@ -46,7 +46,6 @@ export type RequirementDialogMode =
   | { kind: 'create'; requirementKind: RequirementKind }
   | { kind: 'edit'; requirement: Requirement };
 
-/** The card a failed Create points at, the field to focus in it, and which failure it was (to focus once per failure). */
 export interface CardFocus {
   key: string;
   field: CardErrorField;
@@ -58,39 +57,26 @@ type CardText = Partial<Pick<RequirementDraft, 'name' | 'description'>>;
 export interface RequirementDialogViewModel {
   status: RequirementDialogStatus;
   mode: RequirementDialogMode | null;
-  /** Edit: the one requirement's name and description. */
   draft: RequirementDraft;
   updateDraft: (patch: Partial<RequirementDraft>) => void;
-  /** Create: one card per requirement, in order (the side list). Never empty. */
   cards: RequirementCardDraft[];
-  /** Create: the card open in the editor pane (the selected entry of the side list). */
   selectedKey: string;
   selectCard: (key: string) => void;
-  /** Why a card cannot be sent, by card key: once Create was tried, or from the server. */
   cardErrors: Readonly<Record<string, string>>;
   canAddCard: boolean;
-  /** A blank card at the end, selected; its key (to focus its Name), or null at the limit. */
   addCard: () => string | null;
-  /** Removes the card; when it was the open one, its neighbour opens (the next, else the previous). */
   removeCard: (key: string) => void;
   updateCard: (key: string, patch: CardText) => void;
-  /* A card's first stories (or items), one row each. */
   editCardStory: (key: string, index: number, value: string) => void;
-  /** A blank row after `afterIndex` (the end by default). */
   addCardStory: (key: string, afterIndex?: number) => void;
   removeCardStory: (key: string, index: number) => void;
-  /** True when a multi-line paste was split into rows (the input should not take it). */
   pasteCardStories: (key: string, index: number, pasted: string) => boolean;
-  /** "Create feature", "Create 3 features"; "Save" when editing. */
   submitLabel: string;
-  /** The card (now open) and field to focus after a failed Create, or null. */
   cardFocus: CardFocus | null;
-  /** Edit: why the draft cannot be sent. Shown once Save was tried. */
   validationError: string | null;
   error: RequirementError | null;
   openCreate: (kind: RequirementKind) => void;
   openEdit: (requirement: Requirement) => void;
-  /** Ask before archiving: it leaves the Project and the next QA run. */
   openArchive: (requirement: Requirement) => void;
   close: () => void;
   submit: () => Promise<void>;
@@ -145,14 +131,6 @@ function submitLabelFor(
     : 'Save';
 }
 
-/**
- * ViewModel for the requirement dialog (Product owner, admin): create
- * several Features (or System requirements) at once — one entry each in a
- * side list, the selected one open in an editor pane, with its first
- * stories — in ONE all-or-nothing request; rename or re-describe
- * one; or archive it. An edit carries the version read, so two Product
- * owners editing at once get a 409 instead of silently overwriting each other.
- */
 export function useRequirementDialogViewModel(options: {
   deliveryProjectId: string;
   onSaved: (requirement: Requirement) => void;
@@ -205,7 +183,6 @@ export function useRequirementDialogViewModel(options: {
     setArchiving(null);
   }
 
-  /** Opens the card a failed Create names and asks the view to focus `field` in it. */
   function pointAt(key: string, field: CardErrorField) {
     setSelected(key);
     setCardFocus((previous) => ({
@@ -259,7 +236,6 @@ export function useRequirementDialogViewModel(options: {
           key: failure.cardKey,
           message: failure.cardMessage,
         });
-        // The server names a card by its name: taken, or a duplicate.
         pointAt(failure.cardKey, { field: 'name' });
       }
     } finally {
@@ -315,7 +291,6 @@ export function useRequirementDialogViewModel(options: {
   }
 
   function updateCard(key: string, patch: CardText) {
-    // The server's complaint was about the name as sent; a new name retires it.
     if (patch.name !== undefined)
       setServerCardError((current) => (current?.key === key ? null : current));
     changeCard(key, (card) => ({ ...card, ...patch }));

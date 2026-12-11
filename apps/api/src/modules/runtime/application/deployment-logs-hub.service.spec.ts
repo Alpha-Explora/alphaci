@@ -108,7 +108,6 @@ describe('DeploymentLogsHubService', () => {
       );
       await settle();
 
-      // Five concurrent identical snapshots collapse into one request.
       expect(reader.read).toHaveBeenCalledTimes(1);
       expect(hub.activePollerCount).toBe(1);
 
@@ -119,7 +118,6 @@ describe('DeploymentLogsHubService', () => {
       expect(reader.read).toHaveBeenCalledTimes(3);
 
       for (const viewer of viewers) {
-        // Each subscriber dedupes by ITS OWN cursor: 'b' once, never again.
         expect(
           viewer.events.map((event) => (event as { kind: string }).kind),
         ).toEqual(['snapshot', 'append']);
@@ -154,7 +152,6 @@ describe('DeploymentLogsHubService', () => {
 
       expect(hub.activePollerCount).toBe(2);
       await advance(POLL_MS);
-      // One read per poller, not per subscriber.
       expect(reader.read).toHaveBeenCalledTimes(2);
     });
 
@@ -251,8 +248,6 @@ describe('DeploymentLogsHubService', () => {
               : page({ logs: [line('c', '2026-10-05T12:00:02.000Z')] }),
           );
         }
-        // Snapshot, then a full shared page whose oldest line is already
-        // newer than the cursor: lines in between may be missing.
         return Promise.resolve(
           reader.read.mock.calls.length === 1
             ? page({ logs: [line('a', '2026-10-05T12:00:00.000Z')] })
@@ -382,7 +377,7 @@ describe('DeploymentLogsHubService', () => {
         collect(hub.appendStream(reader, {})),
       ];
       await settle();
-      await advance(POLL_MS); // tick: 429 -> cooldown until +35s
+      await advance(POLL_MS);
       const callsAtLimit = reader.read.mock.calls.length;
 
       for (const viewer of viewers) {
@@ -397,14 +392,12 @@ describe('DeploymentLogsHubService', () => {
         ]);
       }
 
-      // Ticks inside the cooldown never reach the provider and say nothing.
       await advance(25_000);
       expect(reader.read).toHaveBeenCalledTimes(callsAtLimit);
       for (const viewer of viewers) {
         expect(viewer.events).toHaveLength(2);
       }
 
-      // Cooldown over: normal append ticks resume on the same stream.
       await advance(POLL_MS);
       expect(reader.read).toHaveBeenCalledTimes(callsAtLimit + 1);
       for (const viewer of viewers) {
@@ -440,11 +433,11 @@ describe('DeploymentLogsHubService', () => {
 
       const viewer = collect(hub.appendStream(reader, {}));
       await settle();
-      await advance(POLL_MS); // 429 #1 at t=5s  -> 30s
-      await advance(30_000); //  429 #2 at t=35s -> 60s
-      await advance(60_000); //  429 #3 at t=95s -> 120s
-      await advance(120_000); // 429 #4 at t=215s -> capped 120s
-      await advance(120_000); // 429 #5 at t=335s -> still 120s
+      await advance(POLL_MS);
+      await advance(30_000);
+      await advance(60_000);
+      await advance(120_000);
+      await advance(120_000);
 
       const waits = viewer.events
         .filter((event) => (event as { kind: string }).kind === 'status')
@@ -463,9 +456,9 @@ describe('DeploymentLogsHubService', () => {
 
       const viewer = collect(hub.appendStream(reader, {}));
       await settle();
-      await advance(POLL_MS); // 429 -> 30s
-      await advance(30_000); //  success
-      await advance(POLL_MS); // 429 again -> back to 30s, not 60s
+      await advance(POLL_MS);
+      await advance(30_000);
+      await advance(POLL_MS);
 
       const waits = viewer.events
         .filter((event) => (event as { kind: string }).kind === 'status')
@@ -507,8 +500,6 @@ describe('DeploymentLogsHubService', () => {
       await advance(POLL_MS);
       await advance(10_000);
 
-      // The newcomer's snapshot is refused by the cooldown (no provider
-      // call), so it hears about it at once and retries when it ends.
       const callsBefore = reader.read.mock.calls.length;
       const late = collect(hub.appendStream(reader, {}));
       await settle();
@@ -662,11 +653,11 @@ describe('DeploymentLogsHubService', () => {
         { source: 'live', rateLimited: true, retryAfterMs: 20_000, logs: [] },
       ]);
 
-      await advance(15_000); // ticks inside the cooldown stay silent
+      await advance(15_000);
       expect(viewer.events).toHaveLength(1);
       expect(reader.read).toHaveBeenCalledTimes(1);
 
-      await advance(5_000); // cooldown over
+      await advance(5_000);
       expect(viewer.events).toHaveLength(2);
       expect(viewer.events[1]).toMatchObject({ source: 'live' });
       expect(viewer.isCompleted()).toBe(false);

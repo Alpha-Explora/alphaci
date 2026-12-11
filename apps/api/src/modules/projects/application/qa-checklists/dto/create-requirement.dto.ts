@@ -15,7 +15,6 @@ import {
 } from '../qa-requirements.contracts';
 import { RequirementItemDto } from './requirement-item.dto';
 
-/** A requirement without its kind: the part shared by the single and batch create. */
 export class RequirementDraftDto {
   @IsString()
   @MinLength(1)
@@ -36,7 +35,6 @@ export class RequirementDraftDto {
 }
 
 export class CreateRequirementDto extends RequirementDraftDto {
-  /** 'functional' | 'system'; checked in the service so a bad value answers 400 REQUIREMENT_KIND_INVALID. */
   @IsString()
   kind!: string;
 }

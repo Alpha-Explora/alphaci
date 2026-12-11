@@ -7,13 +7,6 @@ import {
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 
-/**
- * Coded errors for Project requirements and Project QA runs. One place so
- * every path answers identically and the frontend can switch on `code`. Shape:
- * `{ statusCode, error, code, message, ...extra }`, the same as
- * kernel/rules/persona-access.errors.ts.
- */
-
 function body(
   statusCode: number,
   error: string,
@@ -84,7 +77,6 @@ export const verificationForbidden = () =>
     ),
   );
 
-/** Test case results are the QA Team's (and admins'); a Product owner reads them (ADR-0014, amendment 12). */
 export const testCaseResultForbidden = () =>
   new ForbiddenException(
     body(
@@ -95,7 +87,6 @@ export const testCaseResultForbidden = () =>
     ),
   );
 
-/** `index` (0-based) is set by the batch create: which entry collided. */
 export const requirementNameTaken = (name: string, index?: number) =>
   new ConflictException(
     body(
@@ -246,10 +237,6 @@ export const qaProjectRequired = () =>
     ),
   );
 
-// ---------------------------------------------------------------------
-// Attachments (screenshots on a Project run item)
-// ---------------------------------------------------------------------
-
 export const qaRunSignedOff = () =>
   new ConflictException(
     body(
@@ -311,10 +298,6 @@ export const qaAttachmentsUnavailable = () =>
     ),
   );
 
-// ---------------------------------------------------------------------
-// Test cases (categories and cases under a User story)
-// ---------------------------------------------------------------------
-
 export const testCaseManageForbidden = () =>
   new ForbiddenException(
     body(
@@ -358,7 +341,6 @@ export const testCaseStale = (expected: number) =>
     ),
   );
 
-/** A story cannot pass, or a run be APPROVED, while test cases are open. */
 export const qaTestCasesOpen = (open: number, scope: 'item' | 'run') =>
   new ConflictException(
     body(

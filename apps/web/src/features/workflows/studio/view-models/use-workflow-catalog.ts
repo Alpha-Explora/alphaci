@@ -18,7 +18,6 @@ interface TemplateFilters {
   query: string;
 }
 
-/** The templates, the filters and the template picked under them, changed together. */
 interface TemplateView extends TemplateFilters {
   templates: CatalogTemplate[];
   selected: CatalogTemplate | null;
@@ -64,7 +63,6 @@ function filterTemplates(
   });
 }
 
-/** Keeps the picked template while the filtered list still has it, else the list's first. */
 function withSelection(view: TemplateView): TemplateView {
   return {
     ...view,
@@ -84,10 +82,6 @@ function sameFilters(
   );
 }
 
-/**
- * The template catalog and its local filters. The picked template is settled
- * where the list changes (the catalog read, a filter change), never in an effect.
- */
 export function useWorkflowCatalog() {
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -162,7 +156,6 @@ export function useWorkflowCatalog() {
     [allTemplates, searchQuery, selectedCategory, selectedStack],
   );
 
-  /** A filter change re-settles the picked template against the new list. */
   function changeFilters(change: Partial<TemplateFilters>) {
     setView((current) =>
       sameFilters(current, change)
@@ -177,9 +170,7 @@ export function useWorkflowCatalog() {
     catalogError,
     filteredTemplates,
     loadingCatalog,
-    /** Uniform status field: loading or ready, per the VM contract. */
     status: loadingCatalog ? ('loading' as const) : ('ready' as const),
-    /** Uniform error field: same as catalogError. */
     error: catalogError,
     searchQuery,
     selectedCategory,

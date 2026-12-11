@@ -31,7 +31,6 @@ export interface ExecuteGcpProvisioningResult {
   revision: string;
 }
 
-/** Executes a job already persisted by GcpProvisioningService. */
 @Injectable()
 export class GcpProvisioningExecutor {
   constructor(

@@ -30,10 +30,6 @@ export class SubscriptionController {
     };
   }
 
-  // Entitlement is granted by contract on this deployment, so activation is an
-  // administrative action rather than the tail end of a hosted checkout. The
-  // self-serve payment endpoints (checkout, checkout status, provider webhook)
-  // were removed with the payment gateway.
   @Post('monthly/activate')
   @UseGuards(SessionAuthGuard)
   async activateMonthly(

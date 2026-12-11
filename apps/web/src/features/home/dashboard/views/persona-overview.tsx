@@ -45,7 +45,6 @@ import {
 } from './qa-blocks';
 import { QualityCard, TeamProjectsList } from './workspace-overview';
 
-/* Every block a layout can name, rendered from one context. */
 const BLOCKS: Readonly<Record<HomeBlockId, (ctx: BlockContext) => ReactNode>> =
   {
     'returned-by-qa': returnedByQaBlock,
@@ -94,10 +93,8 @@ const BLOCKS: Readonly<Record<HomeBlockId, (ctx: BlockContext) => ReactNode>> =
     ),
   };
 
-/* The first side block fills the rail and scrolls; the second sits under a hairline. */
 const SIDE_SLOT_CLASSES = ['side-rail-block--grow', 'side-rail-block--divided'];
 
-/** A Developer's or QA member's empty team: nothing to do until a Project exists. */
 function WaitingForFirstProject({
   reduced,
 }: Readonly<{ reduced: boolean | null }>) {
@@ -154,11 +151,6 @@ function EmptyHome({
   );
 }
 
-/**
- * A role's Home: five metrics, two main blocks, two side blocks and the
- * role's shortcuts, all from one derived dashboard. Fits one screen at
- * 1024x720 and up; every list scrolls inside its block.
- */
 export function PersonaOverview({
   layout,
   data,
@@ -172,7 +164,6 @@ export function PersonaOverview({
   data: PersonaDashboard;
   states: HomeSectionStates;
   projects: ProvisionedProject[];
-  /** The team's runs, for the get-started journey. */
   runs: RunGroup[];
   historyCount: number;
   reduced: boolean | null;

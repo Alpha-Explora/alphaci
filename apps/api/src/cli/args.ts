@@ -1,4 +1,3 @@
-/** How the platform serves HTTPS. See the TLS notes in alphaci.env.example. */
 export type TlsMode = 'auto' | 'internal' | 'custom';
 
 export type CliCommand =
@@ -19,7 +18,6 @@ export type CliCommand =
     }
   | { readonly name: 'help' };
 
-/** A mistake in the command line. The message is shown to the operator as is. */
 export class UsageError extends Error {
   constructor(message: string) {
     super(message);
@@ -49,11 +47,6 @@ Commands:
 
 const TLS_MODES: readonly TlsMode[] = ['auto', 'internal', 'custom'];
 
-/**
- * Parses argv after the program name. Flags take their value from the next
- * argument; `--flag=value` is accepted too. Unknown flags are errors, so a typo
- * never silently changes what a command does.
- */
 export function parseArgs(argv: readonly string[]): CliCommand {
   const [command, ...rest] = argv;
   if (
@@ -141,7 +134,6 @@ function isTlsMode(value: string): value is TlsMode {
   return (TLS_MODES as readonly string[]).includes(value);
 }
 
-/** Flags each command accepts. A flag outside this list is refused by name. */
 const KNOWN_FLAGS: Readonly<Record<string, readonly string[]>> = {
   init: ['tls', 'dir', 'hostname'],
   'admin-grant': ['github-login'],

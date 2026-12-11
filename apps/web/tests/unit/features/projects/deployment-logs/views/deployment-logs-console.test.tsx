@@ -74,7 +74,6 @@ describe('DeploymentLogsConsole', () => {
     expect(container.querySelectorAll('.deploy-logs__line')).toHaveLength(2);
     expect(select('Log type')).not.toBeNull();
     expect(container.textContent).toContain('Errors only (1)');
-    // The provider did not list text search, so there is no search box.
     expect(container.querySelector('input[type="search"]')).toBeNull();
     expect(container.textContent).toMatch(/Times in \S+/);
   });
@@ -85,7 +84,6 @@ describe('DeploymentLogsConsole', () => {
     const text = container.textContent ?? '';
     expect(text).not.toMatch(/log stream integration/i);
     expect(text).not.toMatch(/CLI|MCP/);
-    // From Intl on the viewer's machine, at the window's own date.
     expect(text).toContain(
       `Times in ${timeZoneAbbreviation(new Date(window.startTime))}`,
     );

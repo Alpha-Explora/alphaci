@@ -22,18 +22,12 @@ import type {
 } from '../../model/qa-run-types';
 
 export interface DeveloperItemEditorViewModel {
-  /** `saving` while one item's write is in flight. */
   status: 'idle' | 'saving';
-  /** The item being written (`runId:itemId`), so only its row shows "Saving…". */
   savingKey: string | null;
-  /** The item whose details form is open, with what is typed into it. */
   openKey: string | null;
   draft: QaItemDraft | null;
-  /** Why the open draft cannot be saved yet. Shown once Save was tried. */
   draftError: string | null;
-  /** The last failed write, on the item it failed on. */
   error: (QaActionError & { key: string }) | null;
-  /** What the status control offers for this item. Never "Returned to dev". */
   allowedStatuses: (entry: QaDeveloperItem) => QaRunItemStatus[];
   chooseStatus: (entry: QaDeveloperItem, status: QaRunItemStatus) => void;
   openDetails: (entry: QaDeveloperItem) => void;
@@ -49,14 +43,6 @@ function allowedFor(entry: QaDeveloperItem): QaRunItemStatus[] {
   return allowedItemStatuses(entry.item, developerItemRun(entry));
 }
 
-/**
- * ViewModel for recording a developer item's result from the Overview — the
- * same rules QA Studio uses for an item: a status that needs no explanation
- * is saved as soon as it is picked; Failed opens the details form, because
- * the server refuses it without a severity. Every write carries the row
- * version read, so a 409 comes back flagged stale and the card offers a
- * reload. The server decides who may change what (`item.canUpdate`).
- */
 export function useDeveloperItemEditorViewModel(options: {
   projectId: string;
   onRun: (run: QaRun) => void;
@@ -108,7 +94,6 @@ export function useDeveloperItemEditorViewModel(options: {
   }
 
   function chooseStatus(entry: QaDeveloperItem, status: QaRunItemStatus) {
-    // Never send a status this viewer cannot set, whatever the control offered.
     if (
       savingKey ||
       status === entry.item.status ||

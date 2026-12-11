@@ -21,18 +21,6 @@ import {
 } from './dto/provision-env-vars.dto';
 import { EnvVarsService } from '../application/env-vars.service';
 
-/**
- * Every route here is gated by EnvVarsService.assertHttpAccess (app_role
- * admin/lead, or platform admin, and project visibility — see
- * persona-access.rules.ts's canManageEnvVars) before the underlying method
- * runs. That gate lives here, at the HTTP boundary, rather than inside
- * provisionEnvVars/listEnvMetadata/validateEnvText/deleteEnvMetadata
- * themselves: provisionEnvVars in particular is also called directly by
- * provisioning's own env injection (ProjectDeploymentProvisioningService),
- * which must keep writing env vars unattended during project setup and
- * cross-linking, for whichever user triggered it — baking the lead/admin
- * check into the shared method would break that internal caller.
- */
 @Controller('projects/:projectId/env-vars')
 @RequiresCapability('runtime.env-provisioning')
 @UseGuards(SessionAuthGuard, CapabilityGuard, SubscriptionGuard)
