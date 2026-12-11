@@ -37,7 +37,6 @@ export {
 } from './capability-resolver.port.js';
 export { CapabilityGuard } from './capability.guard.js';
 export { CapabilityResolverService } from './capability-resolver.service.js';
-export { DeploymentCapabilityResolverService } from './deployment-capability-resolver.service.js';
 export { CompositionModule } from './composition.module.js';
 export {
   REQUIRED_CAPABILITIES,
@@ -81,7 +80,4 @@ export type {
   Edition,
   ResolveCapabilitiesInput,
 } from './capability-types.js';
-export type {
-  CapabilityResolverPort,
-  CompositionSubject,
-} from './capability-resolver.port.js';
+export type { CapabilityResolverPort } from './capability-resolver.port.js';

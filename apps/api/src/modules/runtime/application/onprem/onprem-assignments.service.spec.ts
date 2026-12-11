@@ -130,7 +130,6 @@ describe('automatic assignment', () => {
       releasesConfig(),
       {
         deployment: () => new Set(['runtime.managed-host-delivery']),
-        for: () => new Set(['runtime.managed-host-delivery']),
       },
       { forAssignment: jest.fn() } as never,
     );
@@ -469,7 +468,6 @@ describe('tunnel presentation', () => {
       releasesConfig(enabled),
       {
         deployment: () => new Set(['runtime.managed-host-delivery']),
-        for: () => new Set(['runtime.managed-host-delivery']),
       },
       { forAssignment: jest.fn() } as never,
     );
@@ -591,7 +589,6 @@ describe('bound addresses', () => {
       { get: (key: string) => settings[key] } as never,
       {
         deployment: () => new Set(['runtime.managed-host-delivery']),
-        for: () => new Set(['runtime.managed-host-delivery']),
       },
       certificates as never,
     );

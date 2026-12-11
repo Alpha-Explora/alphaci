@@ -35,7 +35,7 @@ describe('separated capability boundaries', () => {
         CapabilityGuard,
         {
           provide: CAPABILITY_RESOLVER,
-          useValue: { for: () => new Set(['runtime.env-provisioning']) },
+          useValue: { deployment: () => new Set(['runtime.env-provisioning']) },
         },
         {
           provide: ReleaseRegistryService,
@@ -78,7 +78,7 @@ describe('separated capability boundaries', () => {
         CapabilityGuard,
         {
           provide: CAPABILITY_RESOLVER,
-          useValue: { for: () => new Set(['projects.qa-checklists']) },
+          useValue: { deployment: () => new Set(['projects.qa-checklists']) },
         },
         {
           provide: ProjectIterationsService,
@@ -137,7 +137,10 @@ describe('separated capability boundaries', () => {
       providers: [
         Reflector,
         CapabilityGuard,
-        { provide: CAPABILITY_RESOLVER, useValue: { for: () => allowed } },
+        {
+          provide: CAPABILITY_RESOLVER,
+          useValue: { deployment: () => allowed },
+        },
         {
           provide: ReleaseRegistryService,
           useValue: { hostAssignments, reportHostStatus },

@@ -32,7 +32,7 @@
   "src/modules/pipelines/ci/application/visual-regression.service.ts": 2,
   "src/modules/pipelines/github/infrastructure/github-actions-config.client.ts": 6,
   "src/modules/pipelines/github/infrastructure/github-activity.client.ts": 4,
-  "src/modules/pipelines/github/infrastructure/github-app-tokens.ts": 15,
+  "src/modules/pipelines/github/infrastructure/github-app-tokens.ts": 14,
   "src/modules/pipelines/github/infrastructure/github-branches.client.ts": 7,
   "src/modules/pipelines/github/infrastructure/github-http.ts": 1,
   "src/modules/pipelines/github/infrastructure/github-installation-linker.ts": 5,

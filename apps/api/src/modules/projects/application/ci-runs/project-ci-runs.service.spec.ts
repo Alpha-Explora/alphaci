@@ -53,7 +53,7 @@ describe('ProjectCiRunsService', () => {
       projectsRepository as never,
       provider as never,
       configService as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
   }
 

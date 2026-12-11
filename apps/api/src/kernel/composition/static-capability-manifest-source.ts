@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type { AppConfig } from '#kernel/config/app.config.js';
-import type { CompositionSubject } from './capability-resolver.port.js';
 import { applyClientPolicy } from './client-policy.js';
 import {
   CLIENT_POLICY_SOURCE,
@@ -24,13 +23,6 @@ export class StaticCapabilityManifestSource implements CapabilityManifestSource 
     return applyClientPolicy(
       this.configuredManifest(),
       this.clientPolicies.deployment(),
-    );
-  }
-
-  for(subject: CompositionSubject): CapabilityManifest {
-    return applyClientPolicy(
-      this.configuredManifest(),
-      this.clientPolicies.for(subject),
     );
   }
 

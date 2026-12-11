@@ -22,12 +22,10 @@ import {
   type ClientPolicySource,
 } from './client-policy.port.js';
 import { loadClientPolicyPack } from './client-policy-pack-loader.js';
-import { DeploymentCapabilityResolverService } from './deployment-capability-resolver.service.js';
 import { StaticCapabilityManifestSource } from './static-capability-manifest-source.js';
 
 const EMPTY_CLIENT_POLICY_SOURCE: ClientPolicySource = {
   deployment: () => null,
-  for: () => null,
 };
 
 @Global()
@@ -36,7 +34,6 @@ const EMPTY_CLIENT_POLICY_SOURCE: ClientPolicySource = {
     CapabilityGuard,
     StaticCapabilityManifestSource,
     CapabilityResolverService,
-    DeploymentCapabilityResolverService,
     {
       provide: CLIENT_POLICY_SOURCE,
       inject: [ConfigService, CLIENT_POLICY_PACK_LOADER],
@@ -64,7 +61,7 @@ const EMPTY_CLIENT_POLICY_SOURCE: ClientPolicySource = {
     },
     {
       provide: DEPLOYMENT_CAPABILITY_RESOLVER,
-      useExisting: DeploymentCapabilityResolverService,
+      useExisting: CapabilityResolverService,
     },
     {
       provide: CAPABILITY_OPTIONS,

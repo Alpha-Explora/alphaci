@@ -87,7 +87,7 @@ describe('ProjectDriftRepairService', () => {
       projectWorkflowsService as never,
       auditEventsService as never,
       notificationEventsService as never,
-      capabilityResolver as never,
+      capabilityResolver,
       {} as never,
     );
   }
@@ -121,7 +121,7 @@ describe('ProjectDriftRepairService', () => {
         projectWorkflowsService as never,
         auditEventsService as never,
         notificationEventsService as never,
-        capabilityResolver as never,
+        capabilityResolver,
         githubService as never,
       );
     }
@@ -291,7 +291,7 @@ describe('ProjectDriftRepairService', () => {
         projectWorkflowsService as never,
         auditEventsService as never,
         notificationEventsService as never,
-        capabilityResolver as never,
+        capabilityResolver,
         github as never,
       );
     }

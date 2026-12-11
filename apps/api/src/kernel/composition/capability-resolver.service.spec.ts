@@ -22,7 +22,6 @@ describe('CapabilityResolverService', () => {
   it('resolves deployment composition through deployment()', async () => {
     const source: CapabilityManifestSource = {
       deployment: jest.fn().mockReturnValue(PACK_MANIFESTS.enterprise),
-      for: jest.fn(),
     };
     const module = await Test.createTestingModule({
       providers: [
@@ -36,36 +35,13 @@ describe('CapabilityResolverService', () => {
     const keys = resolver.deployment();
 
     expect(source.deployment).toHaveBeenCalledTimes(1);
-    expect(source.for).not.toHaveBeenCalled();
     expect(keys.has('identity.workspaces')).toBe(true);
     expect(keys.has('runtime.preview-deployments')).toBe(true);
   });
 
-  it('resolves subject composition through the manifest source for(subject) path', async () => {
+  it('rejects a manifest that is outside the configured build ceiling', async () => {
     const source: CapabilityManifestSource = {
-      deployment: jest.fn(),
-      for: jest.fn().mockReturnValue(PACK_MANIFESTS.enterprise),
-    };
-    const module = await Test.createTestingModule({
-      providers: [
-        CapabilityResolverService,
-        { provide: ConfigService, useValue: { getOrThrow: () => config } },
-        { provide: CAPABILITY_MANIFEST_SOURCE, useValue: source },
-      ],
-    }).compile();
-
-    const resolver = await module.resolve(CapabilityResolverService);
-    const subject = { tenantId: 'tenant-1' };
-
-    expect(resolver.for(subject).has('identity.workspaces')).toBe(true);
-    expect(source.for).toHaveBeenCalledWith(subject);
-    expect(source.deployment).not.toHaveBeenCalled();
-  });
-
-  it('rejects a subject manifest that is outside the configured build ceiling', async () => {
-    const source: CapabilityManifestSource = {
-      deployment: jest.fn(),
-      for: jest.fn().mockReturnValue(PACK_MANIFESTS.saas),
+      deployment: jest.fn().mockReturnValue(PACK_MANIFESTS.saas),
     };
     const module = await Test.createTestingModule({
       providers: [
@@ -80,7 +56,7 @@ describe('CapabilityResolverService', () => {
 
     const resolver = await module.resolve(CapabilityResolverService);
 
-    expect(() => resolver.for({ tenantId: 'tenant-1' })).toThrow(
+    expect(() => resolver.deployment()).toThrow(
       /not allowed by build profile 'enterprise'/,
     );
   });
@@ -93,7 +69,6 @@ describe('CapabilityResolverService', () => {
     } as AppConfig;
     const source: CapabilityManifestSource = {
       deployment: jest.fn().mockReturnValue(PACK_MANIFESTS.enterprise),
-      for: jest.fn(),
     };
     const module = await Test.createTestingModule({
       providers: [

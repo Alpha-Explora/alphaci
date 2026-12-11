@@ -39,7 +39,6 @@ describe('createEnterpriseClientPolicySource', () => {
 
     expect(source).toBeInstanceOf(NullClientPolicySource);
     expect(source.deployment()).toBeNull();
-    expect(source.for({ tenantId: 'tenant-1' })).toBeNull();
   });
 
   it('resolves a declared client policy', () => {
@@ -49,7 +48,6 @@ describe('createEnterpriseClientPolicySource', () => {
     );
 
     expect(source.deployment()).toEqual(northwind);
-    expect(source.for({ tenantId: 'tenant-1' })).toEqual(northwind);
   });
 
   it('fails closed on an unknown declared client', () => {
