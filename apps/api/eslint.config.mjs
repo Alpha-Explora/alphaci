@@ -11,6 +11,8 @@ import oxlint from 'eslint-plugin-oxlint';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+import comments from '../../scripts/comments/eslint-plugin.mjs';
+
 export default tseslint.config(
   {
     // `npm run lint` covers *.ts only, as before; .oxlintrc.json matches.
@@ -52,6 +54,10 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/consistent-type-imports': 'off',
     },
+  },
+  {
+    plugins: { alphaci: comments },
+    rules: { 'alphaci/no-comments': 'error' },
   },
   ...(await oxlint.buildFromConfigFile(
     path.join(import.meta.dirname, '.oxlintrc.json'),

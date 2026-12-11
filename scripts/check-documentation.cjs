@@ -1,10 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-// Checks the repository's one documentation bundle, docs/, including drift in
-// the maps and pack profiles each app generates into it. CI runs this on every
-// event, because a docs-only change affects neither app. Each app's own
-// check:documentation covers files inside that app.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,7 +9,6 @@ const { validateBundle } = require('./check-okf-bundle.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const DOCS = path.join(ROOT, 'docs');
-// Dated plans and designs that are not built yet; not current-state concepts.
 const SKIP_DIRECTORIES = new Set(['plans', 'specs', 'node_modules']);
 const WORKSPACE_PARENTS = ['apps', 'packages'];
 
@@ -141,8 +136,6 @@ function scatteredBundleErrors() {
     );
 }
 
-// Every `npm run <script>` a doc names must exist in some workspace manifest,
-// so a renamed or removed script cannot leave instructions that fail.
 function unknownScriptErrors() {
   const manifests = [ROOT, ...WORKSPACE_PARENTS.flatMap(workspaces)]
     .map((directory) => path.join(directory, 'package.json'))
@@ -173,9 +166,6 @@ function unknownScriptErrors() {
   return errors;
 }
 
-// One changelog for the product: both images ship from one release tag.
-// Entries are one line of what changed for the people who run and use
-// AlphaCI; the pull request holds the detail.
 const CHANGELOG_MAX_WORDS = 40;
 
 function changelogErrors() {

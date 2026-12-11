@@ -1,12 +1,3 @@
-/**
- * The ALPHACI GitHub App and the caller's installations of it.
- *
- * GET /github/app/install-url returns GithubAppInstallUrlResponse, POST
- * /github/installations LinkGithubInstallationResponse, GET
- * /github/installations/repos LinkedGitHubReposResponse and GET
- * /github/installations/accounts GithubInstallationAccountsResponse.
- */
-
 export interface GithubAppInstallUrlResponse {
   installUrl: string;
   appSlug: string;
@@ -19,7 +10,6 @@ export interface LinkGithubInstallationResponse {
   repositorySelection: GithubRepositorySelection;
 }
 
-/** A repository an installation gives ALPHACI access to. */
 export interface LinkedGitHubRepo {
   installationId: number;
   repoFullName: string;
@@ -29,7 +19,6 @@ export interface LinkedGitHubReposResponse {
   repos: LinkedGitHubRepo[];
 }
 
-/** The account (organization or user) an installation belongs to. */
 export interface GithubInstallationAccount {
   installationId: number;
   accountLogin: string | null;

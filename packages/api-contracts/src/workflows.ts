@@ -1,17 +1,5 @@
 import type { TemplateStack } from './catalog.js';
 
-/**
- * Generated workflows and a project's workflow settings.
- *
- * POST /workflows/generate returns GenerateWorkflowResponse and GET
- * /workflows/history WorkflowHistoryResponse. GET
- * /projects/:id/workflow-settings returns WorkflowSettingsResponse, POST
- * .../workflow-settings/preview WorkflowSettingsPreviewResponse and POST
- * .../workflow-settings/pr WorkflowUpdatePullRequestResponse. The file and
- * history shapes appear in the project responses too.
- */
-
-/** The pipeline stage a generated workflow file runs. */
 export type WorkflowStage =
   'access' | 'quality' | 'package' | 'verify' | 'guard' | 'promote';
 
@@ -22,12 +10,10 @@ export interface WorkflowFileMetadata {
   gated: boolean;
 }
 
-/** A generated workflow file with its YAML. */
 export interface WorkflowFile extends WorkflowFileMetadata {
   yaml: string;
 }
 
-/** One workflow ALPHACI generated for a project, as recorded. */
 export interface WorkflowHistoryEntry {
   id: string;
   createdAt: string;
@@ -42,13 +28,11 @@ export interface WorkflowHistoryEntry {
   yaml: string;
 }
 
-/** The caller's generated workflows, newest first. */
 export interface WorkflowHistoryResponse {
   items: WorkflowHistoryEntry[];
 }
 
 export interface GenerateWorkflowResponse {
-  /** The access workflow's YAML. */
   yaml: string;
   metadata: {
     templateId: string;
@@ -65,7 +49,6 @@ export interface GenerateWorkflowResponse {
     outputFileName: string;
     workflowFiles: WorkflowFileMetadata[];
   };
-  /** Every generated file, with its YAML. */
   workflowFiles: WorkflowFile[];
 }
 
@@ -122,7 +105,6 @@ export interface WorkflowSettingsPreviewResponse {
 
 export type WorkflowUpdateRequestStatus = 'created' | 'failed';
 
-/** A stored request to update a project's workflows through a pull request. */
 export interface WorkflowUpdateRequestRecord {
   id: string;
   projectId: string;
@@ -147,28 +129,21 @@ export interface WorkflowUpdatePullRequestResponse {
   pullRequestNumber: number;
   pullRequestUrl: string;
   status: 'created';
-  /** The stored request, or null when recording it failed. */
   request: WorkflowUpdateRequestRecord | null;
 }
 
-/** Opt-in changes to the generated pipeline. */
 export type WorkflowEnhancement =
   | 'strictProductionApproval'
   | 'enableUatApproval'
   | 'disablePlaywright'
   | 'disableK6';
 
-/** Body of POST /workflows/generate. */
 export interface GenerateWorkflowRequest {
   templateId: string;
-  /** 2 to 80 characters. */
   serviceName: string;
   servicePath?: string;
-  /** Two digits, e.g. `24`. */
   nodeVersion?: string;
-  /** 0 to 100. */
   coverageThreshold?: number;
-  /** A provider plugin id. */
   deploymentProvider?: string;
   enhancements?: WorkflowEnhancement[];
 }

@@ -1,11 +1,3 @@
-/**
- * The caller's plan usage against its limits.
- *
- * GET /usage/me returns UsageMeResponse. `enabled` is false when limits are
- * not enforced for the caller (quotas off, or an internal user); `items`
- * still lists every limit with its current count.
- */
-
 export type UsageLimitCode =
   | 'projects'
   | 'managed_render_services'

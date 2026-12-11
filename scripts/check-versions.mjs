@@ -1,21 +1,8 @@
 #!/usr/bin/env node
-// Fails when a dependency listed by more than one workspace (the root
-// package.json included) has different version ranges there. One range per
-// dependency keeps a single copy in the root node_modules and lets configs in
-// packages/config assume the same tool version everywhere.
-//
-//   npm run check:versions
-//
-// Reads every workspace package.json; needs no install. When two ranges must
-// differ on purpose, add the dependency to ALLOWED_DIFFERENCES with the
-// reason. An entry whose ranges agree again fails the check, so the list only
-// holds live exceptions.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-const ALLOWED_DIFFERENCES = {
-  // 'some-package': 'why the ranges differ on purpose',
-};
+const ALLOWED_DIFFERENCES = {};
 
 const SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 const root = path.resolve(import.meta.dirname, '..');
@@ -45,7 +32,6 @@ const manifests = [
   }),
 ];
 
-// dependency name -> range -> ["@alphaci/web devDependencies", ...]
 const uses = new Map();
 for (const { label, manifest } of manifests) {
   for (const section of SECTIONS) {
