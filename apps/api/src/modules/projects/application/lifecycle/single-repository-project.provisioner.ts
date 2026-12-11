@@ -71,6 +71,7 @@ export class SingleRepositoryProjectProvisioner {
         coverageThreshold: dto.coverageThreshold,
         customOutputFileName: dto.outputFileName,
         hasTestsDirectory: repoShape === 'standalone',
+        hasApiTestCollection: repoShape === 'standalone',
         deploymentProvider: extractDeploymentProvider(
           effectiveDeploymentProvisioning,
           'backend',
@@ -307,6 +308,7 @@ export class SingleRepositoryProjectProvisioner {
         coverageThreshold: dto.coverageThreshold,
         customOutputFileName: dto.outputFileName,
         hasTestsDirectory: input.repoShape === 'standalone',
+        hasApiTestCollection: input.repoShape === 'standalone',
       },
     });
 

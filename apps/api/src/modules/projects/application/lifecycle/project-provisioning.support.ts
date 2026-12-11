@@ -92,6 +92,7 @@ export interface WorkflowBundleOptions {
   workflowVariant?: 'backend' | 'frontend' | undefined;
   centralWorkflowRef?: string | undefined;
   hasTestsDirectory?: boolean | undefined;
+  hasApiTestCollection?: boolean | undefined;
   siblingRepoFullName?: string | undefined;
   environments?: StagedWorkflowEnvironment[] | undefined;
   environmentTargets?: StagedEnvironmentTarget[] | undefined;

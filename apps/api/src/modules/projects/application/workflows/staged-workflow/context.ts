@@ -35,6 +35,7 @@ export interface StagedWorkflowOptions extends GenerateWorkflowDto {
   workflowVariant?: 'backend' | 'frontend';
   centralWorkflowRef?: string;
   hasTestsDirectory?: boolean;
+  hasApiTestCollection?: boolean;
   siblingRepoFullName?: string;
   environments?: StagedWorkflowEnvironment[];
   environmentTargets?: StagedEnvironmentTarget[];
@@ -93,6 +94,7 @@ export interface StagedWorkflowContext {
   stack: WorkflowTemplate['stack'];
   isBackend: boolean;
   hasTestsDirectory: boolean | undefined;
+  hasApiTestCollection: boolean | undefined;
   siblingRepoFullName: string | undefined;
   names: StagedNames;
   branches: readonly string[];
@@ -133,6 +135,7 @@ export function resolveStagedContext(
     stack: template.stack,
     isBackend,
     hasTestsDirectory: dto.hasTestsDirectory,
+    hasApiTestCollection: dto.hasApiTestCollection,
     siblingRepoFullName: dto.siblingRepoFullName,
     names: resolveStagedNames(dto.workflowVariant),
     branches: environmentBranches(dto.environments) ?? PIPELINE_BRANCHES,
@@ -185,6 +188,7 @@ export function resolveToolchain(
     centralWorkflowRef: ctx.centralWorkflowRef,
     checkoutRef: HEAD_SHA_EXPR,
     hasTestsDirectory: ctx.hasTestsDirectory,
+    hasApiTestCollection: ctx.hasApiTestCollection,
     buildBranchCondition: branchIsOneOf(ctx.branches),
     policyJobId: BRANCH_POLICY_JOB_ID,
     accessJobId: VALIDATE_ACCESS_JOB_ID,

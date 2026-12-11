@@ -73,7 +73,7 @@ export function buildVerifyWorkflowFile(
     },
   });
 
-  const contractTestJob = () => ({
+  const contractTestJob = (schemaUrlPath: string) => ({
     needs: [VALIDATE_ACCESS_JOB_ID, RESOLVE_TARGETS_JOB_ID],
     if: branchIsOneOfAndDeployed(['uat'], 'api'),
     uses: `${CENTRAL_WORKFLOW_BASE}/schemathesis-scan.yml@${ctx.centralWorkflowRef}`,
@@ -81,9 +81,7 @@ export function buildVerifyWorkflowFile(
       'working-directory': ctx.servicePath,
       'system-name': ctx.serviceName,
       'base-url': apiUrl('uat'),
-      ...(verification.api!.schemaUrlPath
-        ? { 'schema-url-path': verification.api!.schemaUrlPath }
-        : {}),
+      'schema-url-path': schemaUrlPath,
       'checkout-ref': HEAD_SHA_EXPR,
     },
   });
@@ -244,7 +242,9 @@ export function buildVerifyWorkflowFile(
     ...(verification.api && {
       'api-tests-uat': apiTestJob('uat'),
       'api-tests-main': apiTestJob('main'),
-      'contract-tests-uat': contractTestJob(),
+    }),
+    ...(verification.api?.schemaUrlPath && {
+      'contract-tests-uat': contractTestJob(verification.api.schemaUrlPath),
     }),
     ...(verification.ui && {
       'ui-tests-uat': uiTestJob('uat'),
