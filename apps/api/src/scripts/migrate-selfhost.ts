@@ -27,16 +27,12 @@ async function main(
     return 0;
   }
 
-  const databaseUrl = (
-    env['DATABASE_URL'] ||
-    env['SUPABASE_DB_URL'] ||
-    ''
-  ).trim();
+  const databaseUrl = (env['DATABASE_URL'] ?? '').trim();
   if (!databaseUrl) {
-    console.error('DATABASE_URL (or SUPABASE_DB_URL) is required');
+    console.error('DATABASE_URL is required');
     return 2;
   }
-  const caCert = env['DATABASE_CA_CERT'] || env['SUPABASE_DB_CA_CERT'];
+  const caCert = env['DATABASE_CA_CERT'];
 
   const client = new Client({
     connectionString: databaseUrl,

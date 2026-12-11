@@ -1408,35 +1408,15 @@ describe('API client project setup helpers', () => {
     expect(getApiBaseUrl()).toBe('/api/v1');
   });
 
-  it('accepts NEXT_PUBLIC_API_URL for non-production local development', async () => {
+  it('ignores the retired NEXT_PUBLIC_API_URL name', async () => {
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
-    process.env.NEXT_PUBLIC_API_URL = 'http://127.0.0.1:4500';
+    process.env.NEXT_PUBLIC_API_URL = 'https://flowci-be-test.onrender.com';
     setNodeEnv('test');
     jest.resetModules();
 
     const { getApiBaseUrl } = await import('../support/api-client');
 
-    expect(getApiBaseUrl()).toBe('http://127.0.0.1:4500/api/v1');
-  });
-
-  it('falls back to the legacy API alias in production but warns (no throw)', async () => {
-    delete process.env.NEXT_PUBLIC_API_BASE_URL;
-    process.env.NEXT_PUBLIC_API_URL = 'https://flowci-be-test.onrender.com';
-    setNodeEnv('production');
-    jest.resetModules();
-
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    try {
-      const { getApiBaseUrl } = await import('../support/api-client');
-      expect(getApiBaseUrl()).toBe(
-        'https://flowci-be-test.onrender.com/api/v1',
-      );
-      expect(warnSpy).toHaveBeenCalledWith(
-        expect.stringContaining('NEXT_PUBLIC_API_URL is a legacy alias'),
-      );
-    } finally {
-      warnSpy.mockRestore();
-    }
+    expect(getApiBaseUrl()).toBe('http://localhost:4000/api/v1');
   });
 
   it('loudly errors (but does not throw) when no API URL is set in production', async () => {
@@ -1450,17 +1430,16 @@ describe('API client project setup helpers', () => {
       const { getApiBaseUrl } = await import('../support/api-client');
       expect(getApiBaseUrl()).toBe('http://localhost:4000/api/v1');
       expect(errorSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Neither NEXT_PUBLIC_API_BASE_URL'),
+        expect.stringContaining('NEXT_PUBLIC_API_BASE_URL was not set'),
       );
     } finally {
       errorSpy.mockRestore();
     }
   });
 
-  it('prefers NEXT_PUBLIC_API_BASE_URL over the legacy alias in production', async () => {
+  it('uses NEXT_PUBLIC_API_BASE_URL in production without a warning', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL =
       'https://alphaci-be-test.onrender.com';
-    process.env.NEXT_PUBLIC_API_URL = 'https://flowci-be-test.onrender.com';
     setNodeEnv('production');
     jest.resetModules();
 

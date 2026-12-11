@@ -6,7 +6,7 @@ import { Client } from 'pg';
 import { postgresSslConfig } from '../src/kernel/db/postgres-ssl.config';
 
 const files = process.argv.slice(2);
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 
 async function main(): Promise<void> {
   if (files.length === 0) {
@@ -15,7 +15,7 @@ async function main(): Promise<void> {
     );
   }
   if (!dbUrl) {
-    throw new Error('SUPABASE_DB_URL is required');
+    throw new Error('DATABASE_URL is required');
   }
 
   const migrationFiles = readdirSync(
@@ -47,7 +47,7 @@ async function main(): Promise<void> {
 
   const client = new Client({
     connectionString: dbUrl,
-    ssl: postgresSslConfig(dbUrl, process.env['SUPABASE_DB_CA_CERT']),
+    ssl: postgresSslConfig(dbUrl, process.env['DATABASE_CA_CERT']),
   });
 
   await client.connect();

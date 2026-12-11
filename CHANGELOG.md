@@ -53,6 +53,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Configuration (breaking):** Each setting has one name. Rename `SUPABASE_DB_URL` to `DATABASE_URL`, `SUPABASE_DB_CA_CERT` to `DATABASE_CA_CERT`, `GITHUB_APP` to `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` to `GITHUB_APP_PRIVATE_KEY`, and (web build) `NEXT_PUBLIC_API_URL` to `NEXT_PUBLIC_API_BASE_URL` before upgrading; the old names are no longer read. The self-hosted API now honours `DATABASE_CA_CERT`, which it used to ignore.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

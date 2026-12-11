@@ -21,7 +21,7 @@ The backend owns the session. The frontend sends the session cookie on every API
 
 ## Current rules
 
-- The API base comes from `NEXT_PUBLIC_API_BASE_URL`, inlined at build time. `/api/v1` is appended when missing. `NEXT_PUBLIC_API_URL` remains a legacy alias.
+- The API base comes from `NEXT_PUBLIC_API_BASE_URL`, inlined at build time. `/api/v1` is appended when missing.
 - Every call uses `credentials: "include"`, so the `cicd_workflow_sid` cookie is sent.
 - Sign-in opens `<api>/auth/github/start?returnTo=<frontend>/auth/callback?...`. The backend returns the browser to `returnTo` only when its origin is `FRONTEND_URL`, is listed in `ALLOWED_ORIGINS`, or matches `ALLOWED_ORIGIN_PATTERNS`.
 - On a separate backend origin, the frontend origin must be in the backend `ALLOWED_ORIGINS` (the CORS allow-list).

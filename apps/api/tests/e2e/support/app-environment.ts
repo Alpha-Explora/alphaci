@@ -1,5 +1,5 @@
 const PROVIDER_CREDENTIALS =
-  /^(ALPHACI_RENDER_|ALPHACI_VERCEL_|GITHUB_APP_|RENDER_|VERCEL_|KAFKA_|SUPABASE_DB_CA_CERT$)/;
+  /^(ALPHACI_RENDER_|ALPHACI_VERCEL_|GITHUB_APP_|RENDER_|VERCEL_|KAFKA_|DATABASE_CA_CERT$)/;
 
 for (const key of Object.keys(process.env)) {
   if (PROVIDER_CREDENTIALS.test(key)) delete process.env[key];
@@ -20,7 +20,7 @@ Object.assign(process.env, {
   SUPABASE_URL: 'http://127.0.0.1:9',
   SUPABASE_ANON_KEY: 'e2e-anon-key',
   SUPABASE_SERVICE_ROLE_KEY: 'e2e-service-role-key',
-  SUPABASE_DB_URL: databaseUrl,
+  DATABASE_URL: databaseUrl,
   ALLOWED_ORIGINS: 'http://localhost:3000',
   FRONTEND_URL: 'http://localhost:3000',
   GITHUB_CLIENT_ID: 'e2e-client-id',

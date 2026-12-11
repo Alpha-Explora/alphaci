@@ -3,10 +3,10 @@ import { Client } from 'pg';
 const retentionDays = Number(
   process.env['ARCHIVED_ACCOUNT_RETENTION_DAYS'] ?? 30,
 );
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 
 if (!dbUrl) {
-  console.error('[purge] SUPABASE_DB_URL is not set — aborting.');
+  console.error('[purge] DATABASE_URL is not set — aborting.');
   process.exit(1);
 }
 

@@ -286,7 +286,7 @@ export class GithubAppTokens {
       throw new ServiceUnavailableException(
         `Repository creation in the ${orgLogin} organization is not available: ` +
           'this deployment has no GitHub App credentials. Set GITHUB_APP_ID and ' +
-          'GITHUB_APP_PRIVATE_KEY (or GITHUB_APP / GITHUB_PRIVATE_KEY) and restart the service.',
+          'GITHUB_APP_PRIVATE_KEY and restart the service.',
       );
     }
 

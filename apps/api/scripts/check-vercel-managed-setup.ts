@@ -58,7 +58,7 @@ function reportEnvironmentContext(): void {
     'FLOWCI_RENDER_API_KEY',
     'GITHUB_APP_ID',
     'SUPABASE_URL',
-    'SUPABASE_DB_URL',
+    'DATABASE_URL',
     'SESSION_SECRET',
   ];
   const present = siblings.filter((name) => (process.env[name] ?? '').trim());

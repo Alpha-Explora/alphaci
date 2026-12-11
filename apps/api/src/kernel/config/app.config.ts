@@ -122,11 +122,11 @@ function featureFlagConfig(
   };
 }
 
-function supabaseConfig(env: NodeJS.ProcessEnv): AppConfig['supabase'] {
-  const dbCaCert = env['SUPABASE_DB_CA_CERT']?.trim();
+function databaseConfig(env: NodeJS.ProcessEnv): AppConfig['database'] {
+  const caCert = env['DATABASE_CA_CERT']?.trim();
   return {
-    dbUrl: env['DATABASE_URL']?.trim() || env['SUPABASE_DB_URL']?.trim(),
-    ...(dbCaCert ? { dbCaCert } : {}),
+    url: env['DATABASE_URL']?.trim() || undefined,
+    ...(caCert ? { caCert } : {}),
   };
 }
 
@@ -246,7 +246,7 @@ export function buildAppConfig(env: NodeJS.ProcessEnv): AppConfig {
     envProvisioning: provisioningConfig(env),
     gcpDeployments: gcpDeploymentsConfig(env),
     ...featureFlagConfig(env),
-    supabase: supabaseConfig(env),
+    database: databaseConfig(env),
     session: sessionConfig(env),
     archivedAccountRetentionDays: Number(
       env['ARCHIVED_ACCOUNT_RETENTION_DAYS'] ?? 30,

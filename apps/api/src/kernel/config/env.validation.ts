@@ -13,11 +13,10 @@ export interface EnvironmentVariables {
   ALPHACI_DEPLOYMENT_MODE?: string;
   STORAGE_DRIVER?: string;
   DATABASE_URL?: string;
-  SUPABASE_DB_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
-  SUPABASE_DB_CA_CERT?: string;
+  DATABASE_CA_CERT?: string;
   ALLOWED_ORIGINS: string;
   ALPHACI_CLIENT?: string;
   ALPHACI_CLIENT_CONFIG?: string;
@@ -93,18 +92,6 @@ function requireString(env: RawEnv, key: string): string {
   return value.trim();
 }
 
-function requireStringFromAny(env: RawEnv, keys: string[]): string {
-  const value = getTrimmedString(env, keys);
-  if (!value) {
-    throw new Error(
-      `[env] Missing required environment variable: ${keys[0]}` +
-        (keys.length > 1 ? ` (or alias ${keys.slice(1).join(', ')})` : '') +
-        `. Set it in .env or your deployment secrets before starting the service.`,
-    );
-  }
-  return value;
-}
-
 function requireEnum<T extends string>(
   env: RawEnv,
   key: string,
@@ -164,12 +151,12 @@ function validateDevQuickLoginFlag(env: RawEnv): void {
 function validateProductionGithubAppConfig(env: RawEnv): void {
   if (env['NODE_ENV'] !== 'production') return;
 
-  const appId = requireStringFromAny(env, ['GITHUB_APP_ID', 'GITHUB_APP']);
+  const appId = requireString(env, 'GITHUB_APP_ID');
   const appSlug = requireString(env, 'GITHUB_APP_SLUG');
-  const privateKey = requireStringFromAny(env, [
-    'GITHUB_APP_PRIVATE_KEY',
-    'GITHUB_PRIVATE_KEY',
-  ]).replaceAll('\\n', '\n');
+  const privateKey = requireString(env, 'GITHUB_APP_PRIVATE_KEY').replaceAll(
+    '\\n',
+    '\n',
+  );
 
   if (!/^\d+$/.test(appId)) {
     throw new Error('[env] GITHUB_APP_ID must contain digits only.');
@@ -210,9 +197,7 @@ function validateSelfhostedConfig(env: RawEnv): void {
       '[env] ALPHACI_DEPLOYMENT_MODE=selfhosted requires SESSION_STORE_DRIVER=postgres.',
     );
   }
-  if (
-    getTrimmedString(env, ['DATABASE_URL', 'SUPABASE_DB_URL']) === undefined
-  ) {
+  if (getTrimmedString(env, ['DATABASE_URL']) === undefined) {
     throw new Error(
       '[env] ALPHACI_DEPLOYMENT_MODE=selfhosted requires DATABASE_URL (the Postgres connection string).',
     );

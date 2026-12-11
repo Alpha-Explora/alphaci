@@ -46,8 +46,8 @@ if (dryRun) {
   process.exit(0);
 }
 
-if (!process.env.SUPABASE_DB_URL) {
-  console.log("note: SUPABASE_DB_URL not in this shell; db:apply reads .env\n");
+if (!process.env.DATABASE_URL) {
+  console.log("note: DATABASE_URL not in this shell; db:apply reads .env\n");
 }
 
 let applied = 0;
