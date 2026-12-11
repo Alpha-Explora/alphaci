@@ -3,7 +3,6 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import type {
   CiRunsProjectContext,
   CiRunsProvider,
-  CiRunStage,
   ProjectCiRun,
 } from './project-ci-runs.types';
 
@@ -34,7 +33,7 @@ export class LocalCiRunsProvider implements CiRunsProvider {
 
     const now = '2026-06-12T00:00:00.000Z';
     const runs: ProjectCiRun[] = context.workflowFiles.map((file) => {
-      const stage = this.mapWorkflowNameToStage(file.name);
+      const stage = file.stage;
       return {
         id: `local-${context.projectId}-${stage}`,
         stage,
@@ -60,21 +59,6 @@ export class LocalCiRunsProvider implements CiRunsProvider {
   ): Promise<ProjectCiRun | null> {
     const runs = await this.listRuns(context);
     return runs.find((run) => run.id === runId) ?? null;
-  }
-
-  mapWorkflowNameToStage(workflowName: string): CiRunStage {
-    const normalized = workflowName.toLowerCase();
-    if (normalized.includes('deploy render')) return 'deploy_render';
-    if (normalized.includes('deploy vercel')) return 'deploy_vercel';
-    if (normalized.includes('access')) return 'access_gate';
-    if (normalized.includes('quality')) return 'quality';
-    if (
-      normalized.includes('package') ||
-      normalized.includes('build and deploy')
-    ) {
-      return 'package';
-    }
-    return 'unknown';
   }
 
   private githubWorkflowUrl(

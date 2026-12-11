@@ -214,11 +214,12 @@ export const RunsResponseSchema = z.strictObject({
 export const ProjectCiRunSchema = z.strictObject({
   id: z.string(),
   stage: z.enum([
-    'access_gate',
+    'access',
     'quality',
     'package',
-    'deploy_render',
-    'deploy_vercel',
+    'verify',
+    'guard',
+    'promote',
     'unknown',
   ]),
   workflowName: z.string(),
