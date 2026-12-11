@@ -7,7 +7,9 @@ import {
 } from '#kernel/ports/deployment-runtime.port';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubAccessPort,
+  type GithubBranchesPort,
+  type GithubRepositoriesPort,
 } from '#kernel/ports/github.port';
 import {
   PLATFORM_ADMIN_PORT,
@@ -27,7 +29,7 @@ export interface QaResolvedCommit {
  *   1. the newest READY deployment of that branch that has a commitSha
  *      (via DEPLOYMENT_HISTORY_QUERY — the same port
  *      ProjectPreviewsService/ProjectDeploymentsService use) -> 'deployment';
- *   2. else the GitHub branch head (GithubProjectPort.listBranches) ->
+ *   2. else the GitHub branch head (GithubBranchesPort.listBranches) ->
  *      'branch_head';
  *   3. else null — the caller decides what that means (409 for POST create,
  *      a null field for GET current).
@@ -40,7 +42,9 @@ export class QaCommitResolutionService {
     @Inject(DEPLOYMENT_HISTORY_QUERY)
     private readonly deploymentHistory: DeploymentHistoryQuery,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort &
+      GithubAccessPort &
+      GithubBranchesPort,
     @Inject(PLATFORM_ADMIN_PORT)
     private readonly platformAdmin: PlatformAdminPort,
   ) {}

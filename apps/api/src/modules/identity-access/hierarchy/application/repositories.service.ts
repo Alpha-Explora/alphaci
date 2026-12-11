@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { badRequest, conflict } from '#kernel/http/coded-errors';
 import {
   deliveryProjectNotFound,
@@ -12,7 +12,7 @@ import {
 } from '#kernel/ports/delivery-project-repository-provisioning.port';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
 } from '#kernel/ports/github.port';
 import {
   PROJECT_LOOKUP,
@@ -78,7 +78,7 @@ export class RepositoriesService {
     private readonly deliveryProjectsRepository: DeliveryProjectsRepository,
     private readonly accessService: HierarchyAccessService,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort,
     @Inject(PROJECT_LOOKUP)
     private readonly projectLookup: ProjectLookupPort,
     private readonly auditEventsService: AuditEventPublisher,
@@ -432,17 +432,17 @@ export class RepositoriesService {
       targetDeliveryProjectId: target.id,
     });
     if (losingAccess.length > 0 && !confirmAccessChange) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'MOVE_REVOKES_ACCESS',
-        message: `Moving "${repository.name}" to "${target.name}" removes GitHub Write from ${String(losingAccess.length)} ${losingAccess.length === 1 ? 'person' : 'people'} who ${losingAccess.length === 1 ? 'is' : 'are'} not in that Project.`,
-        people: losingAccess.map(({ userId: id, login, name }) => ({
-          userId: id,
-          login,
-          name,
-        })),
-      });
+      throw conflict(
+        'MOVE_REVOKES_ACCESS',
+        `Moving "${repository.name}" to "${target.name}" removes GitHub Write from ${String(losingAccess.length)} ${losingAccess.length === 1 ? 'person' : 'people'} who ${losingAccess.length === 1 ? 'is' : 'are'} not in that Project.`,
+        {
+          people: losingAccess.map(({ userId: id, login, name }) => ({
+            userId: id,
+            login,
+            name,
+          })),
+        },
+      );
     }
 
     let moved: RepositoryRecord | null;

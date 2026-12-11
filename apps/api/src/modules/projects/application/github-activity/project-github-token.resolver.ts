@@ -2,7 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubAccessPort,
 } from '#kernel/ports/github.port';
 
 /**
@@ -29,7 +30,7 @@ export class ProjectGithubTokenResolver {
 
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort & GithubAccessPort,
   ) {}
 
   async installationFirst(

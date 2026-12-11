@@ -2,7 +2,8 @@ import { BadGatewayException, Inject, Injectable } from '@nestjs/common';
 
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubAccessPort,
+  type GithubActionsPort,
 } from '#kernel/ports/github.port';
 import type { GithubSecretsBroker } from '../../application/github-secrets.broker';
 
@@ -27,7 +28,7 @@ const USER_AGENT = 'cicd-workflow-product';
 export class GithubSecretsProvider implements GithubSecretsBroker {
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubAccessPort & GithubActionsPort,
   ) {}
 
   async resolveInstallationToken(userId: string): Promise<string> {

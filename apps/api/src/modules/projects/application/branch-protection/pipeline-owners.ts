@@ -1,7 +1,8 @@
 import {
   PIPELINE_OWNERS_TEAM_SLUG,
   type GithubPipelineOwnersTeamOutcome,
-  type GithubProjectPort,
+  type GithubBranchesPort,
+  type GithubGovernancePort,
   type GithubRulesetOutcome,
 } from '#kernel/ports/github.port';
 
@@ -50,7 +51,7 @@ export interface PipelineOwnersResult extends PipelineOwnersPreparation {
 
 export class PipelineOwners {
   constructor(
-    private readonly github: GithubProjectPort,
+    private readonly github: GithubBranchesPort & GithubGovernancePort,
     private readonly adminLogins: () => Promise<string[]>,
     private readonly bypassAppId: number | null,
   ) {}

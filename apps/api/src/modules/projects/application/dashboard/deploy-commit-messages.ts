@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubActivityPort,
 } from '#kernel/ports/github.port';
 import { ProjectGithubTokenResolver } from '../github-activity/project-github-token.resolver';
 
@@ -32,7 +32,7 @@ export class DeployCommitMessages {
 
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly github: GithubProjectPort,
+    private readonly github: GithubActivityPort,
     private readonly tokens: ProjectGithubTokenResolver,
   ) {}
 

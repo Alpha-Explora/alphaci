@@ -2,14 +2,16 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubBranchesPort,
+  type GithubActionsPort,
 } from '#kernel/ports/github.port';
 
 /**
  * Setup-flow GitHub helpers for onboarding an existing repository.
  *
- * Extracted verbatim from ProjectsService: default-branch resolution, uat
- * branch creation, and best-effort secret cleanup after a failed setup.
+ * Default-branch resolution, uat branch creation, and best-effort secret
+ * cleanup after a failed setup.
  */
 @Injectable()
 export class SetupBranchService {
@@ -17,7 +19,9 @@ export class SetupBranchService {
 
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort &
+      GithubBranchesPort &
+      GithubActionsPort,
   ) {}
   /**
    * The branch an onboarded repository's workflows belong on.

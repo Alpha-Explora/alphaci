@@ -1,19 +1,17 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
   UnauthorizedException,
-  UnprocessableEntityException,
 } from '@nestjs/common';
 
 import { QA_BRANCH, WORKING_BRANCH } from '#kernel/config/pipeline-branches';
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubBranchesPort,
+  type GithubPullRequestsPort,
 } from '#kernel/ports/github.port';
 import { canAddBrowserTests } from '#kernel/rules/persona-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
@@ -35,6 +33,7 @@ import {
   readPlaywrightVersion,
   updatePackageJson,
 } from './browser-tests.package-json';
+import { conflict, forbidden, unprocessable } from '#kernel/http/coded-errors';
 
 const PACKAGE_JSON = 'package.json';
 const LOCKFILES = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'] as const;
@@ -117,12 +116,7 @@ function ownTestsOf(
 }
 
 function reauth(): ConflictException {
-  return new ConflictException({
-    statusCode: 409,
-    error: 'Conflict',
-    code: 'GITHUB_REAUTH',
-    message: 'Sign in to GitHub again, then retry.',
-  });
+  return conflict('GITHUB_REAUTH', 'Sign in to GitHub again, then retry.');
 }
 
 /**
@@ -139,13 +133,10 @@ export class BrowserTestsService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly github: GithubProjectPort,
+    private readonly github: GithubBranchesPort & GithubPullRequestsPort,
     private readonly tokens: ProjectGithubTokenResolver,
-    // Explicit token: see qa-promotion.service.ts - without it @Optional()
-    // silently injects undefined.
-    @Optional()
     @Inject(AuditEventPublisher)
-    private readonly audit?: AuditEventPublisher,
+    private readonly audit: AuditEventPublisher,
   ) {}
 
   async getStatus(
@@ -211,12 +202,10 @@ export class BrowserTestsService {
 
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canAddBrowserTests(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'BROWSER_TESTS_ROLE_FORBIDDEN',
-        message: 'Your role cannot add browser tests to this project.',
-      });
+      throw forbidden(
+        'BROWSER_TESTS_ROLE_FORBIDDEN',
+        'Your role cannot add browser tests to this project.',
+      );
     }
 
     // No installation-token fallback: the pull request must be the person's.
@@ -238,33 +227,25 @@ export class BrowserTestsService {
         pr.headRef.startsWith(BRANCH_BASE) && pr.baseRef === WORKING_BRANCH,
     );
     if (existing) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_PR_OPEN',
-        message: `A browser-tests pull request (#${String(existing.number)}) is already open.`,
-        pullRequestNumber: existing.number,
-        branch: existing.headRef,
-      });
+      throw conflict(
+        'BROWSER_TESTS_PR_OPEN',
+        `A browser-tests pull request (#${String(existing.number)}) is already open.`,
+        { pullRequestNumber: existing.number, branch: existing.headRef },
+      );
     }
 
     const found = await this.inspect(token, repoFullName);
     if (!found.devBranchFound) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_NO_DEV_BRANCH',
-        message: `This repository has no ${WORKING_BRANCH} branch yet.`,
-      });
+      throw conflict(
+        'BROWSER_TESTS_NO_DEV_BRANCH',
+        `This repository has no ${WORKING_BRANCH} branch yet.`,
+      );
     }
     if (!isFrontendPackage(found.packageJson)) {
-      throw new UnprocessableEntityException({
-        statusCode: 422,
-        error: 'Unprocessable Entity',
-        code: 'BROWSER_TESTS_NOT_FRONTEND',
-        message:
-          'This repository does not look like a frontend project (no Next.js or React dependency in package.json).',
-      });
+      throw unprocessable(
+        'BROWSER_TESTS_NOT_FRONTEND',
+        'This repository does not look like a frontend project (no Next.js or React dependency in package.json).',
+      );
     }
 
     // Plan: only what is MISSING is written; nothing existing is overwritten.
@@ -309,12 +290,10 @@ export class BrowserTestsService {
     }
 
     if (toCommit.length === 0) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_NOTHING_TO_ADD',
-        message: 'The browser tests are already in this repository.',
-      });
+      throw conflict(
+        'BROWSER_TESTS_NOTHING_TO_ADD',
+        'The browser tests are already in this repository.',
+      );
     }
 
     const body = buildPullRequestBody({
@@ -351,27 +330,15 @@ export class BrowserTestsService {
       if (result.reason === 'branch_exists') continue;
       if (result.reason === 'unauthorized') throw reauth();
       if (result.reason === 'forbidden') {
-        throw new ForbiddenException({
-          statusCode: 403,
-          error: 'Forbidden',
-          code: 'GITHUB_WRITE_FORBIDDEN',
-          message: result.message,
-        });
+        throw forbidden('GITHUB_WRITE_FORBIDDEN', result.message);
       }
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_NO_DEV_BRANCH',
-        message: result.message,
-      });
+      throw conflict('BROWSER_TESTS_NO_DEV_BRANCH', result.message);
     }
     if (!branch) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_BRANCH_TAKEN',
-        message: `Could not find a free ${BRANCH_BASE} branch name. Delete an old one and retry.`,
-      });
+      throw conflict(
+        'BROWSER_TESTS_BRANCH_TAKEN',
+        `Could not find a free ${BRANCH_BASE} branch name. Delete an old one and retry.`,
+      );
     }
 
     const pr = await this.github.openPullRequest(token, repoFullName, {
@@ -381,16 +348,14 @@ export class BrowserTestsService {
       body,
     });
     if (!pr.created) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'BROWSER_TESTS_PR_REFUSED',
-        message: `The files were committed to ${branch}, but GitHub refused the pull request: ${pr.message}`,
-        branch,
-      });
+      throw conflict(
+        'BROWSER_TESTS_PR_REFUSED',
+        `The files were committed to ${branch}, but GitHub refused the pull request: ${pr.message}`,
+        { branch },
+      );
     }
 
-    await this.audit?.recordProjectEvent({
+    await this.audit.recordProjectEvent({
       actorUserId: userId,
       projectId,
       eventCode: 'browser_tests_pull_request_created',
