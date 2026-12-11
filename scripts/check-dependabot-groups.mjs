@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Fails when a wildcard in a named Dependabot group is missing from the
-// exclude-patterns of a `dependency-type` group in the same ecosystem.
-//
-//   npm run check:dependabot
-//
-// Dependabot gives an update to the most specific group that matches, and it
-// ranks `dependency-type` above a wildcard pattern. A wildcard the catch-all
-// groups do not exclude therefore never reaches its named group: that split
-// stylelint 18 from stylelint-config-standard 41 and @nestjs/core from
-// @nestjs/testing. Exact names win on their own and need no exclusion.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { load } from 'js-yaml';

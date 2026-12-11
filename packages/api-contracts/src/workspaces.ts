@@ -1,21 +1,7 @@
-/**
- * The caller's workspaces (the product's "Teams") and their members.
- *
- * GET /workspaces/me returns WorkspacesMeResponse. GET
- * /workspaces/:workspaceId/members returns WorkspaceMemberSummary[]. When the
- * `identity.workspaces` capability is off the routes answer 404, so `enabled`
- * is always `true` on a response.
- */
-
 import type { GroupRole } from './groups.js';
 
-/** The caller's tier in a workspace: the same column a group's `role` reads. */
 export type WorkspaceRole = GroupRole;
 
-/**
- * Every workspace is a team. The column is still selected and sent, and the
- * database CHECK permits nothing else since personal workspaces were removed.
- */
 export type WorkspaceKind = 'team';
 
 export interface WorkspaceSummary {
