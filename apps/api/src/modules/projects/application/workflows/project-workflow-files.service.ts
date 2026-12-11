@@ -58,6 +58,7 @@ export class ProjectWorkflowFilesService {
     workflowVariant?: 'backend' | 'frontend' | undefined;
     centralWorkflowRef?: string | undefined;
     hasTestsDirectory?: boolean | undefined;
+    hasApiTestCollection?: boolean | undefined;
     siblingRepoFullName?: string | undefined;
     environments?: StagedWorkflowEnvironment[] | undefined;
     environmentTargets?: StagedEnvironmentTarget[] | undefined;
@@ -75,6 +76,7 @@ export class ProjectWorkflowFilesService {
       workflowVariant,
       centralWorkflowRef,
       hasTestsDirectory,
+      hasApiTestCollection,
       siblingRepoFullName,
       environments,
       environmentTargets,
@@ -102,6 +104,7 @@ export class ProjectWorkflowFilesService {
         ...(workflowVariant !== undefined && { workflowVariant }),
         ...(centralWorkflowRef !== undefined && { centralWorkflowRef }),
         ...(hasTestsDirectory !== undefined && { hasTestsDirectory }),
+        ...(hasApiTestCollection !== undefined && { hasApiTestCollection }),
         ...(siblingRepoFullName !== undefined && { siblingRepoFullName }),
         ...(environments?.length && { environments }),
         ...(environmentTargets && { environmentTargets }),

@@ -1,6 +1,11 @@
 import { resolveCentralWorkflowBase } from '#kernel/config/central-workflow';
 import { NPM_INSTALL_COOLDOWN } from '../../../domain/npm-install-cooldown.rule';
+import {
+  API_TEST_COLLECTION_PATH,
+  API_TEST_SMOKE_FOLDER,
+} from '../../../scaffolds/api-test-starter';
 import type {
+  ToolchainApiVerification,
   ToolchainFragment,
   ToolchainUiVerification,
   ToolchainFragmentContext,
@@ -10,6 +15,7 @@ import type {
 const CENTRAL_WORKFLOW_BASE = resolveCentralWorkflowBase();
 
 interface NodeStackProfile {
+  readonly apiVerification?: ToolchainApiVerification;
   readonly uiVerification?: ToolchainUiVerification;
   readonly testWorkflow: 'backend-tests.yml' | 'frontend-tests.yml';
   readonly testJobId: 'backend-tests' | 'frontend-tests';
@@ -26,6 +32,14 @@ const BACKEND_PROFILE: NodeStackProfile = {
   testCommand:
     'npm test -- --coverage --coverageReporters=json-summary --coverageReporters=lcov --json --outputFile=test-results.json',
   extraWith: (_context, stack) => ({ 'backend-stack': stack }),
+};
+
+const NEST_PROFILE: NodeStackProfile = {
+  ...BACKEND_PROFILE,
+  apiVerification: {
+    collectionPath: API_TEST_COLLECTION_PATH,
+    smokeFolder: API_TEST_SMOKE_FOLDER,
+  },
 };
 
 const FRONTEND_PROFILE: NodeStackProfile = {
@@ -181,6 +195,10 @@ function nodeFragment(
     stack,
     build: (context) => ({
       ...buildNodeQualityJobs(stack, profile, context),
+      ...(profile.apiVerification &&
+        context.hasApiTestCollection && {
+          apiVerification: profile.apiVerification,
+        }),
       ...(profile.uiVerification && {
         uiVerification: profile.uiVerification,
       }),
@@ -189,7 +207,7 @@ function nodeFragment(
 }
 
 export const nodeToolchainFragments: readonly ToolchainFragment[] = [
-  nodeFragment('nestjs', BACKEND_PROFILE),
+  nodeFragment('nestjs', NEST_PROFILE),
   nodeFragment('nodejs', BACKEND_PROFILE),
   nodeFragment('nextjs', FRONTEND_PROFILE),
   nodeFragment('react', FRONTEND_PROFILE),

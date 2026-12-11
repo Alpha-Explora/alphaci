@@ -26,6 +26,7 @@ const context: ToolchainFragmentContext = {
   centralWorkflowRef: 'v1',
   checkoutRef: '${{ github.sha }}',
   hasTestsDirectory: undefined,
+  hasApiTestCollection: undefined,
   buildBranchCondition: "${{ github.ref_name == 'dev' }}",
   policyJobId: 'branch-policy',
   accessJobId: 'validate-access',
@@ -107,6 +108,27 @@ describe('toolchain registry', () => {
       }).qualityJobs['frontend-tests'] as { with: Record<string, unknown> };
 
       expect(scaffolded.with['unit-tests-directory']).toBe('tests/unit');
+    });
+
+    it('declares the NestJS API suite only for a repository scaffolded with one', () => {
+      expect(
+        defaultToolchainRegistry.build('nestjs', context).apiVerification,
+      ).toBeUndefined();
+      expect(
+        defaultToolchainRegistry.build('nestjs', {
+          ...context,
+          hasApiTestCollection: true,
+        }).apiVerification,
+      ).toEqual({ collectionPath: 'tests/api', smokeFolder: 'smoke' });
+    });
+
+    it('declares no API suite for a plain Node service, which has no server', () => {
+      expect(
+        defaultToolchainRegistry.build('nodejs', {
+          ...context,
+          hasApiTestCollection: true,
+        }).apiVerification,
+      ).toBeUndefined();
     });
 
     it('depends on the policy and access jobs it was given, not on literals', () => {

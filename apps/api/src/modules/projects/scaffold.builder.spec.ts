@@ -203,6 +203,43 @@ describe('buildProjectScaffold', () => {
     );
   });
 
+  it.each([
+    ['standalone', ''],
+    ['multi', ''],
+    ['microservices', 'backend/'],
+  ])(
+    'ships a %s NestJS service with an API suite its health route passes',
+    (repoShape, prefix) => {
+      const files = buildProjectScaffold({ ...baseOptions, repoShape });
+      const contentOf = (path: string) =>
+        files.find((file) => file.path === `${prefix}${path}`)?.content;
+
+      expect(JSON.parse(contentOf('tests/api/bruno.json')!)).toMatchObject({
+        name: 'orders-api',
+        type: 'collection',
+      });
+      const health = contentOf('tests/api/smoke/health.bru')!;
+      expect(health).toContain('url: {{BASE_URL}}/health');
+      expect(health).toContain(
+        'expect(res.body.service).to.equal("orders-api")',
+      );
+      expect(contentOf('src/health.controller.ts')).toContain(
+        "service: 'orders-api'",
+      );
+    },
+  );
+
+  it('ships no API suite for a plain Node package, which serves nothing', () => {
+    const files = buildProjectScaffold({
+      ...baseOptions,
+      stack: 'node',
+      repoShape: 'standalone',
+    });
+    expect(files.some((file) => file.path.startsWith('tests/api/'))).toBe(
+      false,
+    );
+  });
+
   it("renders the monorepo workspace scaffold for the catalog ID 'mono'", () => {
     const files = buildProjectScaffold({ ...baseOptions, repoShape: 'mono' });
     const paths = files.map((file) => file.path);

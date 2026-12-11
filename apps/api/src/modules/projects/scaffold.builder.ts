@@ -1,4 +1,5 @@
 import { browserTestDevDependencies } from './application/workflows/browser-test-dependencies';
+import { buildApiTestStarterFiles } from './scaffolds/api-test-starter';
 import { buildBrowserTestStarterFiles } from './scaffolds/browser-test-starter';
 import { buildDotnetStandaloneScaffold } from './scaffolds/dotnet-scaffold';
 import type { ScaffoldFile } from './scaffolds/scaffold-file';
@@ -327,21 +328,25 @@ function buildNestAppModule(): string {
   ].join('\n');
 }
 
-function buildNestHealthController(): string {
+function buildNestHealthController(serviceName: string): string {
   return [
     "import { Controller, Get } from '@nestjs/common';",
     '',
     `@Controller('${SCAFFOLD_RUNTIME_CONTRACTS.nestjs.healthPath.slice(1)}')`,
     'export class HealthController {',
     '  @Get()',
-    '  check(): { status: string; uptimeSeconds: number } {',
-    "    return { status: 'ok', uptimeSeconds: Math.floor(process.uptime()) };",
+    '  check(): { status: string; service: string; uptimeSeconds: number } {',
+    '    return {',
+    "      status: 'ok',",
+    `      service: '${serviceName}',`,
+    '      uptimeSeconds: Math.floor(process.uptime()),',
+    '    };',
     '  }',
     '}',
   ].join('\n');
 }
 
-function buildNestHealthControllerSpec(): string {
+function buildNestHealthControllerSpec(serviceName: string): string {
   return [
     "import { HealthController } from '../../src/health.controller';",
     '',
@@ -350,6 +355,7 @@ function buildNestHealthControllerSpec(): string {
     '    const body = new HealthController().check();',
     '',
     "    expect(body.status).toBe('ok');",
+    `    expect(body.service).toBe('${serviceName}');`,
     '    expect(body.uptimeSeconds).toBeGreaterThanOrEqual(0);',
     '  });',
     '});',
@@ -828,12 +834,17 @@ function buildServiceSubdirFiles(
       { path: `${dir}/src/app.module.ts`, content: buildNestAppModule() },
       {
         path: `${dir}/src/health.controller.ts`,
-        content: buildNestHealthController(),
+        content: buildNestHealthController(serviceName),
       },
       {
         path: `${dir}/tests/unit/health.controller.spec.ts`,
-        content: buildNestHealthControllerSpec(),
+        content: buildNestHealthControllerSpec(serviceName),
       },
+      ...buildApiTestStarterFiles(
+        serviceName,
+        SCAFFOLD_RUNTIME_CONTRACTS.nestjs.healthPath,
+        dir,
+      ),
       { path: `${dir}/src/main.ts`, content: buildNestMain() },
       {
         path: `${dir}/Dockerfile`,
@@ -935,12 +946,16 @@ function buildStandaloneScaffold(
       { path: 'src/app.module.ts', content: buildNestAppModule() },
       {
         path: 'src/health.controller.ts',
-        content: buildNestHealthController(),
+        content: buildNestHealthController(serviceName),
       },
       {
         path: 'tests/unit/health.controller.spec.ts',
-        content: buildNestHealthControllerSpec(),
+        content: buildNestHealthControllerSpec(serviceName),
       },
+      ...buildApiTestStarterFiles(
+        serviceName,
+        SCAFFOLD_RUNTIME_CONTRACTS.nestjs.healthPath,
+      ),
       { path: 'src/main.ts', content: buildNestMain() },
     ];
   } else if (stack === 'nextjs') {
