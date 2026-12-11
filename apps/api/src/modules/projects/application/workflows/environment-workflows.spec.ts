@@ -19,6 +19,7 @@ const template: WorkflowTemplate = {
   categories: ['backend'],
   filePatterns: ['**/*.ts'],
   stack: 'nestjs',
+  kind: 'backend',
   propertiesPath: '/properties.json',
   workflowPath: '/template.yml',
 };
@@ -312,6 +313,7 @@ describe('verify stage of an environment pipeline', () => {
     ...template,
     id: 'fe-react',
     stack: 'react',
+    kind: 'frontend',
   };
   const verifyOf = (bundleOptions: StagedWorkflowOptions, from = template) => {
     const file = buildStagedWorkflowBundle(

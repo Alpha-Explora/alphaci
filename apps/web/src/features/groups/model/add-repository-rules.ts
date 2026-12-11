@@ -89,9 +89,7 @@ export function hostingProviderName(kind: 'frontend' | 'backend'): string {
 function repoShapeField(
   repoShape: string | undefined,
 ): Pick<CreateRepositoryRequest, 'repoShape'> {
-  return repoShape === 'mono' || repoShape === 'monorepo'
-    ? { repoShape }
-    : { repoShape: 'standalone' };
+  return repoShape === 'mono' ? { repoShape } : { repoShape: 'standalone' };
 }
 
 export function addRepositoryRequest(

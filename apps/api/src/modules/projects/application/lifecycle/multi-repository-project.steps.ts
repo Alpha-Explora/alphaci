@@ -8,7 +8,7 @@ import {
   combineDeploymentProvisioningResults,
   extractDeploymentProvider,
 } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type {
   CreateProjectDto,
   DeploymentProvisioningRequestDto,
@@ -252,7 +252,7 @@ export async function persistMultiRepoStandaloneRow(input: {
       status: 'provisioned',
       repoUrl,
       visibility: dto.visibility,
-      repoShape: normalizeRepoShape(dto.repoShape),
+      repoShape: repoShapeOf(dto.repoShape),
       projectTypeId: slot.projectTypeId,
       workflowRecipeId: slot.workflowRecipeId ?? null,
       ...(dto.environments ? { environments: dto.environments } : {}),

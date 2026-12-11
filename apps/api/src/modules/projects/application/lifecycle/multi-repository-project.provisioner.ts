@@ -143,7 +143,7 @@ export class MultiRepositoryProjectProvisioner {
       projectId: backendProvision.row.id,
       repoFullName: beRepoFullName,
       metadata: {
-        repoShape: 'multi-repo',
+        repoShape: 'multi',
         projectTypeId: backend.projectTypeId,
         ...(frontendProvision.feRepoFullName
           ? { secondaryRepoFullName: frontendProvision.feRepoFullName }

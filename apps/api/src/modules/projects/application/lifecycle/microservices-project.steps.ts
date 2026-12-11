@@ -5,7 +5,7 @@ import type { DeploymentProvisioningResult } from '#kernel/ports/deployment-runt
 import { resolveDeploymentWorkflowTargets } from '../workflows/deployment-workflow-targets';
 import { workflowFileMetadata } from '../dashboard/project-overview.view';
 import { extractDeploymentProvider } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type {
   CreateProjectDto,
   DeploymentProvisioningRequestDto,
@@ -245,7 +245,7 @@ export async function persistPackedBackendRow(input: {
       status: 'provisioned',
       repoUrl,
       visibility: dto.visibility,
-      repoShape: normalizeRepoShape(dto.repoShape),
+      repoShape: repoShapeOf(dto.repoShape),
       projectTypeId: backend.projectTypeId,
       workflowRecipeId: backend.workflowRecipeId ?? null,
       ...(dto.environments ? { environments: dto.environments } : {}),
@@ -420,7 +420,7 @@ export async function persistPackedFrontendRowIfPushed(input: {
         githubCommitUrl: input.frontendPushResult.commitUrl,
         repoUrl: input.repoUrl,
         visibility: input.dto.visibility,
-        repoShape: normalizeRepoShape(input.dto.repoShape),
+        repoShape: repoShapeOf(input.dto.repoShape),
         projectTypeId: input.frontend.projectTypeId,
         workflowRecipeId: input.frontend.workflowRecipeId ?? null,
         projectOptions: {

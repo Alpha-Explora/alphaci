@@ -103,7 +103,7 @@ const environmentDto = {
   repoName: 'orders',
   visibility: 'private',
   repoShape: 'standalone',
-  projectTypeId: 'nestjs-api',
+  projectTypeId: 'nestjs',
   workflowRecipeId: 'backend-api-ci',
   serviceName: 'orders-api',
   environments: [

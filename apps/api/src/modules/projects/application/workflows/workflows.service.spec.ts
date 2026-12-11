@@ -38,6 +38,7 @@ const fakeTemplate: WorkflowTemplate = {
   categories: ['Backend'],
   filePatterns: ['**/*.ts'],
   stack: 'nestjs',
+  kind: 'backend',
   propertiesPath: '/path/nestjs-be.properties.json',
   workflowPath: '/path/nestjs-be.yml',
 };

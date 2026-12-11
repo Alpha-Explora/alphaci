@@ -153,7 +153,7 @@ describe('Request body validation', () => {
         .send({
           repoName,
           visibility: 'private',
-          projectTypeId: 'nestjs-api',
+          projectTypeId: 'nestjs',
           serviceName: 'api',
         })
         .expect(400);

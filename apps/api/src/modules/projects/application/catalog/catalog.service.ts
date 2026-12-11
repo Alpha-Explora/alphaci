@@ -16,6 +16,7 @@ import type {
   NodeVersionOption,
   ProjectOptionsResponse,
   ProjectTypeOption,
+  TemplateStack,
 } from '@alphaci/api-contracts';
 
 import type { AppConfig } from '#kernel/config/app.config';
@@ -33,6 +34,18 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type ProjectOptionsResult = Omit<ProjectOptionsResponse, 'enforcedOrg'>;
+
+export const TEMPLATE_STACK_KINDS: Readonly<
+  Record<TemplateStack, WorkflowTemplate['kind']>
+> = {
+  nextjs: 'frontend',
+  react: 'frontend',
+  'react-native': 'frontend',
+  expo: 'frontend',
+  nestjs: 'backend',
+  nodejs: 'backend',
+  dotnet: 'backend',
+};
 
 function withServiceRuntime(
   options: ProjectOptionsResult,
@@ -514,10 +527,11 @@ export class CatalogService implements OnModuleInit {
             categories,
             filePatterns,
             stack,
-            ...(catalogEntry?.kind === 'frontend' ||
-            catalogEntry?.kind === 'backend'
-              ? { kind: catalogEntry.kind }
-              : {}),
+            kind:
+              catalogEntry?.kind === 'frontend' ||
+              catalogEntry?.kind === 'backend'
+                ? catalogEntry.kind
+                : TEMPLATE_STACK_KINDS[stack],
             ...(catalogEntry?.runtime ? { runtime: catalogEntry.runtime } : {}),
             ...(catalogEntry?.defaultRuntimeVersion
               ? { runtimeVersion: catalogEntry.defaultRuntimeVersion }

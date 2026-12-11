@@ -74,7 +74,7 @@ export interface CatalogTemplate {
   categories: string[];
   filePatterns: string[];
   stack: TemplateStack;
-  kind?: 'frontend' | 'backend';
+  kind: 'frontend' | 'backend';
   runtime?: string;
   runtimeVersion?: string;
   propertiesPath: string;

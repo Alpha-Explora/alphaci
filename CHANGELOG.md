@@ -53,6 +53,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** Repository shapes and project types have one id each, the catalog's (`mono`, `multi`, `nestjs`, `react` …); `monorepo`, `multi-repo` and ids such as `nestjs-api` are no longer accepted. Apply `20261211000000_one_repo_shape_and_stack_vocabulary.sql` to rewrite stored values.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

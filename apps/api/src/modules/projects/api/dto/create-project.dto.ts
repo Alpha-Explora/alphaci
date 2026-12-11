@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import type { DeploymentProviderId } from '#kernel/ports/deployment-runtime.port';
+import { REPO_SHAPES } from '../../domain/repo-shape';
 import { CreateProjectEnvironmentDto } from './project-environment.dto';
 import {
   WORKFLOW_SERVICE_NAME,
@@ -275,14 +276,7 @@ export class CreateProjectDto implements CreateProjectRequest {
   installationId?: number;
 
   @IsOptional()
-  @IsIn([
-    'standalone',
-    'mono',
-    'monorepo',
-    'multi',
-    'multi-repo',
-    'microservices',
-  ])
+  @IsIn(REPO_SHAPES)
   repoShape?: string;
 
   @IsString()

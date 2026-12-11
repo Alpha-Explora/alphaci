@@ -264,6 +264,7 @@ const template = {
   categories: ['frontend'],
   filePatterns: ['package.json'],
   stack: 'react' as const,
+  kind: 'frontend' as const,
   propertiesPath: 'workflow-templates/frontend-react.properties.yml',
   workflowPath: 'workflow-templates/frontend-react.yml',
 };
@@ -281,7 +282,7 @@ const projectOptions = {
       description: 'One repository contains one app or service.',
     },
     {
-      id: 'monorepo',
+      id: 'mono',
       label: 'Monorepo',
       enabled: false,
       description: 'Reserved for later.',

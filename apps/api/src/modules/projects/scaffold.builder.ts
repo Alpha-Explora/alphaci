@@ -6,7 +6,7 @@ import {
   normalizeProjectStack,
   SCAFFOLD_RUNTIME_CONTRACTS,
 } from './scaffolds/service-runtime-contract';
-import { normalizeRepoShape } from './domain/repo-shape';
+import { repoShapeOf } from './domain/repo-shape';
 import { NPM_INSTALL_COOLDOWN } from './domain/npm-install-cooldown.rule';
 
 export type { ScaffoldFile } from './scaffolds/scaffold-file';
@@ -1085,8 +1085,8 @@ export function buildProjectScaffold(
       : {}),
   };
 
-  switch (normalizeRepoShape(normalizedOptions.repoShape)) {
-    case 'monorepo':
+  switch (repoShapeOf(normalizedOptions.repoShape)) {
+    case 'mono':
       return buildMonorepoScaffold(normalizedOptions);
     case 'microservices':
       return buildMicroservicesScaffold(normalizedOptions);

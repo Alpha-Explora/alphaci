@@ -3,10 +3,11 @@ import {
   normalizeProjectStack,
   scaffoldRuntimeContract,
   SCAFFOLD_RUNTIME_CONTRACTS,
-  type CanonicalStack,
+  SCAFFOLD_STACKS,
+  type ScaffoldStack,
 } from './service-runtime-contract';
 
-const STACKS = Object.keys(SCAFFOLD_RUNTIME_CONTRACTS) as CanonicalStack[];
+const STACKS = Object.keys(SCAFFOLD_RUNTIME_CONTRACTS) as ScaffoldStack[];
 
 function file(files: ScaffoldFile[], path: string | RegExp): string {
   const found = files.find((item) =>
@@ -29,7 +30,7 @@ function listenPort(dockerfile: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-function served(stack: CanonicalStack, files: ScaffoldFile[], dir = '') {
+function served(stack: ScaffoldStack, files: ScaffoldFile[], dir = '') {
   const dockerfile = file(files, `${dir}Dockerfile`);
   switch (stack) {
     case 'nestjs': {
@@ -76,7 +77,7 @@ function served(stack: CanonicalStack, files: ScaffoldFile[], dir = '') {
   }
 }
 
-function expected(stack: CanonicalStack) {
+function expected(stack: ScaffoldStack) {
   const { containerPort, healthPath } = SCAFFOLD_RUNTIME_CONTRACTS[stack];
   switch (stack) {
     case 'nestjs':
@@ -174,16 +175,24 @@ describe('scaffold runtime contracts', () => {
 describe('scaffoldRuntimeContract', () => {
   it.each([
     ['nestjs', SCAFFOLD_RUNTIME_CONTRACTS.nestjs],
-    ['nestjs-api', SCAFFOLD_RUNTIME_CONTRACTS.nestjs],
     ['dotnet', SCAFFOLD_RUNTIME_CONTRACTS.dotnet],
     ['nodejs', SCAFFOLD_RUNTIME_CONTRACTS.nodejs],
     ['nextjs', SCAFFOLD_RUNTIME_CONTRACTS.nextjs],
-    ['react-app', SCAFFOLD_RUNTIME_CONTRACTS.react],
+    ['react', SCAFFOLD_RUNTIME_CONTRACTS.react],
   ])('resolves %s', (projectTypeId, contract) => {
     expect(scaffoldRuntimeContract(projectTypeId)).toEqual(contract);
   });
 
-  it.each([[null], [undefined], [''], ['  '], ['expo'], ['react-native']])(
+  it.each([
+    [null],
+    [undefined],
+    [''],
+    ['  '],
+    ['expo'],
+    ['react-native'],
+    ['nestjs-api'],
+    ['react-app'],
+  ])(
     'has no contract for %j: no scaffold, so the caller keeps its fallback',
     (projectTypeId) => {
       expect(scaffoldRuntimeContract(projectTypeId)).toBeNull();
@@ -192,11 +201,19 @@ describe('scaffoldRuntimeContract', () => {
 });
 
 describe('normalizeProjectStack', () => {
-  it('maps catalog stack IDs and legacy project type IDs to canonical stacks', () => {
-    expect(normalizeProjectStack('nextjs')).toBe('nextjs');
-    expect(normalizeProjectStack('react-app')).toBe('react');
-    expect(normalizeProjectStack('nestjs-api')).toBe('nestjs');
-    expect(normalizeProjectStack('nodejs-api')).toBe('nodejs');
+  it('accepts exactly the catalog stack keys', () => {
+    for (const stack of SCAFFOLD_STACKS) {
+      expect(normalizeProjectStack(stack)).toBe(stack);
+    }
+    expect(normalizeProjectStack(' nextjs ')).toBe('nextjs');
+  });
+
+  it('rejects the retired project type ids', () => {
+    for (const retired of ['react-app', 'nestjs-api', 'nodejs-api']) {
+      expect(() => normalizeProjectStack(retired)).toThrow(
+        /Unsupported project stack/,
+      );
+    }
   });
 
   it('falls back to nodejs when no stack was recorded', () => {
