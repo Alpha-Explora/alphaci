@@ -24,7 +24,7 @@ sources:
 
 ## Context
 
-The code base held about 11,700 prose comment blocks, 7.4% of its source lines. Read one by one they fall into four kinds. A tautology repeats the name, signature or next line. A stale comment describes code, routes or designs that no longer exist. An excuse justifies a shortcut ("for now", "an older client still sends", "kept for historical rows"), and the next change copies the shortcut along with the comment. A decision record states a non-obvious why that the code cannot show. Only the last kind is worth keeping, and a comment is the wrong place for it: it is not reviewed as a decision, is not found when the area is redesigned, and decays with the line it sits on.
+The code base held about 11,900 prose comment blocks, about 7.4% of its source lines. Read one by one they fall into four kinds. A tautology repeats the name, signature or next line. A stale comment describes code, routes or designs that no longer exist. An excuse justifies a shortcut ("for now", "an older client still sends", "kept for historical rows"), and the next change copies the shortcut along with the comment. A decision record states a non-obvious why that the code cannot show. Only the last kind is worth keeping, and a comment is the wrong place for it: it is not reviewed as a decision, is not found when the area is redesigned, and decays with the line it sits on.
 
 ## Decisions
 
@@ -35,7 +35,7 @@ The code base held about 11,700 prose comment blocks, 7.4% of its source lines. 
 
 ## Consequences
 
-- Deleting every remaining prose comment sheds about 36,000 lines (`node scripts/comments/comment-inventory.mjs` prints the current figure).
+- Deleting every remaining prose comment (11,591 blocks in 1,804 files when this ADR was accepted) sheds about 36,000 lines after Prettier; `node scripts/comments/comment-inventory.mjs` prints the current figure. Fourteen API `catch` blocks hold only a comment; deleting it trips `no-empty`, so each is an excuse that needs an issue and real handling.
 - A rename keeps its comments out of the baseline: the moved file starts at zero, so a file is renamed after its comments are swept, or the baseline entry moves with it.
 - Domain rules that a reader used to find next to the code are found here or in the owning ADR.
 
