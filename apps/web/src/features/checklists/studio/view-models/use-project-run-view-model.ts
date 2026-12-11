@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectQaRunsRepository } from '../../data/project-qa-runs-repository';
 import { useIterationEpoch } from '../../iteration';
@@ -12,6 +12,7 @@ import type {
 import { qaActionError } from '../../model/qa-run-rules';
 import type { QaActionError } from '../../model/qa-run-types';
 import { errorStatus } from '../../model/wire-readers';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type ProjectRunViewStatus =
   'idle' | 'loading' | 'ready' | 'error' | 'unavailable' | 'starting';
@@ -127,7 +128,7 @@ export function useProjectRunViewModel(options: {
     key: string;
     value: 'created' | 'existing';
   } | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const active = enabled && Boolean(deliveryProjectId);
   const projectKey = deliveryProjectId ?? '';
   // A started iteration (Iterations phase 3) reads the run again: the new
@@ -137,16 +138,15 @@ export function useProjectRunViewModel(options: {
 
   useEffect(() => {
     if (!active || !deliveryProjectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     projectQaRunsRepository
       .current(deliveryProjectId)
       .then((data) => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key, data, error: null, missing: false });
       })
       .catch((cause: unknown) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         const missing = errorStatus(cause) === 404;
         setResult({
           key,
@@ -155,7 +155,7 @@ export function useProjectRunViewModel(options: {
           missing,
         });
       });
-  }, [active, deliveryProjectId, key]);
+  }, [active, deliveryProjectId, key, requests]);
 
   const current = result?.key === key ? result : null;
 
@@ -203,17 +203,16 @@ export function useProjectRunViewModel(options: {
 
   function refresh() {
     if (!active || !deliveryProjectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     const at = key;
     projectQaRunsRepository
       .current(deliveryProjectId)
       .then((data) => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key: at, data, error: null, missing: false });
       })
       .catch(() => {
-        if (requestId === requestRef.current) setNonce((value) => value + 1);
+        if (lease.isCurrent()) setNonce((value) => value + 1);
       });
   }
 

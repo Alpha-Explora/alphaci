@@ -9,6 +9,7 @@ import {
   type QaReportErrorCopy,
 } from '../../model/qa-report-rules';
 import type { QaReport } from '../../model/qa-report-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type QaReportStatus = 'loading' | 'ready' | 'error';
 
@@ -91,17 +92,17 @@ export function useQaReportViewModel(options: {
   const { projectId, runId, autoPrint } = options;
   const [state, setState] = useState<ReportState>(LOADING);
   const [attempt, setAttempt] = useState(0);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
-    const id = ++requestId.current;
+    const lease = requests.begin();
     qaRunsRepository.report(projectId, runId).then(
       (report) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({ status: 'ready', report, error: null });
       },
       (cause: unknown) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({
             status: 'error',
             report: null,
@@ -109,7 +110,7 @@ export function useQaReportViewModel(options: {
           });
       },
     );
-  }, [projectId, runId, attempt]);
+  }, [projectId, runId, attempt, requests]);
 
   useAutoPrint(autoPrint && state.status === 'ready');
   useDocumentTitle(state.report);

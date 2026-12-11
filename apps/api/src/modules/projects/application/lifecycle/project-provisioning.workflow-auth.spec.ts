@@ -83,6 +83,7 @@ const makeProjectsRepository = () =>
     }),
     updateStatus: jest.fn().mockResolvedValue(undefined),
     deleteByIdAndUser: jest.fn().mockResolvedValue(true),
+    listProjectEnvironments: jest.fn().mockResolvedValue([]),
     findAppRole: jest.fn().mockResolvedValue('admin'),
   }) as unknown as ProjectsRepository;
 
@@ -131,15 +132,23 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
       projectsRepository,
       ciService,
       makeProjectDeploymentProvisioningService(),
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      { get: jest.fn(), getOrThrow: jest.fn() } as never,
+      { assertWithinQuota: jest.fn(), assertWithinLimit: jest.fn() } as never,
+      {
+        getMyWorkspaces: jest
+          .fn()
+          .mockResolvedValue({ items: [{ id: 'workspace-1' }] }),
+      },
+      { record: jest.fn() } as never,
+      { recordProjectEvent: jest.fn() } as never,
+      { ensureLink: jest.fn() } as never,
       createDefaultWorkflowFragmentRegistry(),
+      { resolveDefaultCreateTarget: jest.fn() },
+      {} as never,
+      {
+        assertAvailable: jest.fn(),
+        ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+      } as never,
     );
 
     support = (

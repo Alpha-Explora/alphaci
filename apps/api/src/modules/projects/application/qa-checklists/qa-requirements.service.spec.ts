@@ -231,12 +231,12 @@ function setup({
     testCases,
     audit,
     notifications,
-    undefined, // team to-dos: not used by these tests
-    authors === undefined
-      ? undefined
-      : capabilityOptionsFrom({
-          'projects.qa-checklists': { testCaseAuthors: authors },
-        }),
+    // No team to-dos in these tests.
+    { deleteByDeliveryProject: jest.fn().mockResolvedValue(0) } as never,
+    // 'qa-team' is the catalog default for the option.
+    capabilityOptionsFrom({
+      'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
+    }),
   );
   return {
     service,

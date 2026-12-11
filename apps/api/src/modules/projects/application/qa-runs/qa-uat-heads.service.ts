@@ -5,7 +5,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { QA_BRANCH } from '#kernel/config/pipeline-branches';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubAccessPort,
+  type GithubBranchesPort,
 } from '#kernel/ports/github.port';
 import type { QaProjectRepository } from '../qa-checklists/qa-project-context.service';
 
@@ -55,7 +57,9 @@ export class QaUatHeadsService {
 
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort &
+      GithubAccessPort &
+      GithubBranchesPort,
   ) {}
 
   async readHeads(

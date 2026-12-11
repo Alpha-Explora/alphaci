@@ -8,7 +8,8 @@ import {
 import { forbidden } from '#kernel/http/coded-errors';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubAccessPort,
 } from '#kernel/ports/github.port';
 import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 
@@ -22,7 +23,7 @@ import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 export class ProvisioningTokenService {
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort & GithubAccessPort,
   ) {}
 
   /**

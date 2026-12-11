@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { PoolClient } from 'pg';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import {
   OutboxRepository,
   type OutboxEventInput,
@@ -56,10 +55,7 @@ export class AssignmentsRepository {
     userId: string;
     assignedBy: string;
   }): Promise<AssignmentRecord> {
-    return this.createOrResetWithClient(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
-      input,
-    );
+    return this.createOrResetWithClient(this.databaseService, input);
   }
 
   /**
@@ -67,7 +63,7 @@ export class AssignmentsRepository {
    * to the sync state and grant outbox row. The caller owns the transaction.
    */
   async createOrResetWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     input: {
       repositoryId: string;
       userId: string;
@@ -180,7 +176,7 @@ export class AssignmentsRepository {
     userId: string,
   ): Promise<AssignmentRecord[]> {
     return this.listAssignedByUserWithinGroupWithClient(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
+      this.databaseService,
       groupId,
       userId,
     );
@@ -188,7 +184,7 @@ export class AssignmentsRepository {
 
   /** Reads the cascade set using the caller's transaction connection. */
   async listAssignedByUserWithinGroupWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     groupId: string,
     userId: string,
   ): Promise<AssignmentRecord[]> {
@@ -213,7 +209,7 @@ export class AssignmentsRepository {
    * grant; 'failed' and 'revoked' rows are reset by the fan-out instead.
    */
   async listLiveRepositoryIdsForUserWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     userId: string,
     repositoryIds: string[],
   ): Promise<Set<string>> {
@@ -238,7 +234,7 @@ export class AssignmentsRepository {
    * grant when removed from the Project).
    */
   async listAssignedForUserInDeliveryProjectWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     deliveryProjectId: string,
     userId: string,
   ): Promise<
@@ -377,7 +373,7 @@ export class AssignmentsRepository {
     }
 
     return this.setDesiredUnassignedWithClient(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
+      this.databaseService,
       assignmentId,
     );
   }
@@ -387,7 +383,7 @@ export class AssignmentsRepository {
    * on the sync row, in the same statement.
    */
   async setDesiredUnassignedWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     assignmentId: string,
   ): Promise<AssignmentRecord | null> {
     const result = await client.query<AssignmentRow>(

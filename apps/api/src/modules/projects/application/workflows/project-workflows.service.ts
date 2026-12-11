@@ -1,11 +1,9 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import {
@@ -60,78 +58,27 @@ import {
   ProjectWorkflowSettingsRepository,
   type ProjectWorkflowSettingsRowValue,
 } from '../../infrastructure/project-workflow-settings.repository';
-import {
-  ProjectWorkflowUpdateRequestsRepository,
-  type WorkflowUpdateRequestRecord,
-} from '../../infrastructure/project-workflow-update-requests.repository';
+import { ProjectWorkflowUpdateRequestsRepository } from '../../infrastructure/project-workflow-update-requests.repository';
+import { conflict, forbidden } from '#kernel/http/coded-errors';
 
-export interface WorkflowSettings {
-  projectId: string;
-  templateId: string;
-  projectTypeId: string | null;
-  workflowRecipeId: string | null;
-  serviceName: string;
-  servicePath: string;
-  nodeVersion: string;
-  packageManager: 'npm';
-  coverageThreshold: number;
-  centralWorkflowRef: string;
-  checks: {
-    lint: boolean;
-    unit: boolean;
-    build: boolean;
-    security: boolean;
-  };
-}
+import type {
+  WorkflowSettings,
+  WorkflowSettingsPreviewRequest,
+  WorkflowSettingsPreviewResponse,
+  WorkflowSettingsResponse,
+  WorkflowUpdatePullRequestResponse,
+} from '@alphaci/api-contracts';
 
-export interface WorkflowSettingsResponse {
-  enabled: boolean;
-  source: 'stored' | 'project_options';
-  settings: WorkflowSettings;
-}
-
-export interface WorkflowSettingsPreviewRequest {
-  templateId?: string;
-  projectTypeId?: string | null;
-  workflowRecipeId?: string | null;
-  serviceName?: string;
-  servicePath?: string;
-  nodeVersion?: string;
-  packageManager?: 'npm';
-  coverageThreshold?: number;
-  centralWorkflowRef?: string;
-  checks?: Partial<WorkflowSettings['checks']>;
-}
-
-export interface WorkflowSettingsPreviewResponse {
-  settings: WorkflowSettings;
-  workflowFiles: StagedWorkflowFile[];
-  diffSummary: Array<{
-    path: string;
-    status: 'new' | 'changed' | 'unchanged';
-  }>;
-  validationWarnings: Array<{
-    field: string;
-    message: string;
-  }>;
-}
-
-export interface WorkflowUpdatePullRequestResponse {
-  projectId: string;
-  repoFullName: string;
-  branchName: string;
-  workflowPath: string;
-  workflowFiles: WorkflowFileMetadata[];
-  pullRequestNumber: number;
-  pullRequestUrl: string;
-  status: 'created';
-  request: WorkflowUpdateRequestRecord | null;
-}
+export type {
+  WorkflowSettings,
+  WorkflowSettingsPreviewRequest,
+  WorkflowSettingsPreviewResponse,
+  WorkflowSettingsResponse,
+  WorkflowUpdatePullRequestResponse,
+} from '@alphaci/api-contracts';
 
 /**
  * Owns workflow settings reads, previews and pull-request orchestration.
- * Extracted from ProjectsService; ProjectsService delegates to this service
- * for these three operations so callers keep their existing entry points.
  */
 @Injectable()
 export class ProjectWorkflowsService {
@@ -140,32 +87,23 @@ export class ProjectWorkflowsService {
     @Inject(GITHUB_PROJECT_PORT)
     private readonly githubService: GithubProjectPort,
     private readonly catalogService: CatalogService,
-    @Optional()
-    private readonly workflowSettingsRepository?: ProjectWorkflowSettingsRepository,
-    @Optional()
-    private readonly workflowUpdateRequestsRepository?: ProjectWorkflowUpdateRequestsRepository,
-    @Optional()
+    private readonly workflowSettingsRepository: ProjectWorkflowSettingsRepository,
+    private readonly workflowUpdateRequestsRepository: ProjectWorkflowUpdateRequestsRepository,
     @Inject(USAGE_QUOTA)
-    private readonly usageQuotaService?: UsageQuotaPort,
+    private readonly usageQuotaService: UsageQuotaPort,
     // Explicit token: AuditEventSink is a type alias, which TypeScript emits
-    // as `Object` in design:paramtypes, so without @Inject Nest finds no
-    // provider and @Optional() silently injects undefined.
-    @Optional()
+    // as `Object` in design:paramtypes, so Nest cannot resolve it without
+    // @Inject.
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventSink,
-    @Optional()
+    private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService?: NotificationEventSink,
-    @Optional()
-    private readonly workflowFragmentRegistry?: WorkflowFragmentRegistry,
-    @Optional()
+    private readonly notificationEventsService: NotificationEventSink,
+    private readonly workflowFragmentRegistry: WorkflowFragmentRegistry,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
-    @Optional()
+    private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(DEPLOYMENT_TARGETS_QUERY)
-    private readonly deploymentTargets?: DeploymentTargetsQuery,
-    @Optional()
-    private readonly configService?: ConfigService,
+    private readonly deploymentTargets: DeploymentTargetsQuery,
+    private readonly configService: ConfigService,
   ) {}
 
   async getWorkflowSettings(
@@ -178,7 +116,7 @@ export class ProjectWorkflowsService {
 
     const row = await this.loadOwnedProject(projectId, userId);
     const storedSettings =
-      await this.workflowSettingsRepository?.findByProject(projectId);
+      await this.workflowSettingsRepository.findByProject(projectId);
 
     if (storedSettings) {
       return {
@@ -206,7 +144,7 @@ export class ProjectWorkflowsService {
 
     const row = await this.loadOwnedProject(projectId, userId);
     const storedSettings =
-      await this.workflowSettingsRepository?.findByProject(projectId);
+      await this.workflowSettingsRepository.findByProject(projectId);
     const settings = this.mergeWorkflowSettings(
       this.normalizeWorkflowSettings(row, storedSettings ?? null),
       request,
@@ -347,7 +285,7 @@ export class ProjectWorkflowsService {
       gated: file.gated,
     }));
     const persistedRequest =
-      (await this.workflowUpdateRequestsRepository?.createRequest({
+      (await this.workflowUpdateRequestsRepository.createRequest({
         projectId,
         requestedBy: userId,
         branchName,
@@ -359,7 +297,7 @@ export class ProjectWorkflowsService {
         workflowFiles,
       })) ?? null;
 
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       actorUserId: userId,
       projectId,
       eventCode: 'workflow_pr_created',
@@ -372,7 +310,7 @@ export class ProjectWorkflowsService {
       },
     });
 
-    await this.notificationEventsService?.record({
+    await this.notificationEventsService.record({
       userId,
       projectId,
       eventCode: 'workflow_pr_created',
@@ -393,7 +331,7 @@ export class ProjectWorkflowsService {
     };
   }
 
-  // --- Private helpers moved verbatim from ProjectsService ------------------
+  // --- Private helpers -------------------------------------------------------
 
   private assertMayOpenPullRequest(
     role: Parameters<typeof canCreatePullRequest>[0],
@@ -404,12 +342,10 @@ export class ProjectWorkflowsService {
     // Developer passes only for base dev (generated head into dev), so a repo
     // with only uat refuses them here, before any branch is created.
     if (!canCreatePullRequest(role, base, head)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Your role cannot open workflow pull requests.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Your role cannot open workflow pull requests.',
+      );
     }
   }
 
@@ -428,13 +364,10 @@ export class ProjectWorkflowsService {
     }
     const base = selfServicePullRequestBase(existing);
     if (!base) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'PR_BASE_BRANCH_MISSING',
-        message:
-          "This repository has no 'dev' or 'uat' branch to open the workflow pull request against. Create one first.",
-      });
+      throw conflict(
+        'PR_BASE_BRANCH_MISSING',
+        "This repository has no 'dev' or 'uat' branch to open the workflow pull request against. Create one first.",
+      );
     }
     return base;
   }
@@ -475,11 +408,9 @@ export class ProjectWorkflowsService {
         `Template '${settings.templateId}' not found`,
       );
     }
-    const environments = this.deploymentTargets
-      ? await this.projectsRepository.listProjectEnvironments(
-          settings.projectId,
-        )
-      : [];
+    const environments = await this.projectsRepository.listProjectEnvironments(
+      settings.projectId,
+    );
     const invalid = environments.find(
       ({ sourceBranch }) => !isWorkflowSourceBranch(sourceBranch),
     );
@@ -490,13 +421,12 @@ export class ProjectWorkflowsService {
       });
     }
     // A regenerated environment pipeline keeps the signer identity its sign job needs.
-    const releaseSigner =
-      environments.length && this.configService
-        ? releaseSignerFor((key) => this.configService?.get<string>(key))
-        : undefined;
-    const targets = this.deploymentTargets
-      ? await this.deploymentTargets.listDeploymentTargets(settings.projectId)
-      : [];
+    const releaseSigner = environments.length
+      ? releaseSignerFor((key) => this.configService.get<string>(key))
+      : undefined;
+    const targets = await this.deploymentTargets.listDeploymentTargets(
+      settings.projectId,
+    );
     const bundle = buildStagedWorkflowBundle(
       template,
       {
@@ -521,10 +451,7 @@ export class ProjectWorkflowsService {
           : {}),
         ...(releaseSigner && { releaseSigner }),
         ...(environments.length > 0 &&
-          this.configService &&
-          serverSignsReleases((key) =>
-            this.configService?.get<string>(key),
-          ) && {
+          serverSignsReleases((key) => this.configService.get<string>(key)) && {
             releaseSigning: 'server' as const,
           }),
       },
@@ -534,7 +461,7 @@ export class ProjectWorkflowsService {
   }
 
   private async assertWithinQuota(userId: string): Promise<void> {
-    await this.usageQuotaService?.assertWithinLimit(userId, 'workflow_prs', 1);
+    await this.usageQuotaService.assertWithinLimit(userId, 'workflow_prs', 1);
   }
 
   /**
@@ -805,18 +732,14 @@ export class ProjectWorkflowsService {
   }
 
   private workflowSettingsPreviewEnabled(): boolean {
-    return (
-      this.capabilityResolver
-        ?.deployment()
-        .has('projects.workflow-settings-preview') ?? false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('projects.workflow-settings-preview');
   }
 
   private workflowUpdatePrEnabled(): boolean {
-    return (
-      this.capabilityResolver
-        ?.deployment()
-        .has('projects.workflow-update-pr') ?? false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('projects.workflow-update-pr');
   }
 }

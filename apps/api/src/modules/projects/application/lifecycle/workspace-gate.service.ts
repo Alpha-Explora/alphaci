@@ -3,8 +3,6 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  InternalServerErrorException,
-  Optional,
 } from '@nestjs/common';
 
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
@@ -31,19 +29,17 @@ import {
 /**
  * Workspace gating for project creation.
  *
- * Extracted from ProjectsService: the Developer/Admin repository creator gate and
- * the workspace resolution rules (explicit group membership or the single-
- * team implicit default).
+ * The Developer/Admin repository creator gate and the workspace resolution
+ * rules (explicit group membership or the single-team implicit default).
  */
 @Injectable()
 export class WorkspaceGateService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(WORKSPACES_PORT)
-    private readonly workspacesService: WorkspacesPort | undefined,
-    @Optional()
+    private readonly workspacesService: WorkspacesPort,
     @Inject(PROJECT_REQUIREMENTS_READINESS)
-    private readonly requirementsReadiness?: ProjectRequirementsReadinessPort,
+    private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
   ) {}
 
   /**
@@ -100,12 +96,6 @@ export class WorkspaceGateService {
     if (!repositoryCreateRequiresFeature(role)) {
       return;
     }
-    if (!this.requirementsReadiness) {
-      // Fail closed: an unwired port must not silently lift the rule.
-      throw new InternalServerErrorException(
-        'Project requirements readiness is not available.',
-      );
-    }
     await assertProjectHasFeatureForRepositoryCreate(
       this.requirementsReadiness,
       role,
@@ -124,8 +114,7 @@ export class WorkspaceGateService {
    * the caller, not to a sort order.
    */
   async resolveImplicitWorkspaceId(userId: string): Promise<string> {
-    const items =
-      (await this.workspacesService?.getMyWorkspaces(userId))?.items ?? [];
+    const items = (await this.workspacesService.getMyWorkspaces(userId)).items;
 
     if (items.length === 1) {
       const only = items[0];
@@ -167,11 +156,6 @@ export class WorkspaceGateService {
     }
     await this.assertCanCreateRepositories(userId, deliveryProjectId, options);
     if (!workspaceId) {
-      // Workspaces disabled entirely: leave the project unscoped as before
-      // rather than blocking creation on a module that isn't running.
-      if (!this.workspacesService) {
-        return null;
-      }
       return this.resolveImplicitWorkspaceId(userId);
     }
     return workspaceId;

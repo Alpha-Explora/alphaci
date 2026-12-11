@@ -161,6 +161,8 @@ describe('DeploymentTargetsService', () => {
   let vercelPolicy: DeploymentProviderPolicy;
 
   let service: DeploymentTargetsService;
+  /** The service as beforeEach builds it, with a GitHub Actions double. */
+  let buildService: (githubActions?: unknown) => DeploymentTargetsService;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -210,22 +212,35 @@ describe('DeploymentTargetsService', () => {
     );
     vercelPolicy = new VercelDeploymentPolicy();
 
-    service = new DeploymentTargetsService(
-      projectReferenceLookup,
-      deploymentTargetsRepository as never,
-      providerConnectionsRepository as never,
-      encryptionService as never,
-      clientRegistry,
-      configService as never,
-      new DeploymentStrategyResolver(providerRegistry as never),
-      usageQuotaService,
-      auditEventsService as never,
-      notificationEventsService as never,
-      providerRegistry as never,
-      capabilityResolver as never,
-      ciSecretsInstallers,
-      appRoleLookup,
-    );
+    buildService = (githubActions: unknown = {}) =>
+      new DeploymentTargetsService(
+        projectReferenceLookup,
+        deploymentTargetsRepository as never,
+        providerConnectionsRepository as never,
+        encryptionService as never,
+        clientRegistry,
+        configService as never,
+        new DeploymentStrategyResolver(providerRegistry as never),
+        usageQuotaService,
+        auditEventsService as never,
+        notificationEventsService as never,
+        providerRegistry as never,
+        capabilityResolver as never,
+        ciSecretsInstallers,
+        appRoleLookup,
+        {
+          read: (
+            reader: { read: (query: unknown) => unknown },
+            query: unknown,
+          ) => reader.read(query),
+        } as never,
+        githubActions as never,
+        {
+          publicAddress: jest.fn().mockResolvedValue(null),
+          ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+        } as never,
+      );
+    service = buildService();
   });
 
   /*
@@ -249,9 +264,18 @@ describe('DeploymentTargetsService', () => {
       auditEventsService as never,
       notificationEventsService as never,
       providerRegistry as never,
-      undefined,
-      undefined,
+      { deployment: () => new Set() } as never,
+      { get: () => undefined },
       appRoleLookup,
+      {
+        read: (reader: { read: (query: unknown) => unknown }, query: unknown) =>
+          reader.read(query),
+      } as never,
+      {} as never,
+      {
+        publicAddress: jest.fn().mockResolvedValue(null),
+        ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+      } as never,
     );
 
     const attempt = unwired.createDeploymentTarget('project-1', 'user-1', {
@@ -692,8 +716,8 @@ describe('DeploymentTargetsService', () => {
       },
     );
 
-    it('fails closed when the app-role port is absent (no membership row is not allowed)', async () => {
-      const unwired = new DeploymentTargetsService(
+    it('fails closed when the user has no app role (no membership row is not allowed)', async () => {
+      const roleless = new DeploymentTargetsService(
         projectReferenceLookup,
         deploymentTargetsRepository as never,
         providerConnectionsRepository as never,
@@ -701,14 +725,30 @@ describe('DeploymentTargetsService', () => {
         clientRegistry,
         configService as never,
         new DeploymentStrategyResolver(providerRegistry as never),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
+        {
+          assertWithinLimit: jest.fn(),
+          assertManagedFleetCapacity: jest.fn(),
+        },
+        { recordProjectEvent: jest.fn() } as never,
+        { record: jest.fn() } as never,
+        { find: () => undefined } as never,
         capabilityResolver as never,
+        { get: () => undefined },
+        { findAppRole: jest.fn().mockResolvedValue(null) },
+        {
+          read: (
+            reader: { read: (query: unknown) => unknown },
+            query: unknown,
+          ) => reader.read(query),
+        } as never,
+        {} as never,
+        {
+          publicAddress: jest.fn().mockResolvedValue(null),
+          ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+        } as never,
       );
       await expect(
-        unwired.detachDeploymentTarget('project-1', 'target-1', 'user-1'),
+        roleless.detachDeploymentTarget('project-1', 'target-1', 'user-1'),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
@@ -1810,10 +1850,7 @@ describe('DeploymentTargetsService', () => {
       setActionsSecretStrict: jest.fn(),
       setActionsVariableStrict: jest.fn(),
     };
-    const withGithub = () => {
-      Object.assign(service, { githubActions });
-      return service;
-    };
+    const withGithub = () => buildService(githubActions);
     const configuredWith = (env: Record<string, string>) =>
       configService.get.mockImplementation((key: string) => env[key]);
 

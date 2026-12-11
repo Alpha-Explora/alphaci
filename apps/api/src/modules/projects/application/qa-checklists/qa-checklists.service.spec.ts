@@ -103,6 +103,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -122,6 +123,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -141,6 +143,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -216,6 +219,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -238,6 +242,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -263,6 +268,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -284,6 +290,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -311,6 +318,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     const result = await service.replaceItems('checklist-1', 'lead-1', {
@@ -384,6 +392,7 @@ describe('QaChecklistsService — sharing', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -445,6 +454,7 @@ describe('QaChecklistsService — sharing', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -466,6 +476,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -485,6 +496,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'member-1');
@@ -508,6 +520,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'lead-1');
@@ -574,6 +587,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await service.updateSharedProjects('checklist-1', 'lead-1', {
@@ -599,6 +613,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -618,6 +633,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(
@@ -638,6 +654,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess({ canManage: jest.fn().mockResolvedValue(false) }),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
     await expect(
       forbidden.updateSharedProjects('checklist-1', 'qa-user', {
@@ -656,6 +673,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
     await expect(
       archived.updateSharedProjects('checklist-1', 'lead-1', {
@@ -708,6 +726,7 @@ describe('QaChecklistsService - checklists that belong to a Project', () => {
       makeAccess(),
       projectLink,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     await expect(call(service)).rejects.toMatchObject({
@@ -736,6 +755,7 @@ describe('QaChecklistsService - checklists that belong to a Project', () => {
       access,
       link,
       iterations,
+      { recordProjectEvent: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'lead-1');

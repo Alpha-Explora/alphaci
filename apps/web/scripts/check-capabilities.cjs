@@ -21,7 +21,8 @@ const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..', '..');
 const { loadCatalogPackage } = require('./lib/capability-profile.cjs');
 
-const CONTRACTS = path.join(ROOT, 'src/shared/api/contracts.ts');
+// GET /capabilities is declared in the shared wire-type package.
+const CONTRACTS = path.join(REPO, 'packages/api-contracts/src/capabilities.ts');
 const VIEW_FLAGS = path.join(
   ROOT,
   'src/features/capabilities/current/model/capability-flags.ts',
@@ -67,7 +68,7 @@ function parsePackCapabilityRows(markdown) {
 
 function readInterfaceFields(source, interfaceName) {
   const header = new RegExp(
-    `export (?:interface|type) ${interfaceName}(?:\\s*=)?\\s*\\{`,
+    `export (?:interface|type) ${interfaceName}(?:<[^{]*>)?(?:\\s*=)?\\s*\\{`,
   );
   const match = header.exec(source);
   if (!match) throw new Error(`Could not locate ${interfaceName}`);
@@ -141,7 +142,7 @@ function surfaceCatalogErrors(capabilities, surfaces) {
     if (NON_CAPABILITY_API_FIELDS.has(field)) continue;
     if (!seenApi.has(field)) {
       errors.push(
-        `src/shared/api/contracts.ts: CapabilitiesResponse.${field} is not claimed by any package surface apiField`,
+        `@alphaci/api-contracts: CapabilitiesResponse.${field} is not claimed by any package surface apiField`,
       );
     }
   }

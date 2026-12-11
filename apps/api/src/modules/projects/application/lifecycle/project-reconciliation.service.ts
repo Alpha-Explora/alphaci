@@ -1,9 +1,10 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubAccessPort,
 } from '#kernel/ports/github.port';
 import { NotificationEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
@@ -23,13 +24,9 @@ export class ProjectReconciliationService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
-    @Optional()
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
-    private readonly notificationEventPublisher?: NotificationEventPublisher,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
+    private readonly githubService: GithubRepositoriesPort & GithubAccessPort,
+    private readonly notificationEventPublisher: NotificationEventPublisher,
+    private readonly auditEventPublisher: AuditEventPublisher,
   ) {}
 
   /**
@@ -141,21 +138,14 @@ export class ProjectReconciliationService {
     metadata: Record<string, unknown>;
   }): Promise<void> {
     await Promise.all([
-      this.auditEventPublisher?.recordProjectEvent({
+      this.auditEventPublisher.recordProjectEvent({
         actorUserId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,
         message: input.body,
         metadata: input.metadata,
-      }) ??
-        this.auditEventsService?.recordProjectEvent({
-          actorUserId: input.userId,
-          projectId: input.projectId,
-          eventCode: input.eventCode,
-          message: input.body,
-          metadata: input.metadata,
-        }),
-      this.notificationEventPublisher?.record({
+      }),
+      this.notificationEventPublisher.record({
         userId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,

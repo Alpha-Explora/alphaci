@@ -10,7 +10,6 @@ import {
   Post,
   Req,
   UnauthorizedException,
-  Optional,
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -28,9 +27,6 @@ import { CreateProjectDto } from './dto/create-project.dto';
 import { SetupProjectDto } from './dto/setup-project.dto';
 import { DisconnectProjectDto } from './dto/disconnect-project.dto';
 import { ProjectCiRunsService } from '../application/ci-runs/project-ci-runs.service';
-import { ProjectPreviewsService } from '../application/dashboard/project-previews.query-service';
-import { ProjectDriftRepairService } from '../application/drift/project-drift-repair.handler';
-import { ProjectsService } from '../application/lifecycle/projects.service';
 import type { ProjectAuditEventsOptions } from '../application/lifecycle/projects.service.types';
 import { ProjectDashboardService } from '../application/dashboard/project-dashboard.service';
 import { ProjectDriftRepairApplicationService } from '../application/drift/project-drift-repair.service';
@@ -45,27 +41,16 @@ import { WorkflowSettingsPreviewDto } from './dto/workflow-settings-preview.dto'
 @Controller('projects')
 export class ProjectsController {
   constructor(
-    private readonly projectsService: ProjectsService,
     private readonly projectCiRunsService: ProjectCiRunsService,
     @Inject(DEPLOYMENT_HISTORY_QUERY)
     private readonly deploymentHistoryQuery: DeploymentHistoryQuery,
-    private readonly projectPreviewsService: ProjectPreviewsService,
     @Inject(DEPLOYMENT_DRIFT_QUERY)
     private readonly deploymentDriftQuery: DeploymentDriftQuery,
-    private readonly projectDriftRepairService: ProjectDriftRepairService,
-    // Optional during the compatibility window: older unit consumers can
-    // still provide ProjectsService directly while production wiring uses the
-    // focused application services below.
-    @Optional()
-    private readonly projectLifecycleService?: ProjectLifecycleService,
-    @Optional()
-    private readonly projectDashboardService?: ProjectDashboardService,
-    @Optional()
-    private readonly projectWorkflowsService?: ProjectWorkflowsService,
-    @Optional()
-    private readonly projectPreviewsApplicationService?: ProjectPreviewsApplicationService,
-    @Optional()
-    private readonly projectDriftRepairApplicationService?: ProjectDriftRepairApplicationService,
+    private readonly projectLifecycleService: ProjectLifecycleService,
+    private readonly projectDashboardService: ProjectDashboardService,
+    private readonly projectWorkflowsService: ProjectWorkflowsService,
+    private readonly projectPreviewsApplicationService: ProjectPreviewsApplicationService,
+    private readonly projectDriftRepairApplicationService: ProjectDriftRepairApplicationService,
   ) {}
 
   /**
@@ -90,14 +75,11 @@ export class ProjectsController {
     }
 
     const accessToken = req.session.githubAccessToken ?? null;
-    return (
-      this.projectLifecycleService?.createProject(
-        userId,
-        userLogin,
-        accessToken,
-        body,
-      ) ??
-      this.projectsService.createProject(userId, userLogin, accessToken, body)
+    return this.projectLifecycleService.createProject(
+      userId,
+      userLogin,
+      accessToken,
+      body,
     );
   }
 
@@ -114,17 +96,10 @@ export class ProjectsController {
       throw new UnauthorizedException('Authentication required');
     }
 
-    return (
-      this.projectLifecycleService?.setupProject(
-        userId,
-        req.session.githubAccessToken ?? null,
-        body,
-      ) ??
-      this.projectsService.setupProject(
-        userId,
-        req.session.githubAccessToken ?? null,
-        body,
-      )
+    return this.projectLifecycleService.setupProject(
+      userId,
+      req.session.githubAccessToken ?? null,
+      body,
     );
   }
 
@@ -147,17 +122,10 @@ export class ProjectsController {
     const parsedLimit = Number.parseInt(limit ?? '25', 10);
     const safeLimit = Number.isFinite(parsedLimit) ? parsedLimit : 25;
 
-    return (
-      this.projectDashboardService?.listProjects(
-        userId,
-        safeLimit,
-        workspaceId?.trim() || null,
-      ) ??
-      this.projectsService.listProjects(
-        userId,
-        safeLimit,
-        workspaceId?.trim() || null,
-      )
+    return this.projectDashboardService.listProjects(
+      userId,
+      safeLimit,
+      workspaceId?.trim() || null,
     );
   }
 
@@ -177,10 +145,7 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    return (
-      this.projectDashboardService?.getProjectOverview(id, userId) ??
-      this.projectsService.getProjectOverview(id, userId)
-    );
+    return this.projectDashboardService.getProjectOverview(id, userId);
   }
 
   /**
@@ -200,10 +165,7 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    return (
-      this.projectDashboardService?.syncProjectSnapshot(id, userId) ??
-      this.projectsService.syncProjectSnapshot(id, userId)
-    );
+    return this.projectDashboardService.syncProjectSnapshot(id, userId);
   }
 
   /**
@@ -222,10 +184,7 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    return (
-      this.projectWorkflowsService?.getWorkflowSettings(id, userId) ??
-      this.projectsService.getWorkflowSettings(id, userId)
-    );
+    return this.projectWorkflowsService.getWorkflowSettings(id, userId);
   }
 
   /**
@@ -249,9 +208,10 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    return (
-      this.projectWorkflowsService?.previewWorkflowSettings(id, userId, body) ??
-      this.projectsService.previewWorkflowSettings(id, userId, body)
+    return this.projectWorkflowsService.previewWorkflowSettings(
+      id,
+      userId,
+      body,
     );
   }
 
@@ -276,19 +236,11 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    return (
-      this.projectWorkflowsService?.createWorkflowUpdatePullRequest(
-        id,
-        userId,
-        req.session.githubAccessToken ?? null,
-        body,
-      ) ??
-      this.projectsService.createWorkflowUpdatePullRequest(
-        id,
-        userId,
-        req.session.githubAccessToken ?? null,
-        body,
-      )
+    return this.projectWorkflowsService.createWorkflowUpdatePullRequest(
+      id,
+      userId,
+      req.session.githubAccessToken ?? null,
+      body,
     );
   }
 
@@ -349,10 +301,10 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    const project = await (this.projectDashboardService?.getProjectReference(
+    const project = await this.projectDashboardService.getProjectReference(
       id,
       userId,
-    ) ?? this.projectsService.getProjectReference(id, userId));
+    );
     return this.deploymentHistoryQuery.listDeployments(project);
   }
 
@@ -368,14 +320,11 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    const project = await (this.projectDashboardService?.getProjectReference(
+    const project = await this.projectDashboardService.getProjectReference(
       id,
       userId,
-    ) ?? this.projectsService.getProjectReference(id, userId));
-    return (
-      this.projectPreviewsApplicationService?.listPreviews(project) ??
-      this.projectPreviewsService.listPreviews(project)
     );
+    return this.projectPreviewsApplicationService.listPreviews(project);
   }
 
   @Get(':id/drift')
@@ -390,10 +339,10 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    const project = await (this.projectDashboardService?.getProjectReference(
+    const project = await this.projectDashboardService.getProjectReference(
       id,
       userId,
-    ) ?? this.projectsService.getProjectReference(id, userId));
+    );
     return this.deploymentDriftQuery.listFindings(project);
   }
 
@@ -409,10 +358,10 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    const project = await (this.projectDashboardService?.getProjectReference(
+    const project = await this.projectDashboardService.getProjectReference(
       id,
       userId,
-    ) ?? this.projectsService.getProjectReference(id, userId));
+    );
     return this.deploymentDriftQuery.runDetection(project, {
       githubAccessToken: req.session.githubAccessToken ?? null,
     });
@@ -435,21 +384,12 @@ export class ProjectsController {
       throw new NotFoundException('Project ID and finding ID are required');
     }
 
-    return (
-      this.projectDriftRepairApplicationService?.repair(
-        id,
-        findingId,
-        userId,
-        body.action ?? 'mark_ignored',
-        req.session.githubAccessToken ?? null,
-      ) ??
-      this.projectDriftRepairService.repair(
-        id,
-        findingId,
-        userId,
-        body.action ?? 'mark_ignored',
-        req.session.githubAccessToken ?? null,
-      )
+    return this.projectDriftRepairApplicationService.repair(
+      id,
+      findingId,
+      userId,
+      body.action ?? 'mark_ignored',
+      req.session.githubAccessToken ?? null,
     );
   }
 
@@ -471,19 +411,11 @@ export class ProjectsController {
     }
 
     const options = parseAuditPaging(limit, before);
-    return (
-      this.projectDashboardService?.listProjectAuditEvents(
-        id,
-        userId,
-        options,
-        req.session.githubAccessToken ?? null,
-      ) ??
-      this.projectsService.listProjectAuditEvents(
-        id,
-        userId,
-        options,
-        req.session.githubAccessToken ?? null,
-      )
+    return this.projectDashboardService.listProjectAuditEvents(
+      id,
+      userId,
+      options,
+      req.session.githubAccessToken ?? null,
     );
   }
 
@@ -529,13 +461,11 @@ export class ProjectsController {
     }
 
     const accessToken = req.session.githubAccessToken ?? null;
-    return (
-      this.projectLifecycleService?.disconnectProject(
-        id,
-        userId,
-        body,
-        accessToken,
-      ) ?? this.projectsService.disconnectProject(id, userId, body, accessToken)
+    return this.projectLifecycleService.disconnectProject(
+      id,
+      userId,
+      body,
+      accessToken,
     );
   }
 
@@ -559,9 +489,6 @@ export class ProjectsController {
     }
     if (!id) {
       throw new NotFoundException('Project ID is required');
-    }
-    if (!this.projectLifecycleService) {
-      throw new NotFoundException('SonarCloud repair is not available');
     }
     return this.projectLifecycleService.disableSonarAutomaticAnalysis(
       id,
@@ -590,10 +517,7 @@ export class ProjectsController {
       );
     }
 
-    return (
-      this.projectLifecycleService?.syncProjects(userId, accessToken) ??
-      this.projectsService.syncProjects(userId, accessToken)
-    );
+    return this.projectLifecycleService.syncProjects(userId, accessToken);
   }
 }
 

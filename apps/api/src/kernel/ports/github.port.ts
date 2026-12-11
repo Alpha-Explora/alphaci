@@ -7,16 +7,10 @@
  * they need.
  */
 
-export interface GitHubRepo {
-  id: number;
-  name: string;
-  fullName: string;
-  private: boolean;
-  description: string | null;
-  defaultBranch: string;
-  htmlUrl: string;
-  updatedAt: string;
-}
+import type { GitHubRepo } from '@alphaci/api-contracts';
+
+/* A repository as GET /github/repos lists it; a wire type in @alphaci/api-contracts. */
+export type { GitHubRepo } from '@alphaci/api-contracts';
 
 export interface GithubCreateRepoInput {
   repoName: string;
@@ -439,24 +433,9 @@ export type GitHubCommitFilesResult =
       message: string;
     };
 
-export interface GithubProjectPort {
-  /** Provision the protected environment before its first workflow runs. */
-  ensureDeploymentEnvironment(input: {
-    userId: string;
-    repoFullName: string;
-    environmentName: string;
-    sourceBranch: string;
-  }): Promise<void>;
-
+/** Creating, reading and deleting repositories in the enforced organization. */
+export interface GithubRepositoriesPort {
   getEnforcedOrg(): string;
-  /**
-   * Backwards-compatible event surface for direct adapters/tests. Production
-   * callers should prefer the narrow named subscription below.
-   */
-  on?(
-    event: string,
-    listener: (event: GithubRepositoryDeletedEvent) => void,
-  ): unknown;
   onRepositoryDeleted(
     listener: (event: GithubRepositoryDeletedEvent) => void,
   ): void;
@@ -486,6 +465,21 @@ export interface GithubProjectPort {
     owner: string,
     repo: string,
   ): Promise<GitHubRepo>;
+  /**
+   * What the caller may do on the repository, as GitHub reports it to them.
+   * A repository GitHub will not show is reported as `read: false`, never
+   * as a guess.
+   */
+  getRepoPermissions(
+    accessToken: string,
+    repoFullName: string,
+  ): Promise<GitHubRepoPermissionsResult>;
+  /** Whether `login` is a GitHub organization; false when GitHub cannot say. */
+  isOrganizationAccount(accessToken: string, login: string): Promise<boolean>;
+}
+
+/** GitHub App installation tokens and the organization a repository is created in. */
+export interface GithubAccessPort {
   getInstallationAccessTokenForUser(userId: string): Promise<string | null>;
   getInstallationAccessTokenForUserRepo(
     userId: string,
@@ -498,39 +492,25 @@ export interface GithubProjectPort {
   getOrganizationProvisioningContextByLogin(
     orgLogin: string,
   ): Promise<{ accessToken: string; ownerLogin: string }>;
-  deleteActionsSecret(
-    accessToken: string,
-    owner: string,
-    repo: string,
-    secretName: string,
-  ): Promise<void>;
-  listActionsSecretNames(
-    accessToken: string,
-    owner: string,
-    repo: string,
-  ): Promise<Set<string>>;
+  /**
+   * An installation token for the App's installation on `repoFullName`, asked
+   * of GitHub itself and narrowed to that one repository and `permissions`.
+   * Null when the App is not installed there.
+   */
+  getRepoInstallationAccessToken(
+    repoFullName: string,
+    permissions: GitHubTokenPermissions,
+  ): Promise<string | null>;
+}
+
+/** Branches, file contents and commits of one repository. */
+export interface GithubBranchesPort {
   branchExists(
     accessToken: string,
     owner: string,
     repo: string,
     branch: string,
   ): Promise<boolean>;
-  requiresPullRequestToPush(
-    accessToken: string,
-    owner: string,
-    repo: string,
-    branch: string,
-  ): Promise<boolean | null>;
-  /**
-   * Protection facts for one branch. `null` means "could not determine"
-   * (never a guess); a confirmed 404 is an unprotected branch.
-   */
-  getBranchProtectionSummary(
-    accessToken: string,
-    owner: string,
-    repo: string,
-    branch: string,
-  ): Promise<GithubBranchProtectionSummary | null>;
   createBranch(
     accessToken: string,
     owner: string,
@@ -538,6 +518,66 @@ export interface GithubProjectPort {
     branchName: string,
     fromBranch: string,
   ): Promise<void>;
+  /**
+   * Move `branch` to `sha` only when that is a fast-forward. False when
+   * GitHub refuses (the branch has moved on). Never throws.
+   */
+  fastForwardBranch(
+    accessToken: string,
+    owner: string,
+    repo: string,
+    branch: string,
+    sha: string,
+  ): Promise<boolean>;
+  /** The commit a branch points at now; null when the branch does not exist. */
+  getBranchHeadSha(
+    accessToken: string,
+    repoFullName: string,
+    branch: string,
+  ): Promise<string | null>;
+  listBranches(
+    accessToken: string,
+    repoFullName: string,
+  ): Promise<GitHubBranchSummary[]>;
+  /**
+   * Head-commit author login per branch, in ONE GraphQL request (first 100
+   * refs, matching listBranches' page). A branch whose author has no GitHub
+   * account maps to null. Throws on API failure; callers degrade.
+   */
+  listBranchHeadAuthors(
+    accessToken: string,
+    repoFullName: string,
+  ): Promise<Map<string, string | null>>;
+  /** Null when either ref does not exist in the repository. */
+  compareBranches(
+    accessToken: string,
+    repoFullName: string,
+    base: string,
+    head: string,
+  ): Promise<GitHubBranchComparison | null>;
+  /**
+   * How `head` relates to `base` (GET compare/{base}...{head}, `per_page=1`, no
+   * commits or files read): `ahead` = `head` has commits `base` lacks and
+   * contains `base`; `behind` = `head` is an ancestor of `base`. Null when
+   * either ref does not exist or the histories are unrelated.
+   */
+  getBranchRelation(
+    accessToken: string,
+    repoFullName: string,
+    base: string,
+    head: string,
+  ): Promise<GitHubBranchRelation | null>;
+  /**
+   * Who GitHub attributes `sha` to, and whether it is a merge commit. Null
+   * when the commit does not exist on this repository (or the token cannot
+   * see it) — GitHub does not distinguish the two, and neither does the
+   * caller.
+   */
+  getCommitAuthor(
+    accessToken: string,
+    repoFullName: string,
+    sha: string,
+  ): Promise<GitHubCommitAuthor | null>;
   getFileContent(
     accessToken: string,
     owner: string,
@@ -554,12 +594,121 @@ export interface GithubProjectPort {
     branch: string,
     message: string,
   ): Promise<{ commitSha: string; commitUrl: string | null }>;
+  listRepoContents(
+    accessToken: string,
+    repoFullName: string,
+    path: string,
+    ref: string,
+  ): Promise<GitHubContentListing>;
+  /**
+   * The latest commit for `dirPath` and for each of `entryPaths` at `ref`,
+   * in batched GraphQL requests rather than one REST call per entry. Throws
+   * on API failure; callers degrade.
+   */
+  listPathCommits(
+    accessToken: string,
+    repoFullName: string,
+    ref: string,
+    dirPath: string,
+    entryPaths: readonly string[],
+  ): Promise<GitHubPathCommits>;
+  /**
+   * Read several paths at `ref`, in parallel. Used by the browser-test
+   * status/PR flow to learn which starter files, lockfiles and package.json a
+   * repository already has.
+   */
+  readRepoFiles(
+    accessToken: string,
+    repoFullName: string,
+    ref: string,
+    paths: readonly string[],
+  ): Promise<GitHubRepoFilesResult>;
+  /**
+   * Every file path at `ref`, in one request. Used by the browser-test status
+   * to find a repository's own Playwright tests, whatever they are named.
+   */
+  listRepoPaths(
+    accessToken: string,
+    repoFullName: string,
+    ref: string,
+  ): Promise<GitHubRepoPathsResult>;
+  /**
+   * Commit `files` to a NEW branch in one commit through the Git Data API
+   * (blobs, tree, commit, then the ref), attributed to the token's owner.
+   */
+  commitFilesToNewBranch(
+    accessToken: string,
+    repoFullName: string,
+    input: GitHubCommitFilesInput,
+  ): Promise<GitHubCommitFilesResult>;
+}
+
+/** Pull requests: opening, reading, their checks, and merging. */
+export interface GithubPullRequestsPort {
   createPullRequest(
     accessToken: string,
     owner: string,
     repo: string,
     pullRequest: { title: string; head: string; base: string; body?: string },
   ): Promise<{ number: number; htmlUrl: string }>;
+  /**
+   * Open a pull request on a person's behalf.
+   *
+   * Distinct from `createPullRequest`, which the provisioning flows use and
+   * which throws on every refusal: here GitHub's validation message is the
+   * answer the person needs, so it is returned rather than thrown.
+   */
+  openPullRequest(
+    accessToken: string,
+    repoFullName: string,
+    input: GitHubOpenPullRequestInput,
+  ): Promise<GitHubOpenPullRequestResult>;
+  /** The open pull request from `head` into `base`, if there is one. */
+  findOpenPullRequest(
+    accessToken: string,
+    repoFullName: string,
+    head: string,
+    base: string,
+  ): Promise<GitHubPullRequestSummary | null>;
+  listPullRequests(
+    accessToken: string,
+    repoFullName: string,
+    state?: 'open' | 'closed' | 'all',
+    limit?: number,
+  ): Promise<GitHubPullRequestSummary[]>;
+  getPullRequest(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+  ): Promise<GitHubPullRequestDetail | null>;
+  getPullRequestFiles(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+    limit?: number,
+  ): Promise<GitHubPullRequestFile[]>;
+  getPullRequestChecks(
+    accessToken: string,
+    repoFullName: string,
+    headSha: string,
+  ): Promise<GitHubPullRequestCheck[]>;
+  mergePullRequest(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+    options?: { method?: 'merge' | 'squash' | 'rebase'; sha?: string },
+  ): Promise<GitHubMergeResult>;
+}
+
+/** GitHub Actions: secrets, variables, deployment environments, workflow runs and dispatch. */
+export interface GithubActionsPort {
+  /** Provision the protected environment before its first workflow runs. */
+  ensureDeploymentEnvironment(input: {
+    userId: string;
+    repoFullName: string;
+    environmentName: string;
+    sourceBranch: string;
+  }): Promise<void>;
   setActionsSecret(
     accessToken: string | null | undefined,
     owner: string,
@@ -582,6 +731,78 @@ export interface GithubProjectPort {
     variableName: string,
     variableValue: string,
   ): Promise<void>;
+  deleteActionsSecret(
+    accessToken: string,
+    owner: string,
+    repo: string,
+    secretName: string,
+  ): Promise<void>;
+  listActionsSecretNames(
+    accessToken: string,
+    owner: string,
+    repo: string,
+  ): Promise<Set<string>>;
+  listWorkflowRuns(
+    accessToken: string,
+    repoFullName: string,
+    branch?: string | null,
+    limit?: number,
+  ): Promise<GitHubWorkflowRunSummary[]>;
+  /**
+   * The newest run of ONE workflow file on a branch (GET
+   * /actions/workflows/{file}/runs?branch=&per_page=1), or null when it has
+   * none. Throws on API failure; callers degrade.
+   */
+  getLatestWorkflowFileRun(
+    accessToken: string,
+    repoFullName: string,
+    workflowFile: string,
+    branch: string,
+  ): Promise<GitHubWorkflowRunSummary | null>;
+  getWorkflowRunJobs(
+    accessToken: string,
+    repoFullName: string,
+    runId: number,
+  ): Promise<GitHubRunJob[]>;
+  getJobLogs(
+    accessToken: string,
+    repoFullName: string,
+    jobId: number,
+    maxChars?: number,
+  ): Promise<GitHubJobLogResult>;
+  /**
+   * Dispatch a `workflow_dispatch` run on a person's behalf — first caller:
+   * QA automation's "Run Playwright" (re-dispatches the generated verify
+   * workflow for a QA run's branch, attributed to the signed-in user).
+   * GitHub answers 204 with no body on success.
+   */
+  dispatchWorkflow(
+    accessToken: string,
+    repoFullName: string,
+    workflowFile: string,
+    ref: string,
+    inputs?: Record<string, string>,
+  ): Promise<GitHubDispatchWorkflowResult>;
+}
+
+/** Branch protection and the pipeline-owners team and ruleset. */
+export interface GithubGovernancePort {
+  requiresPullRequestToPush(
+    accessToken: string,
+    owner: string,
+    repo: string,
+    branch: string,
+  ): Promise<boolean | null>;
+  /**
+   * Protection facts for one branch. `null` means "could not determine"
+   * (never a guess); a confirmed 404 is an unprotected branch.
+   */
+  getBranchProtectionSummary(
+    accessToken: string,
+    owner: string,
+    repo: string,
+    branch: string,
+  ): Promise<GithubBranchProtectionSummary | null>;
   /**
    * Require a pull request on `branch` (zero approvals), block force pushes
    * and deletion, and KEEP whatever required status checks, restrictions and
@@ -618,19 +839,10 @@ export interface GithubProjectPort {
     repo: string,
     options: { branches: readonly string[]; bypassAppId: number | null },
   ): Promise<GithubRulesetOutcome>;
-  /**
-   * Move `branch` to `sha` only when that is a fast-forward. False when
-   * GitHub refuses (the branch has moved on). Never throws.
-   */
-  fastForwardBranch(
-    accessToken: string,
-    owner: string,
-    repo: string,
-    branch: string,
-    sha: string,
-  ): Promise<boolean>;
-  /** Whether `login` is a GitHub organization; false when GitHub cannot say. */
-  isOrganizationAccount(accessToken: string, login: string): Promise<boolean>;
+}
+
+/** A repository's commit history and event feed, for the activity views. */
+export interface GithubActivityPort {
   /**
    * One page of a branch's commits, newest first. A 401 from GitHub is a
    * revoked or replaced sign-in and throws UnauthorizedException with the
@@ -665,209 +877,22 @@ export interface GithubProjectPort {
     repoFullName: string,
     pullNumber: number,
   ): Promise<GitHubPullRequestHeadline | null>;
-  listBranches(
-    accessToken: string,
-    repoFullName: string,
-  ): Promise<GitHubBranchSummary[]>;
-  /**
-   * Head-commit author login per branch, in ONE GraphQL request (first 100
-   * refs, matching listBranches' page). A branch whose author has no GitHub
-   * account maps to null. Throws on API failure; callers degrade.
-   */
-  listBranchHeadAuthors(
-    accessToken: string,
-    repoFullName: string,
-  ): Promise<Map<string, string | null>>;
-  listRepoContents(
-    accessToken: string,
-    repoFullName: string,
-    path: string,
-    ref: string,
-  ): Promise<GitHubContentListing>;
-  /**
-   * The latest commit for `dirPath` and for each of `entryPaths` at `ref`,
-   * in batched GraphQL requests rather than one REST call per entry. Throws
-   * on API failure; callers degrade.
-   */
-  listPathCommits(
-    accessToken: string,
-    repoFullName: string,
-    ref: string,
-    dirPath: string,
-    entryPaths: readonly string[],
-  ): Promise<GitHubPathCommits>;
-  listWorkflowRuns(
-    accessToken: string,
-    repoFullName: string,
-    branch?: string | null,
-    limit?: number,
-  ): Promise<GitHubWorkflowRunSummary[]>;
-  /**
-   * The newest run of ONE workflow file on a branch (GET
-   * /actions/workflows/{file}/runs?branch=&per_page=1), or null when it has
-   * none. Throws on API failure; callers degrade.
-   */
-  getLatestWorkflowFileRun(
-    accessToken: string,
-    repoFullName: string,
-    workflowFile: string,
-    branch: string,
-  ): Promise<GitHubWorkflowRunSummary | null>;
-  getWorkflowRunJobs(
-    accessToken: string,
-    repoFullName: string,
-    runId: number,
-  ): Promise<GitHubRunJob[]>;
-  getJobLogs(
-    accessToken: string,
-    repoFullName: string,
-    jobId: number,
-    maxChars?: number,
-  ): Promise<GitHubJobLogResult>;
-  listPullRequests(
-    accessToken: string,
-    repoFullName: string,
-    state?: 'open' | 'closed' | 'all',
-    limit?: number,
-  ): Promise<GitHubPullRequestSummary[]>;
-  getPullRequestFiles(
-    accessToken: string,
-    repoFullName: string,
-    pullNumber: number,
-    limit?: number,
-  ): Promise<GitHubPullRequestFile[]>;
-  getPullRequest(
-    accessToken: string,
-    repoFullName: string,
-    pullNumber: number,
-  ): Promise<GitHubPullRequestDetail | null>;
-  getPullRequestChecks(
-    accessToken: string,
-    repoFullName: string,
-    headSha: string,
-  ): Promise<GitHubPullRequestCheck[]>;
-  mergePullRequest(
-    accessToken: string,
-    repoFullName: string,
-    pullNumber: number,
-    options?: { method?: 'merge' | 'squash' | 'rebase'; sha?: string },
-  ): Promise<GitHubMergeResult>;
-  /** Null when either ref does not exist in the repository. */
-  compareBranches(
-    accessToken: string,
-    repoFullName: string,
-    base: string,
-    head: string,
-  ): Promise<GitHubBranchComparison | null>;
-  /**
-   * How `head` relates to `base` (GET compare/{base}...{head}, `per_page=1`, no
-   * commits or files read): `ahead` = `head` has commits `base` lacks and
-   * contains `base`; `behind` = `head` is an ancestor of `base`. Null when
-   * either ref does not exist or the histories are unrelated.
-   */
-  getBranchRelation(
-    accessToken: string,
-    repoFullName: string,
-    base: string,
-    head: string,
-  ): Promise<GitHubBranchRelation | null>;
-  /** The open pull request from `head` into `base`, if there is one. */
-  findOpenPullRequest(
-    accessToken: string,
-    repoFullName: string,
-    head: string,
-    base: string,
-  ): Promise<GitHubPullRequestSummary | null>;
-  /**
-   * Open a pull request on a person's behalf.
-   *
-   * Distinct from `createPullRequest`, which the provisioning flows use and
-   * which throws on every refusal: here GitHub's validation message is the
-   * answer the person needs, so it is returned rather than thrown.
-   */
-  openPullRequest(
-    accessToken: string,
-    repoFullName: string,
-    input: GitHubOpenPullRequestInput,
-  ): Promise<GitHubOpenPullRequestResult>;
-  /**
-   * Read several paths at `ref`, in parallel. Used by the browser-test
-   * status/PR flow to learn which starter files, lockfiles and package.json a
-   * repository already has.
-   */
-  readRepoFiles(
-    accessToken: string,
-    repoFullName: string,
-    ref: string,
-    paths: readonly string[],
-  ): Promise<GitHubRepoFilesResult>;
-  /**
-   * Every file path at `ref`, in one request. Used by the browser-test status
-   * to find a repository's own Playwright tests, whatever they are named.
-   */
-  listRepoPaths(
-    accessToken: string,
-    repoFullName: string,
-    ref: string,
-  ): Promise<GitHubRepoPathsResult>;
-  /**
-   * Commit `files` to a NEW branch in one commit through the Git Data API
-   * (blobs, tree, commit, then the ref), attributed to the token's owner.
-   */
-  commitFilesToNewBranch(
-    accessToken: string,
-    repoFullName: string,
-    input: GitHubCommitFilesInput,
-  ): Promise<GitHubCommitFilesResult>;
-  /** The commit a branch points at now; null when the branch does not exist. */
-  getBranchHeadSha(
-    accessToken: string,
-    repoFullName: string,
-    branch: string,
-  ): Promise<string | null>;
-  /**
-   * What the caller may do on the repository, as GitHub reports it to them.
-   * A repository GitHub will not show is reported as `read: false`, never
-   * as a guess.
-   */
-  getRepoPermissions(
-    accessToken: string,
-    repoFullName: string,
-  ): Promise<GitHubRepoPermissionsResult>;
-  /**
-   * An installation token for the App's installation on `repoFullName`, asked
-   * of GitHub itself and narrowed to that one repository and `permissions`.
-   * Null when the App is not installed there.
-   */
-  getRepoInstallationAccessToken(
-    repoFullName: string,
-    permissions: GitHubTokenPermissions,
-  ): Promise<string | null>;
-  /**
-   * Dispatch a `workflow_dispatch` run on a person's behalf — first caller:
-   * QA automation's "Run Playwright" (re-dispatches the generated verify
-   * workflow for a QA run's branch, attributed to the signed-in user).
-   * GitHub answers 204 with no body on success.
-   */
-  dispatchWorkflow(
-    accessToken: string,
-    repoFullName: string,
-    workflowFile: string,
-    ref: string,
-    inputs?: Record<string, string>,
-  ): Promise<GitHubDispatchWorkflowResult>;
-  /**
-   * Who GitHub attributes `sha` to, and whether it is a merge commit. Null
-   * when the commit does not exist on this repository (or the token cannot
-   * see it) — GitHub does not distinguish the two, and neither does the
-   * caller.
-   */
-  getCommitAuthor(
-    accessToken: string,
-    repoFullName: string,
-    sha: string,
-  ): Promise<GitHubCommitAuthor | null>;
 }
+
+/**
+ * Everything the projects side asks of GitHub, bound to GITHUB_PROJECT_PORT.
+ * Depend on the narrowest role above that covers what a class calls; the
+ * token is the same, so a class can name only its roles.
+ */
+export interface GithubProjectPort
+  extends
+    GithubRepositoriesPort,
+    GithubAccessPort,
+    GithubBranchesPort,
+    GithubPullRequestsPort,
+    GithubActionsPort,
+    GithubGovernancePort,
+    GithubActivityPort {}
 
 /**
  * The outcome of asking GitHub to dispatch a workflow_dispatch run.

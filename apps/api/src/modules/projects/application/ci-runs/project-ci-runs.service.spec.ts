@@ -186,17 +186,4 @@ describe('ProjectCiRunsService', () => {
       liveGithubEnabled: false,
     });
   });
-
-  it('defaults liveGithubEnabled to true when configService is absent', async () => {
-    const service = new ProjectCiRunsService(
-      projectsRepository as never,
-      provider as never,
-    );
-
-    await expect(
-      service.listRuns('project-1', 'user-1'),
-    ).resolves.toMatchObject({
-      liveGithubEnabled: true,
-    });
-  });
 });

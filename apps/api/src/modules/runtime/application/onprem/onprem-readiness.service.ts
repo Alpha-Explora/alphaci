@@ -1,10 +1,5 @@
 import { createPublicKey } from 'node:crypto';
-import {
-  Inject,
-  Injectable,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DatabaseService } from '#kernel/db/database.service';
 import {
@@ -61,15 +56,11 @@ export class OnpremReadinessService {
     @Inject(DEPLOYMENT_PROJECT_REFERENCE_LOOKUP)
     private readonly projects: DeploymentProjectReferenceLookup,
     private readonly config: ConfigService,
-    @Optional()
     @Inject(RELEASE_SIGNER)
-    private readonly releaseSigner?: ReleaseSigner,
-    @Optional()
-    private readonly assignments?: OnpremAssignmentsRepository,
-    @Optional()
-    private readonly serviceLinks?: OnpremServiceLinksService,
-    @Optional()
-    private readonly certificates?: OnpremCertificatesRepository,
+    private readonly releaseSigner: ReleaseSigner,
+    private readonly assignments: OnpremAssignmentsRepository,
+    private readonly serviceLinks: OnpremServiceLinksService,
+    private readonly certificates: OnpremCertificatesRepository,
   ) {}
 
   async read(
@@ -195,7 +186,7 @@ export class OnpremReadinessService {
       const keys: unknown = JSON.parse(
         trustKeysWithSigner(
           this.config.get<string>('ALPHACI_RELEASE_TRUST_KEYS_JSON'),
-          this.releaseSigner?.identity,
+          this.releaseSigner.identity,
         ) || '{}',
       );
       if (
@@ -406,7 +397,7 @@ export class OnpremReadinessService {
             }),
             host.agent_version,
             config.ingress.binding.tls.kind === 'certificate'
-              ? ((await this.certificates?.readinessFacts(
+              ? ((await this.certificates.readinessFacts(
                   config.ingress.binding.tls.certificateId,
                 )) ?? null)
               : null,
@@ -461,7 +452,6 @@ export class OnpremReadinessService {
       message: string,
     ) => void,
   ) {
-    if (!this.assignments || !this.serviceLinks) return;
     try {
       const bindings = await this.assignments.machineBindings(machineId);
       const self = bindings.find(

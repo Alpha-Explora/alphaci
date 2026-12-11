@@ -9,16 +9,12 @@ type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 /**
  * Fan-out for project lifecycle events: every notable action is recorded
  * once in the audit log and once in the notification stream.
- *
- * Extracted verbatim from ProjectsService. Both sinks are optional so the
- * service degrades silently when those modules are not wired (tests).
  */
 @Injectable()
 export class ProductEventsService {
   constructor(
-    private readonly auditEventsService: AuditEventSink | undefined,
-    private readonly notificationEventsService:
-      NotificationEventSink | undefined,
+    private readonly auditEventsService: AuditEventSink,
+    private readonly notificationEventsService: NotificationEventSink,
   ) {}
 
   async record(input: {
@@ -29,14 +25,14 @@ export class ProductEventsService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,
       message: input.title,
       metadata: input.metadata,
     });
-    await this.notificationEventsService?.record({
+    await this.notificationEventsService.record({
       userId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

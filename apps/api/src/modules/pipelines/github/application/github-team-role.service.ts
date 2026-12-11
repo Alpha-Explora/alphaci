@@ -113,7 +113,7 @@ export class GithubTeamRoleService {
     private readonly auditEventsService: AuditEventPublisher,
     private readonly installationsRepository: GithubInstallationsRepository,
   ) {
-    // Fire-and-forget, matching ProjectsService's repository.deleted listener:
+    // Fire-and-forget, matching RepositoryDeletedListener in Projects:
     // handleWebhook() has already ack'd the delivery to GitHub by the time this
     // runs, so a failure is logged rather than thrown. The periodic worker
     // (Phase 4b) is the backstop for anything dropped here.

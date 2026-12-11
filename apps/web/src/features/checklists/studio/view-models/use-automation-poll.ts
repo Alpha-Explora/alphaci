@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 
 import { AUTOMATION_POLL_INTERVAL_MS } from '../../model/qa-automation-rules';
 import { usePageVisible } from './use-page-visible';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /** After "Run Playwright": re-read from `since` until `until` (epoch ms). */
 export interface PollWindow {
@@ -31,7 +32,7 @@ export function useAutomationPoll<T>(options: {
   const { key, poll } = options;
   const visible = usePageVisible();
   const callbacks = useRef(options);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     callbacks.current = options;
@@ -44,12 +45,11 @@ export function useAutomationPoll<T>(options: {
         callbacks.current.onStop();
         return;
       }
-      requestRef.current += 1;
-      const requestId = requestRef.current;
+      const lease = requests.begin();
       callbacks.current
         .read()
         .then((value) => {
-          if (requestId !== requestRef.current) return;
+          if (!lease.isCurrent()) return;
           callbacks.current.onValue(value);
           if (callbacks.current.settled(value, poll.since))
             callbacks.current.onStop();
@@ -58,7 +58,7 @@ export function useAutomationPoll<T>(options: {
     }, AUTOMATION_POLL_INTERVAL_MS);
     return () => {
       window.clearInterval(timer);
-      requestRef.current += 1;
+      requests.invalidate();
     };
-  }, [poll, visible, key]);
+  }, [poll, visible, key, requests]);
 }

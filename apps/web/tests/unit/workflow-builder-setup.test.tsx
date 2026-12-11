@@ -509,6 +509,7 @@ describe('WorkflowBuilder project setup', () => {
           installationId: 12345,
           accountLogin: 'tone',
           accountId: 999,
+          accountType: 'User',
           repositorySelection: 'all',
         },
       ],
@@ -545,6 +546,8 @@ describe('WorkflowBuilder project setup', () => {
         'https://github.com/tone/demo-next-app/commit/commit-sha',
       projectTypeId: 'nextjs-app',
       workflowRecipeId: 'frontend-standard-ci',
+      branchesCreated: ['main', 'uat', 'develop'],
+      deploymentProvisioning: { status: 'skipped', targets: [] },
     });
     mockedGenerateWorkflow.mockResolvedValue({
       yaml: 'name: CI\non: push',
@@ -562,7 +565,9 @@ describe('WorkflowBuilder project setup', () => {
           'workflow-templates/frontend-react.properties.yml',
         sourceWorkflowFile: 'workflow-templates/frontend-react.yml',
         outputFileName: 'ci.yml',
+        workflowFiles: [],
       },
+      workflowFiles: [],
     });
 
     container = document.createElement('div');
@@ -961,6 +966,8 @@ describe('WorkflowBuilder project setup', () => {
       githubCommitUrl: 'https://github.com/tone/orders-api/commit/commit-sha',
       projectTypeId: 'nextjs-app',
       workflowRecipeId: 'frontend-standard-ci',
+      branchesCreated: ['main', 'uat', 'develop'],
+      deploymentProvisioning: { status: 'skipped', targets: [] },
     });
 
     await renderBuilder();

@@ -263,6 +263,7 @@ describe('workflow hooks', () => {
           installationId: 12345,
           accountLogin: 'tone',
           accountId: 999,
+          accountType: 'User',
           repositorySelection: 'all',
         },
       ],
@@ -936,6 +937,7 @@ describe('workflow hooks', () => {
           installationId: 12345,
           accountLogin: 'tone',
           accountId: 999,
+          accountType: 'User',
           repositorySelection: 'selected',
         },
       ],
@@ -1006,6 +1008,7 @@ describe('workflow hooks', () => {
 
     mockedGetGithubAppInstallUrl.mockResolvedValueOnce({
       installUrl: 'https://github.com/apps/alphaci-test/installations/new',
+      appSlug: 'alphaci-test',
     });
 
     function Probe() {
@@ -1038,6 +1041,7 @@ describe('workflow hooks', () => {
       .mockRejectedValueOnce(new Error('cold start'))
       .mockResolvedValueOnce({
         installUrl: 'https://github.com/apps/alphaci-test/installations/new',
+        appSlug: 'alphaci-test',
       });
 
     function Probe() {
@@ -1253,6 +1257,9 @@ describe('workflow hooks', () => {
           githubCommitUrl: null,
           projectTypeId: 'nextjs-app',
           workflowRecipeId: 'frontend-standard-ci',
+          workflowFiles: [],
+          branchesCreated: [],
+          deploymentProvisioning: { status: 'skipped', targets: [] },
         },
         {
           repoName: 'next-app',
@@ -1288,6 +1295,9 @@ describe('workflow hooks', () => {
           githubCommitUrl: null,
           projectTypeId: 'nestjs-api',
           workflowRecipeId: 'backend-api-ci',
+          workflowFiles: [],
+          branchesCreated: [],
+          deploymentProvisioning: { status: 'skipped', targets: [] },
         },
         {
           repoName: 'api',

@@ -130,6 +130,27 @@ export class DeliveryProjectsRepository {
     return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
+  /** The Projects among `deliveryProjectIds` that exist, in two queries. */
+  async findByIds(
+    deliveryProjectIds: readonly string[],
+  ): Promise<DeliveryProjectRecord[]> {
+    if (deliveryProjectIds.length === 0) return [];
+    const result = await this.databaseService.query<DeliveryProjectRow>(
+      `
+        SELECT id, system_id, group_id, name, description, manager_id, status, archived_at, created_at, updated_at
+        FROM hierarchy.delivery_projects
+        WHERE id = ANY($1::uuid[]);
+      `,
+      [deliveryProjectIds],
+    );
+    const counts = await this.getRepositoryCounts(
+      result.rows.map((row) => row.id),
+    );
+    return result.rows.map((row) =>
+      this.toRecord(row, counts.get(row.id) ?? 0),
+    );
+  }
+
   async hasActiveMember(projectId: string, userId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `SELECT 1 FROM hierarchy.delivery_project_members

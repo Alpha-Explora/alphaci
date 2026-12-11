@@ -4,7 +4,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -15,7 +14,8 @@ import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js'
 import {
   GITHUB_PROJECT_PORT,
   type GithubBranchProtectionStatus,
-  type GithubProjectPort,
+  type GithubBranchesPort,
+  type GithubGovernancePort,
 } from '#kernel/ports/github.port';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectGithubTokenResolver } from '../github-activity/project-github-token.resolver';
@@ -73,12 +73,10 @@ export class ProjectBranchProtectionService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubBranchesPort & GithubGovernancePort,
     private readonly tokens: ProjectGithubTokenResolver,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
-    @Optional()
-    private readonly configService?: ConfigService,
+    private readonly auditEventPublisher: AuditEventPublisher,
+    private readonly configService: ConfigService,
   ) {}
 
   async applyToProject(
@@ -196,7 +194,7 @@ export class ProjectBranchProtectionService {
         this.githubService,
         () => this.projectsRepository.listAdminGithubLogins(),
         pipelineOwnersBypassAppId(
-          this.configService?.get<AppConfig>('app')?.github?.appId,
+          this.configService.get<AppConfig>('app')?.github?.appId,
         ),
       );
       const preparation = await owners.prepare({
@@ -242,7 +240,7 @@ export class ProjectBranchProtectionService {
   ): Promise<void> {
     if (result.pipelineOwners) {
       const summary = describePipelineOwners(result.pipelineOwners);
-      await this.auditEventPublisher?.recordProjectEvent({
+      await this.auditEventPublisher.recordProjectEvent({
         actorUserId: userId,
         workspaceId: project.workspace_id ?? null,
         projectId: project.id,
@@ -268,7 +266,7 @@ export class ProjectBranchProtectionService {
           .join('; ')}`,
       );
     }
-    await this.auditEventPublisher?.recordProjectEvent({
+    await this.auditEventPublisher.recordProjectEvent({
       actorUserId: userId,
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,

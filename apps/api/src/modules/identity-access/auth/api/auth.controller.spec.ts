@@ -198,11 +198,11 @@ describe('AuthController', () => {
       expect(result).toMatchObject({ specialAccess: ['qa_release'] });
     });
 
-    it('returns unauthenticated when no user', async () => {
+    it('refuses a request whose session has no user', async () => {
       (authService.getSessionUser as jest.Mock).mockResolvedValueOnce(null);
-      const req = makeRequest();
-      const result = await controller.me(req);
-      expect(result).toEqual({ authenticated: false });
+      await expect(controller.me(makeRequest())).rejects.toMatchObject({
+        status: 401,
+      });
     });
   });
 

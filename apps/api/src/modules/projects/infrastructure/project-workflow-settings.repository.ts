@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 export interface ProjectWorkflowSettingsRowValue {
   id: string;
@@ -56,10 +57,11 @@ export class ProjectWorkflowSettingsRepository {
     return {
       id: row.id,
       projectId: row.project_id,
-      settings:
-        typeof row.settings_json === 'string'
-          ? (JSON.parse(row.settings_json) as Record<string, unknown>)
-          : row.settings_json,
+      settings: jsonColumn(
+        JsonObjectSchema,
+        row.settings_json,
+        'projects.project_workflow_settings.settings_json',
+      ),
       createdBy: row.created_by,
       updatedBy: row.updated_by,
       createdAt: row.created_at,

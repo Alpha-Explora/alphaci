@@ -84,6 +84,8 @@ const target = (
   buildCommand: null,
   startCommand: null,
   environmentMap: {},
+  deploymentStrategy: 'render_git_connected',
+  providerMetadata: {},
   status: 'active',
 });
 

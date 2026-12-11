@@ -1,10 +1,8 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -52,6 +50,7 @@ import type {
   ValidateEnvVarsRequest,
   ValidateEnvVarsResponse,
 } from '@alphaci/api-contracts';
+import { forbidden } from '#kernel/http/coded-errors';
 
 const ENV_KEY_PATTERN = /^[A-Z_][A-Z0-9_]{1,127}$/;
 const MAX_ENV_VALUE_LENGTH = 16_384;
@@ -85,21 +84,15 @@ export class EnvVarsService {
     private readonly clientRegistry: ProviderClientRegistryPort,
     private readonly encryptionService: EnvTokenEncryptionService,
     private readonly configService: ConfigService,
-    @Optional()
     @Inject(USAGE_QUOTA)
-    private readonly usageQuotaService?: UsageQuotaPort,
-    @Optional()
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
-    private readonly notificationEventsService?: NotificationEventPublisher,
-    @Optional()
-    private readonly providerRegistry?: DeploymentProviderRegistry<DeploymentProvider>,
-    @Optional()
+    private readonly usageQuotaService: UsageQuotaPort,
+    private readonly auditEventsService: AuditEventPublisher,
+    private readonly notificationEventsService: NotificationEventPublisher,
+    private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
     @Inject(DEPLOYMENT_PROJECT_REFERENCE_LOOKUP)
-    private readonly projectReferenceLookup?: DeploymentProjectReferenceLookup,
-    @Optional()
+    private readonly projectReferenceLookup: DeploymentProjectReferenceLookup,
     @Inject(APP_ROLE_LOOKUP)
-    private readonly appRoleLookup?: AppRoleLookup,
+    private readonly appRoleLookup: AppRoleLookup,
   ) {}
 
   /**
@@ -116,7 +109,7 @@ export class EnvVarsService {
    * treated as "not allowed", never as "allowed by default".
    */
   async assertHttpAccess(projectId: string, userId: string): Promise<void> {
-    const project = await this.projectReferenceLookup?.findProjectReference(
+    const project = await this.projectReferenceLookup.findProjectReference(
       projectId,
       userId,
     );
@@ -124,14 +117,12 @@ export class EnvVarsService {
       throw new NotFoundException('Project not found');
     }
 
-    const role = await this.appRoleLookup?.findAppRole(userId);
+    const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageEnvVars(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'ENV_VARS_LEAD_ONLY',
-        message: 'Only Developers and admins can change environment variables.',
-      });
+      throw forbidden(
+        'ENV_VARS_LEAD_ONLY',
+        'Only Developers and admins can change environment variables.',
+      );
     }
   }
 
@@ -343,7 +334,7 @@ export class EnvVarsService {
     increment: number,
   ): Promise<void> {
     try {
-      await this.usageQuotaService?.assertWithinLimit(
+      await this.usageQuotaService.assertWithinLimit(
         userId,
         limitCode,
         increment,
@@ -372,14 +363,14 @@ export class EnvVarsService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,
       message: input.title,
       metadata: input.metadata,
     });
-    await this.notificationEventsService?.record({
+    await this.notificationEventsService.record({
       userId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,
@@ -456,7 +447,7 @@ export class EnvVarsService {
       const config = this.configService.getOrThrow<AppConfig>('app');
       const managedConfig = config.envProvisioning
         .flowciManaged as unknown as Record<string, unknown>;
-      const policy = this.providerRegistry?.find(target.provider)?.policy;
+      const policy = this.providerRegistry.find(target.provider)?.policy;
       const token = policy
         ? policy.resolveManagedToken({ managedConfig })
         : this.getManagedToken(target.provider, managedConfig);

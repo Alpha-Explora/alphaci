@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { getProjects } from '@/features/projects';
+import { getProjects } from '@/features/projects/data';
 import type {
   CreateProjectRequest,
   CreateProjectResponse,

@@ -5,7 +5,7 @@
  * repository has been confirmed gone (a clean 404 from the GitHub API) —
  * this catches the backlog of repos that were already deleted on GitHub
  * before the live repository.deleted webhook path
- * (ProjectsService.handleRepositoryDeleted) existed. Once that backlog is
+ * (RepositoryDeletedListener) existed. Once that backlog is
  * cleared, this job is a safety net for any webhook delivery GitHub failed
  * to send (webhooks are at-most-once-ish in practice, even though GitHub
  * retries failed deliveries for a while).

@@ -21,8 +21,7 @@ export class LocalDeploymentHistoryProvider {
     @Optional()
     @Inject(LOCAL_DEPLOYMENT_HISTORY_OPTIONS)
     options: LocalDeploymentHistoryProviderOptions = {},
-    @Optional()
-    private readonly providerRegistry?: DeploymentProviderRegistry<DeploymentProvider>,
+    private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
   ) {
     this.fixtureMode =
       options.fixtureMode ??
@@ -131,7 +130,7 @@ export class LocalDeploymentHistoryProvider {
 
   private providerPresentation(target: DeploymentTargetSummary) {
     try {
-      return this.providerRegistry?.get(target.provider).presentation;
+      return this.providerRegistry.get(target.provider).presentation;
     } catch {
       return undefined;
     }

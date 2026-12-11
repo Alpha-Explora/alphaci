@@ -175,6 +175,7 @@ const STAGE_STATUS_LABELS: Record<StageStatus, string> = {
   pending: 'Not run yet',
   blocked: 'Blocked by an earlier failure',
   stalled: 'Stalled',
+  not_applicable: 'Not applicable',
 };
 
 const OVERALL_LABELS: Record<RunOverallStatus, string> = {
@@ -189,10 +190,7 @@ export function ciStageTitle(stage: StageId): string {
   return STAGE_TITLES[stage] ?? stage;
 }
 
-export function ciStageStatusLabel(
-  status: StageStatus | 'not_applicable',
-): string {
-  if (status === 'not_applicable') return 'Not applicable';
+export function ciStageStatusLabel(status: StageStatus): string {
   return STAGE_STATUS_LABELS[status] ?? status;
 }
 

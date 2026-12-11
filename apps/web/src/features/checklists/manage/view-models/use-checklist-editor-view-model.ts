@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { checklistsRepository } from '../../data/checklists-repository';
 import {
@@ -51,6 +51,8 @@ export interface ChecklistEditorViewModel {
 }
 
 const SAVE_ERROR = 'The checklist could not be saved. Try again in a moment.';
+// React keys for items added in the browser; they only need to be unique.
+let nextDraftKey = 0;
 const QUIET_VALIDATION: ChecklistDraftValidation = {
   valid: true,
   nameError: null,
@@ -118,7 +120,6 @@ export function useChecklistEditorViewModel(options: {
   // The last version the server confirmed. State, not a ref: `dirty` reads it
   // during render.
   const [base, setBase] = useState<QaChecklist | null>(checklist);
-  const keyRef = useRef(0);
 
   const fullValidation = useMemo(() => validateChecklistDraft(draft), [draft]);
 
@@ -160,8 +161,8 @@ export function useChecklistEditorViewModel(options: {
     setDescription: (value) =>
       setDraft((current) => ({ ...current, description: value })),
     addItem: () => {
-      keyRef.current += 1;
-      const item = blankItemDraft(`new-${String(keyRef.current)}`);
+      nextDraftKey += 1;
+      const item = blankItemDraft(`new-${String(nextDraftKey)}`);
       patchItems((items) => [...items, item]);
     },
     updateItem: (key, patch) =>

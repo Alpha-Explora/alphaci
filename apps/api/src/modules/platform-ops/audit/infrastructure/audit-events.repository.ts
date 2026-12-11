@@ -8,6 +8,7 @@ import type {
   GithubActivitySyncState,
   ProjectEventSince,
 } from '#kernel/ports/audit.port';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 export interface AuditEventRecord {
   id: string;
@@ -365,10 +366,11 @@ export class AuditEventsRepository {
       actorUserId: row.actor_user_id,
       eventCode: row.event_code,
       message: row.message,
-      metadata:
-        typeof row.metadata_json === 'string'
-          ? (JSON.parse(row.metadata_json) as Record<string, unknown>)
-          : row.metadata_json,
+      metadata: jsonColumn(
+        JsonObjectSchema,
+        row.metadata_json,
+        'audit.audit_events.metadata_json',
+      ),
       createdAt: row.created_at,
     };
   }

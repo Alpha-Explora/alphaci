@@ -4,12 +4,12 @@ import { useState } from 'react';
 
 import { useAuthSession } from '@/features/auth/session';
 import {
-  getGroupMembers,
   isGroupManagerRole,
   useApiResource,
   type GroupMember,
   type ResourceState,
 } from '@/features/groups';
+import { getGroupMembers } from '@/features/groups/data';
 
 import type { Team } from '../../model/teams-types';
 

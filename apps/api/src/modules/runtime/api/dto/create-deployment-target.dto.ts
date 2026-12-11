@@ -17,6 +17,7 @@ import type {
   RenderRuntime,
   RenderServiceType,
 } from '../../core/deployments.types';
+import type { CreateDeploymentTargetRequest } from '@alphaci/api-contracts';
 
 const SLOTS = [
   'backend',
@@ -55,7 +56,7 @@ const RENDER_RUNTIMES = [
  * service and the provider plugin. The provider itself is a free string the
  * provider registry resolves (an unknown one is a 400 there).
  */
-export class CreateDeploymentTargetDto {
+export class CreateDeploymentTargetDto implements CreateDeploymentTargetRequest {
   @IsIn(['create', 'register_existing'])
   action!: 'create' | 'register_existing';
 

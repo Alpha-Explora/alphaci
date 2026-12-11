@@ -723,8 +723,15 @@ describe('HTTP application boot', () => {
         const lookup = app.get(APP_ROLE_LOOKUP, { strict: false });
         expect(lookup).toBeInstanceOf(ProjectsRepository);
         const resolved: unknown = app.get(target(), { strict: false });
-        const instance = resolved as { appRoleLookup?: unknown };
-        expect(instance.appRoleLookup).toBe(lookup);
+        // DeploymentTargetsService hands what it injects to collaborators;
+        // its shared `support` holds the lookup.
+        const instance = resolved as {
+          appRoleLookup?: unknown;
+          support?: { appRoleLookup?: unknown };
+        };
+        expect(instance.appRoleLookup ?? instance.support?.appRoleLookup).toBe(
+          lookup,
+        );
       } finally {
         await app.close();
       }

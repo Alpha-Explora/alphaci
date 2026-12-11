@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import { EnvTokenEncryptionService } from './encryption.service';
 import { DeploymentTargetsRepository } from '../infrastructure/repositories/deployment-targets.repository';
 import { EnvVarsRepository } from '../infrastructure/repositories/env-vars.repository';
+import { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
 import { EnvVarsService } from './env-vars.service';
 import { PROVIDER_CLIENT_REGISTRY } from './ports/provider-client-registry.port';
 import { ProviderConnectionsRepository } from '../infrastructure/repositories/provider-connections.repository';
@@ -123,6 +124,10 @@ describe('EnvVarsService', () => {
           useValue: projectReferenceLookup,
         },
         { provide: APP_ROLE_LOOKUP, useValue: appRoleLookup },
+        {
+          provide: DeploymentProviderRegistry,
+          useValue: new DeploymentProviderRegistry(),
+        },
         {
           provide: AuditEventPublisher,
           useValue: {

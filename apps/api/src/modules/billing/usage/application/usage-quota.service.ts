@@ -2,7 +2,6 @@ import {
   BadRequestException,
   Inject,
   Injectable,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -45,9 +44,8 @@ export class UsageQuotaService implements UsageQuotaPort {
   constructor(
     private readonly databaseService: DatabaseService,
     private readonly configService: ConfigService,
-    @Optional()
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
+    private readonly capabilityResolver: CapabilityResolverPort,
   ) {}
 
   /**
@@ -194,9 +192,7 @@ export class UsageQuotaService implements UsageQuotaPort {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('billing.usage-quotas') ?? false
-    );
+    return this.capabilityResolver.deployment().has('billing.usage-quotas');
   }
 
   /**

@@ -69,9 +69,9 @@ describe('ProjectDriftService', () => {
       envVarsRepository as never,
       ciTokensRepository,
       capabilityResolver as never,
-      undefined,
-      undefined,
-      providers,
+      {} as never,
+      {} as never,
+      providers ?? new DeploymentProviderRegistry(),
     );
   }
 
@@ -155,6 +155,8 @@ describe('ProjectDriftService', () => {
         ciTokensRepository,
         capabilityResolver as never,
         github as never,
+        {} as never,
+        {} as never,
       );
     }
     function protection(byBranch: Record<string, unknown>) {
@@ -371,6 +373,7 @@ describe('ProjectDriftService', () => {
         capabilityResolver as never,
         github as never,
         projects as never,
+        {} as never,
       );
     }
     const detect = (token: string | null = 'gh-token') =>

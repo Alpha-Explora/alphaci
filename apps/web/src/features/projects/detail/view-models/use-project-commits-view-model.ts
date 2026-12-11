@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectsRepository } from '../../data/projects-repository';
 import type { ProjectStatus } from '../../model/projects-types';
@@ -17,6 +17,7 @@ import {
   needsGithubSignIn,
   type GithubReadFailure,
 } from '../model/github-read-failure';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectCommitsViewModel {
   status: ProjectStatus;
@@ -160,17 +161,16 @@ export function useProjectCommitsViewModel(options: {
   const [failed, setFailed] = useState<FailedState | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  const req = useRef(0);
+  const requests = useLatestRequestSequence();
   const key = queryKey(projectId, chosenBranch, attempt);
 
   useEffect(() => {
     if (!projectId) return;
-    req.current += 1;
-    const id = req.current;
+    const lease = requests.begin();
     projectsRepository
       .commits(projectId, { branch: chosenBranch, limit: COMMITS_PAGE_SIZE })
       .then((response) => {
-        if (id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setLoaded({
           key,
           projectId,
@@ -179,10 +179,10 @@ export function useProjectCommitsViewModel(options: {
         });
       })
       .catch((cause: unknown) => {
-        if (id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setFailed({ key, failure: readFailure(cause, projectId) });
       });
-  }, [projectId, chosenBranch, key]);
+  }, [projectId, chosenBranch, key, requests]);
 
   const { status, page, failure, branch, knownBranches, readAt } =
     deriveCommits({

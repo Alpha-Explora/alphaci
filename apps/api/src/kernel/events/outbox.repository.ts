@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import { Injectable, Logger } from '@nestjs/common';
-import type { PoolClient } from 'pg';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import { isRegisteredOutboxTopic, type OutboxTopic } from './outbox-topics';
 
 export interface OutboxEventInput {
@@ -81,7 +80,7 @@ export class OutboxRepository {
    * event row are committed or rolled back together.
    */
   async publishInTransaction(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     event: OutboxEventInput,
   ): Promise<void> {
     await this.insert(client, event);
@@ -89,10 +88,7 @@ export class OutboxRepository {
 
   /** Strict durable write for a caller that owns no transaction. */
   async publishDurably(event: OutboxEventInput): Promise<void> {
-    await this.insert(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
-      event,
-    );
+    await this.insert(this.databaseService, event);
   }
 
   /**
@@ -335,7 +331,7 @@ export class OutboxRepository {
   }
 
   private async insert(
-    executor: Pick<PoolClient, 'query'>,
+    executor: SqlExecutor,
     event: OutboxEventInput,
   ): Promise<void> {
     if (!isRegisteredOutboxTopic(event.topic)) {

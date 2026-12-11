@@ -34,6 +34,8 @@ const stage = (status: StageStatus): StageReport => ({
   friendlyMessages: [],
   githubRunUrl: 'https://github.com/acme/app/actions/runs/1',
   updatedAt: '2026-11-10T00:00:00.000Z',
+  rawLogs: null,
+  checks: [],
 });
 
 describe('StageNode icon', () => {

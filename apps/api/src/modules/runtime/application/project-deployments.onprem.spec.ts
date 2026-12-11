@@ -25,12 +25,14 @@ describe('Host-delivered deployment history', () => {
   function service() {
     return new ProjectDeploymentsService(
       targets as unknown as DeploymentTargetsRepository,
-      undefined,
+      {} as never,
       config,
       { getClient },
-      undefined,
-      undefined,
-      undefined,
+      {
+        findActiveProviderConnection: jest.fn().mockResolvedValue(null),
+      } as never,
+      { decrypt: jest.fn() } as never,
+      { find: () => undefined } as never,
       {
         deployment: () => new Set(['runtime.deployment-history']),
       } as unknown as CapabilityResolverPort,

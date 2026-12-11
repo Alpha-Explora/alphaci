@@ -69,6 +69,12 @@ describe('stageStatusColors', () => {
     const c = stageStatusColors('running');
     expect(c.ring).toBe('var(--brand)');
   });
+
+  // The API sends it for verify on dev; the switch once had no case for it.
+  it('returns muted for a stage that does not run on this branch', () => {
+    const c = stageStatusColors('not_applicable');
+    expect(c.iconColor).toBe('var(--text-muted)');
+  });
 });
 
 describe('severityColors', () => {

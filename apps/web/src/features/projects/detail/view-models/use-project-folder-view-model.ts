@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectsRepository } from '../../data/projects-repository';
 import {
@@ -13,6 +13,7 @@ import type {
   ProjectFolderSummary,
   RepoSwitchPresentation,
 } from '../model/project-folder-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectFolderViewModel extends RepoSwitchPresentation {
   status: ProjectFolderStatus;
@@ -83,23 +84,22 @@ export function useProjectFolderViewModel(options: {
 }): ProjectFolderViewModel {
   const { projectId, enabled } = options;
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const request = useRef(0);
+  const requests = useLatestRequestSequence();
   const active = enabled && Boolean(projectId);
 
   useEffect(() => {
     if (!active) return;
-    request.current += 1;
-    const id = request.current;
+    const lease = requests.begin();
     projectsRepository
       .folder(projectId)
       .then((folder) => {
-        if (id === request.current) setLoaded({ projectId, folder });
+        if (lease.isCurrent()) setLoaded({ projectId, folder });
       })
       .catch(() => {
         // Not an error the viewer needs: the page simply stays single-repo.
-        if (id === request.current) setLoaded({ projectId, folder: null });
+        if (lease.isCurrent()) setLoaded({ projectId, folder: null });
       });
-  }, [active, projectId]);
+  }, [active, projectId, requests]);
 
   const current = loaded?.projectId === projectId ? loaded : null;
 

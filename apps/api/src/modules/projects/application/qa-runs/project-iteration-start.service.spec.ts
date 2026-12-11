@@ -17,7 +17,6 @@ const actor = { userId: 'lead-1', userLogin: 'lead', oauthToken: null };
 interface Fixture {
   delivered?: ProjectIterationRow;
   canManage?: boolean;
-  withPublishers?: boolean;
 }
 
 function build(options: Fixture = {}) {
@@ -57,8 +56,8 @@ function build(options: Fixture = {}) {
     access,
     projectContext,
     iterations,
-    options.withPublishers === false ? undefined : (audit as never),
-    options.withPublishers === false ? undefined : (notifications as never),
+    audit as never,
+    notifications as never,
   );
   return {
     service,
@@ -283,14 +282,6 @@ describe('ProjectIterationStartService.start', () => {
   it('a failing audit or notification does not undo the start', async () => {
     const f = build();
     f.audit.recordProjectEvent.mockRejectedValue(new Error('outbox down'));
-
-    await expect(f.service.start(DP, actor, {})).resolves.toMatchObject({
-      iteration: { number: 2 },
-    });
-  });
-
-  it('still starts when no publisher is wired', async () => {
-    const f = build({ withPublishers: false });
 
     await expect(f.service.start(DP, actor, {})).resolves.toMatchObject({
       iteration: { number: 2 },

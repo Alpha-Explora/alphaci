@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
@@ -11,7 +11,8 @@ import {
 } from '#kernel/ports/ci-project.port';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubBranchesPort,
+  type GithubGovernancePort,
 } from '#kernel/ports/github.port';
 import {
   findStaleCiWorkflowFiles,
@@ -164,24 +165,17 @@ export class ProjectDriftService implements DeploymentDriftQuery {
   constructor(
     @Inject(DEPLOYMENT_DRIFT_FINDINGS_STORE)
     private readonly findingsRepository: DeploymentDriftFindingsStore,
-    @Optional()
-    private readonly deploymentTargetsRepository?: DeploymentTargetsRepository,
-    @Optional()
-    private readonly envVarsRepository?: EnvVarsRepository,
-    @Optional()
+    private readonly deploymentTargetsRepository: DeploymentTargetsRepository,
+    private readonly envVarsRepository: EnvVarsRepository,
     @Inject(CI_TOKEN_STATUS_LOOKUP)
-    private readonly ciTokensRepository?: CiTokenStatusLookup,
-    @Optional()
+    private readonly ciTokensRepository: CiTokenStatusLookup,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
-    @Optional()
+    private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService?: GithubProjectPort,
-    @Optional()
+    private readonly githubService: GithubBranchesPort & GithubGovernancePort,
     @Inject(DEPLOYMENT_PROJECT_REFERENCE_LOOKUP)
-    private readonly projects?: DeploymentProjectReferenceLookup,
-    @Optional()
-    private readonly providers?: DeploymentProviderRegistry<DeploymentProvider>,
+    private readonly projects: DeploymentProjectReferenceLookup,
+    private readonly providers: DeploymentProviderRegistry<DeploymentProvider>,
   ) {}
 
   async listFindings(
@@ -209,14 +203,10 @@ export class ProjectDriftService implements DeploymentDriftQuery {
     }
 
     const targets =
-      (await this.deploymentTargetsRepository?.listDeploymentTargets(
-        projectId,
-      )) ?? [];
-    const envMetadata =
-      (await this.envVarsRepository?.listEnvMetadata(projectId)) ?? [];
+      await this.deploymentTargetsRepository.listDeploymentTargets(projectId);
+    const envMetadata = await this.envVarsRepository.listEnvMetadata(projectId);
     const ciToken =
-      (await this.ciTokensRepository?.findProjectTokenStatus(projectId)) ??
-      null;
+      await this.ciTokensRepository.findProjectTokenStatus(projectId);
 
     const findings = this.buildFindings(project, targets, envMetadata, ciToken);
     findings.push(
@@ -305,7 +295,7 @@ export class ProjectDriftService implements DeploymentDriftQuery {
     project: DeploymentProjectReference,
     githubAccessToken: string | null | undefined,
   ): Promise<ProjectDriftFindingInput[]> {
-    if (!githubAccessToken || !this.githubService) {
+    if (!githubAccessToken) {
       return [];
     }
     const [owner, repo] = project.repoFullName.split('/');
@@ -388,7 +378,7 @@ export class ProjectDriftService implements DeploymentDriftQuery {
     project: DeploymentProjectReference,
     githubAccessToken: string | null | undefined,
   ): Promise<{ findings: ProjectDriftFindingInput[]; complete: boolean }> {
-    if (!githubAccessToken || !this.githubService) {
+    if (!githubAccessToken) {
       return { findings: [], complete: false };
     }
     const expectedBaseUrl = resolvePlatformBaseUrl();
@@ -456,7 +446,6 @@ export class ProjectDriftService implements DeploymentDriftQuery {
   private async readEnvironmentBranches(
     projectId: string,
   ): Promise<Array<{ sourceBranch: string }> | null> {
-    if (!this.projects) return [];
     try {
       return await this.projects.listProjectEnvironments(projectId);
     } catch (error) {
@@ -468,9 +457,6 @@ export class ProjectDriftService implements DeploymentDriftQuery {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('runtime.drift-detection') ??
-      false
-    );
+    return this.capabilityResolver.deployment().has('runtime.drift-detection');
   }
 }

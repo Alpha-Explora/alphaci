@@ -1,12 +1,13 @@
+import type { ForbiddenException } from '@nestjs/common';
 import {
   BadGatewayException,
-  ForbiddenException,
   UnauthorizedException,
   type Logger,
 } from '@nestjs/common';
 
 import type { GithubHttp } from './github-http';
 import type { GithubInstallationsRepository } from './github-installations.repository';
+import { forbidden } from '#kernel/http/coded-errors';
 
 interface GitHubInstallationMetadataResponse {
   account?: {
@@ -187,13 +188,10 @@ export class GithubInstallationLinker {
   }
 
   private installationNotAccessible(): ForbiddenException {
-    return new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: 'INSTALLATION_NOT_ACCESSIBLE',
-      message:
-        'That GitHub App installation is not accessible to your GitHub account.',
-    });
+    return forbidden(
+      'INSTALLATION_NOT_ACCESSIBLE',
+      'That GitHub App installation is not accessible to your GitHub account.',
+    );
   }
 
   async fetchInstallationRepositories(accessToken: string): Promise<string[]> {

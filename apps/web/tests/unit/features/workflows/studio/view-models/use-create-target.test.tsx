@@ -2,14 +2,14 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useSearchParams } from 'next/navigation';
 
-import { getDeliveryProject } from '../../../../../../src/features/groups';
+import { getDeliveryProject } from '@/features/groups/data';
 import {
   useCreateTarget,
   type CreateTarget,
 } from '../../../../../../src/features/workflows/studio/view-models/use-create-target';
 
 jest.mock('next/navigation', () => ({ useSearchParams: jest.fn() }));
-jest.mock('../../../../../../src/features/groups', () => ({
+jest.mock('../../../../../../src/features/groups/data', () => ({
   getDeliveryProject: jest.fn(),
 }));
 

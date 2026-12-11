@@ -1,6 +1,7 @@
 import { IsNumber, IsOptional, IsString, Matches, Min } from 'class-validator';
+import type { SetupExistingRepoPrRequest } from '@alphaci/api-contracts';
 
-export class SetupExistingRepoPrDto {
+export class SetupExistingRepoPrDto implements SetupExistingRepoPrRequest {
   @IsString()
   @Matches(/^[^/\s]+\/[^/\s]+$/)
   repoFullName!: string;

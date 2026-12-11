@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectsRepository } from '../../data/projects-repository';
 import type {
   ProjectPreviewsResponse,
   ProjectStatus,
 } from '../../model/projects-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface BranchPreviewsViewModel {
   previews: ProjectPreviewsResponse | null;
@@ -38,33 +39,29 @@ export function useBranchPreviewsViewModel(options: {
 
   // A counter rather than a bare `active` flag: reloading twice in quick
   // succession must not let the slower first response overwrite the newer one.
-  const req = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!enabled || !projectId) return;
 
-    req.current += 1;
-    const id = req.current;
-    let active = true;
+    const lease = requests.begin();
 
     projectsRepository
       .previews(projectId)
       .then((response) => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setPreviews(response);
         setError(null);
         setStatus('ready');
       })
       .catch(() => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setError('Could not load branch previews. Please retry.');
         setStatus('error');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [projectId, enabled, nonce]);
+    return () => lease.cancel();
+  }, [projectId, enabled, nonce, requests]);
 
   return {
     previews,

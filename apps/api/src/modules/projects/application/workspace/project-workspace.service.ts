@@ -6,7 +6,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -44,6 +43,7 @@ import {
 } from '../../domain/merge-conflict.rules';
 import { classifyFailureHint } from './classify-failure-hint';
 import { extractFailureExcerpt } from './extract-failure-excerpt';
+import { forbidden } from '#kernel/http/coded-errors';
 
 /**
  * Why a log cannot be shown.
@@ -246,8 +246,7 @@ export class ProjectWorkspaceService {
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
     private readonly githubService: GithubProjectPort,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
+    private readonly auditEventPublisher: AuditEventPublisher,
   ) {}
 
   async listBranches(
@@ -287,12 +286,10 @@ export class ProjectWorkspaceService {
     );
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canCreateWorkspaceBranch(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'BRANCH_CREATION_FORBIDDEN',
-        message: 'Your role cannot create repository branches.',
-      });
+      throw forbidden(
+        'BRANCH_CREATION_FORBIDDEN',
+        'Your role cannot create repository branches.',
+      );
     }
 
     const branches = await this.githubService.listBranches(token, repoFullName);
@@ -315,7 +312,7 @@ export class ProjectWorkspaceService {
       branchName,
       WORKING_BRANCH,
     );
-    await this.auditEventPublisher?.recordProjectEvent({
+    await this.auditEventPublisher.recordProjectEvent({
       actorUserId: userId,
       projectId,
       eventCode: 'repository_branch_created',
@@ -763,25 +760,20 @@ export class ProjectWorkspaceService {
     }
 
     if (pullRequest.baseRef === QA_PROMOTION_TARGET_BRANCH) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'MAIN_MERGE_VIA_QA_STUDIO',
-        message:
-          'Merges into main go through QA Studio (Ready for production).',
-      });
+      throw forbidden(
+        'MAIN_MERGE_VIA_QA_STUDIO',
+        'Merges into main go through QA Studio (Ready for production).',
+      );
     }
 
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canMergeViaWorkspace(role, pullRequest.baseRef, pullRequest.headRef)) {
       throw role === 'member'
         ? this.prRouteRestricted()
-        : new ForbiddenException({
-            statusCode: 403,
-            error: 'Forbidden',
-            code: 'PR_ROLE_FORBIDDEN',
-            message: 'Your role cannot merge pull requests in this project.',
-          });
+        : forbidden(
+            'PR_ROLE_FORBIDDEN',
+            'Your role cannot merge pull requests in this project.',
+          );
     }
 
     const result = await this.githubService.mergePullRequest(
@@ -792,7 +784,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.merged) {
-      await this.auditEventPublisher?.recordProjectEvent({
+      await this.auditEventPublisher.recordProjectEvent({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_merged',
@@ -873,25 +865,20 @@ export class ProjectWorkspaceService {
     );
 
     if (input.base === QA_PROMOTION_TARGET_BRANCH) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'MAIN_PR_RESTRICTED',
-        message:
-          'Pull requests into main are opened by the promotion flow and merged from QA Studio.',
-      });
+      throw forbidden(
+        'MAIN_PR_RESTRICTED',
+        'Pull requests into main are opened by the promotion flow and merged from QA Studio.',
+      );
     }
 
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canCreatePullRequest(role, input.base, input.head)) {
       throw role === 'member'
         ? this.prRouteRestricted()
-        : new ForbiddenException({
-            statusCode: 403,
-            error: 'Forbidden',
-            code: 'PR_ROLE_FORBIDDEN',
-            message: 'Your role cannot open pull requests in this project.',
-          });
+        : forbidden(
+            'PR_ROLE_FORBIDDEN',
+            'Your role cannot open pull requests in this project.',
+          );
     }
 
     const result = await this.githubService.openPullRequest(
@@ -907,7 +894,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.created) {
-      await this.auditEventPublisher?.recordProjectEvent({
+      await this.auditEventPublisher.recordProjectEvent({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_created',
@@ -1112,12 +1099,9 @@ export class ProjectWorkspaceService {
 
   /** A Developer's PR that is not feature -> dev or dev -> uat. */
   private prRouteRestricted(): ForbiddenException {
-    return new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: 'PR_ROUTE_RESTRICTED',
-      message:
-        'Developers open pull requests from a feature branch into dev, and from dev into uat.',
-    });
+    return forbidden(
+      'PR_ROUTE_RESTRICTED',
+      'Developers open pull requests from a feature branch into dev, and from dev into uat.',
+    );
   }
 }

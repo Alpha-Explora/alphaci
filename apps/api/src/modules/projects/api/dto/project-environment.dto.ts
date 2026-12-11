@@ -11,6 +11,10 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { AssignmentRequestConfig } from '#kernel/ports/onprem-assignment.port';
+import type {
+  AddProjectEnvironmentRequest,
+  CreateProjectEnvironmentRequest,
+} from '@alphaci/api-contracts';
 class InitialHostAssignmentDto {
   /** Omitted when the workspace has a single healthy machine. */
   @IsOptional() @IsUUID() machineId?: string;
@@ -18,7 +22,7 @@ class InitialHostAssignmentDto {
   @IsObject() config!: AssignmentRequestConfig;
 }
 
-export class AddProjectEnvironmentDto {
+export class AddProjectEnvironmentDto implements AddProjectEnvironmentRequest {
   @IsString()
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   @MaxLength(48)
@@ -39,7 +43,10 @@ export class AddProjectEnvironmentDto {
 }
 
 /** An environment defined during project creation, which may also pick its host. */
-export class CreateProjectEnvironmentDto extends AddProjectEnvironmentDto {
+export class CreateProjectEnvironmentDto
+  extends AddProjectEnvironmentDto
+  implements CreateProjectEnvironmentRequest
+{
   @IsOptional()
   @ValidateNested()
   @Type(() => InitialHostAssignmentDto)

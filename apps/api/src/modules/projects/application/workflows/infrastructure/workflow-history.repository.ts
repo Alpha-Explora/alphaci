@@ -2,19 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
 
-export interface WorkflowHistoryEntry {
-  id: string;
-  createdAt: string;
-  templateId: string;
-  templateName: string;
-  stack: string;
-  serviceName: string;
-  outputFileName: string;
-  sourceWorkflowFile: string;
-  sourcePropertiesFile: string;
-  lineCount: number;
-  yaml: string;
-}
+import type { WorkflowHistoryEntry } from '@alphaci/api-contracts';
+
+export type { WorkflowHistoryEntry } from '@alphaci/api-contracts';
 
 interface WorkflowHistoryRow {
   id: string;

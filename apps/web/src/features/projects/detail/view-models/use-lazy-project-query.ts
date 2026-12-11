@@ -10,6 +10,7 @@ import {
 
 import type { ProjectStatus } from '../../model/projects-types';
 import { projectQueryStatus } from '../model/project-detail-tab-rules';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface LazyProjectQuery<T> {
   data: T | null;
@@ -45,19 +46,17 @@ export function useLazyProjectQuery<T>(options: {
   const [nonce, setNonce] = useState(0);
 
   const loadedForId = useRef<string | null>(null);
-  const req = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!enabled || !projectId) return;
     if (loadedForId.current === projectId) return;
 
-    req.current += 1;
-    const id = req.current;
-    let active = true;
+    const lease = requests.begin();
 
     load(projectId)
       .then((response) => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         loadedForId.current = projectId;
         setData(response);
         setDataProjectId(projectId);
@@ -65,15 +64,13 @@ export function useLazyProjectQuery<T>(options: {
         setErrorProjectId(null);
       })
       .catch(() => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setError(errorMessage);
         setErrorProjectId(projectId);
       });
 
-    return () => {
-      active = false;
-    };
-  }, [enabled, errorMessage, load, projectId, nonce]);
+    return () => lease.cancel();
+  }, [enabled, errorMessage, load, projectId, nonce, requests]);
 
   const selectedData = dataProjectId === projectId ? data : null;
   const selectedError = errorProjectId === projectId ? error : null;

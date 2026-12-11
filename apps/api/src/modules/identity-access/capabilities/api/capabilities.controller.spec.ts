@@ -7,7 +7,14 @@ import { Test } from '@nestjs/testing';
 import type { DeploymentProviderCatalogEntry } from '#kernel/ports/deployment-provider-catalog.port';
 import { DEPLOYMENT_PROVIDER_CATALOG } from '#kernel/ports/deployment-provider-catalog.port';
 import { CAPABILITY_RESOLVER } from '#kernel/composition/capability-resolver.port';
+import { CLIENT_POLICY_SOURCE } from '#kernel/composition/client-policy.port';
 import { CapabilitiesController } from './capabilities.controller';
+
+/** No client policy: a deployment that is not composed for one client. */
+const noClientPolicy = {
+  provide: CLIENT_POLICY_SOURCE,
+  useValue: { deployment: () => null, for: () => null },
+};
 
 const makeConfig = (
   enabled: boolean,
@@ -134,6 +141,7 @@ describe('CapabilitiesController', () => {
       const module = await Test.createTestingModule({
         controllers: [CapabilitiesController],
         providers: [
+          noClientPolicy,
           { provide: ConfigService, useValue: makeConfig(true) },
           {
             provide: CAPABILITY_RESOLVER,
@@ -178,6 +186,7 @@ describe('CapabilitiesController', () => {
       const module = await Test.createTestingModule({
         controllers: [CapabilitiesController],
         providers: [
+          noClientPolicy,
           {
             provide: ConfigService,
             useValue: makeConfig(true, 'byo', {
@@ -210,6 +219,7 @@ describe('CapabilitiesController', () => {
     const module = await Test.createTestingModule({
       controllers: [CapabilitiesController],
       providers: [
+        noClientPolicy,
         { provide: ConfigService, useValue: makeConfig(true) },
         {
           provide: CAPABILITY_RESOLVER,
@@ -341,6 +351,7 @@ describe('CapabilitiesController', () => {
     const module = await Test.createTestingModule({
       controllers: [CapabilitiesController],
       providers: [
+        noClientPolicy,
         { provide: ConfigService, useValue: makeConfig(true) },
         {
           provide: CAPABILITY_RESOLVER,
@@ -363,6 +374,7 @@ describe('CapabilitiesController', () => {
     const module = await Test.createTestingModule({
       controllers: [CapabilitiesController],
       providers: [
+        noClientPolicy,
         {
           provide: ConfigService,
           useValue: makeConfig(true, 'flowci_managed'),
@@ -390,6 +402,7 @@ describe('CapabilitiesController', () => {
     const module = await Test.createTestingModule({
       controllers: [CapabilitiesController],
       providers: [
+        noClientPolicy,
         { provide: ConfigService, useValue: makeConfig(false) },
         {
           ...providerCatalog(),
@@ -515,6 +528,7 @@ describe('CapabilitiesController', () => {
     const module = await Test.createTestingModule({
       controllers: [CapabilitiesController],
       providers: [
+        noClientPolicy,
         { provide: ConfigService, useValue: configService },
         {
           ...providerCatalog(),

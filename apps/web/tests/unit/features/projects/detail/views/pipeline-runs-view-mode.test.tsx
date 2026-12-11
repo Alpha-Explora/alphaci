@@ -6,7 +6,7 @@ import {
   getProjectWorkflowRuns,
   getProjectRunFailureLog,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
-import { getRuns } from '../../../../../../src/features/runs';
+import { getRuns } from '@/features/runs/data';
 import type { AppRole } from '../../../../../../src/shared/api/contracts';
 
 jest.mock(
@@ -44,8 +44,8 @@ jest.mock(
   }),
 );
 
-jest.mock('../../../../../../src/features/runs', () => ({
-  ...jest.requireActual('../../../../../../src/features/runs'),
+jest.mock('../../../../../../src/features/runs/data', () => ({
+  ...jest.requireActual('../../../../../../src/features/runs/data'),
   getRuns: jest.fn(),
 }));
 

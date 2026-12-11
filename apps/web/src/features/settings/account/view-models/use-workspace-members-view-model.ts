@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { WorkspaceMemberSummary } from '@/shared/api/contracts';
 
 import { settingsRepository } from '../../data/settings-repository';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface WorkspaceMembersViewModel {
   status: 'loading' | 'ready' | 'error';
@@ -32,19 +33,17 @@ export function useWorkspaceMembersViewModel(
   workspaceId: string,
 ): WorkspaceMembersViewModel {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const request = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
-    request.current += 1;
-    const id = request.current;
+    const lease = requests.begin();
     settingsRepository
       .workspaceMembers(workspaceId)
       .then((members) => {
-        if (id === request.current)
-          setLoaded({ workspaceId, members, error: null });
+        if (lease.isCurrent()) setLoaded({ workspaceId, members, error: null });
       })
       .catch(() => {
-        if (id === request.current) {
+        if (lease.isCurrent()) {
           setLoaded({
             workspaceId,
             members: null,
@@ -52,7 +51,7 @@ export function useWorkspaceMembersViewModel(
           });
         }
       });
-  }, [workspaceId]);
+  }, [workspaceId, requests]);
 
   const current = loaded && loaded.workspaceId === workspaceId ? loaded : null;
   if (!current) return { status: 'loading', members: [], error: null };

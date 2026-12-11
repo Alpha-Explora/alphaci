@@ -76,8 +76,9 @@ export interface WorkspaceProjectSummaryRow {
   status: string;
 }
 
-export type ProvisionedProjectStatus =
-  'provisioning' | 'provisioned' | 'failed' | 'orphaned';
+import type { ProvisionedProjectStatus } from '@alphaci/api-contracts';
+
+export type { ProvisionedProjectStatus } from '@alphaci/api-contracts';
 
 export interface ProvisionedProjectRow {
   id: string;
@@ -918,8 +919,8 @@ export class ProjectsRepository
    * (case-insensitive). Used by two callers that both confirm — via the
    * GitHub API or a `repository` `deleted` webhook — that the repo is
    * actually gone, not just unreachable:
-   *   - ProjectsService.handleRepositoryDeleted() (live webhook path)
-   *   - ProjectsService.reconcileDeletedRepos() (scheduled backlog sweep)
+   *   - RepositoryDeletedListener.handle() (live webhook path)
+   *   - ProjectReconciliationService.reconcileDeletedRepos() (scheduled backlog sweep)
    * GitHub reports both org-wide with no user context, so unlike
    * deleteByIdAndUser() this is NOT scoped to a userId; it matches purely on
    * repo_full_name across every owner. CASCADE to ci.project_ci_tokens
@@ -947,7 +948,7 @@ export class ProjectsRepository
   /**
    * Lists every tracked project system-wide (all users, all workspaces) —
    * just the columns needed to check GitHub and delete confirmed-gone rows.
-   * Backs ProjectsService.reconcileDeletedRepos(), the scheduled sweep that
+   * Backs ProjectReconciliationService.reconcileDeletedRepos(), the scheduled sweep that
    * catches repos deleted on GitHub before the repository.deleted webhook
    * path existed.
    *

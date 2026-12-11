@@ -1,8 +1,18 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
+import { z } from 'zod';
 
-export type WorkflowUpdateRequestStatus = 'created' | 'failed';
+import type {
+  WorkflowUpdateRequestRecord,
+  WorkflowUpdateRequestStatus,
+} from '@alphaci/api-contracts';
+
+export type {
+  WorkflowUpdateRequestRecord,
+  WorkflowUpdateRequestStatus,
+} from '@alphaci/api-contracts';
 
 export interface CreateWorkflowUpdateRequestInput {
   projectId: string;
@@ -14,21 +24,6 @@ export interface CreateWorkflowUpdateRequestInput {
   status: WorkflowUpdateRequestStatus;
   settings: Record<string, unknown>;
   workflowFiles: Array<Record<string, unknown>>;
-}
-
-export interface WorkflowUpdateRequestRecord {
-  id: string;
-  projectId: string;
-  requestedBy: string | null;
-  branchName: string;
-  baseBranch: string;
-  pullRequestNumber: number;
-  pullRequestUrl: string;
-  status: WorkflowUpdateRequestStatus;
-  settings: Record<string, unknown>;
-  workflowFiles: Array<Record<string, unknown>>;
-  createdAt: string;
-  updatedAt: string;
 }
 
 interface WorkflowUpdateRequestRow {
@@ -102,16 +97,16 @@ export class ProjectWorkflowUpdateRequestsRepository {
       pullRequestNumber: row.pull_request_number,
       pullRequestUrl: row.pull_request_url,
       status: row.status,
-      settings:
-        typeof row.settings_json === 'string'
-          ? (JSON.parse(row.settings_json) as Record<string, unknown>)
-          : row.settings_json,
-      workflowFiles:
-        typeof row.workflow_files_json === 'string'
-          ? (JSON.parse(row.workflow_files_json) as Array<
-              Record<string, unknown>
-            >)
-          : row.workflow_files_json,
+      settings: jsonColumn(
+        JsonObjectSchema,
+        row.settings_json,
+        'projects.project_workflow_update_requests.settings_json',
+      ),
+      workflowFiles: jsonColumn(
+        z.array(JsonObjectSchema),
+        row.workflow_files_json,
+        'projects.project_workflow_update_requests.workflow_files_json',
+      ),
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };

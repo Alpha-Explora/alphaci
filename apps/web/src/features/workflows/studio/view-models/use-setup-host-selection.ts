@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { listHosts, type MachineSummary } from '@/features/hosts';
+import { type MachineSummary } from '@/features/hosts';
+import { listHosts } from '@/features/hosts/data';
 import { useWorkspaceSelection } from '@/features/workspace/selection';
 /**
  * The machines the Delivery step's on-prem rows choose from. Nothing is

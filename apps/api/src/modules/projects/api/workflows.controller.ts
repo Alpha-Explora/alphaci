@@ -9,6 +9,11 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
+import type {
+  GenerateWorkflowResponse,
+  WorkflowHistoryResponse,
+} from '@alphaci/api-contracts';
+
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { SubscriptionGuard } from '#kernel/auth/subscription.guard';
 import { GenerateWorkflowDto } from '../application/workflows/dto/generate-workflow.dto';
@@ -21,7 +26,10 @@ export class WorkflowsController {
   constructor(private readonly workflowsService: WorkflowsService) {}
 
   @Post('generate')
-  async generate(@Req() req: Request, @Body() body: GenerateWorkflowDto) {
+  async generate(
+    @Req() req: Request,
+    @Body() body: GenerateWorkflowDto,
+  ): Promise<GenerateWorkflowResponse> {
     const user = req.session?.user;
     if (!user) {
       throw new UnauthorizedException('Authentication required');
@@ -31,7 +39,10 @@ export class WorkflowsController {
   }
 
   @Get('history')
-  async history(@Req() req: Request, @QueryString('limit') limit?: string) {
+  async history(
+    @Req() req: Request,
+    @QueryString('limit') limit?: string,
+  ): Promise<WorkflowHistoryResponse> {
     const user = req.session?.user;
     if (!user) {
       throw new UnauthorizedException('Authentication required');

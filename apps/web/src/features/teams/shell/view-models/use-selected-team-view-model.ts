@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useCapabilities } from '@/features/capabilities/current';
 import { useWorkspaceSelection } from '@/features/workspace/selection';
@@ -12,6 +12,7 @@ import type {
   Team,
   TeamsStatus,
 } from '../../model/teams-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface SelectedTeamViewModel {
   /** The team on screen, or null when the caller is in none. */
@@ -68,8 +69,8 @@ export function useSelectedTeamViewModel(options: {
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
-  const teamsRequest = useRef(0);
-  const projectsRequest = useRef(0);
+  const teamRequests = useLatestRequestSequence();
+  const projectRequests = useLatestRequestSequence();
 
   const team = useMemo(
     () => resolveSelectedTeam(teams, selectedWorkspaceId),
@@ -80,55 +81,47 @@ export function useSelectedTeamViewModel(options: {
   useEffect(() => {
     if (!enabled || guest) return;
 
-    teamsRequest.current += 1;
-    const id = teamsRequest.current;
-    let active = true;
+    const lease = teamRequests.begin();
 
     teamsRepository
       .list()
       .then((loadedTeams) => {
-        if (!active || id !== teamsRequest.current) return;
+        if (!lease.isCurrent()) return;
         setTeams(loadedTeams);
         setError(null);
         setFetchStatus('ready');
       })
       .catch((err: unknown) => {
-        if (!active || id !== teamsRequest.current) return;
+        if (!lease.isCurrent()) return;
         setTeams([]);
         setError(toUserError(err));
         setFetchStatus('error');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [enabled, guest, nonce]);
+    return () => lease.cancel();
+  }, [enabled, guest, nonce, teamRequests]);
 
   // Scoped to whichever team is on screen, and re-run when the header switches.
   useEffect(() => {
     if (!teamId || !loadProjects) return;
 
-    projectsRequest.current += 1;
-    const id = projectsRequest.current;
-    let active = true;
+    const lease = projectRequests.begin();
 
     teamsRepository
       .listProjects(teamId)
       .then((items) => {
-        if (!active || id !== projectsRequest.current) return;
+        if (!lease.isCurrent()) return;
         setLoaded({ teamId, items });
       })
       .catch(() => {
         // A team that loads but whose projects do not is still a usable page;
         // the section renders its own empty state rather than failing it.
-        if (!active || id !== projectsRequest.current) return;
+        if (!lease.isCurrent()) return;
         setLoaded({ teamId, items: [] });
       });
 
-    return () => {
-      active = false;
-    };
-  }, [teamId, loadProjects, nonce]);
+    return () => lease.cancel();
+  }, [teamId, loadProjects, nonce, projectRequests]);
 
   const refreshTeam = useCallback(() => setNonce((n) => n + 1), []);
 

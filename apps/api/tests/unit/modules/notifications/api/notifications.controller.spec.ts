@@ -41,7 +41,7 @@ describe('NotificationsController', () => {
 
   it('returns persisted notifications for the current user', async () => {
     const service = makeService();
-    const controller = new NotificationsController(service);
+    const controller = new NotificationsController(service, {} as never);
 
     await expect(
       controller.list({ session: { user: { id: 'user-1' } } } as never),
@@ -65,7 +65,7 @@ describe('NotificationsController', () => {
 
   it('marks a notification read for an authenticated user', async () => {
     const service = makeService();
-    const controller = new NotificationsController(service);
+    const controller = new NotificationsController(service, {} as never);
 
     await expect(
       controller.markRead(
@@ -77,7 +77,7 @@ describe('NotificationsController', () => {
   });
 
   it('rejects unauthenticated notification requests', () => {
-    const controller = new NotificationsController(makeService());
+    const controller = new NotificationsController(makeService(), {} as never);
 
     expect(() => controller.list({ session: {} } as never)).toThrow(
       UnauthorizedException,
@@ -122,7 +122,7 @@ describe('NotificationsController', () => {
 
   it('returns notification preferences for the current user', async () => {
     const service = makeService();
-    const controller = new NotificationsController(service);
+    const controller = new NotificationsController(service, {} as never);
 
     await expect(
       controller.getPreferences({ session: { userId: 'user-1' } } as never),
@@ -135,7 +135,7 @@ describe('NotificationsController', () => {
 
   it('updates notification preferences for the current user', async () => {
     const service = makeService();
-    const controller = new NotificationsController(service);
+    const controller = new NotificationsController(service, {} as never);
 
     await expect(
       controller.updatePreferences({ session: { userId: 'user-1' } } as never, {

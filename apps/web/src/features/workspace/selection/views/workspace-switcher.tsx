@@ -11,7 +11,7 @@ import {
   workspaceSwitcherKind,
   type WorkspaceAppRole,
   type WorkspaceSummary,
-  type WorkspacesMeResponse,
+  type WorkspaceList,
 } from '../model/workspace-types';
 import type { WorkspaceSelectionStatus } from '../view-models/use-workspace-selection-view-model';
 import { PlusIcon, WorkspacePicker } from './workspace-picker';
@@ -20,9 +20,9 @@ import { useWorkspaceSelection } from './workspace-selection-context';
 const NO_OTHER_TEAMS: readonly WorkspaceSummary[] = [];
 
 function findCurrentWorkspace(
-  items: WorkspacesMeResponse['items'],
+  items: WorkspaceSummary[],
   selectedWorkspaceId: string | null,
-  selectedWorkspace: WorkspacesMeResponse['items'][number] | null,
+  selectedWorkspace: WorkspaceSummary | null,
 ) {
   return (
     items.find((workspace) => workspace.id === selectedWorkspaceId) ??
@@ -133,7 +133,7 @@ function PickerWithCreate({
   onCreated,
   onSwitch,
 }: Readonly<{
-  items: WorkspacesMeResponse['items'];
+  items: WorkspaceSummary[];
   otherTeams: readonly WorkspaceSummary[];
   current: WorkspaceSummary | null;
   canCreate: boolean;
@@ -190,7 +190,7 @@ export function WorkspaceSwitcher({
   onWorkspaceCreated,
   onSwitch,
 }: Readonly<{
-  workspaces: WorkspacesMeResponse | null;
+  workspaces: WorkspaceList | null;
   /**
    * A platform admin's teams they are not a member of, merged into the
    * picker's one team list. Omitted (empty) for everybody else.

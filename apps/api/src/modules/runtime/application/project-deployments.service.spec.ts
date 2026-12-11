@@ -59,11 +59,14 @@ describe('ProjectDeploymentsService', () => {
       deploymentTargetsRepository as never,
       provider as never,
       configService as never,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
+      { getClient: () => ({}) } as never,
+      {
+        findActiveProviderConnection: jest.fn().mockResolvedValue(null),
+      } as never,
+      { decrypt: jest.fn() } as never,
+      { find: () => undefined } as never,
       capabilityResolver as never,
+      { find: () => undefined } as never,
     );
   }
 
@@ -169,10 +172,19 @@ describe('ProjectDeploymentsService', () => {
     });
   });
 
-  it('defaults liveProvidersEnabled to true when configService is absent', async () => {
+  it('defaults liveProvidersEnabled to true when the config does not set it', async () => {
     const service = new ProjectDeploymentsService(
       deploymentTargetsRepository as never,
       provider as never,
+      { getOrThrow: jest.fn().mockReturnValue({}) } as never,
+      { getClient: () => ({}) } as never,
+      {
+        findActiveProviderConnection: jest.fn().mockResolvedValue(null),
+      } as never,
+      { decrypt: jest.fn() } as never,
+      { find: () => undefined } as never,
+      { deployment: () => new Set() } as never,
+      { find: () => undefined } as never,
     );
 
     await expect(
@@ -196,10 +208,13 @@ describe('ProjectDeploymentsService', () => {
         provider as never,
         configService as never,
         clientRegistry,
-        undefined,
-        undefined,
+        {
+          findActiveProviderConnection: jest.fn().mockResolvedValue(null),
+        } as never,
+        { decrypt: jest.fn() } as never,
         providerRegistry as never,
         capabilityResolver as never,
+        { find: () => undefined } as never,
       );
     }
 
@@ -533,11 +548,14 @@ describe('ProjectDeploymentsService', () => {
         deploymentTargetsRepository as never,
         provider as never,
         configService as never,
-        undefined,
-        undefined,
-        undefined,
+        { getClient: () => ({}) } as never,
+        {
+          findActiveProviderConnection: jest.fn().mockResolvedValue(null),
+        } as never,
+        { decrypt: jest.fn() } as never,
         providerRegistry as never,
         capabilityResolver as never,
+        { find: () => undefined } as never,
       );
     }
 

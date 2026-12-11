@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { projectFoldersRepository } from '../data/project-folders-repository';
 import {
@@ -11,6 +11,7 @@ import {
   isDeleteConflict,
 } from '../model/project-folder-rules';
 import type { ProjectFolder } from '../model/project-folder-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type DeleteProjectStatus = 'idle' | 'saving' | 'error';
 
@@ -61,7 +62,7 @@ export function useDeleteProjectViewModel(options: {
   const [deleteProviderResources, setDeleteProviderResources] = useState(false);
   const [deleteSonarProjects, setDeleteSonarProjects] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const request = useRef(0);
+  const requests = useLatestRequestSequence();
 
   async function submit() {
     if (
@@ -70,8 +71,7 @@ export function useDeleteProjectViewModel(options: {
       !deleteConfirmMatches(confirmName, folder.name)
     )
       return;
-    request.current += 1;
-    const id = request.current;
+    const lease = requests.begin();
     setStatus('saving');
     setError(null);
     try {
@@ -84,14 +84,14 @@ export function useDeleteProjectViewModel(options: {
           deleteSonarProjects,
         },
       );
-      if (id !== request.current) return;
+      if (!lease.isCurrent()) return;
       setStatus('idle');
       setFolder(null);
       setNotice(deleteNoticeText(outcome));
       onDeleted();
       onChanged();
     } catch (cause) {
-      if (id !== request.current) return;
+      if (!lease.isCurrent()) return;
       setStatus('error');
       if (isDeleteConflict(cause)) {
         setError(deletePartialFailure(cause).message);

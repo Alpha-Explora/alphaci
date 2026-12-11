@@ -7,17 +7,13 @@
  * and never the one that is live right now.
  */
 
-/** What ALPHACI keeps on a target's providerMetadata while it is rolled back. */
-export interface DeployRollbackState {
-  deployId: string;
-  commitSha: string | null;
-  commitMessage: string | null;
-  reason: string;
-  rolledBackBy: string;
-  rolledBackAt: string;
-  /** Vercel stops moving new production deploys onto the domain until resumed. */
-  holdsNewDeploys: boolean;
-}
+import type { DeploymentRollbackHold } from '@alphaci/api-contracts';
+
+/**
+ * What ALPHACI keeps on a target's providerMetadata while it is rolled back.
+ * The rollback response returns it, so its shape is the wire type.
+ */
+export type DeployRollbackState = DeploymentRollbackHold;
 
 export const DEPLOY_ROLLBACK_METADATA_KEY = 'rollback';
 

@@ -39,6 +39,7 @@ describe('ProjectBranchProtectionService', () => {
       github as never,
       tokens as never,
       audit as never,
+      {} as never,
     );
   });
 

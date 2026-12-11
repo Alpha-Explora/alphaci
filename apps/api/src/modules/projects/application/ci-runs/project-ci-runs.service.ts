@@ -3,9 +3,13 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
+import type {
+  ProjectCiRunRerunResponse,
+  ProjectCiRunsResponse,
+} from '@alphaci/api-contracts';
 
 import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
@@ -23,24 +27,20 @@ import {
   type ProvisionedProjectRow,
 } from '../../infrastructure/projects.repository';
 
-export interface ProjectCiRunsResponse {
-  enabled: boolean;
-  mode: 'local_mock';
-  liveGithubEnabled: boolean;
-  githubActionsUrl: string;
-  runs: ProjectCiRun[];
-}
+/* Defined once in @alphaci/api-contracts, which the web app imports too. */
+export type {
+  ProjectCiRunRerunResponse,
+  ProjectCiRunsResponse,
+} from '@alphaci/api-contracts';
 
 @Injectable()
 export class ProjectCiRunsService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     private readonly provider: LocalCiRunsProvider = new LocalCiRunsProvider(),
-    @Optional()
-    private readonly configService?: ConfigService,
-    @Optional()
+    private readonly configService: ConfigService,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
+    private readonly capabilityResolver: CapabilityResolverPort,
   ) {}
 
   async listRuns(
@@ -89,7 +89,7 @@ export class ProjectCiRunsService {
     projectId: string,
     runId: string,
     userId: string,
-  ): Promise<{ enabled: false; runId: string; reason: string }> {
+  ): Promise<ProjectCiRunRerunResponse> {
     await this.getProjectContext(projectId, userId);
     return {
       enabled: false,
@@ -142,15 +142,14 @@ export class ProjectCiRunsService {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('pipelines.ci-run-tracking') ??
-      false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('pipelines.ci-run-tracking');
   }
 
   private liveGithubEnabled(): boolean {
-    const config = this.configService?.getOrThrow<AppConfig>('app');
-    return config?.ciRunTracking.liveGithubEnabled ?? true;
+    const config = this.configService.getOrThrow<AppConfig>('app');
+    return config.ciRunTracking.liveGithubEnabled;
   }
 
   private githubActionsUrl(repoFullName: string): string {

@@ -1,31 +1,17 @@
+import type { ProjectCiRun } from '@alphaci/api-contracts';
+
 import type { WorkflowFileMetadata } from '../workflows/index';
 
-export type CiRunStage =
-  | 'access_gate'
-  | 'quality'
-  | 'package'
-  | 'deploy_render'
-  | 'deploy_vercel'
-  | 'unknown';
-
-export type CiRunStatus = 'queued' | 'in_progress' | 'completed';
-export type CiRunConclusion =
-  'success' | 'failure' | 'cancelled' | 'skipped' | null;
-
-export interface ProjectCiRun {
-  id: string;
-  stage: CiRunStage;
-  workflowName: string;
-  branch: string;
-  commitSha: string | null;
-  actor: string;
-  status: CiRunStatus;
-  conclusion: CiRunConclusion;
-  createdAt: string;
-  updatedAt: string;
-  htmlUrl: string;
-  canRerun: boolean;
-}
+/*
+ * The run shapes are defined once in @alphaci/api-contracts, which the web
+ * app imports too.
+ */
+export type {
+  ProjectCiRun,
+  ProjectCiRunConclusion as CiRunConclusion,
+  ProjectCiRunStage as CiRunStage,
+  ProjectCiRunStatus as CiRunStatus,
+} from '@alphaci/api-contracts';
 
 export interface CiRunsProjectContext {
   projectId: string;

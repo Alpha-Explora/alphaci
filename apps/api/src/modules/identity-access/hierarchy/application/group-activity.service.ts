@@ -6,6 +6,7 @@ import {
 } from '../infrastructure/group-activity.repository';
 import { HierarchyAccessService } from './hierarchy-access.service';
 import type { QueryActivityDto } from '../api/dto/query-activity.dto';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 export type ActivityTargetType =
   | 'group'
@@ -57,10 +58,11 @@ export class GroupActivityService {
   }
 
   private toItem(row: GroupActivityRow): GroupActivityItem {
-    const metadata: Record<string, unknown> =
-      typeof row.metadata_json === 'string'
-        ? (JSON.parse(row.metadata_json) as Record<string, unknown>)
-        : row.metadata_json;
+    const metadata = jsonColumn(
+      JsonObjectSchema,
+      row.metadata_json,
+      'audit.audit_events.metadata_json',
+    );
 
     const { targetType, targetId } = this.resolveTarget(
       row.event_code,

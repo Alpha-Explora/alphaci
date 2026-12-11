@@ -17,8 +17,9 @@ import {
   DeploymentProvisioningRequestDto,
   PROJECT_NAME_PATTERN,
 } from './create-project.dto';
+import type { SetupProjectRequest } from '@alphaci/api-contracts';
 
-export class SetupProjectDto {
+export class SetupProjectDto implements SetupProjectRequest {
   @IsString()
   @MinLength(1)
   templateId!: string;

@@ -1,3 +1,5 @@
+import type { TestCase } from '@alphaci/api-contracts';
+
 /**
  * Read-only bridge from Pipelines' CI reports to whatever else needs a
  * stage's latest result by (repo, branch, commit) — first consumer is the
@@ -20,42 +22,17 @@ export interface CiStageTestFailure {
   message: string;
 }
 
-export type CiTestCaseStatus = 'passed' | 'failed' | 'flaky' | 'skipped';
-
-/** One `test.step` of a test, as Playwright recorded it (top level only). */
-export interface CiTestCaseStep {
-  title: string;
-  durationMs?: number;
-  failed?: boolean;
-}
-
-/** An annotation the test wrote, other than its description (e.g. a result note). */
-export interface CiTestCaseNote {
-  type: string;
-  text: string;
-}
-
-/**
- * One test as the browser suite ran it: what it is, what it checks, what it
- * did and how it ended. The reporting workflow lists failures first and caps
- * the list, so `cases.length < total` means it is a prefix.
+/*
+ * A browser test as the suite reported it. The shape is the wire type in
+ * @alphaci/api-contracts (GET /ci/runs returns it under results.tests.cases);
+ * these names are the port's.
  */
-export interface CiTestCase {
-  /** " > "-joined: spec file, describe blocks, test title. */
-  title: string;
-  file?: string;
-  line?: number;
-  /** The Playwright project, normally the browser. */
-  project?: string;
-  status: CiTestCaseStatus;
-  durationMs?: number;
-  retries?: number;
-  /** The test's own `description` annotation: what it checks, in words. */
-  description?: string;
-  notes?: CiTestCaseNote[];
-  steps?: CiTestCaseStep[];
-  error?: { message: string; location?: string };
-}
+export type {
+  TestCase as CiTestCase,
+  TestCaseNote as CiTestCaseNote,
+  TestCaseStatus as CiTestCaseStatus,
+  TestCaseStep as CiTestCaseStep,
+} from '@alphaci/api-contracts';
 
 export interface CiStageTestResults {
   total: number;
@@ -74,7 +51,7 @@ export interface CiStageTestResults {
    */
   passes?: string[];
   /** Every test with its detail, when the pipeline reports it (see CiTestCase). */
-  cases?: CiTestCase[];
+  cases?: TestCase[];
 }
 
 export interface CiStageResult {

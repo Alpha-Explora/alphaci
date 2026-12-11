@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { badRequest, unavailable } from '#kernel/http/coded-errors';
 import { assignmentNotFound } from './hierarchy.errors';
 import { ConfigService } from '@nestjs/config';
@@ -74,13 +74,10 @@ export class AssignmentsService {
     const targetRole: PlatformAppRole | undefined =
       await this.appRoleLookup.findAppRole(dto.userId);
     if (!targetRole || !canBeAssignedRepository(targetRole)) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'ASSIGNMENT_ROLE_NOT_ALLOWED',
-        message:
-          'Only Developers are assigned repositories; QA and leads already see every repository in the team.',
-      });
+      throw badRequest(
+        'ASSIGNMENT_ROLE_NOT_ALLOWED',
+        'Only Developers are assigned repositories; QA and leads already see every repository in the team.',
+      );
     }
 
     const assignment =

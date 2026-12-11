@@ -9,10 +9,10 @@ export type {
   ProvisionedProject,
 } from './model/projects-types';
 export type { ProjectStatus } from './model/projects-types';
-export * from './detail/data/projects-api';
-export * from './detail/data/project-workspace-api';
-export * from './detail/data/usage-api';
-export { projectsRepository } from './data/projects-repository';
+export type * from './detail/data/projects-api';
+export type * from './detail/data/project-workspace-api';
+export type * from './detail/data/usage-api';
+
 export type {
   DeploymentTarget,
   EnvEnvironment,

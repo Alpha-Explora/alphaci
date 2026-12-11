@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import type {
   ProjectLifecycleDisconnectOptions,
@@ -11,6 +7,7 @@ import type {
 } from '#kernel/ports/project-lifecycle.port';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectLifecycleService } from './project-lifecycle.service';
+import { forbidden } from '#kernel/http/coded-errors';
 
 /**
  * Implements PROJECT_LIFECYCLE_PORT for identity-access/hierarchy (see
@@ -71,13 +68,10 @@ export class ProjectLifecyclePortAdapter implements ProjectLifecyclePort {
         error instanceof NotFoundException &&
         (await this.projectsRepository.existsById(projectId))
       ) {
-        throw new ForbiddenException({
-          statusCode: 403,
-          error: 'Forbidden',
-          code: 'PROJECT_DELETE_FORBIDDEN',
-          message:
-            'You do not have access to delete the AlphaCI project behind this repository. Ask a workspace admin or delegated lead.',
-        });
+        throw forbidden(
+          'PROJECT_DELETE_FORBIDDEN',
+          'You do not have access to delete the AlphaCI project behind this repository. Ask a workspace admin or delegated lead.',
+        );
       }
       throw error;
     }

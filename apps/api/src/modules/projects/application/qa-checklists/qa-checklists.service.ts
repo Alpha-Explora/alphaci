@@ -5,7 +5,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 import type { WorkspaceDataCleanupPort } from '#kernel/ports/workspace-data-cleanup.port';
 
@@ -57,11 +56,10 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     private readonly projectLink: ProjectLinkPort,
     private readonly iterations: ProjectIterationsService,
     // Explicit token: AuditEventSink is a type alias, which TypeScript emits
-    // as `Object` in design:paramtypes, so without @Inject Nest finds no
-    // provider and @Optional() silently injects undefined.
-    @Optional()
+    // as `Object` in design:paramtypes, so Nest cannot resolve it without
+    // @Inject.
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventSink,
+    private readonly auditEventsService: AuditEventSink,
   ) {}
 
   /**
@@ -613,7 +611,7 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: checklist.workspace_id,
       actorUserId,
       eventCode,
