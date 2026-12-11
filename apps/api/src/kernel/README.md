@@ -14,7 +14,7 @@ never import from `src/modules/`.**
 | `http/` | exception filters and HTTP middleware shared by the application |
 | `ports/` | small dependency-inversion ports used to break genuine context cycles |
 | `rules/` | pure authorization policy shared by two or more bounded contexts, agreed on by neither owner alone |
-| `text/` | pure text helpers two or more contexts need identically, such as escaping a Markdown table cell |
+| `text/` | pure text helpers two or more contexts need identically, such as escaping a Markdown table cell, and `parseJson` / `jsonColumn`, which check JSON text or a json column against a Zod schema where it enters |
 
 ## Admission rule
 

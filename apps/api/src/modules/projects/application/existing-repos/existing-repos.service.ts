@@ -1,7 +1,12 @@
 import { readFile } from 'node:fs/promises';
 
+import type {
+  ExistingRepoDiscoveryResponse,
+  ExistingRepoSetupPullRequestResponse,
+  ExistingRepoWarning,
+} from '@alphaci/api-contracts';
+
 import {
-  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -30,43 +35,17 @@ import {
 import type { DiscoverExistingRepoDto } from './dto/discover-existing-repo.dto';
 import type { SetupExistingRepoPrDto } from './dto/setup-existing-repo-pr.dto';
 import { fileSlug } from '../../domain/file-slug';
+import { parseJson } from '#kernel/text/json';
+import { z } from 'zod';
+import { conflict, forbidden } from '#kernel/http/coded-errors';
 
-export type ExistingRepoWarningCode =
-  | 'branch_protected'
-  | 'sonar_already_configured'
-  | 'uat_missing'
-  | 'project_type_undetected';
-
-export interface ExistingRepoWarning {
-  code: ExistingRepoWarningCode;
-  message: string;
-}
-
-export interface ExistingRepoDiscoveryResponse {
-  repoFullName: string;
-  /** The repository's OWN default branch — not an assumption. */
-  baseBranch: string;
-  detectedProjectTypeId: string | null;
-  recommendedWorkflowRecipeId: string;
-  serviceName: string;
-  servicePath: string;
-  /**
-   * What setup will do, and what it cannot do, said BEFORE anything is
-   * written. Onboarding commits to the repository and installs secrets; a
-   * person deserves to know that a protected branch will reject the push, or
-   * that their SonarCloud config will be left alone, while they can still
-   * change their mind.
-   */
-  warnings: ExistingRepoWarning[];
-}
-
-export interface ExistingRepoSetupPullRequestResponse {
-  repoFullName: string;
-  branchName: string;
-  workflowPath: string;
-  pullRequestNumber: number;
-  pullRequestUrl: string;
-}
+/* The discovery and setup responses are wire types in @alphaci/api-contracts. */
+export type {
+  ExistingRepoDiscoveryResponse,
+  ExistingRepoSetupPullRequestResponse,
+  ExistingRepoWarning,
+  ExistingRepoWarningCode,
+} from '@alphaci/api-contracts';
 
 @Injectable()
 export class ExistingReposService {
@@ -299,13 +278,10 @@ export class ExistingReposService {
   }
 
   private mainPrRestricted(): ForbiddenException {
-    return new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: 'MAIN_PR_RESTRICTED',
-      message:
-        'Pull requests into main are opened only by the promotion flow. Target dev instead.',
-    });
+    return forbidden(
+      'MAIN_PR_RESTRICTED',
+      'Pull requests into main are opened only by the promotion flow. Target dev instead.',
+    );
   }
 
   /**
@@ -337,12 +313,10 @@ export class ExistingReposService {
         );
       }
       if (status === '403' || status === '404') {
-        throw new ForbiddenException({
-          statusCode: 403,
-          error: 'Forbidden',
-          code: 'REPO_NOT_ACCESSIBLE',
-          message: 'That repository is not accessible to your GitHub account.',
-        });
+        throw forbidden(
+          'REPO_NOT_ACCESSIBLE',
+          'That repository is not accessible to your GitHub account.',
+        );
       }
       throw error;
     }
@@ -367,13 +341,10 @@ export class ExistingReposService {
     }
     const base = selfServicePullRequestBase(existing);
     if (!base) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'PR_BASE_BRANCH_MISSING',
-        message:
-          "This repository has no 'dev' or 'uat' branch to open the setup pull request against. Create one first.",
-      });
+      throw conflict(
+        'PR_BASE_BRANCH_MISSING',
+        "This repository has no 'dev' or 'uat' branch to open the setup pull request against. Create one first.",
+      );
     }
     return base;
   }
@@ -548,6 +519,12 @@ export class ExistingReposService {
   }
 }
 
+const DependencyMapSchema = z.record(z.string(), z.unknown()).optional();
+const PackageJsonDependenciesSchema = z.looseObject({
+  dependencies: DependencyMapSchema,
+  devDependencies: DependencyMapSchema,
+});
+
 /** Node stacks, from package.json dependencies. */
 export function detectNodeProjectType(
   packageJsonRaw: string | null,
@@ -556,14 +533,16 @@ export function detectNodeProjectType(
     return null;
   }
 
-  let parsed: {
-    dependencies?: Record<string, string>;
-    devDependencies?: Record<string, string>;
-  };
-
+  let parsed: z.output<typeof PackageJsonDependenciesSchema>;
   try {
-    parsed = JSON.parse(packageJsonRaw) as typeof parsed;
+    parsed = parseJson(
+      PackageJsonDependenciesSchema,
+      packageJsonRaw,
+      'package.json',
+    );
   } catch {
+    // The repository's own file: anything that is not an object with
+    // dependency maps simply says nothing about the stack.
     return null;
   }
 
