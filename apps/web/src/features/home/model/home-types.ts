@@ -8,7 +8,6 @@ export type {
 } from '@/shared/api/contracts';
 export type {
   DeliveryProject,
-  GroupActivityItem,
   GroupSummary,
   HierarchyRepository,
   HierarchySystem,

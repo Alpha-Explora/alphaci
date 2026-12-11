@@ -1,7 +1,6 @@
 import {
   APP_ROLE_BADGE_LABELS,
   type AppRole,
-  type WorkspaceRole,
   type WorkspaceSummary,
   type WorkspacesMeResponse,
 } from '@/shared/api/contracts';
@@ -91,36 +90,14 @@ export function selectableWorkspaces(
 }
 
 export type SidebarMainItem =
-  'home' | 'projects' | 'teams' | 'checklists' | 'activity' | 'inbox' | 'hosts';
-
-const PLATFORM_ADMIN_ROLES: ReadonlySet<string> = new Set([
-  'admin',
-  'super_admin',
-]);
-
-export function canOpenTeamActivity(input: {
-  guest: boolean;
-  appRole?: WorkspaceAppRole | null;
-  platformRole?: string | null;
-  teamRole?: WorkspaceRole | null;
-}): boolean {
-  if (input.guest) return false;
-  if (input.appRole === 'admin') return true;
-  if (input.platformRole && PLATFORM_ADMIN_ROLES.has(input.platformRole))
-    return true;
-  return input.appRole === 'lead' && Boolean(input.teamRole);
-}
+  'home' | 'projects' | 'teams' | 'checklists' | 'inbox' | 'hosts';
 
 export const SIDEBAR_SHOWS_CHECKLISTS = false;
-
-export const SIDEBAR_SHOWS_ACTIVITY = false;
 
 export function sidebarMainItems(input: {
   guest: boolean;
   qaChecklistsEnabled: boolean;
-  canOpenActivity: boolean;
   showChecklists?: boolean;
-  showActivity?: boolean;
   hostsEnabled?: boolean;
 }): SidebarMainItem[] {
   const items: SidebarMainItem[] = ['home', 'projects'];
@@ -129,8 +106,6 @@ export function sidebarMainItems(input: {
   if (input.hostsEnabled) items.push('hosts');
   const showChecklists = input.showChecklists ?? SIDEBAR_SHOWS_CHECKLISTS;
   if (showChecklists && input.qaChecklistsEnabled) items.push('checklists');
-  const showActivity = input.showActivity ?? SIDEBAR_SHOWS_ACTIVITY;
-  if (showActivity && input.canOpenActivity) items.push('activity');
   items.push('inbox');
   return items;
 }

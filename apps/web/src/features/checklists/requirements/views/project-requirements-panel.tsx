@@ -32,7 +32,7 @@ import {
 import {
   canSetVerification,
   kindCopy,
-  SHOWN_REQUIREMENT_KINDS,
+  REQUIREMENT_KINDS,
   type RequirementPermissions,
 } from '../../model/requirement-rules';
 import type {
@@ -397,7 +397,6 @@ export function ProjectRequirementsPanel({
   deliveryProjectId,
   appRole,
   enabled = true,
-  kinds = SHOWN_REQUIREMENT_KINDS,
   newFeatureRequest = 0,
   onFeatureCount,
   onOpenHistory,
@@ -407,7 +406,6 @@ export function ProjectRequirementsPanel({
   deliveryProjectId: string;
   appRole: AppRole | null | undefined;
   enabled?: boolean;
-  kinds?: ReadonlyArray<RequirementKind>;
   newFeatureRequest?: number;
   onFeatureCount?: (count: number) => void;
   onOpenHistory?: () => void;
@@ -458,7 +456,7 @@ export function ProjectRequirementsPanel({
       vm={vm}
       dialog={dialog}
       progress={progress}
-      kinds={kinds}
+      kinds={REQUIREMENT_KINDS}
       appRole={appRole}
       verdicts={verdicts}
       filterable={filterable}

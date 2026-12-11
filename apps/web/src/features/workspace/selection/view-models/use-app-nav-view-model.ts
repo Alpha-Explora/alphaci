@@ -11,7 +11,6 @@ import { useHostAvailability } from '@/features/hosts/availability';
 import { useNotificationsSummaryViewModel } from '@/features/notifications/summary';
 
 import {
-  canOpenTeamActivity,
   sidebarMainItems,
   type SidebarMainItem,
   type WorkspaceAppRole,
@@ -52,7 +51,6 @@ export function useAppNavViewModel(options: {
   userId?: string | null;
   isPlatformAdmin?: boolean;
   appRole?: WorkspaceAppRole | null;
-  platformRole?: string | null;
   pageWorkspaceId?: string | null;
 }): AppNavViewModel {
   const pathname = usePathname();
@@ -94,13 +92,6 @@ export function useAppNavViewModel(options: {
   const hostAvailability = useHostAvailability(
     !options.guest && managedHostDeliveryEnabled,
   );
-  const { selectedWorkspace } = useWorkspaceSelection();
-  const canOpenActivity = canOpenTeamActivity({
-    guest: options.guest,
-    appRole: options.appRole,
-    platformRole: options.platformRole,
-    teamRole: selectedWorkspace?.role ?? null,
-  });
 
   return {
     pathname,
@@ -111,7 +102,6 @@ export function useAppNavViewModel(options: {
     mainItems: sidebarMainItems({
       guest: options.guest,
       qaChecklistsEnabled,
-      canOpenActivity,
       hostsEnabled: hostAvailability === 'enabled',
     }),
   };
