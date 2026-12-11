@@ -2,10 +2,8 @@
 
 import { useApiResource } from '@/features/groups';
 import { useAuthSession } from '@/features/auth/session';
-import {
-  projectFoldersRepository,
-  type ProjectFoldersSnapshot,
-} from '@/features/teams/project-folders';
+import { type ProjectFoldersSnapshot } from '@/features/teams/project-folders';
+import { projectFoldersRepository } from '@/features/teams/project-folders/data';
 import { newProjectHref } from '@/features/workflows';
 
 import { canCreateProjectFolder } from '../../model/creation-role-rules';

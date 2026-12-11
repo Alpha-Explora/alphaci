@@ -1,17 +1,19 @@
 import { homeRepository } from '../../../../../src/features/home/data/home-repository';
-import { requirementsRepository } from '../../../../../src/features/checklists';
-import { getRuns } from '../../../../../src/features/runs';
-import { projectFoldersRepository } from '../../../../../src/features/teams/project-folders';
+import { requirementsRepository } from '@/features/checklists/data';
+import { getRuns } from '@/features/runs/data';
+import { projectFoldersRepository } from '@/features/teams/project-folders/data';
 
-jest.mock('../../../../../src/features/runs', () => ({ getRuns: jest.fn() }));
+jest.mock('../../../../../src/features/runs/data', () => ({
+  getRuns: jest.fn(),
+}));
 jest.mock('../../../../../src/features/groups', () => ({}));
 jest.mock('../../../../../src/features/workflows', () => ({}));
 jest.mock('../../../../../src/features/projects', () => ({}));
 jest.mock('../../../../../src/features/auth/session', () => ({}));
-jest.mock('../../../../../src/features/checklists', () => ({
+jest.mock('../../../../../src/features/checklists/data', () => ({
   requirementsRepository: { teamOverview: jest.fn() },
 }));
-jest.mock('../../../../../src/features/teams/project-folders', () => ({
+jest.mock('../../../../../src/features/teams/project-folders/data', () => ({
   projectFoldersRepository: { list: jest.fn() },
 }));
 

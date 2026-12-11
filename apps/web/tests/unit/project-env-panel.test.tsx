@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { getRuns } from '@/features/runs';
+import { getRuns } from '@/features/runs/data';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { ProjectEnvPanel } from '../../src/features/projects/detail/views/project-env-panel';
@@ -200,6 +200,7 @@ const renderTarget = {
   startCommand: 'npm run start:prod',
   renderEnvironmentName: 'test' as const,
   environmentMap: {},
+  deploymentStrategy: 'render_git_connected',
   providerMetadata: {},
   status: 'active' as const,
 };
@@ -219,6 +220,7 @@ const vercelTarget = {
   buildCommand: 'npm run build',
   startCommand: null,
   environmentMap: {},
+  deploymentStrategy: 'vercel_git_connected',
   providerMetadata: { vercelTeamSlug: 'flowci-team' },
   status: 'active' as const,
 };
@@ -369,6 +371,8 @@ function mockCapabilities(
     },
     projectSyncSnapshots: {
       enabled: syncSnapshotsEnabled,
+      liveGithubEnabled: false,
+      liveProvidersEnabled: false,
       mode: 'local_snapshot',
     },
     workflowSettingsPreview: {
@@ -392,10 +396,12 @@ function mockCapabilities(
     },
     driftDetection: {
       enabled: driftDetectionEnabled,
+      liveProviderChecksEnabled: false,
       mode: 'local_snapshot',
     },
     driftRepair: {
       enabled: driftRepairEnabled,
+      liveRepairEnabled: false,
       mode: 'local_safe',
     },
   };
@@ -2163,6 +2169,7 @@ describe('Project env provisioning UI', () => {
           label: 'Render main',
           tokenLastFour: 'cret',
           status: 'active',
+          metadata: {},
           createdAt: '2026-06-08T00:00:00.000Z',
           updatedAt: '2026-06-08T00:00:00.000Z',
           lastUsedAt: null,
@@ -2271,6 +2278,7 @@ describe('Project env provisioning UI', () => {
           label: 'Render main',
           tokenLastFour: 'cret',
           status: 'active',
+          metadata: {},
           createdAt: '2026-06-08T00:00:00.000Z',
           updatedAt: '2026-06-08T00:00:00.000Z',
           lastUsedAt: null,
@@ -2550,6 +2558,8 @@ describe('Project env provisioning UI', () => {
           buildCommand: 'npm run build',
           startCommand: 'npm run start:prod',
           environmentMap: {},
+          deploymentStrategy: 'render_git_connected',
+          providerMetadata: {},
           status: 'active',
         },
       ],

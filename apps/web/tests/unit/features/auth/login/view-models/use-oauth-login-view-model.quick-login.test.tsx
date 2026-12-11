@@ -1,7 +1,7 @@
 import { act, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { devQuickLogin } from '../../../../../../src/features/auth/session';
+import { devQuickLogin } from '@/features/auth/session/data';
 import {
   useOAuthLoginViewModel,
   type OAuthLoginViewModel,
@@ -16,16 +16,18 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('../../../../../../src/features/auth/session', () => ({
-  authErrorStatus: jest.fn(() => null),
-  createGitHubLoginUrl: jest.fn((returnTo: string) => returnTo),
-  devQuickLogin: jest.fn().mockResolvedValue({ ok: true }),
   useAuthSessionViewModel: jest.fn(() => ({
     status: 'signed-out',
     session: null,
     refresh: mockRefresh,
   })),
-  warmupBackend: jest.fn().mockResolvedValue(undefined),
   getAuthenticatedRedirectPath: jest.fn(),
+}));
+jest.mock('../../../../../../src/features/auth/session/data', () => ({
+  authErrorStatus: jest.fn(() => null),
+  createGitHubLoginUrl: jest.fn((returnTo: string) => returnTo),
+  devQuickLogin: jest.fn().mockResolvedValue({ ok: true }),
+  warmupBackend: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('../../../../../../src/shared/api/request', () => ({

@@ -18,6 +18,7 @@ export { WorkspaceSwitcher } from './views/workspace-switcher';
 export type { WorkspaceMemberSummary } from '@/shared/api/contracts';
 export type {
   WorkspaceAppRole,
+  WorkspaceList,
   WorkspaceRole,
   WorkspaceSummary,
   WorkspacesMeResponse,
@@ -29,4 +30,4 @@ export {
   canOpenTeamActivity,
   SIDEBAR_SHOWS_ACTIVITY,
 } from './model/workspace-types';
-export * from './data/workspaces-api';
+export type * from './data/workspaces-api';
