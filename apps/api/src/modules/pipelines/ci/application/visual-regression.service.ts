@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -30,6 +29,7 @@ import {
   baselineBranchesFor,
   hasPngSignature,
 } from './visual-regression.rules';
+import { badRequest, conflict, notFound } from '#kernel/http/coded-errors';
 
 /** One entry of `GET /ci/visual-baselines`. */
 export interface VisualBaselineListing {
@@ -125,12 +125,10 @@ export class VisualRegressionService implements VisualRegressionPort {
     const names = new Set<string>();
     for (const snapshot of body.snapshots) {
       if (names.has(snapshot.name)) {
-        throw new BadRequestException({
-          statusCode: 400,
-          error: 'Bad Request',
-          code: 'VISUAL_DUPLICATE_SNAPSHOT',
-          message: `Snapshot "${snapshot.name}" appears more than once.`,
-        });
+        throw badRequest(
+          'VISUAL_DUPLICATE_SNAPSHOT',
+          `Snapshot "${snapshot.name}" appears more than once.`,
+        );
       }
       names.add(snapshot.name);
     }
@@ -159,12 +157,10 @@ export class VisualRegressionService implements VisualRegressionPort {
     file: UploadedVisualFile | undefined,
   ): Promise<{ received: true; sha256: string }> {
     if (!file?.buffer || file.size === 0) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'VISUAL_FILE_REQUIRED',
-        message: 'A PNG must be uploaded in the "file" field.',
-      });
+      throw badRequest(
+        'VISUAL_FILE_REQUIRED',
+        'A PNG must be uploaded in the "file" field.',
+      );
     }
     if (file.size > VISUAL_MAX_PNG_BYTES) {
       throw new PayloadTooLargeException(
@@ -174,12 +170,10 @@ export class VisualRegressionService implements VisualRegressionPort {
     // The content type a client declares is not evidence of anything: check
     // the bytes, so a non-image can never be stored and served back as one.
     if (!hasPngSignature(file.buffer)) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'VISUAL_NOT_PNG',
-        message: 'The uploaded file is not a PNG image.',
-      });
+      throw badRequest(
+        'VISUAL_NOT_PNG',
+        'The uploaded file is not a PNG image.',
+      );
     }
 
     const key = {
@@ -191,12 +185,10 @@ export class VisualRegressionService implements VisualRegressionPort {
 
     const known = await this.repository.countRunNames(key, fields.name);
     if (!known.present && known.total >= VISUAL_MAX_SNAPSHOTS_PER_RUN) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'VISUAL_TOO_MANY_SNAPSHOTS',
-        message: `A run accepts at most ${String(VISUAL_MAX_SNAPSHOTS_PER_RUN)} snapshots per browser.`,
-      });
+      throw badRequest(
+        'VISUAL_TOO_MANY_SNAPSHOTS',
+        `A run accepts at most ${String(VISUAL_MAX_SNAPSHOTS_PER_RUN)} snapshots per browser.`,
+      );
     }
 
     const sha256 = createHash('sha256').update(file.buffer).digest('hex');
@@ -318,12 +310,10 @@ export class VisualRegressionService implements VisualRegressionPort {
       input.runId,
     );
     if (!header) {
-      throw new NotFoundException({
-        statusCode: 404,
-        error: 'Not Found',
-        code: 'VISUAL_RUN_NOT_FOUND',
-        message: 'That visual run is not available (it may have aged out).',
-      });
+      throw notFound(
+        'VISUAL_RUN_NOT_FOUND',
+        'That visual run is not available (it may have aged out).',
+      );
     }
 
     // Only the newest reported run may be approved: approving an older run
@@ -333,13 +323,11 @@ export class VisualRegressionService implements VisualRegressionPort {
       input.branch,
     );
     if (latest && latest.runId !== header.runId) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'VISUAL_RUN_SUPERSEDED',
-        message: 'A newer visual run exists for this branch; approve that one.',
-        latestRunId: latest.runId,
-      });
+      throw conflict(
+        'VISUAL_RUN_SUPERSEDED',
+        'A newer visual run exists for this branch; approve that one.',
+        { latestRunId: latest.runId },
+      );
     }
 
     const key = {
@@ -400,13 +388,10 @@ export class VisualRegressionService implements VisualRegressionPort {
   }
 
   private notApprovable(names: string[]): ConflictException {
-    return new ConflictException({
-      statusCode: 409,
-      error: 'Conflict',
-      code: 'VISUAL_NOT_APPROVABLE',
-      message:
-        'Only changed or new snapshots that have a captured image can be approved.',
-      names,
-    });
+    return conflict(
+      'VISUAL_NOT_APPROVABLE',
+      'Only changed or new snapshots that have a captured image can be approved.',
+      { names },
+    );
   }
 }

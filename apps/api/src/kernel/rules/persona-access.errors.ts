@@ -1,8 +1,9 @@
-import {
+import type {
   BadRequestException,
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import { badRequest, conflict, forbidden } from '#kernel/http/coded-errors';
 
 /**
  * Error shapes for the repository / Project create rules in
@@ -11,41 +12,32 @@ import {
  * and the frontend can switch on `code`.
  */
 export function repositoryCreateForbidden(): ForbiddenException {
-  return new ForbiddenException({
-    statusCode: 403,
-    error: 'Forbidden',
-    code: 'REPOSITORY_CREATE_FORBIDDEN',
-    message: 'Developers create repositories inside a Project.',
-  });
+  return forbidden(
+    'REPOSITORY_CREATE_FORBIDDEN',
+    'Developers create repositories inside a Project.',
+  );
 }
 
 export function projectCreateForbidden(): ForbiddenException {
-  return new ForbiddenException({
-    statusCode: 403,
-    error: 'Forbidden',
-    code: 'PROJECT_CREATE_FORBIDDEN',
-    message: 'Product owners create Projects.',
-  });
+  return forbidden(
+    'PROJECT_CREATE_FORBIDDEN',
+    'Product owners create Projects.',
+  );
 }
 
 export function projectRequired(): BadRequestException {
-  return new BadRequestException({
-    statusCode: 400,
-    error: 'Bad Request',
-    code: 'PROJECT_REQUIRED',
-    message: 'Choose the Project this repository belongs to.',
-  });
+  return badRequest(
+    'PROJECT_REQUIRED',
+    'Choose the Project this repository belongs to.',
+  );
 }
 
 export function projectFeaturesRequired(
   deliveryProjectId: string,
 ): ConflictException {
-  return new ConflictException({
-    statusCode: 409,
-    error: 'Conflict',
-    code: 'PROJECT_FEATURES_REQUIRED',
-    message:
-      'Your Product owner adds a Feature to this Project before repositories can be created in it.',
-    deliveryProjectId,
-  });
+  return conflict(
+    'PROJECT_FEATURES_REQUIRED',
+    'Your Product owner adds a Feature to this Project before repositories can be created in it.',
+    { deliveryProjectId },
+  );
 }

@@ -72,12 +72,14 @@ function setup({
       .mockResolvedValue(member({ status: 'removed' })),
   };
   const deliveryProjectsRepository = {
-    findById: jest.fn().mockResolvedValue({
-      id: 'dp-1',
-      groupId: 'group-1',
-      name: 'Payments',
-      status: 'active',
-    }),
+    findByIds: jest.fn().mockResolvedValue([
+      {
+        id: 'dp-1',
+        groupId: 'group-1',
+        name: 'Payments',
+        status: 'active',
+      },
+    ]),
     findGroupIdForDeliveryProject: jest.fn().mockResolvedValue('group-1'),
   };
   const repositoriesRepository = {
@@ -359,12 +361,14 @@ describe('DeliveryProjectMembersService.addMember', () => {
 
   it('refuses an archived Project', async () => {
     const { service, deliveryProjectsRepository } = setup();
-    deliveryProjectsRepository.findById.mockResolvedValue({
-      id: 'dp-1',
-      groupId: 'group-1',
-      name: 'Payments',
-      status: 'archived',
-    });
+    deliveryProjectsRepository.findByIds.mockResolvedValue([
+      {
+        id: 'dp-1',
+        groupId: 'group-1',
+        name: 'Payments',
+        status: 'archived',
+      },
+    ]);
     await expect(
       service.addMember('dp-1', 'lead-1', { userId: 'dev-1' }),
     ).rejects.toMatchObject({ response: { code: 'PROJECT_ARCHIVED' } });
@@ -600,12 +604,14 @@ describe('DeliveryProjectMembersService joining Projects with a team add', () =>
 
   it("refuses another team's Project as not found", async () => {
     const { service, deliveryProjectsRepository } = setup();
-    deliveryProjectsRepository.findById.mockResolvedValue({
-      id: 'dp-other',
-      groupId: 'group-2',
-      name: 'Other',
-      status: 'active',
-    });
+    deliveryProjectsRepository.findByIds.mockResolvedValue([
+      {
+        id: 'dp-other',
+        groupId: 'group-2',
+        name: 'Other',
+        status: 'active',
+      },
+    ]);
     await expect(
       service.prepareJoinOnTeamAdd('group-1', 'dev-1', ['dp-other']),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -613,12 +619,14 @@ describe('DeliveryProjectMembersService joining Projects with a team add', () =>
 
   it('refuses an archived Project by name', async () => {
     const { service, deliveryProjectsRepository } = setup();
-    deliveryProjectsRepository.findById.mockResolvedValue({
-      id: 'dp-1',
-      groupId: 'group-1',
-      name: 'Payments',
-      status: 'archived',
-    });
+    deliveryProjectsRepository.findByIds.mockResolvedValue([
+      {
+        id: 'dp-1',
+        groupId: 'group-1',
+        name: 'Payments',
+        status: 'archived',
+      },
+    ]);
     await expect(
       service.prepareJoinOnTeamAdd('group-1', 'dev-1', ['dp-1']),
     ).rejects.toMatchObject({

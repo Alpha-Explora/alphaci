@@ -1,11 +1,5 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
-import { unavailable } from '#kernel/http/coded-errors';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { badRequest, notFound, unavailable } from '#kernel/http/coded-errors';
 import { deliveryProjectNotFound } from './hierarchy.errors';
 import { ConfigService } from '@nestjs/config';
 import type { PoolClient } from 'pg';
@@ -120,12 +114,10 @@ export class DeliveryProjectMembersService {
       dto.userId,
     );
     if (!membership) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'PROJECT_MEMBER_NOT_IN_TEAM',
-        message: "The person must be an active member of the Project's team.",
-      });
+      throw badRequest(
+        'PROJECT_MEMBER_NOT_IN_TEAM',
+        "The person must be an active member of the Project's team.",
+      );
     }
     const memberKind = await this.memberKindOrThrow(dto.userId);
 
@@ -271,20 +263,22 @@ export class DeliveryProjectMembersService {
     groupId: string,
     deliveryProjectIds: readonly string[],
   ): Promise<void> {
+    const projects = new Map(
+      (await this.deliveryProjectsRepository.findByIds(deliveryProjectIds)).map(
+        (project) => [project.id, project],
+      ),
+    );
     for (const deliveryProjectId of deliveryProjectIds) {
-      const project =
-        await this.deliveryProjectsRepository.findById(deliveryProjectId);
+      const project = projects.get(deliveryProjectId);
       // Another team's Project reads as missing, as hierarchy reads do.
       if (project?.groupId !== groupId) {
         throw deliveryProjectNotFound();
       }
       if (project.status !== 'active') {
-        throw new BadRequestException({
-          statusCode: 400,
-          error: 'Bad Request',
-          code: 'PROJECT_ARCHIVED',
-          message: `The Project "${project.name}" is archived and cannot take new members.`,
-        });
+        throw badRequest(
+          'PROJECT_ARCHIVED',
+          `The Project "${project.name}" is archived and cannot take new members.`,
+        );
       }
     }
   }
@@ -296,13 +290,10 @@ export class DeliveryProjectMembersService {
       await this.appRoleLookup.findAppRole(userId),
     );
     if (!memberKind) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'PROJECT_MEMBER_ROLE_NOT_ALLOWED',
-        message:
-          'Only Developers and the QA Team are added to a Project; leads and admins already see every Project of the team.',
-      });
+      throw badRequest(
+        'PROJECT_MEMBER_ROLE_NOT_ALLOWED',
+        'Only Developers and the QA Team are added to a Project; leads and admins already see every Project of the team.',
+      );
     }
     return memberKind;
   }
@@ -330,12 +321,10 @@ export class DeliveryProjectMembersService {
           targetUserId,
         );
         if (!removed) {
-          throw new NotFoundException({
-            statusCode: 404,
-            error: 'Not Found',
-            code: 'PROJECT_MEMBER_NOT_FOUND',
-            message: 'That person is not a member of this Project.',
-          });
+          throw notFound(
+            'PROJECT_MEMBER_NOT_FOUND',
+            'That person is not a member of this Project.',
+          );
         }
         let count = 0;
         if (removed.memberKind === 'developer') {
