@@ -146,9 +146,9 @@ export interface AppConfig {
   notifications: {
     enabled: boolean;
   };
-  supabase: {
-    dbUrl: string | undefined;
-    dbCaCert?: string;
+  database: {
+    url: string | undefined;
+    caCert?: string;
   };
   deploymentMode: DeploymentMode;
   storage: {

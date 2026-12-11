@@ -197,10 +197,9 @@ didn't move a cascade winner.
 ### API base URL
 
 `request.ts` resolves the base once, at module load:
-`NEXT_PUBLIC_API_BASE_URL`, else the legacy `NEXT_PUBLIC_API_URL` (with a
-production warning), else `http://localhost:4000` (with a production error).
-A value without `/api/v1` gets it appended. `NEXT_PUBLIC_*` values are inlined
-at build time, so changing one needs a rebuild.
+`NEXT_PUBLIC_API_BASE_URL`, else `http://localhost:4000` (with a production
+error). A value without `/api/v1` gets it appended. `NEXT_PUBLIC_*` values are
+inlined at build time, so changing one needs a rebuild.
 
 Relative `/api/v1` means same origin: the self-hosted image relies on Caddy to
 route `/api/*` to the backend. On a hosted deployment, `API_PROXY_TARGET`
@@ -496,8 +495,6 @@ NEXT_PUBLIC_DEV_QUICK_LOGIN=false                      # local dev only; backend
 ALPHACI_BUILD_PROFILE=enterprise                       # hosted | enterprise
 ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
 ```
-
-`NEXT_PUBLIC_API_URL` is a legacy alias for the API base.
 
 ---
 

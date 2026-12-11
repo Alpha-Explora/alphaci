@@ -298,10 +298,7 @@ function databaseProbes(env: NodeJS.ProcessEnv): DatabaseProbes {
 function openClient(url: string, env: NodeJS.ProcessEnv): Client {
   return new Client({
     connectionString: url,
-    ssl: postgresSslConfig(
-      url,
-      env['DATABASE_CA_CERT'] || env['SUPABASE_DB_CA_CERT'],
-    ),
+    ssl: postgresSslConfig(url, env['DATABASE_CA_CERT']),
     application_name: 'alphaci-ctl',
   });
 }

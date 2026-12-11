@@ -99,7 +99,7 @@ export class AuthController {
       frontendUrl: cfg.frontendUrl || '(empty)',
       sessionDriver: cfg.session.storeDriver,
       sessionSecure: cfg.session.secure,
-      supabaseDbUrl: cfg.supabase.dbUrl ? 'set' : '(not set)',
+      databaseUrl: cfg.database.url ? 'set' : '(not set)',
       mockEnabled: cfg.subscription.mockEnabled,
       defaultPlan: cfg.subscription.defaultPlan,
     };

@@ -68,9 +68,9 @@ async function main() {
   if (!['verify', 'apply'].includes(mode)) {
     throw new Error('Usage: node scripts/hierarchy-migrations.cjs [verify|apply]');
   }
-  const connectionString = process.env.SUPABASE_DB_URL ?? process.env.DATABASE_URL;
+  const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
-    throw new Error('SUPABASE_DB_URL or DATABASE_URL is required');
+    throw new Error('DATABASE_URL is required');
   }
 
   const client = new Client({

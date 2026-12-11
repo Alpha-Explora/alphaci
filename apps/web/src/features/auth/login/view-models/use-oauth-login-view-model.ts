@@ -84,9 +84,7 @@ export function useOAuthLoginViewModel(
     featureFlag: process.env.NEXT_PUBLIC_DEV_QUICK_LOGIN,
     browserOrigin,
     apiBaseUrl: getApiBaseUrl(),
-    apiBaseUrlConfigured: Boolean(
-      process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL,
-    ),
+    apiBaseUrlConfigured: Boolean(process.env.NEXT_PUBLIC_API_BASE_URL),
   });
 
   useEffect(() => {

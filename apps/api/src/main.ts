@@ -38,15 +38,15 @@ export function configureHttpApplication(
   const enableSwagger = configService.get<string>('ENABLE_SWAGGER') === 'true';
 
   let sessionStore: session.Store | undefined;
-  if (appCfg.session.storeDriver === 'postgres' && appCfg.supabase.dbUrl) {
+  if (appCfg.session.storeDriver === 'postgres' && appCfg.database.url) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const connectPg = require('connect-pg-simple') as (
       s: typeof session,
     ) => new (options: Record<string, unknown>) => session.Store;
     const PgStore = connectPg(session);
     const sessionPool = new Pool({
-      connectionString: appCfg.supabase.dbUrl,
-      ssl: postgresSslConfig(appCfg.supabase.dbUrl, appCfg.supabase.dbCaCert),
+      connectionString: appCfg.database.url,
+      ssl: postgresSslConfig(appCfg.database.url, appCfg.database.caCert),
       max: 2,
     });
     sessionPool.on('error', (err) => {

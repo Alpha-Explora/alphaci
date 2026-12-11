@@ -21,7 +21,7 @@ describe('GcpDeploymentModule', () => {
           load: [
             () => ({
               app: {
-                supabase: { dbUrl: '', dbCaCert: '' },
+                database: { url: '', caCert: '' },
                 gcpDeployments: {
                   enabled: true,
                   sharedProjectId: 'alpha-runtime',
@@ -64,7 +64,7 @@ describe('GcpDeploymentModule', () => {
           load: [
             () => ({
               app: {
-                supabase: { dbUrl: '', dbCaCert: '' },
+                database: { url: '', caCert: '' },
                 gcpDeployments: {
                   enabled: false,
                   sharedProjectId: '',

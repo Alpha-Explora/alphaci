@@ -4,14 +4,14 @@ import { Client, Pool, type PoolClient } from 'pg';
 import { postgresSslConfig } from '../../src/kernel/db/postgres-ssl.config.js';
 import { OutboxRepository } from '../../src/kernel/events/outbox.repository';
 
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
 describeDatabase('Postgres schema integration', () => {
   it('can reach Postgres and exposes the active platform outbox contract', async () => {
     const client = new Client({
       connectionString: dbUrl,
-      ssl: postgresSslConfig(dbUrl!, process.env['SUPABASE_DB_CA_CERT']),
+      ssl: postgresSslConfig(dbUrl!, process.env['DATABASE_CA_CERT']),
     });
     await client.connect();
 
@@ -70,7 +70,7 @@ describeDatabase('Postgres schema integration', () => {
   it('supports retry, quarantine, acknowledgement, and rollback on one transaction', async () => {
     const client = new Client({
       connectionString: dbUrl,
-      ssl: postgresSslConfig(dbUrl!, process.env['SUPABASE_DB_CA_CERT']),
+      ssl: postgresSslConfig(dbUrl!, process.env['DATABASE_CA_CERT']),
     });
     await client.connect();
 
@@ -194,7 +194,7 @@ describeDatabase('Postgres schema integration', () => {
   it('allows only one live relay lease and acknowledges with published_at', async () => {
     const pool = new Pool({
       connectionString: dbUrl,
-      ssl: postgresSslConfig(dbUrl!, process.env['SUPABASE_DB_CA_CERT']),
+      ssl: postgresSslConfig(dbUrl!, process.env['DATABASE_CA_CERT']),
       max: 3,
     });
     const databaseService = {

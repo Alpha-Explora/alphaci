@@ -231,27 +231,20 @@ describe('validateEnv', () => {
       });
     }
 
-    it('accepts the GITHUB_APP alias for GITHUB_APP_ID in production', () => {
+    it('rejects the retired GITHUB_APP name in place of GITHUB_APP_ID in production', () => {
       const env = validEnv({ NODE_ENV: 'production', GITHUB_APP: '4114943' });
       delete env['GITHUB_APP_ID'];
-      expect(() => validateEnv(env)).not.toThrow();
+      expect(() => validateEnv(env)).toThrow(/GITHUB_APP_ID/);
     });
 
-    it('accepts the GITHUB_PRIVATE_KEY alias for GITHUB_APP_PRIVATE_KEY in production', () => {
+    it('rejects the retired GITHUB_PRIVATE_KEY name in place of GITHUB_APP_PRIVATE_KEY in production', () => {
       const env = validEnv({
         NODE_ENV: 'production',
         GITHUB_PRIVATE_KEY:
           '-----BEGIN PRIVATE KEY-----\\ntest\\n-----END PRIVATE KEY-----',
       });
       delete env['GITHUB_APP_PRIVATE_KEY'];
-      expect(() => validateEnv(env)).not.toThrow();
-    });
-
-    it('names both accepted variables when the App ID is missing in production', () => {
-      const env = validEnv({ NODE_ENV: 'production' });
-      delete env['GITHUB_APP_ID'];
-      delete env['GITHUB_APP'];
-      expect(() => validateEnv(env)).toThrow(/GITHUB_APP_ID.*GITHUB_APP/);
+      expect(() => validateEnv(env)).toThrow(/GITHUB_APP_PRIVATE_KEY/);
     });
 
     it('rejects the placeholder GitHub App slug in production', () => {
@@ -318,7 +311,7 @@ describe('validateEnv', () => {
       ).toThrow(/DATABASE_URL/);
     });
 
-    it('accepts the legacy SUPABASE_DB_URL as the database URL when self-hosted', () => {
+    it('rejects the retired SUPABASE_DB_URL in place of DATABASE_URL when self-hosted', () => {
       expect(() =>
         validateEnv(
           selfhostedEnv({
@@ -326,7 +319,7 @@ describe('validateEnv', () => {
             SUPABASE_DB_URL: 'postgres://app:pw@db:5432/alphaci',
           }),
         ),
-      ).not.toThrow();
+      ).toThrow(/DATABASE_URL/);
     });
 
     it('requires a public URL when self-hosted', () => {

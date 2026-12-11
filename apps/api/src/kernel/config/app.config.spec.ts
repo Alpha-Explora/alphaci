@@ -132,7 +132,7 @@ describe('appConfig factory', () => {
   it('reads environment variables when set', () => {
     process.env['FRONTEND_URL'] = 'https://app.example.com';
     process.env['GITHUB_CLIENT_ID'] = 'gh-id';
-    process.env['SUPABASE_DB_CA_CERT'] =
+    process.env['DATABASE_CA_CERT'] =
       '-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----';
     process.env['SUBSCRIPTION_MOCK_ENABLED'] = 'true';
     process.env['SESSION_STORE_DRIVER'] = 'postgres';
@@ -142,7 +142,7 @@ describe('appConfig factory', () => {
 
     expect(config.frontendUrl).toBe('https://app.example.com');
     expect(config.github.clientId).toBe('gh-id');
-    expect(config.supabase.dbCaCert).toBe(
+    expect(config.database.caCert).toBe(
       '-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----',
     );
     expect(config.subscription.mockEnabled).toBe(true);
@@ -198,32 +198,15 @@ describe('appConfig factory', () => {
     expect(config.github.appPrivateKey).toBe('line1\nline2');
   });
 
-  it('prefers GITHUB_APP_ID over the GITHUB_APP alias', () => {
-    process.env['GITHUB_APP_ID'] = 'canonical-app-id';
-    process.env['GITHUB_APP'] = 'alias-app-id';
-
-    expect(appConfig().github.appId).toBe('canonical-app-id');
-  });
-
-  it('falls back to the GITHUB_APP alias when GITHUB_APP_ID is unset', () => {
+  it('ignores the retired GITHUB_APP and GITHUB_PRIVATE_KEY names', () => {
     delete process.env['GITHUB_APP_ID'];
-    process.env['GITHUB_APP'] = 'alias-app-id';
-
-    expect(appConfig().github.appId).toBe('alias-app-id');
-  });
-
-  it('prefers GITHUB_APP_PRIVATE_KEY over GITHUB_PRIVATE_KEY', () => {
-    process.env['GITHUB_APP_PRIVATE_KEY'] = 'canonical\\nkey';
-    process.env['GITHUB_PRIVATE_KEY'] = 'alias\\nkey';
-
-    expect(appConfig().github.appPrivateKey).toBe('canonical\nkey');
-  });
-
-  it('falls back to GITHUB_PRIVATE_KEY when GITHUB_APP_PRIVATE_KEY is unset', () => {
     delete process.env['GITHUB_APP_PRIVATE_KEY'];
-    process.env['GITHUB_PRIVATE_KEY'] = 'alias\\nkey';
+    process.env['GITHUB_APP'] = 'retired-app-id';
+    process.env['GITHUB_PRIVATE_KEY'] = 'retired\\nkey';
 
-    expect(appConfig().github.appPrivateKey).toBe('alias\nkey');
+    const config = appConfig();
+    expect(config.github.appId).toBe('');
+    expect(config.github.appPrivateKey).toBe('');
   });
 
   it('does not use the placeholder GitHub App slug in production', () => {
@@ -467,29 +450,32 @@ describe('appConfig factory', () => {
     beforeEach(() => {
       delete process.env['DATABASE_URL'];
       delete process.env['SUPABASE_DB_URL'];
+      delete process.env['DATABASE_CA_CERT'];
       delete process.env['ALPHACI_DEPLOYMENT_MODE'];
       delete process.env['STORAGE_DRIVER'];
       delete process.env['SUPABASE_URL'];
       delete process.env['SUPABASE_SERVICE_ROLE_KEY'];
     });
 
-    it('prefers DATABASE_URL over SUPABASE_DB_URL', () => {
-      process.env['DATABASE_URL'] = 'postgres://app@db:5432/alphaci';
-      process.env['SUPABASE_DB_URL'] = 'postgres://legacy@db:5432/old';
+    it('reads the database URL from DATABASE_URL', () => {
+      process.env['DATABASE_URL'] = ' postgres://app@db:5432/alphaci ';
 
-      expect(appConfig().supabase.dbUrl).toBe('postgres://app@db:5432/alphaci');
+      expect(appConfig().database.url).toBe('postgres://app@db:5432/alphaci');
     });
 
-    it('falls back to SUPABASE_DB_URL when DATABASE_URL is unset or blank', () => {
+    it('ignores the retired SUPABASE_DB_URL and SUPABASE_DB_CA_CERT names', () => {
       process.env['SUPABASE_DB_URL'] = 'postgres://legacy@db:5432/old';
-      expect(appConfig().supabase.dbUrl).toBe('postgres://legacy@db:5432/old');
+      process.env['SUPABASE_DB_CA_CERT'] = 'retired-ca';
 
+      const config = appConfig();
+      expect(config.database.url).toBeUndefined();
+      expect(config.database.caCert).toBeUndefined();
+      delete process.env['SUPABASE_DB_CA_CERT'];
+    });
+
+    it('leaves the database URL undefined when DATABASE_URL is blank', () => {
       process.env['DATABASE_URL'] = '   ';
-      expect(appConfig().supabase.dbUrl).toBe('postgres://legacy@db:5432/old');
-    });
-
-    it('leaves dbUrl undefined when neither is set', () => {
-      expect(appConfig().supabase.dbUrl).toBeFalsy();
+      expect(appConfig().database.url).toBeUndefined();
     });
 
     it('defaults to saas deployment mode and the postgres driver without Supabase', () => {
