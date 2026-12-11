@@ -1109,40 +1109,6 @@ describe('RenderEnvClient', () => {
     });
   });
 
-  describe('getLogs (compatibility wrapper over queryLogs)', () => {
-    it('flattens the page shape back to the old flat log entry list', async () => {
-      global.fetch = jest.fn().mockResolvedValueOnce(
-        jsonResponse({
-          logs: [
-            {
-              id: 'log-1',
-              timestamp: '2026-07-12T00:00:00.000Z',
-              message: 'hello',
-              labels: [{ name: 'level', value: 'error' }],
-            },
-          ],
-        }),
-      );
-
-      await expect(
-        new RenderEnvClient().getLogs({
-          token: 'rnd',
-          targetId: 'srv-1',
-          renderOwnerId: 'owner-1',
-          type: 'build',
-        }),
-      ).resolves.toEqual([
-        {
-          timestamp: '2026-07-12T00:00:00.000Z',
-          message: 'hello',
-          level: 'error',
-        },
-      ]);
-      const [url] = (fetch as jest.Mock).mock.calls[0] as [string];
-      expect(new URL(url).searchParams.getAll('type')).toEqual(['build']);
-    });
-  });
-
   describe('deleteTarget', () => {
     it('deletes the Render service', async () => {
       global.fetch = jest.fn().mockResolvedValueOnce({

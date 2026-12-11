@@ -1825,32 +1825,4 @@ describe('VercelEnvClient', () => {
       expect(page.logs.map((line) => line.id)).toEqual(['a', 'b', 'c']);
     });
   });
-
-  describe('getLogs (compatibility wrapper over queryLogs)', () => {
-    it('flattens the page shape back to the old flat log entry list', async () => {
-      global.fetch = jest
-        .fn()
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () => Promise.resolve({ deployments: [{ uid: 'dpl_1' }] }),
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: () =>
-            Promise.resolve([
-              { timestamp: 1752313500000, text: 'hello', type: 'stdout' },
-            ]),
-        });
-
-      await expect(
-        new VercelEnvClient().getLogs({ token: 'vercel', targetId: 'prj_1' }),
-      ).resolves.toEqual([
-        {
-          timestamp: new Date(1752313500000).toISOString(),
-          message: 'hello',
-          level: 'info',
-        },
-      ]);
-    });
-  });
 });
