@@ -261,10 +261,8 @@ Project cards, `/teams` its members, `/checklists` its QA checklist templates,
 `/activity` its activity & audit feed, and `/settings?tab=team` its own
 settings. `/teams` forwards old `?section=` links to those pages
 (`legacyTeamsRedirect` in `features/teams/model/teams-rules.ts`). The sidebar
-offers Activity only to whoever the backend lets read the feed — a Team lead
-(global app role `lead`) who belongs to the selected team, or an admin /
-platform admin (`canOpenTeamActivity` in
-`features/workspace/selection/model/workspace-types.ts`).
+and Home have no Activity entry; the team pages link to the group feed, which
+the backend shows only to a Team lead of that team or an admin.
 
 ---
 

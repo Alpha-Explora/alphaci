@@ -1,8 +1,6 @@
 import {
-  canOpenTeamActivity,
   adminOtherTeams,
   selectableWorkspaces,
-  SIDEBAR_SHOWS_ACTIVITY,
   SIDEBAR_SHOWS_CHECKLISTS,
   sidebarMainItems,
   workspaceSwitcherKind,
@@ -78,28 +76,21 @@ describe('selectableWorkspaces', () => {
 });
 
 describe('sidebarMainItems', () => {
-  it('leaves Checklists and Activity out of the sidebar by default', () => {
+  it('leaves Checklists out of the sidebar by default', () => {
     expect(SIDEBAR_SHOWS_CHECKLISTS).toBe(false);
-    expect(SIDEBAR_SHOWS_ACTIVITY).toBe(false);
     expect(
-      sidebarMainItems({
-        guest: false,
-        qaChecklistsEnabled: true,
-        canOpenActivity: true,
-      }),
+      sidebarMainItems({ guest: false, qaChecklistsEnabled: true }),
     ).toEqual(['home', 'projects', 'teams', 'inbox']);
   });
 
-  it('adds Checklists (when shown and the capability is on) and Activity (when shown) after Teams', () => {
+  it('adds Checklists after Teams when shown and the capability is on', () => {
     expect(
       sidebarMainItems({
         guest: false,
         qaChecklistsEnabled: true,
-        canOpenActivity: true,
         showChecklists: true,
-        showActivity: true,
       }),
-    ).toEqual(['home', 'projects', 'teams', 'checklists', 'activity', 'inbox']);
+    ).toEqual(['home', 'projects', 'teams', 'checklists', 'inbox']);
   });
 
   it('keeps Checklists hidden while the QA checklists capability is off', () => {
@@ -107,20 +98,7 @@ describe('sidebarMainItems', () => {
       sidebarMainItems({
         guest: false,
         qaChecklistsEnabled: false,
-        canOpenActivity: true,
         showChecklists: true,
-        showActivity: true,
-      }),
-    ).toEqual(['home', 'projects', 'teams', 'activity', 'inbox']);
-  });
-
-  it('hides Activity from someone who cannot open it, even when shown', () => {
-    expect(
-      sidebarMainItems({
-        guest: false,
-        qaChecklistsEnabled: true,
-        canOpenActivity: false,
-        showActivity: true,
       }),
     ).toEqual(['home', 'projects', 'teams', 'inbox']);
   });
@@ -130,90 +108,8 @@ describe('sidebarMainItems', () => {
       sidebarMainItems({
         guest: true,
         qaChecklistsEnabled: true,
-        canOpenActivity: true,
-        showActivity: true,
+        showChecklists: true,
       }),
     ).toEqual(['home', 'projects']);
-  });
-});
-
-describe('canOpenTeamActivity', () => {
-  it('opens it to a Team lead on a team they belong to, whatever the stored team role', () => {
-    for (const teamRole of [
-      'admin',
-      'delegated_lead',
-      'member',
-      'viewer',
-    ] as const) {
-      expect(
-        canOpenTeamActivity({ guest: false, appRole: 'lead', teamRole }),
-      ).toBe(true);
-    }
-  });
-
-  it('shuts it to QA and Developers, even with a stored lead-tier team role', () => {
-    for (const appRole of ['qa', 'member'] as const) {
-      for (const teamRole of [
-        'admin',
-        'delegated_lead',
-        'member',
-        'viewer',
-      ] as const) {
-        expect(canOpenTeamActivity({ guest: false, appRole, teamRole })).toBe(
-          false,
-        );
-      }
-    }
-  });
-
-  it('opens it to a platform admin on any team, even before the team list loads', () => {
-    expect(
-      canOpenTeamActivity({ guest: false, appRole: 'admin', teamRole: null }),
-    ).toBe(true);
-    expect(
-      canOpenTeamActivity({
-        guest: false,
-        appRole: 'member',
-        platformRole: 'super_admin',
-        teamRole: 'member',
-      }),
-    ).toBe(true);
-    expect(
-      canOpenTeamActivity({
-        guest: false,
-        appRole: 'qa',
-        platformRole: 'admin',
-      }),
-    ).toBe(true);
-  });
-
-  it('says no until the team resolves, to anyone else', () => {
-    expect(
-      canOpenTeamActivity({ guest: false, appRole: 'lead', teamRole: null }),
-    ).toBe(false);
-    expect(canOpenTeamActivity({ guest: false, appRole: 'qa' })).toBe(false);
-  });
-
-  it('ignores roles it does not know', () => {
-    expect(
-      canOpenTeamActivity({
-        guest: false,
-        appRole: 'qa',
-        platformRole: 'auditor',
-      }),
-    ).toBe(false);
-    expect(
-      canOpenTeamActivity({
-        guest: false,
-        appRole: 'qa',
-        teamRole: 'owner' as unknown as 'member',
-      }),
-    ).toBe(false);
-  });
-
-  it('never opens it to a guest', () => {
-    expect(
-      canOpenTeamActivity({ guest: true, appRole: 'admin', teamRole: 'admin' }),
-    ).toBe(false);
   });
 });
