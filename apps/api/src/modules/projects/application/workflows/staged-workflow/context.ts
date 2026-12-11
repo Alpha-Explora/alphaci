@@ -117,10 +117,7 @@ export function resolveStagedContext(
   dto: StagedWorkflowOptions,
 ): StagedWorkflowContext {
   const coverageThreshold = dto.coverageThreshold ?? 80;
-  const isBackend =
-    template.kind !== undefined
-      ? template.kind === 'backend'
-      : template.stack === 'nestjs' || template.stack === 'nodejs';
+  const isBackend = template.kind === 'backend';
 
   return {
     serviceName: dto.serviceName,

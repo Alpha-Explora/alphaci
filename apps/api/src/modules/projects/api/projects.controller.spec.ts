@@ -75,7 +75,7 @@ const makeProjectsService = () =>
       workflowPath: '.github/workflows/ci.yml',
       githubCommitSha: 'commit-sha',
       githubCommitUrl: null,
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
     }),
     setupProject: jest.fn().mockResolvedValue({
@@ -116,7 +116,7 @@ const makeProjectsService = () =>
       source: 'project_options',
       settings: {
         projectId: 'project-1',
-        templateId: 'nestjs-api',
+        templateId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         servicePath: '.',
@@ -287,7 +287,7 @@ describe('ProjectsController', () => {
     const body = {
       repoName: 'orders-api',
       visibility: 'private' as const,
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
     };
@@ -310,7 +310,7 @@ describe('ProjectsController', () => {
     const body = {
       repoName: 'orders-api',
       visibility: 'private' as const,
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       serviceName: 'orders-api',
     };
 
@@ -702,7 +702,7 @@ describe('ProjectsController', () => {
         {
           repoName: 'orders-api',
           visibility: 'private',
-          projectTypeId: 'nestjs-api',
+          projectTypeId: 'nestjs',
           serviceName: 'orders-api',
         },
       ),

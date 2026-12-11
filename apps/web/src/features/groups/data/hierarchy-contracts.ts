@@ -183,7 +183,7 @@ export interface CreateRepositoryRequest {
   visibility?: 'private' | 'public';
   workflowRecipeId?: string;
   serviceName?: string;
-  repoShape?: 'standalone' | 'mono' | 'monorepo';
+  repoShape?: 'standalone' | 'mono';
   servicePath?: string;
   nodeVersion?: string;
   coverageThreshold?: number;

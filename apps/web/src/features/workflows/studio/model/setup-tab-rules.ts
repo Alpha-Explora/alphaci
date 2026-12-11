@@ -357,7 +357,7 @@ export function isOfferedRepoShape(shape: {
   enabled: boolean;
   id: string;
 }): boolean {
-  return shape.enabled && shape.id !== 'monorepo';
+  return shape.enabled && shape.id !== 'mono';
 }
 
 export function repoPrefixedPlaceholder(

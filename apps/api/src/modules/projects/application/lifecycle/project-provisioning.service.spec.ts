@@ -7,12 +7,12 @@ import {
 
 describe('projectRole', () => {
   it.each([
-    ['multi-repo', 'frontend', 'frontend'],
+    ['multi', 'frontend', 'frontend'],
     ['multi', 'backend', 'backend'],
-    ['multi-repo', undefined, 'app'],
+    ['multi', undefined, 'app'],
     ['microservices', 'backend', 'service'],
     ['standalone', 'frontend', 'app'],
-    ['monorepo', 'frontend', 'app'],
+    ['mono', 'frontend', 'app'],
     [null, undefined, 'app'],
   ] as const)('shape %s with stack kind %s is %s', (shape, kind, expected) => {
     expect(projectRole(shape, kind)).toBe(expected);
@@ -28,7 +28,7 @@ describe('ProjectProvisioningService.listWorkspaceProjects', () => {
           repo_full_name: 'Org/testfinals-fe',
           service_name: 'testfinals-frontend',
           repo_name: 'testfinals-fe',
-          repo_shape: 'multi-repo',
+          repo_shape: 'multi',
           project_type_id: 'react',
           status: 'provisioned',
         },
@@ -37,7 +37,7 @@ describe('ProjectProvisioningService.listWorkspaceProjects', () => {
           repo_full_name: 'Org/testfinals-be',
           service_name: '  ',
           repo_name: 'testfinals-be',
-          repo_shape: 'multi-repo',
+          repo_shape: 'multi',
           project_type_id: 'dotnet',
           status: 'provisioned',
         },
@@ -77,7 +77,7 @@ describe('ProjectProvisioningService.listWorkspaceProjects', () => {
         repoFullName: 'Org/testfinals-fe',
         role: 'frontend',
         status: 'provisioned',
-        repoShape: 'multi-repo',
+        repoShape: 'multi',
       },
       expect.objectContaining({
         id: 'project-be',

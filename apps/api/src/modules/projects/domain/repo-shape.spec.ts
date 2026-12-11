@@ -1,21 +1,20 @@
-import { normalizeRepoShape } from './repo-shape';
+import { repoShapeOf } from './repo-shape';
 
-describe('normalizeRepoShape', () => {
-  it('maps catalog IDs to canonical shapes', () => {
-    expect(normalizeRepoShape('mono')).toBe('monorepo');
-    expect(normalizeRepoShape('multi')).toBe('multi-repo');
+describe('repoShapeOf', () => {
+  it('passes the catalog shapes through unchanged', () => {
+    expect(repoShapeOf('standalone')).toBe('standalone');
+    expect(repoShapeOf('mono')).toBe('mono');
+    expect(repoShapeOf('multi')).toBe('multi');
+    expect(repoShapeOf('microservices')).toBe('microservices');
   });
 
-  it('passes canonical shapes through unchanged', () => {
-    expect(normalizeRepoShape('monorepo')).toBe('monorepo');
-    expect(normalizeRepoShape('multi-repo')).toBe('multi-repo');
-    expect(normalizeRepoShape('microservices')).toBe('microservices');
-    expect(normalizeRepoShape('standalone')).toBe('standalone');
+  it('does not accept the retired monorepo and multi-repo names', () => {
+    expect(repoShapeOf('monorepo')).toBe('standalone');
+    expect(repoShapeOf('multi-repo')).toBe('standalone');
   });
 
-  it('falls back to standalone for unknown or missing shapes', () => {
-    expect(normalizeRepoShape(undefined)).toBe('standalone');
-    expect(normalizeRepoShape(null)).toBe('standalone');
-    expect(normalizeRepoShape('something-else')).toBe('standalone');
+  it('treats a missing shape as standalone', () => {
+    expect(repoShapeOf(undefined)).toBe('standalone');
+    expect(repoShapeOf(null)).toBe('standalone');
   });
 });
