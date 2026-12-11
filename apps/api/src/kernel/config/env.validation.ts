@@ -57,6 +57,22 @@ export interface EnvironmentVariables {
   FLOWCI_SONAR_ORGANIZATION?: string;
   ALPHACI_EDITION?: string;
   ALPHACI_BUILD_PROFILE?: string;
+  HIERARCHY_GITHUB_SYNC_MODE: GithubSyncMode;
+}
+
+export const GITHUB_SYNC_MODES = ['live', 'stub'] as const;
+export type GithubSyncMode = (typeof GITHUB_SYNC_MODES)[number];
+
+export function parseGithubSyncMode(raw: unknown): GithubSyncMode {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  const mode = GITHUB_SYNC_MODES.find((allowed) => allowed === value);
+  if (!mode) {
+    throw new Error(
+      `[env] HIERARCHY_GITHUB_SYNC_MODE must be set to live or stub (got "${value}"). ` +
+        'live writes repository access to GitHub teams; stub grants nothing on GitHub and the product shows access as not granted.',
+    );
+  }
+  return mode;
 }
 
 type RawEnv = Record<string, unknown>;
@@ -243,6 +259,9 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
   validateDevQuickLoginFlag(env);
 
   parseCompositionConfig(env as NodeJS.ProcessEnv);
+  const HIERARCHY_GITHUB_SYNC_MODE = parseGithubSyncMode(
+    env['HIERARCHY_GITHUB_SYNC_MODE'],
+  );
 
   const deploymentMode = parseDeploymentMode(env);
   const storageDriver = resolveStorageDriver(env, deploymentMode);
@@ -281,5 +300,6 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
     ...(SUPABASE_ANON_KEY ? { SUPABASE_ANON_KEY } : {}),
     ...(SUPABASE_SERVICE_ROLE_KEY ? { SUPABASE_SERVICE_ROLE_KEY } : {}),
     ALLOWED_ORIGINS,
+    HIERARCHY_GITHUB_SYNC_MODE,
   };
 }

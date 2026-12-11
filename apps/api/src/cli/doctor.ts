@@ -48,6 +48,7 @@ const PRESENT_SETTINGS: readonly string[] = [
   'GITHUB_ENFORCED_ORG',
   'DATABASE_URL',
   'SESSION_SECRET',
+  'HIERARCHY_GITHUB_SYNC_MODE',
   'ENV_PROVISIONING_ENCRYPTION_KEY',
   'GITHUB_CLIENT_SECRET',
   'GITHUB_APP_PRIVATE_KEY',
@@ -71,6 +72,12 @@ export function settingProblems(env: NodeJS.ProcessEnv): string[] {
   const session = env['SESSION_SECRET'];
   if (!blank(session) && (session as string).trim().length < 32) {
     problems.push('SESSION_SECRET must be at least 32 characters');
+  }
+  const syncMode = env['HIERARCHY_GITHUB_SYNC_MODE']?.trim();
+  if (!blank(syncMode) && syncMode !== 'live' && syncMode !== 'stub') {
+    problems.push(
+      `HIERARCHY_GITHUB_SYNC_MODE must be "live" or "stub" (is "${syncMode}")`,
+    );
   }
   return problems;
 }

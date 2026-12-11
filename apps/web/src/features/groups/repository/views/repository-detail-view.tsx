@@ -159,6 +159,7 @@ function AccessTab({
         assignments={vm.assignments}
         accessStatus={vm.accessStatus}
         canManage={canManage}
+        githubSyncLive={githubSyncLive}
         onAssignmentsChange={vm.applyAssignments}
         assignAction={
           githubSyncLive ? (
