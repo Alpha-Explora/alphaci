@@ -5,6 +5,7 @@ import type { ProviderReleaserRegistryPort } from '../../src/modules/runtime/app
 Object.assign(process.env, {
   NODE_ENV: 'test',
   SESSION_SECRET: 'test-only-session-secret-that-is-at-least-32-bytes',
+  HIERARCHY_GITHUB_SYNC_MODE: 'stub',
   SESSION_STORE_DRIVER: 'memory',
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_ANON_KEY: 'test-anon-key',

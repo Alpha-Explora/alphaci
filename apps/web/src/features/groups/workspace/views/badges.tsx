@@ -68,7 +68,14 @@ export function MemberRoleBadge({
   );
 }
 
-export function AccessStatusBadge({ status }: { status: AssignmentStatus }) {
+export function AccessStatusBadge({
+  status,
+  notGranted = false,
+}: {
+  status: AssignmentStatus;
+  notGranted?: boolean;
+}) {
+  if (notGranted) return <Badge tone="muted" label="Not granted" />;
   const map: Record<AssignmentStatus, { tone: Tone; label: string }> = {
     pending: { tone: 'warning', label: 'Pending' },
     active: { tone: 'success', label: 'Active' },

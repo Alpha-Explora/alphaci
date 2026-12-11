@@ -11,6 +11,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test',
   SESSION_STORE_DRIVER: 'memory',
   SESSION_SECRET: 'test-only-session-secret-that-is-at-least-32-bytes',
+  HIERARCHY_GITHUB_SYNC_MODE: 'stub',
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_ANON_KEY: 'test-anon-key',
   SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',

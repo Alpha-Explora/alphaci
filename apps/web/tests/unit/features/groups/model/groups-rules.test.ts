@@ -1,4 +1,5 @@
 import {
+  isAccessNotGranted,
   isGlobalCreatorRole,
   isGroupManagerRole,
   memberRoleLabel,
@@ -32,6 +33,23 @@ describe('project status presentation', () => {
     expect(projectStatusVariant('pending')).toBe('provisioning');
     expect(projectStatusVariant('failed')).toBe('failed');
     expect(projectStatusVariant('unknown')).toBe('failed');
+  });
+});
+
+describe('isAccessNotGranted', () => {
+  it('reports pending and active access as not granted when GitHub sync is stubbed', () => {
+    expect(isAccessNotGranted(false, 'pending')).toBe(true);
+    expect(isAccessNotGranted(false, 'active')).toBe(true);
+  });
+
+  it('keeps revoked and failed as they are when GitHub sync is stubbed', () => {
+    expect(isAccessNotGranted(false, 'revoked')).toBe(false);
+    expect(isAccessNotGranted(false, 'failed')).toBe(false);
+  });
+
+  it('never reports not granted when GitHub sync is live', () => {
+    expect(isAccessNotGranted(true, 'pending')).toBe(false);
+    expect(isAccessNotGranted(true, 'active')).toBe(false);
   });
 });
 

@@ -43,6 +43,7 @@ function goodEnv(): NodeJS.ProcessEnv {
     GITHUB_ENFORCED_ORG: 'acme',
     DATABASE_URL: 'postgres://alphaci:pw@db:5432/alphaci?sslmode=disable',
     SESSION_SECRET: SESSION,
+    HIERARCHY_GITHUB_SYNC_MODE: 'stub',
     ENV_PROVISIONING_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
     GITHUB_CLIENT_SECRET: 'oauth-secret',
     GITHUB_APP_PRIVATE_KEY: 'pem-placeholder',
@@ -188,6 +189,19 @@ describe('runDoctor', () => {
     const results = await runDoctor(env, fakeProbes());
 
     expect(byName(results, 'PLATFORM_PUBLIC_URL').ok).toBe(false);
+  });
+});
+
+describe('settingProblems: HIERARCHY_GITHUB_SYNC_MODE', () => {
+  it('reports it missing, and a value other than live or stub', () => {
+    const missing = { ...goodEnv(), HIERARCHY_GITHUB_SYNC_MODE: '' };
+    expect(settingProblems(missing)).toContain(
+      'HIERARCHY_GITHUB_SYNC_MODE is not set',
+    );
+    const wrong = { ...goodEnv(), HIERARCHY_GITHUB_SYNC_MODE: 'off' };
+    expect(settingProblems(wrong)).toEqual([
+      'HIERARCHY_GITHUB_SYNC_MODE must be "live" or "stub" (is "off")',
+    ]);
   });
 });
 
