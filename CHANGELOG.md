@@ -53,6 +53,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** Project names are unique per team. Team repository creation must name or choose a Project (400 `PROJECT_NAME_REQUIRED`), and `POST /groups/{groupId}/systems` is gone. Apply `20261212000000_unique_project_names.sql`, which renames duplicates to "Name (2)", audited.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

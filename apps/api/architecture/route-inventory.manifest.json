@@ -1,11 +1,11 @@
 {
-  "routeCount": 285,
+  "routeCount": 284,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "5da2d0c063e18f97b7d5278a0c75940b631a7bd711bb536e815666500e62e91c",
+  "referenceSha256": "85497ed54187d9aa1e477429211d1ce58b142acb6f53d87bfe90d83f9c34c21c",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "5da2d0c063e18f97b7d5278a0c75940b631a7bd711bb536e815666500e62e91c",
+  "baselineSha256": "85497ed54187d9aa1e477429211d1ce58b142acb6f53d87bfe90d83f9c34c21c",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -367,6 +367,12 @@
       "reason": "Retired the team member role route: what a person may do in a team comes from their app role (Admin Console), so a stored team role granted nothing and let a team lose its last manager.",
       "removedRoutes": [
         "PATCH /api/v1/groups/{groupId}/members/{memberId}"
+      ]
+    },
+    {
+      "reason": "Retired the legacy create-system route: it made a Project and a bare repository in one step, and the web no longer calls it. A Project is created empty (POST /groups/{groupId}/projects) or by provisioning, which always names it.",
+      "removedRoutes": [
+        "POST /api/v1/groups/{groupId}/systems"
       ]
     }
   ]

@@ -1,11 +1,3 @@
-export interface CreateHierarchyManagedProjectInput {
-  userId: string;
-  repoFullName: string;
-  serviceName: string;
-  repoUrl: string;
-  workspaceId: string;
-}
-
 export type WorkspaceProjectRole = 'frontend' | 'backend' | 'service' | 'app';
 
 export interface WorkspaceProjectSummary {
@@ -18,9 +10,6 @@ export interface WorkspaceProjectSummary {
 }
 
 export interface ProjectLookupPort {
-  createHierarchyManagedProject(
-    input: CreateHierarchyManagedProjectInput,
-  ): Promise<{ id: string }>;
   listWorkspaceProjects(
     workspaceId: string,
   ): Promise<WorkspaceProjectSummary[]>;

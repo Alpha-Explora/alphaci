@@ -198,7 +198,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
     'src/modules/identity-access/hierarchy/api/systems.controller.ts': {
       reason: 'identity hierarchy surface',
       routes: [
-        { handler: 'createSystem', method: 'POST' },
         { handler: 'listSystems', method: 'GET' },
         { handler: 'createEmptyProject', method: 'POST' },
         { handler: 'getSystem', method: 'GET' },

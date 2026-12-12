@@ -141,11 +141,6 @@ export interface HierarchySystem {
   updatedAt: string;
 }
 
-export interface CreateSystemRequest {
-  name: string;
-  description?: string;
-}
-
 export interface UpdateSystemRequest {
   name?: string;
   description?: string;

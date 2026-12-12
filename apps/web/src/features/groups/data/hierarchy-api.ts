@@ -5,7 +5,6 @@ import type {
   AddGroupMemberRequest,
   CreateRepositoryRequest,
   CreatedRepositoryResponse,
-  CreateSystemRequest,
   DeliveryProject,
   GroupActivityQuery,
   GroupActivityResponse,
@@ -136,16 +135,6 @@ export function getGroupActivity(
   return request<GroupActivityResponse>(
     `/groups/${enc(groupId)}/activity${qs ? `?${qs}` : ''}`,
   );
-}
-
-export function createSystem(
-  groupId: string,
-  payload: CreateSystemRequest,
-): Promise<HierarchySystem> {
-  return request<HierarchySystem>(`/groups/${enc(groupId)}/systems`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
 }
 
 export function getGroupSystems(groupId: string): Promise<HierarchySystem[]> {
