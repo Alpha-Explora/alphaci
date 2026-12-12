@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 285 current API routes."
+description: "Generated inventory of the 279 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **285 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **279 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -183,8 +183,6 @@ The current compiled API exposes **285 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/projects/{projectId}/deployment-targets/{targetId}`
 - `PATCH /api/v1/projects/{projectId}/environments/{environmentId}`
 - `PATCH /api/v1/projects/{projectId}/qa-runs/{runId}/items/{itemId}`
-- `PATCH /api/v1/qa-checklists/{id}`
-- `PATCH /api/v1/qa-checklists/{id}/projects`
 - `PATCH /api/v1/repositories/{repositoryId}`
 - `PATCH /api/v1/requirements/{id}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}`
@@ -278,7 +276,6 @@ The current compiled API exposes **285 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/{projectId}/workspace/pull-requests/{number}/merge`
 - `POST /api/v1/projects/{projectId}/workspace/visual/approve`
 - `POST /api/v1/provider-connections`
-- `POST /api/v1/qa-checklists/{id}/archive`
 - `POST /api/v1/repositories/{repositoryId}/archive`
 - `POST /api/v1/repositories/{repositoryId}/assignments`
 - `POST /api/v1/repositories/{repositoryId}/assignments/{assignmentId}/reconcile`
@@ -296,11 +293,8 @@ The current compiled API exposes **285 routes** under the global `/api/v1` prefi
 - `POST /api/v1/workspaces/{workspaceId}/onprem-certificates`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-host-enrollments`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke`
-- `POST /api/v1/workspaces/{workspaceId}/qa-checklists`
 - `PUT /api/v1/ci/releases/{releaseId}/manifest`
 - `PUT /api/v1/projects/{projectId}/deployment-targets/{targetId}/environment`
-- `PUT /api/v1/qa-checklists/{id}/items`
-- `PUT /api/v1/qa-checklists/{id}/projects`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/secrets/{secretName}`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/variables/{variableName}`
 - `PUT /api/v1/requirements/{id}/items/order`

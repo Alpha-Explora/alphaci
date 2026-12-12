@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-12
+
+- **Update**: Team QA checklists that belong to no Project are archived by `20261212010000_archive_unassigned_checklists.sql`, which also adds `qa_checklists_live_owner_chk` (a live checklist needs a Project) and drops `projects.qa_checklist_projects`. The create, edit, item-replace, archive and share routes are gone; `/checklists` shows older checklists read-only, and the team overview has no `unassigned` list.
 ## 2026-12-11
 
 - **Update**: `@alphaci/api-contracts` declares the remaining web wire types: the session and pending account, capabilities (generic over the catalog's keys and editions), the catalog, creation-time provisioning, deployment targets and their actions, deployment logs, the GitHub App, on-prem configuration, projects (list, create, set-up, disconnect, overview, sync, audit, commits), provider connections, repositories and workflows. The API re-exports them where it owned the shape, its controllers return them, and its request DTOs `implements` the package request types. `apps/web/src/shared/api/contracts.ts` keeps only web-only types and the requests it narrows with `Omit` (a provider it offers, its project options).

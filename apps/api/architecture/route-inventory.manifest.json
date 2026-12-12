@@ -1,11 +1,11 @@
 {
-  "routeCount": 285,
+  "routeCount": 279,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "5da2d0c063e18f97b7d5278a0c75940b631a7bd711bb536e815666500e62e91c",
+  "referenceSha256": "57eeefcb774c8e729102020e9f08314e6a754d3d7059d23deb80c5d0565bbe78",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "5da2d0c063e18f97b7d5278a0c75940b631a7bd711bb536e815666500e62e91c",
+  "baselineSha256": "57eeefcb774c8e729102020e9f08314e6a754d3d7059d23deb80c5d0565bbe78",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -367,6 +367,17 @@
       "reason": "Retired the team member role route: what a person may do in a team comes from their app role (Admin Console), so a stored team role granted nothing and let a team lose its last manager.",
       "removedRoutes": [
         "PATCH /api/v1/groups/{groupId}/members/{memberId}"
+      ]
+    },
+    {
+      "reason": "Retired unassigned team QA checklists: every live checklist now belongs to a Project and Iteration and is edited as a Project requirement, so the team-level create, edit, item replace, archive and project-sharing routes have nothing left to act on.",
+      "removedRoutes": [
+        "PATCH /api/v1/qa-checklists/{id}",
+        "PATCH /api/v1/qa-checklists/{id}/projects",
+        "POST /api/v1/qa-checklists/{id}/archive",
+        "POST /api/v1/workspaces/{workspaceId}/qa-checklists",
+        "PUT /api/v1/qa-checklists/{id}/items",
+        "PUT /api/v1/qa-checklists/{id}/projects"
       ]
     }
   ]

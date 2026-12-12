@@ -1,46 +1,19 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { WorkspaceDataCleanupPort } from '#kernel/ports/workspace-data-cleanup.port';
 
-import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import { notFound } from '#kernel/http/coded-errors';
 import {
   PROJECT_LINK_PORT,
   type ProjectLinkPort,
 } from '#kernel/ports/project-link.port';
 import {
-  QA_UNIQUE_VIOLATION,
   QaChecklistsRepository,
   type QaChecklistItemRow,
   type QaChecklistRow,
 } from '../../infrastructure/qa-checklists.repository';
 import { ProjectIterationsService } from './project-iterations.service';
 import { QaAccessService } from './qa-access.service';
-import { requirementMovedToProject } from './qa-errors';
-import {
-  QA_CHECKLIST_MAX_ITEMS,
-  type QaChecklist,
-} from './qa-checklists.contracts';
-import type { CreateQaChecklistDto } from './dto/create-qa-checklist.dto';
-import type { UpdateQaChecklistDto } from './dto/update-qa-checklist.dto';
-import type { ReplaceQaChecklistItemsDto } from './dto/replace-qa-checklist-items.dto';
-import type { ShareQaChecklistProjectsDto } from './dto/share-qa-checklist-projects.dto';
-import type { UpdateQaChecklistProjectsDto } from './dto/update-qa-checklist-projects.dto';
-
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
-
-const QA_CHECKLIST_EVENTS = {
-  created: 'qa.checklist.created',
-  updated: 'qa.checklist.updated',
-  shared: 'qa.checklist.shared',
-  archived: 'qa.checklist.archived',
-} as const;
+import type { QaChecklist } from './qa-checklists.contracts';
 
 export interface QaChecklistListResult {
   items: QaChecklist[];
@@ -55,8 +28,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     @Inject(PROJECT_LINK_PORT)
     private readonly projectLink: ProjectLinkPort,
     private readonly iterations: ProjectIterationsService,
-    @Inject(AuditEventPublisher)
-    private readonly auditEventsService: AuditEventSink,
   ) {}
 
   async purgeWorkspace(workspaceId: string): Promise<{ removed: number }> {
@@ -68,7 +39,9 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     userId: string,
     includeArchived: boolean,
   ): Promise<QaChecklistListResult> {
-    await this.assertWorkspaceAccess(userId, workspaceId);
+    if (!(await this.access.canAccessWorkspace(userId, workspaceId))) {
+      throw new NotFoundException('Checklist not found');
+    }
     const canManage = await this.access.canManage(userId);
     const rows = await this.repository.listByWorkspace(
       workspaceId,
@@ -95,270 +68,20 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     return { items: await this.assembleMany(visible), canManage };
   }
 
-  async createForWorkspace(
-    workspaceId: string,
-    userId: string,
-    dto: CreateQaChecklistDto,
-  ): Promise<QaChecklist> {
-    await this.assertWorkspaceAccess(userId, workspaceId);
-    await this.assertManage(userId);
-
-    const name = this.requireNonBlank(dto.name, 'name');
-    const description = dto.description ?? null;
-    const items = dto.items ?? [];
-    this.assertItemCount(items.length);
-
-    if (await this.repository.hasActiveNameConflict(workspaceId, name)) {
-      throw this.nameConflict(name);
-    }
-
-    try {
-      const { checklist, items: itemRows } =
-        await this.repository.createWithItems({
-          workspaceId,
-          name,
-          description,
-          createdBy: userId,
-          items,
-        });
-      await this.recordEvent(QA_CHECKLIST_EVENTS.created, checklist, userId, {
-        name,
-      });
-      return this.toChecklist(checklist, itemRows, []);
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw this.nameConflict(name);
-      }
-      throw error;
-    }
-  }
-
   async getById(id: string, userId: string): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    return this.assembleOne(checklist);
-  }
-
-  async updateMeta(
-    id: string,
-    userId: string,
-    dto: UpdateQaChecklistDto,
-  ): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    await this.assertManage(userId);
-    this.assertNotMovedToProject(checklist);
-    this.assertNotArchived(checklist);
-    this.assertVersion(checklist, dto.expectedVersion);
-
-    const name =
-      dto.name === undefined
-        ? undefined
-        : this.requireNonBlank(dto.name, 'name');
-
+    const checklist = await this.repository.findById(id);
     if (
-      name !== undefined &&
-      (await this.repository.hasActiveNameConflict(
+      !checklist ||
+      !(await this.access.canAccessProject(
+        userId,
         checklist.workspace_id,
-        name,
-        id,
+        checklist.delivery_project_id,
       ))
     ) {
-      throw this.nameConflict(name);
+      throw notFound('QA_CHECKLIST_NOT_FOUND', 'Checklist not found');
     }
-
-    let updated: QaChecklistRow | null;
-    try {
-      updated = await this.repository.updateMeta(
-        id,
-        dto.expectedVersion,
-        {
-          ...(name !== undefined ? { name } : {}),
-          ...(dto.description !== undefined
-            ? { description: dto.description }
-            : {}),
-        },
-        userId,
-      );
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw this.nameConflict(name ?? checklist.name);
-      }
-      throw error;
-    }
-
-    if (!updated) {
-      throw new ConflictException(await this.conflictReasonFor(id));
-    }
-
-    await this.recordEvent(QA_CHECKLIST_EVENTS.updated, updated, userId, {
-      fields: [
-        ...(name !== undefined ? ['name'] : []),
-        ...(dto.description !== undefined ? ['description'] : []),
-      ],
-    });
-    return this.assembleOne(updated);
-  }
-
-  async replaceItems(
-    id: string,
-    userId: string,
-    dto: ReplaceQaChecklistItemsDto,
-  ): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    await this.assertManage(userId);
-    this.assertNotMovedToProject(checklist);
-    this.assertNotArchived(checklist);
-    this.assertVersion(checklist, dto.expectedVersion);
-    this.assertItemCount(dto.items.length);
-
-    const result = await this.repository.replaceItems(
-      id,
-      dto.expectedVersion,
-      dto.items,
-      userId,
-    );
-    if (!result) {
-      throw new ConflictException(await this.conflictReasonFor(id));
-    }
-
-    await this.recordEvent(
-      QA_CHECKLIST_EVENTS.updated,
-      result.checklist,
-      userId,
-      { fields: ['items'], itemCount: dto.items.length },
-    );
-    const sharedProjectIds = await this.sharedProjectIdsFor(id);
-    return this.toChecklist(result.checklist, result.items, sharedProjectIds);
-  }
-
-  async archive(id: string, userId: string): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    await this.assertManage(userId);
-    this.assertNotMovedToProject(checklist);
-
-    const wasAlreadyArchived = checklist.archived_at !== null;
-    const archived = await this.repository.archive(id, userId);
-    if (!archived) {
-      throw new NotFoundException('Checklist not found');
-    }
-
-    if (!wasAlreadyArchived) {
-      await this.recordEvent(
-        QA_CHECKLIST_EVENTS.archived,
-        archived,
-        userId,
-        {},
-      );
-    }
-    return this.assembleOne(archived);
-  }
-
-  async setSharedProjects(
-    id: string,
-    userId: string,
-    dto: ShareQaChecklistProjectsDto,
-  ): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    await this.assertManage(userId);
-    this.assertNotMovedToProject(checklist);
-    this.assertNotArchived(checklist);
-
-    const requestedIds = [...new Set(dto.projectIds)];
-    const validIds = await this.repository.validWorkspaceProjectIds(
-      checklist.workspace_id,
-      requestedIds,
-    );
-    if (validIds.length !== requestedIds.length) {
-      const validSet = new Set(validIds);
-      const rejected = requestedIds.filter((pid) => !validSet.has(pid));
-      throw new BadRequestException(
-        `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
-      );
-    }
-
-    const sharedProjectIds = await this.repository.replaceSharedProjects(
-      id,
-      requestedIds,
-      userId,
-    );
-    await this.recordEvent(QA_CHECKLIST_EVENTS.shared, checklist, userId, {
-      projectIds: sharedProjectIds,
-    });
-
-    const itemsByChecklist = await this.repository.listItemsByChecklistIds([
-      id,
-    ]);
-    return this.toChecklist(
-      checklist,
-      itemsByChecklist.get(id) ?? [],
-      sharedProjectIds,
-    );
-  }
-
-  async updateSharedProjects(
-    id: string,
-    userId: string,
-    dto: UpdateQaChecklistProjectsDto,
-  ): Promise<QaChecklist> {
-    const checklist = await this.requireChecklist(id);
-    await this.assertChecklistAccess(userId, checklist);
-    await this.assertManage(userId);
-    this.assertNotMovedToProject(checklist);
-    this.assertNotArchived(checklist);
-
-    const add = [...new Set(dto.add ?? [])];
-    const remove = [...new Set(dto.remove ?? [])];
-    if (add.length === 0 && remove.length === 0) {
-      throw new BadRequestException(
-        'Nothing to change: pass project ids in add or remove.',
-      );
-    }
-    const removeSet = new Set(remove);
-    const both = add.filter((pid) => removeSet.has(pid));
-    if (both.length > 0) {
-      throw new BadRequestException(
-        `These project ids are in both add and remove: ${both.join(', ')}`,
-      );
-    }
-
-    if (add.length > 0) {
-      const validIds = await this.repository.validWorkspaceProjectIds(
-        checklist.workspace_id,
-        add,
-      );
-      if (validIds.length !== add.length) {
-        const validSet = new Set(validIds);
-        const rejected = add.filter((pid) => !validSet.has(pid));
-        throw new BadRequestException(
-          `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
-        );
-      }
-    }
-
-    const sharedProjectIds = await this.repository.updateSharedProjects(
-      id,
-      add,
-      remove,
-      userId,
-    );
-    await this.recordEvent(QA_CHECKLIST_EVENTS.shared, checklist, userId, {
-      projectIds: sharedProjectIds,
-      added: add,
-      removed: remove,
-    });
-
-    const itemsByChecklist = await this.repository.listItemsByChecklistIds([
-      id,
-    ]);
-    return this.toChecklist(
-      checklist,
-      itemsByChecklist.get(id) ?? [],
-      sharedProjectIds,
-    );
+    const items = await this.repository.listItemsByChecklistIds([checklist.id]);
+    return this.toChecklist(checklist, items.get(checklist.id) ?? []);
   }
 
   async listForProject(
@@ -379,8 +102,8 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
       : false;
 
     const folder = await this.projectLink.getProjectFolder(projectId);
+    if (!folder) return { items: [], canManage };
     if (
-      folder &&
       !(await this.access.canAccessProject(
         userId,
         folder.groupId,
@@ -389,162 +112,30 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     ) {
       throw notFound('QA_PROJECT_NOT_FOUND', 'Project not found');
     }
-    const rows = folder
-      ? await this.repository.listByIteration(
-          (
-            await this.iterations.ensureActiveIteration(
-              folder.deliveryProjectId,
-            )
-          ).id,
-          { includeArchived: false },
-        )
-      : await this.repository.listByProject(projectId);
+    const iteration = await this.iterations.ensureActiveIteration(
+      folder.deliveryProjectId,
+    );
+    const rows = await this.repository.listByIteration(iteration.id, {
+      includeArchived: false,
+    });
     return { items: await this.assembleMany(rows), canManage };
-  }
-
-  private async requireChecklist(id: string): Promise<QaChecklistRow> {
-    const checklist = await this.repository.findById(id);
-    if (!checklist) {
-      throw notFound('QA_CHECKLIST_NOT_FOUND', 'Checklist not found');
-    }
-    return checklist;
-  }
-
-  private async assertWorkspaceAccess(
-    userId: string,
-    workspaceId: string,
-  ): Promise<void> {
-    if (!(await this.access.canAccessWorkspace(userId, workspaceId))) {
-      throw new NotFoundException('Checklist not found');
-    }
-  }
-
-  private async assertChecklistAccess(
-    userId: string,
-    checklist: QaChecklistRow,
-  ): Promise<void> {
-    if (
-      !(await this.access.canAccessProject(
-        userId,
-        checklist.workspace_id,
-        checklist.delivery_project_id,
-      ))
-    ) {
-      throw notFound('QA_CHECKLIST_NOT_FOUND', 'Checklist not found');
-    }
-  }
-
-  private async assertManage(userId: string): Promise<void> {
-    if (!(await this.access.canManage(userId))) {
-      throw new ForbiddenException(
-        'Only a workspace lead or admin can manage QA checklists',
-      );
-    }
-  }
-
-  private assertNotMovedToProject(checklist: QaChecklistRow): void {
-    if (checklist.delivery_project_id) {
-      throw requirementMovedToProject(checklist.delivery_project_id);
-    }
-  }
-
-  private assertNotArchived(checklist: QaChecklistRow): void {
-    if (checklist.archived_at) {
-      throw new ConflictException('Checklist is archived');
-    }
-  }
-
-  private assertVersion(
-    checklist: QaChecklistRow,
-    expectedVersion: number,
-  ): void {
-    if (checklist.version !== expectedVersion) {
-      throw new ConflictException(
-        `Checklist has changed (expected version ${expectedVersion}, current version ${checklist.version})`,
-      );
-    }
-  }
-
-  private assertItemCount(count: number): void {
-    if (count > QA_CHECKLIST_MAX_ITEMS) {
-      throw new BadRequestException(
-        `A checklist may have at most ${QA_CHECKLIST_MAX_ITEMS} items.`,
-      );
-    }
-  }
-
-  private requireNonBlank(value: string, field: string): string {
-    const trimmed = value.trim();
-    if (trimmed.length === 0) {
-      throw new BadRequestException(`${field} must not be blank`);
-    }
-    return trimmed;
-  }
-
-  private nameConflict(name: string): ConflictException {
-    return new ConflictException(
-      `A checklist named "${name}" already exists in this workspace.`,
-    );
-  }
-
-  private async conflictReasonFor(id: string): Promise<string> {
-    const current = await this.repository.findById(id);
-    if (current?.archived_at) {
-      return 'Checklist is archived';
-    }
-    return 'Checklist was modified by someone else; reload and try again';
-  }
-
-  private isUniqueViolation(error: unknown): boolean {
-    return (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      (error as { code?: unknown }).code === QA_UNIQUE_VIOLATION
-    );
-  }
-
-  private async sharedProjectIdsFor(checklistId: string): Promise<string[]> {
-    const shares = await this.repository.listSharedProjectIdsByChecklistIds([
-      checklistId,
-    ]);
-    return shares.get(checklistId) ?? [];
-  }
-
-  private async assembleOne(checklist: QaChecklistRow): Promise<QaChecklist> {
-    const [itemsByChecklist, sharesByChecklist] = await Promise.all([
-      this.repository.listItemsByChecklistIds([checklist.id]),
-      this.repository.listSharedProjectIdsByChecklistIds([checklist.id]),
-    ]);
-    return this.toChecklist(
-      checklist,
-      itemsByChecklist.get(checklist.id) ?? [],
-      sharesByChecklist.get(checklist.id) ?? [],
-    );
   }
 
   private async assembleMany(rows: QaChecklistRow[]): Promise<QaChecklist[]> {
     if (rows.length === 0) {
       return [];
     }
-    const ids = rows.map((row) => row.id);
-    const [itemsByChecklist, sharesByChecklist] = await Promise.all([
-      this.repository.listItemsByChecklistIds(ids),
-      this.repository.listSharedProjectIdsByChecklistIds(ids),
-    ]);
+    const itemsByChecklist = await this.repository.listItemsByChecklistIds(
+      rows.map((row) => row.id),
+    );
     return rows.map((row) =>
-      this.toChecklist(
-        row,
-        itemsByChecklist.get(row.id) ?? [],
-        sharesByChecklist.get(row.id) ?? [],
-      ),
+      this.toChecklist(row, itemsByChecklist.get(row.id) ?? []),
     );
   }
 
   private toChecklist(
     row: QaChecklistRow,
     items: QaChecklistItemRow[],
-    sharedProjectIds: string[],
   ): QaChecklist {
     return {
       id: row.id,
@@ -567,31 +158,9 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
         acceptanceCriteria: item.acceptance_criteria,
         progress: item.progress,
       })),
-      sharedProjectIds,
       kind: row.kind,
       deliveryProjectId: row.delivery_project_id,
       legacyChecklistId: row.legacy_checklist_id,
     };
-  }
-
-  private async recordEvent(
-    eventCode: string,
-    checklist: QaChecklistRow,
-    actorUserId: string,
-    metadata: Record<string, unknown>,
-  ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
-      workspaceId: checklist.workspace_id,
-      actorUserId,
-      eventCode,
-      message: `QA checklist "${checklist.name}" ${eventCode.split('.').pop()}`,
-      metadata: {
-        checklistId: checklist.id,
-        ...(checklist.delivery_project_id
-          ? { deliveryProjectId: checklist.delivery_project_id }
-          : {}),
-        ...metadata,
-      },
-    });
   }
 }

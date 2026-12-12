@@ -69,6 +69,9 @@ describe('QaChecklistsRepository', () => {
       name: 'Release checklist',
       description: null,
       createdBy: 'user-1',
+      kind: 'system',
+      deliveryProjectId: 'dp-1',
+      iterationId: 'it-1',
       items: [
         {
           title: 'Smoke test the login flow',
@@ -87,8 +90,8 @@ describe('QaChecklistsRepository', () => {
         null,
         'user-1',
         'system',
-        null,
-        null,
+        'dp-1',
+        'it-1',
       ],
     );
     expect(query).toHaveBeenNthCalledWith(
@@ -116,13 +119,14 @@ describe('QaChecklistsRepository', () => {
       'workspace-1',
       'RELEASE CHECKLIST',
       'checklist-1',
+      { iterationId: 'it-1', kind: 'system' },
     );
 
     expect(query).toHaveBeenCalledWith(expect.any(String), [
       'workspace-1',
       'RELEASE CHECKLIST',
       'checklist-1',
-      null,
+      'it-1',
       'system',
     ]);
     expect(result).toBe(true);
@@ -161,26 +165,6 @@ describe('QaChecklistsRepository', () => {
     expect(result).toBeNull();
   });
 
-  it('replaceItems returns null without touching items when the version bump affects no row', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-
-    const result = await repository.replaceItems(
-      'checklist-1',
-      1,
-      [
-        {
-          title: 'Item',
-          targetPersona: 'all',
-          verificationType: 'manual',
-        },
-      ],
-      'user-2',
-    );
-
-    expect(result).toBeNull();
-    expect(query).toHaveBeenCalledTimes(1);
-  });
-
   it('archive is idempotent (COALESCE keeps the original archived_at)', async () => {
     query.mockResolvedValueOnce({
       rows: [checklistRow({ archived_at: '2026-09-01T00:00:00.000Z' })],
@@ -193,54 +177,6 @@ describe('QaChecklistsRepository', () => {
       ['checklist-1', 'user-2'],
     );
     expect(result?.archived_at).toBe('2026-09-01T00:00:00.000Z');
-  });
-
-  it('validWorkspaceProjectIds returns only ids that belong to the workspace', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 'project-1' }] });
-
-    const result = await repository.validWorkspaceProjectIds('workspace-1', [
-      'project-1',
-      'project-2',
-    ]);
-
-    expect(result).toEqual(['project-1']);
-  });
-
-  it('replaceSharedProjects deletes the old set then inserts only workspace-matching projects', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [{ project_id: 'project-1' }] });
-
-    const result = await repository.replaceSharedProjects(
-      'checklist-1',
-      ['project-1'],
-      'user-2',
-    );
-
-    expect(query).toHaveBeenNthCalledWith(
-      1,
-      expect.stringContaining('DELETE FROM projects.qa_checklist_projects'),
-      ['checklist-1'],
-    );
-    expect(query).toHaveBeenNthCalledWith(
-      2,
-      expect.stringContaining('pp.workspace_id = c.workspace_id'),
-      ['checklist-1', ['project-1'], 'user-2'],
-    );
-    expect(result).toEqual(['project-1']);
-  });
-
-  it('replaceSharedProjects short-circuits the INSERT when the new set is empty', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-
-    const result = await repository.replaceSharedProjects(
-      'checklist-1',
-      [],
-      'user-2',
-    );
-
-    expect(query).toHaveBeenCalledTimes(1);
-    expect(result).toEqual([]);
   });
 });
 
@@ -276,27 +212,6 @@ describe('QaChecklistsRepository - Iterations', () => {
       'dp-1',
       'it-3',
     ]);
-  });
-
-  it('a legacy checklist is created without an Iteration', async () => {
-    const query = jest
-      .fn()
-      .mockResolvedValueOnce({ rows: [checklistRow({ id: 'c-1' })] })
-      .mockResolvedValue({ rows: [] });
-    const repository = new QaChecklistsRepository(makeDatabaseService(query));
-
-    await repository.createWithItems({
-      workspaceId: 'workspace-1',
-      name: 'Legacy',
-      description: null,
-      createdBy: 'lead-1',
-      items: [],
-    });
-
-    const [, params] = query.mock.calls.find(([text]) =>
-      String(text).includes('INSERT INTO projects.qa_checklists'),
-    ) as [string, unknown[]];
-    expect(params.slice(5)).toEqual([null, null]);
   });
 
   it('listByIteration reads one Iteration', async () => {
@@ -335,7 +250,7 @@ describe('QaChecklistsRepository - Iterations', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
-  it('hasActiveNameConflict is scoped to one Iteration (the legacy scope has none)', async () => {
+  it('hasActiveNameConflict is scoped to one Iteration', async () => {
     const query = jest.fn().mockResolvedValue({ rows: [{ exists: false }] });
     const repository = new QaChecklistsRepository(makeDatabaseService(query));
 
@@ -343,7 +258,6 @@ describe('QaChecklistsRepository - Iterations', () => {
       iterationId: 'it-3',
       kind: 'functional',
     });
-    await repository.hasActiveNameConflict('ws-1', 'Legacy');
 
     expect(query.mock.calls[0]?.[0]).toContain(
       'iteration_id IS NOT DISTINCT FROM $4::uuid',
@@ -354,13 +268,6 @@ describe('QaChecklistsRepository - Iterations', () => {
       null,
       'it-3',
       'functional',
-    ]);
-    expect(query.mock.calls[1]?.[1]).toEqual([
-      'ws-1',
-      'Legacy',
-      null,
-      null,
-      'system',
     ]);
   });
 });

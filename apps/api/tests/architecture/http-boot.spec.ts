@@ -346,7 +346,6 @@ describe('HTTP application boot', () => {
   it.each([
     ['QaProjectRunsService', () => QaProjectRunsService, true],
     ['QaRequirementsService', () => QaRequirementsService, true],
-    ['QaChecklistsService', () => QaChecklistsService, false],
     ['ProjectWorkflowsService', () => ProjectWorkflowsService, true],
     ['QaPromotionService', () => QaPromotionService, true],
   ] as const)(

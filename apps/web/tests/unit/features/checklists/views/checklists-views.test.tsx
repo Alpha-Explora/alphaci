@@ -16,19 +16,11 @@ jest.mock(
       listForWorkspace: jest.fn(),
       listForProject: jest.fn(),
       get: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      replaceItems: jest.fn(),
-      archive: jest.fn(),
-      share: jest.fn(),
     },
   }),
 );
 
 const repo = checklistsRepository as jest.Mocked<typeof checklistsRepository>;
-const PROJECTS = [
-  { id: 'project-1', name: 'tone/orders-api', detail: 'orders-api' },
-];
 
 let root: Root | null = null;
 
@@ -70,16 +62,16 @@ function buttonNamed(
 }
 
 describe('WorkspaceChecklistsSection', () => {
-  it('points a lead to the Projects for new requirements, and keeps Edit / Share / Archive on an older checklist', async () => {
+  it('points a lead to the Projects for new requirements, and shows an older checklist read-only', async () => {
     repo.listForWorkspace.mockResolvedValue({
       items: [checklist()],
       canManage: true,
     });
     const container = await render(
-      <WorkspaceChecklistsSection workspaceId="ws-1" projects={PROJECTS} />,
+      <WorkspaceChecklistsSection workspaceId="ws-1" />,
     );
     expect(container.textContent).toContain('Release smoke test');
-    expect(buttonNamed(container, 'New checklist')).toBeUndefined();
+    expect(container.textContent).toContain('No Project');
     expect(
       linkNamed(container, 'Add requirements in a Project')?.getAttribute(
         'href',
@@ -89,49 +81,20 @@ describe('WorkspaceChecklistsSection', () => {
     await act(async () =>
       buttonNamed(container, 'Release smoke test')!.click(),
     );
-    expect(buttonNamed(container, 'Edit checklist')).toBeDefined();
-    expect(buttonNamed(container, 'Share')).toBeDefined();
-    expect(buttonNamed(container, 'Archive')).toBeDefined();
-    expect(container.textContent).toContain('tone/orders-api');
+    expect(container.textContent).toContain('archived when team');
     expect(container.textContent).toContain('Playwright E2E');
+    expect(buttonNamed(container, 'Edit checklist')).toBeUndefined();
+    expect(buttonNamed(container, 'Share')).toBeUndefined();
+    expect(buttonNamed(container, 'Archive')).toBeUndefined();
 
-    await act(async () => buttonNamed(container, 'Edit checklist')!.click());
-    expect(
-      container.querySelector<HTMLInputElement>(
-        'input[aria-label="Item 1 title"]',
-      )?.value,
-    ).toBe('Checkout works');
+    await act(async () => buttonNamed(container, 'All checklists')!.click());
+    expect(buttonNamed(container, 'New checklist')).toBeUndefined();
   });
-
-  it.each(['qa', 'member'])(
-    'shows a %s the same checklist read-only',
-    async () => {
-      repo.listForWorkspace.mockResolvedValue({
-        items: [checklist()],
-        canManage: false,
-      });
-      const container = await render(
-        <WorkspaceChecklistsSection
-          workspaceId="ws-1"
-          projects={PROJECTS}
-          initialChecklistId="cl-1"
-        />,
-      );
-      expect(container.textContent).toContain('Checkout works');
-      expect(container.textContent).toContain('QA Team');
-      expect(buttonNamed(container, 'Edit checklist')).toBeUndefined();
-      expect(buttonNamed(container, 'Share')).toBeUndefined();
-      expect(buttonNamed(container, 'Archive')).toBeUndefined();
-
-      await act(async () => buttonNamed(container, 'All checklists')!.click());
-      expect(buttonNamed(container, 'New checklist')).toBeUndefined();
-    },
-  );
 
   it('tells a reader that requirements now belong to Projects when there are none', async () => {
     repo.listForWorkspace.mockResolvedValue({ items: [], canManage: false });
     const container = await render(
-      <WorkspaceChecklistsSection workspaceId="ws-1" projects={PROJECTS} />,
+      <WorkspaceChecklistsSection workspaceId="ws-1" />,
     );
     expect(container.textContent).toContain('No QA checklists yet');
     expect(container.textContent).toContain(
@@ -143,7 +106,7 @@ describe('WorkspaceChecklistsSection', () => {
   it('offers a lead the Projects page instead of creating a checklist when there are none', async () => {
     repo.listForWorkspace.mockResolvedValue({ items: [], canManage: true });
     const container = await render(
-      <WorkspaceChecklistsSection workspaceId="ws-1" projects={PROJECTS} />,
+      <WorkspaceChecklistsSection workspaceId="ws-1" />,
     );
     expect(
       buttonNamed(container, 'Create the first checklist'),
@@ -167,7 +130,6 @@ describe('WorkspaceChecklistsSection', () => {
     const container = await render(
       <WorkspaceChecklistsSection
         workspaceId="ws-1"
-        projects={PROJECTS}
         initialChecklistId="cl-1"
       />,
     );
@@ -178,27 +140,6 @@ describe('WorkspaceChecklistsSection', () => {
     expect(linkNamed(container, 'Open the Project')?.getAttribute('href')).toBe(
       '/workflows?group=ws-1&project=dp-1',
     );
-  });
-
-  it('drops repository sharing once the backend describes Project requirements', async () => {
-    const unassigned = {
-      ...checklist(),
-      kind: 'system',
-      deliveryProjectId: null,
-    };
-    repo.listForWorkspace.mockResolvedValue({
-      items: [unassigned],
-      canManage: true,
-    });
-    const container = await render(
-      <WorkspaceChecklistsSection
-        workspaceId="ws-1"
-        projects={PROJECTS}
-        initialChecklistId="cl-1"
-      />,
-    );
-    expect(buttonNamed(container, 'Edit checklist')).toBeDefined();
-    expect(buttonNamed(container, 'Share')).toBeUndefined();
   });
 });
 
