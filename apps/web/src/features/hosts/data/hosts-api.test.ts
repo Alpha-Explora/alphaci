@@ -2,6 +2,7 @@ import { request } from '@/shared/api/request';
 import {
   createHostEnrollment,
   listHosts,
+  listLegacyHosts,
   revokeHost,
   isOnpremHostingAvailable,
 } from './hosts-api';
@@ -59,6 +60,15 @@ it('scopes inventory and enrollment to the explicit workspace and posts codes on
         requestId: 'request',
       }),
     },
+  );
+});
+it('reads legacy token-registered hosts for the explicit workspace', async () => {
+  const mockedRequest = jest.mocked(request);
+  mockedRequest.mockClear();
+  await listLegacyHosts('workspace/a');
+  expect(mockedRequest).toHaveBeenCalledWith(
+    '/workspaces/workspace%2Fa/onprem-legacy-hosts',
+    { signal: undefined },
   );
 });
 it('sends tunnel ingress with no public URL, since the machine creates it', async () => {

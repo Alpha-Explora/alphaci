@@ -56,6 +56,17 @@ export interface TunnelReport {
   reportedAt: string | null;
 }
 
+export interface LegacyOnpremHost {
+  id: string;
+  name: string;
+  tokenPrefix: string;
+  projectId: string;
+  repoFullName: string | null;
+  environmentId: string;
+  environmentSlug: string | null;
+  createdAt: string;
+}
+
 export interface OnpremCertificate {
   id: string;
   name: string;

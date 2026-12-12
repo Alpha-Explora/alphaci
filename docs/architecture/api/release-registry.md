@@ -429,18 +429,17 @@ deployment itself when signing fails, so neither job is generated.
 ## On-prem hosts (host token)
 
 Hosts stay unreachable until the deployment sets
-`ONPREM_RELEASES_ENABLED=true`. A signed-in Developer (`member`) or admin
-registers a host for one environment with POST
-/projects/:projectId/environments/:environmentId/hosts; the response holds
-the only copy of the host token, and only its SHA-256 is stored.
+`ONPREM_RELEASES_ENABLED=true`. Host-token registration is retired: the
+registration route is gone, and new hosts enroll as reusable machines.
+Existing token hosts (`onprem_hosts` rows with no `machine_id`) keep
+authenticating; only the SHA-256 of each token is stored. Any workspace
+member can list the active ones with GET
+/workspaces/:workspaceId/onprem-legacy-hosts.
 
-Each environment has one active registration. Registering a replacement
-atomically revokes all its previous tokens; simultaneous registrations
-serialize per environment. Other environments and projects retain their
-tokens. The migration keeps the newest active registration when upgrading
-legacy duplicates, and rolling back its unique index does not reactivate
-revoked credentials. Stop the old agent before replacement: revocation
-refuses later requests but cannot stop Docker commands already running.
+Each environment has one active registration. Assigning a machine to the
+environment revokes its host token. Other environments and projects retain
+their tokens. Stop the old agent before replacement: revocation refuses
+later requests but cannot stop Docker commands already running.
 
 - GET /onprem/assignments returns the host's environment's in-flight
   deployments whose release is signed: the assignment (project, destination

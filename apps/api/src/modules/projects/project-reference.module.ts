@@ -56,6 +56,17 @@ class ProjectReferenceLookupAdapter implements DeploymentProjectReferenceLookup 
       position: environment.position,
     }));
   }
+
+  async listWorkspaceProjects(
+    workspaceId: string,
+  ): Promise<Array<{ projectId: string; repoFullName: string | null }>> {
+    const rows =
+      await this.projectsRepository.listWorkspaceProjectSummaries(workspaceId);
+    return rows.map((row) => ({
+      projectId: row.id,
+      repoFullName: row.repo_full_name,
+    }));
+  }
 }
 
 @Global()

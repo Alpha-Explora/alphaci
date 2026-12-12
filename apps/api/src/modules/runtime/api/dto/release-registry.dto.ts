@@ -116,10 +116,3 @@ export class PromoteReleaseDto {
   @IsUUID()
   releaseId!: string;
 }
-
-export class CreateOnpremHostDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(80)
-  name!: string;
-}

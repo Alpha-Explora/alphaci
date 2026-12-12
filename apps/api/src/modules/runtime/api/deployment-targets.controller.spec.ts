@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 
 import { DeploymentLogsHubService } from '../application/deployment-logs-hub.service';
@@ -71,6 +71,28 @@ describe('DeploymentTargetsController', () => {
       body,
       { githubAccessToken: null },
     );
+  });
+
+  it('refuses to create an on-prem target by hand', () => {
+    const service = makeService();
+    const controller = new DeploymentTargetsController(
+      service,
+      new DeploymentLogsHubService(),
+    );
+    const body = { slot: 'frontend', provider: 'onprem-compose' } as never;
+
+    let refusal: unknown;
+    try {
+      void controller.create(request, 'project-1', body);
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(refusal).toBeInstanceOf(BadRequestException);
+    expect((refusal as BadRequestException).getResponse()).toMatchObject({
+      code: 'ONPREM_TARGET_MANUAL_CREATE_RETIRED',
+    });
+    expect(service.createDeploymentTarget).not.toHaveBeenCalled();
   });
 
   it('returns target actions for the current user', async () => {

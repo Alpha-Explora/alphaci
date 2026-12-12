@@ -509,62 +509,33 @@ export class ReleaseRegistryRepository {
     return row ? toDeployment(row) : null;
   }
 
-  async createHost(input: {
-    projectId: string;
-    environmentId: string;
-    name: string;
-    tokenPrefix: string;
-    tokenSha256: string;
-    createdBy: string;
-  }): Promise<OnpremHostRecord> {
-    return this.databaseService.withTransaction(async (client) => {
-      await client.query(
-        'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-        ['onprem-host:' + input.environmentId],
-      );
-      const bound = await client.query<{ machine_id: string | null }>(
-        `SELECT machine_id FROM env_provisioning.onprem_hosts
-          WHERE environment_id=$1 AND revoked_at IS NULL FOR UPDATE`,
-        [input.environmentId],
-      );
-      if (bound.rows[0]?.machine_id)
-        throw new ConflictException(
-          'Unassign the reusable machine explicitly before registering a legacy host.',
-        );
-      await client.query(
-        `UPDATE env_provisioning.onprem_hosts SET revoked_at = NOW()
-          WHERE environment_id = $1 AND revoked_at IS NULL`,
-        [input.environmentId],
-      );
-      const result = await client.query<{
-        id: string;
-        project_id: string;
-        environment_id: string;
-        name: string;
-        token_prefix: string;
-      }>(
-        `INSERT INTO env_provisioning.onprem_hosts
-         (project_id, environment_id, name, token_prefix, token_sha256, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, project_id, environment_id, name, token_prefix`,
-        [
-          input.projectId,
-          input.environmentId,
-          input.name,
-          input.tokenPrefix,
-          input.tokenSha256,
-          input.createdBy,
-        ],
-      );
-      const row = requiredRow(result.rows[0]);
-      return {
-        id: row.id,
-        projectId: row.project_id,
-        environmentId: row.environment_id,
-        name: row.name,
-        tokenPrefix: row.token_prefix,
-      };
-    });
+  async listActiveLegacyHosts(
+    projectIds: readonly string[],
+  ): Promise<Array<OnpremHostRecord & { createdAt: string }>> {
+    if (!projectIds.length) return [];
+    const result = await this.databaseService.query<{
+      id: string;
+      project_id: string;
+      environment_id: string;
+      name: string;
+      token_prefix: string;
+      created_at: Date | string;
+    }>(
+      `SELECT id, project_id, environment_id, name, token_prefix, created_at
+         FROM env_provisioning.onprem_hosts
+        WHERE machine_id IS NULL AND revoked_at IS NULL
+          AND project_id = ANY($1::uuid[])
+        ORDER BY created_at ASC`,
+      [projectIds],
+    );
+    return result.rows.map((row) => ({
+      id: row.id,
+      projectId: row.project_id,
+      environmentId: row.environment_id,
+      name: row.name,
+      tokenPrefix: row.token_prefix,
+      createdAt: iso(row.created_at) ?? '',
+    }));
   }
 
   async findActiveHostByTokenHash(
