@@ -9,8 +9,6 @@ export const QA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'A repository in this Project has no uat branch yet. Deploy it to uat, then start the run.',
   QA_NO_REPOSITORIES:
     'This Project has no repositories linked to ALPHACI yet. A Developer adds one before QA can start a run.',
-  QA_RUN_LEGACY_READONLY:
-    'This is an earlier per-repository QA run. It is kept as read-only history: QA now verifies the whole Project.',
   REQUIREMENT_MOVED_TO_PROJECT:
     "This checklist now belongs to a Project. Edit it from that Project's System requirements.",
   QA_PROJECT_REQUIRED:

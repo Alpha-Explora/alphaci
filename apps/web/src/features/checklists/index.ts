@@ -44,9 +44,4 @@ export type {
 export type { QaRunStatus, QaVerdict } from './model/qa-run-types';
 export { roleCanStartRun } from './model/qa-run-rules';
 
-export type {
-  QaRun,
-  QaRunItem,
-  QaRunItemStatus,
-  QaReturnedItem,
-} from './model/qa-run-types';
+export type { QaRunItem, QaRunItemStatus } from './model/qa-run-types';

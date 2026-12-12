@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 279 current API routes."
+description: "Generated inventory of the 267 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **279 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **267 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -128,12 +128,6 @@ The current compiled API exposes **279 routes** under the global `/api/v1` prefi
 - `GET /api/v1/projects/{projectId}/environments/{environmentId}/onprem-readiness`
 - `GET /api/v1/projects/{projectId}/folder`
 - `GET /api/v1/projects/{projectId}/qa-checklists`
-- `GET /api/v1/projects/{projectId}/qa-my-items`
-- `GET /api/v1/projects/{projectId}/qa-returned-items`
-- `GET /api/v1/projects/{projectId}/qa-runs`
-- `GET /api/v1/projects/{projectId}/qa-runs/current`
-- `GET /api/v1/projects/{projectId}/qa-runs/{runId}`
-- `GET /api/v1/projects/{projectId}/qa-runs/{runId}/report`
 - `GET /api/v1/projects/{projectId}/qa/promotion`
 - `GET /api/v1/projects/{projectId}/releases`
 - `GET /api/v1/projects/{projectId}/workspace/branches`
@@ -182,7 +176,6 @@ The current compiled API exposes **279 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/notifications/preferences`
 - `PATCH /api/v1/projects/{projectId}/deployment-targets/{targetId}`
 - `PATCH /api/v1/projects/{projectId}/environments/{environmentId}`
-- `PATCH /api/v1/projects/{projectId}/qa-runs/{runId}/items/{itemId}`
 - `PATCH /api/v1/repositories/{repositoryId}`
 - `PATCH /api/v1/requirements/{id}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}`
@@ -264,11 +257,6 @@ The current compiled API exposes **279 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/host-assignment`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/promotions`
-- `POST /api/v1/projects/{projectId}/qa-runs`
-- `POST /api/v1/projects/{projectId}/qa-runs/{runId}/automation/dispatch`
-- `POST /api/v1/projects/{projectId}/qa-runs/{runId}/items/{itemId}/request-retest`
-- `POST /api/v1/projects/{projectId}/qa-runs/{runId}/reopen`
-- `POST /api/v1/projects/{projectId}/qa-runs/{runId}/signoff`
 - `POST /api/v1/projects/{projectId}/qa/promotion/merge`
 - `POST /api/v1/projects/{projectId}/workspace/branches`
 - `POST /api/v1/projects/{projectId}/workspace/browser-tests`

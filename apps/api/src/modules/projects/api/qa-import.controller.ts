@@ -21,7 +21,7 @@ import {
   parseQaImportFile,
   type QaImportFile,
 } from '../application/qa-checklists/qa-import-file';
-import { requireUserId } from './qa-runs.controller';
+import { requireUserId } from './qa-request-context';
 
 @Controller('delivery-projects/:deliveryProjectId/qa-import-preview')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

@@ -10,7 +10,7 @@ import {
   reportVerdictTone,
   summaryBreakdown,
 } from '../../model/qa-report-rules';
-import type { QaReport } from '../../model/qa-report-types';
+import type { QaReportSummary } from '../../model/qa-report-types';
 import { LockIcon, PulseIcon } from './report-icons';
 
 export function ReportSection({
@@ -53,7 +53,7 @@ export function Meta({
 
 export function VerdictStamp({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const verdict = report.summary.verdict;
   return (
     <div
@@ -85,7 +85,7 @@ export function StateNote({ frozen }: Readonly<{ frozen: boolean }>) {
 
 function CompletionBar({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const { summary } = report;
   const breakdown = summaryBreakdown(summary);
   const label = breakdown.length
@@ -140,7 +140,7 @@ function SummaryFact({
 
 export function ExecutiveSummary({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const { summary } = report;
   return (
     <ReportSection id="qa-report-summary" number="01" title="Executive summary">

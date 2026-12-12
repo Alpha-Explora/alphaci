@@ -1,11 +1,11 @@
 {
-  "routeCount": 279,
+  "routeCount": 267,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "57eeefcb774c8e729102020e9f08314e6a754d3d7059d23deb80c5d0565bbe78",
+  "referenceSha256": "b47c94e64a5af536c55d07dce715922cc746345c97e2130201131fe82b231f9f",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "57eeefcb774c8e729102020e9f08314e6a754d3d7059d23deb80c5d0565bbe78",
+  "baselineSha256": "b47c94e64a5af536c55d07dce715922cc746345c97e2130201131fe82b231f9f",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -378,6 +378,23 @@
         "POST /api/v1/workspaces/{workspaceId}/qa-checklists",
         "PUT /api/v1/qa-checklists/{id}/items",
         "PUT /api/v1/qa-checklists/{id}/projects"
+      ]
+    },
+    {
+      "reason": "Retired the repository-scope QA run routes: QA verifies once per Project, and older repository runs are filed into their Project's QA history, so the read-only run, report, returned-items and My QA items routes and the request-retest alias have no caller left.",
+      "removedRoutes": [
+        "GET /api/v1/projects/{projectId}/qa-my-items",
+        "GET /api/v1/projects/{projectId}/qa-returned-items",
+        "GET /api/v1/projects/{projectId}/qa-runs",
+        "GET /api/v1/projects/{projectId}/qa-runs/current",
+        "GET /api/v1/projects/{projectId}/qa-runs/{runId}",
+        "GET /api/v1/projects/{projectId}/qa-runs/{runId}/report",
+        "PATCH /api/v1/projects/{projectId}/qa-runs/{runId}/items/{itemId}",
+        "POST /api/v1/projects/{projectId}/qa-runs",
+        "POST /api/v1/projects/{projectId}/qa-runs/{runId}/automation/dispatch",
+        "POST /api/v1/projects/{projectId}/qa-runs/{runId}/items/{itemId}/request-retest",
+        "POST /api/v1/projects/{projectId}/qa-runs/{runId}/reopen",
+        "POST /api/v1/projects/{projectId}/qa-runs/{runId}/signoff"
       ]
     }
   ]

@@ -2,10 +2,7 @@ import type {
   ChecklistTargetPersona,
   ChecklistVerificationType,
 } from './checklist-types';
-import type {
-  QaAutomatedResultWire,
-  QaRunAutomationWire,
-} from './qa-automation-types';
+import type { QaAutomatedResultWire } from './qa-automation-types';
 
 export type QaRunItemStatus =
   | 'pending'
@@ -76,46 +73,6 @@ export interface QaRunSummaryCounts {
   byStatus: Record<QaRunItemStatus, number>;
   openDefects: number;
   blockers: number;
-}
-
-export interface QaRunPermissions {
-  canUpdateItems: boolean;
-  canReturnToDev: boolean;
-  canRequestRetest: boolean;
-  canSignOff: boolean;
-  canReopen: boolean;
-}
-
-export interface QaRunListItem {
-  id: string;
-  projectId: string;
-  checklistId: string | null;
-  checklistName: string;
-  checklistVersion: number;
-  branch: string;
-  commitSha: string;
-  commitSource: QaCommitSource;
-  status: QaRunStatus;
-  createdBy: QaActor;
-  createdAt: string;
-  updatedAt: string;
-  summary: QaRunSummaryCounts;
-  signoff: QaSignoff | null;
-}
-
-export interface QaRun extends QaRunListItem {
-  items: QaRunItem[];
-  permissions: QaRunPermissions;
-  automation?: QaRunAutomationWire | null;
-  legacy?: boolean;
-}
-
-export interface QaReturnedItem {
-  runId: string;
-  branch: string;
-  commitSha: string;
-  checklistName: string;
-  item: QaRunItem;
 }
 
 export interface QaSignoffInput {

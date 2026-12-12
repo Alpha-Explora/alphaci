@@ -38,9 +38,9 @@ Terminology. In QA code, "project" means a `projects.provisioned_projects` row, 
 | Run item snapshot | `projects.qa_run_items` | `requirement_id`, `requirement_name`, `requirement_kind`, `acceptance_criteria`, `po_status`, `po_by`, `po_by_login`, `po_at` |
 | Run test case | `projects.qa_run_test_cases` | section 7 |
 | Screenshot evidence | `projects.qa_run_item_attachments`, `projects.qa_attachment_objects` | up to 5 images per run item |
-| Sign-off, events | `projects.qa_run_signoffs`, `projects.qa_run_item_events` | shared with repository-scope runs |
+| Sign-off, events | `projects.qa_run_signoffs`, `projects.qa_run_item_events` | also hold the events and sign-offs of older repository-scope runs |
 
-The run, item, event, sign-off, report and row-locking machinery works on `run_id` and does not care whether a run covers one repository or many. Repository-scope runs stay as history with `scope = 'repository'`. Table names keep the `qa_checklist` prefix; the API and docs say "requirement".
+The run, item, event, sign-off, report and row-locking machinery works on `run_id` and does not care whether a run covers one repository or many. Runs from before Projects keep `scope = 'repository'`. When the API starts, `RepositoryRunsFilingService` files the runs of each repository that belongs to a Project under that Project's Iteration 1, creating it as `active` if it is missing, by setting `delivery_project_id` and `iteration_id`. The Project's QA history then lists their events and sign-offs. A repository outside every Project keeps its runs unfiled until it is filed and the API restarts. Run locks, test case syncs and the merge-to-main gate read `scope = 'project'` runs only, so a filed run never counts as open. Table names keep the `qa_checklist` prefix; the API and docs say "requirement".
 
 Progress lives on the requirement item because it persists across runs and across rebuilds of `uat`. Verification lives on the run item because it is a verdict about specific commits.
 
@@ -166,7 +166,7 @@ Project runs live under the Project and belong to its current Iteration. The ser
 ```ts
 interface HeadStatus { projectId: string; repoFullName: string;
   runSha: string | null; currentSha: string | null; moved: boolean; }
-interface ProjectQaRun /* extends the repository-scope QaRun */ {
+interface ProjectQaRun {
   scope: 'project'; deliveryProjectId: string; deliveryProjectName: string;
   iteration?: { id; number; status } | null;
   repositories: HeadStatus[];
@@ -280,7 +280,7 @@ A later Rejected sign-off on newer heads blocks even if an older run was approve
 
 ### 3.2 Routes
 
-- `GET /projects/:projectId/qa/promotion` returns `qaBranch`, `targetBranch`, `headSha`, `scope` (`project` or `unfiled`), `deliveryProject`, `run` (`{ id, verdict, signedAt, stale }`), `repositories: HeadStatus[]`, `requirementsChanged`, `eligible`, `reasons`, `pullRequest`, `repositoryDelivered`, `iterationDelivered`, `iteration`, `reasonCodes`, `canMerge`, and the deprecated `checklists` (one entry per requirement, each carrying the Project-level result).
+- `GET /projects/:projectId/qa/promotion` returns `qaBranch`, `targetBranch`, `headSha`, `scope` (`project` or `unfiled`), `deliveryProject`, `run` (`{ id, verdict, signedAt, stale }`), `repositories: HeadStatus[]`, `requirementsChanged`, `eligible`, `reasons`, `pullRequest`, `repositoryDelivered`, `iterationDelivered`, `iteration`, `reasonCodes` and `canMerge`.
 - `POST /projects/:projectId/qa/promotion/merge` (lead, qa, member, admin) recomputes the gate server-side. It answers 409 `QA_PROJECT_REQUIRED` for an unfiled repository, 409 `ITERATION_DELIVERED`, 409 `QA_PROMOTION_BLOCKED` with `reasons`, 409 `QA_UAT_MOVED` when the promotion pull request's head moved, and 409 `GITHUB_REAUTH` without a usable credential. GitHub writes go out as the ALPHACI GitHub App; the person's token is only the fallback. The reply says `how`: `merged`, or `already_in_main` when `main` already holds the signed-off head.
 - `POST /delivery-projects/:dpId/promotion/merge-all` (lead, qa, member, admin) merges every covered repository in a stable order, keeps going after a failure, and reports a result per repository. 409 `PROJECT_HAS_NO_REPOSITORIES` without a linked repository.
 
@@ -307,7 +307,6 @@ All checks are allow-lists, never "not member". Functions in `domain/qa-run-acce
 | `canCreateRun`, `canSignOff`, `canDispatchAutomation`, `canAddEvidence` | qa, lead, admin | run lifecycle and evidence |
 | `canReopenRun`, `canRemoveAnyAttachment` | lead, admin | reopen, deleting another person's attachment |
 | `canMergeQaPromotion` | lead, qa, member, admin | execute promotion after QA and PO approval gates pass |
-| `canRequestRetest` | member, lead, admin | the legacy `request-retest` alias |
 
 Starting an Iteration uses `QaAccessService.canManage` (lead, admin). `personaAllowsRole` and `targetPersona` gate nothing on Project runs; the column remains as data on legacy rows. Platform admins resolve to `admin` and keep every action.
 
@@ -329,16 +328,13 @@ Rows written before `blocked` and `returned_to_dev` were retired still map to `q
 
 ### 4.3 Legacy endpoints
 
-These remain for the frontend that predates Project requirements. They are deprecated.
+These served the frontend that predates Project requirements.
 
 | Endpoint | Behaviour |
 |---|---|
 | `GET /workspaces/:ws/qa-checklists`, `GET /qa-checklists/:id`, `GET /projects/:id/qa-checklists` | responses carry `kind`, `deliveryProjectId`, `legacyChecklistId`, item `acceptanceCriteria` and `progress`; the per-repository list returns the requirements of the repository's Project |
 | `POST /workspaces/:ws/qa-checklists`, `PATCH :id`, `PUT :id/items`, `POST :id/archive`, `PUT/PATCH :id/projects` | removed; requirements are written on the Project |
-| `GET /projects/:id/qa-runs`, `/current`, `/:runId`, `/:runId/report` | repository-scope runs only, as read-only history; each carries `legacy: true` |
-| `POST /projects/:id/qa-runs`, `PATCH .../items/:itemId`, `signoff`, `reopen`, `automation/dispatch` | 409 `QA_RUN_LEGACY_READONLY`; creating a repository-scope run is refused the same way, with `projectRunsUrl` |
-| `POST .../items/:itemId/request-retest` | on a Project run item: sets the item's Progress to `done` (same effects and notification); on a legacy run: 409 `QA_RUN_LEGACY_READONLY` |
-| `GET /projects/:id/qa-my-items`, `/qa-returned-items` | derived from the repository's Project (`returned`; `developerItems` = `inProgress` + `todo`) |
+| `/projects/:id/qa-runs` and every route under it, `GET /projects/:id/qa-my-items`, `GET /projects/:id/qa-returned-items` | removed; runs are read and written on the Project (`/delivery-projects/:id/qa-runs`, `/delivery-projects/:id/qa/my-items`), and older repository runs appear in the Project's QA history (section 1) |
 
 ## 5. Migration order
 

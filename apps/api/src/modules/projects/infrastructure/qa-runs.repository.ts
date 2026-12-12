@@ -179,13 +179,6 @@ export interface CreateSignoffInput {
   expectedAttachmentIds?: readonly string[];
 }
 
-export interface QaReturnedItemRow {
-  item: QaRunItemRow;
-  runBranch: string;
-  runCommitSha: string;
-  runChecklistName: string;
-}
-
 export class QaRunNotOpenError extends Error {
   constructor(runId: string) {
     super(`QA run ${runId} is not open`);
@@ -370,64 +363,45 @@ export class QaRunsRepository {
     return result.rows.sort((a, b) => a.position - b.position);
   }
 
-  async findRunForProject(
-    projectId: string,
-    runId: string,
-  ): Promise<QaVerificationRunRow | null> {
-    const result = await this.databaseService.query<QaVerificationRunRow>(
-      `SELECT * FROM projects.qa_verification_runs WHERE id = $1 AND project_id = $2 AND scope = 'repository';`,
-      [runId, projectId],
+  async listUnfiledRepositoryRunProjects(): Promise<string[]> {
+    const result = await this.databaseService.query<{ project_id: string }>(
+      `
+        SELECT DISTINCT project_id FROM projects.qa_verification_runs
+        WHERE scope = 'repository' AND delivery_project_id IS NULL
+        ORDER BY project_id;
+      `,
     );
-    return result.rows[0] ?? null;
+    return result.rows.map((row) => row.project_id);
   }
 
-  async findRunByKey(
+  async fileRepositoryRuns(
     projectId: string,
-    checklistId: string,
-    branch: string,
-    commitSha: string,
-  ): Promise<QaVerificationRunRow | null> {
-    const result = await this.databaseService.query<QaVerificationRunRow>(
+    deliveryProjectId: string,
+  ): Promise<number> {
+    const result = await this.databaseService.query(
       `
-        SELECT * FROM projects.qa_verification_runs
-        WHERE project_id = $1 AND checklist_id = $2 AND branch = $3 AND commit_sha = $4;
+        WITH created AS (
+          INSERT INTO projects.project_iterations (delivery_project_id, number, status)
+          VALUES ($2, 1, 'active')
+          ON CONFLICT (delivery_project_id, number) DO NOTHING
+          RETURNING id
+        ),
+        first_iteration AS (
+          SELECT id FROM created
+          UNION ALL
+          SELECT id FROM projects.project_iterations
+          WHERE delivery_project_id = $2 AND number = 1
+        )
+        UPDATE projects.qa_verification_runs
+        SET delivery_project_id = $2,
+            iteration_id = (SELECT id FROM first_iteration LIMIT 1)
+        WHERE scope = 'repository'
+          AND project_id = $1
+          AND delivery_project_id IS NULL;
       `,
-      [projectId, checklistId, branch, commitSha],
+      [projectId, deliveryProjectId],
     );
-    return result.rows[0] ?? null;
-  }
-
-  async listRunsForProject(
-    projectId: string,
-    filter: {
-      branch: string | null;
-      checklistId: string | null;
-      limit: number;
-    },
-  ): Promise<QaVerificationRunRow[]> {
-    const conditions = ['project_id = $1'];
-    const values: unknown[] = [projectId];
-    if (filter.branch) {
-      values.push(filter.branch);
-      conditions.push(`branch = $${values.length}`);
-    }
-    if (filter.checklistId) {
-      values.push(filter.checklistId);
-      conditions.push(`checklist_id = $${values.length}`);
-    }
-    values.push(filter.limit);
-    const limitParam = `$${values.length}`;
-
-    const result = await this.databaseService.query<QaVerificationRunRow>(
-      `
-        SELECT * FROM projects.qa_verification_runs
-        WHERE ${conditions.join(' AND ')}
-        ORDER BY created_at DESC
-        LIMIT ${limitParam};
-      `,
-      values,
-    );
-    return result.rows;
+    return result.rowCount ?? 0;
   }
 
   async listItemsByRunId(runId: string): Promise<QaRunItemRow[]> {
@@ -1015,74 +989,5 @@ export class QaRunsRepository {
       [runId],
     );
     return result.rows;
-  }
-
-  async listReturnedItemsForProject(
-    projectId: string,
-  ): Promise<QaReturnedItemRow[]> {
-    const result = await this.databaseService.query<
-      QaRunItemRow & {
-        run_branch: string;
-        run_commit_sha: string;
-        run_checklist_name: string;
-      }
-    >(
-      `
-        SELECT
-          i.*,
-          r.branch AS run_branch,
-          r.commit_sha AS run_commit_sha,
-          r.checklist_name AS run_checklist_name
-        FROM projects.qa_run_items i
-        JOIN projects.qa_verification_runs r ON r.id = i.run_id
-        WHERE r.project_id = $1
-          AND r.status = 'open'
-          AND i.status = 'returned_to_dev'
-        ORDER BY i.updated_at DESC;
-      `,
-      [projectId],
-    );
-    return result.rows.map((row) => ({
-      item: row,
-      runBranch: row.run_branch,
-      runCommitSha: row.run_commit_sha,
-      runChecklistName: row.run_checklist_name,
-    }));
-  }
-
-  async listOpenDeveloperItemsForProject(
-    projectId: string,
-    branch: string,
-  ): Promise<QaReturnedItemRow[]> {
-    const result = await this.databaseService.query<
-      QaRunItemRow & {
-        run_branch: string;
-        run_commit_sha: string;
-        run_checklist_name: string;
-      }
-    >(
-      `
-        SELECT
-          i.*,
-          r.branch AS run_branch,
-          r.commit_sha AS run_commit_sha,
-          r.checklist_name AS run_checklist_name
-        FROM projects.qa_run_items i
-        JOIN projects.qa_verification_runs r ON r.id = i.run_id
-        WHERE r.project_id = $1
-          AND r.branch = $2
-          AND r.status = 'open'
-          AND i.target_persona = 'developer'
-          AND i.status NOT IN ('passed', 'returned_to_dev')
-        ORDER BY r.created_at DESC, i."position" ASC;
-      `,
-      [projectId, branch],
-    );
-    return result.rows.map((row) => ({
-      item: row,
-      runBranch: row.run_branch,
-      runCommitSha: row.run_commit_sha,
-      runChecklistName: row.run_checklist_name,
-    }));
   }
 }

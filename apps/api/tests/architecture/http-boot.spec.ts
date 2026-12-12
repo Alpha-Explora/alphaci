@@ -111,8 +111,6 @@ const { ProjectIterationStartService } =
 const { QaRunAttachmentsService } =
   require('../../src/modules/projects/application/qa-runs/qa-run-attachments.service.js') as typeof import('../../src/modules/projects/application/qa-runs/qa-run-attachments.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { QaRunsService } =
-  require('../../src/modules/projects/application/qa-runs/qa-runs.service.js') as typeof import('../../src/modules/projects/application/qa-runs/qa-runs.service.js');
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { APP_ROLE_LOOKUP } =
@@ -438,7 +436,6 @@ describe('HTTP application boot', () => {
         QaPromotionService,
         QaRunAttachmentsService,
         QaAutomationDispatchService,
-        QaRunsService,
         ProjectRequirementsReadinessAdapter,
       ]) {
         const resolved: unknown = app.get(service, { strict: false });

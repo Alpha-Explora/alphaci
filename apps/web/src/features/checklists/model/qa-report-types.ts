@@ -1,20 +1,10 @@
 import type { ChecklistTargetPersona } from './checklist-types';
-import type { QaRunAutomationWire } from './qa-automation-types';
 import type {
   QaActor,
   QaDefectSeverity,
   QaFixRequest,
-  QaRun,
   QaVerdict,
 } from './qa-run-types';
-
-export const QA_REPORT_SCHEMA_VERSION = 'qa-report/v1';
-
-export interface QaReportProject {
-  id: string;
-  repoFullName: string;
-  name: string;
-}
 
 export interface QaReportSummary {
   totalItems: number;
@@ -51,16 +41,4 @@ export interface QaReportSignoffEntry {
   signedAt: string;
   supersededAt: string | null;
   supersededBy: QaActor | null;
-}
-
-export interface QaReport {
-  schemaVersion: typeof QA_REPORT_SCHEMA_VERSION;
-  generatedAt: string;
-  frozen: boolean;
-  project: QaReportProject;
-  run: QaRun;
-  summary: QaReportSummary;
-  defects: QaReportDefect[];
-  automatedResults?: QaRunAutomationWire | null;
-  signoffHistory: QaReportSignoffEntry[];
 }

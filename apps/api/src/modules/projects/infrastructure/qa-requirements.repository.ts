@@ -177,7 +177,7 @@ export class QaRequirementsRepository {
         `SELECT 1 FROM projects.qa_run_items AS item
          JOIN projects.qa_verification_runs AS run ON run.id = item.run_id
          WHERE item.source_item_id = $1
-           AND run.delivery_project_id IS NOT NULL AND run.status = 'open'
+           AND run.scope = 'project' AND run.status = 'open'
          LIMIT 1`,
         [itemId],
       );

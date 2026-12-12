@@ -36,7 +36,6 @@ describe('error codes (product sentences)', () => {
   it.each([
     'QA_NO_REQUIREMENTS',
     'QA_UAT_HEAD_UNREADABLE',
-    'QA_RUN_LEGACY_READONLY',
     'REQUIREMENT_MOVED_TO_PROJECT',
     'QA_PROJECT_REQUIRED',
     'QA_PROGRESS_NOT_DONE',

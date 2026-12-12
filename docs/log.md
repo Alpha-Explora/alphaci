@@ -2,6 +2,7 @@
 
 ## 2026-12-12
 
+- **Update**: The repository-scope QA run API is gone: `/projects/:id/qa-runs` and every route under it, `qa-my-items`, `qa-returned-items`, `QA_RUN_LEGACY_READONLY` and the promotion status's `checklists`. At startup the API files each repository's older runs under its Project's Iteration 1, and the Project's `qa-history` lists them (ADR-0014 amendment 18, `docs/design/project-requirements.md`).
 - **Update**: Team QA checklists that belong to no Project are archived by `20261212010000_archive_unassigned_checklists.sql`, which also adds `qa_checklists_live_owner_chk` (a live checklist needs a Project) and drops `projects.qa_checklist_projects`. The create, edit, item-replace, archive and share routes are gone; `/checklists` shows older checklists read-only, and the team overview has no `unassigned` list.
 ## 2026-12-11
 

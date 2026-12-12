@@ -9,11 +9,14 @@ import {
   reportSeverityLabel,
 } from '../../model/qa-report-rules';
 import type {
-  QaReport,
   QaReportDefect,
   QaReportSignoffEntry,
 } from '../../model/qa-report-types';
-import type { QaDefectSeverity, QaFixRequest } from '../../model/qa-run-types';
+import type {
+  QaDefectSeverity,
+  QaFixRequest,
+  QaSignoff,
+} from '../../model/qa-run-types';
 
 function Severity({
   severity,
@@ -160,8 +163,8 @@ function PreviousSignoff({ entry }: Readonly<{ entry: QaReportSignoffEntry }>) {
 }
 
 export interface SignoffSource {
-  run: { signoff: QaReport['run']['signoff'] };
-  signoffHistory: QaReport['signoffHistory'];
+  run: { signoff: QaSignoff | null };
+  signoffHistory: QaReportSignoffEntry[];
 }
 
 function CurrentSignoff({ report }: Readonly<{ report: SignoffSource }>) {

@@ -40,7 +40,6 @@ export interface QaPromotionStatus {
   run: QaPromotionRun | null;
   repositories: QaHeadStatus[];
   requirementsChanged: boolean;
-  checklists: QaPromotionChecklist[];
   eligible: boolean;
   reasons: string[];
   pullRequest: QaPromotionPullRequestRef | null;

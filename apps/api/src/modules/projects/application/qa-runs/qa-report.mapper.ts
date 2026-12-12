@@ -1,17 +1,9 @@
 import type { QaRunSignoffRow } from '../../infrastructure/qa-runs.repository';
-import type {
-  QaRun,
-  QaRunItem,
-  QaRunItemStatus,
-  QaRunListItem,
-} from './qa-runs.contracts';
+import type { QaRunItem, QaRunItemStatus } from './qa-runs.contracts';
 import type { ProjectQaRunListItem } from './qa-runs.contracts';
 import {
-  QA_REPORT_SCHEMA_VERSION,
-  type QaReport,
   type QaReportDefect,
   type QaReportDefectStatus,
-  type QaReportProject,
   type QaReportSignoffHistoryEntry,
   type QaReportSummary,
 } from './qa-report.contracts';
@@ -42,10 +34,7 @@ function round4(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
-type SummarizableRun = Pick<
-  QaRunListItem | ProjectQaRunListItem,
-  'summary' | 'signoff'
->;
+type SummarizableRun = Pick<ProjectQaRunListItem, 'summary' | 'signoff'>;
 
 export function buildQaReportSummary(run: SummarizableRun): QaReportSummary {
   const { byStatus, total, openDefects, blockers } = run.summary;
@@ -100,28 +89,5 @@ export function toSignoffHistoryEntry(
     supersededBy: row.superseded_by
       ? { id: row.superseded_by, login: row.superseded_by_login }
       : null,
-  };
-}
-
-export interface BuildQaReportInput {
-  generatedAt: string;
-  frozen: boolean;
-  project: QaReportProject;
-  run: QaRun;
-  signoffHistory: QaReportSignoffHistoryEntry[];
-}
-
-export function buildQaReport(input: BuildQaReportInput): QaReport {
-  const { run } = input;
-  return {
-    schemaVersion: QA_REPORT_SCHEMA_VERSION,
-    generatedAt: input.generatedAt,
-    frozen: input.frozen,
-    project: input.project,
-    run,
-    summary: buildQaReportSummary(run),
-    defects: buildQaReportDefects(run),
-    automatedResults: run.automation ?? null,
-    signoffHistory: input.signoffHistory,
   };
 }
