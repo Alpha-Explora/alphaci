@@ -580,16 +580,9 @@ describe('QaRequirementsService reads', () => {
     ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_KIND_INVALID' } });
   });
 
-  it('the overview groups requirements by Project, with unassigned apart and no verification before a run', async () => {
+  it('the overview groups requirements by Project, with no verification before a run', async () => {
     const { service, requirements } = setup({ role: 'qa' });
-    requirements.listByWorkspace.mockResolvedValue([
-      requirementRow(),
-      requirementRow({
-        id: 'req-2',
-        delivery_project_id: null,
-        kind: 'system',
-      }),
-    ]);
+    requirements.listByWorkspace.mockResolvedValue([requirementRow()]);
 
     const overview = await service.overview('group-1', 'qa-1', false);
 
@@ -606,7 +599,6 @@ describe('QaRequirementsService reads', () => {
         }),
       ],
     });
-    expect(overview.unassigned.map((row) => row.id)).toEqual(['req-2']);
     expect(overview.permissions.canManage).toBe(false);
   });
 
@@ -1324,11 +1316,7 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
     const overview = await service.overview('group-1', 'lead-1', false);
 
     expect(overview.groups).toHaveLength(5);
-    expect(Object.keys(overview).sort()).toEqual([
-      'groups',
-      'permissions',
-      'unassigned',
-    ]);
+    expect(Object.keys(overview).sort()).toEqual(['groups', 'permissions']);
     expect(Object.keys(overview.groups[0] ?? {}).sort()).toEqual([
       'counts',
       'deliveryProject',

@@ -169,7 +169,6 @@ export interface RequirementsOverviewGroup {
 
 export interface RequirementsOverview {
   groups: RequirementsOverviewGroup[];
-  unassigned: RequirementSummary[];
   permissions: { canManage: boolean };
 }
 

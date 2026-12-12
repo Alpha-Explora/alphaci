@@ -34,45 +34,4 @@ describe('checklistsRepository', () => {
     await checklistsRepository.get('cl-1');
     expect(lastCall()[0]).toBe('/qa-checklists/cl-1');
   });
-
-  it('sends every write to its endpoint with the version it read', async () => {
-    await checklistsRepository.create('ws-1', { name: 'N', items: [] });
-    expect(lastCall()).toEqual([
-      '/workspaces/ws-1/qa-checklists',
-      { method: 'POST', body: JSON.stringify({ name: 'N', items: [] }) },
-    ]);
-
-    await checklistsRepository.update('cl-1', {
-      expectedVersion: 2,
-      name: 'M',
-    });
-    expect(lastCall()).toEqual([
-      '/qa-checklists/cl-1',
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ expectedVersion: 2, name: 'M' }),
-      },
-    ]);
-
-    await checklistsRepository.replaceItems('cl-1', 3, []);
-    expect(lastCall()).toEqual([
-      '/qa-checklists/cl-1/items',
-      {
-        method: 'PUT',
-        body: JSON.stringify({ expectedVersion: 3, items: [] }),
-      },
-    ]);
-
-    await checklistsRepository.archive('cl-1');
-    expect(lastCall()).toEqual([
-      '/qa-checklists/cl-1/archive',
-      { method: 'POST' },
-    ]);
-
-    await checklistsRepository.share('cl-1', ['p1']);
-    expect(lastCall()).toEqual([
-      '/qa-checklists/cl-1/projects',
-      { method: 'PUT', body: JSON.stringify({ projectIds: ['p1'] }) },
-    ]);
-  });
 });

@@ -1,5 +1,4 @@
 export type {
-  ChecklistShareTarget,
   ChecklistTargetPersona,
   ChecklistVerificationType,
   QaChecklist,

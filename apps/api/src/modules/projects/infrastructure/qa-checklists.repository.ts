@@ -69,9 +69,9 @@ export interface CreateQaChecklistInput {
   description: string | null;
   createdBy: string;
   items: QaChecklistItemInput[];
-  kind?: QaRequirementKind;
-  deliveryProjectId?: string | null;
-  iterationId?: string | null;
+  kind: QaRequirementKind;
+  deliveryProjectId: string;
+  iterationId: string;
 }
 
 export interface UpdateQaChecklistMetaPatch {
@@ -144,9 +144,9 @@ export class QaChecklistsRepository {
         input.name,
         input.description,
         input.createdBy,
-        input.kind ?? 'system',
-        input.deliveryProjectId ?? null,
-        input.iterationId ?? null,
+        input.kind,
+        input.deliveryProjectId,
+        input.iterationId,
       ],
     );
     const checklist = result.rows[0];
@@ -230,21 +230,6 @@ export class QaChecklistsRepository {
     return result.rows;
   }
 
-  async listByProject(projectId: string): Promise<QaChecklistRow[]> {
-    const result = await this.databaseService.query<QaChecklistRow>(
-      `
-        SELECT c.*
-        FROM projects.qa_checklists c
-        JOIN projects.qa_checklist_projects s ON s.checklist_id = c.id
-        WHERE s.project_id = $1
-          AND c.archived_at IS NULL
-        ORDER BY c.created_at DESC;
-      `,
-      [projectId],
-    );
-    return result.rows;
-  }
-
   async listItemsByChecklistIds(
     checklistIds: string[],
   ): Promise<Map<string, QaChecklistItemRow[]>> {
@@ -269,41 +254,14 @@ export class QaChecklistsRepository {
     return map;
   }
 
-  async listSharedProjectIdsByChecklistIds(
-    checklistIds: string[],
-  ): Promise<Map<string, string[]>> {
-    const map = new Map<string, string[]>();
-    if (checklistIds.length === 0) {
-      return map;
-    }
-
-    const result = await this.databaseService.query<{
-      checklist_id: string;
-      project_id: string;
-    }>(
-      `
-        SELECT checklist_id, project_id
-        FROM projects.qa_checklist_projects
-        WHERE checklist_id = ANY($1::uuid[]);
-      `,
-      [checklistIds],
-    );
-    for (const row of result.rows) {
-      const list = map.get(row.checklist_id) ?? [];
-      list.push(row.project_id);
-      map.set(row.checklist_id, list);
-    }
-    return map;
-  }
-
   async hasActiveNameConflict(
     workspaceId: string,
     name: string,
-    excludeId?: string,
+    excludeId: string | undefined,
     scope: {
       iterationId: string | null;
       kind: QaRequirementKind;
-    } = { iterationId: null, kind: 'system' },
+    },
   ): Promise<boolean> {
     const result = await this.databaseService.query<{ exists: boolean }>(
       `
@@ -354,39 +312,6 @@ export class QaChecklistsRepository {
     return result.rows[0] ?? null;
   }
 
-  async replaceItems(
-    id: string,
-    expectedVersion: number,
-    items: QaChecklistItemInput[],
-    updatedBy: string,
-  ): Promise<{
-    checklist: QaChecklistRow;
-    items: QaChecklistItemRow[];
-  } | null> {
-    return this.databaseService.withTransaction(async (client) => {
-      const bumped = await client.query<QaChecklistRow>(
-        `
-          UPDATE projects.qa_checklists
-          SET version = version + 1, updated_by = $3, updated_at = NOW()
-          WHERE id = $1 AND version = $2 AND archived_at IS NULL
-          RETURNING *;
-        `,
-        [id, expectedVersion, updatedBy],
-      );
-      const checklist = bumped.rows[0];
-      if (!checklist) {
-        return null;
-      }
-
-      await client.query(
-        `DELETE FROM projects.qa_checklist_items WHERE checklist_id = $1;`,
-        [id],
-      );
-      const insertedItems = await this.insertItemsWithClient(client, id, items);
-      return { checklist, items: insertedItems };
-    });
-  }
-
   async archive(id: string, updatedBy: string): Promise<QaChecklistRow | null> {
     const result = await this.databaseService.query<QaChecklistRow>(
       `
@@ -414,101 +339,6 @@ export class QaChecklistsRepository {
       [deliveryProjectId],
     );
     return result.rowCount ?? 0;
-  }
-
-  async validWorkspaceProjectIds(
-    workspaceId: string,
-    projectIds: string[],
-  ): Promise<string[]> {
-    if (projectIds.length === 0) {
-      return [];
-    }
-    const result = await this.databaseService.query<{ id: string }>(
-      `
-        SELECT id FROM projects.provisioned_projects
-        WHERE workspace_id = $1 AND id = ANY($2::uuid[]);
-      `,
-      [workspaceId, projectIds],
-    );
-    return result.rows.map((row) => row.id);
-  }
-
-  async replaceSharedProjects(
-    checklistId: string,
-    projectIds: string[],
-    sharedBy: string,
-  ): Promise<string[]> {
-    return this.databaseService.withTransaction(async (client) => {
-      await client.query(
-        `DELETE FROM projects.qa_checklist_projects WHERE checklist_id = $1;`,
-        [checklistId],
-      );
-
-      if (projectIds.length === 0) {
-        return [];
-      }
-
-      const result = await client.query<{ project_id: string }>(
-        `
-          INSERT INTO projects.qa_checklist_projects (checklist_id, project_id, shared_by)
-          SELECT c.id, pp.id, $3
-          FROM projects.qa_checklists c
-          JOIN projects.provisioned_projects pp
-            ON pp.id = ANY($2::uuid[])
-           AND pp.workspace_id = c.workspace_id
-          WHERE c.id = $1
-          RETURNING project_id;
-        `,
-        [checklistId, projectIds, sharedBy],
-      );
-      return result.rows.map((row) => row.project_id);
-    });
-  }
-
-  async updateSharedProjects(
-    checklistId: string,
-    add: string[],
-    remove: string[],
-    sharedBy: string,
-  ): Promise<string[]> {
-    return this.databaseService.withTransaction(async (client) => {
-      if (remove.length > 0) {
-        await client.query(
-          `
-            DELETE FROM projects.qa_checklist_projects
-            WHERE checklist_id = $1 AND project_id = ANY($2::uuid[]);
-          `,
-          [checklistId, remove],
-        );
-      }
-
-      if (add.length > 0) {
-        await client.query(
-          `
-            INSERT INTO projects.qa_checklist_projects (checklist_id, project_id, shared_by)
-            SELECT c.id, pp.id, $3
-            FROM projects.qa_checklists c
-            JOIN projects.provisioned_projects pp
-              ON pp.id = ANY($2::uuid[])
-             AND pp.workspace_id = c.workspace_id
-            WHERE c.id = $1
-            ON CONFLICT (checklist_id, project_id) DO NOTHING;
-          `,
-          [checklistId, add, sharedBy],
-        );
-      }
-
-      const result = await client.query<{ project_id: string }>(
-        `
-          SELECT project_id
-          FROM projects.qa_checklist_projects
-          WHERE checklist_id = $1
-          ORDER BY shared_at, project_id;
-        `,
-        [checklistId],
-      );
-      return result.rows.map((row) => row.project_id);
-    });
   }
 
   async insertItemsWithClient(

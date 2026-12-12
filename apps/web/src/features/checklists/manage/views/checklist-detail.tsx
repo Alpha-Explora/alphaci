@@ -3,79 +3,15 @@
 import Link from 'next/link';
 
 import { ChecklistItemList } from '../../items';
-import type {
-  ChecklistShareTarget,
-  QaChecklist,
-} from '../../model/checklist-types';
+import type { QaChecklist } from '../../model/checklist-types';
 import {
   automatedItemCount,
-  backendHasProjectRequirements,
   checklistOwningProjectId,
   isArchived,
   itemCountLabel,
   projectRequirementsHref,
   updatedLabel,
 } from '../../model/checklist-rules';
-import { useArchiveChecklistViewModel } from '../view-models/use-archive-checklist-view-model';
-import { useShareChecklistViewModel } from '../view-models/use-share-checklist-view-model';
-import { ArchiveChecklistDialog } from './archive-checklist-dialog';
-import { ShareChecklistDialog } from './share-checklist-dialog';
-
-function sharedTargets(
-  checklist: QaChecklist,
-  projects: ReadonlyArray<ChecklistShareTarget>,
-): Array<{ id: string; name: string }> {
-  const byId = new Map(projects.map((project) => [project.id, project.name]));
-  return checklist.sharedProjectIds.map((id) => ({
-    id,
-    name: byId.get(id) ?? 'Project outside your access',
-  }));
-}
-
-function SharedWith({
-  checklist,
-  projects,
-  canShare,
-  onShare,
-}: Readonly<{
-  checklist: QaChecklist;
-  projects: ReadonlyArray<ChecklistShareTarget>;
-  canShare: boolean;
-  onShare: () => void;
-}>) {
-  const targets = sharedTargets(checklist, projects);
-  return (
-    <div className="qa-detail__shared">
-      <span className="qa-detail__shared-label">Shared to</span>
-      {targets.length > 0 ? (
-        <ul className="qa-detail__chips">
-          {targets.map((target) => (
-            <li key={target.id} className="qa-project-chip">
-              {target.name}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <span className="qa-detail__unshared">
-          No projects yet.
-          {canShare ? (
-            <>
-              {' '}
-              <button
-                type="button"
-                className="inline-link qa-link-button"
-                onClick={onShare}
-              >
-                Share it
-              </button>{' '}
-              so it appears on a project&apos;s Checklists tab.
-            </>
-          ) : null}
-        </span>
-      )}
-    </div>
-  );
-}
 
 function MovedToProject({ href }: Readonly<{ href: string }>) {
   return (
@@ -91,22 +27,14 @@ function MovedToProject({ href }: Readonly<{ href: string }>) {
   );
 }
 
-function DetailItems({
-  checklist,
-  editable,
-}: Readonly<{ checklist: QaChecklist; editable: boolean }>) {
+function RetiredWithoutProject() {
   return (
-    <section className="qa-detail__items" aria-label="Checklist items">
-      <h5 className="qa-subhead">Items</h5>
-      <ChecklistItemList
-        items={checklist.items}
-        emptyMessage={
-          editable
-            ? 'No items yet. Edit the checklist to add the checks people should run.'
-            : 'This checklist has no items yet.'
-        }
-      />
-    </section>
+    <div className="qa-detail__moved">
+      <p>
+        This checklist belonged to no Project, so it was archived when team
+        checklists were retired. Write requirements on a Project instead.
+      </p>
+    </div>
   );
 }
 
@@ -136,61 +64,22 @@ function DetailTitles({
 
 export function ChecklistDetail({
   checklist,
-  projects,
-  canManage,
   now,
   workspaceId,
-  onEdit,
-  onShared,
-  onArchived,
 }: Readonly<{
   checklist: QaChecklist;
-  projects: ReadonlyArray<ChecklistShareTarget>;
-  canManage: boolean;
   now: number;
   workspaceId: string;
-  onEdit: () => void;
-  onShared: (checklist: QaChecklist) => void;
-  onArchived: (checklist: QaChecklist) => void;
 }>) {
-  const share = useShareChecklistViewModel({ checklist, onShared });
-  const archive = useArchiveChecklistViewModel({ checklist, onArchived });
-  const archived = isArchived(checklist);
   const owningProjectId = checklistOwningProjectId(checklist);
-  const editable = canManage && !archived && !owningProjectId;
-  const shareable = editable && !backendHasProjectRequirements(checklist);
-
   return (
     <article className="qa-detail">
       <header className="qa-detail__head">
-        <DetailTitles checklist={checklist} archived={archived} now={now} />
-        {editable ? (
-          <div className="qa-detail__actions">
-            <button
-              type="button"
-              className="primary-button group-section-action"
-              onClick={onEdit}
-            >
-              Edit checklist
-            </button>
-            {shareable ? (
-              <button
-                type="button"
-                className="ghost-button group-section-action"
-                onClick={share.openDialog}
-              >
-                Share
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="hier-btn-danger"
-              onClick={archive.openDialog}
-            >
-              Archive
-            </button>
-          </div>
-        ) : null}
+        <DetailTitles
+          checklist={checklist}
+          archived={isArchived(checklist)}
+          now={now}
+        />
       </header>
 
       {checklist.description ? (
@@ -202,28 +91,16 @@ export function ChecklistDetail({
           href={projectRequirementsHref(workspaceId, owningProjectId)}
         />
       ) : (
-        <SharedWith
-          checklist={checklist}
-          projects={projects}
-          canShare={shareable}
-          onShare={share.openDialog}
-        />
+        <RetiredWithoutProject />
       )}
 
-      <DetailItems checklist={checklist} editable={editable} />
-
-      {editable ? (
-        <>
-          {shareable ? (
-            <ShareChecklistDialog
-              checklist={checklist}
-              projects={projects}
-              vm={share}
-            />
-          ) : null}
-          <ArchiveChecklistDialog checklist={checklist} vm={archive} />
-        </>
-      ) : null}
+      <section className="qa-detail__items" aria-label="Checklist items">
+        <h5 className="qa-subhead">Items</h5>
+        <ChecklistItemList
+          items={checklist.items}
+          emptyMessage="This checklist has no items yet."
+        />
+      </section>
     </article>
   );
 }

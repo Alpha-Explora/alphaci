@@ -14,7 +14,6 @@ import {
   checklistOwningProjectId,
   isArchived,
   itemCountLabel,
-  sharedCountLabel,
   updatedLabel,
 } from '../../model/checklist-rules';
 import { ChecklistGlyph, ChevronRightIcon } from './checklist-icons';
@@ -123,11 +122,7 @@ function ChecklistRow({
           {checklistOwningProjectId(checklist) ? (
             <span className="qa-meta-pill">Project requirement</span>
           ) : (
-            <span
-              className={`qa-meta-pill${checklist.sharedProjectIds.length === 0 ? ' qa-meta-pill--quiet' : ''}`}
-            >
-              {sharedCountLabel(checklist.sharedProjectIds.length)}
-            </span>
+            <span className="qa-meta-pill qa-meta-pill--quiet">No Project</span>
           )}
         </span>
       </span>

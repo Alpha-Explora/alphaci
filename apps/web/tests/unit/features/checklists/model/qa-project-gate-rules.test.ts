@@ -1,7 +1,6 @@
 import {
   checklistErrorMessage,
   checklistOwningProjectId,
-  backendHasProjectRequirements,
   isStaleConflict,
   projectRequirementsHref,
 } from '../../../../../src/features/checklists/model/checklist-rules';
@@ -142,8 +141,6 @@ describe('checklists owned by a Project', () => {
     expect(checklistOwningProjectId({ deliveryProjectId: null })).toBeNull();
     expect(checklistOwningProjectId({ deliveryProjectId: 3 })).toBeNull();
     expect(checklistOwningProjectId({})).toBeNull();
-    expect(backendHasProjectRequirements({ kind: 'system' })).toBe(true);
-    expect(backendHasProjectRequirements({})).toBe(false);
     expect(projectRequirementsHref('ws 1')).toBe('/workflows?group=ws+1');
     expect(projectRequirementsHref('ws-1', 'dp-1')).toBe(
       '/workflows?group=ws-1&project=dp-1',

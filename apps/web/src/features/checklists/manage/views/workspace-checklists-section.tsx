@@ -2,21 +2,17 @@
 
 import './checklist-manage.css';
 
-import type { ReactNode } from 'react';
-
 import { LoadingRows } from '@/features/groups/workspace';
 
 import Link from 'next/link';
 
 import { projectRequirementsHref } from '../../model/checklist-rules';
-import type { ChecklistShareTarget } from '../../model/checklist-types';
 import {
   useWorkspaceChecklistsViewModel,
   type WorkspaceChecklistsViewModel,
 } from '../view-models/use-workspace-checklists-view-model';
 import { BackIcon, PlusIcon } from './checklist-icons';
 import { ChecklistDetail } from './checklist-detail';
-import { ChecklistEditor } from './checklist-editor';
 import { ChecklistList } from './checklist-list';
 
 function ListHead({
@@ -44,88 +40,36 @@ function ListHead({
   );
 }
 
-function SubScreen({
-  label,
-  onBack,
-  children,
-}: Readonly<{ label: string; onBack: () => void; children: ReactNode }>) {
+function SelectedChecklist({
+  vm,
+  workspaceId,
+}: Readonly<{ vm: WorkspaceChecklistsViewModel; workspaceId: string }>) {
   return (
     <>
       <div className="group-section-head qa-subscreen-head">
-        <button type="button" className="qa-back" onClick={onBack}>
+        <button type="button" className="qa-back" onClick={vm.backToList}>
           <BackIcon />
-          {label}
+          All checklists
         </button>
       </div>
-      {children}
+      {vm.selected ? (
+        <ChecklistDetail
+          checklist={vm.selected}
+          now={vm.now}
+          workspaceId={workspaceId}
+        />
+      ) : (
+        <LoadingRows rows={3} />
+      )}
     </>
-  );
-}
-
-function ScreenBody({
-  vm,
-  workspaceId,
-  projects,
-}: Readonly<{
-  vm: WorkspaceChecklistsViewModel;
-  workspaceId: string;
-  projects: ReadonlyArray<ChecklistShareTarget>;
-}>) {
-  const { screen, selected } = vm;
-  if (screen.kind === 'create') {
-    return (
-      <SubScreen label="All checklists" onBack={vm.backToList}>
-        <ChecklistEditor
-          workspaceId={workspaceId}
-          checklist={null}
-          onSaved={vm.applySaved}
-          onCancel={vm.backToList}
-          onReload={vm.reload}
-        />
-      </SubScreen>
-    );
-  }
-  if (!selected) return <LoadingRows rows={3} />;
-  if (screen.kind === 'edit') {
-    return (
-      <SubScreen
-        label="Back to checklist"
-        onBack={() => vm.openChecklist(selected.id)}
-      >
-        <ChecklistEditor
-          key={`${selected.id}:${String(selected.version)}`}
-          workspaceId={workspaceId}
-          checklist={selected}
-          onSaved={vm.applySaved}
-          onCancel={() => vm.openChecklist(selected.id)}
-          onReload={vm.reload}
-        />
-      </SubScreen>
-    );
-  }
-  return (
-    <SubScreen label="All checklists" onBack={vm.backToList}>
-      <ChecklistDetail
-        checklist={selected}
-        projects={projects}
-        canManage={vm.canManage}
-        now={vm.now}
-        workspaceId={workspaceId}
-        onEdit={() => vm.editChecklist(selected.id)}
-        onShared={vm.applyShared}
-        onArchived={vm.applyArchived}
-      />
-    </SubScreen>
   );
 }
 
 export function WorkspaceChecklistsSection({
   workspaceId,
-  projects,
   initialChecklistId,
 }: Readonly<{
   workspaceId: string;
-  projects: ReadonlyArray<ChecklistShareTarget>;
   initialChecklistId?: string | null;
 }>) {
   const vm = useWorkspaceChecklistsViewModel({
@@ -134,10 +78,10 @@ export function WorkspaceChecklistsSection({
     initialChecklistId,
   });
 
-  if (vm.screen.kind !== 'list') {
+  if (vm.screen.kind === 'view') {
     return (
       <div className="qa-section">
-        <ScreenBody vm={vm} workspaceId={workspaceId} projects={projects} />
+        <SelectedChecklist vm={vm} workspaceId={workspaceId} />
       </div>
     );
   }

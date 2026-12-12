@@ -24,12 +24,7 @@ const makeService = () =>
     listForWorkspace: jest
       .fn()
       .mockResolvedValue({ items: [], canManage: true }),
-    createForWorkspace: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
     getById: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
-    updateMeta: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
-    replaceItems: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
-    archive: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
-    setSharedProjects: jest.fn().mockResolvedValue({ id: 'checklist-1' }),
     listForProject: jest
       .fn()
       .mockResolvedValue({ items: [], canManage: false }),
@@ -86,17 +81,6 @@ describe('WorkspaceQaChecklistsController', () => {
     );
   });
 
-  it('creates a checklist for the workspace', async () => {
-    const body = { name: 'Release checklist' };
-    await controller.create(makeRequest(), 'workspace-1', body);
-
-    expect(service.createForWorkspace).toHaveBeenCalledWith(
-      'workspace-1',
-      'user-1',
-      body,
-    );
-  });
-
   it('throws when there is no session user', async () => {
     expect(() => controller.list(makeUnauthRequest(), 'workspace-1')).toThrow(
       UnauthorizedException,
@@ -118,45 +102,10 @@ describe('QaChecklistsController', () => {
     await controller.getById(makeRequest(), 'checklist-1');
     expect(service.getById).toHaveBeenCalledWith('checklist-1', 'user-1');
   });
-
-  it('updates checklist metadata', async () => {
-    const body = { expectedVersion: 1, name: 'New name' };
-    await controller.updateMeta(makeRequest(), 'checklist-1', body);
-    expect(service.updateMeta).toHaveBeenCalledWith(
-      'checklist-1',
-      'user-1',
-      body,
-    );
-  });
-
-  it('replaces the item list', async () => {
-    const body = { expectedVersion: 1, items: [] };
-    await controller.replaceItems(makeRequest(), 'checklist-1', body);
-    expect(service.replaceItems).toHaveBeenCalledWith(
-      'checklist-1',
-      'user-1',
-      body,
-    );
-  });
-
-  it('archives a checklist', async () => {
-    await controller.archive(makeRequest(), 'checklist-1');
-    expect(service.archive).toHaveBeenCalledWith('checklist-1', 'user-1');
-  });
-
-  it('replaces the shared project set', async () => {
-    const body = { projectIds: ['project-1'] };
-    await controller.setSharedProjects(makeRequest(), 'checklist-1', body);
-    expect(service.setSharedProjects).toHaveBeenCalledWith(
-      'checklist-1',
-      'user-1',
-      body,
-    );
-  });
 });
 
 describe('ProjectQaChecklistsController', () => {
-  it('lists checklists shared to a project', async () => {
+  it('lists the checklists of the repository Project', async () => {
     const service = makeService();
     const module = await compileModule(ProjectQaChecklistsController, service);
     const controller = module.get(ProjectQaChecklistsController);
