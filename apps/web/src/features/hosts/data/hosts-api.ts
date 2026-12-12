@@ -1,4 +1,5 @@
 import { request } from '@/shared/api/request';
+import type { LegacyOnpremHost } from '@/shared/api/contracts';
 import type { EnrollmentReceipt, MachineSummary } from '../model/host-types';
 const path = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -17,6 +18,12 @@ export function listHosts(workspaceId: string, signal?: AbortSignal) {
   return request<MachineSummary[]>(`${path(workspaceId)}/onprem-hosts`, {
     signal,
   });
+}
+export function listLegacyHosts(workspaceId: string, signal?: AbortSignal) {
+  return request<LegacyOnpremHost[]>(
+    `${path(workspaceId)}/onprem-legacy-hosts`,
+    { signal },
+  );
 }
 export function createHostEnrollment(
   workspaceId: string,

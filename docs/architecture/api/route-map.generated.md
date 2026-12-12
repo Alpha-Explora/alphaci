@@ -168,6 +168,7 @@ The current compiled API exposes **285 routes** under the global `/api/v1` prefi
 - `GET /api/v1/workspaces/{workspaceId}/members`
 - `GET /api/v1/workspaces/{workspaceId}/onprem-certificates`
 - `GET /api/v1/workspaces/{workspaceId}/onprem-hosts`
+- `GET /api/v1/workspaces/{workspaceId}/onprem-legacy-hosts`
 - `GET /api/v1/workspaces/{workspaceId}/qa-checklists`
 - `GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview`
 - `PATCH /api/v1/admin/feedback/{id}`
@@ -264,7 +265,6 @@ The current compiled API exposes **285 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/{projectId}/env-vars/validate`
 - `POST /api/v1/projects/{projectId}/environments`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/host-assignment`
-- `POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/promotions`
 - `POST /api/v1/projects/{projectId}/qa-runs`
 - `POST /api/v1/projects/{projectId}/qa-runs/{runId}/automation/dispatch`

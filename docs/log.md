@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-12
+
+- **Update**: Retired legacy on-prem host registration and hand-made on-prem targets (#143). Existing token hosts keep working and are listed on the Hosts page.
 ## 2026-12-11
 
 - **Update**: `@alphaci/api-contracts` declares the remaining web wire types: the session and pending account, capabilities (generic over the catalog's keys and editions), the catalog, creation-time provisioning, deployment targets and their actions, deployment logs, the GitHub App, on-prem configuration, projects (list, create, set-up, disconnect, overview, sync, audit, commits), provider connections, repositories and workflows. The API re-exports them where it owned the shape, its controllers return them, and its request DTOs `implements` the package request types. `apps/web/src/shared/api/contracts.ts` keeps only web-only types and the requests it narrows with `Omit` (a provider it offers, its project options).

@@ -15,10 +15,7 @@ import { SubscriptionGuard } from '#kernel/auth/subscription.guard';
 import { CapabilityGuard } from '#kernel/composition/capability.guard';
 import { RequiresCapability } from '#kernel/composition/requires-capability.decorator';
 import { ReleaseRegistryService } from '../application/release-registry.service';
-import {
-  CreateOnpremHostDto,
-  PromoteReleaseDto,
-} from './dto/release-registry.dto';
+import { PromoteReleaseDto } from './dto/release-registry.dto';
 
 @Controller('projects/:projectId/environments/:environmentId')
 @RequiresCapability('runtime.env-provisioning')
@@ -51,22 +48,6 @@ export class EnvironmentReleasesController {
       environmentId,
       releaseId: body.releaseId,
       userId: req.session.user!.id,
-    });
-  }
-
-  @Post('hosts')
-  @RequiresCapability('runtime.managed-host-delivery')
-  createHost(
-    @Req() req: Request,
-    @Param('projectId') projectId: string,
-    @Param('environmentId') environmentId: string,
-    @Body() body: CreateOnpremHostDto,
-  ) {
-    return this.releases.createHost({
-      projectId,
-      environmentId,
-      userId: req.session.user!.id,
-      name: body.name,
     });
   }
 }

@@ -53,6 +53,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Hosts:** Host-token registration and hand-made on-prem targets are retired. Existing token hosts keep working and are listed under Legacy hosts; assign an enrolled machine to replace one.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

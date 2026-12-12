@@ -70,7 +70,7 @@ The package workflow builds an image for every slot any environment's container 
 
 A two-repository project (`repoShape: multi-repo`) accepts the same environments list, each with an optional `hostAssignment`, and per-environment backend and frontend targets, including `onprem-compose`. Each repository gets the environment pipeline for its own slot.
 
-Environments run on enrolled machines. Enroll a machine in **Hosts**, then assign environments in **Hosting**; with one connected machine, non-production environments are assigned automatically. See the [on-prem host setup runbook](runbook-onprem-host-setup.md). A legacy single-environment host registered with `POST /projects/:projectId/environments/:environmentId/hosts` keeps working until it is replaced.
+Environments run on enrolled machines. Enroll a machine in **Hosts**, then assign environments in **Hosting**; with one connected machine, non-production environments are assigned automatically. See the [on-prem host setup runbook](runbook-onprem-host-setup.md). A legacy single-environment host registered with a host token keeps working until it is replaced; **Hosts** lists them, and new ones can no longer be registered.
 
 ## Managed Render
 

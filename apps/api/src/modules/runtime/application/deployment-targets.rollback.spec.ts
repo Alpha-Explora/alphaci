@@ -12,6 +12,7 @@ describe('DeploymentTargetsService rollback', () => {
     findProjectReference: jest.fn(),
     findProjectEnvironment: jest.fn(),
     listProjectEnvironments: jest.fn(),
+    listWorkspaceProjects: jest.fn().mockResolvedValue([]),
   };
   const repository = {
     findDeploymentTargetForUser: jest.fn(),

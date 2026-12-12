@@ -2,7 +2,7 @@ import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
   type CapabilityResolverPort,
 } from '#kernel/composition/capability-resolver.port';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import {
@@ -32,7 +32,6 @@ import {
   APP_ROLE_LOOKUP,
   type AppRoleLookup,
 } from '#kernel/ports/app-role.port';
-import { canManageHosting } from '#kernel/rules/persona-access.rules';
 import { canPromoteRelease } from '../domain/release-access.rules';
 import {
   ENVIRONMENT_PROMOTE_WORKFLOW_FILE,
@@ -598,48 +597,6 @@ export class ReleaseRegistryService {
     );
     if (!environment) throw new NotFoundException('Environment not found');
     return this.releases.listEnvironmentDeployments(environment.id, 100);
-  }
-
-  async createHost(input: {
-    projectId: string;
-    environmentId: string;
-    userId: string;
-    name: string;
-  }) {
-    this.assertOnpremEnabled();
-    const project = await this.projects.findProjectReference(
-      input.projectId,
-      input.userId,
-    );
-    if (!project) throw new NotFoundException('Project not found');
-    const role = await this.appRoleLookup.findAppRole(input.userId);
-    if (!canManageHosting(role)) {
-      throw new ForbiddenException(
-        'Only Developers and admins can register hosting.',
-      );
-    }
-    const environment = await this.projects.findProjectEnvironment(
-      input.projectId,
-      input.environmentId,
-    );
-    if (!environment) throw new NotFoundException('Environment not found');
-    const name = input.name.trim();
-    if (!name) {
-      throw new BadRequestException({
-        code: 'HOST_NAME_REQUIRED',
-        message: 'Host name must contain a non-whitespace character.',
-      });
-    }
-    const token = HOST_TOKEN_PREFIX + randomBytes(32).toString('base64url');
-    const host = await this.releases.createHost({
-      projectId: input.projectId,
-      environmentId: environment.id,
-      name,
-      tokenPrefix: token.slice(0, 12),
-      tokenSha256: sha256(token),
-      createdBy: input.userId,
-    });
-    return { ...host, token };
   }
 
   private registryPullCredential(): {
