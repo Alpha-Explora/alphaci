@@ -53,6 +53,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.
 - **QA:** Team checklists with no Project are archived and read-only; create, edit, share and archive are gone, and requirements are written on a Project. Apply `20261212010000_archive_unassigned_checklists.sql`.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.

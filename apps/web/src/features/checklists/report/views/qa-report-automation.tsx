@@ -1,13 +1,9 @@
 'use client';
 
-import { AutomatedBadge, TonePill } from '../../items';
+import { TonePill } from '../../items';
 import {
-  automatedCellNote,
   automationStages,
-  hasStageResults,
   listedFailures,
-  normalizeAutomatedResult,
-  normalizeRunAutomation,
   stageCoverage,
   stageName,
   stageRunLabel,
@@ -21,21 +17,6 @@ import type {
   QaStageTests,
 } from '../../model/qa-automation-types';
 import { formatReportDate } from '../../model/qa-report-rules';
-import type { QaReport } from '../../model/qa-report-types';
-import { commitLabel } from '../../model/qa-run-rules';
-import type { QaRunItem } from '../../model/qa-run-types';
-
-export function ItemAutomatedCell({ item }: Readonly<{ item: QaRunItem }>) {
-  const result = normalizeAutomatedResult(item.automated);
-  if (!result) return null;
-  const scope = automatedCellNote(result);
-  return (
-    <span className="qa-report-auto-cell">
-      <AutomatedBadge status={result.status} inferred={result.inferred} />
-      {scope ? <span className="qa-report-table__sub">{scope}</span> : null}
-    </span>
-  );
-}
 
 function testsCell(tests: QaStageTests | null) {
   if (!tests || tests.passed === null || tests.total === null) {
@@ -110,49 +91,6 @@ function StageFailures({ result }: Readonly<{ result: QaStageResult }>) {
         </ol>
       ) : null}
       {note ? <p className="qa-report-auto__note">{note}</p> : null}
-    </div>
-  );
-}
-
-function NotCollected() {
-  return (
-    <div className="qa-report-empty">
-      <p className="qa-report-empty__title">Not available yet</p>
-      <p>
-        No automated test results were collected for this report. Items verified
-        by Playwright, unit tests or Bruno are recorded in the checklist above
-        with the result the tester entered.
-      </p>
-    </div>
-  );
-}
-
-export function AutomatedResultsBody({
-  report,
-}: Readonly<{ report: QaReport }>) {
-  if (report.automatedResults === null || report.automatedResults === undefined)
-    return <NotCollected />;
-  const automation = normalizeRunAutomation(report.automatedResults);
-  const where = commitLabel(report.run.branch, report.run.commitSha);
-  if (!hasStageResults(automation)) {
-    return (
-      <div className="qa-report-empty">
-        <p className="qa-report-empty__title">No results reported</p>
-        <p>
-          CI had not reported the verify or quality stage for {where} when this
-          report was generated.
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="qa-report-auto">
-      <p className="qa-report-auto__lede">
-        From CI for <span className="qa-report-mono">{where}</span>.
-        Informational — each item&apos;s status in the checklist is the result
-        the tester recorded.
-      </p>
-      <AutomationTable automation={automation} />
     </div>
   );
 }

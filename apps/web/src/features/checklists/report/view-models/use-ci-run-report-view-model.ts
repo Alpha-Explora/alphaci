@@ -12,7 +12,7 @@ import {
   reportErrorCopy,
   type QaReportErrorCopy,
 } from '../../model/qa-report-rules';
-import { useAutoPrint, type QaReportStatus } from './use-qa-report-view-model';
+import { useAutoPrint, type QaReportStatus } from './use-auto-print';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface CiRunReportViewModel {

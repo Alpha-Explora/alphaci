@@ -53,13 +53,6 @@ export interface QaAutomatedResultWire {
   inferred?: boolean;
 }
 
-export interface QaAutomationDispatchWire {
-  workflowFile?: string;
-  ref?: string;
-  headSha?: string;
-  targetsRunCommit?: boolean;
-}
-
 export interface QaTestFailure {
   name: string;
   message: string;
@@ -101,11 +94,4 @@ export interface QaAutomatedItemResult {
   runUrl: string | null;
   reportedAt: string | null;
   inferred: boolean;
-}
-
-export interface QaAutomationDispatch {
-  workflowFile: string | null;
-  ref: string | null;
-  headSha: string | null;
-  targetsRunCommit: boolean | null;
 }

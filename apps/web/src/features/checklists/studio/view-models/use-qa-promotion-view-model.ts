@@ -5,7 +5,7 @@ import { useCapabilities } from '@/features/capabilities/current';
 
 import type { AppRole } from '@/shared/api/contracts';
 
-import { qaRunsRepository } from '../../data/qa-runs-repository';
+import { qaPromotionRepository } from '../../data/qa-promotion-repository';
 import { qaSignInHref } from '../../model/qa-automation-rules';
 import {
   overrideOffered,
@@ -146,7 +146,7 @@ export function useQaPromotionViewModel(options: {
   useEffect(() => {
     if (!enabled || !projectId) return;
     const lease = requests.begin();
-    qaRunsRepository
+    qaPromotionRepository
       .promotion(projectId)
       .then((wire) => {
         if (!lease.isCurrent()) return;
@@ -198,7 +198,10 @@ export function useQaPromotionViewModel(options: {
     setOverrideError(null);
     try {
       const merged = normalizePromotionMerge(
-        await qaRunsRepository.mergePromotion(projectId, overrideReason.trim()),
+        await qaPromotionRepository.mergePromotion(
+          projectId,
+          overrideReason.trim(),
+        ),
       );
       setOverrideState('idle');
       setOverrideReason('');
@@ -221,7 +224,7 @@ export function useQaPromotionViewModel(options: {
     setDialogError(null);
     try {
       const merged = normalizePromotionMerge(
-        await qaRunsRepository.mergePromotion(projectId),
+        await qaPromotionRepository.mergePromotion(projectId),
       );
       settle(
         merged.merged

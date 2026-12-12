@@ -10,7 +10,6 @@ import type {
   QaRunItemStatus,
   QaVerdict,
   QaSignoffInput,
-  UpdateQaRunItemInput,
 } from './qa-run-types';
 import { isStaleCode, qaCodeMessage } from './qa-error-messages';
 
@@ -97,14 +96,6 @@ export function shortSha(sha: string | null | undefined): string {
   return sha ? sha.slice(0, 7) : '';
 }
 
-export function commitLabel(
-  branch: string,
-  sha: string | null | undefined,
-): string {
-  const short = shortSha(sha);
-  return short ? `${branch} @ ${short}` : branch;
-}
-
 export function commitSourceLabel(
   source: QaCommitSource | null,
 ): string | null {
@@ -146,44 +137,6 @@ export const REOPEN_CONFIRM = {
 
 export function roleCanStartRun(role: AppRole | null | undefined): boolean {
   return role === 'qa' || role === 'lead' || role === 'admin';
-}
-
-export function roleCanRequestRetest(
-  role: AppRole | null | undefined,
-): boolean {
-  return role === 'member' || role === 'lead' || role === 'admin';
-}
-
-export function lockLegacyRun(run: QaRun): QaRun {
-  if (run.legacy !== true) return run;
-  return {
-    ...run,
-    permissions: {
-      canUpdateItems: false,
-      canReturnToDev: false,
-      canRequestRetest: false,
-      canSignOff: false,
-      canReopen: false,
-    },
-    items: run.items.map((item) => ({ ...item, canUpdate: false })),
-  };
-}
-
-export function canEditItem(
-  item: Pick<QaRunItem, 'canUpdate'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): boolean {
-  return !isSignedOff(run) && run.permissions.canUpdateItems && item.canUpdate;
-}
-
-export function allowedItemStatuses(
-  item: Pick<QaRunItem, 'canUpdate'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): QaRunItemStatus[] {
-  if (!canEditItem(item, run)) return [];
-  return QA_ITEM_STATUSES.filter(
-    (status) => status !== 'returned_to_dev' || run.permissions.canReturnToDev,
-  );
 }
 
 export function statusNeedsSeverity(status: QaRunItemStatus): boolean {
@@ -229,31 +182,6 @@ export function itemDraftError(draft: QaItemDraft): string | null {
   return null;
 }
 
-function textOrNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
-export function itemUpdatePayload(
-  item: Pick<
-    QaRunItem,
-    'status' | 'notes' | 'defectSeverity' | 'reproductionSteps' | 'rowVersion'
-  >,
-  draft: QaItemDraft,
-): UpdateQaRunItemInput | null {
-  const body: UpdateQaRunItemInput = { expectedRowVersion: item.rowVersion };
-  const notes = textOrNull(draft.notes);
-  const steps = textOrNull(draft.reproductionSteps);
-  const severity = draft.defectSeverity || null;
-  if (draft.status !== item.status) body.status = draft.status;
-  if (notes !== (item.notes ?? null)) body.notes = notes;
-  if (severity !== (item.defectSeverity ?? null))
-    body.defectSeverity = severity;
-  if (steps !== (item.reproductionSteps ?? null))
-    body.reproductionSteps = steps;
-  return Object.keys(body).length > 1 ? body : null;
-}
-
 export function passedLabel(run: Pick<QaRun, 'summary'>): string {
   return `${run.summary.byStatus.passed ?? 0}/${run.summary.total} passed`;
 }
@@ -275,13 +203,6 @@ export function statusSegments(
     const count = run.summary.byStatus[status] ?? 0;
     return { status, count, percent: (count / total) * 100 };
   }).filter((segment) => segment.count > 0);
-}
-
-export function previousResultLabel(
-  item: Pick<QaRunItem, 'previous'>,
-): string | null {
-  if (!item.previous) return null;
-  return `Last run on ${shortSha(item.previous.commitSha)}: ${itemStatusLabel(item.previous.status)}`;
 }
 
 export interface SignoffItems {

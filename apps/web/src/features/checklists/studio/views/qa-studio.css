@@ -979,14 +979,6 @@
   overflow-wrap: anywhere;
 }
 
-.qa-run-card__count {
-  flex-shrink: 0;
-  padding-bottom: 0.3rem;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.qa-run-card__wait,
 .qa-run-card__started {
   margin: 0;
   font-size: 0.76rem;
@@ -1236,7 +1228,6 @@
     .qa-skeleton-card,
     .qa-skeleton-stage,
     .qa-run-card,
-    .qa-run-card__history,
     .qa-summary,
     .qa-run-item,
     .qa-run-item__facts,
@@ -1257,7 +1248,6 @@
     .qa-promo-outcome,
     .qa-promo-error,
     .qa-promo-skeleton,
-    .qa-auto-detail,
     .qa-auto__warning,
     .qa-auto__failures,
     .qa-auto-stage,
@@ -1283,7 +1273,6 @@
     .qa-auto-stage,
     .qa-live,
     .qa-pw-item,
-    .qa-auto-detail,
     .qa-auto-failure
   ) {
   --qa-accent: var(--border-strong);
@@ -1301,7 +1290,7 @@
   --qa-accent: var(--qa-live-tone);
 }
 
-.qa-studio__run :is(.qa-auto-stage, .qa-pw-item, .qa-auto-detail) {
+.qa-studio__run :is(.qa-auto-stage, .qa-pw-item) {
   --qa-accent: var(--qa-tone);
 }
 
@@ -1360,7 +1349,7 @@
 .qa-studio__run
   :is(.qa-run-item, .tr-case, .qa-pw-item, .qa-auto-failure):hover,
 .qa-studio__run
-  :is(.qa-auto-stage, .qa-live, .qa-auto-detail):hover:not(
+  :is(.qa-auto-stage, .qa-live):hover:not(
     :has(:is(.tr-case, .qa-auto-failure):hover)
   ),
 .qa-studio__run .qa-run-item--open {
@@ -1461,7 +1450,6 @@
       .qa-auto-stage,
       .qa-live,
       .qa-pw-item,
-      .qa-auto-detail,
       .qa-auto-failure
     ) {
     transition: none;
@@ -1559,14 +1547,6 @@
   overflow-wrap: anywhere;
 }
 
-.qa-run-item__desc {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.55;
-  color: var(--text-secondary);
-  white-space: pre-line;
-}
-
 .qa-run-item__tags {
   display: flex;
   flex-wrap: wrap;
@@ -1585,16 +1565,6 @@
   overflow-wrap: anywhere;
 }
 
-.qa-run-item__previous,
-.qa-run-item__readonly {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
 .qa-run-item__by {
   margin: 0;
   font-size: 0.74rem;
@@ -1604,10 +1574,6 @@
 .qa-run-item__by strong {
   font-weight: 600;
   color: var(--text-secondary);
-}
-
-.qa-run-item__readonly {
-  font-style: italic;
 }
 
 .qa-run-item__facts {
@@ -1679,20 +1645,6 @@
   align-items: center;
   gap: 0.5rem 0.85rem;
   margin-top: 0.15rem;
-}
-
-/* The re-test form takes the row's full width once opened. */
-.qa-run-item__controls .qa-retest {
-  flex: 1 1 100%;
-}
-
-.qa-status-select .hier-select {
-  width: auto;
-  min-width: 10.5rem;
-  max-width: none;
-  padding-block: 0.38rem;
-  font-size: 0.8rem;
-  font-weight: 600;
 }
 
 .qa-run-item__saving {

@@ -1,12 +1,7 @@
 /* ── QA Studio → automated test results ──────────────────────────────────────
-   Two surfaces:
-
    .qa-auto          the run column's Playwright tab parts: one card per CI
                      stage (verify, quality), "Run Playwright" and the
                      dispatch confirmation (arranged by playwright.css).
-   .qa-auto-toggle   the item's Automated badge as a disclosure button, with
-                     its details (.qa-auto-detail) and the quiet
-                     disagreement hint (.qa-auto-hint).
 
    CI is a second opinion, never the verdict, so nothing here borrows the
    status pill's filled look: stage cards carry their tone in a left rule,
@@ -25,87 +20,6 @@
   gap: 0.35rem;
 }
 
-.qa-auto-toggle {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: 0.35rem;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-  transition: transform 140ms ease-out;
-}
-
-.qa-auto-toggle:hover .qa-auto-badge {
-  border-style: solid;
-  background: var(--bg-soft);
-}
-
-.qa-auto-toggle[aria-expanded='true'] .qa-auto-badge {
-  border-style: solid;
-  background: var(--bg-soft);
-}
-
-.qa-auto-toggle:active {
-  transform: translateY(1px);
-}
-
-.qa-auto-toggle:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.qa-auto-detail {
-  --qa-tone: var(--border-strong);
-
-  display: grid;
-  justify-items: start;
-  gap: 0.3rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--qa-tone);
-  border-radius: 0.55rem;
-  background: var(--bg-soft);
-  animation: qa-auto-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.qa-auto-detail[hidden] {
-  display: none;
-}
-
-.qa-auto-detail--success {
-  --qa-tone: var(--success);
-}
-
-.qa-auto-detail--danger {
-  --qa-tone: var(--danger);
-}
-
-.qa-auto-detail__sentence {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.qa-auto-detail__meta {
-  margin: 0;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-.qa-auto-detail__failure {
-  display: grid;
-  gap: 0.2rem;
-  width: 100%;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.4rem;
-  background: var(--accent-rose-light);
-}
-
-.qa-auto-detail__name,
 .qa-auto-failure__name {
   padding: 0;
   background: none;
@@ -115,27 +29,6 @@
   line-height: 1.45;
   color: var(--text-primary);
   overflow-wrap: anywhere;
-}
-
-.qa-auto-detail__message,
-.qa-auto-failure__message {
-  margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.7rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.qa-auto-hint {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  font-size: 0.72rem;
-  font-style: italic;
-  color: var(--text-muted);
 }
 
 /* ── Run Playwright and its feedback (the Playwright tab's head) ─────────── */
@@ -501,6 +394,13 @@
 }
 
 .qa-auto-failure__message {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -601,14 +501,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qa-auto-detail,
   .qa-auto-failures,
   .qa-auto-stage__fill,
   .qa-auto__pulse[data-watching='true'] {
     animation: none;
   }
 
-  .qa-auto-toggle,
   .qa-auto__run,
   .qa-auto__run .qa-glyph,
   .qa-auto-stage__toggle .qa-glyph {

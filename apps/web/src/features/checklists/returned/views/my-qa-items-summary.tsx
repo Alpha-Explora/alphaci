@@ -80,19 +80,17 @@ function OpenChecklist({
 }
 
 export function MyQaItemsSummary({
-  projectId,
   enabled,
   qaScope = REPOSITORY_SCOPE,
   highlightRequested = false,
   onOpenChecklists,
 }: Readonly<{
-  projectId: string;
   enabled: boolean;
   qaScope?: QaScope;
   highlightRequested?: boolean;
   onOpenChecklists: () => void;
 }>) {
-  const vm = useMyQaItemsSummaryViewModel({ projectId, enabled, qaScope });
+  const vm = useMyQaItemsSummaryViewModel({ enabled, qaScope });
   const headingRef = useFocusWhenReady(
     highlightRequested,
     vm.status === 'ready',

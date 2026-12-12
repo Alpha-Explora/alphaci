@@ -1,14 +1,10 @@
 'use client';
 
 import { SeverityBadge, StatusPill, VerdictPill } from '../../items';
-import {
-  targetPersonaLabel,
-  verificationTypeLabel,
-} from '../../model/checklist-rules';
+import { targetPersonaLabel } from '../../model/checklist-rules';
 import {
   actorLabel,
   formatReportDate,
-  orderedItems,
   previousSignoffs,
   reportSeverityLabel,
 } from '../../model/qa-report-rules';
@@ -17,12 +13,7 @@ import type {
   QaReportDefect,
   QaReportSignoffEntry,
 } from '../../model/qa-report-types';
-import type {
-  QaDefectSeverity,
-  QaFixRequest,
-  QaRunItem,
-} from '../../model/qa-run-types';
-import { ItemAutomatedCell } from './qa-report-automation';
+import type { QaDefectSeverity, QaFixRequest } from '../../model/qa-run-types';
 
 function Severity({
   severity,
@@ -41,82 +32,6 @@ function Prose({
   className = '',
 }: Readonly<{ text: string; className?: string }>) {
   return <p className={`qa-report-prose ${className}`.trim()}>{text}</p>;
-}
-
-function ItemRow({ item }: Readonly<{ item: QaRunItem }>) {
-  return (
-    <tr>
-      <td className="qa-report-table__num">{item.position + 1}</td>
-      <td>
-        <span className="qa-report-table__title">{item.title}</span>
-        {item.description ? (
-          <span className="qa-report-table__sub">{item.description}</span>
-        ) : null}
-      </td>
-      <td>{targetPersonaLabel(item.targetPersona)}</td>
-      <td>
-        {verificationTypeLabel(item.verificationType)}
-        {item.testIdentifier ? (
-          <code className="qa-report-table__test">{item.testIdentifier}</code>
-        ) : null}
-      </td>
-      <td>
-        <StatusPill status={item.status} />
-        {item.verifiedBy ? (
-          <span className="qa-report-table__sub">
-            {actorLabel(item.verifiedBy)}
-          </span>
-        ) : null}
-        <ItemAutomatedCell item={item} />
-      </td>
-      <td>
-        {item.defectSeverity ? (
-          <Severity severity={item.defectSeverity} />
-        ) : null}
-        {item.notes ? <Prose text={item.notes} /> : null}
-        {!item.notes && !item.defectSeverity ? (
-          <span className="qa-report-muted">—</span>
-        ) : null}
-      </td>
-    </tr>
-  );
-}
-
-export function ChecklistTable({
-  items,
-}: Readonly<{ items: ReadonlyArray<QaRunItem> }>) {
-  if (items.length === 0) {
-    return <p className="qa-report-muted">This run has no checklist items.</p>;
-  }
-  return (
-    <div className="qa-report-table-wrap">
-      <table className="qa-report-table">
-        <colgroup>
-          <col className="qa-report-table__col-num" />
-          <col className="qa-report-table__col-item" />
-          <col className="qa-report-table__col-persona" />
-          <col className="qa-report-table__col-verify" />
-          <col className="qa-report-table__col-status" />
-          <col className="qa-report-table__col-notes" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Item</th>
-            <th scope="col">Persona</th>
-            <th scope="col">Verification</th>
-            <th scope="col">Status</th>
-            <th scope="col">Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          {orderedItems(items).map((item) => (
-            <ItemRow key={item.id} item={item} />
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 function FixRequest({ fix }: Readonly<{ fix: QaFixRequest | null }>) {

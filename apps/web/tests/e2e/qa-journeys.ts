@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 
 import type { BrowserContext, Locator, Page, Route } from '@playwright/test';
 
@@ -34,28 +33,17 @@ import type {
   QaChecklist,
   QaChecklistListResponse,
 } from '../../src/features/checklists/model/checklist-types';
+import type { QaRunAutomationWire } from '../../src/features/checklists/model/qa-automation-types';
+import { QA_ERROR_MESSAGES } from '../../src/features/checklists/model/qa-error-messages';
 import type {
-  QaAutomatedResultWire,
-  QaAutomationDispatchWire,
-  QaRunAutomationWire,
-  QaStageAutomationWire,
-} from '../../src/features/checklists/model/qa-automation-types';
-import type { QaReport } from '../../src/features/checklists/model/qa-report-types';
-import type {
-  QaPromotionChecklistWire,
   QaPromotionMergeWire,
   QaPromotionStatusWire,
 } from '../../src/features/checklists/model/qa-promotion-types';
 import type {
   QaActor,
-  QaCurrentRunResponse,
   QaDefectSeverity,
   QaFixRequest,
-  QaMyItemsResponse,
-  QaReturnedItem,
-  QaReturnedItemsResponse,
   QaRun,
-  QaRunItem,
   QaRunItemStatus,
   QaSignoff,
   QaVerdict,
@@ -277,14 +265,6 @@ const RELEASE_CHECKLIST = {
   ] satisfies QaChecklistItemInput[],
 };
 
-const DEVELOPER_ITEM: QaChecklistItemInput = {
-  title: 'Cart total unit tests pass',
-  description: null,
-  targetPersona: 'developer',
-  verificationType: 'unit_test',
-  testIdentifier: 'src/cart/cart-total.test.ts',
-};
-
 const VERIFY_FAILURE_NAME =
   'e2e/checkout.spec.ts > checkout > pays with a saved card';
 const VERIFY_FAILURE_MESSAGE =
@@ -325,23 +305,6 @@ function defaultAutomation(): Required<QaRunAutomationWire> {
   };
 }
 
-function personaAllowsRole(
-  persona: ChecklistTargetPersona,
-  role: AppRole,
-): boolean {
-  if (role === 'admin' || role === 'lead') return true;
-  if (persona === 'all') return true;
-  if (persona === 'developer') return role === 'member';
-  return role === 'qa';
-}
-const canCreateRun = (role: AppRole) =>
-  role === 'qa' || role === 'lead' || role === 'admin';
-const canSetReturnedToDev = canCreateRun;
-const canSignOff = canCreateRun;
-const canDispatchAutomation = canCreateRun;
-const canRequestRetest = (role: AppRole) =>
-  role === 'member' || role === 'lead' || role === 'admin';
-const canReopenRun = (role: AppRole) => role === 'lead' || role === 'admin';
 const canMergePromotion = (role: AppRole) =>
   role === 'lead' || role === 'admin';
 const canManageChecklists = (role: AppRole) =>
@@ -352,103 +315,6 @@ const OPEN_DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'blocked',
   'returned_to_dev',
 ];
-
-function itemSpecFile(testIdentifier: string): string {
-  const cuts = [
-    testIdentifier.indexOf(' › '),
-    testIdentifier.indexOf(' > '),
-  ].filter((i) => i >= 0);
-  return (
-    cuts.length === 0
-      ? testIdentifier
-      : testIdentifier.slice(0, Math.min(...cuts))
-  ).trim();
-}
-function failureSpecFile(name: string): string {
-  const cut = name.indexOf(' > ');
-  return (cut === -1 ? name : name.slice(0, cut)).trim();
-}
-function normalizeSpecPath(path: string): string {
-  const forward = path.replace(/\\/g, '/');
-  return forward.startsWith('./') ? forward.slice(2) : forward;
-}
-function specFilesMatch(a: string, b: string): boolean {
-  return a === b || a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
-}
-function stageLevel(
-  status: QaStageAutomationWire['status'],
-): 'passed' | 'failed' | 'unknown' {
-  if (status === 'running' || status === 'cancelled') return 'unknown';
-  return status === 'success' ? 'passed' : 'failed';
-}
-function matchAutomated(
-  item: {
-    verificationType: ChecklistVerificationType;
-    testIdentifier: string | null;
-  },
-  automation: Required<QaRunAutomationWire>,
-): QaAutomatedResultWire | null {
-  if (item.verificationType === 'manual') return null;
-  const source = item.verificationType;
-  const stage = source === 'unit_test' ? 'quality' : 'verify';
-  const report = stage === 'quality' ? automation.quality : automation.verify;
-  const base = {
-    source,
-    stage,
-    runId: report?.runId ?? null,
-    runUrl: report?.runUrl ?? null,
-    reportedAt: report?.reportedAt ?? null,
-  } as const;
-  const none = { matchedSpec: null, failure: null };
-  if (!report) return { ...base, ...none, status: 'not_run', scope: 'stage' };
-  if (report.status === 'running' || report.status === 'cancelled') {
-    return { ...base, ...none, status: 'unknown', scope: 'stage' };
-  }
-  const tests = report.tests;
-  if (source !== 'playwright' || !tests || tests.total === 0) {
-    return {
-      ...base,
-      ...none,
-      status: stageLevel(report.status),
-      scope: 'stage',
-    };
-  }
-  if (!item.testIdentifier) {
-    return {
-      ...base,
-      ...none,
-      status: tests.failed === 0 ? 'passed' : 'failed',
-      scope: 'stage',
-    };
-  }
-  const itemFile = normalizeSpecPath(itemSpecFile(item.testIdentifier));
-  const match = (tests.failures ?? []).find((failure) =>
-    specFilesMatch(
-      normalizeSpecPath(failureSpecFile(failure.name ?? '')),
-      itemFile,
-    ),
-  );
-  if (match) {
-    return {
-      ...base,
-      status: 'failed',
-      scope: 'spec',
-      matchedSpec: itemFile,
-      failure: { name: match.name, message: match.message },
-    };
-  }
-  if (tests.failed === 0)
-    return { ...base, ...none, status: 'passed', scope: 'suite' };
-  if (!tests.failuresTruncated)
-    return {
-      ...base,
-      status: 'passed',
-      scope: 'spec',
-      matchedSpec: itemFile,
-      failure: null,
-    };
-  return { ...base, ...none, status: 'unknown', scope: 'suite' };
-}
 
 class HttpError extends Error {
   constructor(
@@ -724,18 +590,6 @@ class QaMockBackend {
       verificationType: item.verificationType,
       testIdentifier: item.testIdentifier ?? null,
     }));
-  }
-
-  seedRun(checklist: QaChecklist, createdBy: QaActor): RunRow {
-    const run = this.createRunRow(checklist, QA_BRANCH, UAT_SHA, createdBy);
-    this.runs.push(run);
-    return run;
-  }
-
-  seedItem(run: RunRow, position: number, patch: Partial<ItemRow>) {
-    const item = run.items.find((entry) => entry.position === position);
-    assert.ok(item, `run ${run.id} has no item at position ${position}`);
-    Object.assign(item, { rowVersion: item.rowVersion + 1 }, patch);
   }
 
   seedRequirement(
@@ -2049,55 +1903,6 @@ class QaMockBackend {
       ],
       [
         'GET',
-        new RegExp(`^/projects/${P}/qa-runs/current$`),
-        (_m, req) => ({ body: this.currentRun(req.query) }),
-      ],
-      [
-        'POST',
-        new RegExp(`^/projects/${P}/qa-runs$`),
-        (_m, req) => this.createRun(req.body),
-      ],
-      [
-        'GET',
-        new RegExp(`^/projects/${P}/qa-runs/${P}$`),
-        (m) => ({ body: this.assembleRun(this.requireRun(m[2])) }),
-      ],
-      [
-        'PATCH',
-        new RegExp(`^/projects/${P}/qa-runs/${P}/items/${P}$`),
-        (m, req) => ({ body: this.updateItem(m[2], m[3], req.body) }),
-      ],
-      [
-        'POST',
-        new RegExp(`^/projects/${P}/qa-runs/${P}/items/${P}/request-retest$`),
-        (m, req) => ({ body: this.requestRetest(m[2], m[3], req.body) }),
-      ],
-      [
-        'POST',
-        new RegExp(`^/projects/${P}/qa-runs/${P}/signoff$`),
-        (m, req) => ({ body: this.signoff(m[2], req.body) }),
-      ],
-      [
-        'GET',
-        new RegExp(`^/projects/${P}/qa-runs/${P}/report$`),
-        (m, req) => this.report(m[2], req.query.get('format')),
-      ],
-      [
-        'POST',
-        new RegExp(`^/projects/${P}/qa-runs/${P}/automation/dispatch$`),
-        (m) => ({ status: 202, body: this.dispatchAutomation(m[2]) }),
-      ],
-      [
-        'GET',
-        new RegExp(`^/projects/${P}/qa-returned-items$`),
-        () => ({
-          body: {
-            items: this.returnedItems(),
-          } satisfies QaReturnedItemsResponse,
-        }),
-      ],
-      [
-        'GET',
         new RegExp(`^/groups/${P}/project-folders$`),
         (m) => ({ body: this.projectFolders(m[1]) }),
       ],
@@ -2156,11 +1961,6 @@ class QaMockBackend {
         () => ({ body: { repos: [] } }),
       ],
       ['GET', /^\/provider-connections$/, () => ({ body: [] })],
-      [
-        'GET',
-        new RegExp(`^/projects/${P}/qa-my-items$`),
-        () => ({ body: this.myItems() }),
-      ],
       [
         'GET',
         new RegExp(`^/projects/${P}/qa/promotion$`),
@@ -2893,363 +2693,6 @@ class QaMockBackend {
     };
   }
 
-  private createRunRow(
-    checklist: QaChecklist,
-    branch: string,
-    commitSha: string,
-    createdBy: QaActor,
-  ): RunRow {
-    const id = this.nextId('run');
-    const now = new Date().toISOString();
-    return {
-      id,
-      checklistId: checklist.id,
-      checklistName: checklist.name,
-      checklistVersion: checklist.version,
-      branch,
-      commitSha,
-      status: 'open',
-      createdBy,
-      createdAt: now,
-      updatedAt: now,
-      signoff: null,
-      frozen: null,
-      items: checklist.items.map((item) => ({
-        ...item,
-        id: this.nextId('run-item'),
-        status: 'pending',
-        notes: null,
-        defectSeverity: null,
-        reproductionSteps: null,
-        fixRequest: null,
-        verifiedBy: null,
-        verifiedAt: null,
-        rowVersion: 1,
-        updatedAt: Date.now(),
-      })),
-    };
-  }
-
-  private requireRun(runId: string): RunRow {
-    const run = this.runs.find((entry) => entry.id === runId);
-    if (!run) throw nestError(404, 'QA run not found');
-    return run;
-  }
-
-  private requireOpen(run: RunRow) {
-    if (run.status === 'signed_off')
-      throw nestError(
-        409,
-        'This run is signed off. Reopen it to make changes.',
-      );
-  }
-
-  private requireHostedBranch(branch: string) {
-    if (branch !== QA_BRANCH) {
-      throw nestError(
-        400,
-        `QA verification runs are only supported on ${QA_BRANCH}.`,
-      );
-    }
-  }
-
-  private resolveCommit(
-    branch: string,
-  ): { commitSha: string; commitSource: 'deployment' } | null {
-    return branch === QA_BRANCH
-      ? { commitSha: UAT_SHA, commitSource: 'deployment' }
-      : null;
-  }
-
-  private currentRun(query: URLSearchParams): QaCurrentRunResponse {
-    const branch = (query.get('branch') ?? '').trim();
-    this.requireHostedBranch(branch);
-    const resolved = this.resolveCommit(branch);
-    if (!resolved) return { commitSha: null, commitSource: null, run: null };
-    const checklistId = query.get('checklistId')?.trim();
-    const run = checklistId
-      ? this.runs.find(
-          (entry) =>
-            entry.checklistId === checklistId &&
-            entry.branch === branch &&
-            entry.commitSha === resolved.commitSha,
-        )
-      : undefined;
-    return { ...resolved, run: run ? this.assembleRun(run) : null };
-  }
-
-  private createRun(body: Record<string, unknown>): ApiReply {
-    if (!canCreateRun(this.role))
-      throw nestError(
-        403,
-        'Only QA, a lead, or an admin may start a verification run.',
-      );
-    const branch = String(body.branch ?? '').trim();
-    this.requireHostedBranch(branch);
-    const checklist = this.checklists.find(
-      (entry) =>
-        entry.id === body.checklistId &&
-        entry.archivedAt === null &&
-        this.isSharedTo(entry, PROJECT_ID),
-    );
-    if (!checklist)
-      throw nestError(
-        409,
-        'This checklist is not shared to this project, or is archived.',
-      );
-    const resolved = this.resolveCommit(branch);
-    if (!resolved)
-      throw nestError(
-        409,
-        `No deployed or pushed commit was found for ${branch}.`,
-      );
-    const existing = this.runs.find(
-      (entry) =>
-        entry.checklistId === checklist.id &&
-        entry.branch === branch &&
-        entry.commitSha === resolved.commitSha,
-    );
-    if (existing) return { status: 200, body: this.assembleRun(existing) };
-    const run = this.createRunRow(
-      checklist,
-      branch,
-      resolved.commitSha,
-      this.actor,
-    );
-    this.runs.push(run);
-    return { status: 201, body: this.assembleRun(run) };
-  }
-
-  private updateItem(
-    runId: string,
-    itemId: string,
-    body: Record<string, unknown>,
-  ): QaRun {
-    const run = this.requireRun(runId);
-    const item = run.items.find((entry) => entry.id === itemId);
-    if (!item) throw nestError(404, 'QA run item not found');
-    this.requireOpen(run);
-    if (!personaAllowsRole(item.targetPersona, this.role))
-      throw nestError(403, 'You are not allowed to update this item.');
-    const status = body.status as QaRunItemStatus | undefined;
-    if (status === 'returned_to_dev' && !canSetReturnedToDev(this.role)) {
-      throw nestError(
-        403,
-        'Only QA, a lead, or an admin may return an item to development.',
-      );
-    }
-    const severity =
-      body.defectSeverity !== undefined
-        ? (body.defectSeverity as QaDefectSeverity | null)
-        : item.defectSeverity;
-    if ((status === 'failed' || status === 'returned_to_dev') && !severity) {
-      throw nestError(
-        400,
-        'A defect severity is required to mark this item failed or returned to dev.',
-      );
-    }
-    if (body.expectedRowVersion !== item.rowVersion) {
-      throw new HttpError(409, {
-        code: 'QA_ITEM_STALE',
-        message: `This item has changed (expected row version ${String(body.expectedRowVersion)}); reload and try again.`,
-      });
-    }
-    if (status !== undefined) {
-      item.status = status;
-      const cleared = status === 'pending' || status === 'in_progress';
-      item.verifiedBy = cleared ? null : this.actor;
-      item.verifiedAt = cleared ? null : new Date().toISOString();
-      if (status === 'returned_to_dev') item.fixRequest = null;
-    }
-    if (body.notes !== undefined) item.notes = body.notes as string | null;
-    if (body.defectSeverity !== undefined)
-      item.defectSeverity = body.defectSeverity as QaDefectSeverity | null;
-    if (body.reproductionSteps !== undefined)
-      item.reproductionSteps = body.reproductionSteps as string | null;
-    item.rowVersion += 1;
-    item.updatedAt = Date.now();
-    run.updatedAt = new Date().toISOString();
-    return this.assembleRun(run);
-  }
-
-  private requestRetest(
-    runId: string,
-    itemId: string,
-    body: Record<string, unknown>,
-  ): QaRun {
-    const run = this.requireRun(runId);
-    const item = run.items.find((entry) => entry.id === itemId);
-    if (!item) throw nestError(404, 'QA run item not found');
-    this.requireOpen(run);
-    if (!canRequestRetest(this.role))
-      throw nestError(
-        403,
-        'Only a developer, lead, or admin may request a retest.',
-      );
-    if (item.status !== 'returned_to_dev')
-      throw nestError(409, 'This item is not currently returned to dev.');
-    item.status = 'pending';
-    item.fixRequest = {
-      requestedAt: new Date().toISOString(),
-      requestedBy: this.actor,
-      note: (body.note as string | undefined) ?? null,
-    };
-    item.verifiedBy = null;
-    item.verifiedAt = null;
-    item.rowVersion += 1;
-    item.updatedAt = Date.now();
-    return this.assembleRun(run);
-  }
-
-  private signoff(runId: string, body: Record<string, unknown>): QaRun {
-    const run = this.requireRun(runId);
-    this.requireOpen(run);
-    if (!canSignOff(this.role))
-      throw nestError(403, 'Only QA, a lead, or an admin may sign off a run.');
-    const verdict = body.verdict as QaVerdict;
-    if (verdict === 'APPROVED') {
-      const notPassed = run.items.filter(
-        (item) => item.status !== 'passed',
-      ).length;
-      if (notPassed > 0) {
-        throw nestError(
-          409,
-          `${notPassed} item(s) are not yet passed; an APPROVED sign-off requires every item to be passed.`,
-        );
-      }
-    }
-    if (verdict === 'CONDITIONAL') {
-      if (
-        run.items.some(
-          (item) => item.status === 'pending' || item.status === 'in_progress',
-        )
-      ) {
-        throw nestError(
-          409,
-          'A CONDITIONAL sign-off requires no item to remain pending or in progress.',
-        );
-      }
-      if (typeof body.conditions !== 'string' || !body.conditions.trim()) {
-        throw nestError(
-          400,
-          'conditions is required for a CONDITIONAL verdict.',
-        );
-      }
-    }
-    const now = new Date().toISOString();
-    run.signoff = {
-      id: this.nextId('signoff'),
-      verdict,
-      summary: (body.summary as string | undefined) ?? null,
-      conditions: (body.conditions as string | undefined) ?? null,
-      signedBy: this.actor,
-      signedAt: now,
-    };
-    run.status = 'signed_off';
-    run.updatedAt = now;
-    run.frozen = this.assembleRun(run);
-    return this.assembleRun(run);
-  }
-
-  private dispatchAutomation(runId: string): QaAutomationDispatchWire {
-    const run = this.requireRun(runId);
-    if (!canDispatchAutomation(this.role))
-      throw nestError(
-        403,
-        'Only QA, a lead, or an admin may run Playwright for this run.',
-      );
-    this.requireOpen(run);
-    return {
-      workflowFile: '40-alphaci-verify.yml',
-      ref: run.branch,
-      headSha: run.commitSha,
-      targetsRunCommit: true,
-    };
-  }
-
-  private returnedItems(): QaReturnedItem[] {
-    return this.runs
-      .filter((run) => run.status === 'open')
-      .flatMap((run) =>
-        run.items
-          .filter((item) => item.status === 'returned_to_dev')
-          .map((item) => ({ run, item })),
-      )
-      .sort((a, b) => b.item.updatedAt - a.item.updatedAt)
-      .map(({ run, item }) => ({
-        runId: run.id,
-        branch: run.branch,
-        commitSha: run.commitSha,
-        checklistName: run.checklistName,
-        item: this.toRunItem(run, item),
-      }));
-  }
-
-  private myItems(): QaMyItemsResponse {
-    const developerItems = this.runs
-      .filter(
-        (run) =>
-          run.status === 'open' &&
-          run.branch === QA_BRANCH &&
-          run.commitSha === UAT_SHA,
-      )
-      .flatMap((run) =>
-        run.items
-          .filter((item) => item.targetPersona === 'developer')
-          .map((item) => ({ run, item })),
-      )
-      .sort((a, b) => a.item.position - b.item.position)
-      .map(({ run, item }) => ({
-        runId: run.id,
-        branch: run.branch,
-        commitSha: run.commitSha,
-        checklistName: run.checklistName,
-        item: this.toRunItem(run, item),
-      }));
-    return { returned: this.returnedItems(), developerItems };
-  }
-
-  private promotionChecklists(projectId: string): QaPromotionChecklistWire[] {
-    return this.checklists
-      .filter(
-        (entry) =>
-          entry.archivedAt === null && this.isSharedTo(entry, projectId),
-      )
-      .map((checklist) => {
-        const run = this.runs.find(
-          (entry) =>
-            entry.checklistId === checklist.id &&
-            entry.branch === QA_BRANCH &&
-            entry.commitSha === UAT_SHA,
-        );
-        const verdict =
-          run?.status === 'signed_off' ? (run.signoff?.verdict ?? null) : null;
-        return {
-          id: checklist.id,
-          name: checklist.name,
-          runId: run?.id ?? null,
-          verdict,
-          runStatus: run?.status ?? null,
-          approvedForHead: verdict === 'APPROVED',
-        };
-      });
-  }
-
-  private promotionReasons(checklists: QaPromotionChecklistWire[]): string[] {
-    if (checklists.length === 0)
-      return ['No QA checklist is shared with this project.'];
-    const head = `${QA_BRANCH} @ ${UAT_SHA.slice(0, 7)}`;
-    return checklists
-      .filter((entry) => entry.approvedForHead !== true)
-      .map((entry) => {
-        if (!entry.runId)
-          return `${String(entry.name)} has no QA run on ${head}.`;
-        if (entry.runStatus !== 'signed_off')
-          return `${String(entry.name)} is not signed off on ${head}.`;
-        return `${String(entry.name)} is signed off ${String(entry.verdict)}, not APPROVED, on ${head}.`;
-      });
-  }
-
   readonly deliveredRepositories = new Set<string>();
 
   private folderOfRepository(projectId: string): FolderRow | null {
@@ -3380,7 +2823,6 @@ class QaMockBackend {
         moved: false,
       })),
       requirementsChanged: false,
-      checklists: [],
       eligible: reasons.length === 0 && run?.signoff?.verdict === 'APPROVED',
       reasons,
       pullRequest: this.promotionPr
@@ -3403,15 +2845,17 @@ class QaMockBackend {
     const folder =
       this.projectQa === 'enabled' ? this.folderOfRepository(projectId) : null;
     if (folder) return this.projectPromotion(projectId, folder);
-    const checklists = this.promotionChecklists(projectId);
-    const reasons = this.promotionReasons(checklists);
     return {
       qaBranch: QA_BRANCH,
       targetBranch: 'main',
       headSha: UAT_SHA,
-      checklists,
-      eligible: reasons.length === 0,
-      reasons,
+      scope: 'unfiled',
+      deliveryProject: null,
+      run: null,
+      repositories: [],
+      requirementsChanged: false,
+      eligible: false,
+      reasons: [QA_ERROR_MESSAGES.QA_PROJECT_REQUIRED],
       pullRequest: this.promotionPr
         ? { ...this.promotionPr, headSha: UAT_SHA }
         : null,
@@ -3427,7 +2871,7 @@ class QaMockBackend {
       throw new HttpError(409, {
         code: 'QA_PROMOTION_BLOCKED',
         message:
-          'QA has not approved every shared checklist on the current uat commit.',
+          'QA has not signed the Project off Approved on the current uat build.',
         reasons: status.reasons,
       });
     }
@@ -3443,162 +2887,6 @@ class QaMockBackend {
       message: 'Pull Request successfully merged',
       pullRequest,
     };
-  }
-
-  private toRunItem(run: RunRow, row: ItemRow): QaRunItem {
-    const { updatedAt: _updatedAt, ...fields } = row;
-    return {
-      ...fields,
-      runId: run.id,
-      canUpdate:
-        run.status === 'open' &&
-        personaAllowsRole(row.targetPersona, this.role),
-      previous: null,
-      automated: matchAutomated(row, this.automation),
-    };
-  }
-
-  private summary(items: ItemRow[]) {
-    const byStatus: Record<QaRunItemStatus, number> = {
-      pending: 0,
-      in_progress: 0,
-      passed: 0,
-      failed: 0,
-      blocked: 0,
-      returned_to_dev: 0,
-    };
-    let blockers = 0;
-    for (const item of items) {
-      byStatus[item.status] += 1;
-      if (
-        OPEN_DEFECT_STATUSES.includes(item.status) &&
-        item.defectSeverity === 'blocker'
-      )
-        blockers += 1;
-    }
-    const openDefects = OPEN_DEFECT_STATUSES.reduce(
-      (sum, status) => sum + byStatus[status],
-      0,
-    );
-    return { total: items.length, byStatus, openDefects, blockers };
-  }
-
-  assembleRun(run: RunRow): QaRun {
-    const open = run.status === 'open';
-    return {
-      id: run.id,
-      projectId: PROJECT_ID,
-      checklistId: run.checklistId,
-      checklistName: run.checklistName,
-      checklistVersion: run.checklistVersion,
-      branch: run.branch,
-      commitSha: run.commitSha,
-      commitSource: 'deployment',
-      status: run.status,
-      createdBy: run.createdBy,
-      createdAt: run.createdAt,
-      updatedAt: run.updatedAt,
-      summary: this.summary(run.items),
-      signoff: run.signoff,
-      items: [...run.items]
-        .sort((a, b) => a.position - b.position)
-        .map((item) => this.toRunItem(run, item)),
-      permissions: {
-        canUpdateItems:
-          open &&
-          run.items.some((item) =>
-            personaAllowsRole(item.targetPersona, this.role),
-          ),
-        canReturnToDev: open && canSetReturnedToDev(this.role),
-        canRequestRetest: open && canRequestRetest(this.role),
-        canSignOff: open && canSignOff(this.role),
-        canReopen: !open && canReopenRun(this.role),
-      },
-      automation: this.automation,
-    };
-  }
-
-  buildReport(runId: string): QaReport {
-    const row = this.requireRun(runId);
-    const run = row.frozen ?? this.assembleRun(row);
-    const { byStatus, total, openDefects, blockers } = run.summary;
-    const rank = (severity: QaDefectSeverity | null) =>
-      severity === null ? 3 : { blocker: 0, major: 1, minor: 2 }[severity];
-    return {
-      schemaVersion: 'qa-report/v1',
-      generatedAt: new Date().toISOString(),
-      frozen: row.frozen !== null,
-      project: {
-        id: PROJECT_ID,
-        repoFullName: PROJECTS[0].repoFullName,
-        name: PROJECTS[0].serviceName,
-      },
-      run,
-      summary: {
-        totalItems: total,
-        passed: byStatus.passed,
-        failed: byStatus.failed,
-        blocked: byStatus.blocked,
-        returnedToDev: byStatus.returned_to_dev,
-        pending: byStatus.pending,
-        inProgress: byStatus.in_progress,
-        completionRate:
-          total > 0 ? Math.round((byStatus.passed / total) * 10000) / 10000 : 0,
-        openDefects,
-        blockers,
-        verdict: run.signoff?.verdict ?? null,
-      },
-      defects: run.items
-        .filter(
-          (
-            item,
-          ): item is QaRunItem & {
-            status: 'failed' | 'blocked' | 'returned_to_dev';
-          } => OPEN_DEFECT_STATUSES.includes(item.status),
-        )
-        .map((item) => ({
-          position: item.position,
-          title: item.title,
-          status: item.status,
-          severity: item.defectSeverity,
-          notes: item.notes,
-          reproductionSteps: item.reproductionSteps,
-          targetPersona: item.targetPersona,
-          fixRequest: item.fixRequest,
-        }))
-        .sort(
-          (a, b) =>
-            rank(a.severity) - rank(b.severity) || a.position - b.position,
-        ),
-      automatedResults: run.automation ?? null,
-      signoffHistory: [],
-    };
-  }
-
-  reportMarkdown(runId: string): string {
-    const report = this.buildReport(runId);
-    const rows = report.run.items.map(
-      (item) => `| ${item.position + 1} | ${item.title} | ${item.status} |`,
-    );
-    return [
-      `# QA Report — ${report.project.repoFullName}`,
-      '',
-      `**Verdict:** ${report.summary.verdict ?? 'Not signed off'} · \`${report.run.branch}\` @ \`${report.run.commitSha.slice(0, 7)}\``,
-      '',
-      '| # | Item | Status |',
-      '|---|------|--------|',
-      ...rows,
-      '',
-    ].join('\n');
-  }
-
-  private report(runId: string, format: string | null): ApiReply {
-    if (format === 'md')
-      return {
-        body: this.reportMarkdown(runId),
-        contentType: 'text/markdown; charset=utf-8',
-      };
-    return { body: this.buildReport(runId) };
   }
 }
 
@@ -3765,12 +3053,6 @@ async function expectRoleBadge(page: Page, role: AppRole) {
     ROLE_BADGES[role],
     `the header role badge for ${role}`,
   );
-}
-
-function runItem(page: Page, title: string): Locator {
-  return page
-    .locator('li.qa-run-item')
-    .filter({ has: page.locator('.qa-run-item__title', { hasText: title }) });
 }
 
 interface JourneyContext {
@@ -5476,46 +4758,6 @@ async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
-function seedReturnedRun(backend: QaMockBackend) {
-  const checklist = backend.seedChecklist(
-    {
-      ...RELEASE_CHECKLIST,
-      items: [...RELEASE_CHECKLIST.items, DEVELOPER_ITEM],
-    },
-    [PROJECT_ID],
-  );
-  const run = backend.seedRun(checklist, {
-    id: PEOPLE.qa.id,
-    login: PEOPLE.qa.login,
-  });
-  const byQa = { verifiedBy: { id: PEOPLE.qa.id, login: PEOPLE.qa.login } };
-  backend.seedItem(run, 0, {
-    ...byQa,
-    status: 'passed',
-    verifiedAt: ago(50 * MINUTE),
-    updatedAt: Date.now() - 50 * MINUTE,
-  });
-  backend.seedItem(run, 1, {
-    ...byQa,
-    status: 'returned_to_dev',
-    defectSeverity: 'major',
-    notes: 'Coupon applied twice on a two-line cart.',
-    reproductionSteps: '1. Add two mugs\n2. Apply SPRING10',
-    verifiedAt: ago(40 * MINUTE),
-    updatedAt: Date.now() - 40 * MINUTE,
-  });
-  backend.seedItem(run, 2, {
-    ...byQa,
-    status: 'returned_to_dev',
-    defectSeverity: 'blocker',
-    notes: 'No confirmation email for card orders.',
-    reproductionSteps:
-      '1. Pay with the saved card\n2. Wait five minutes\n3. Inbox is empty',
-    verifiedAt: ago(30 * MINUTE),
-    updatedAt: Date.now() - 30 * MINUTE,
-  });
-}
-
 async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Pipeline');
   await expectRoleBadge(page, 'admin');
@@ -5693,9 +4935,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Capabilities without qaChecklists: no Checklists / QA Studio tab, no sidebar Checklists, /checklists says off',
     backend: () => {
-      const backend = new QaMockBackend('lead', 'absent');
-      seedReturnedRun(backend);
-      return backend;
+      return new QaMockBackend('lead', 'absent');
     },
     run: capabilityAbsentHidesQa,
   },

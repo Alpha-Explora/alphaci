@@ -12,7 +12,6 @@ import type {
   QaAutomatedScope,
   QaAutomatedSource,
   QaAutomatedStatus,
-  QaAutomationDispatch,
   QaAutomationStage,
   QaRunAutomationResult,
   QaStageResult,
@@ -20,13 +19,8 @@ import type {
   QaStageTests,
   QaTestFailure,
 } from './qa-automation-types';
-import {
-  commitLabel,
-  roleCanStartRun,
-  shortSha,
-  type QaTone,
-} from './qa-run-rules';
-import type { QaRun, QaRunItemStatus } from './qa-run-types';
+import { roleCanStartRun, shortSha, type QaTone } from './qa-run-rules';
+import type { QaRun } from './qa-run-types';
 
 type Loose = Record<string, unknown>;
 
@@ -223,13 +217,6 @@ export function automationStages(
   return STAGES.map((stage) => ({ stage, result: automation[stage] }));
 }
 
-export function stageResultFor(
-  automation: QaRunAutomationResult,
-  stage: QaAutomationStage | null,
-): QaStageResult | null {
-  return stage ? automation[stage] : null;
-}
-
 export function normalizeAutomatedResult(
   raw: unknown,
 ): QaAutomatedItemResult | null {
@@ -246,19 +233,6 @@ export function normalizeAutomatedResult(
     runUrl: httpUrl(value.runUrl),
     reportedAt: isoDate(value.reportedAt),
     inferred: value.inferred === true,
-  };
-}
-
-export function normalizeDispatch(raw: unknown): QaAutomationDispatch {
-  const value = record(raw);
-  return {
-    workflowFile: text(value?.workflowFile),
-    ref: text(value?.ref),
-    headSha: text(value?.headSha),
-    targetsRunCommit:
-      typeof value?.targetsRunCommit === 'boolean'
-        ? value.targetsRunCommit
-        : null,
   };
 }
 
@@ -282,12 +256,6 @@ const SCOPE_LABELS: Record<QaAutomatedScope, string> = {
   spec: 'This spec',
   suite: 'Whole suite',
   stage: 'Stage result',
-};
-
-const SOURCE_LABELS: Record<QaAutomatedSource, string> = {
-  playwright: 'Playwright E2E',
-  unit_test: 'Unit test',
-  bruno: 'Bruno API',
 };
 
 const STAGE_NAMES: Record<QaAutomationStage, string> = {
@@ -348,20 +316,6 @@ export function automatedScopeLabel(
   return scope ? (SCOPE_LABELS[scope] ?? null) : null;
 }
 
-export function itemScopeLabel(
-  result: Pick<QaAutomatedItemResult, 'status' | 'scope'>,
-): string | null {
-  return result.status === 'unlinked'
-    ? null
-    : automatedScopeLabel(result.scope);
-}
-
-export function automatedSourceLabel(source: QaAutomatedSource | null): string {
-  return source
-    ? (SOURCE_LABELS[source] ?? 'Automated test')
-    : 'Automated test';
-}
-
 export function stageName(stage: QaAutomationStage): string {
   return STAGE_NAMES[stage] ?? stage;
 }
@@ -370,63 +324,12 @@ export function stageCoverage(stage: QaAutomationStage): string {
   return STAGE_COVERAGE[stage] ?? 'tests';
 }
 
-export function stageTitle(stage: QaAutomationStage): string {
-  return `${stageName(stage)} — ${stageCoverage(stage)}`;
-}
-
 export function stageRunLabel(status: QaStageRunStatus | null): string {
   return status ? (STAGE_RUN_LABELS[status] ?? 'Unknown') : 'Unknown';
 }
 
 export function stageRunTone(status: QaStageRunStatus | null): QaTone {
   return status ? (STAGE_RUN_TONES[status] ?? 'neutral') : 'neutral';
-}
-
-export interface AutomatedSentenceContext {
-  commitSha?: string | null;
-  stageResult?: QaStageResult | null;
-}
-
-function stageWord(stage: QaAutomationStage | null): string {
-  return stage ?? 'CI';
-}
-
-function verdictSentence(
-  result: QaAutomatedItemResult,
-  verb: 'passed' | 'failed',
-): string {
-  if (result.scope === 'spec') {
-    return result.matchedSpec
-      ? `Automated: ${verb} in ${result.matchedSpec}`
-      : `Automated: ${verb} (this spec)`;
-  }
-  if (result.scope === 'suite') {
-    return verb === 'passed'
-      ? 'Automated: passed (whole suite green)'
-      : 'Automated: failed (whole suite has failures)';
-  }
-  if (result.scope === 'stage')
-    return `Automated: ${stageWord(result.stage)} stage ${verb}`;
-  return `Automated: ${verb}`;
-}
-
-function unknownSentence(
-  result: QaAutomatedItemResult,
-  stageResult: QaStageResult | null,
-): string {
-  if (stageResult?.status === 'running') {
-    return `Automated: unknown — ${stageWord(result.stage)} is still running`;
-  }
-  if (stageResult?.tests?.failuresTruncated)
-    return 'Automated: unknown — more failures than listed';
-  return 'Automated: unknown — CI could not tell for this item';
-}
-
-function notRunSentence(commitSha: string | null | undefined): string {
-  const short = shortSha(commitSha);
-  return short
-    ? `Automated: not run for ${short} yet`
-    : 'Automated: not run for this commit yet';
 }
 
 function unlinkedTestKind(
@@ -443,56 +346,12 @@ export function unlinkedSentence(
   return `Not linked to ${unlinkedTestKind(result)}. Check this by hand.`;
 }
 
-const STAGE_CONTEXT_VERBS: Record<QaStageRunStatus, string> = {
-  success: 'passed',
-  failure: 'failed',
-  running: 'is still running',
-  cancelled: 'was cancelled',
-};
-
-export function unlinkedStageNote(
-  result: Pick<QaAutomatedItemResult, 'status' | 'stage'>,
-  stageResult: QaStageResult | null,
-): string | null {
-  if (result.status !== 'unlinked' || !result.stage || !stageResult?.status)
-    return null;
-  const verb = STAGE_CONTEXT_VERBS[stageResult.status] ?? stageResult.status;
-  return `For context: the ${stageName(result.stage)} stage ${verb}, but no test in it is linked to this item.`;
-}
-
 export function automatedCellNote(
   result: QaAutomatedItemResult,
 ): string | null {
   return result.status === 'unlinked'
     ? unlinkedSentence(result)
     : automatedScopeLabel(result.scope);
-}
-
-export function automatedSentence(
-  result: QaAutomatedItemResult,
-  context: AutomatedSentenceContext = {},
-): string {
-  if (result.status === 'unlinked') return unlinkedSentence(result);
-  if (isUnconfirmedPass(result))
-    return `${verdictSentence(result, 'passed')} (not confirmed)`;
-  if (result.status === 'passed' || result.status === 'failed') {
-    return verdictSentence(result, result.status);
-  }
-  if (result.status === 'not_run') return notRunSentence(context.commitSha);
-  return unknownSentence(result, context.stageResult ?? null);
-}
-
-export const AUTOMATED_DIFFERS_HINT =
-  'Automated result differs from the recorded status';
-
-export function automatedDiffers(
-  recorded: QaRunItemStatus,
-  automated: QaAutomatedStatus,
-): boolean {
-  return (
-    (recorded === 'passed' && automated === 'failed') ||
-    (recorded === 'failed' && automated === 'passed')
-  );
 }
 
 export const MAX_LISTED_FAILURES = 20;
@@ -543,13 +402,6 @@ export function failuresToggleLabel(
   return `${verb} ${listed} ${listed === 1 ? 'failure' : 'failures'}`;
 }
 
-export function noAutomationText(
-  branch: string,
-  commitSha: string | null | undefined,
-): string {
-  return `No automated results for ${commitLabel(branch, commitSha)} yet.`;
-}
-
 export const AUTOMATION_POLL_INTERVAL_MS = 20_000;
 export const AUTOMATION_POLL_WINDOW_MS = 10 * 60_000;
 
@@ -567,42 +419,6 @@ export function dispatchBlockedReason(
 
 export const REOPEN_TO_RUN_PLAYWRIGHT =
   'This run is signed off. Reopen it to run Playwright.';
-
-export function dispatchConfirmation(
-  dispatch: QaAutomationDispatch,
-  run: Pick<QaRun, 'branch'>,
-): string {
-  return `Playwright started on ${dispatch.ref ?? run.branch}. Results appear here when the run reports.`;
-}
-
-function sameCommit(a: string, b: string): boolean {
-  const left = a.toLowerCase();
-  const right = b.toLowerCase();
-  return left.startsWith(right) || right.startsWith(left);
-}
-
-function branchMoved(
-  dispatch: QaAutomationDispatch,
-  runSha: string | null,
-): boolean {
-  if (dispatch.targetsRunCommit !== null) return !dispatch.targetsRunCommit;
-  return Boolean(
-    dispatch.headSha && runSha && !sameCommit(dispatch.headSha, runSha),
-  );
-}
-
-export function dispatchMovedWarning(
-  dispatch: QaAutomationDispatch,
-  run: Pick<QaRun, 'commitSha'>,
-): string | null {
-  if (!branchMoved(dispatch, run.commitSha ?? null)) return null;
-  const runSha = shortSha(run.commitSha);
-  const head = shortSha(dispatch.headSha);
-  if (!head) {
-    return `The branch has moved since this run started — results will attach to the newer commit, not this run's ${runSha}.`;
-  }
-  return `The branch has moved to ${head} — results will attach to that commit, not this run's ${runSha}.`;
-}
 
 export function verifySettledSince(
   automation: QaRunAutomationResult,

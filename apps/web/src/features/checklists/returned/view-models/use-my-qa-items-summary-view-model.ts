@@ -8,14 +8,10 @@ import {
   myQaItemsDestination,
   myQaItemsSummaryTotal,
   projectMyItemsSummary,
-  repositoryMyItemsSummary,
   type MyQaItemsDestination,
   type MyQaItemsSummaryCounts,
 } from '../../model/my-qa-items-summary-rules';
-import type { ProjectMyItems } from '../../model/project-run-types';
-import type { QaMyItemsResponse } from '../../model/qa-run-types';
 import type { QaScope } from '../../model/qa-scope';
-import { useMyQaItemsViewModel } from './use-my-qa-items-view-model';
 import { useProjectMyItemsViewModel } from './use-project-my-items-view-model';
 
 export type MyQaItemsSummaryStatus = 'hidden' | 'error' | 'ready';
@@ -56,62 +52,30 @@ function useWaitingSentence(enabled: boolean, qaScope: QaScope): string | null {
   return waitingFrom(iteration.current);
 }
 
-function summaryCounts(
-  enabled: boolean,
-  fromProject: boolean,
-  projectData: ProjectMyItems,
-  repositoryData: QaMyItemsResponse,
-): MyQaItemsSummaryCounts {
-  if (!enabled) return EMPTY_MY_QA_ITEMS_SUMMARY;
-  if (fromProject) return projectMyItemsSummary(projectData);
-  return repositoryMyItemsSummary(repositoryData);
-}
-
 export function useMyQaItemsSummaryViewModel(options: {
-  projectId: string;
   enabled: boolean;
   qaScope: QaScope;
 }): MyQaItemsSummaryViewModel {
-  const { projectId, enabled, qaScope } = options;
+  const { enabled, qaScope } = options;
   const inProject = qaScope.kind === 'project';
   const project = useProjectMyItemsViewModel({
     deliveryProjectId: inProject ? qaScope.deliveryProjectId : null,
     enabled: enabled && inProject,
   });
-  const readRepositoryList =
-    enabled &&
-    qaScope.kind !== 'pending' &&
-    (!inProject || project.status === 'unavailable');
-  const repository = useMyQaItemsViewModel({
-    projectId,
-    enabled: readRepositoryList,
-  });
   const waiting = useWaitingSentence(enabled, qaScope);
-
-  const fromProject = inProject && project.status !== 'unavailable';
-  const source = fromProject ? project : repository;
-  const counts = summaryCounts(
-    enabled,
-    fromProject,
-    project.data,
-    repository.data,
-  );
+  const shown = enabled && inProject && project.status !== 'unavailable';
+  const counts = shown
+    ? projectMyItemsSummary(project.data)
+    : EMPTY_MY_QA_ITEMS_SUMMARY;
   const total = myQaItemsSummaryTotal(counts);
 
   return {
-    status: summaryStatus(
-      enabled && qaScope.kind !== 'pending',
-      source.status,
-      total,
-      waiting,
-    ),
-    error: source.error,
+    status: summaryStatus(shown, project.status, total, waiting),
+    error: project.error,
     counts,
     total,
-    destination: fromProject
-      ? myQaItemsDestination(qaScope)
-      : { kind: 'checklists-tab' },
+    destination: myQaItemsDestination(qaScope),
     waiting,
-    reload: source.reload,
+    reload: project.reload,
   };
 }

@@ -233,7 +233,7 @@ sign-out; do not call `logout()` and `refresh()` by hand.
 
 ## Routes
 
-28 pages plus the `/healthz` route handler. Everything except `/`, `/login`,
+27 pages plus the `/healthz` route handler. Everything except `/`, `/login`,
 `/signup` and `/auth/callback` is a one-line re-export from a feature. The
 generated [route map](../../docs/architecture/web/route-map.generated.md) is the full list.
 
@@ -243,8 +243,7 @@ generated [route map](../../docs/architecture/web/route-map.generated.md) is the
 /home  /inbox  /guide  /settings     /admin  /admin/feedback  /admin/users/[id]
 /workflows  /teams  /checklists  /activity  /hosts
 /runs  /runs/report
-/projects/[projectId]                /projects/[projectId]/qa/report/[runId]
-/qa/project-report/[deliveryProjectId]/[runId]
+/projects/[projectId]                /qa/project-report/[deliveryProjectId]/[runId]
 /groups/[groupId]  .../activity  .../members  .../systems  .../systems/[systemId]
 /groups/[groupId]/repositories/[repositoryId]
 /groups/[groupId]/delivery-projects/[deliveryProjectId]

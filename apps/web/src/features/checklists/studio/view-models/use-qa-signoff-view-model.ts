@@ -2,10 +2,8 @@
 
 import { useState } from 'react';
 
-import { qaRunsRepository } from '../../data/qa-runs-repository';
 import {
   defaultVerdict,
-  isSignedOff,
   qaActionError,
   signoffEligibility,
   signoffBlockedReason,
@@ -16,7 +14,6 @@ import {
 } from '../../model/qa-run-rules';
 import type {
   QaActionError,
-  QaRun,
   QaSignoffInput,
   QaVerdict,
 } from '../../model/qa-run-types';
@@ -113,18 +110,4 @@ export function useSignoffViewModel(options: {
     },
     submit,
   };
-}
-
-export function useQaSignoffViewModel(options: {
-  projectId: string;
-  run: QaRun;
-  onRun: (run: QaRun) => void;
-}): QaSignoffViewModel {
-  const { projectId, run, onRun } = options;
-  return useSignoffViewModel({
-    canSignOff: run.permissions.canSignOff && !isSignedOff(run),
-    run,
-    send: async (input) =>
-      onRun(await qaRunsRepository.signoff(projectId, run.id, input)),
-  });
 }

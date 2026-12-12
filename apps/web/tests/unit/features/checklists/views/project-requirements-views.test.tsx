@@ -1060,7 +1060,7 @@ describe('ProjectMyItemsCard', () => {
     expect(container.querySelectorAll('fieldset.rq-progress')).toHaveLength(4);
   });
 
-  it('hides on the Overview when empty, and falls back on an older backend', async () => {
+  it('hides on the Overview when empty, and when the server has no Project list', async () => {
     runs.myItems.mockResolvedValue(normalizeProjectMyItems({}));
     const empty = await render(
       <ProjectMyItemsCard
@@ -1077,15 +1077,10 @@ describe('ProjectMyItemsCard', () => {
     runs.myItems.mockRejectedValue(
       Object.assign(new Error('404'), { status: 404 }),
     );
-    const fallback = await render(
-      <ProjectMyItemsCard
-        deliveryProjectId="dp-1"
-        enabled
-        appRole="member"
-        fallback={<p>legacy card</p>}
-      />,
+    const missing = await render(
+      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
     );
-    expect(fallback.textContent).toBe('legacy card');
+    expect(missing.textContent).toBe('');
   });
 
   it('gives the QA Team the list without Progress controls', async () => {

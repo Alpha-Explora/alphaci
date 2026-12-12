@@ -2,10 +2,8 @@ import { useCapabilities } from '@/features/capabilities/current';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
-import { useDeveloperItemEditorViewModel } from '../../../../../src/features/checklists/returned/view-models/use-developer-item-editor-view-model';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { useQaPromotionViewModel } from '../../../../../src/features/checklists/studio/view-models/use-qa-promotion-view-model';
-import type { QaDeveloperItem } from '../../../../../src/features/checklists/model/qa-run-types';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
 import {
   apiErrorWith,
@@ -13,16 +11,15 @@ import {
   promotionWire,
   readyWire,
 } from '../qa-promotion-fixtures';
-import { qaRun, runItem } from '../qa-run-fixtures';
 
 jest.mock('@/features/capabilities/current', () => ({
   useCapabilities: jest.fn(() => ({ releaseGovernanceEnabled: true })),
 }));
 
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
+    qaPromotionRepository: {
       promotion: jest.fn(),
       mergePromotion: jest.fn(),
       updateItem: jest.fn(),
@@ -30,7 +27,7 @@ jest.mock(
   }),
 );
 
-const repo = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const repo = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 
 let root: Root | null = null;
 
@@ -119,10 +116,10 @@ describe('useQaPromotionViewModel — status', () => {
     expect(vm.current().status).toBe('loading');
     await flush();
     expect(vm.current().status).toBe('ready');
-    expect(vm.current().data?.checklists).toHaveLength(2);
+    expect(vm.current().data?.scope).toBe('project');
     expect(vm.current().canMerge).toBe(true);
     expect(vm.current().disabledReason).toBe(
-      'Merging opens once every shared checklist is signed off Approved on uat @ 9f8e7d6.',
+      'Merging opens once QA signs the Project off Approved on its current uat build.',
     );
   });
 
@@ -290,103 +287,5 @@ describe('useQaPromotionViewModel — merge', () => {
     act(() => vm.current().cancelConfirm());
     expect(vm.current().mergeState).toBe('idle');
     expect(vm.current().dialogError).toBeNull();
-  });
-});
-
-describe('useDeveloperItemEditorViewModel', () => {
-  const entry: QaDeveloperItem = {
-    runId: 'run-1',
-    branch: 'uat',
-    commitSha: '9f8e7d6',
-    checklistName: 'Smoke',
-    item: runItem(1, {
-      targetPersona: 'developer',
-      rowVersion: 3,
-      canUpdate: true,
-    }),
-  };
-
-  function editorHook(onRun = jest.fn()) {
-    return {
-      vm: renderHook(
-        () => useDeveloperItemEditorViewModel({ projectId: 'p1', onRun }),
-        undefined,
-      ),
-      onRun,
-    };
-  }
-
-  it('never offers or sends Returned to dev', async () => {
-    const { vm } = editorHook();
-    expect(vm.current().allowedStatuses(entry)).not.toContain(
-      'returned_to_dev',
-    );
-    act(() => vm.current().chooseStatus(entry, 'returned_to_dev'));
-    expect(repo.updateItem).not.toHaveBeenCalled();
-    expect(vm.current().openKey).toBeNull();
-  });
-
-  it('saves a plain status at once, with the row version read, and hands back the run', async () => {
-    const run = qaRun({
-      items: [runItem(1, { status: 'passed', rowVersion: 4 })],
-    });
-    repo.updateItem.mockResolvedValue(run);
-    const { vm, onRun } = editorHook();
-    await act(async () => vm.current().chooseStatus(entry, 'passed'));
-    await flush();
-    expect(repo.updateItem).toHaveBeenCalledWith('p1', 'run-1', 'ri-1', {
-      expectedRowVersion: 3,
-      status: 'passed',
-    });
-    expect(onRun).toHaveBeenCalledWith(run);
-  });
-
-  it('Failed opens the details form and refuses to send without a severity', async () => {
-    repo.updateItem.mockResolvedValue(qaRun());
-    const { vm } = editorHook();
-    act(() => vm.current().chooseStatus(entry, 'failed'));
-    expect(vm.current().openKey).toBe('run-1:ri-1');
-    expect(vm.current().draft?.status).toBe('failed');
-    await act(async () => vm.current().saveDraft(entry));
-    expect(vm.current().draftError).toBe(
-      'Choose a severity before marking this item Failed.',
-    );
-    expect(repo.updateItem).not.toHaveBeenCalled();
-    act(() =>
-      vm
-        .current()
-        .updateDraft({ defectSeverity: 'minor', notes: ' totals off by 1 ' }),
-    );
-    await act(async () => vm.current().saveDraft(entry));
-    expect(repo.updateItem).toHaveBeenCalledWith('p1', 'run-1', 'ri-1', {
-      expectedRowVersion: 3,
-      status: 'failed',
-      notes: 'totals off by 1',
-      defectSeverity: 'minor',
-    });
-  });
-
-  it('flags a stale row version so the card can offer a reload', async () => {
-    repo.updateItem.mockRejectedValue(
-      apiErrorWith(409, {
-        code: 'QA_ITEM_STALE',
-        message: 'This item has changed',
-      }),
-    );
-    const { vm } = editorHook();
-    await act(async () => vm.current().chooseStatus(entry, 'passed'));
-    await flush();
-    expect(vm.current().error).toMatchObject({
-      key: 'run-1:ri-1',
-      stale: true,
-    });
-  });
-
-  it('does nothing for an item the server did not give this viewer', async () => {
-    const { vm } = editorHook();
-    const theirs = { ...entry, item: { ...entry.item, canUpdate: false } };
-    expect(vm.current().allowedStatuses(theirs)).toEqual([]);
-    act(() => vm.current().chooseStatus(theirs, 'passed'));
-    expect(repo.updateItem).not.toHaveBeenCalled();
   });
 });

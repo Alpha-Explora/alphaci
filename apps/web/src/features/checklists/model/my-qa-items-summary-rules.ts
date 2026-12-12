@@ -1,10 +1,5 @@
 import { MY_ITEMS_BUCKETS } from './project-run-rules';
 import type { MyItemsBucket, ProjectMyItems } from './project-run-types';
-import type {
-  QaMyItemsResponse,
-  QaReturnedItem,
-  QaRunItemStatus,
-} from './qa-run-types';
 import type { QaScope } from './qa-scope';
 
 export type MyQaItemsSummaryCounts = Readonly<Record<MyItemsBucket, number>>;
@@ -25,32 +20,6 @@ export function projectMyItemsSummary(
     todo: data.todo.length,
     readyForQa: data.readyForQa.length,
   };
-}
-
-const DEVELOPER_ITEM_BUCKET: Readonly<Record<QaRunItemStatus, MyItemsBucket>> =
-  {
-    pending: 'todo',
-    in_progress: 'inProgress',
-    failed: 'inProgress',
-    blocked: 'inProgress',
-    passed: 'readyForQa',
-    returned_to_dev: 'returned',
-  };
-
-function returnedEntryBucket(entry: QaReturnedItem): MyItemsBucket {
-  return entry.item.status === 'returned_to_dev' ? 'returned' : 'readyForQa';
-}
-
-export function repositoryMyItemsSummary(
-  data: QaMyItemsResponse,
-): MyQaItemsSummaryCounts {
-  const counts: Record<MyItemsBucket, number> = {
-    ...EMPTY_MY_QA_ITEMS_SUMMARY,
-  };
-  for (const entry of data.returned) counts[returnedEntryBucket(entry)] += 1;
-  for (const entry of data.developerItems)
-    counts[DEVELOPER_ITEM_BUCKET[entry.item.status] ?? 'todo'] += 1;
-  return counts;
 }
 
 export function myQaItemsSummaryTotal(counts: MyQaItemsSummaryCounts): number {

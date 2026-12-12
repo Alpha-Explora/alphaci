@@ -12,8 +12,6 @@ import {
   automatedStatusTone,
   hasStageResults,
   dispatchFailureLine,
-  normalizeAutomatedResult,
-  normalizeRunAutomation,
   unlinkedSentence,
   verifySettledSince,
 } from './qa-automation-rules';
@@ -24,7 +22,6 @@ import type {
   RepositoryAutomation,
 } from './project-run-types';
 import type { QaTone } from './qa-run-rules';
-import type { QaRun } from './qa-run-types';
 
 export type StudioColumnTab = 'checklist' | 'playwright';
 
@@ -194,45 +191,6 @@ export function projectPlaywrightResults(run: ProjectQaRun): PlaywrightResults {
   };
 }
 
-export function repositoryPlaywrightResults(
-  run: QaRun,
-  repository: { projectId: string; repoFullName: string | null },
-): PlaywrightResults {
-  const name = repository.repoFullName
-    ? repoShortName(repository.repoFullName)
-    : 'This repository';
-  return {
-    supported: run.automation !== undefined,
-    repositories: [
-      {
-        key: repository.projectId,
-        projectId: repository.projectId,
-        name,
-        repoFullName: repository.repoFullName,
-        covers: [],
-        branch: run.branch,
-        commitSha: run.commitSha,
-        automation: normalizeRunAutomation(run.automation),
-        checks: [
-          {
-            projectId: repository.projectId,
-            repoFullName: repository.repoFullName ?? name,
-          },
-        ],
-      },
-    ],
-    items: playwrightItemRows(
-      run.items.map((item) => ({
-        id: item.id,
-        title: item.title,
-        group: null,
-        testIdentifier: item.testIdentifier,
-        result: normalizeAutomatedResult(item.automated),
-      })),
-    ),
-  };
-}
-
 export type PlaywrightPanelState =
   'loading' | 'no-run' | 'unsupported' | 'results';
 
@@ -249,11 +207,8 @@ export const UNSUPPORTED_TEXT = "This server doesn't report automated results.";
 
 export const NO_RUN_TITLE = 'No QA run yet';
 
-export function noRunText(project: boolean): string {
-  return project
-    ? "Playwright results attach to the Project's QA testing. Once it starts (in the Checklist tab), each repository's results on uat appear here."
-    : 'Playwright results attach to a QA run. Once one starts (in the Checklist tab), its results appear here.';
-}
+export const NO_RUN_TEXT =
+  "Playwright results attach to the Project's QA testing. Once it starts (in the Checklist tab), each repository's results on uat appear here.";
 
 export function notRunText(branch: string): string {
   return `Playwright hasn't run on ${branch} yet`;
