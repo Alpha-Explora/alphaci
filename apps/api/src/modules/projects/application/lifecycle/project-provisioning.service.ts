@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import type {
-  CreateHierarchyManagedProjectInput,
   ProjectLookupPort,
   WorkspaceProjectRole,
   WorkspaceProjectSummary,
@@ -8,7 +7,6 @@ import type {
 
 import {
   ProjectsRepository,
-  type ProvisionedProjectRow,
   type WorkspaceProjectSummaryRow,
 } from '../../infrastructure/projects.repository';
 import { normalizeRepoShape } from '../../domain/repo-shape';
@@ -24,24 +22,6 @@ export class ProjectProvisioningService implements ProjectLookupPort {
     private readonly projectsRepository: ProjectsRepository,
     private readonly catalogService: CatalogService,
   ) {}
-
-  async createHierarchyManagedProject(
-    input: CreateHierarchyManagedProjectInput,
-  ): Promise<CreatedProjectReference> {
-    const row: ProvisionedProjectRow = await this.projectsRepository.create({
-      userId: input.userId,
-      repoFullName: input.repoFullName,
-      templateId: 'hierarchy-managed',
-      serviceName: input.serviceName,
-      workflowPath: '',
-      status: 'provisioned',
-      repoUrl: input.repoUrl,
-      visibility: 'private',
-      workspaceId: input.workspaceId,
-    });
-
-    return { id: row.id };
-  }
 
   async listWorkspaceProjects(
     workspaceId: string,

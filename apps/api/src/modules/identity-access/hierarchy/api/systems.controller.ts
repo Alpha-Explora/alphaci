@@ -12,7 +12,6 @@ import {
 import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
-import { CreateSystemDto } from './dto/create-system.dto';
 import { UpdateSystemDto } from './dto/update-system.dto';
 import { CreateDeliveryProjectDto } from './dto/create-delivery-project.dto';
 import { CreateEmptyProjectDto } from './dto/create-empty-project.dto';
@@ -26,20 +25,6 @@ export class SystemsController {
     private readonly systemsService: SystemsService,
     private readonly deliveryProjectsService: DeliveryProjectsService,
   ) {}
-
-  @Post('groups/:groupId/systems')
-  createSystem(
-    @Req() req: Request,
-    @Param('groupId') groupId: string,
-    @Body() body: CreateSystemDto,
-  ) {
-    return this.systemsService.createSystem(
-      groupId,
-      this.requireUserId(req),
-      req.session.githubAccessToken,
-      body,
-    );
-  }
 
   @Get('groups/:groupId/systems')
   listSystems(@Req() req: Request, @Param('groupId') groupId: string) {

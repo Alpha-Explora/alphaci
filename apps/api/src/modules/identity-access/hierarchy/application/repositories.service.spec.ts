@@ -6,8 +6,6 @@ import {
 } from '@nestjs/common';
 
 import type { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
-import type { GithubProjectPort } from '#kernel/ports/github.port';
-import type { ProjectLookupPort } from '#kernel/ports/project-lookup.port';
 import type {
   DeliveryProjectRecord,
   DeliveryProjectsRepository,
@@ -75,16 +73,6 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
     getAppRole: jest.fn().mockResolvedValue('member'),
   };
   const auditEventsService = { recordProjectEvent: jest.fn() };
-  const githubService = {
-    createRepo: jest.fn().mockResolvedValue({
-      repoUrl: 'https://github.com/org/new',
-      ownerLogin: 'org',
-      repoName: 'new',
-    }),
-  };
-  const projectLookup = {
-    createHierarchyManagedProject: jest.fn().mockResolvedValue({ id: 'p-new' }),
-  };
   const provisioning = {
     provisionRepository: jest.fn().mockResolvedValue({
       provisionedProjectId: 'p-new',
@@ -112,8 +100,6 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
     repositoriesRepository as unknown as RepositoriesRepository,
     deliveryProjectsRepository as unknown as DeliveryProjectsRepository,
     accessService as unknown as HierarchyAccessService,
-    githubService as unknown as GithubProjectPort,
-    projectLookup as unknown as ProjectLookupPort,
     auditEventsService as unknown as AuditEventPublisher,
     readiness,
     provisioning,
@@ -127,8 +113,6 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
     deliveryProjectsRepository,
     accessService,
     auditEventsService,
-    githubService,
-    projectLookup,
     readiness,
   };
 }
@@ -565,23 +549,6 @@ describe('RepositoriesService.createRepository (full setup)', () => {
       service.createRepository('dp-1', 'dev-1', session, dto),
     ).rejects.toThrow('boom');
     expect(repositoriesRepository.create).not.toHaveBeenCalled();
-  });
-});
-
-describe('RepositoriesService.createBareRepository (legacy system flow)', () => {
-  it('creates the repository and queues the creator and member access', async () => {
-    const { service, githubService, membersService } = setup();
-    await service.createBareRepository('dp-1', 'dev-1', 'token', {
-      name: 'new-repo',
-      visibility: 'private',
-    });
-    expect(githubService.createRepo).toHaveBeenCalledTimes(1);
-    expect(membersService.grantForNewRepositoryBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({
-        deliveryProjectId: 'dp-1',
-        creatorUserId: 'dev-1',
-      }),
-    );
   });
 });
 

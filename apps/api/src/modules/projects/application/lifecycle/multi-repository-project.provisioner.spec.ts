@@ -220,7 +220,7 @@ describe('MultiRepositoryProjectProvisioner', () => {
     ).toEqual(['vercel']);
   });
 
-  it('creates one shared chain for the pair, named after the base repoName, and links both rows to it', async () => {
+  it('creates one shared chain for the pair and links both rows to it', async () => {
     const support = fakeSupport();
     support.githubService.createRepo
       .mockResolvedValueOnce({
@@ -256,7 +256,6 @@ describe('MultiRepositoryProjectProvisioner', () => {
     expect(support.createProjectRow).toHaveBeenCalledTimes(2);
     expect(support.createProjectRow.mock.calls[0]?.[1]).toEqual({
       accessGrant: 'new-repository',
-      chainName: 'orders',
     });
     expect(support.createProjectRow.mock.calls[1]?.[1]).toEqual({
       accessGrant: 'new-repository',
@@ -264,7 +263,7 @@ describe('MultiRepositoryProjectProvisioner', () => {
     });
   });
 
-  it('names the shared chain after projectName (enforced unique) and keeps the frontend row on that chain', async () => {
+  it('names the shared chain after projectName and keeps the frontend row on that chain', async () => {
     const support = fakeSupport();
     support.githubService.createRepo
       .mockResolvedValueOnce({
@@ -299,8 +298,7 @@ describe('MultiRepositoryProjectProvisioner', () => {
 
     expect(support.createProjectRow.mock.calls[0]?.[1]).toEqual({
       accessGrant: 'new-repository',
-      chainName: 'Order Platform',
-      enforceUniqueChainName: true,
+      projectName: 'Order Platform',
     });
     expect(support.createProjectRow.mock.calls[1]?.[1]).toEqual({
       accessGrant: 'new-repository',

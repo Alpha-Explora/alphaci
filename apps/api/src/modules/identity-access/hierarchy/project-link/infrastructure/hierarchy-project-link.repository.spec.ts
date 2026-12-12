@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 
 import type { DatabaseService } from '#kernel/db/database.service';
 import { HierarchyProjectLinkRepository } from './hierarchy-project-link.repository';
@@ -7,7 +7,7 @@ const INPUT = {
   projectId: 'p1',
   workspaceId: 'w1',
   name: 'payments-api',
-  chainName: 'Payments',
+  projectName: 'Payments',
   repoFullName: 'org/payments-api',
   visibility: 'private' as const,
   createdBy: 'u1',
@@ -51,9 +51,10 @@ describe('HierarchyProjectLinkRepository.link — unique Project name', () => {
   it('takes the (team, name) advisory lock, re-checks, then creates the chain', async () => {
     const { repository, client, statements } = build([]);
 
-    await expect(
-      repository.link({ ...INPUT, enforceUniqueChainName: true }),
-    ).resolves.toEqual({ repositoryId: 'repo-1', deliveryProjectId: 'dp-new' });
+    await expect(repository.link(INPUT)).resolves.toEqual({
+      repositoryId: 'repo-1',
+      deliveryProjectId: 'dp-new',
+    });
 
     const sqls = client.query.mock.calls.map(([sql]) => sql);
     expect(sqls.some((s) => s.includes('pg_advisory_xact_lock'))).toBe(true);
@@ -68,9 +69,7 @@ describe('HierarchyProjectLinkRepository.link — unique Project name', () => {
   it('rolls back and throws 409 PROJECT_NAME_TAKEN when the name appeared since the pre-check', async () => {
     const { repository, client } = build([{ '?column?': 1 }]);
 
-    const error = await repository
-      .link({ ...INPUT, enforceUniqueChainName: true })
-      .catch((e: unknown) => e);
+    const error = await repository.link(INPUT).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ConflictException);
     expect((error as ConflictException).getResponse()).toEqual({
@@ -84,15 +83,18 @@ describe('HierarchyProjectLinkRepository.link — unique Project name', () => {
     );
   });
 
-  it('does not lock or check when the name is not caller-chosen (legacy naming)', async () => {
-    const { repository, client } = build([{ '?column?': 1 }]);
+  it('refuses a new Project without a name, before opening a transaction', async () => {
+    const { repository, client } = build([]);
 
-    await expect(repository.link(INPUT)).resolves.toEqual({
-      repositoryId: 'repo-1',
-      deliveryProjectId: 'dp-new',
+    const error = await repository
+      .link({ ...INPUT, projectName: '   ' })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as BadRequestException).getResponse()).toMatchObject({
+      code: 'PROJECT_NAME_REQUIRED',
     });
-    const sqls = client.query.mock.calls.map(([sql]) => sql);
-    expect(sqls.some((s) => s.includes('pg_advisory'))).toBe(false);
+    expect(client.query).not.toHaveBeenCalled();
   });
 });
 

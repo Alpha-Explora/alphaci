@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-12
+
+- **Update**: A Project name is unique per team and `hierarchy.delivery_projects` holds the rule: a partial unique index on (group_id, lower(btrim(name))) for live Projects. Every provisioning path names its Project or joins one: the link takes `projectName` (always locked and checked) instead of `chainName` plus `enforceUniqueChainName`, the repository-name fallback for multi-repo and microservices is gone, and a team create or setup without `projectName` or `deliveryProjectId` answers 400 `PROJECT_NAME_REQUIRED` before any GitHub call. `POST /groups/{groupId}/systems`, `createBareRepository`, `createHierarchyManagedProject` and `assertCanCreateInGroup` are removed. `20261212000000_unique_project_names.sql` renames later duplicates to "Name (2)" and so on into `hierarchy.delivery_project_renames`; `ProjectRenameAuditRelay` publishes each as an audit event when the API starts, since the migration may not write the audit schema.
 ## 2026-12-11
 
 - **Update**: `@alphaci/api-contracts` declares the remaining web wire types: the session and pending account, capabilities (generic over the catalog's keys and editions), the catalog, creation-time provisioning, deployment targets and their actions, deployment logs, the GitHub App, on-prem configuration, projects (list, create, set-up, disconnect, overview, sync, audit, commits), provider connections, repositories and workflows. The API re-exports them where it owned the shape, its controllers return them, and its request DTOs `implements` the package request types. `apps/web/src/shared/api/contracts.ts` keeps only web-only types and the requests it narrows with `Omit` (a provider it offers, its project options).

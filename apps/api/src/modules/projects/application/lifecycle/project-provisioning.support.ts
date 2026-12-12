@@ -99,23 +99,19 @@ export interface WorkflowBundleOptions {
 
 export interface NewProjectLinkOptions {
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
   accessGrant?: 'new-repository' | 'none';
 }
 
-export function newChainLinkOptions(
-  dto: { projectName?: string; deliveryProjectId?: string },
-  legacyChainName?: string,
-): NewProjectLinkOptions {
+export function newChainLinkOptions(dto: {
+  projectName?: string;
+  deliveryProjectId?: string;
+}): NewProjectLinkOptions {
   if (dto.deliveryProjectId) {
     return { deliveryProjectId: dto.deliveryProjectId };
   }
   const projectName = dto.projectName?.trim();
-  if (projectName) {
-    return { chainName: projectName, enforceUniqueChainName: true };
-  }
-  return legacyChainName !== undefined ? { chainName: legacyChainName } : {};
+  return projectName ? { projectName } : {};
 }
 
 export class ProjectProvisioningSupport {
@@ -573,11 +569,8 @@ export class ProjectProvisioningSupport {
         visibility: input.visibility ?? null,
         createdBy: input.userId,
         projectStatus: input.status ?? 'provisioning',
-        ...(linkOptions?.chainName !== undefined && {
-          chainName: linkOptions.chainName,
-        }),
-        ...(linkOptions?.enforceUniqueChainName && {
-          enforceUniqueChainName: true,
+        ...(linkOptions?.projectName !== undefined && {
+          projectName: linkOptions.projectName,
         }),
         ...(linkOptions?.deliveryProjectId !== undefined && {
           deliveryProjectId: linkOptions.deliveryProjectId,
@@ -603,11 +596,10 @@ export class ProjectProvisioningSupport {
     deliveryProjectId: string | undefined;
     workspaceId: string | null;
   }): Promise<void> {
-    const name = input.projectName?.trim();
-    if (!name || input.deliveryProjectId || !input.workspaceId) return;
+    if (input.deliveryProjectId || !input.workspaceId) return;
     await this.hierarchyProjectLinkService.assertProjectNameAvailableForCreate({
       workspaceId: input.workspaceId,
-      name,
+      name: input.projectName?.trim(),
     });
   }
 
