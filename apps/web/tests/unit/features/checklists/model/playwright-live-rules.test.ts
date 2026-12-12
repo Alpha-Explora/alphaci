@@ -11,15 +11,12 @@ import {
   liveProgressShare,
   liveRunStatus,
   liveTestStatus,
-  liveWaitingConfirmation,
   LIVE_TESTS_CAP,
   normalizePlaywrightLive,
   showAllLabel,
   visibleLiveTests,
 } from '../../../../../src/features/checklists/model/playwright-live-rules';
 import type { PlaywrightLiveRun } from '../../../../../src/features/checklists/model/playwright-live-types';
-import { projectDispatchConfirmation } from '../../../../../src/features/checklists/model/playwright-tab-rules';
-import { dispatchConfirmation } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import { liveRun, liveTest } from '../playwright-live-fixtures';
 
 function run(overrides: Record<string, unknown> = {}): PlaywrightLiveRun {
@@ -399,37 +396,5 @@ describe('polling and folding reads in', () => {
     expect(
       liveConfirmationMode({ supported: true, awaiting: false, anyRun: false }),
     ).toBe('as-is');
-  });
-
-  it('shortens the confirmation while waiting for the first progress report', () => {
-    const project = projectDispatchConfirmation({
-      dispatched: [
-        {
-          projectId: 'fe',
-          repoFullName: 'tone/web',
-          ref: 'uat',
-          headSha: null,
-          targetsRunCommit: true,
-        },
-        {
-          projectId: 'fe2',
-          repoFullName: 'tone/admin',
-          ref: 'uat',
-          headSha: null,
-          targetsRunCommit: true,
-        },
-      ],
-      failed: [],
-    })!;
-    expect(liveWaitingConfirmation(project)).toBe(
-      'Playwright started on uat in web and admin. Waiting for its first progress report…',
-    );
-    const single = dispatchConfirmation(
-      { workflowFile: null, ref: 'uat', headSha: null, targetsRunCommit: true },
-      { branch: 'uat' },
-    );
-    expect(liveWaitingConfirmation(single)).toBe(
-      'Playwright started on uat. Waiting for its first progress report…',
-    );
   });
 });

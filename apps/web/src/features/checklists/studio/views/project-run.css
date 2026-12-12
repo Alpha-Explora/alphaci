@@ -314,18 +314,6 @@
   color: var(--text-muted);
 }
 
-/* QA Studio's legacy run column, once the server gates by Project. */
-.qa-run-card__history {
-  margin: 0;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border-amber);
-  border-radius: 0.6rem;
-  background: var(--accent-amber-light);
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .pqa-group__toggle::before {
     transition: none;

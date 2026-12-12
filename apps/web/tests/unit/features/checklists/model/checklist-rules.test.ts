@@ -1,9 +1,7 @@
 import {
-  STALE_CHECKLIST_MESSAGE,
   automatedItemCount,
   checklistErrorMessage,
   checklistManageHref,
-  isStaleConflict,
   itemCountLabel,
   needsTestIdentifier,
   sortChecklists,
@@ -86,25 +84,6 @@ describe('checklist links and errors', () => {
     expect(checklistManageHref('ws-1', 'cl-1')).toBe(
       '/checklists?workspace=ws-1&checklist=cl-1',
     );
-  });
-
-  it('turns a stale-version 409 into the reload message', () => {
-    const stale = apiError(409, 'Checklist version mismatch');
-    expect(checklistErrorMessage(stale, 'x')).toBe(STALE_CHECKLIST_MESSAGE);
-    expect(isStaleConflict(stale)).toBe(true);
-  });
-
-  it('tells the other 409s apart', () => {
-    expect(
-      checklistErrorMessage(
-        apiError(409, 'A checklist with this name already exists'),
-        'x',
-      ),
-    ).toMatch(/already has a checklist/);
-    expect(
-      checklistErrorMessage(apiError(409, 'Checklist is archived'), 'x'),
-    ).toMatch(/archived/);
-    expect(isStaleConflict(apiError(409, 'Checklist is archived'))).toBe(false);
   });
 
   it('maps role and membership errors, and falls back otherwise', () => {

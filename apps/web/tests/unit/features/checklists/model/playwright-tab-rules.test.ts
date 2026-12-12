@@ -2,8 +2,6 @@ import {
   MERGED_RESULTS_NAME,
   mergedNote,
   namesList,
-  noRunText,
-  notRunText,
   playwrightItemRows,
   playwrightPanelState,
   playwrightTabStatus,
@@ -12,10 +10,8 @@ import {
   projectDispatchWarning,
   projectPlaywrightResults,
   projectVerifySettledSince,
-  repositoryPlaywrightResults,
   resolveStudioColumnTab,
   studioColumnTabKey,
-  UNSUPPORTED_TEXT,
   type PlaywrightResults,
 } from '../../../../../src/features/checklists/model/playwright-tab-rules';
 import { normalizeProjectDispatch } from '../../../../../src/features/checklists/model/project-run-automation-rules';
@@ -28,7 +24,6 @@ import {
   qualitySuccess,
   verifyFailure,
 } from '../qa-automation-fixtures';
-import { qaRun, runItem } from '../qa-run-fixtures';
 import {
   projectRunWire,
   runItemWire,
@@ -214,27 +209,6 @@ describe('Playwright tab — what it lists', () => {
     expect(results.repositories).toEqual([]);
   });
 
-  it('reads a repository run as one repository on its branch and commit', () => {
-    const results = repositoryPlaywrightResults(
-      qaRun({ automation: automation() }),
-      { projectId: 'project-1', repoFullName: 'tone/storefront-web' },
-    );
-    expect(results.supported).toBe(true);
-    expect(
-      results.repositories.map((repo) => [
-        repo.name,
-        repo.branch,
-        repo.commitSha,
-      ]),
-    ).toEqual([['storefront-web', 'main', qaRun().commitSha]]);
-    expect(
-      repositoryPlaywrightResults(qaRun(), {
-        projectId: 'project-1',
-        repoFullName: null,
-      }).supported,
-    ).toBe(false);
-  });
-
   it('orders the requirement ↔ test rows failed first, and marks an inferred pass', () => {
     const rows = playwrightItemRows([
       {
@@ -327,22 +301,6 @@ describe('Playwright tab — what it lists', () => {
     expect(
       rows.filter((row) => row.id !== 'u').every((row) => row.note === null),
     ).toBe(true);
-  });
-
-  it("lists a repository run's automated items", () => {
-    const results = repositoryPlaywrightResults(
-      qaRun({
-        automation: automation(),
-        items: [
-          runItem(0, { title: 'Pays', automated: automated() }),
-          runItem(1, { title: 'Manual' }),
-        ],
-      }),
-      { projectId: 'project-1', repoFullName: 'tone/storefront-web' },
-    );
-    expect(results.items.map((row) => [row.title, row.status])).toEqual([
-      ['Pays', 'failed'],
-    ]);
   });
 });
 
@@ -467,15 +425,6 @@ describe('Playwright tab — which empty state shows', () => {
         results: projectPlaywrightResults(withAutomation()),
       }),
     ).toBe('results');
-  });
-
-  it('has the copy the tab shows', () => {
-    expect(notRunText('uat')).toBe("Playwright hasn't run on uat yet");
-    expect(UNSUPPORTED_TEXT).toBe(
-      "This server doesn't report automated results.",
-    );
-    expect(noRunText(true)).toMatch(/Project's QA testing/);
-    expect(noRunText(false)).toMatch(/a QA run/);
   });
 });
 

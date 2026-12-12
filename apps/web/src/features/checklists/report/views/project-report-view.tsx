@@ -13,7 +13,7 @@ import {
   type ProjectReportViewModel,
 } from '../view-models/use-project-report-view-model';
 import type { QaProjectReportRepository } from '../../model/project-report-types';
-import { useAutoPrint } from '../view-models/use-qa-report-view-model';
+import { useAutoPrint } from '../view-models/use-auto-print';
 import {
   useReportEvidenceViewModel,
   type ReportEvidenceViewModel,

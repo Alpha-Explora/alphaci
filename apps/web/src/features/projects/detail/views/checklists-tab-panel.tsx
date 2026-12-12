@@ -58,7 +58,6 @@ export function ChecklistsTabPanel({
         <MyQaItemsCard
           appRole={vm.appRole}
           enabled={vm.qaChecklistsEnabled && Boolean(vm.appRole)}
-          projectId={project.id}
           qaScope={qaScope}
           projectListElsewhere={!checklistsTabShowsMyItems(qaScope)}
         />

@@ -38,7 +38,6 @@ export function OverviewTab({
       />
       <MyQaItemsSummary
         enabled={vm.qaChecklistsEnabled && Boolean(vm.appRole)}
-        projectId={project.id}
         highlightRequested={vm.highlightMyQaItems}
         qaScope={qaScope}
         onOpenChecklists={vm.openMyQaItems}
