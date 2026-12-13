@@ -53,15 +53,21 @@ The current source metric reports 15 directional pairs. The generated [context m
 
 ## Focused ports
 
-The reusable ports in `src/kernel/ports/` cover GitHub, GitHub team roles, and CI stage results; workspaces, app roles, and platform administration; project lookup, links, lifecycle, visibility, and requirements readiness; delivery-project overview, repository provisioning, and data cleanup; quota and subscription bootstrap; workflow generation, workflow and toolchain fragments; Playwright live runs and visual regression; audit and feedback; and the provider catalog, deployment runtime, and on-prem host assignment. They keep consumers dependent on serialisable inputs and outputs while the current module graph remains in-process.
+The reusable ports in `src/kernel/ports/` cover GitHub, GitHub team roles, and CI stage results; workspaces, app roles, platform administration, and the access directory (users, access scope, and project placement); project ownership and environments; project lookup, links, lifecycle, visibility, and requirements readiness; delivery-project overview, repository provisioning, and data cleanup; quota and subscription bootstrap; workflow generation, workflow and toolchain fragments; Playwright live runs and visual regression; audit, activity logs, and feedback; per-user footprints (owned projects, failed CI runs, subscription, runtime usage); and the provider catalog, deployment runtime, and on-prem host assignment. They keep consumers dependent on serialisable inputs and outputs while the current module graph remains in-process.
 
 ## Current event contract
 
 The kernel owns the outbox topic registry and serialisable event payload validation. Producers write to `platform.outbox_events`; context-owned handlers register with `OutboxDispatcher`. The [event map](/architecture/api/events-map.generated.md) is the source for current topics, owners, and delivery semantics.
 
-## Current database transition seams
+## Reading another context's data
 
-Some repositories read tables owned by another context because the current database still contains shared relationships and compatibility tables. Each such reference is listed exactly in the schema gate and generated [schema ownership map](/architecture/api/schema-ownership.generated.md). The allowance is not permission to add another reference.
+No source file reads another context's tables. A consumer asks the owning context through a port and filters in its own SQL by the IDs it gets back:
+
+- Identity-access owns users, app roles, workspace memberships, and hierarchy assignments. `ACCESS_DIRECTORY` resolves a user's `AccessScope` (platform admin, active memberships, assigned projects), user logins, and a project's delivery project and group. It also backs `APP_ROLE_LOOKUP`.
+- Projects owns project ownership. `PROJECT_OWNERSHIP` returns a project's owner, workspace, repository, and status, and `canManageProject` decides manage access from an `AccessScope`. `PROJECT_ENVIRONMENT_LOOKUP` and `USER_PROJECT_FOOTPRINT` cover environments, owned projects, and generated workflows.
+- Pipelines (`USER_PIPELINE_FOOTPRINT`), billing (`USER_SUBSCRIPTION_LOOKUP`), runtime (`RUNTIME_USAGE_LOOKUP`), and platform-ops (`USER_ACTIVITY_LOG`, `GROUP_ACTIVITY_LOG`) answer the per-user and per-group reads the admin console, quotas, and CI token checks need.
+
+The [schema ownership map](/architecture/api/schema-ownership.generated.md) lists the remaining allowances, which belong only to applied migrations.
 
 ## Verification
 

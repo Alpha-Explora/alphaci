@@ -10,7 +10,9 @@ import type { SpecialAccessResponse } from '@alphaci/api-contracts';
 import { forbidden, notFound } from '#kernel/http/coded-errors';
 import {
   AUDIT_SECURITY_PORT,
+  USER_ACTIVITY_LOG,
   type AuditSecurityPort,
+  type UserActivityLogPort,
 } from '#kernel/ports/audit.port';
 import {
   FEEDBACK_PORT,
@@ -23,7 +25,16 @@ import {
   type SpecialAccess,
 } from '#kernel/rules/special-access.rules';
 import {
+  USER_PIPELINE_FOOTPRINT,
+  USER_PROJECT_FOOTPRINT,
+  USER_SUBSCRIPTION_LOOKUP,
+  type UserPipelineFootprintPort,
+  type UserProjectFootprintPort,
+  type UserSubscriptionLookup,
+} from '#kernel/ports/user-footprint.port';
+import {
   AdminRepository,
+  type AdminUserRow,
   type ListUsersOptions,
 } from '../infrastructure/admin.repository';
 import {
@@ -35,11 +46,13 @@ import {
 import {
   toAdminUserDetail,
   toAdminUserListItem,
+  type AdminUserCounts,
   type AdminUserDetail,
   type AdminUserListItem,
 } from './admin-user.view';
 
 const DEFAULT_PAGE_SIZE = 25;
+const NO_COUNTS: AdminUserCounts = { projectCount: 0, errorCount: 0 };
 
 export interface AdminUsersPage {
   items: AdminUserListItem[];
@@ -59,6 +72,14 @@ export class AdminService {
     private readonly auditEventsService: AuditSecurityPort,
     @Inject(FEEDBACK_PORT)
     private readonly feedbackService: FeedbackPort,
+    @Inject(USER_PROJECT_FOOTPRINT)
+    private readonly projectFootprint: UserProjectFootprintPort,
+    @Inject(USER_PIPELINE_FOOTPRINT)
+    private readonly pipelineFootprint: UserPipelineFootprintPort,
+    @Inject(USER_SUBSCRIPTION_LOOKUP)
+    private readonly subscriptions: UserSubscriptionLookup,
+    @Inject(USER_ACTIVITY_LOG)
+    private readonly activityLog: UserActivityLogPort,
   ) {}
 
   async listUsers(
@@ -85,8 +106,11 @@ export class AdminService {
       returned: rows.length,
     });
 
+    const counts = await this.countsFor(rows);
     return {
-      items: rows.map(toAdminUserListItem),
+      items: rows.map((row) =>
+        toAdminUserListItem(row, counts.get(row.id) ?? NO_COUNTS),
+      ),
       total,
       limit: options.limit,
       offset: options.offset,
@@ -102,20 +126,27 @@ export class AdminService {
       throw new NotFoundException('User not found');
     }
 
-    const [subscription, projects, workflows, recentErrors, recentActivity] =
-      await Promise.all([
-        this.adminRepository.findUserSubscription(targetUserId),
-        this.adminRepository.listUserProjects(targetUserId),
-        this.adminRepository.listUserWorkflows(targetUserId),
-        this.adminRepository.listUserErrors(targetUserId, 25),
-        this.adminRepository.listUserActivity(targetUserId, 25),
-      ]);
+    const [
+      counts,
+      subscription,
+      projects,
+      workflows,
+      recentErrors,
+      recentActivity,
+    ] = await Promise.all([
+      this.countsFor([row]),
+      this.subscriptions.findLatestSubscription(targetUserId),
+      this.projectFootprint.listOwnedProjects(targetUserId, 100),
+      this.projectFootprint.listGeneratedWorkflows(targetUserId, 100),
+      this.pipelineFootprint.listFailedRuns(targetUserId, 25),
+      this.activityLog.listActorEvents(targetUserId, 25),
+    ]);
 
     await this.audit(actorId, 'admin.user.viewed', 'Admin viewed user detail', {
       targetUserId,
     });
 
-    return toAdminUserDetail(row, {
+    return toAdminUserDetail(row, counts.get(row.id) ?? NO_COUNTS, {
       subscription,
       projects,
       workflows,
@@ -129,7 +160,10 @@ export class AdminService {
     if (!exists) {
       throw new NotFoundException('User not found');
     }
-    const errors = await this.adminRepository.listUserErrors(targetUserId, 100);
+    const errors = await this.pipelineFootprint.listFailedRuns(
+      targetUserId,
+      100,
+    );
     await this.audit(
       actorId,
       'admin.user.errors_viewed',
@@ -334,7 +368,7 @@ export class AdminService {
   }
 
   async getAccessLog(actorId: string) {
-    const items = await this.adminRepository.listAdminAccessLog(100);
+    const items = await this.activityLog.listEventsByCodePrefix('admin.', 100);
     await this.audit(
       actorId,
       'admin.access_log.viewed',
@@ -342,6 +376,25 @@ export class AdminService {
       {},
     );
     return { items };
+  }
+
+  private async countsFor(
+    rows: readonly AdminUserRow[],
+  ): Promise<Map<string, AdminUserCounts>> {
+    const userIds = rows.map((row) => row.id);
+    const [projects, failures] = await Promise.all([
+      this.projectFootprint.countOwnedProjects(userIds),
+      this.pipelineFootprint.countFailedRuns(userIds),
+    ]);
+    return new Map(
+      userIds.map((id) => [
+        id,
+        {
+          projectCount: projects.get(id) ?? 0,
+          errorCount: failures.get(id) ?? 0,
+        },
+      ]),
+    );
   }
 
   private async audit(

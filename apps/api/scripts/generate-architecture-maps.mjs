@@ -406,11 +406,6 @@ function generateSchemaMap() {
     .map(
       ([file, references]) => `| \`${file}\` | ${renderSchemaReferenceList(references)} |`,
     );
-  const sourceAllowances = Object.entries(snapshot.transitionalSourceReferences)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(
-      ([file, references]) => `| \`${file}\` | ${renderSchemaReferenceList(references)} |`,
-    );
   return concept({
     type: 'Schema Ownership Map',
     title: 'Database schema ownership map',
@@ -440,13 +435,9 @@ These are exact file-to-schema.table allowances for historical migrations that m
 |---|---|
 ${migrationAllowances.join('\n')}
 
-## Explicit source transition references
+## Source references
 
-These are exact source-file allowances for current cross-context reads or shared technical tables. New references fail the gate until ownership is reviewed and recorded precisely.
-
-| Source file | Allowed transition references |
-|---|---|
-${sourceAllowances.join('\n')}
+Source code has no allowances. A module reads another context's tables only through that context's port, and the gate fails any inline SQL that names a schema its owner does not hold. Postgres system catalogs (\`information_schema\`, \`pg_catalog\`) are open to every owner.
 
 ## Verification
 

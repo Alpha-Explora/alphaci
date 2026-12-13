@@ -1,11 +1,11 @@
+import type { UserActivityRow } from '#kernel/ports/audit.port';
 import type {
-  AdminUserActivityRow,
-  AdminUserErrorRow,
-  AdminUserListRow,
-  AdminUserProjectRow,
-  AdminUserSubscriptionRow,
-  AdminUserWorkflowRow,
-} from '../infrastructure/admin.repository';
+  UserFailedRunRow,
+  UserProjectRow,
+  UserSubscriptionSummary,
+  UserWorkflowRow,
+} from '#kernel/ports/user-footprint.port';
+import type { AdminUserRow } from '../infrastructure/admin.repository';
 import type {
   AppRole,
   AppRoleSource,
@@ -40,13 +40,21 @@ export interface AdminUserDetail extends AdminUserListItem {
     status: string;
     currentPeriodEnd: string | null;
   } | null;
-  projects: AdminUserProjectRow[];
-  workflows: AdminUserWorkflowRow[];
-  recentErrors: AdminUserErrorRow[];
-  recentActivity: AdminUserActivityRow[];
+  projects: UserProjectRow[];
+  workflows: UserWorkflowRow[];
+  recentErrors: UserFailedRunRow[];
+  recentActivity: UserActivityRow[];
 }
 
-export function toAdminUserListItem(row: AdminUserListRow): AdminUserListItem {
+export interface AdminUserCounts {
+  projectCount: number;
+  errorCount: number;
+}
+
+export function toAdminUserListItem(
+  row: AdminUserRow,
+  counts: AdminUserCounts,
+): AdminUserListItem {
   return redactSensitiveFields({
     id: row.id,
     login: row.login,
@@ -61,29 +69,30 @@ export function toAdminUserListItem(row: AdminUserListRow): AdminUserListItem {
     appRole: row.app_role,
     appRoleSource: row.app_role_source,
     specialAccess: parseSpecialAccess(row.special_access ?? []),
-    projectCount: row.project_count,
-    errorCount: row.error_count,
+    projectCount: counts.projectCount,
+    errorCount: counts.errorCount,
   });
 }
 
 export function toAdminUserDetail(
-  row: AdminUserListRow,
+  row: AdminUserRow,
+  counts: AdminUserCounts,
   parts: {
-    subscription: AdminUserSubscriptionRow | null;
-    projects: AdminUserProjectRow[];
-    workflows: AdminUserWorkflowRow[];
-    recentErrors: AdminUserErrorRow[];
-    recentActivity: AdminUserActivityRow[];
+    subscription: UserSubscriptionSummary | null;
+    projects: UserProjectRow[];
+    workflows: UserWorkflowRow[];
+    recentErrors: UserFailedRunRow[];
+    recentActivity: UserActivityRow[];
   },
 ): AdminUserDetail {
   return {
-    ...toAdminUserListItem(row),
+    ...toAdminUserListItem(row, counts),
     subscription: parts.subscription
       ? {
           plan: parts.subscription.plan,
-          planCode: parts.subscription.plan_code,
+          planCode: parts.subscription.planCode,
           status: parts.subscription.status,
-          currentPeriodEnd: parts.subscription.current_period_end,
+          currentPeriodEnd: parts.subscription.currentPeriodEnd,
         }
       : null,
     projects: parts.projects,

@@ -39,7 +39,36 @@ function build(options: {
 
   const adminRepository = {
     findUserById: jest.fn(() => Promise.resolve({ id: TARGET })),
+    listUsers: jest.fn(() =>
+      Promise.resolve([{ id: TARGET, login: 'target', special_access: [] }]),
+    ),
+    countUsers: jest.fn(() => Promise.resolve(1)),
   } as unknown as AdminRepository;
+  const projectFootprint = {
+    countOwnedProjects: jest.fn((ids: string[]) =>
+      Promise.resolve(new Map(ids.map((id) => [id, 3]))),
+    ),
+    listOwnedProjects: jest.fn(() => Promise.resolve([])),
+    listGeneratedWorkflows: jest.fn(() => Promise.resolve([])),
+  };
+  const pipelineFootprint = {
+    countFailedRuns: jest.fn(() => Promise.resolve(new Map())),
+    listFailedRuns: jest.fn(() => Promise.resolve([])),
+  };
+  const subscriptions = {
+    findLatestSubscription: jest.fn(() =>
+      Promise.resolve({
+        plan: 'Pro',
+        planCode: 'pro_monthly',
+        status: 'active',
+        currentPeriodEnd: null,
+      }),
+    ),
+  };
+  const activityLog = {
+    listActorEvents: jest.fn(() => Promise.resolve([])),
+    listEventsByCodePrefix: jest.fn(() => Promise.resolve([])),
+  };
 
   const service = new AdminService(
     adminRepository,
@@ -48,10 +77,63 @@ function build(options: {
       recordAlwaysOn: jest.fn(() => Promise.resolve()),
     },
     {} as unknown as FeedbackService,
+    projectFootprint as never,
+    pipelineFootprint,
+    subscriptions,
+    activityLog,
   );
 
-  return { service, setAppRole, setAppRoleSource, setSpecialAccess };
+  return {
+    service,
+    setAppRole,
+    setAppRoleSource,
+    setSpecialAccess,
+    projectFootprint,
+    pipelineFootprint,
+    activityLog,
+  };
 }
+
+describe('AdminService user footprint', () => {
+  it('counts projects and failed runs through the owning contexts', async () => {
+    const { service, projectFootprint, pipelineFootprint } = build({});
+
+    const page = await service.listUsers(SUPER, {});
+
+    expect(page.items).toEqual([
+      expect.objectContaining({ id: TARGET, projectCount: 3, errorCount: 0 }),
+    ]);
+    expect(projectFootprint.countOwnedProjects).toHaveBeenCalledWith([TARGET]);
+    expect(pipelineFootprint.countFailedRuns).toHaveBeenCalledWith([TARGET]);
+  });
+
+  it('builds the user detail from each context and maps the subscription', async () => {
+    const { service, pipelineFootprint, activityLog } = build({});
+
+    const detail = await service.getUserDetail(SUPER, TARGET);
+
+    expect(detail.subscription).toEqual({
+      plan: 'Pro',
+      planCode: 'pro_monthly',
+      status: 'active',
+      currentPeriodEnd: null,
+    });
+    expect(detail.projectCount).toBe(3);
+    expect(pipelineFootprint.listFailedRuns).toHaveBeenCalledWith(TARGET, 25);
+    expect(activityLog.listActorEvents).toHaveBeenCalledWith(TARGET, 25);
+  });
+
+  it('reads the access log as admin.* audit events', async () => {
+    const { service, activityLog } = build({});
+
+    await service.getAccessLog(SUPER);
+
+    expect(activityLog.listEventsByCodePrefix).toHaveBeenCalledWith(
+      'admin.',
+      100,
+    );
+  });
+});
 
 describe('AdminService role changes', () => {
   describe('setSpecialAccess', () => {

@@ -10,7 +10,7 @@
 * [Event and outbox map](api/events-map.generated.md) - current topics, owners, handlers, and delivery semantics.
 * [Provider map](api/provider-map.generated.md) - current Runtime provider plugins and composition.
 * [HTTP route map](api/route-map.generated.md) - generated current API route inventory.
-* [Schema ownership map](api/schema-ownership.generated.md) - generated schema owners and exact transition references.
+* [Schema ownership map](api/schema-ownership.generated.md) - generated schema owners and the applied-migration allowances.
 * [Architecture check map](api/architecture-checks.generated.md) - generated metrics and verification commands.
 
 ## Web (`apps/web`)
