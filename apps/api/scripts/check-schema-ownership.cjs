@@ -225,10 +225,6 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
     ]),
   ],
   [
-    'src/modules/identity-access/hierarchy/infrastructure/group-activity.repository.ts',
-    pairs(['audit.audit_events']),
-  ],
-  [
     'src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository.ts',
     pairs(['identity.app_users']),
   ],
@@ -247,18 +243,6 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
       'identity.app_users',
       'billing.user_subscriptions',
     ]),
-  ],
-  [
-    'src/modules/platform-ops/audit/infrastructure/audit-events.repository.ts',
-    pairs(['identity.app_users']),
-  ],
-  [
-    'src/modules/platform-ops/notifications/infrastructure/notifications.repository.ts',
-    pairs(['hierarchy.repositories']),
-  ],
-  [
-    'src/modules/platform-ops/feedback/infrastructure/feedback.repository.ts',
-    pairs(['identity.app_users']),
   ],
   [
     'scripts/check-github-team-setup.ts',

@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 
 import type { DatabaseService } from '../../src/kernel/db/database.service';
+import { AccessDirectoryRepository } from '../../src/modules/identity-access/access-directory/access-directory.repository';
+import { AccessDirectoryService } from '../../src/modules/identity-access/access-directory/access-directory.service';
 import { OutboxDispatcher } from '../../src/kernel/events/outbox-dispatcher';
 import { OutboxRepository } from '../../src/kernel/events/outbox.repository';
 import { OutboxRelayService } from '../../src/modules/platform-ops/application/outbox-relay.service';
@@ -38,9 +40,18 @@ describeDatabase('outbox relay for a Project deleted before delivery', () => {
   const relay = new OutboxRelayService(
     outbox,
     new OutboxDispatcher(),
-    new AuditEventsService(new AuditEventsRepository(database), capabilities),
+    new AuditEventsService(
+      new AuditEventsRepository(
+        database,
+        new AccessDirectoryService(new AccessDirectoryRepository(database)),
+      ),
+      capabilities,
+    ),
     new NotificationEventsService(
-      new NotificationsRepository(database),
+      new NotificationsRepository(
+        database,
+        new AccessDirectoryService(new AccessDirectoryRepository(database)),
+      ),
       capabilities,
     ),
   );

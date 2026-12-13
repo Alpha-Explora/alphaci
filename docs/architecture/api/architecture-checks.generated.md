@@ -28,9 +28,9 @@ This snapshot is generated from the current source tree. It is descriptive evide
 | Context | Source files | Test files | Cross-context imports | Directional pairs | Contract imports | Application imports |
 |---|---:|---:|---:|---:|---:|---:|
 | `billing` | 21 | 5 | 0 | 0 | 0 | 0 |
-| `identity-access` | 154 | 35 | 9 | 5 | 0 | 0 |
+| `identity-access` | 152 | 34 | 9 | 5 | 0 | 0 |
 | `pipelines` | 96 | 34 | 1 | 1 | 0 | 0 |
-| `platform-ops` | 38 | 10 | 0 | 0 | 0 | 0 |
+| `platform-ops` | 40 | 11 | 0 | 0 | 0 | 0 |
 | `projects` | 395 | 146 | 20 | 5 | 0 | 0 |
 | `runtime` | 237 | 85 | 11 | 4 | 0 | 0 |
 

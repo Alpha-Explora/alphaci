@@ -1,8 +1,11 @@
 import type { DatabaseService } from '#kernel/db/database.service';
-import {
-  GroupActivityRepository,
-  type GroupActivityRow,
-} from './group-activity.repository';
+import type { AccessDirectoryPort } from '#kernel/ports/access-directory.port';
+import type { GroupActivityRow } from '#kernel/ports/audit.port';
+import { ActivityLogRepository } from './activity-log.repository';
+
+const directory = {
+  findUsers: jest.fn().mockResolvedValue([{ id: 'user-1', login: 'alice' }]),
+} as unknown as AccessDirectoryPort;
 
 const makeDatabaseService = () =>
   ({
@@ -28,18 +31,19 @@ function activityRow(
   };
 }
 
-describe('GroupActivityRepository list', () => {
+describe('ActivityLogRepository.listGroupActivity', () => {
   it('binds groupId, hierarchy.% prefix, and LIMIT 51 by default', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', {});
+    await repo.listGroupActivity('group-1', {});
 
     expect(db.query).toHaveBeenCalledTimes(1);
     const [sql, params] = queriedCall(db);
     expect(sql).toContain('event.workspace_id = $1');
     expect(sql).toContain("event.event_code LIKE 'hierarchy.%'");
     expect(sql).toContain('FROM audit.audit_events');
+    expect(sql).not.toContain('identity.');
     expect(sql).toContain('ORDER BY event.created_at DESC');
     expect(sql).toContain('LIMIT $2');
     expect(params).toEqual(['group-1', 51]);
@@ -53,9 +57,9 @@ describe('GroupActivityRepository list', () => {
       activityRow({ id: 'event-3', created_at: '2026-09-01T00:00:00Z' }),
     ];
     (db.query as jest.Mock).mockResolvedValue({ rows: extraPage });
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    const result = await repo.list('group-1', { limit: 2 });
+    const result = await repo.listGroupActivity('group-1', { limit: 2 });
 
     expect(result.rows).toEqual(extraPage.slice(0, 2));
     expect(result.nextCursor).toBe('2026-09-02T00:00:00Z');
@@ -70,9 +74,11 @@ describe('GroupActivityRepository list', () => {
       activityRow({ id: 'event-2', created_at: '2026-09-02T00:00:00Z' }),
     ];
     (db.query as jest.Mock).mockResolvedValue({ rows: page });
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await expect(repo.list('group-1', { limit: 2 })).resolves.toEqual({
+    await expect(
+      repo.listGroupActivity('group-1', { limit: 2 }),
+    ).resolves.toEqual({
       rows: page,
       nextCursor: null,
     });
@@ -80,10 +86,10 @@ describe('GroupActivityRepository list', () => {
 
   it('clamps limit to 1..200 and fetches one extra row', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', { limit: 0 });
-    await repo.list('group-1', { limit: 1000 });
+    await repo.listGroupActivity('group-1', { limit: 0 });
+    await repo.listGroupActivity('group-1', { limit: 1000 });
 
     const lowParams = (db.query as jest.Mock).mock.calls[0][1] as unknown[];
     const highParams = (db.query as jest.Mock).mock.calls[1][1] as unknown[];
@@ -93,9 +99,9 @@ describe('GroupActivityRepository list', () => {
 
   it('binds memberId to actor_user_id', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', { memberId: 'user-9' });
+    await repo.listGroupActivity('group-1', { memberId: 'user-9' });
 
     const [sql, params] = queriedCall(db);
     expect(sql).toContain('event.actor_user_id = $2');
@@ -104,9 +110,9 @@ describe('GroupActivityRepository list', () => {
 
   it('binds systemId, deliveryProjectId, and repositoryId from metadata_json', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', {
+    await repo.listGroupActivity('group-1', {
       systemId: 'sys-1',
       deliveryProjectId: 'dp-1',
       repositoryId: 'repo-1',
@@ -121,9 +127,9 @@ describe('GroupActivityRepository list', () => {
 
   it('maps activityType assignment to hierarchy.assignment.%', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', { activityType: 'assignment' });
+    await repo.listGroupActivity('group-1', { activityType: 'assignment' });
 
     const [sql, params] = queriedCall(db);
     expect(sql).toContain('event.event_code LIKE $2');
@@ -132,9 +138,9 @@ describe('GroupActivityRepository list', () => {
 
   it('maps activityType membership to member_ and invitation_ prefixes', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', { activityType: 'membership' });
+    await repo.listGroupActivity('group-1', { activityType: 'membership' });
 
     const [sql, params] = queriedCall(db);
     expect(sql).toContain(
@@ -150,9 +156,9 @@ describe('GroupActivityRepository list', () => {
 
   it('forces FALSE when activityType is github instead of ignoring the filter', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', { activityType: 'github' });
+    await repo.listGroupActivity('group-1', { activityType: 'github' });
 
     const [sql, params] = queriedCall(db);
     expect(sql).toContain('AND FALSE');
@@ -162,9 +168,9 @@ describe('GroupActivityRepository list', () => {
 
   it('filters dateFrom, dateTo, and cursor on created_at', async () => {
     const db = makeDatabaseService();
-    const repo = new GroupActivityRepository(db);
+    const repo = new ActivityLogRepository(db, directory);
 
-    await repo.list('group-1', {
+    await repo.listGroupActivity('group-1', {
       dateFrom: '2026-01-01T00:00:00Z',
       dateTo: '2026-12-31T23:59:59Z',
       cursor: '2026-06-01T00:00:00Z',
@@ -181,5 +187,30 @@ describe('GroupActivityRepository list', () => {
       '2026-06-01T00:00:00Z',
       51,
     ]);
+  });
+});
+
+describe('ActivityLogRepository user activity', () => {
+  it('lists the events a user acted on, newest first', async () => {
+    const db = makeDatabaseService();
+    const repo = new ActivityLogRepository(db, directory);
+
+    await repo.listActorEvents('user-1', 25);
+
+    const [sql, params] = queriedCall(db);
+    expect(sql).toContain('WHERE actor_user_id = $1');
+    expect(sql).toContain('ORDER BY created_at DESC');
+    expect(params).toEqual(['user-1', 25]);
+  });
+
+  it('lists events whose code starts with a prefix', async () => {
+    const db = makeDatabaseService();
+    const repo = new ActivityLogRepository(db, directory);
+
+    await repo.listEventsByCodePrefix('admin.', 100);
+
+    const [sql, params] = queriedCall(db);
+    expect(sql).toContain('WHERE event_code LIKE $1');
+    expect(params).toEqual(['admin.%', 100]);
   });
 });

@@ -81,13 +81,9 @@ These are exact source-file allowances for current cross-context reads or shared
 | `src/modules/billing/usage/application/usage-quota.service.ts` | `env_provisioning.project_deployment_targets`, `env_provisioning.project_env_var_metadata`, `identity.app_users`, `projects.project_workflow_update_requests`, `projects.provisioned_projects` |
 | `src/modules/identity-access/admin/infrastructure/admin.repository.ts` | `audit.audit_events`, `billing.user_subscriptions`, `projects.provisioned_projects`, `workflow.ci_run_reports`, `workflow.workflow_generations` |
 | `src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository.ts` | `identity.app_users` |
-| `src/modules/identity-access/hierarchy/infrastructure/group-activity.repository.ts` | `audit.audit_events` |
 | `src/modules/identity-access/hierarchy/infrastructure/groups.repository.ts` | `hierarchy.systems` |
 | `src/modules/pipelines/ci/application/ci-reports.service.ts` | `projects.project_environments`, `projects.provisioned_projects` |
 | `src/modules/pipelines/ci/infrastructure/ci-tokens.repository.ts` | `billing.user_subscriptions`, `identity.app_users`, `projects.provisioned_projects` |
-| `src/modules/platform-ops/audit/infrastructure/audit-events.repository.ts` | `identity.app_users` |
-| `src/modules/platform-ops/feedback/infrastructure/feedback.repository.ts` | `identity.app_users` |
-| `src/modules/platform-ops/notifications/infrastructure/notifications.repository.ts` | `hierarchy.repositories` |
 
 ## Verification
 

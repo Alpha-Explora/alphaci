@@ -30,7 +30,6 @@ import { GithubSyncService } from './application/github-sync.service';
 import { GithubTeamAccessProvider } from './application/github-team-access.provider';
 import { GithubTeamAccessLiveProvider } from './infrastructure/github-sync/providers/github-team-access.live';
 import { GithubTeamAccessStubProvider } from './infrastructure/github-sync/providers/github-team-access.stub';
-import { GroupActivityRepository } from './infrastructure/group-activity.repository';
 import { GroupActivityService } from './application/group-activity.service';
 import { GroupMembersService } from './application/group-members.service';
 import { GroupsController } from './api/groups.controller';
@@ -74,7 +73,6 @@ import { SystemsService } from './application/systems.service';
     GroupsRepository,
     GroupsService,
     GroupMembersService,
-    GroupActivityRepository,
     GroupActivityService,
     SystemsRepository,
     SystemsService,

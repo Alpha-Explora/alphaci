@@ -91,7 +91,59 @@ export interface AuditExternalIngestPort {
   ): Promise<void>;
 }
 
+export interface UserActivityRow {
+  id: string;
+  event_code: string;
+  message: string;
+  created_at: string;
+}
+
+export interface UserActivityLogPort {
+  listActorEvents(
+    actorUserId: string,
+    limit: number,
+  ): Promise<UserActivityRow[]>;
+  listEventsByCodePrefix(
+    prefix: string,
+    limit: number,
+  ): Promise<UserActivityRow[]>;
+}
+
+export type GroupActivityType =
+  'assignment' | 'configuration' | 'membership' | 'github';
+
+export interface GroupActivityQuery {
+  memberId?: string;
+  systemId?: string;
+  deliveryProjectId?: string;
+  repositoryId?: string;
+  activityType?: GroupActivityType;
+  dateFrom?: string;
+  dateTo?: string;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface GroupActivityRow {
+  id: string;
+  event_code: string;
+  message: string;
+  actor_user_id: string | null;
+  actor_login: string | null;
+  metadata_json: Record<string, unknown> | string;
+  created_at: string;
+}
+
+export interface GroupActivityLogPort {
+  listGroupActivity(
+    groupId: string,
+    query: GroupActivityQuery,
+  ): Promise<{ rows: GroupActivityRow[]; nextCursor: string | null }>;
+}
+
 export const AUDIT_QUERY_PORT = Symbol('AuditQueryPort');
+export const USER_ACTIVITY_LOG = Symbol('UserActivityLog');
+export const GROUP_ACTIVITY_LOG = Symbol('GroupActivityLog');
 export const AUDIT_LATEST_EVENT_QUERY_PORT = Symbol(
   'AuditLatestEventQueryPort',
 );

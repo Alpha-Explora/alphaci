@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 
 import type { DatabaseService } from '#kernel/db/database.service';
+import type { AccessDirectoryPort } from '#kernel/ports/access-directory.port';
 import { NotificationsRepository } from '#modules/platform-ops/notifications/infrastructure/notifications.repository';
 
 const makeDatabaseService = (query: jest.Mock) =>
@@ -8,11 +9,24 @@ const makeDatabaseService = (query: jest.Mock) =>
 
 describe('NotificationsRepository', () => {
   let query: jest.Mock;
+  let findProjectPlacements: jest.Mock;
   let repository: NotificationsRepository;
 
   beforeEach(() => {
     query = jest.fn();
-    repository = new NotificationsRepository(makeDatabaseService(query));
+    findProjectPlacements = jest
+      .fn()
+      .mockResolvedValue(
+        new Map([
+          [
+            'project-1',
+            { deliveryProjectId: 'delivery-1', groupId: 'group-1' },
+          ],
+        ]),
+      );
+    repository = new NotificationsRepository(makeDatabaseService(query), {
+      findProjectPlacements,
+    } as unknown as AccessDirectoryPort);
   });
 
   it('lists notifications and computes unread count', async () => {
@@ -26,8 +40,7 @@ describe('NotificationsRepository', () => {
           read_at: null,
           created_at: new Date('2026-06-14T00:00:00.000Z'),
           project_id: 'project-1',
-          delivery_project_id: 'delivery-1',
-          group_id: 'group-1',
+          workspace_id: null,
           unread_count: 61,
         },
         {
@@ -38,8 +51,7 @@ describe('NotificationsRepository', () => {
           read_at: '2026-06-14T01:00:00.000Z',
           created_at: '2026-06-14T00:30:00.000Z',
           project_id: 'project-2',
-          delivery_project_id: null,
-          group_id: null,
+          workspace_id: 'workspace-2',
         },
       ],
     });
@@ -66,7 +78,7 @@ describe('NotificationsRepository', () => {
           readAt: '2026-06-14T01:00:00.000Z',
           createdAt: '2026-06-14T00:30:00.000Z',
           projectId: 'project-2',
-          groupId: null,
+          groupId: 'workspace-2',
           deliveryProjectId: null,
         },
       ],
@@ -77,8 +89,11 @@ describe('NotificationsRepository', () => {
       ['user-1'],
     );
     const sql = String(query.mock.calls[0]?.[0]);
-    expect(sql).toContain('LEFT JOIN hierarchy.repositories');
-    expect(sql).toContain('hr.provisioned_project_id = n.project_id');
+    expect(sql).not.toContain('hierarchy.');
+    expect(findProjectPlacements).toHaveBeenCalledWith([
+      'project-1',
+      'project-2',
+    ]);
   });
 
   it('returns null ids for a notification with no project or an unfiled one', async () => {
@@ -92,8 +107,7 @@ describe('NotificationsRepository', () => {
           read_at: null,
           created_at: '2026-06-14T00:00:00.000Z',
           project_id: null,
-          delivery_project_id: null,
-          group_id: null,
+          workspace_id: null,
         },
         {
           id: 'n-2',
@@ -103,8 +117,7 @@ describe('NotificationsRepository', () => {
           read_at: null,
           created_at: '2026-06-14T00:00:00.000Z',
           project_id: 'project-9',
-          delivery_project_id: undefined,
-          group_id: undefined,
+          workspace_id: null,
         },
       ],
     });

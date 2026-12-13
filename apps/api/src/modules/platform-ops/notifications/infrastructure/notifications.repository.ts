@@ -1,6 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+  type ProjectPlacement,
+} from '#kernel/ports/access-directory.port';
 import { isForeignKeyViolation } from '#kernel/db/postgres-errors';
 import type {
   CreateNotificationInput,
@@ -17,8 +22,7 @@ interface NotificationRow {
   read_at: string | Date | null;
   created_at: string | Date;
   project_id: string | null;
-  delivery_project_id: string | null;
-  group_id: string | null;
+  workspace_id: string | null;
   unread_count?: number | string;
 }
 
@@ -31,7 +35,11 @@ interface NotificationPreferencesRow {
 
 @Injectable()
 export class NotificationsRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+  ) {}
 
   async isInAppEnabled(userId: string): Promise<boolean> {
     const result = await this.databaseService.query<{ enabled: boolean }>(
@@ -52,13 +60,10 @@ export class NotificationsRepository {
           n.read_at,
           n.created_at,
           n.project_id,
-          hr.delivery_project_id,
-          COALESCE(n.workspace_id, hr.group_id) AS group_id,
+          n.workspace_id,
           (SELECT count(*)::int FROM notifications.notifications unread
            WHERE unread.user_id = $1 AND unread.read_at IS NULL) AS unread_count
         FROM notifications.notifications n
-        LEFT JOIN hierarchy.repositories hr
-          ON hr.provisioned_project_id = n.project_id
         WHERE n.user_id = $1
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT 50;
@@ -66,7 +71,7 @@ export class NotificationsRepository {
       [userId],
     );
 
-    const items = result.rows.map((row) => this.toItem(row));
+    const items = await this.toItems(result.rows);
     return {
       enabled: true,
       items,
@@ -117,35 +122,20 @@ export class NotificationsRepository {
   ): Promise<NotificationItem> {
     const result = await this.databaseService.query<NotificationRow>(
       `
-        WITH inserted AS (
-          INSERT INTO notifications.notifications (
-            user_id,
-            project_id,
-            event_code,
-            title,
-            body,
-            workspace_id,
-            source_event_id
-          )
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
-          ON CONFLICT (user_id, source_event_id)
-            WHERE source_event_id IS NOT NULL
-          DO UPDATE SET source_event_id = EXCLUDED.source_event_id
-          RETURNING id, title, body, event_code, read_at, created_at, project_id, workspace_id
+        INSERT INTO notifications.notifications (
+          user_id,
+          project_id,
+          event_code,
+          title,
+          body,
+          workspace_id,
+          source_event_id
         )
-        SELECT
-          i.id,
-          i.title,
-          i.body,
-          i.event_code,
-          i.read_at,
-          i.created_at,
-          i.project_id,
-          hr.delivery_project_id,
-          COALESCE(i.workspace_id, hr.group_id) AS group_id
-        FROM inserted i
-        LEFT JOIN hierarchy.repositories hr
-          ON hr.provisioned_project_id = i.project_id;
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (user_id, source_event_id)
+          WHERE source_event_id IS NOT NULL
+        DO UPDATE SET source_event_id = EXCLUDED.source_event_id
+        RETURNING id, title, body, event_code, read_at, created_at, project_id, workspace_id;
       `,
       [
         input.userId,
@@ -162,7 +152,8 @@ export class NotificationsRepository {
     if (!row) {
       throw new Error('Notification insert did not return a row');
     }
-    return this.toItem(row);
+    const [item] = await this.toItems([row]);
+    return item as NotificationItem;
   }
 
   async getPreferences(userId: string): Promise<NotificationPreferences> {
@@ -225,7 +216,24 @@ export class NotificationsRepository {
     return this.toPreferences(row);
   }
 
-  private toItem(row: NotificationRow): NotificationItem {
+  private async toItems(rows: NotificationRow[]): Promise<NotificationItem[]> {
+    const placements = await this.accessDirectory.findProjectPlacements(
+      rows
+        .map((row) => row.project_id)
+        .filter((id): id is string => Boolean(id)),
+    );
+    return rows.map((row) =>
+      this.toItem(
+        row,
+        row.project_id ? placements.get(row.project_id) : undefined,
+      ),
+    );
+  }
+
+  private toItem(
+    row: NotificationRow,
+    placement: ProjectPlacement | undefined,
+  ): NotificationItem {
     return {
       id: row.id,
       title: row.title,
@@ -234,8 +242,8 @@ export class NotificationsRepository {
       readAt: this.toIsoStringOrNull(row.read_at),
       createdAt: this.toIsoString(row.created_at),
       projectId: row.project_id ?? null,
-      groupId: row.group_id ?? null,
-      deliveryProjectId: row.delivery_project_id ?? null,
+      groupId: row.workspace_id ?? placement?.groupId ?? null,
+      deliveryProjectId: placement?.deliveryProjectId ?? null,
     };
   }
 

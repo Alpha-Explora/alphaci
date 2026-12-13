@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
 import { parseAuditCursor } from '#kernel/rules/audit-cursor.rules';
 import { isForeignKeyViolation } from '#kernel/db/postgres-errors';
 import type {
@@ -42,7 +46,6 @@ interface AuditEventRow {
 }
 
 interface AuditEventListRowRaw extends AuditEventRow {
-  actor_login: string | null;
   external_id: string | null;
 }
 
@@ -58,7 +61,11 @@ interface GithubSyncRow {
 
 @Injectable()
 export class AuditEventsRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+  ) {}
 
   async create(input: CreateAuditEventInput): Promise<AuditEventRecord> {
     try {
@@ -122,7 +129,6 @@ export class AuditEventsRepository {
           event.workspace_id,
           event.project_id,
           event.actor_user_id,
-          user_profile.login AS actor_login,
           event.external_id,
           event.event_code,
           event.message,
@@ -132,8 +138,6 @@ export class AuditEventsRepository {
             'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
           ) AS created_at
         FROM audit.audit_events AS event
-        LEFT JOIN identity.app_users AS user_profile
-          ON user_profile.id = event.actor_user_id
         WHERE (
             event.project_id = $1
             OR (
@@ -163,9 +167,20 @@ export class AuditEventsRepository {
       ],
     );
 
+    const actorIds = result.rows
+      .map((row) => row.actor_user_id)
+      .filter((id): id is string => id !== null);
+    const actors = new Map(
+      (await this.accessDirectory.findUsers(actorIds)).map((user) => [
+        user.id,
+        user.login,
+      ]),
+    );
     return result.rows.map((row) => ({
       ...this.toRecord(row),
-      actorLogin: row.actor_login,
+      actorLogin: row.actor_user_id
+        ? (actors.get(row.actor_user_id) ?? null)
+        : null,
       scope: row.external_id?.startsWith('github:')
         ? 'github'
         : row.project_id === null
@@ -224,6 +239,11 @@ export class AuditEventsRepository {
     if (batch.events.length === 0) {
       return 0;
     }
+    const actorIds = await this.accessDirectory.findUserIdsByLogin(
+      batch.events
+        .map((event) => event.actorLogin)
+        .filter((login): login is string => Boolean(login)),
+    );
     const result = await this.databaseService.query<{ id: string }>(
       `
         INSERT INTO audit.audit_events (
@@ -239,13 +259,7 @@ export class AuditEventsRepository {
         SELECT
           $1::uuid,
           $2::uuid,
-          (
-            SELECT profile.id
-            FROM identity.app_users AS profile
-            WHERE e.actor_login IS NOT NULL
-              AND lower(profile.login) = lower(e.actor_login)
-            LIMIT 1
-          ),
+          e.actor_user_id,
           e.event_code,
           e.message,
           e.metadata::jsonb,
@@ -255,14 +269,14 @@ export class AuditEventsRepository {
           $3::text[],
           $4::text[],
           $5::text[],
-          $6::text[],
+          $6::uuid[],
           $7::text[],
           $8::timestamptz[]
         ) AS e(
           external_id,
           event_code,
           message,
-          actor_login,
+          actor_user_id,
           metadata,
           created_at
         )
@@ -275,7 +289,11 @@ export class AuditEventsRepository {
         batch.events.map((event) => event.externalId),
         batch.events.map((event) => event.eventCode),
         batch.events.map((event) => event.message),
-        batch.events.map((event) => event.actorLogin),
+        batch.events.map((event) =>
+          event.actorLogin
+            ? (actorIds.get(event.actorLogin.toLowerCase()) ?? null)
+            : null,
+        ),
         batch.events.map((event) => JSON.stringify(event.metadata)),
         batch.events.map((event) => event.occurredAt),
       ],
