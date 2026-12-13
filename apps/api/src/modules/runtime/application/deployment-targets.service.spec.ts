@@ -1638,7 +1638,7 @@ describe('DeploymentTargetsService', () => {
       });
     });
 
-    it('reports a provider 429 as unavailable with our own sentence, never the raw provider body', async () => {
+    it('reports a provider 429 as rate limited with our own sentence, never the raw provider body', async () => {
       deploymentTargetsRepository.findDeploymentTargetForUser.mockResolvedValueOnce(
         {
           id: 'target-1',
@@ -1665,6 +1665,8 @@ describe('DeploymentTargetsService', () => {
       expect(result).toEqual({
         source: 'unavailable',
         reason: 'Render rate limit exceeded; retry in 30s',
+        rateLimited: true,
+        retryAfterMs: 30_000,
         logs: [],
         hasMore: false,
         next: null,

@@ -266,7 +266,7 @@ describe('DeploymentTargetsController', () => {
     );
   });
 
-  it('streams the deployment target logs as an SSE message', async () => {
+  it('streams the deployment target logs as an SSE snapshot', async () => {
     const service = makeService();
     const controller = new DeploymentTargetsController(
       service,
@@ -276,39 +276,17 @@ describe('DeploymentTargetsController', () => {
     const stream = controller.logsStream(request, 'project-1', 'target-1');
     const event = await firstValueFrom(stream);
 
-    expect(event).toEqual({ data: { source: 'live', logs: [] } });
+    expect(event).toMatchObject({
+      data: { kind: 'snapshot', source: 'live', logs: [] },
+    });
     expect(service.openLogsReader).toHaveBeenCalledWith(
       'project-1',
       'target-1',
       'user-1',
     );
-    const reader = await service.openLogsReader('project-1', 'target-1', 'u');
-    expect(reader.read).toHaveBeenCalledWith({});
   });
 
-  it('emits an error-shaped SSE message when the target cannot be opened', async () => {
-    const service = makeService();
-    service.openLogsReader.mockRejectedValueOnce(
-      new Error('Deployment target not found'),
-    );
-    const controller = new DeploymentTargetsController(
-      service,
-      new DeploymentLogsHubService(),
-    );
-
-    const stream = controller.logsStream(request, 'project-1', 'target-1');
-    const event = await firstValueFrom(stream);
-
-    expect(event).toEqual({
-      data: {
-        source: 'simulated',
-        reason: 'Deployment target not found',
-        logs: [],
-      },
-    });
-  });
-
-  it('reports an append-mode open failure as an unavailable status', async () => {
+  it('reports an open failure as an unavailable status', async () => {
     const service = makeService();
     service.openLogsReader.mockRejectedValueOnce(
       new Error('Deployment target not found'),
@@ -319,7 +297,7 @@ describe('DeploymentTargetsController', () => {
     );
 
     const event = await firstValueFrom(
-      controller.logsStream(request, 'project-1', 'target-1', 'append'),
+      controller.logsStream(request, 'project-1', 'target-1'),
     );
 
     expect(event).toEqual({
@@ -353,7 +331,7 @@ describe('DeploymentTargetsController', () => {
 
       const events: unknown[] = [];
       const subscription = controller
-        .logsStream(request, 'project-1', 'target-1', 'append')
+        .logsStream(request, 'project-1', 'target-1')
         .subscribe((event) => events.push(event));
       await jest.advanceTimersByTimeAsync(0);
       subscription.unsubscribe();

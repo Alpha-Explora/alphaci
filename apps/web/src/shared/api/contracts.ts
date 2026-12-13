@@ -144,7 +144,6 @@ export type {
   DeploymentLogsSource,
   DeploymentLogStreamEvent,
   DeploymentLogsWindow,
-  LegacyDeploymentLogStreamEvent,
   LogDirection,
   LogFilterKey,
   LogLevel,
