@@ -54,6 +54,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 ### Changed
 
 - **QA:** Stored "Returned to dev" results become Failed and "In progress" results become Pending, and the database refuses both values. Apply `20261212020000_fold_retired_run_statuses.sql`.
+- **Home:** Ready for re-test, open defects and Awaiting promotion always show counts. The "Needs a newer backend" notes and the run-state-only production list for older servers are gone.
 - **Hosting:** Deployment logs over a fixed time range show the provider's rate-limit countdown and then a Retry button. The log stream always sends a snapshot followed by new lines; the older full-page stream is gone.
 - **QA:** When a Project is gone or you lost access, its QA testing, requirements, my items, readiness, to-dos, coverage and versions show an error you can retry instead of disappearing.
 - **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.

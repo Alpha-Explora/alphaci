@@ -74,7 +74,11 @@ export function snapshot(
   };
 }
 
-const NO_COUNTS = { readyForQa: null, openDefects: null, members: null };
+const EMPTY_COUNTS = {
+  readyForQa: 0,
+  openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
+  members: { developer: 1, qa: 1 },
+};
 
 export function qaProject(
   id: string,
@@ -85,7 +89,7 @@ export function qaProject(
     deliveryProject: { id, name },
     requirements: [],
     latestRun: null,
-    counts: NO_COUNTS,
+    counts: EMPTY_COUNTS,
     promotion: null,
     viewerMembership: null,
     iteration: null,
@@ -195,38 +199,10 @@ export const LOYALTY = qaProject('dp-new', 'Loyalty', {
   },
 });
 
-const ALL_SUPPORTED = {
-  latestRun: true,
-  counts: true,
-  promotion: true,
-  viewerMembership: true,
-};
-
 export function overview(
   projects: TeamQaProject[] = [SHOP, PAY, LOYALTY],
-  supports: Partial<TeamQaOverview['supports']> = {},
 ): TeamQaOverview {
-  return { projects, supports: { ...ALL_SUPPORTED, ...supports } };
-}
-
-export function olderOverview(): TeamQaOverview {
-  const strip = (project: TeamQaProject): TeamQaProject => ({
-    ...project,
-    latestRun: null,
-    counts: NO_COUNTS,
-    promotion: null,
-    viewerMembership: null,
-    iteration: null,
-  });
-  return {
-    projects: [SHOP, PAY, LOYALTY].map(strip),
-    supports: {
-      latestRun: false,
-      counts: false,
-      promotion: false,
-      viewerMembership: false,
-    },
-  };
+  return { projects };
 }
 
 export function run(

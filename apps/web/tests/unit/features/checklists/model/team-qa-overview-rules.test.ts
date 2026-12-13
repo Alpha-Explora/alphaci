@@ -46,12 +46,6 @@ describe('normalizeTeamQaOverview', () => {
       groups: [newerGroup],
       unassigned: [],
     });
-    expect(overview.supports).toEqual({
-      latestRun: true,
-      counts: true,
-      promotion: true,
-      viewerMembership: true,
-    });
     const [project] = overview.projects;
     expect(project.deliveryProject).toEqual({ id: 'dp-1', name: 'Storefront' });
     expect(project.requirements[0]).toEqual(requirement);
@@ -61,7 +55,7 @@ describe('normalizeTeamQaOverview', () => {
     expect(project.viewerMembership).toBe('developer');
   });
 
-  it("reads an older backend's Project as not known, never as zero", () => {
+  it('reads a Project without a run, promotion or counts as empty', () => {
     const overview = normalizeTeamQaOverview({
       groups: [
         {
@@ -70,18 +64,12 @@ describe('normalizeTeamQaOverview', () => {
         },
       ],
     });
-    expect(overview.supports).toEqual({
-      latestRun: false,
-      counts: false,
-      promotion: false,
-      viewerMembership: false,
-    });
     const [project] = overview.projects;
     expect(project.latestRun).toBeNull();
     expect(project.counts).toEqual({
-      readyForQa: null,
-      openDefects: null,
-      members: null,
+      readyForQa: 0,
+      openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
+      members: { developer: 0, qa: 0 },
     });
     expect(project.promotion).toBeNull();
     expect(project.viewerMembership).toBeNull();
@@ -125,8 +113,8 @@ describe('normalizeTeamQaOverview', () => {
     ]);
     expect(project.latestRun).toBeNull();
     expect(project.counts).toEqual({
-      readyForQa: null,
-      openDefects: null,
+      readyForQa: 0,
+      openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
       members: { developer: 0, qa: 0 },
     });
     expect(project.promotion).toBeNull();
@@ -149,14 +137,6 @@ describe('normalizeTeamQaOverview', () => {
   });
 
   it('reads a body that is not an overview as empty', () => {
-    expect(normalizeTeamQaOverview(null)).toEqual({
-      projects: [],
-      supports: {
-        latestRun: false,
-        counts: false,
-        promotion: false,
-        viewerMembership: false,
-      },
-    });
+    expect(normalizeTeamQaOverview(null)).toEqual({ projects: [] });
   });
 });

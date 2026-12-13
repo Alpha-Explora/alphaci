@@ -32,7 +32,7 @@ import {
   type BlockContext,
 } from './persona-blocks';
 
-export const NEEDS_NEWER_BACKEND = 'Needs a newer backend.';
+export const QA_COUNTS_MISSING = 'QA counts did not load.';
 
 function VerificationLink({
   row,
@@ -178,7 +178,7 @@ export function retestBlock(ctx: BlockContext): ReactNode {
       {rows ? (
         <RetestList rows={rows} reduced={ctx.reduced} />
       ) : (
-        <EmptyLine>{NEEDS_NEWER_BACKEND}</EmptyLine>
+        <EmptyLine>{QA_COUNTS_MISSING}</EmptyLine>
       )}
     </HomeSideBlock>
   );
@@ -186,7 +186,6 @@ export function retestBlock(ctx: BlockContext): ReactNode {
 
 function DefectBreakdown({ ctx }: Readonly<{ ctx: BlockContext }>) {
   const defects = ctx.data.defects;
-  if (!defects) return <EmptyLine>{NEEDS_NEWER_BACKEND}</EmptyLine>;
   const segments = defectSegments(defects);
   if (segmentTotal(segments) === 0)
     return <EmptyLine>No open defects.</EmptyLine>;

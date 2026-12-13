@@ -6,7 +6,6 @@ import type {
   TeamQaLatestRun,
   TeamQaMembership,
   TeamQaOverview,
-  TeamQaOverviewSupport,
   TeamQaProject,
   TeamQaProjectCounts,
   TeamQaPromotion,
@@ -103,9 +102,8 @@ function latestRunFrom(value: unknown): TeamQaLatestRun | null {
   };
 }
 
-function defectsFrom(value: unknown): TeamQaDefectCounts | null {
-  const raw = record(value);
-  if (!raw) return null;
+function defectsFrom(value: unknown): TeamQaDefectCounts {
+  const raw = record(value) ?? {};
   return {
     blocker: count(raw.blocker),
     major: count(raw.major),
@@ -115,15 +113,14 @@ function defectsFrom(value: unknown): TeamQaDefectCounts | null {
 }
 
 function membersFrom(value: unknown): TeamQaProjectCounts['members'] {
-  const raw = record(value);
-  if (!raw) return null;
+  const raw = record(value) ?? {};
   return { developer: count(raw.developer), qa: count(raw.qa) };
 }
 
 function countsFrom(value: unknown): TeamQaProjectCounts {
   const raw = record(value) ?? {};
   return {
-    readyForQa: countOrNull(raw.readyForQa),
+    readyForQa: count(raw.readyForQa),
     openDefects: defectsFrom(raw.openDefects),
     members: membersFrom(raw.members),
   };
@@ -165,19 +162,8 @@ function projectFrom(group: Loose): TeamQaProject | null {
   };
 }
 
-function supportsFrom(groups: ReadonlyArray<Loose>): TeamQaOverviewSupport {
-  return {
-    latestRun: groups.some((group) => 'latestRun' in group),
-    counts: groups.some((group) => record(group.counts) !== null),
-    promotion: groups.some((group) => 'promotion' in group),
-    viewerMembership: groups.some((group) => 'viewerMembership' in group),
-  };
-}
-
 export function normalizeTeamQaOverview(value: unknown): TeamQaOverview {
-  const groups = records(record(value)?.groups);
   return {
-    projects: groups.map(projectFrom).filter(isPresent),
-    supports: supportsFrom(groups),
+    projects: records(record(value)?.groups).map(projectFrom).filter(isPresent),
   };
 }

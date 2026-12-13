@@ -181,7 +181,7 @@ export function revisionOptions(
 const STATUS_COPY: Readonly<Record<number, string>> = {
   401: 'Your session has ended. Sign in again to start the next version.',
   403: 'Only a Product owner or admin can start the next version.',
-  404: 'This Project could not be found, or this server cannot start versions yet.',
+  404: 'This Project could not be found, or you are no longer in its team.',
 };
 
 export function startIterationErrorMessage(cause: unknown): string {

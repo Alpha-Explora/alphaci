@@ -6,7 +6,6 @@ import {
   type HomeLinkContext,
 } from './home-persona-rules';
 import type {
-  LegacyRunRow,
   OpenRunRow,
   ProductionView,
   ReadyForProductionRow,
@@ -110,8 +109,8 @@ export function readyForRetestTotal(
   overview: TeamQaOverview | null,
   projects: ReadonlyArray<TeamQaProject>,
 ): number | null {
-  if (!overview?.supports.counts) return null;
-  return sumOver(projects, (project) => project.counts.readyForQa ?? 0);
+  if (!overview) return null;
+  return sumOver(projects, (project) => project.counts.readyForQa);
 }
 
 function byName<T extends { name: string }>(a: T, b: T): number {
@@ -167,12 +166,12 @@ export function retestRows(
   projects: ReadonlyArray<TeamQaProject>,
   links: HomeLinkContext,
 ): RetestRow[] | null {
-  if (!overview?.supports.counts) return null;
+  if (!overview) return null;
   return projects
     .map((project) => ({
       deliveryProjectId: project.deliveryProject.id,
       name: project.deliveryProject.name,
-      ready: project.counts.readyForQa ?? 0,
+      ready: project.counts.readyForQa,
       href: projectStudioHref(links, project.deliveryProject.id, 'qa'),
     }))
     .filter((row) => row.ready > 0)
@@ -193,12 +192,10 @@ function addDefects(
 
 export function defectTotals(
   projects: ReadonlyArray<TeamQaProject>,
-): TeamQaDefectCounts | null {
-  const counted = projects
+): TeamQaDefectCounts {
+  return projects
     .map((project) => project.counts.openDefects)
-    .filter((counts): counts is TeamQaDefectCounts => counts !== null);
-  if (counted.length === 0) return null;
-  return counted.reduce(addDefects, ZERO_DEFECTS);
+    .reduce(addDefects, ZERO_DEFECTS);
 }
 
 const SHIPPABLE_VERDICTS: ReadonlySet<QaVerdict> = new Set<QaVerdict>([
@@ -260,42 +257,12 @@ function openRunRow(
   };
 }
 
-function legacyRows(
-  projects: ReadonlyArray<TeamQaProject>,
-  links: HomeLinkContext,
-): LegacyRunRow[] {
-  const rows: LegacyRunRow[] = [];
-  for (const project of projects) {
-    const status = projectRunStatus(project);
-    if (!status) continue;
-    rows.push({
-      deliveryProjectId: project.deliveryProject.id,
-      name: project.deliveryProject.name,
-      status,
-      href: projectStudioHref(links, project.deliveryProject.id, 'po'),
-    });
-  }
-  return rows.sort(
-    (a, b) =>
-      RUN_STATUS_ORDER[b.status] - RUN_STATUS_ORDER[a.status] || byName(a, b),
-  );
-}
-
 export function productionView(
   overview: TeamQaOverview | null,
   links: HomeLinkContext,
 ): ProductionView {
-  if (!overview)
-    return { mode: 'unavailable', ready: [], open: [], legacy: [] };
+  if (!overview) return { mode: 'unavailable', ready: [], open: [] };
   const projects = overview.projects;
-  if (!overview.supports.latestRun) {
-    return {
-      mode: 'legacy',
-      ready: [],
-      open: [],
-      legacy: legacyRows(projects, links),
-    };
-  }
   return {
     mode: 'full',
     ready: readyRows(projects, links),
@@ -305,6 +272,5 @@ export function productionView(
       .sort(
         (a, b) => b.failed + b.blocked - (a.failed + a.blocked) || byName(a, b),
       ),
-    legacy: [],
   };
 }

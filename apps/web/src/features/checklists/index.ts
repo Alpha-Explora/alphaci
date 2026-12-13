@@ -34,7 +34,6 @@ export type {
   TeamQaLatestRun,
   TeamQaMembership,
   TeamQaOverview,
-  TeamQaOverviewSupport,
   TeamQaProject,
   TeamQaProjectCounts,
   TeamQaPromotion,

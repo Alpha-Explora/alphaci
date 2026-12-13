@@ -236,7 +236,7 @@ describe('startIterationErrorMessage', () => {
       ),
     ).toBe('Only a Product owner or admin can start the next version.');
     expect(startIterationErrorMessage(apiErrorWith(404))).toBe(
-      'This Project could not be found, or this server cannot start versions yet.',
+      'This Project could not be found, or you are no longer in its team.',
     );
     expect(startIterationErrorMessage(apiErrorWith(401))).toBe(
       'Your session has ended. Sign in again to start the next version.',

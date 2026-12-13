@@ -15,7 +15,6 @@ import {
   RUNS,
   SHOP,
   LOYALTY,
-  olderOverview,
   overview,
   snapshot,
 } from '../home-persona-fixtures';
@@ -147,15 +146,6 @@ describe('buildPersonaDashboard: QA Team', () => {
       1, 2, 4, 2, 67,
     ]);
   });
-
-  it('dashes Ready for re-test on an older backend', () => {
-    const home = build('qa', true, olderOverview());
-    expect(
-      home.metrics.find((metric) => metric.id === 'ready-for-retest')?.value,
-    ).toBeNull();
-    expect(home.retest).toBeNull();
-    expect(home.defects).toBeNull();
-  });
 });
 
 describe('buildPersonaDashboard: Product owner', () => {
@@ -172,14 +162,6 @@ describe('buildPersonaDashboard: Product owner', () => {
     expect(home.production.ready.map((row) => row.name)).toEqual(['Payments']);
     expect(home.needsAttention.map((row) => row.name)).toEqual(['Payments']);
     expect(home.createProjectHref).toBe('/workflows?group=ws-1&new=project');
-  });
-
-  it('dashes Awaiting promotion when the backend sent no latestRun', () => {
-    const home = build('admin', true, olderOverview());
-    expect(home.production.mode).toBe('legacy');
-    expect(
-      home.metrics.find((metric) => metric.id === 'awaiting-promotion')?.value,
-    ).toBeNull();
   });
 });
 

@@ -203,7 +203,6 @@ describe('requirementsRepository', () => {
     expect(
       overview.projects.map((project) => project.viewerMembership),
     ).toEqual(['qa']);
-    expect(overview.supports.viewerMembership).toBe(true);
   });
 });
 
