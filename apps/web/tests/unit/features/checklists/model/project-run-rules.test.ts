@@ -38,8 +38,10 @@ import type { ProjectQaRun } from '../../../../../src/features/checklists/model/
 import { itemDraftFrom } from '../../../../../src/features/checklists/model/qa-run-rules';
 import { normalizeRequirementItem } from '../../../../../src/features/checklists/model/requirement-rules';
 import {
+  feedItemWire,
   headWire,
   itemWire,
+  myItemsWire,
   projectRunWire,
   runItemWire,
   SHA_BE,
@@ -475,7 +477,7 @@ describe('what the run panel says', () => {
 });
 
 describe('My QA items (project-wide)', () => {
-  const feed = {
+  const feed = feedItemWire({
     requirement: { id: 'req-1', name: 'Checkout', kind: 'functional' },
     item: itemWire({ progress: 'in_progress' }),
     runId: 'prun-1',
@@ -484,18 +486,15 @@ describe('My QA items (project-wide)', () => {
       defectSeverity: 'major',
       notes: 'Broken',
     }),
-  };
+  });
 
-  it('reads the four buckets and drops broken rows', () => {
-    const data = normalizeProjectMyItems({
-      returned: [
-        feed,
-        { requirement: {}, item: itemWire() },
-        { requirement: { id: 'r' } },
-      ],
-      inProgress: [{ ...feed, runId: null, runItem: null }],
-      todo: 'nope',
-    });
+  it("reads the four buckets with QA's findings on a returned item", () => {
+    const data = normalizeProjectMyItems(
+      myItemsWire({
+        returned: [feed],
+        inProgress: [{ ...feed, runId: null, runItem: null }],
+      }),
+    );
     expect(data.returned).toHaveLength(1);
     expect(data.returned[0].runItem).toMatchObject({
       status: 'failed',
@@ -507,19 +506,15 @@ describe('My QA items (project-wide)', () => {
     expect(data.readyForQa).toEqual([]);
     expect(projectMyItemsCount(data)).toBe(2);
     expect(feedItemKey(data.returned[0])).toBe('req-1:item-1');
-    expect(normalizeProjectMyItems(null)).toEqual({
-      returned: [],
-      inProgress: [],
-      todo: [],
-      readyForQa: [],
-    });
   });
 
   it('folds a saved item into whichever bucket holds it', () => {
-    const data = normalizeProjectMyItems({
-      returned: [feed],
-      todo: [{ ...feed, item: itemWire({ id: 'other' }) }],
-    });
+    const data = normalizeProjectMyItems(
+      myItemsWire({
+        returned: [feed],
+        todo: [{ ...feed, item: itemWire({ id: 'other' }) }],
+      }),
+    );
     const saved = normalizeRequirementItem(
       itemWire({ progress: 'done', rowVersion: 2 }),
       'req-1',
@@ -547,10 +542,6 @@ describe('as implemented by the backend (3147e15)', () => {
       canUpdate: false,
     });
     expect(allowedVerificationStatuses(value.items[0], OPEN, CAN)).toEqual([]);
-    expect(run().items[0]).toMatchObject({
-      sourceItemId: null,
-      canUpdate: null,
-    });
   });
 
   it('says nothing about a head no run is compared against', () => {

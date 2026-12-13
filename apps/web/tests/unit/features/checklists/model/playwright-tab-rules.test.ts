@@ -111,7 +111,7 @@ describe('Project run automation — normalising', () => {
         { repoFullName: 'no id' },
         'junk',
       ],
-      items: [runItemWire({ automated: { status: 'weird' } })],
+      items: [{ ...runItemWire(), automated: { status: 'weird' } }],
     });
     expect(value.automation).toEqual({ verify: null, quality: null });
     expect(value.automationByRepository).toHaveLength(1);

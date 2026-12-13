@@ -1,14 +1,16 @@
 import { canManageRequirements } from '@alphaci/persona-rules';
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  ProjectRequirementsResponseWire,
+  RequirementItemWire,
+  RequirementsOverviewWire,
+  RequirementWire,
+  SetProgressResponseWire,
+} from '@/shared/api/contracts';
 
 import { scheduleFrom } from './backlog-schedule-rules';
-import {
-  needsTestIdentifier,
-  VERIFICATION_TYPE_OPTIONS,
-} from './checklist-rules';
-import type { ChecklistVerificationType } from './checklist-types';
+import { needsTestIdentifier } from './checklist-rules';
 import { isStaleCode, qaCodeMessage } from './qa-error-messages';
-import type { QaActor } from './qa-run-types';
 import type {
   CreateRequirementInput,
   ProgressCounts,
@@ -25,14 +27,7 @@ import type {
   UpdateRequirementItemInput,
 } from './requirement-types';
 import { normalizeTestCategories } from './test-case-rules';
-import {
-  errorStatus,
-  oneOf,
-  record,
-  records,
-  text,
-  type Loose,
-} from './wire-readers';
+import { errorStatus } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
@@ -52,9 +47,6 @@ export const PROGRESS_VALUES: ReadonlyArray<RequirementProgress> = [
 export const REQUIREMENT_NAME_MAX = 200;
 export const REQUIREMENT_ITEM_TITLE_MAX = 300;
 export const ACCEPTANCE_CRITERIA_MAX = 4000;
-
-const VERIFICATION_TYPES: ReadonlyArray<ChecklistVerificationType> =
-  VERIFICATION_TYPE_OPTIONS.map((option) => option.value);
 
 const PROGRESS_SETTERS: ReadonlyArray<AppRole> = ['member', 'lead', 'admin'];
 const VERIFIERS: ReadonlyArray<AppRole> = ['qa', 'lead', 'admin'];
@@ -91,15 +83,10 @@ export function resolveRequirementPermissions(
   data: Pick<ProjectRequirements, 'permissions'> | null,
   role: Role,
 ): RequirementPermissions {
+  if (data) return data.permissions;
   return {
-    canManage: resolveFlag(
-      data?.permissions.canManage,
-      canManageRequirements(role),
-    ),
-    canSetProgress: resolveFlag(
-      data?.permissions.canSetProgress,
-      canSetProgress(role),
-    ),
+    canManage: canManageRequirements(role),
+    canSetProgress: canSetProgress(role),
   };
 }
 
@@ -110,12 +97,11 @@ export function isRequirementArchived(
 }
 
 export function itemProgressEditable(
-  item: Pick<RequirementItem, 'canSetProgress' | 'rowVersion'>,
+  item: Pick<RequirementItem, 'canSetProgress'>,
   canSetProgressHere: boolean,
   archived = false,
 ): boolean {
-  if (archived || item.rowVersion === null || !canSetProgressHere) return false;
-  return item.canSetProgress !== false;
+  return !archived && canSetProgressHere && item.canSetProgress;
 }
 
 const PROGRESS_LABELS: Record<RequirementProgress, string> = {
@@ -192,23 +178,6 @@ export function donePercent(counts: ProgressCounts): number {
   return total === 0 ? 0 : Math.round((counts.done / total) * 100);
 }
 
-function actorFrom(value: unknown): QaActor | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const login = text(raw?.login);
-  return id && login ? { id, login } : null;
-}
-
-function wholeOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
-    ? value
-    : null;
-}
-
-function count(value: unknown): number {
-  return wholeOrNull(value) ?? 0;
-}
-
 export function countProgress(
   items: ReadonlyArray<Pick<RequirementItem, 'progress'>>,
 ): ProgressCounts {
@@ -217,143 +186,78 @@ export function countProgress(
   return counts;
 }
 
-function itemDefinitionFrom(raw: Loose) {
-  return {
-    position:
-      typeof raw.position === 'number' && Number.isFinite(raw.position)
-        ? raw.position
-        : 0,
-    acceptanceCriteria: text(raw.acceptanceCriteria),
-    verificationType:
-      oneOf(raw.verificationType, VERIFICATION_TYPES) ?? 'manual',
-    testIdentifier: text(raw.testIdentifier),
-  };
-}
-
 export function normalizeRequirementItem(
-  value: unknown,
+  wire: RequirementItemWire,
   requirementId: string,
-): RequirementItem | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const title = text(raw?.title);
-  if (!raw || !id || !title) return null;
+): RequirementItem {
   return {
-    id,
+    id: wire.id,
     requirementId,
-    title,
-    ...itemDefinitionFrom(raw),
-    progress: oneOf(raw.progress, PROGRESS_VALUES) ?? 'todo',
-    progressBy: actorFrom(raw.progressBy),
-    progressAt: text(raw.progressAt),
-    rowVersion: wholeOrNull(raw.rowVersion),
-    canSetProgress:
-      typeof raw.canSetProgress === 'boolean' ? raw.canSetProgress : null,
-    testCategories: normalizeTestCategories(raw.testCategories),
-    ...scheduleFrom(raw),
+    position: wire.position,
+    title: wire.title,
+    acceptanceCriteria: wire.acceptanceCriteria,
+    verificationType: wire.verificationType,
+    testIdentifier: wire.testIdentifier,
+    progress: wire.progress,
+    progressBy: wire.progressBy,
+    progressAt: wire.progressAt,
+    rowVersion: wire.rowVersion,
+    canSetProgress: wire.canSetProgress,
+    testCategories: normalizeTestCategories(wire.testCategories),
+    ...scheduleFrom(wire),
   };
 }
 
-function itemsFrom(value: unknown, requirementId: string): RequirementItem[] {
-  return records(value)
-    .map((raw) => normalizeRequirementItem(raw, requirementId))
-    .filter((item): item is RequirementItem => item !== null)
-    .sort((a, b) => a.position - b.position);
-}
-
-function countsFrom(value: unknown, items: RequirementItem[]): ProgressCounts {
-  const raw = record(value);
-  if (!raw) return countProgress(items);
+export function normalizeRequirement(wire: RequirementWire): Requirement {
   return {
-    todo: count(raw.todo),
-    in_progress: count(raw.in_progress),
-    done: count(raw.done),
-  };
-}
-
-function datesFrom(raw: Loose) {
-  return {
-    archivedAt: text(raw.archivedAt),
-    createdAt: text(raw.createdAt),
-    updatedAt: text(raw.updatedAt),
-  };
-}
-
-export function normalizeRequirement(value: unknown): Requirement | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!raw || !id) return null;
-  const items = itemsFrom(raw.items, id);
-  return {
-    id,
-    kind: oneOf(raw.kind, REQUIREMENT_KINDS) ?? 'system',
-    deliveryProjectId: text(raw.deliveryProjectId),
-    workspaceId: text(raw.workspaceId),
-    name: text(raw.name) ?? 'Untitled requirement',
-    description: text(raw.description),
-    version: wholeOrNull(raw.version),
-    ...datesFrom(raw),
-    legacyChecklistId: text(raw.legacyChecklistId),
-    items,
-    progressCounts: countsFrom(raw.progressCounts, items),
-  };
-}
-
-function flag(value: unknown): boolean | null {
-  return typeof value === 'boolean' ? value : null;
-}
-
-function deliveryProjectFrom(
-  value: unknown,
-): ProjectRequirements['deliveryProject'] {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!id) return null;
-  return {
-    id,
-    name: text(raw?.name) ?? 'Project',
-    groupId: text(raw?.groupId),
+    id: wire.id,
+    kind: wire.kind,
+    deliveryProjectId: wire.deliveryProjectId,
+    workspaceId: wire.workspaceId,
+    name: wire.name,
+    description: wire.description,
+    version: wire.version,
+    archivedAt: wire.archivedAt,
+    createdAt: wire.createdAt,
+    updatedAt: wire.updatedAt,
+    legacyChecklistId: wire.legacyChecklistId,
+    items: wire.items
+      .map((item) => normalizeRequirementItem(item, wire.id))
+      .sort((a, b) => a.position - b.position),
+    progressCounts: wire.progressCounts,
   };
 }
 
 export function normalizeProjectRequirements(
-  value: unknown,
+  wire: ProjectRequirementsResponseWire,
 ): ProjectRequirements {
-  const raw = record(value) ?? {};
-  const permissions = record(raw.permissions);
   return {
-    deliveryProject: deliveryProjectFrom(raw.deliveryProject),
-    requirements: records(raw.requirements)
-      .map(normalizeRequirement)
-      .filter((entry): entry is Requirement => entry !== null),
+    deliveryProject: wire.deliveryProject,
+    requirements: wire.requirements.map(normalizeRequirement),
     permissions: {
-      canManage: flag(permissions?.canManage),
-      canSetProgress: flag(permissions?.canSetProgress),
+      canManage: wire.permissions.canManage,
+      canSetProgress: wire.permissions.canSetProgress,
     },
   };
 }
 
 export function normalizeProgressResult(
-  value: unknown,
+  wire: SetProgressResponseWire,
   previous: RequirementItem,
 ): SetProgressResult {
-  const raw = record(value);
-  const item = normalizeRequirementItem(raw?.item, previous.requirementId);
   return {
-    item: item ?? previous,
-    readyForQaNotified: raw?.readyForQaNotified === true,
+    item: normalizeRequirementItem(wire.item, previous.requirementId),
+    readyForQaNotified: wire.readyForQaNotified,
   };
 }
 
 export function requirementCountsByProject(
-  value: unknown,
+  wire: RequirementsOverviewWire,
 ): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const group of records(record(value)?.groups)) {
-    const id = text(record(group.deliveryProject)?.id);
-    if (!id) continue;
-    counts[id] = records(group.requirements).filter(
-      (entry) => !text(entry.archivedAt),
+  for (const group of wire.groups) {
+    counts[group.deliveryProject.id] = group.requirements.filter(
+      (entry) => entry.archivedAt === null,
     ).length;
   }
   return counts;
@@ -557,7 +461,6 @@ export function updateRequirementPayload(
   requirement: Pick<Requirement, 'name' | 'description' | 'version'>,
   draft: RequirementDraft,
 ): UpdateRequirementInput | null {
-  if (requirement.version === null) return null;
   const body: UpdateRequirementInput = { expectedVersion: requirement.version };
   const name = draft.name.trim();
   const description = trimmedOrNull(draft.description);
@@ -623,7 +526,6 @@ export function updateItemPayload(
   item: RequirementItem,
   draft: RequirementItemDraft,
 ): UpdateRequirementItemInput | null {
-  if (item.rowVersion === null) return null;
   const next = createItemPayload(draft);
   const body: UpdateRequirementItemInput = {
     expectedRowVersion: item.rowVersion,

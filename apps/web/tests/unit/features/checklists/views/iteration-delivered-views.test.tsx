@@ -271,7 +271,11 @@ function loadRequirements() {
   requirements.listForProject.mockResolvedValue(
     normalizeProjectRequirements(
       projectRequirementsWire({
-        permissions: { canManage: true, canSetProgress: true },
+        permissions: {
+          canManage: true,
+          canSetProgress: true,
+          canManageTestCases: true,
+        },
       }),
     ),
   );

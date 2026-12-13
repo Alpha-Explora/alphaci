@@ -14,6 +14,7 @@ import type {
   ProjectBranchPreview,
 } from '../../../../../src/shared/api/contracts';
 import { ApiError } from '../../../../../src/shared/api/request';
+import { normalizeTestCases } from '../../../../../src/features/runs/test-report';
 import { checklist } from '../checklist-fixtures';
 import {
   automated,
@@ -490,7 +491,7 @@ describe('Studio column — the Playwright tab', () => {
         failed: 1,
         failures: [],
         failuresTruncated: false,
-        cases: realCases,
+        cases: normalizeTestCases(realCases)!,
       },
     });
     setup(

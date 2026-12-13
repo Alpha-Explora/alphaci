@@ -1,61 +1,25 @@
-import type { ChecklistVerificationType } from './checklist-types';
+import type {
+  BacklogPriority,
+  ChecklistVerificationType,
+  ProgressCounts,
+  RequirementKind,
+  RequirementProgress,
+} from '@/shared/api/contracts';
+
 import type { QaActor } from './qa-run-types';
 import type { TestCategoryDefinition } from './test-case-types';
 
-export type RequirementKind = 'functional' | 'system';
-
-export type RequirementProgress = 'todo' | 'in_progress' | 'done';
-
-export type BacklogPriority = 'low' | 'medium' | 'high' | 'urgent';
-
-export interface ProgressCounts {
-  todo: number;
-  in_progress: number;
-  done: number;
-}
-
-export interface RequirementItemWire {
-  id: string;
-  position: number;
-  title: string;
-  acceptanceCriteria: string | null;
-  verificationType: ChecklistVerificationType;
-  testIdentifier: string | null;
-  progress: RequirementProgress;
-  progressBy: QaActor | null;
-  progressAt: string | null;
-  rowVersion: number;
-  canSetProgress: boolean;
-  testCategories?: TestCategoryDefinition[];
-}
-
-export interface RequirementWire {
-  id: string;
-  kind: RequirementKind;
-  deliveryProjectId: string | null;
-  workspaceId: string;
-  name: string;
-  description: string | null;
-  version: number;
-  archivedAt: string | null;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  legacyChecklistId: string | null;
-  items: RequirementItemWire[];
-  progressCounts: ProgressCounts;
-}
-
-export interface ProjectRequirementsResponseWire {
-  deliveryProject: { id: string; name: string; groupId: string };
-  requirements: RequirementWire[];
-  permissions: { canManage: boolean; canSetProgress: boolean };
-}
-
-export interface SetProgressResponseWire {
-  item: RequirementItemWire;
-  readyForQaNotified: boolean;
-}
+export type {
+  BacklogPriority,
+  ProgressCounts,
+  ProjectRequirementsResponseWire,
+  RequirementBatchWire,
+  RequirementItemWire,
+  RequirementKind,
+  RequirementProgress,
+  RequirementWire,
+  SetProgressResponseWire,
+} from '@/shared/api/contracts';
 
 export interface RequirementItem {
   id: string;
@@ -68,8 +32,8 @@ export interface RequirementItem {
   progress: RequirementProgress;
   progressBy: QaActor | null;
   progressAt: string | null;
-  rowVersion: number | null;
-  canSetProgress: boolean | null;
+  rowVersion: number;
+  canSetProgress: boolean;
   testCategories: TestCategoryDefinition[];
   dueDate?: string | null;
   priority?: BacklogPriority | null;
@@ -79,25 +43,25 @@ export interface Requirement {
   id: string;
   kind: RequirementKind;
   deliveryProjectId: string | null;
-  workspaceId: string | null;
+  workspaceId: string;
   name: string;
   description: string | null;
-  version: number | null;
+  version: number;
   archivedAt: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
   legacyChecklistId: string | null;
   items: RequirementItem[];
   progressCounts: ProgressCounts;
 }
 
 export interface RequirementPermissionFlags {
-  canManage: boolean | null;
-  canSetProgress: boolean | null;
+  canManage: boolean;
+  canSetProgress: boolean;
 }
 
 export interface ProjectRequirements {
-  deliveryProject: { id: string; name: string; groupId: string | null } | null;
+  deliveryProject: { id: string; name: string; groupId: string };
   requirements: Requirement[];
   permissions: RequirementPermissionFlags;
 }

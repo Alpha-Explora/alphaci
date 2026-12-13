@@ -45,6 +45,8 @@ const item = (overrides: Partial<ProjectQaRunItem> = {}): ProjectQaRunItem => ({
   acceptanceCriteria: 'Receipt shown',
   progress: 'done',
   attachmentCount: 2,
+  testCategories: [],
+  poAcceptance: { status: 'pending', acceptedBy: null, acceptedAt: null },
   ...overrides,
 });
 

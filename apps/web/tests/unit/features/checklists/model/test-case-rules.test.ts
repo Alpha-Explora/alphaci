@@ -10,33 +10,19 @@ import {
   canManageTestCases,
   countTestCases,
   normalizeRunTestCategories,
-  normalizeTestCategories,
   testCaseFormError,
   testCasesAttentionLabel,
   testCasesProgressLabel,
 } from '../../../../../src/features/checklists/model/test-case-rules';
-import { itemWire, projectRunWire, runItemWire } from '../requirement-fixtures';
+import type { RunTestCaseWire } from '../../../../../src/shared/api/contracts';
+import {
+  itemWire,
+  projectRunWire,
+  runItemWire,
+  runTestCaseWire,
+} from '../requirement-fixtures';
 
-function runTestCaseWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
-  return {
-    id: 'rtc-1',
-    sourceTestCaseId: 'tc-1',
-    position: 0,
-    title: 'Logs in with a saved password',
-    expectedResult: 'The profile shows in the header',
-    status: 'pending',
-    notes: null,
-    verifiedBy: null,
-    verifiedAt: null,
-    rowVersion: 1,
-    definitionRowVersion: 1,
-    ...overrides,
-  };
-}
-
-function storyWith(testCases: Array<Record<string, unknown>>) {
+function storyWith(testCases: RunTestCaseWire[]) {
   return runItemWire({
     testCategories: [
       { id: 'cat-1', name: 'Happy path', rowVersion: 1, testCases },
@@ -77,7 +63,10 @@ describe('reading test cases from the wire', () => {
       {
         id: null,
         name: 'Deleted category',
-        testCases: [runTestCaseWire({ status: 'maybe' }), runTestCaseWire()],
+        testCases: [
+          { ...runTestCaseWire(), status: 'maybe' },
+          runTestCaseWire(),
+        ],
       },
     ]);
     expect(categories).toHaveLength(1);
@@ -85,7 +74,7 @@ describe('reading test cases from the wire', () => {
     expect(categories[0].testCases).toHaveLength(1);
   });
 
-  it('carries test cases on a run item and on a requirement item; an older backend sends none', () => {
+  it('carries test cases on a run item and on a requirement item', () => {
     const run = normalizeProjectRun(
       projectRunWire({ items: [storyWith([runTestCaseWire()])] }),
     )!;
@@ -119,7 +108,6 @@ describe('reading test cases from the wire', () => {
       'req-1',
     )!;
     expect(item.testCategories[0].testCases[0].title).toBe('Logs in');
-    expect(normalizeTestCategories([{ id: 'c' }])).toEqual([]);
   });
 });
 
@@ -176,7 +164,7 @@ describe('Passed waits for every test case', () => {
   const OPEN = { status: 'open' as const };
 
   it('is not offered while a test case is pending, failed or blocked, and says why', () => {
-    for (const status of ['pending', 'failed', 'blocked']) {
+    for (const status of ['pending', 'failed', 'blocked'] as const) {
       const item = normalizeProjectRun(
         projectRunWire({ items: [storyWith([runTestCaseWire({ status })])] }),
       )!.items[0];

@@ -1,4 +1,12 @@
 import type {
+  MyQaItemsFeedItemWire,
+  ProjectMyQaItemsWire,
+  ProjectQaRunItemWire,
+  RequirementsOverviewWire,
+  RunTestCaseWire,
+  TeamQaRequirementSummary,
+} from '../../../../src/shared/api/contracts';
+import type {
   ProjectRequirementsResponseWire,
   RequirementItemWire,
   RequirementWire,
@@ -26,6 +34,7 @@ export function itemWire(
     progressAt: null,
     rowVersion: 1,
     canSetProgress: true,
+    testCategories: [],
     ...overrides,
   };
 }
@@ -90,7 +99,11 @@ export function projectRequirementsWire(
   return {
     deliveryProject: { id: DP_ID, name: 'storefront', groupId: 'ws-1' },
     requirements: [requirementWire(), systemRequirementWire()],
-    permissions: { canManage: true, canSetProgress: true },
+    permissions: {
+      canManage: true,
+      canSetProgress: true,
+      canManageTestCases: true,
+    },
     ...overrides,
   };
 }
@@ -108,12 +121,69 @@ export function headWire(
   };
 }
 
+export function feedItemWire(
+  overrides: Partial<MyQaItemsFeedItemWire> = {},
+): MyQaItemsFeedItemWire {
+  return {
+    requirement: {
+      id: 'req-1',
+      name: 'Checkout with saved cards',
+      kind: 'functional',
+    },
+    item: itemWire(),
+    runId: null,
+    runItem: null,
+    ...overrides,
+  };
+}
+
+export function myItemsWire(
+  overrides: Partial<ProjectMyQaItemsWire> = {},
+): ProjectMyQaItemsWire {
+  return {
+    returned: [],
+    inProgress: [],
+    todo: [],
+    readyForQa: [],
+    ...overrides,
+  };
+}
+
+export function runTestCaseWire(
+  overrides: Partial<RunTestCaseWire> = {},
+): RunTestCaseWire {
+  return {
+    id: 'rtc-1',
+    sourceTestCaseId: 'tc-1',
+    position: 0,
+    title: 'Logs in with a saved password',
+    expectedResult: 'The profile shows in the header',
+    status: 'pending',
+    notes: null,
+    verifiedBy: null,
+    verifiedAt: null,
+    rowVersion: 1,
+    definitionRowVersion: 1,
+    ...overrides,
+  };
+}
+
 export function runItemWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<ProjectQaRunItemWire> = {},
+): ProjectQaRunItemWire {
   return {
     id: 'run-item-1',
+    runId: 'prun-1',
     position: 0,
+    description: null,
+    targetPersona: 'all',
+    canUpdate: true,
+    previous: null,
+    automated: null,
+    sourceItemId: 'item-1',
+    attachmentCount: 0,
+    testCategories: [],
+    poAcceptance: { status: 'pending', acceptedBy: null, acceptedAt: null },
     title: 'As a shopper, I can pay with a saved card',
     acceptanceCriteria: 'Given a saved card',
     requirementId: 'req-1',
@@ -175,6 +245,54 @@ export function projectRunWire(
       canReopen: false,
       canDispatch: true,
     },
+    ...overrides,
+  };
+}
+
+export function overviewRequirementWire(
+  overrides: Partial<TeamQaRequirementSummary> = {},
+): TeamQaRequirementSummary {
+  return {
+    id: 'req-1',
+    kind: 'functional',
+    name: 'Checkout',
+    itemCount: 4,
+    progressCounts: { todo: 1, in_progress: 2, done: 1 },
+    verification: { pending: 1, passed: 2, failed: 0, blocked: 1 },
+    latestRunStatus: 'open',
+    archivedAt: null,
+    ...overrides,
+  };
+}
+
+export type OverviewGroupWire = RequirementsOverviewWire['groups'][number];
+
+export function overviewGroupWire(
+  overrides: Partial<OverviewGroupWire> = {},
+): OverviewGroupWire {
+  return {
+    deliveryProject: { id: 'dp-1', name: 'Storefront' },
+    requirements: [overviewRequirementWire()],
+    latestRun: {
+      id: 'run-1',
+      status: 'signed_off',
+      createdAt: '2026-10-10T08:00:00Z',
+      verdict: 'CONDITIONAL',
+      signedOffAt: '2026-10-11T08:00:00Z',
+      signedOffBy: 'ana-qa',
+    },
+    counts: {
+      readyForQa: 3,
+      openDefects: { blocker: 1, major: 2, minor: 0, unrated: 4 },
+      members: { developer: 2, qa: 1 },
+    },
+    promotion: {
+      mergedRepositories: 1,
+      totalRepositories: 2,
+      lastMergedAt: null,
+    },
+    iteration: { number: 2, status: 'active', deliveredAt: null },
+    viewerMembership: 'developer',
     ...overrides,
   };
 }

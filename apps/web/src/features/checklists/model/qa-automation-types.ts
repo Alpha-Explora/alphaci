@@ -11,47 +11,13 @@ export type QaAutomatedStatus =
 
 export type QaAutomatedScope = 'spec' | 'suite' | 'stage';
 
-export interface QaTestFailureWire {
-  name?: string;
-  message?: string;
-}
-
-export interface QaStageTestsWire {
-  total?: number;
-  passed?: number;
-  failed?: number;
-  failures?: QaTestFailureWire[];
-  failuresTruncated?: boolean;
-  passes?: string[];
-  cases?: unknown[];
-}
-
-export interface QaStageAutomationWire {
-  stage?: QaAutomationStage;
-  status?: QaStageRunStatus;
-  runId?: number;
-  runUrl?: string;
-  reportedAt?: string;
-  tests?: QaStageTestsWire | null;
-}
-
-export interface QaRunAutomationWire {
-  verify?: QaStageAutomationWire | null;
-  quality?: QaStageAutomationWire | null;
-}
-
-export interface QaAutomatedResultWire {
-  source?: QaAutomatedSource;
-  stage?: QaAutomationStage;
-  status?: QaAutomatedStatus;
-  scope?: QaAutomatedScope;
-  matchedSpec?: string | null;
-  failure?: QaTestFailureWire | null;
-  runId?: number | null;
-  runUrl?: string | null;
-  reportedAt?: string | null;
-  inferred?: boolean;
-}
+export type {
+  QaAutomatedResultWire,
+  QaRunAutomationWire,
+  QaStageAutomationWire,
+  QaStageTestsWire,
+  QaTestFailureWire,
+} from '@/shared/api/contracts';
 
 export interface QaTestFailure {
   name: string;

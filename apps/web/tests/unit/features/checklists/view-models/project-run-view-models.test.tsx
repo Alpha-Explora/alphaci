@@ -22,8 +22,10 @@ import { useStudioRunsViewModel } from '../../../../../src/features/checklists/s
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { apiErrorWith, promotionWire } from '../qa-promotion-fixtures';
 import {
+  feedItemWire,
   headWire,
   itemWire,
+  myItemsWire,
   projectRunWire,
   runItemWire,
 } from '../requirement-fixtures';
@@ -461,15 +463,14 @@ describe('Project sign-off and reopen', () => {
 });
 
 describe('useProjectMyItemsViewModel', () => {
-  const feed = {
+  const feed = feedItemWire({
     requirement: { id: 'req-1', name: 'Pay', kind: 'functional' },
-    item: itemWire(),
-    runId: null,
-    runItem: null,
-  };
+  });
 
   it('loads the four buckets and re-reads after a Progress write', async () => {
-    repo.myItems.mockResolvedValue(normalizeProjectMyItems({ todo: [feed] }));
+    repo.myItems.mockResolvedValue(
+      normalizeProjectMyItems(myItemsWire({ todo: [feed] })),
+    );
     const vm = renderHook(
       () =>
         useProjectMyItemsViewModel({

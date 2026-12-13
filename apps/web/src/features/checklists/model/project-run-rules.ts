@@ -1,4 +1,8 @@
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  MyQaItemsFeedItemWire,
+  ProjectMyQaItemsWire,
+} from '@/shared/api/contracts';
 
 import { VERIFICATION_TYPE_OPTIONS } from './checklist-rules';
 import type { ChecklistVerificationType } from './checklist-types';
@@ -651,47 +655,27 @@ export function bucketCopy(bucket: MyItemsBucket): BucketCopy {
   return BUCKET_COPY[bucket];
 }
 
-function feedRequirementFrom(
-  value: unknown,
-): ProjectFeedItem['requirement'] | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!id) return null;
-  return {
-    id,
-    name: text(raw?.name) ?? 'Requirement',
-    kind: oneOf(raw?.kind, REQUIREMENT_KINDS) ?? 'system',
-  };
-}
-
-function feedItemFrom(value: unknown): ProjectFeedItem | null {
-  const raw = record(value);
-  const requirement = feedRequirementFrom(raw?.requirement);
-  if (!raw || !requirement) return null;
-  const item = normalizeRequirementItem(raw.item, requirement.id);
-  if (!item) return null;
-  const runId = text(raw.runId);
+function feedItemFrom(wire: MyQaItemsFeedItemWire): ProjectFeedItem {
+  const { requirement, runId } = wire;
   return {
     requirement,
-    item,
+    item: normalizeRequirementItem(wire.item, requirement.id),
     runId,
-    runItem: runId ? normalizeProjectRunItem(raw.runItem, runId) : null,
+    runItem:
+      runId && wire.runItem
+        ? normalizeProjectRunItem(wire.runItem, runId)
+        : null,
   };
 }
 
-function feedFrom(value: unknown): ProjectFeedItem[] {
-  return records(value)
-    .map(feedItemFrom)
-    .filter((entry): entry is ProjectFeedItem => entry !== null);
-}
-
-export function normalizeProjectMyItems(value: unknown): ProjectMyItems {
-  const raw = record(value) ?? {};
+export function normalizeProjectMyItems(
+  wire: ProjectMyQaItemsWire,
+): ProjectMyItems {
   return {
-    returned: feedFrom(raw.returned),
-    inProgress: feedFrom(raw.inProgress),
-    todo: feedFrom(raw.todo),
-    readyForQa: feedFrom(raw.readyForQa),
+    returned: wire.returned.map(feedItemFrom),
+    inProgress: wire.inProgress.map(feedItemFrom),
+    todo: wire.todo.map(feedItemFrom),
+    readyForQa: wire.readyForQa.map(feedItemFrom),
   };
 }
 

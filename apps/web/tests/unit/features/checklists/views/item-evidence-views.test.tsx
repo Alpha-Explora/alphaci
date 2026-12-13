@@ -13,7 +13,10 @@ import { QA_ATTACHMENT_ERROR_MESSAGES } from '../../../../../src/features/checkl
 import { PreviewCaptureContext } from '../../../../../src/features/checklists/studio/view-models/preview-capture-target';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
-import type { AppRole } from '../../../../../src/shared/api/contracts';
+import type {
+  AppRole,
+  ProjectQaRunItemWire,
+} from '../../../../../src/shared/api/contracts';
 import { attachment } from '../attachment-fixtures';
 import { apiError } from '../checklist-fixtures';
 import { projectRunWire, runItemWire } from '../requirement-fixtures';
@@ -129,7 +132,7 @@ function StudioHarness({
 
 function loadRun(
   overrides: Record<string, unknown> = {},
-  items?: Record<string, unknown>[],
+  items?: ProjectQaRunItemWire[],
 ) {
   const wire = projectRunWire({
     attachments: { enabled: true, canAdd: true },

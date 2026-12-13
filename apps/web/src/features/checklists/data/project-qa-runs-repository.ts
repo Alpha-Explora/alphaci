@@ -1,3 +1,4 @@
+import type { ProjectMyQaItemsWire } from '@/shared/api/contracts';
 import { request, requestBlob, requestText } from '@/shared/api/request';
 
 import { normalizeProjectReport } from '../model/project-report-rules';
@@ -193,7 +194,7 @@ export const projectQaRunsRepository = {
 
   async myItems(deliveryProjectId: string): Promise<ProjectMyItems> {
     return normalizeProjectMyItems(
-      await request<unknown>(
+      await request<ProjectMyQaItemsWire>(
         `/delivery-projects/${enc(deliveryProjectId)}/qa/my-items`,
       ),
     );
