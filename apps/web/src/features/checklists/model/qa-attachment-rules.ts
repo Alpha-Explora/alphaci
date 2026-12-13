@@ -2,14 +2,17 @@ import { attachmentCodeMessage } from './qa-error-messages';
 import { qaActionError } from './qa-run-rules';
 import type { QaRunStatus } from './qa-run-types';
 import type {
+  QaAttachmentListWire,
+  QaAttachmentWire,
+} from '@/shared/api/contracts';
+
+import type {
   QaAttachment,
-  QaAttachmentKind,
   QaAttachmentRef,
-  QaAttachmentSource,
   QaImageType,
   QaRunAttachmentSettings,
 } from './qa-attachment-types';
-import { oneOf, record, records, text } from './wire-readers';
+import { record } from './wire-readers';
 
 export const MAX_EVIDENCE_PER_ITEM = 5;
 
@@ -20,25 +23,7 @@ export const QA_IMAGE_TYPES: ReadonlyArray<QaImageType> = [
   'image/jpeg',
   'image/webp',
 ];
-const KINDS: ReadonlyArray<QaAttachmentKind> = [
-  'evidence',
-  'fix_proof',
-  'automated',
-];
-const SOURCES: ReadonlyArray<QaAttachmentSource> = [
-  'capture',
-  'paste',
-  'upload',
-  'playwright',
-];
-
 const EXPIRY_MARGIN_MS = 15_000;
-
-function wholeOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
-    ? value
-    : null;
-}
 
 const LOCAL_HOSTS: ReadonlySet<string> = new Set([
   'localhost',
@@ -46,11 +31,9 @@ const LOCAL_HOSTS: ReadonlySet<string> = new Set([
   '[::1]',
 ]);
 
-export function imageUrl(value: unknown): string | null {
-  const candidate = text(value);
-  if (!candidate) return null;
+export function imageUrl(value: string): string | null {
   try {
-    const url = new URL(candidate);
+    const url = new URL(value);
     if (url.protocol === 'https:') return url.toString();
     return url.protocol === 'http:' && LOCAL_HOSTS.has(url.hostname)
       ? url.toString()
@@ -60,44 +43,21 @@ export function imageUrl(value: unknown): string | null {
   }
 }
 
-export function normalizeAttachment(value: unknown): QaAttachment | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const runItemId = text(raw?.runItemId);
-  if (!raw || !id || !runItemId) return null;
-  return {
-    id,
-    runId: text(raw.runId) ?? '',
-    runItemId,
-    kind: oneOf(raw.kind, KINDS) ?? 'evidence',
-    contentType: oneOf(raw.contentType, QA_IMAGE_TYPES),
-    byteSize: wholeOrNull(raw.byteSize),
-    width: wholeOrNull(raw.width),
-    height: wholeOrNull(raw.height),
-    caption: text(raw.caption),
-    source: oneOf(raw.source, SOURCES),
-    testTitle: text(raw.testTitle),
-    createdByLogin: text(raw.createdByLogin),
-    createdAt: text(raw.createdAt),
-    url: imageUrl(raw.url),
-    urlExpiresAt: text(raw.urlExpiresAt),
-    canDelete: raw.canDelete === true,
-  };
+export function normalizeAttachment(wire: QaAttachmentWire): QaAttachment {
+  return { ...wire, url: imageUrl(wire.url) };
 }
 
-export function normalizeAttachmentList(value: unknown): QaAttachment[] {
-  const list = Array.isArray(value) ? value : record(value)?.items;
-  return records(list)
-    .map(normalizeAttachment)
-    .filter((attachment): attachment is QaAttachment => attachment !== null)
-    .sort(byCreatedAt);
+export function normalizeAttachmentList(
+  wire: QaAttachmentListWire,
+): QaAttachment[] {
+  return wire.items.map(normalizeAttachment).sort(byCreatedAt);
 }
 
 function byCreatedAt(
   a: Pick<QaAttachment, 'createdAt'>,
   b: Pick<QaAttachment, 'createdAt'>,
 ): number {
-  return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
+  return a.createdAt.localeCompare(b.createdAt);
 }
 
 type RunAttachmentState = {
@@ -140,9 +100,9 @@ export function attachmentsByItem(
 
 export function evidenceCount(
   loaded: ReadonlyArray<QaAttachment> | undefined,
-  fromRun: number | null,
+  fromRun: number,
 ): number {
-  return loaded ? loaded.length : (fromRun ?? 0);
+  return loaded ? loaded.length : fromRun;
 }
 
 export function evidenceCountLabel(count: number): string {
@@ -164,10 +124,7 @@ export function urlExpired(
   now: number = Date.now(),
 ): boolean {
   if (!attachment.url) return true;
-  const expires = attachment.urlExpiresAt
-    ? Date.parse(attachment.urlExpiresAt)
-    : Number.NaN;
-  return !Number.isNaN(expires) && expires - EXPIRY_MARGIN_MS <= now;
+  return Date.parse(attachment.urlExpiresAt) - EXPIRY_MARGIN_MS <= now;
 }
 
 export function anyUrlExpired(

@@ -644,6 +644,7 @@ describe('Studio column — the Playwright tab', () => {
           repoFullName: 'tone/storefront-web',
           ref: 'uat',
           headSha: 'a1b2c3d',
+          workflowFile: 'qa-verify.yml',
           targetsRunCommit: true,
         },
       ],
@@ -651,7 +652,7 @@ describe('Studio column — the Playwright tab', () => {
         {
           projectId: 'proj-be',
           repoFullName: 'tone/logistics2cicd-fe',
-          code: 'GITHUB_FORBIDDEN',
+          code: 'DISPATCH_REFUSED',
           message: 'Resource not accessible by integration',
         },
       ],

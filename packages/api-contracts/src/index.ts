@@ -12,6 +12,7 @@ export type * from './env-vars.js';
 export type * from './github-app.js';
 export type * from './groups.js';
 export type * from './onprem.js';
+export type * from './playwright-live.js';
 export type * from './previews.js';
 export type * from './project-todos.js';
 export type * from './projects.js';

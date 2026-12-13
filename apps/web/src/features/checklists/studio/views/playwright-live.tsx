@@ -57,8 +57,8 @@ function LiveBar({
 }
 
 function testMeta(
-  file: string | null,
-  project: string | null,
+  file: string,
+  project: string,
   duration?: string | null,
 ): string {
   return [file, project, duration]
@@ -97,7 +97,6 @@ const ICONS: Record<PlaywrightLiveTestStatus, () => JSX.Element> = {
   passed: CheckIcon,
   failed: CrossIcon,
   skipped: SkipIcon,
-  unknown: SkipIcon,
 };
 
 function TestIcon({ status }: Readonly<{ status: PlaywrightLiveTestStatus }>) {

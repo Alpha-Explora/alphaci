@@ -1,43 +1,13 @@
-export type PlaywrightLiveRunState =
-  'running' | 'passed' | 'failed' | 'timedout' | 'interrupted';
+import type { PlaywrightLiveRunFacts } from '@alphaci/api-contracts';
 
-export type PlaywrightLiveTestStatus =
-  'passed' | 'failed' | 'skipped' | 'timedOut' | 'interrupted';
-
-export interface PlaywrightLiveTestIdentity {
-  id: string;
-  file: string;
-  title: string;
-  project: string;
-}
-
-export interface PlaywrightLiveRunningTest extends PlaywrightLiveTestIdentity {
-  startedAt: string | null;
-}
-
-export interface PlaywrightLiveFinishedTest extends PlaywrightLiveTestIdentity {
-  status: PlaywrightLiveTestStatus;
-  durationMs: number | null;
-  error: string | null;
-}
-
-export interface PlaywrightLiveRunFacts {
-  runId: number;
-  runAttempt: number;
-  commitSha: string;
-  branch: string;
-  status: PlaywrightLiveRunState;
-  startedAt: string | null;
-  updatedAt: string;
-  finishedAt: string | null;
-  total: number | null;
-  done: number;
-  passed: number;
-  failed: number;
-  skipped: number;
-  running: PlaywrightLiveRunningTest[];
-  tests: PlaywrightLiveFinishedTest[];
-}
+export type {
+  PlaywrightLiveFinishedTest,
+  PlaywrightLiveRunFacts,
+  PlaywrightLiveRunningTest,
+  PlaywrightLiveRunState,
+  PlaywrightLiveTestIdentity,
+  PlaywrightLiveTestStatus,
+} from '@alphaci/api-contracts';
 
 export interface PlaywrightLivePort {
   getLatestRun(
