@@ -212,6 +212,7 @@ export class QaPromotionService {
         pullRequest: outcome.pullRequest
           ? { number: outcome.pullRequest.number, url: outcome.pullRequest.url }
           : null,
+        how: null,
       };
     }
 

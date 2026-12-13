@@ -96,19 +96,14 @@ function failedLoad(
   };
 }
 
-function mergedHead(outcome: QaPromotionOutcome | null): string | null {
-  return outcome?.kind === 'merged' ? outcome.headSha : null;
-}
-
 function mergeOffer(
   data: QaPromotionStatus | null,
   appRole: AppRole | null | undefined,
-  outcome: QaPromotionOutcome | null,
 ): { offer: boolean; disabledReason: string | null } {
   if (!data) return { offer: false, disabledReason: null };
   return {
     offer: canOfferMerge(data, appRole),
-    disabledReason: mergeDisabledReason(data, mergedHead(outcome)),
+    disabledReason: mergeDisabledReason(data),
   };
 }
 
@@ -167,7 +162,6 @@ export function useQaPromotionViewModel(options: {
   const { offer, disabledReason } = mergeOffer(
     data,
     releaseGovernanceEnabled ? appRole : null,
-    outcome,
   );
   const overrideOffer = overrideOffered(data, releaseGovernanceEnabled);
 

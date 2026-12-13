@@ -2,51 +2,18 @@ import type { IterationRef } from './iteration-types';
 import type { HeadStatus } from './project-run-types';
 import type { QaVerdict } from './qa-run-types';
 
-export interface QaPromotionPullRequestWire {
-  number?: unknown;
-  url?: unknown;
-  headSha?: unknown;
-}
-
-export interface QaPromotionStatusWire {
-  qaBranch?: unknown;
-  targetBranch?: unknown;
-  headSha?: unknown;
-  eligible?: unknown;
-  reasons?: unknown;
-  pullRequest?: unknown;
-  canMerge?: unknown;
-  canOverride?: unknown;
-  scope?: unknown;
-  deliveryProject?: unknown;
-  run?: unknown;
-  repositories?: unknown;
-  requirementsChanged?: unknown;
-  repositoryDelivered?: unknown;
-  iterationDelivered?: unknown;
-  iteration?: unknown;
-}
-
-export interface QaPromotionMergeWire {
-  merged?: unknown;
-  sha?: unknown;
-  message?: unknown;
-  pullRequest?: unknown;
-  how?: unknown;
-}
-
 export interface QaPromotionPullRequest {
   number: number;
   url: string;
-  headSha: string | null;
+  headSha: string;
 }
 
 export type QaPromotionScope = 'project' | 'unfiled';
 
 export interface QaPromotionRun {
   id: string;
-  verdict: QaVerdict | null;
-  signedAt: string | null;
+  verdict: QaVerdict;
+  signedAt: string;
   stale: boolean;
 }
 
@@ -64,7 +31,7 @@ export interface QaPromotionStatus {
   run: QaPromotionRun | null;
   repositories: HeadStatus[];
   requirementsChanged: boolean;
-  repositoryDelivered: boolean | null;
+  repositoryDelivered: boolean;
   iterationDelivered: boolean;
   iteration: QaPromotionIteration | null;
 }

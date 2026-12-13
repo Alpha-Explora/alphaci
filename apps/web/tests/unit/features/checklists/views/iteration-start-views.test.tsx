@@ -5,7 +5,10 @@ import { iterationsRepository } from '../../../../../src/features/checklists/dat
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import { IterationHeader } from '../../../../../src/features/checklists/iteration';
 import { requirementsRepository } from '../../../../../src/features/checklists/data/requirements-repository';
-import { normalizeCurrentIteration } from '../../../../../src/features/checklists/model/iteration-rules';
+import {
+  normalizeCurrentIteration,
+  normalizeIteration,
+} from '../../../../../src/features/checklists/model/iteration-rules';
 import {
   EMPTY_PROJECT_MY_ITEMS,
   normalizeProjectRunCurrent,
@@ -27,6 +30,7 @@ import type { AppRole } from '../../../../../src/shared/api/contracts';
 import {
   currentWire,
   deliveredWire,
+  iterationWire,
   startableWire,
   waitingWire,
 } from '../iteration-fixtures';
@@ -76,8 +80,17 @@ const runs = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
 
+const NEXT_ITERATION = iterationWire({
+  id: 'it-4',
+  number: 4,
+  versionLabel: 'v3.1.0',
+  version: { major: 3, minor: 1, patch: 0, label: 'v3.1.0' },
+  revisionType: 'minor',
+  goal: 'Loyalty points',
+});
+
 const WAITING =
-  /^Version 3 was delivered on .+\. Waiting for the Product owner to start version 4\.$/;
+  /^Version 3\.0\.0 was delivered on .+\. Waiting for the Product owner to start the next version\.$/;
 
 let root: Root | null = null;
 
@@ -176,7 +189,7 @@ describe('The Project QA run between iterations', () => {
     const container = await render(<RunHarness role="qa" />);
     expect(waitingText(container)).toMatch(WAITING);
     expect(buttonNamed(container, 'Start QA testing')).toBeUndefined();
-    expect(buttonNamed(container, 'Start version 4')).toBeUndefined();
+    expect(buttonNamed(container, 'Start version 3.1.0')).toBeUndefined();
   });
 
   it('tells a Developer the same', async () => {
@@ -188,7 +201,7 @@ describe('The Project QA run between iterations', () => {
     expect(waitingText(container)).toMatch(WAITING);
   });
 
-  it('shows a Product owner Start version 4 instead of the waiting sentence', async () => {
+  it('shows a Product owner Start version 3.1.0 instead of the waiting sentence', async () => {
     noRunYet();
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
@@ -197,15 +210,20 @@ describe('The Project QA run between iterations', () => {
     expect(waitingText(container)).toBeNull();
     expect(
       container.querySelector('.iteration-next__text')?.textContent,
-    ).toMatch(/^Version 3 was delivered on .+\.$/);
-    expect(buttonNamed(container, '+Start version 4')).toBeDefined();
+    ).toMatch(/^Version 3\.0\.0 was delivered on .+\.$/);
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeDefined();
     expect(buttonNamed(container, 'Start QA testing')).toBeUndefined();
   });
 
   it('adds the waiting sentence under a delivered run, which has left the tab', async () => {
     const wire = projectRunWire({
       status: 'signed_off',
-      iteration: { id: 'it-3', number: 3, status: 'delivered' },
+      iteration: {
+        id: 'it-3',
+        number: 3,
+        status: 'delivered',
+        versionLabel: 'v3.0.0',
+      },
     });
     runs.current.mockResolvedValue(
       normalizeProjectRunCurrent({ run: wire, heads: [] }),
@@ -221,7 +239,7 @@ describe('The Project QA run between iterations', () => {
     expect(waitingText(container)).toMatch(WAITING);
   });
 
-  it('is exactly as before while a version is active, and on an older backend', async () => {
+  it('is exactly as before while a version is active', async () => {
     noRunYet();
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(currentWire()),
@@ -231,19 +249,11 @@ describe('The Project QA run between iterations', () => {
     expect(buttonNamed(active, 'Start QA testing')).toBeDefined();
     act(() => root?.unmount());
 
-    const older = deliveredWire();
-    delete older.canStartNext;
-    iterations.current.mockResolvedValue(normalizeCurrentIteration(older));
-    const container = await render(<RunHarness role="qa" />);
-    expect(waitingText(container)).toBeNull();
-    expect(container.querySelector('.iteration-next')).toBeNull();
-    act(() => root?.unmount());
-
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(deliveredWire({ canStartNext: true })),
     );
     const lead = await render(<RunHarness role="lead" />);
-    expect(buttonNamed(lead, '+Start version 4')).toBeDefined();
+    expect(buttonNamed(lead, '+Start version 3.1.0')).toBeDefined();
     expect(waitingText(lead)).toBeNull();
   });
 });
@@ -263,7 +273,7 @@ describe('The Checklists tab between iterations', () => {
     );
   }
 
-  it('offers a Product owner Start version 4 once, on the requirements it writes', async () => {
+  it('offers a Product owner Start version 3.1.0 once, on the requirements it writes', async () => {
     noRunYet();
     requirements.listForProject.mockResolvedValue(
       normalizeProjectRequirements(projectRequirementsWire()),
@@ -273,7 +283,7 @@ describe('The Checklists tab between iterations', () => {
     );
     const container = await render(workspace('lead'));
     const starts = [...container.querySelectorAll('button')].filter(
-      (b) => b.textContent?.trim() === '+Start version 4',
+      (b) => b.textContent?.trim() === '+Start version 3.1.0',
     );
     expect(starts).toHaveLength(1);
     expect(container.querySelector('.rq-panel .rq-delivered')).not.toBeNull();
@@ -304,24 +314,26 @@ describe('The Checklists tab between iterations', () => {
       normalizeCurrentIteration(currentWire()),
     );
     const container = await render(workspace('lead'));
-    expect(buttonNamed(container, '+Start version 4')).toBeUndefined();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeUndefined();
     expect(waitingText(container)).toBeNull();
   });
 });
 
-describe('Start version 4: the dialog', () => {
+describe('Start version 3.1.0: the dialog', () => {
   it('asks only for a goal, says the version starts empty, and starts it', async () => {
     noRunYet();
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
-    iterations.start.mockResolvedValue({ iteration: null });
+    iterations.start.mockResolvedValue({
+      iteration: normalizeIteration(NEXT_ITERATION),
+    });
     const container = await render(<RunHarness role="lead" />);
-    await click(buttonNamed(container, '+Start version 4'));
+    await click(buttonNamed(container, '+Start version 3.1.0'));
     const open = dialog();
-    expect(open?.querySelector('h2')?.textContent).toBe('Start version 4');
+    expect(open?.querySelector('h2')?.textContent).toBe('Start version 3.1.0');
     expect(open?.textContent).toContain(
-      "Version 4 starts with an empty checklist: Version 3's requirements and QA results stay with Version 3, read-only.",
+      "Version 3.1.0 starts with an empty checklist: Version 3.0.0's requirements and QA results stay with Version 3.0.0, read-only.",
     );
     expect(open?.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
     expect(buttonNamed(open!, 'Select all unfinished')).toBeUndefined();
@@ -333,24 +345,20 @@ describe('Start version 4: the dialog', () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(
         currentWire({
-          iteration: {
-            id: 'it-4',
-            number: 4,
-            status: 'active',
-            goal: 'Loyalty points',
-          },
+          iteration: NEXT_ITERATION,
         }),
       ),
     );
     runs.current.mockClear();
-    await click(buttonNamed(open!, 'Start version 4'));
+    await click(buttonNamed(open!, 'Start version 3.1.0'));
     expect(iterations.start).toHaveBeenCalledWith('dp-1', {
       goal: 'Loyalty points',
+      revisionType: 'minor',
     });
     expect(await dialogGone()).toBe(true);
     expect(runs.current).toHaveBeenCalled();
     expect(buttonNamed(container, 'Start QA testing')).toBeDefined();
-    expect(buttonNamed(container, '+Start version 4')).toBeUndefined();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeUndefined();
   });
 
   it('keeps the dialog open and says why when the server refuses', async () => {
@@ -362,8 +370,8 @@ describe('Start version 4: the dialog', () => {
       apiErrorWith(409, { code: 'ITERATION_ACTIVE', iterationNumber: 4 }),
     );
     const container = await render(<RunHarness role="admin" />);
-    await click(buttonNamed(container, '+Start version 4'));
-    await click(buttonNamed(dialog()!, 'Start version 4'));
+    await click(buttonNamed(container, '+Start version 3.1.0'));
+    await click(buttonNamed(dialog()!, 'Start version 3.1.0'));
     expect(dialog()).not.toBeNull();
     expect(dialog()?.querySelector('[role="alert"]')?.textContent).toBe(
       'Version 4 is still active. Deliver it before starting the next one.',
@@ -427,6 +435,7 @@ const DELIVERED = normalizePromotionStatus(
       id: 'it-3',
       number: 3,
       status: 'delivered',
+      versionLabel: 'v3.0.0',
       deliveredAt: '2026-10-14T10:00:00.000Z',
     },
   }),
@@ -460,19 +469,23 @@ function po(role: AppRole, reload: () => void = jest.fn()) {
 }
 
 describe("PO Studio's delivered banner", () => {
-  it('offers a Product owner Start version 4, and a start re-reads the promotion status', async () => {
+  it('offers a Product owner Start version 3.1.0, and a start re-reads the promotion status', async () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
-    iterations.start.mockResolvedValue({ iteration: null });
+    iterations.start.mockResolvedValue({
+      iteration: normalizeIteration(NEXT_ITERATION),
+    });
     const reload = jest.fn();
     const container = await render(po('lead', reload));
     const banner = container.querySelector('.po-delivered');
-    const start = buttonNamed(banner!, '+Start version 4');
+    const start = buttonNamed(banner!, '+Start version 3.1.0');
     expect(start).toBeDefined();
     await click(start);
-    await click(buttonNamed(dialog()!, 'Start version 4'));
-    expect(iterations.start).toHaveBeenCalledWith('dp-1', {});
+    await click(buttonNamed(dialog()!, 'Start version 3.1.0'));
+    expect(iterations.start).toHaveBeenCalledWith('dp-1', {
+      revisionType: 'minor',
+    });
     expect(reload).toHaveBeenCalled();
   });
 
@@ -484,21 +497,12 @@ describe("PO Studio's delivered banner", () => {
     expect(waitingText(container.querySelector('.po-delivered')!)).toMatch(
       WAITING,
     );
-    expect(buttonNamed(container, '+Start version 4')).toBeUndefined();
-  });
-
-  it('adds nothing on a backend that does not say who may start', async () => {
-    const older = deliveredWire();
-    delete older.canStartNext;
-    iterations.current.mockResolvedValue(normalizeCurrentIteration(older));
-    const container = await render(po('lead'));
-    expect(container.querySelector('.po-delivered')).not.toBeNull();
-    expect(container.querySelector('.po-delivered__next')).toBeNull();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeUndefined();
   });
 });
 
 describe('IterationHeader (the Project page)', () => {
-  it('shows the pill and, for a Product owner or admin, Start version 4', async () => {
+  it('shows the pill and, for a Product owner or admin, Start version 3.1.0', async () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
@@ -508,7 +512,7 @@ describe('IterationHeader (the Project page)', () => {
     expect(
       lead.querySelector('.iteration-status')?.getAttribute('data-status'),
     ).toBe('delivered');
-    expect(buttonNamed(lead, '+Start version 4')).toBeDefined();
+    expect(buttonNamed(lead, '+Start version 3.1.0')).toBeDefined();
     act(() => root?.unmount());
 
     iterations.current.mockResolvedValue(
@@ -518,7 +522,7 @@ describe('IterationHeader (the Project page)', () => {
       <IterationHeader deliveryProjectId="dp-1" enabled appRole="qa" />,
     );
     expect(qa.querySelector('.iteration-status')).not.toBeNull();
-    expect(buttonNamed(qa, '+Start version 4')).toBeUndefined();
+    expect(buttonNamed(qa, '+Start version 3.1.0')).toBeUndefined();
     expect(waitingText(qa)).toBeNull();
   });
 
@@ -526,12 +530,7 @@ describe('IterationHeader (the Project page)', () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(
         currentWire({
-          iteration: {
-            id: 'it-4',
-            number: 4,
-            status: 'active',
-            goal: 'Loyalty points',
-          },
+          iteration: NEXT_ITERATION,
         }),
       ),
     );
@@ -539,9 +538,9 @@ describe('IterationHeader (the Project page)', () => {
       <IterationHeader deliveryProjectId="dp-1" enabled appRole="lead" />,
     );
     expect(container.querySelector('.iteration-status')?.textContent).toBe(
-      'Version 4 · Loyalty points · Active',
+      'Version 3.1.0 · Loyalty points · Active',
     );
-    expect(buttonNamed(container, '+Start version 4')).toBeUndefined();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeUndefined();
   });
 
   it('renders nothing on a backend without iterations', async () => {
@@ -583,7 +582,7 @@ describe('My QA items between iterations', () => {
       <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="lead" />,
     );
     expect(waitingText(container)).toBeNull();
-    expect(buttonNamed(container, '+Start version 4')).toBeDefined();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeDefined();
   });
 
   it("the repository Overview's summary: the waiting sentence instead of the counts", async () => {

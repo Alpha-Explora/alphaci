@@ -10,6 +10,7 @@ import type {
   AppRole,
   ProjectBranchPreview,
 } from '../../../../../src/shared/api/contracts';
+import type { QaPromotionStatusWire } from '../../../../../src/shared/api/contracts';
 import { checklist } from '../checklist-fixtures';
 import {
   apiErrorWith,
@@ -326,6 +327,7 @@ describe('QA Studio — the readiness popover', () => {
     setup(readyWire());
     runs.mergePromotion.mockResolvedValue({
       merged: true,
+      how: 'merged',
       sha: '5555555abcdef',
       message: 'Pull Request successfully merged',
       pullRequest: {
@@ -437,6 +439,7 @@ describe('QA Studio — Merge to main beside the chip', () => {
     setup(readyWire());
     runs.mergePromotion.mockResolvedValue({
       merged: true,
+      how: 'merged',
       sha: '5555555abcdef',
       message: 'Pull Request successfully merged',
       pullRequest: {
@@ -456,6 +459,7 @@ describe('QA Studio — Merge to main beside the chip', () => {
       false,
     );
     expect(runs.mergePromotion).not.toHaveBeenCalled();
+    runs.promotion.mockResolvedValue(readyWire({ repositoryDelivered: true }));
     await click(dialogButton('Merge to main'));
     expect(runs.mergePromotion).toHaveBeenCalledWith('project-1');
     expect(dialogButton('Merge to main')).toBeUndefined();
@@ -488,6 +492,7 @@ describe('QA Studio — Merge to main beside the chip', () => {
       'At least 1 approving review is required by reviewers with write access.';
     runs.mergePromotion.mockResolvedValue({
       merged: false,
+      how: null,
       sha: null,
       message: refusal,
       pullRequest: {
@@ -579,7 +584,7 @@ describe('QA Studio — Merge to main beside the chip', () => {
 });
 
 describe('QA Studio — a delivered version (Versions phase 2)', () => {
-  const delivered = {
+  const delivered: Partial<QaPromotionStatusWire> = {
     scope: 'project',
     eligible: false,
     canMerge: true,
@@ -589,6 +594,7 @@ describe('QA Studio — a delivered version (Versions phase 2)', () => {
       id: 'it-3',
       number: 3,
       status: 'delivered',
+      versionLabel: 'v3.0.0',
       deliveredAt: '2026-10-14T10:00:00.000Z',
     },
   };
@@ -598,7 +604,7 @@ describe('QA Studio — a delivered version (Versions phase 2)', () => {
     const container = await studio('lead');
     expect(chip(container).getAttribute('data-tone')).toBe('delivered');
     expect(chip(container).getAttribute('aria-label')).toBe(
-      'Version 3 delivered',
+      'Version 3.0.0 delivered',
     );
     expect(mergeButton(container)).toBeNull();
     expect(popover(container).textContent).not.toContain(
@@ -606,7 +612,7 @@ describe('QA Studio — a delivered version (Versions phase 2)', () => {
     );
     expect(
       popover(container).querySelector('.qa-promo__delivered')?.textContent,
-    ).toMatch(/^Version 3 delivered on /);
+    ).toMatch(/^Version 3\.0\.0 delivered on /);
   });
 
   it("reads 'main already contains this commit' as a success, never GitHub refusing", async () => {

@@ -384,3 +384,15 @@ export interface CreateProjectResult {
   secondaryRepoError?: string;
   deploymentProvisioning?: DeploymentProvisioningResult;
 }
+
+export type {
+  IterationRevisionType,
+  IterationVersion,
+  ProjectIteration as ProjectIterationWire,
+  ProjectIterationCurrent as ProjectIterationCurrentWire,
+  ProjectIterationList as ProjectIterationListWire,
+  QaPromotionMergeAllResult as MergeAllResultWire,
+  QaPromotionMergeResult as QaPromotionMergeWire,
+  QaPromotionStatus as QaPromotionStatusWire,
+  StartedIteration as StartedIterationWire,
+} from '@alphaci/api-contracts';

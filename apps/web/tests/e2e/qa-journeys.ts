@@ -36,9 +36,11 @@ import type {
 import type { QaRunAutomationWire } from '../../src/features/checklists/model/qa-automation-types';
 import { QA_ERROR_MESSAGES } from '../../src/features/checklists/model/qa-error-messages';
 import type {
+  ProjectIterationCurrentWire,
+  ProjectIterationWire,
   QaPromotionMergeWire,
   QaPromotionStatusWire,
-} from '../../src/features/checklists/model/qa-promotion-types';
+} from '../../src/shared/api/contracts';
 import type {
   QaActor,
   QaDefectSeverity,
@@ -2687,30 +2689,46 @@ class QaMockBackend {
     );
   }
 
-  private currentIteration(folderId: string) {
+  private folderIteration(folder: FolderRow): ProjectIterationWire {
+    const delivered = this.iterationDelivered(folder);
+    const run = this.latestSignedOffRun(folder.id);
+    const actor = { id: this.actor.id, login: this.actor.login };
+    return {
+      id: `iteration-${folder.id}-1`,
+      number: 1,
+      status: delivered ? 'delivered' : 'active',
+      versionLabel: 'v1.0.0',
+      deliveryProjectId: folder.id,
+      goal: null,
+      version: { major: 1, minor: 0, patch: 0, label: 'v1.0.0' },
+      revisionType: 'major',
+      startedAt: '2026-01-01T00:00:00.000Z',
+      startedBy: null,
+      deliveredAt: delivered ? new Date().toISOString() : null,
+      deliveredBy: delivered ? actor : null,
+      signoffRunId: delivered && run ? run.id : null,
+    };
+  }
+
+  private currentIteration(folderId: string): ProjectIterationCurrentWire {
     const folder = this.requireFolder(folderId);
     const delivered = this.iterationDelivered(folder);
     const run = this.latestSignedOffRun(folder.id);
     const approved = run?.signoff?.verdict === 'APPROVED';
     const heads = this.folderHeads(folder);
     return {
-      iteration: {
-        id: `iteration-${folder.id}-1`,
-        number: 1,
-        status: delivered ? 'delivered' : 'active',
-        goal: null,
-        deliveredAt: delivered ? new Date().toISOString() : null,
-        deliveredByLogin: delivered ? this.actor.login : null,
-      },
+      iteration: this.folderIteration(folder),
       canStartNext: delivered && this.canManageRequirements(),
       deliveredRepositories: heads
         .filter((head) => this.deliveredRepositories.has(head.projectId))
         .map((head) => ({
           projectId: head.projectId,
           repoFullName: head.repoFullName,
+          uatHeadSha: head.sha,
           how: 'merged',
           mergeSha: MERGE_SHA,
           prNumber: PROMOTION_PR.number,
+          at: new Date().toISOString(),
         })),
       coveredRepositories: approved
         ? heads.map((head) => ({
@@ -2790,14 +2808,17 @@ class QaMockBackend {
         ? { ...this.promotionPr, headSha: UAT_SHA }
         : null,
       canMerge: canMergePromotion(this.role),
+      canOverride: false,
       repositoryDelivered: this.deliveredRepositories.has(projectId),
       iterationDelivered: delivered,
       iteration: {
         id: `iteration-${folder.id}-1`,
         number: 1,
         status: delivered ? 'delivered' : 'active',
+        versionLabel: 'v1.0.0',
         deliveredAt: delivered ? new Date().toISOString() : null,
       },
+      reasonCodes: [],
     };
   }
 
@@ -2821,6 +2842,11 @@ class QaMockBackend {
         ? { ...this.promotionPr, headSha: UAT_SHA }
         : null,
       canMerge: canMergePromotion(this.role),
+      canOverride: false,
+      repositoryDelivered: false,
+      iterationDelivered: false,
+      iteration: null,
+      reasonCodes: [],
     };
   }
 
@@ -2838,7 +2864,13 @@ class QaMockBackend {
     }
     const pullRequest = this.promotionPr ?? PROMOTION_PR;
     if (this.mergeMode === 'refuse') {
-      return { merged: false, sha: null, message: GITHUB_REFUSAL, pullRequest };
+      return {
+        merged: false,
+        sha: null,
+        message: GITHUB_REFUSAL,
+        pullRequest,
+        how: null,
+      };
     }
     this.promotionPr = null;
     this.deliveredRepositories.add(projectId);
@@ -2847,6 +2879,7 @@ class QaMockBackend {
       sha: MERGE_SHA,
       message: 'Pull Request successfully merged',
       pullRequest,
+      how: 'merged',
     };
   }
 }

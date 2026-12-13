@@ -5,7 +5,10 @@ import { iterationsRepository } from '../../../../../src/features/checklists/dat
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import { requirementsRepository } from '../../../../../src/features/checklists/data/requirements-repository';
 import { IterationStatus } from '../../../../../src/features/checklists/iteration';
-import { normalizeCurrentIteration } from '../../../../../src/features/checklists/model/iteration-rules';
+import {
+  normalizeCurrentIteration,
+  normalizeIteration,
+} from '../../../../../src/features/checklists/model/iteration-rules';
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
 import { normalizePromotionStatus } from '../../../../../src/features/checklists/model/qa-promotion-rules';
 import type { QaPromotionStatus } from '../../../../../src/features/checklists/model/qa-promotion-types';
@@ -147,7 +150,7 @@ describe('IterationStatus (the Project header)', () => {
     );
     const pill = container.querySelector('.iteration-status');
     expect(pill?.getAttribute('data-status')).toBe('active');
-    expect(pill?.textContent).toBe('Version 3 · Active');
+    expect(pill?.textContent).toBe('Version 3.0.0 · Active');
     expect(iterations.current).toHaveBeenCalledWith('dp-1');
   });
 
@@ -160,17 +163,11 @@ describe('IterationStatus (the Project header)', () => {
     );
     const pill = container.querySelector('.iteration-status');
     expect(pill?.getAttribute('data-status')).toBe('delivered');
-    expect(pill?.textContent).toMatch(/^Version 3 · Delivered \S/);
+    expect(pill?.textContent).toMatch(/^Version 3\.0\.0 · Delivered \S/);
   });
 
-  it('renders nothing on an older backend (404), on a reply without an iteration, or when disabled', async () => {
+  it('renders nothing when the version cannot be read, or when disabled', async () => {
     iterations.current.mockRejectedValue(NOT_FOUND);
-    expect(
-      (await render(<IterationStatus deliveryProjectId="dp-1" enabled />))
-        .innerHTML,
-    ).toBe('');
-    act(() => root?.unmount());
-    iterations.current.mockResolvedValue(null);
     expect(
       (await render(<IterationStatus deliveryProjectId="dp-1" enabled />))
         .innerHTML,
@@ -223,7 +220,12 @@ describe("QA Studio's run on a delivered iteration", () => {
         canReopen: true,
         canDispatch: true,
       },
-      iteration: { id: 'it-3', number: 3, status: 'delivered' },
+      iteration: {
+        id: 'it-3',
+        number: 3,
+        status: 'delivered',
+        versionLabel: 'v3.0.0',
+      },
     });
     runs.current.mockResolvedValue(
       normalizeProjectRunCurrent({ run: wire, heads: [] }),
@@ -233,7 +235,7 @@ describe("QA Studio's run on a delivered iteration", () => {
       <RunHarness role="admin" onOpenHistory={onOpenHistory} />,
     );
     expect(container.querySelector('.pqa-delivered__title')?.textContent).toBe(
-      'Version 3 was delivered',
+      'Version 3.0.0 was delivered',
     );
     expect(container.querySelector('.pqa-delivered__text')?.textContent).toBe(
       'Its QA testing is archived in Release, read-only, exactly as QA signed it off. The next version is tested afresh.',
@@ -276,7 +278,7 @@ function loadRequirements() {
 }
 
 describe('Project requirements on a delivered iteration', () => {
-  it('leave the list: archived in Release, with Start version 4 for a Product owner', async () => {
+  it('leave the list: archived in Release, with Start version 3.1.0 for a Product owner', async () => {
     loadRequirements();
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
@@ -290,7 +292,7 @@ describe('Project requirements on a delivered iteration', () => {
       />,
     );
     expect(container.querySelector('.rq-delivered__title')?.textContent).toBe(
-      'Version 3 was delivered',
+      'Version 3.0.0 was delivered',
     );
     expect(container.querySelector('.rq-delivered__text')?.textContent).toBe(
       "Its Features are archived in Release, read-only, with QA's results. The next version starts with an empty list.",
@@ -298,7 +300,7 @@ describe('Project requirements on a delivered iteration', () => {
     expect(container.querySelector('.rq-card')).toBeNull();
     expect(container.querySelector('.rq-section')).toBeNull();
     expect(buttonNamed(container, 'New Feature')).toBeUndefined();
-    expect(buttonNamed(container, '+Start version 4')).toBeDefined();
+    expect(buttonNamed(container, '+Start version 3.1.0')).toBeDefined();
     await click(buttonNamed(container, 'View in Release'));
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
@@ -318,7 +320,7 @@ describe('Project requirements on a delivered iteration', () => {
     expect(buttonNamed(container, 'View in Release')).toBeUndefined();
     expect(
       container.querySelector('.iteration-waiting__text')?.textContent,
-    ).toMatch(/Waiting for the Product owner to start version 4\./);
+    ).toMatch(/Waiting for the Product owner to start the next version\./);
   });
 
   it('are exactly as before on an active version or without the route', async () => {
@@ -480,7 +482,7 @@ describe('PO Studio: Merge to main on a Project of two repositories', () => {
         },
       ],
       delivered: false,
-      iteration: null,
+      iteration: normalizeIteration(currentWire().iteration),
     });
     await click(buttonNamed(dialog()!, 'Merge to main'));
     expect(iterations.mergeAll).toHaveBeenCalledWith('dp-1');
@@ -505,12 +507,12 @@ describe('PO Studio: Merge to main on a Project of two repositories', () => {
         },
       ],
       delivered: true,
-      iteration: null,
+      iteration: normalizeIteration(deliveredWire().iteration),
     });
     await click(buttonNamed(container, 'Retry the rest'));
     expect(iterations.mergeAll).toHaveBeenCalledTimes(2);
     expect(await dialogGone()).toBe(true);
-    expect(container.textContent).toContain('Version delivered.');
+    expect(container.textContent).toContain('Version 3.0.0 delivered.');
   });
 
   it('explains a refusal in product words', async () => {
@@ -553,6 +555,7 @@ describe('PO Studio: a delivered iteration', () => {
         id: 'it-3',
         number: 3,
         status: 'delivered',
+        versionLabel: 'v3.0.0',
         deliveredAt: '2026-10-14T10:00:00.000Z',
       },
     }),
@@ -564,7 +567,9 @@ describe('PO Studio: a delivered iteration', () => {
     );
     const container = await render(po(promotionVm(DELIVERED)));
     const banner = container.querySelector('.po-delivered');
-    expect(banner?.textContent).toMatch(/Version 3 delivered on .+ by @ana/);
+    expect(banner?.textContent).toMatch(
+      /Version 3\.0\.0 delivered on .+ by @ana/,
+    );
     const rows = [...banner!.querySelectorAll('.po-delivery__row')].map(
       (row) => row.textContent,
     );
@@ -586,7 +591,9 @@ describe('PO Studio: a delivered iteration', () => {
       </ShowRepositoriesContext.Provider>,
     );
     const banner = container.querySelector('.po-delivered')!;
-    expect(banner.textContent).toMatch(/Version 3 delivered on .+ by @ana/);
+    expect(banner.textContent).toMatch(
+      /Version 3\.0\.0 delivered on .+ by @ana/,
+    );
     expect(banner.textContent).toContain(
       'Main holds exactly what QA signed off.',
     );
@@ -616,7 +623,7 @@ describe('PO Studio: a delivered iteration', () => {
     const container = await render(po(promotionVm(DELIVERED)));
     expect(
       container.querySelector('.po-delivered__title')?.textContent,
-    ).toMatch(/^Version 3 delivered on /);
+    ).toMatch(/^Version 3\.0\.0 delivered on /);
   });
 
   it('re-reads the version when the promotion status changes', async () => {

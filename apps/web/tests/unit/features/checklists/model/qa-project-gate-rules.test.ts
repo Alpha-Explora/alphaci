@@ -183,15 +183,6 @@ describe('the Project-level merge gate (section 3.2)', () => {
     });
     expect(status.repositories).toHaveLength(1);
     expect(status.requirementsChanged).toBe(true);
-    expect(
-      normalizePromotionStatus(
-        promotionWire({ scope: 'galaxy', run: { verdict: 'APPROVED' } }),
-      ),
-    ).toMatchObject({
-      scope: 'unfiled',
-      run: null,
-      repositories: [],
-    });
   });
 
   it("explains the Project run's state", () => {
@@ -229,7 +220,7 @@ describe('the Project-level merge gate (section 3.2)', () => {
   it('blocks an unfiled repository with the Project reason', () => {
     const unfiled = projectStatus({ scope: 'unfiled', eligible: false });
     expect(blockingReasons(unfiled)).toEqual([UNFILED_REASON]);
-    expect(mergeDisabledReason(unfiled, null)).toBe(UNFILED_REASON);
+    expect(mergeDisabledReason(unfiled)).toBe(UNFILED_REASON);
     expect(
       blockingReasons(projectStatus({ eligible: false, reasons: [] }))[0],
     ).toMatch(/QA must sign the Project off Approved/);
@@ -241,15 +232,15 @@ describe('the Project-level merge gate (section 3.2)', () => {
         }),
       ),
     ).toEqual(['Project run is stale: "api" moved']);
+    expect(mergeDisabledReason(projectStatus({ eligible: false }))).toMatch(
+      /QA signs the Project off Approved on its current uat build/,
+    );
     expect(
-      mergeDisabledReason(projectStatus({ eligible: false }), null),
-    ).toMatch(/QA signs the Project off Approved on its current uat build/);
-    expect(
-      mergeDisabledReason(projectStatus({ eligible: true }), HEAD_SHA),
+      mergeDisabledReason(
+        projectStatus({ eligible: true, repositoryDelivered: true }),
+      ),
     ).toMatch(/already merged/);
-    expect(
-      mergeDisabledReason(projectStatus({ eligible: true }), null),
-    ).toBeNull();
+    expect(mergeDisabledReason(projectStatus({ eligible: true }))).toBeNull();
     expect(SHA_BE_NEW).toHaveLength(40);
   });
 
