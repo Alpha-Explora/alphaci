@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Read a Project's folder (its repositories and QA access) as the API sends it; the folder type moves into the shared package (#128).
 - **Update**: Read QA screenshots, the Playwright dispatch reply and Playwright live progress as the API sends them; their types move into the shared package (#128).
 - **Update**: Read the QA run, its automation and the Project report as the API sends them; the API fills a stored sign-off report with today's run fields (#128).
 - **Update**: Typed the QA requirements, My items, team overview and run item wires from @alphaci/api-contracts (#128, slice 5).

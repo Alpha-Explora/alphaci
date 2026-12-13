@@ -1,5 +1,10 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
+import type {
+  ProjectFolderRepositoryView,
+  ProjectFolderView,
+} from '@alphaci/api-contracts';
+
 import type { WorkspaceProjectRole } from '#kernel/ports/project-lookup.port';
 import {
   PROJECT_LINK_PORT,
@@ -10,21 +15,10 @@ import { CatalogService } from '../catalog/catalog.service';
 import { toWorkspaceProjectSummary } from '../lifecycle/project-provisioning.service';
 import { QaAccessService } from '../qa-checklists/qa-access.service';
 
-export interface ProjectFolderRepositoryView {
-  projectId: string | null;
-  name: string;
-  repoFullName: string | null;
-  role: WorkspaceProjectRole | null;
-  status: string | null;
-}
-
-export interface ProjectFolderView {
-  deliveryProjectId: string | null;
-  groupId: string | null;
-  name: string;
-  repositories: ProjectFolderRepositoryView[];
-  canAccessQa?: boolean;
-}
+export type {
+  ProjectFolderRepositoryView,
+  ProjectFolderView,
+} from '@alphaci/api-contracts';
 
 const ROLE_ORDER: Record<WorkspaceProjectRole, number> = {
   frontend: 0,
