@@ -1,15 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
+import type { AccessDirectoryPort } from '../../src/kernel/ports/access-directory.port';
+import { WorkspaceAccessService } from '../../src/modules/identity-access/workspaces/application/workspace-access.service';
 import { WorkspacesRepository } from '../../src/modules/identity-access/workspaces/infrastructure/workspaces.repository';
+import { ProjectsRepository } from '../../src/modules/projects/infrastructure/projects.repository';
 
 describe('Workspace membership through a project', () => {
   const pool = new Pool({
     connectionString: process.env['E2E_APP_DATABASE_URL'],
   });
-  const repository = new WorkspacesRepository({
+  const database = {
     query: pool.query.bind(pool),
-  } as unknown as DatabaseService);
+  } as unknown as DatabaseService;
+  const repository = new WorkspacesRepository(database);
+  const access = new WorkspaceAccessService(
+    repository,
+    new ProjectsRepository(database, {} as AccessDirectoryPort),
+  );
   const ownerId = randomUUID(),
     memberId = randomUUID();
   let workspaceId: string, projectId: string;
@@ -57,7 +65,7 @@ describe('Workspace membership through a project', () => {
 
   it('finds an active member through their project', async () => {
     await expect(
-      repository.findProjectMembership(projectId, memberId),
+      access.assertProjectRole(projectId, memberId, ['viewer']),
     ).resolves.toMatchObject({ workspaceId, userId: memberId });
   });
 
@@ -67,7 +75,7 @@ describe('Workspace membership through a project', () => {
       [workspaceId, memberId],
     );
     await expect(
-      repository.findProjectMembership(projectId, memberId),
+      access.assertProjectRole(projectId, memberId, ['viewer']),
     ).resolves.toBeNull();
     await expect(
       repository.findMembership(workspaceId, memberId),

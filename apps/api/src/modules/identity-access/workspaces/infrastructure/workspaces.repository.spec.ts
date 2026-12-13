@@ -120,26 +120,4 @@ describe('WorkspacesRepository', () => {
       role: 'member',
     });
   });
-
-  it('finds workspace membership through a project', async () => {
-    query.mockResolvedValueOnce({
-      rows: [
-        {
-          workspace_id: 'workspace-1',
-          user_id: 'user-1',
-          role: 'viewer',
-        },
-      ],
-    });
-
-    await expect(
-      repository.findProjectMembership('project-1', 'user-1'),
-    ).resolves.toEqual({
-      workspaceId: 'workspace-1',
-      userId: 'user-1',
-      role: 'viewer',
-    });
-    expect(query.mock.calls[0][0]).toContain('projects.provisioned_projects');
-    expect(query.mock.calls[0][0]).toContain('orgs.workspace_members');
-  });
 });

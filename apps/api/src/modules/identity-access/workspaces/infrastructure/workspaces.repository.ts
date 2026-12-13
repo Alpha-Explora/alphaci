@@ -123,30 +123,6 @@ export class WorkspacesRepository {
     return this.toMembership(result.rows[0]);
   }
 
-  async findProjectMembership(
-    projectId: string,
-    userId: string,
-  ): Promise<WorkspaceMembership | null> {
-    const result = await this.databaseService.query<{
-      workspace_id: string;
-      user_id: string;
-      role: WorkspaceRole;
-    }>(
-      `
-        SELECT member.workspace_id, member.user_id, member.role
-        FROM projects.provisioned_projects AS project
-        JOIN orgs.workspace_members AS member
-          ON member.workspace_id = project.workspace_id
-        WHERE project.id = $1
-          AND member.user_id = $2
-          AND member.member_status = 'active';
-      `,
-      [projectId, userId],
-    );
-
-    return this.toMembership(result.rows[0]);
-  }
-
   private toSummary(row: WorkspaceRow): WorkspaceSummary {
     return {
       id: row.id,

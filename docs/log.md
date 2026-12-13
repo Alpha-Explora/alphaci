@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Identity-access owns user, role and membership reads through `ACCESS_DIRECTORY` (an `AccessScope` per user), and projects owns project ownership through `PROJECT_OWNERSHIP`. Projects, runtime deployment targets and env vars, and workspace project roles no longer read another context's tables; project sync findings moved into projects. Deployment-target and env-var access now needs an active workspace membership (#144, part 1).
 - **Update**: Deployment targets keep Render and Docker settings in provider metadata; the runtime compatibility re-exports are gone (#134).
 ## 2026-12-11
 

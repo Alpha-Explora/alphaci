@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AccessDirectoryModule } from './access-directory/access-directory.module';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CapabilitiesModule } from './capabilities/capabilities.module';
@@ -12,6 +13,7 @@ import { ProjectProvisioningModule } from '#modules/projects/project-provisionin
 
 @Module({
   imports: [
+    AccessDirectoryModule,
     AuthModule,
     AdminModule,
     CapabilitiesModule,
@@ -23,6 +25,7 @@ import { ProjectProvisioningModule } from '#modules/projects/project-provisionin
     ProjectProvisioningModule,
   ],
   exports: [
+    AccessDirectoryModule,
     AuthModule,
     AdminModule,
     CapabilitiesModule,

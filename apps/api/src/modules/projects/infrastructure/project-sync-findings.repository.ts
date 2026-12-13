@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
-import type { DeploymentDriftFindingsStore } from '#kernel/ports/deployment-runtime.port';
 import type {
+  DeploymentDriftFindingsStore,
   ProjectDriftFinding,
   ProjectDriftFindingInput,
   ProjectDriftSeverity,
   ProjectDriftSource,
   ProjectDriftStatus,
-} from '../../application/project-drift.types';
+} from '#kernel/ports/deployment-runtime.port';
 import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 interface ProjectSyncFindingRow {

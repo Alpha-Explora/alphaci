@@ -2,11 +2,19 @@ import { Global, Injectable, Module } from '@nestjs/common';
 
 import { DatabaseModule } from '#kernel/db/database.module';
 import {
+  DEPLOYMENT_DRIFT_FINDINGS_STORE,
   type DeploymentProjectEnvironment,
   type DeploymentProjectReference,
   type DeploymentProjectReferenceLookup,
   DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
 } from '#kernel/ports/deployment-runtime.port';
+import {
+  PROJECT_ENVIRONMENT_LOOKUP,
+  PROJECT_OWNERSHIP,
+} from '#kernel/ports/project-ownership.port';
+import { USER_PROJECT_FOOTPRINT } from '#kernel/ports/user-footprint.port';
+import { UserProjectFootprintRepository } from './infrastructure/user-project-footprint.repository';
+import { ProjectSyncFindingsRepository } from './infrastructure/project-sync-findings.repository';
 import { ProjectsRepository } from './infrastructure/projects.repository';
 import { scaffoldRuntimeContract } from './scaffolds/service-runtime-contract';
 
@@ -68,7 +76,25 @@ class ProjectReferenceLookupAdapter implements DeploymentProjectReferenceLookup 
       provide: DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
       useExisting: ProjectReferenceLookupAdapter,
     },
+    { provide: PROJECT_OWNERSHIP, useExisting: ProjectsRepository },
+    { provide: PROJECT_ENVIRONMENT_LOOKUP, useExisting: ProjectsRepository },
+    UserProjectFootprintRepository,
+    {
+      provide: USER_PROJECT_FOOTPRINT,
+      useExisting: UserProjectFootprintRepository,
+    },
+    ProjectSyncFindingsRepository,
+    {
+      provide: DEPLOYMENT_DRIFT_FINDINGS_STORE,
+      useExisting: ProjectSyncFindingsRepository,
+    },
   ],
-  exports: [DEPLOYMENT_PROJECT_REFERENCE_LOOKUP],
+  exports: [
+    DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
+    PROJECT_OWNERSHIP,
+    PROJECT_ENVIRONMENT_LOOKUP,
+    USER_PROJECT_FOOTPRINT,
+    DEPLOYMENT_DRIFT_FINDINGS_STORE,
+  ],
 })
 export class ProjectReferenceModule {}

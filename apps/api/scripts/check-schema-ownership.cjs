@@ -237,10 +237,6 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
     pairs(['hierarchy.systems']),
   ],
   [
-    'src/modules/identity-access/workspaces/infrastructure/workspaces.repository.ts',
-    pairs(['projects.provisioned_projects']),
-  ],
-  [
     'src/modules/pipelines/ci/application/ci-reports.service.ts',
     pairs(['projects.provisioned_projects', 'projects.project_environments']),
   ],
@@ -263,28 +259,6 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
   [
     'src/modules/platform-ops/feedback/infrastructure/feedback.repository.ts',
     pairs(['identity.app_users']),
-  ],
-  [
-    'src/modules/projects/infrastructure/projects.repository.ts',
-    pairs([
-      'identity.app_users',
-      'identity.platform_admins',
-      'orgs.workspace_members',
-      'hierarchy.repositories',
-      'hierarchy.repository_assignments',
-    ]),
-  ],
-  [
-    'src/modules/runtime/infrastructure/repositories/deployment-targets.repository.ts',
-    pairs(['projects.provisioned_projects', 'orgs.workspace_members']),
-  ],
-  [
-    'src/modules/runtime/infrastructure/repositories/env-vars.repository.ts',
-    pairs(['projects.provisioned_projects', 'orgs.workspace_members']),
-  ],
-  [
-    'src/modules/runtime/infrastructure/repositories/project-sync-findings.repository.ts',
-    pairs(['projects.project_sync_findings', 'projects.provisioned_projects']),
   ],
   [
     'scripts/check-github-team-setup.ts',

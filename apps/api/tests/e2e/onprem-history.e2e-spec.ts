@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { ReleaseRegistryRepository } from '../../src/modules/runtime/infrastructure/repositories/release-registry.repository';
 import { DeploymentTargetsRepository } from '../../src/modules/runtime/infrastructure/repositories/deployment-targets.repository';
+import type { ProjectManageAccess } from '../../src/modules/runtime/infrastructure/project-manage-access';
 import { required, withClient } from './support/database';
 
 describe('On-prem registry history isolation', () => {
@@ -14,7 +15,10 @@ describe('On-prem registry history isolation', () => {
           const db = {
             query: client.query.bind(client),
           } as unknown as DatabaseService;
-          const targets = new DeploymentTargetsRepository(db);
+          const targets = new DeploymentTargetsRepository(
+            db,
+            {} as ProjectManageAccess,
+          );
           const releases = new ReleaseRegistryRepository(db);
           const owner = required(
             (
