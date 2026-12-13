@@ -18,12 +18,6 @@ const makeRow = (overrides = {}) => ({
   root_directory: '.',
   build_command: 'npm run build',
   start_command: 'npm run start:prod',
-  render_service_type: 'web_service',
-  render_instance_type: 'free',
-  render_region: 'singapore',
-  render_environment_name: 'test',
-  docker_context: null,
-  dockerfile_path: null,
   image_url: null,
   environment_map: { NODE_ENV: 'test' },
   deployment_strategy: 'render_existing_service',
@@ -178,6 +172,33 @@ describe('DeploymentTargetsRepository', () => {
       "member.role IN ('admin', 'delegated_lead', 'member')",
     );
     expect(queryText).toContain("member.member_status = 'active'");
+  });
+
+  it('keeps the Render environment name in provider metadata', async () => {
+    query.mockResolvedValueOnce({
+      rows: [
+        makeRow({
+          provider_metadata: { renderEnvironmentName: 'production' },
+        }),
+      ],
+    });
+
+    await expect(
+      repository.updateDeploymentTargetMetadataForUser(
+        'project-1',
+        'target-1',
+        'user-1',
+        { renderEnvironmentName: 'production' },
+      ),
+    ).resolves.toMatchObject({
+      providerMetadata: { renderEnvironmentName: 'production' },
+    });
+    const [queryText, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(queryText).toContain(
+      "jsonb_build_object('renderEnvironmentName', $17::text)",
+    );
+    expect(queryText).not.toContain('render_environment_name');
+    expect(params.slice(15)).toEqual([true, 'production']);
   });
 
   it('returns null when metadata update does not match a user target', async () => {

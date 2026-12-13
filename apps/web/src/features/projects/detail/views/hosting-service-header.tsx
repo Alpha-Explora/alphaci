@@ -206,7 +206,7 @@ function editValuesFor(
     buildCommand: target.buildCommand ?? '',
     startCommand: target.startCommand ?? '',
     renderEnvironmentName: renderEnvironmentNameOf(
-      target.renderEnvironmentName,
+      target.providerMetadata['renderEnvironmentName'],
     ),
   };
 }

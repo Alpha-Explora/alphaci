@@ -7,7 +7,7 @@ import type {
   DeploymentProvisioningResult,
   DeploymentProvisioningTarget as DeploymentProvisioningTargetDto,
   DeploymentProvisioningFacade,
-} from '../core/deployment-provisioning.contract';
+} from '#kernel/ports/deployment-runtime.port';
 import { DeploymentTargetsService } from './deployment-targets.service';
 import type { EnvLane, EnvVarScope } from '../core/deployments.types';
 import { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
@@ -22,6 +22,7 @@ import {
   requestedBranch,
   toCreateDeploymentTargetDto,
 } from './provision-for-project.mapping';
+import { renderEnvironmentNameOf } from '../core/deployment-target-settings';
 
 type ProvisionForProjectInput = DeploymentProvisioningInput;
 
@@ -116,7 +117,9 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
           providerProjectId: target.providerProjectId,
           providerProjectName: target.providerProjectName,
           providerMetadata,
-          ...this.renderResultMetadata(target),
+          ...(target.imageUrl !== undefined
+            ? { imageUrl: target.imageUrl }
+            : {}),
           branchName: target.branchName,
           errorSummary: null,
           env,
@@ -456,7 +459,9 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     return provisioning
       ? provisioning.resolveCrossLinkLane({
           branchName: target.branchName ?? null,
-          renderEnvironmentName: target.renderEnvironmentName ?? null,
+          renderEnvironmentName: renderEnvironmentNameOf(
+            target.providerMetadata,
+          ),
         })
       : 'preview';
   }
@@ -665,37 +670,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
 
     return failedCount === targets.length ? 'failed' : 'partial';
-  }
-
-  private renderResultMetadata(target: {
-    renderServiceType?: unknown;
-    renderRuntime?: unknown;
-    renderInstanceType?: unknown;
-    renderRegion?: unknown;
-    renderEnvironmentName?: unknown;
-    dockerContext?: unknown;
-    dockerfilePath?: unknown;
-    imageUrl?: unknown;
-  }): Record<string, string | null> {
-    const keys = [
-      'renderServiceType',
-      'renderRuntime',
-      'renderInstanceType',
-      'renderRegion',
-      'renderEnvironmentName',
-      'dockerContext',
-      'dockerfilePath',
-      'imageUrl',
-    ] as const;
-    const metadata: Record<string, string | null> = {};
-    for (const key of keys) {
-      const value = target[key];
-      if (typeof value === 'string' || value === null) {
-        metadata[key] = value;
-      }
-    }
-
-    return metadata;
   }
 
   private sanitizeError(error: unknown): string {

@@ -8,9 +8,6 @@ import type {
   EnvOwnershipMode,
   EnvProvider,
   EnvTargetSlot,
-  RenderEnvironmentName,
-  RenderRuntime,
-  RenderServiceType,
   UpdateDeploymentTargetMetadataInput,
 } from '../../core/deployments.types';
 
@@ -29,12 +26,6 @@ interface DeploymentTargetRow {
   root_directory: string | null;
   build_command: string | null;
   start_command: string | null;
-  render_service_type: RenderServiceType | null;
-  render_instance_type: string | null;
-  render_region: string | null;
-  render_environment_name: RenderEnvironmentName | null;
-  docker_context: string | null;
-  dockerfile_path: string | null;
   image_url: string | null;
   environment_map: Record<string, unknown>;
   deployment_strategy: DeploymentStrategy | null;
@@ -56,12 +47,6 @@ export interface CreateDeploymentTargetInput {
   rootDirectory?: string | null;
   buildCommand?: string | null;
   startCommand?: string | null;
-  renderServiceType?: RenderServiceType | null | undefined;
-  renderInstanceType?: string | null | undefined;
-  renderRegion?: string | null | undefined;
-  renderEnvironmentName?: RenderEnvironmentName | null | undefined;
-  dockerContext?: string | null | undefined;
-  dockerfilePath?: string | null | undefined;
   imageUrl?: string | null | undefined;
   environmentMap?: Record<string, unknown>;
   deploymentStrategy?: DeploymentStrategy;
@@ -82,12 +67,6 @@ function toInsertParams(input: CreateDeploymentTargetInput): unknown[] {
     input.rootDirectory ?? null,
     input.buildCommand ?? null,
     input.startCommand ?? null,
-    input.renderServiceType ?? null,
-    input.renderInstanceType ?? null,
-    input.renderRegion ?? null,
-    input.renderEnvironmentName ?? null,
-    input.dockerContext ?? null,
-    input.dockerfilePath ?? null,
     input.imageUrl ?? null,
     JSON.stringify(input.environmentMap ?? {}),
     input.deploymentStrategy ?? 'provider_native',
@@ -118,19 +97,13 @@ export class DeploymentTargetsRepository {
           root_directory,
           build_command,
           start_command,
-          render_service_type,
-          render_instance_type,
-          render_region,
-          render_environment_name,
-          docker_context,
-          dockerfile_path,
           image_url,
           environment_map,
           deployment_strategy,
           provider_metadata,
           environment_id
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
         RETURNING *;
       `,
       toInsertParams(input),
@@ -257,7 +230,11 @@ export class DeploymentTargetsRepository {
             root_directory = CASE WHEN $10 THEN $11 ELSE target.root_directory END,
             build_command = CASE WHEN $12 THEN $13 ELSE target.build_command END,
             start_command = CASE WHEN $14 THEN $15 ELSE target.start_command END,
-            render_environment_name = CASE WHEN $16 THEN $17 ELSE target.render_environment_name END,
+            provider_metadata = CASE
+              WHEN NOT $16 THEN target.provider_metadata
+              WHEN $17::text IS NULL THEN COALESCE(target.provider_metadata, '{}'::jsonb) - 'renderEnvironmentName'
+              ELSE COALESCE(target.provider_metadata, '{}'::jsonb) || jsonb_build_object('renderEnvironmentName', $17::text)
+            END,
             updated_at = NOW()
         FROM projects.provisioned_projects AS project
         WHERE project.id = target.project_id
@@ -378,33 +355,11 @@ export class DeploymentTargetsRepository {
       rootDirectory: row.root_directory,
       buildCommand: row.build_command,
       startCommand: row.start_command,
-      renderServiceType: row.render_service_type,
-      renderRuntime: this.renderRuntimeFromMetadata(row.provider_metadata),
-      renderInstanceType: row.render_instance_type,
-      renderRegion: row.render_region,
-      renderEnvironmentName: row.render_environment_name,
-      dockerContext: row.docker_context,
-      dockerfilePath: row.dockerfile_path,
       imageUrl: row.image_url,
       environmentMap: row.environment_map ?? {},
       deploymentStrategy: row.deployment_strategy ?? 'provider_native',
       providerMetadata: row.provider_metadata ?? {},
       status: row.status,
     };
-  }
-
-  private renderRuntimeFromMetadata(
-    metadata: Record<string, unknown> | null,
-  ): RenderRuntime | null {
-    const value = metadata?.['renderRuntime'];
-    return value === 'node' ||
-      value === 'python' ||
-      value === 'ruby' ||
-      value === 'go' ||
-      value === 'rust' ||
-      value === 'elixir' ||
-      value === 'docker'
-      ? value
-      : null;
   }
 }

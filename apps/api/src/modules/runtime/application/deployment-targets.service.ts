@@ -27,8 +27,8 @@ import {
   DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
   type DeploymentProjectReferenceLookup,
   type DeploymentProviderResourcesTeardown,
-} from '../core/deployment-provisioning.contract';
-import { type EnvironmentDeploymentTargetResolver } from '#kernel/ports/deployment-runtime.port';
+  type EnvironmentDeploymentTargetResolver,
+} from '#kernel/ports/deployment-runtime.port';
 import {
   GITHUB_ACTIONS_SECRETS,
   type GithubActionsSecretsPort,

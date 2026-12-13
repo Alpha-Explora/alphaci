@@ -167,13 +167,22 @@ function renderTargetDetails(
   target: DeploymentProvisioningResult['targets'][number],
 ) {
   if (target.provider !== 'render') return [];
+  const setting = (key: string) => metadataString(target.providerMetadata, key);
   return [
-    formatRenderServiceType(target.renderServiceType),
-    formatRenderRuntime(target.renderRuntime),
-    target.renderInstanceType,
-    target.renderRegion,
-    target.renderEnvironmentName,
+    formatRenderServiceType(setting('renderServiceType')),
+    formatRenderRuntime(setting('renderRuntime')),
+    setting('renderInstanceType'),
+    setting('renderRegion'),
+    setting('renderEnvironmentName'),
   ].filter((value): value is string => Boolean(value));
+}
+
+function metadataString(
+  metadata: Record<string, unknown> | undefined,
+  key: string,
+): string | null {
+  const value = metadata?.[key];
+  return typeof value === 'string' ? value : null;
 }
 
 function hasRenderDeploymentSecrets(

@@ -8,8 +8,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { CreateDeploymentTargetDto } from '../api/dto/create-deployment-target.dto';
-import type { DeploymentProjectEnvironment } from '#kernel/ports/deployment-runtime.port';
-import type { DeploymentProjectReference } from '../core/deployment-provisioning.contract';
+import type {
+  DeploymentProjectEnvironment,
+  DeploymentProjectReference,
+} from '#kernel/ports/deployment-runtime.port';
 import type { DeploymentProviderTargetPolicyResult } from '../domain/deployment-provider.policy';
 import type {
   DeploymentTargetSummary,
@@ -29,7 +31,7 @@ import type {
 } from './deployment-target-support';
 
 const EMPTY_PROVIDER_TARGET_POLICY: DeploymentProviderTargetPolicyResult = {
-  storage: {},
+  settings: {},
   providerInput: {},
   providerMetadata: {},
 } as const;

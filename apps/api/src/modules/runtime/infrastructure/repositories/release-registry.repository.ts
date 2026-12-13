@@ -5,7 +5,7 @@ import { DatabaseService } from '#kernel/db/database.service';
 import type {
   DeploymentHistoryItem,
   DeploymentHistoryStatus,
-} from '../../core/deployment-provisioning.contract';
+} from '#kernel/ports/deployment-runtime.port';
 import { ONPREM_COMPOSE_PROVIDER_ID } from '../providers/onprem/onprem-compose.provider';
 import type {
   ReleaseArtifact,

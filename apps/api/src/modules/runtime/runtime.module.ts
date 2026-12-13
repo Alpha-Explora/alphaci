@@ -37,11 +37,8 @@ import {
   DEPLOYMENT_HISTORY_SOURCES,
   DeploymentHistorySourceRegistry,
 } from './core/deployment-history-source.registry';
-import { ENVIRONMENT_DEPLOYMENT_TARGET_RESOLVER } from '#kernel/ports/deployment-runtime.port';
-import { DeploymentTargetsRepository } from './infrastructure/repositories/deployment-targets.repository';
-import { DeploymentTargetsService } from './application/deployment-targets.service';
-import { DeploymentLogsHubService } from './application/deployment-logs-hub.service';
 import {
+  ENVIRONMENT_DEPLOYMENT_TARGET_RESOLVER,
   DEPLOYMENT_DRIFT_FINDINGS_STORE,
   DEPLOYMENT_DRIFT_QUERY,
   DEPLOYMENT_ENV_METADATA_QUERY,
@@ -50,7 +47,11 @@ import {
   DEPLOYMENT_TARGETS_QUERY,
   DEPLOYMENT_TARGET_DELETION,
   DEPLOYMENT_PROVIDER_RESOURCES_TEARDOWN,
-} from './core/deployment-provisioning.contract';
+  DEPLOYMENT_PROVISIONING_DEFAULTS,
+} from '#kernel/ports/deployment-runtime.port';
+import { DeploymentTargetsRepository } from './infrastructure/repositories/deployment-targets.repository';
+import { DeploymentTargetsService } from './application/deployment-targets.service';
+import { DeploymentLogsHubService } from './application/deployment-logs-hub.service';
 import { DeploymentStrategyResolver } from './domain/deployment-strategy.resolver';
 import { EnvTokenEncryptionService } from './application/encryption.service';
 import { EnvVarsController } from './api/env-vars.controller';
@@ -92,7 +93,6 @@ import { PROVIDER_CLIENT_REGISTRY } from './application/ports/provider-client-re
 import { RuntimeCoreModule } from './core/runtime-core.module';
 import { DeploymentProviderRegistry } from './core/deployment-provider.registry';
 import { DEPLOYMENT_TARGET_DEFAULTS } from './core/deployment-provider.contract';
-import { DEPLOYMENT_PROVISIONING_DEFAULTS } from './core/deployment-provisioning.defaults';
 import { DeploymentProviderPolicyRegistry } from './domain/deployment-provider.policy';
 import { RenderDeploymentPolicy } from './infrastructure/providers/render/render-deployment.policy';
 import { VercelDeploymentPolicy } from './infrastructure/providers/vercel/vercel-deployment.policy';

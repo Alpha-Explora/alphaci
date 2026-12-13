@@ -5,9 +5,11 @@ import {
   DEFAULT_FRONTEND_PROVIDER_ID,
 } from '../core/deployment-provider.defaults';
 import { DeploymentProviderPolicyRegistry } from '../domain/deployment-provider.policy';
-import type { DeploymentProvisioningTarget } from '../core/deployment-provisioning.contract';
-import type { DeploymentDefaultRole } from '#kernel/ports/deployment-runtime.port';
-import type { DeploymentProvisioningDefaultsPort } from '../core/deployment-provisioning.defaults';
+import type {
+  DeploymentProvisioningTarget,
+  DeploymentDefaultRole,
+  DeploymentProvisioningDefaultsPort,
+} from '#kernel/ports/deployment-runtime.port';
 
 @Injectable()
 export class DeploymentProvisioningDefaultsService implements DeploymentProvisioningDefaultsPort {

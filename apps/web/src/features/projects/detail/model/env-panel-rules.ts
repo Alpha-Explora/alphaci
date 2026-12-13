@@ -82,13 +82,16 @@ export function targetOptionLabel(target: {
   provider: DeploymentTarget['provider'];
   slot: EnvTargetSlot;
   branchName: string;
-  renderRuntime?: RenderRuntime | string | null;
+  providerMetadata?: Readonly<Record<string, unknown>>;
 }): string {
   const provider = providerDisplayName(target.provider);
   const branch = activeBranch(target.branchName);
+  const renderRuntime = target.providerMetadata?.['renderRuntime'];
   const runtime =
-    target.provider === 'render' && target.renderRuntime
-      ? ` - ${formatRenderRuntime(target.renderRuntime)}`
+    target.provider === 'render' &&
+    typeof renderRuntime === 'string' &&
+    renderRuntime
+      ? ` - ${formatRenderRuntime(renderRuntime)}`
       : '';
   return `${target.providerProjectName} - ${provider} ${target.slot} - ${branch}${runtime}`;
 }

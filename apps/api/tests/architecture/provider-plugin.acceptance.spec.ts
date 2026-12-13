@@ -21,7 +21,7 @@ describe('provider plugin composition', () => {
       providerId: 'fake-cloud',
       resolveStrategy: () => 'fake_native',
       resolveTarget: () => ({
-        storage: {},
+        settings: {},
         providerInput: {},
         providerMetadata: { policy: 'fake-cloud' },
       }),

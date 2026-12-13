@@ -1,7 +1,7 @@
 import { RenderDeploymentPolicy } from './render-deployment.policy';
 import { renderWorkflowFragment } from './render-workflow.fragment';
 import type { RenderCostPolicyService } from './render-cost-policy.service';
-import type { DeploymentProvisioningTarget } from '../../../core/deployment-provisioning.contract';
+import type { DeploymentProvisioningTarget } from '#kernel/ports/deployment-runtime.port';
 import { RenderCiSecretsService } from './render-ci-secrets.service';
 import {
   renderBranchFor,

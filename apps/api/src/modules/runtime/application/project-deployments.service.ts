@@ -19,7 +19,7 @@ import {
   type DeploymentHistoryQuery,
   type DeploymentHistoryResponse,
   type DeploymentProjectReference,
-} from '../core/deployment-provisioning.contract';
+} from '#kernel/ports/deployment-runtime.port';
 import { HOSTED_BRANCHES } from '#kernel/config/pipeline-branches';
 import { LocalDeploymentHistoryProvider } from './local-deployment-history.provider';
 import type { ProjectDeploymentHistoryItem } from './project-deployments.types';
@@ -28,6 +28,7 @@ import type { DeploymentProvider } from '../core/deployment-provider.contract';
 import type { ProviderDeployEvent } from './ports/runtime-env-provider.client';
 import { ShortTtlCoalescer } from './short-ttl-coalescer';
 import { DeploymentHistorySourceRegistry } from '../core/deployment-history-source.registry';
+import { renderEnvironmentNameOf } from '../core/deployment-target-settings';
 
 const DEPLOY_HISTORY_SHARE_TTL_MS = 12_000;
 
@@ -247,7 +248,8 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
         targetName: target.providerProjectName,
         provider: target.provider,
         slot: target.slot,
-        environment: event.environment ?? target.renderEnvironmentName ?? null,
+        environment:
+          event.environment ?? renderEnvironmentNameOf(target.providerMetadata),
         branch: event.commitRef ?? target.branchName,
         commitSha: event.commitSha,
         commitMessage: event.commitMessage,

@@ -14,7 +14,7 @@ describe('DeploymentProviderPolicyRegistry', () => {
       resolveStrategy: ({ ownershipMode }) =>
         ownershipMode === 'flowci_managed' ? 'fake_managed' : 'fake_byo',
       resolveTarget: () => ({
-        storage: {},
+        settings: {},
         providerInput: {},
         providerMetadata: { policy: 'fake-cloud' },
       }),
@@ -60,7 +60,7 @@ describe('DeploymentProviderPolicyRegistry', () => {
       providerId: 'fake-cloud',
       resolveStrategy: () => 'fake',
       resolveTarget: () => ({
-        storage: {},
+        settings: {},
         providerInput: {},
         providerMetadata: {},
       }),
@@ -109,7 +109,7 @@ describe('DeploymentProviderPolicyRegistry', () => {
       },
       resolveStrategy: () => 'render_image_pushed',
       resolveTarget: () => ({
-        storage: {},
+        settings: {},
         providerInput: {},
         providerMetadata: {},
       }),

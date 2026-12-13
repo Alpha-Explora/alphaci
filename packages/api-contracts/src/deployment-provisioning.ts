@@ -79,13 +79,6 @@ export interface DeploymentProvisioningTargetResult {
   providerProjectId: string | null;
   providerProjectName: string | null;
   providerMetadata: Record<string, unknown>;
-  renderServiceType?: string | null;
-  renderRuntime?: string | null;
-  renderInstanceType?: string | null;
-  renderRegion?: string | null;
-  renderEnvironmentName?: RenderEnvironmentName | null;
-  dockerContext?: string | null;
-  dockerfilePath?: string | null;
   imageUrl?: string | null;
   branchName?: string | null;
   errorSummary: string | null;

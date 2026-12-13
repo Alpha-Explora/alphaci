@@ -26,6 +26,11 @@ import {
 import {
   DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
   type DeploymentProjectReferenceLookup,
+  DEPLOYMENT_DRIFT_FINDINGS_STORE,
+  type DeploymentDriftFindingsStore,
+  type DeploymentDriftQuery,
+  type DeploymentDriftResponse,
+  type DeploymentProjectReference,
 } from '#kernel/ports/deployment-runtime.port';
 import { DeploymentTargetsRepository } from '../infrastructure/repositories/deployment-targets.repository';
 import { EnvVarsRepository } from '../infrastructure/repositories/env-vars.repository';
@@ -35,13 +40,6 @@ import type {
   DeploymentTargetSummary,
   EnvVarMetadata,
 } from '../core/deployments.types';
-import {
-  DEPLOYMENT_DRIFT_FINDINGS_STORE,
-  type DeploymentDriftFindingsStore,
-  type DeploymentDriftQuery,
-  type DeploymentDriftResponse,
-  type DeploymentProjectReference,
-} from '../core/deployment-provisioning.contract';
 import type { ProjectDriftFindingInput } from './project-drift.types';
 
 const CI_API_URL_STALE = 'ci_api_url_stale';
