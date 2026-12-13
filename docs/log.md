@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Usage quotas count projects, deployment targets, env keys and workflow PRs through `USER_PROJECT_FOOTPRINT` and `RUNTIME_USAGE_LOOKUP`, and read a user's internal flag through `ACCESS_DIRECTORY`; billing serves the latest subscription to other contexts as `USER_SUBSCRIPTION_LOOKUP` (#144, part 3).
 - **Update**: Platform-ops reads actor logins, feedback authors and a notification's delivery project and group through `ACCESS_DIRECTORY` instead of joining identity and hierarchy tables. Group activity and per-user audit reads move into platform-ops as `GROUP_ACTIVITY_LOG` and `USER_ACTIVITY_LOG` (#144, part 2).
 - **Update**: Identity-access owns user, role and membership reads through `ACCESS_DIRECTORY` (an `AccessScope` per user), and projects owns project ownership through `PROJECT_OWNERSHIP`. Projects, runtime deployment targets and env vars, and workspace project roles no longer read another context's tables; project sync findings moved into projects. Deployment-target and env-var access now needs an active workspace membership (#144, part 1).
 - **Update**: Deployment targets keep Render and Docker settings in provider metadata; the runtime compatibility re-exports are gone (#134).

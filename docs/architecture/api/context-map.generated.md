@@ -25,7 +25,7 @@ This map is generated from the current source tree and architecture metrics. It 
 | `projects` | project lifecycle, environments, requirements and QA runs, catalog, workflows, existing repositories, and project read models | `src/modules/projects/index.ts` | `projects`, `workflow` | 395 source files / 146 tests |
 | `pipelines` | GitHub integration, CI token lifecycle, and CI report ingestion | `src/modules/pipelines/index.ts` | `github_app`, `ci`, `workflow` | 96 source files / 34 tests |
 | `runtime` | deployment targets, environment metadata, domains, provider connections, provider adapters, deployment history, on-prem hosts, and releases | `src/modules/runtime/index.ts` | `runtime`, `env_provisioning`, `runtime_deployments`, `runtime_domains`, `runtime_secrets`, `gcp_operations` | 237 source files / 85 tests |
-| `billing` | subscriptions, usage, and quota policy | `src/modules/billing/index.ts` | `billing`, `usage`, `billing_lifecycle` | 21 source files / 5 tests |
+| `billing` | subscriptions, usage, and quota policy | `src/modules/billing/index.ts` | `billing`, `usage`, `billing_lifecycle` | 23 source files / 5 tests |
 | `platform-ops` | audit, notifications, feedback, and outbox consumers | `src/modules/platform-ops/index.ts` | `platform`, `audit`, `notifications`, `support` | 40 source files / 11 tests |
 
 The technical kernel at `src/kernel/` is shared infrastructure for database access, configuration, capability composition, HTTP concerns, session contracts, event persistence, focused ports, and shared authorization rules. It has no business-context ownership.
