@@ -7,7 +7,7 @@ export type PoAcceptanceState =
 
 export function poAcceptanceState(input: {
   scope: QaScope;
-  promotionStatus: 'loading' | 'ready' | 'error' | 'unavailable';
+  promotionStatus: 'idle' | 'loading' | 'ready' | 'error';
   promotion: QaPromotionStatus | null;
 }): PoAcceptanceState {
   const { scope, promotionStatus, promotion } = input;

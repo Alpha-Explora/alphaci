@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: QA view models read a 404 as a Project that is gone or no longer reachable, and show an error to retry instead of hiding the card (#128, slice 1).
 - **Update**: `20261212020000_fold_retired_run_statuses.sql` turns stored run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, and narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The API and web run item types, verification counts and report summaries drop both values (ADR-0014 amendment 19). The home "Returned by QA" count now counts `failed`.
 ## 2026-12-12
 

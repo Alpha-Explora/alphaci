@@ -173,12 +173,14 @@ describe('useProjectRequirementsViewModel', () => {
     ]);
   });
 
-  it('separates a missing route (404) from a failure, and reloads', async () => {
+  it('separates a Project that is gone (404) from a failure, and reloads', async () => {
     repo.listForProject.mockRejectedValueOnce(apiErrorWith(404));
     const vm = hook({ dp: 'dp-1', role: 'member' });
     await flush();
-    expect(vm.current().status).toBe('unavailable');
-    expect(vm.current().error).toMatch(/could not be found/);
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
 
     repo.listForProject.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());

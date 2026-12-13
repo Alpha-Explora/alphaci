@@ -44,8 +44,7 @@ export function useStudioRunsViewModel(options: {
       qaScope.kind === 'project' ? qaScope.deliveryProjectId : null,
     enabled,
   });
-  const projectMode =
-    qaScope.kind === 'project' && projectRun.status !== 'unavailable';
+  const projectMode = qaScope.kind === 'project';
   const promotion = useQaPromotionViewModel({
     projectId,
     enabled,

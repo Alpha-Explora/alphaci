@@ -170,12 +170,14 @@ describe('useProjectRunViewModel', () => {
     expect(vm.current().requirementsChanged).toBe(true);
   });
 
-  it('reads a 404 as unavailable (an older backend) and any other failure as an error', async () => {
+  it('reads a 404 as a Project that is gone and any other failure as a load error', async () => {
     repo.current.mockRejectedValueOnce(apiErrorWith(404));
     const vm = hook('dp-1');
     await flush();
-    expect(vm.current().status).toBe('unavailable');
-    expect(vm.current().error).toBeNull();
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
     repo.current.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());
     await flush();
@@ -491,7 +493,7 @@ describe('useProjectMyItemsViewModel', () => {
     expect(repo.myItems).toHaveBeenCalledTimes(2);
   });
 
-  it('is idle without a Project, unavailable on a 404, an error otherwise', async () => {
+  it('is idle without a Project, and an error on a 404 or any other failure', async () => {
     const idle = renderHook(
       () =>
         useProjectMyItemsViewModel({ deliveryProjectId: null, enabled: true }),
@@ -511,7 +513,10 @@ describe('useProjectMyItemsViewModel', () => {
       undefined,
     );
     await flush();
-    expect(vm.current().status).toBe('unavailable');
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
     repo.myItems.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());
     await flush();
@@ -552,13 +557,13 @@ describe('useStudioRunsViewModel', () => {
     expect(iterations.current).toHaveBeenCalledWith('dp-1');
   });
 
-  it('leaves Project mode when the server has no Project runs', async () => {
+  it('stays in Project mode and reports an error when the Project is gone', async () => {
     repo.current.mockRejectedValue(apiErrorWith(404));
     promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);
     await flush();
-    expect(vm.current().projectMode).toBe(false);
-    expect(vm.current().status).toBe('unavailable');
+    expect(vm.current().projectMode).toBe(true);
+    expect(vm.current().status).toBe('error');
     expect(vm.current().delivery.canMergeAll).toBe(false);
   });
 

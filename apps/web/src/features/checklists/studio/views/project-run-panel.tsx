@@ -675,7 +675,6 @@ export function ProjectRunPanel({
   deliveryProjectId,
   vm,
   appRole,
-  fallback,
   onOpenHistory,
   summaryShown,
   checklistMode = false,
@@ -683,7 +682,6 @@ export function ProjectRunPanel({
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
   appRole: AppRole | null | undefined;
-  fallback?: ReactNode;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
   checklistMode?: boolean;
@@ -697,7 +695,6 @@ export function ProjectRunPanel({
     deliveryProjectId,
     vm,
     appRole,
-    fallback,
     onOpenHistory,
     summaryShown,
     checklistMode,
@@ -715,7 +712,6 @@ function projectRunBody({
   deliveryProjectId,
   vm,
   appRole,
-  fallback,
   onOpenHistory,
   summaryShown,
   checklistMode,
@@ -724,7 +720,6 @@ function projectRunBody({
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
   appRole: AppRole | null | undefined;
-  fallback?: ReactNode;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
   checklistMode: boolean;
@@ -733,14 +728,7 @@ function projectRunBody({
   const delivered = deliveredIterationOf(vm.run);
   let body: ReactNode;
   if (vm.status === 'idle' || vm.status === 'loading') body = <RunSkeleton />;
-  else if (vm.status === 'unavailable') {
-    body = fallback ?? (
-      <PanelState
-        title="QA testing is not available"
-        text="This server does not offer Project QA testing yet."
-      />
-    );
-  } else if (vm.status === 'error') {
+  else if (vm.status === 'error') {
     body = (
       <PanelState
         title="QA testing did not load"

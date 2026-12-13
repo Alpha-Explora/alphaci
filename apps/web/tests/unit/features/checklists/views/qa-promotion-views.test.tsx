@@ -266,11 +266,11 @@ describe('QA Studio — the readiness chip in the panel header', () => {
     expect(chip(container).getAttribute('data-tone')).toBe('ready');
   });
 
-  it('renders nothing for a backend without the promotion route, and the studio column still renders', async () => {
+  it('shows readiness as unknown when the promotion read fails, and the studio column still renders', async () => {
     setup(undefined);
     runs.promotion.mockRejectedValue(apiErrorWith(404));
     const container = await studio('lead');
-    expect(container.querySelector('.qa-promo-chip')).toBeNull();
+    expect(chip(container).textContent).toContain('Unknown');
     expect(mergeButton(container)).toBeNull();
     expect(container.textContent).toContain('No Project to verify');
   });

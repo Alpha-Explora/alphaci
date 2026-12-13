@@ -27,8 +27,7 @@ import type {
 import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-export type QaPromotionLoadStatus =
-  'loading' | 'ready' | 'error' | 'unavailable';
+export type QaPromotionLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type QaPromotionMergeState = 'idle' | 'confirming' | 'merging';
 
@@ -68,15 +67,15 @@ interface LoadResult {
   nonce: number;
   data: QaPromotionStatus | null;
   error: string | null;
-  unavailable: boolean;
 }
 
 const LOAD_ERROR =
   'Production readiness could not be loaded. Try again in a moment.';
+const MISSING_ERROR =
+  'This Project could not be found, or you are no longer in its team.';
 
 function loadStatus(result: LoadResult | null): QaPromotionLoadStatus {
   if (!result) return 'loading';
-  if (result.unavailable) return 'unavailable';
   return result.data ? 'ready' : 'error';
 }
 
@@ -87,14 +86,13 @@ function failedLoad(
   previous: LoadResult | null,
 ): LoadResult {
   if (errorStatus(cause) === 404)
-    return { key, nonce, data: null, error: null, unavailable: true };
+    return { key, nonce, data: null, error: MISSING_ERROR };
   const kept = previous?.key === key ? previous.data : null;
   return {
     key,
     nonce,
     data: kept,
     error: kept ? null : LOAD_ERROR,
-    unavailable: false,
   };
 }
 
@@ -155,7 +153,6 @@ export function useQaPromotionViewModel(options: {
           nonce,
           data: normalizePromotionStatus(wire),
           error: null,
-          unavailable: false,
         });
       })
       .catch((cause: unknown) => {
@@ -244,7 +241,7 @@ export function useQaPromotionViewModel(options: {
   }
 
   return {
-    status: enabled ? loadStatus(current) : 'unavailable',
+    status: enabled ? loadStatus(current) : 'idle',
     data,
     error: current?.error ?? null,
     refreshing: Boolean(current && current.nonce !== nonce),

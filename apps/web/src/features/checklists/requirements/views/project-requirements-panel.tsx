@@ -428,12 +428,9 @@ export function ProjectRequirementsPanel({
   const { filter, setFilter } = useChecklistFilter(filterable);
 
   if (vm.status === 'loading') return <LoadingRows rows={3} />;
-  if (vm.status === 'error' || vm.status === 'unavailable') {
+  if (vm.status === 'error') {
     return (
-      <div
-        className="hier-state"
-        role={vm.status === 'error' ? 'alert' : undefined}
-      >
+      <div className="hier-state" role="alert">
         <h3 className="hier-state-title">Requirements did not load</h3>
         <p className="hier-state-text">{vm.error}</p>
         <button type="button" className="ghost-button" onClick={vm.reload}>
