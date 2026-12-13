@@ -111,7 +111,7 @@ export function DefectLog({
     return (
       <div className="qa-report-empty">
         <p className="qa-report-empty__title">No open defects</p>
-        <p>No item on this run is failed, blocked or returned to dev.</p>
+        <p>No item on this run is failed or blocked.</p>
       </div>
     );
   }

@@ -8,11 +8,7 @@ import {
   type QaReportSummary,
 } from './qa-report.contracts';
 
-const DEFECT_STATUSES: readonly QaReportDefectStatus[] = [
-  'failed',
-  'blocked',
-  'returned_to_dev',
-];
+const DEFECT_STATUSES: readonly QaReportDefectStatus[] = ['failed', 'blocked'];
 
 function isDefectStatus(
   status: QaRunItemStatus,
@@ -43,9 +39,7 @@ export function buildQaReportSummary(run: SummarizableRun): QaReportSummary {
     passed: byStatus.passed,
     failed: byStatus.failed,
     blocked: byStatus.blocked,
-    returnedToDev: byStatus.returned_to_dev,
     pending: byStatus.pending,
-    inProgress: byStatus.in_progress,
     completionRate: total > 0 ? round4(byStatus.passed / total) : 0,
     openDefects,
     blockers,

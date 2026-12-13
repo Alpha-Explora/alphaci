@@ -363,7 +363,7 @@ describe('useProjectVerificationViewModel', () => {
     expect(vm.current().openItemId).toBeNull();
   });
 
-  it('never sends Blocked or Returned to dev: QA picks Pending, Passed or Failed', async () => {
+  it('never sends Blocked: QA picks Pending, Passed or Failed', async () => {
     const value = run();
     const { vm } = hook(value);
     expect(vm.current().allowedStatuses(value.items[0])).toEqual([
@@ -372,7 +372,6 @@ describe('useProjectVerificationViewModel', () => {
       'failed',
     ]);
     act(() => vm.current().chooseStatus(value.items[0], 'blocked'));
-    act(() => vm.current().chooseStatus(value.items[0], 'returned_to_dev'));
     await flush();
     expect(repo.setVerification).not.toHaveBeenCalled();
   });

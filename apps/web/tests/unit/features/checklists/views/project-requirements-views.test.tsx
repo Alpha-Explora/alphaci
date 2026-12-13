@@ -1029,7 +1029,7 @@ describe('ProjectMyItemsCard', () => {
           feed({
             runId: 'prun-1',
             runItem: runItemWire({
-              status: 'returned_to_dev',
+              status: 'failed',
               defectSeverity: 'major',
               notes: 'Card declined',
               verifiedBy: { id: 'u', login: 'ana-qa' },
@@ -1056,7 +1056,7 @@ describe('ProjectMyItemsCard', () => {
       'Ready for QA1',
     ]);
     expect(container.textContent).toContain('Card declined');
-    expect(container.textContent).toContain('Returned by @ana-qa');
+    expect(container.textContent).toContain('Failed by @ana-qa');
     expect(container.querySelectorAll('fieldset.rq-progress')).toHaveLength(4);
   });
 
@@ -1246,7 +1246,7 @@ describe('The Project checklist (Developer and Product owner)', () => {
           items: [
             runItemWire({
               sourceItemId: 'item-1',
-              status: 'returned_to_dev',
+              status: 'failed',
               defectSeverity: 'major',
               notes: 'Card declined',
               reproductionSteps: 'Pay with the saved Visa',
@@ -1290,14 +1290,14 @@ describe('The Project checklist (Developer and Product owner)', () => {
     loadReturnedRun();
     const container = await developer();
     const [returned, pending] = rows(container);
-    expect(returned?.getAttribute('data-verdict')).toBe('returned_to_dev');
+    expect(returned?.getAttribute('data-verdict')).toBe('failed');
     expect(
       returned?.querySelector('.rq-item__verdict .qa-pill'),
     ).not.toBeNull();
     expect(
       returned?.querySelector('.rq-item__verdict .qa-severity'),
     ).not.toBeNull();
-    expect(returned?.textContent).toContain('Returned by @ana-qa');
+    expect(returned?.textContent).toContain('Failed by @ana-qa');
     expect(returned?.textContent).toContain('Card declined');
     expect(returned?.textContent).toContain('Pay with the saved Visa');
     expect(pending?.querySelector('.rq-item__verdict')).toBeNull();
@@ -1389,9 +1389,7 @@ describe('The Project checklist (Developer and Product owner)', () => {
       chip(container, 'Returned by QA').querySelector('.rq-filter__count')
         ?.textContent,
     ).toBe('1');
-    expect(rows(container)[0]?.getAttribute('data-verdict')).toBe(
-      'returned_to_dev',
-    );
+    expect(rows(container)[0]?.getAttribute('data-verdict')).toBe('failed');
     expect(buttonNamed(container, 'New Feature')).toBeDefined();
     expect(
       container.querySelector('button[aria-label^="Move "]'),

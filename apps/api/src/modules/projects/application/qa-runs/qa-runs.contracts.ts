@@ -10,13 +10,7 @@ import type {
   RequirementItem,
 } from '../qa-checklists/qa-requirements.contracts';
 
-export type QaRunItemStatus =
-  | 'pending'
-  | 'in_progress'
-  | 'passed'
-  | 'failed'
-  | 'blocked'
-  | 'returned_to_dev';
+export type QaRunItemStatus = 'pending' | 'passed' | 'failed' | 'blocked';
 
 export type QaDefectSeverity = 'blocker' | 'major' | 'minor';
 
@@ -143,11 +137,9 @@ export interface QaRunSummaryCounts {
 
 export const QA_RUN_ITEM_STATUSES: readonly QaRunItemStatus[] = [
   'pending',
-  'in_progress',
   'passed',
   'failed',
   'blocked',
-  'returned_to_dev',
 ];
 
 export const QA_DEFECT_SEVERITIES: readonly QaDefectSeverity[] = [
@@ -165,14 +157,12 @@ export const QA_VERDICTS: readonly QaVerdict[] = [
 export const QA_OPEN_DEFECT_STATUSES: readonly QaRunItemStatus[] = [
   'failed',
   'blocked',
-  'returned_to_dev',
 ];
 
 export const QA_RUNS_LIST_DEFAULT_LIMIT = 20;
 export const QA_RUNS_LIST_MAX_LIMIT = 100;
 
-export type QaProjectVerificationStatus =
-  'pending' | 'passed' | 'failed' | 'blocked' | 'returned_to_dev';
+export type QaProjectVerificationStatus = QaRunItemStatus;
 
 export const QA_PROJECT_VERIFICATION_STATUSES: readonly QaProjectVerificationStatus[] =
   ['pending', 'passed', 'failed'];

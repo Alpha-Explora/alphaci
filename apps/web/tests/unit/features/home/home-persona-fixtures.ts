@@ -111,7 +111,6 @@ export function requirementSummary(
           passed: 0,
           failed: 0,
           blocked: 0,
-          returned_to_dev: 0,
           ...verification,
         }
       : null,
@@ -126,12 +125,11 @@ export const SHOP = qaProject('dp-shop', 'Storefront', {
     requirementSummary({
       pending: 2,
       passed: 3,
-      failed: 1,
+      failed: 3,
       blocked: 1,
-      returned_to_dev: 2,
     }),
     requirementSummary(
-      { returned_to_dev: 9 },
+      { failed: 9 },
       { id: 'req-old', archivedAt: '2026-09-01T00:00:00Z' },
     ),
   ],

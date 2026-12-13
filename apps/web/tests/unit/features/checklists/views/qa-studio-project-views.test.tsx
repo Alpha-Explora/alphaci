@@ -414,7 +414,7 @@ describe('PO Studio', () => {
         run: projectRunWire({
           items: [
             runItemWire({
-              status: 'returned_to_dev',
+              status: 'failed',
               defectSeverity: 'major',
               notes: 'Card declined',
               verifiedBy: { id: 'u', login: 'ana-qa' },
@@ -426,7 +426,7 @@ describe('PO Studio', () => {
     const container = await studio('lead', PROJECT_SCOPE, {});
     const item = container.querySelector('.po-check__item');
     expect(item?.querySelector('.qa-severity')).not.toBeNull();
-    expect(item?.textContent).toContain('Returned by @ana-qa');
+    expect(item?.textContent).toContain('Failed by @ana-qa');
     expect(item?.textContent).toContain('Card declined');
   });
 

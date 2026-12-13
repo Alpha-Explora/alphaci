@@ -21,24 +21,10 @@ import { frozenReport } from '../qa-report-fixtures';
 describe('report labels', () => {
   it('names every status, persona, verification type and severity as the report prints them', () => {
     expect(
-      (
-        [
-          'pending',
-          'in_progress',
-          'passed',
-          'failed',
-          'blocked',
-          'returned_to_dev',
-        ] as const
-      ).map(itemStatusLabel),
-    ).toEqual([
-      'Pending',
-      'In progress',
-      'Passed',
-      'Failed',
-      'Blocked',
-      'Returned to dev',
-    ]);
+      (['pending', 'passed', 'failed', 'blocked'] as const).map(
+        itemStatusLabel,
+      ),
+    ).toEqual(['Pending', 'Passed', 'Failed', 'Blocked']);
     expect(
       (['developer', 'qa', 'all'] as const).map(targetPersonaLabel),
     ).toEqual(['Developer', 'QA Team', 'Everyone']);

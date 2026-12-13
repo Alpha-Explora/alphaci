@@ -1,0 +1,196 @@
+import { randomUUID } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { Client } from 'pg';
+
+const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
+const embeddedModule = process.env['QA_HISTORY_PGLITE_MODULE'];
+const describeDatabase = dbUrl || embeddedModule ? describe : describe.skip;
+
+const supabaseRoot = resolve(__dirname, '../../supabase');
+const migrationsRoot = join(supabaseRoot, 'migrations');
+const FOLD = '20261212020000_fold_retired_run_statuses.sql';
+const QA_MIGRATIONS = new Set([
+  '20260925010000_qa_checklists.sql',
+  '20260925020000_qa_runs.sql',
+  '20260925030000_qa_runs_checklist_optional.sql',
+  '20260925040000_qa_signoff_superseded_login.sql',
+  '20261001010000_project_requirements.sql',
+  '20261015010000_project_iterations.sql',
+  '20261020010000_qa_test_cases.sql',
+  '20261021010000_qa_po_acceptance.sql',
+  '20261027000000_qa_progress_history.sql',
+]);
+
+function migrationFiles(dir: string, relative = ''): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    const name = join(relative, entry.name);
+    if (entry.isDirectory()) return migrationFiles(full, name);
+    return entry.name.endsWith('.sql') ? [name] : [];
+  });
+}
+
+describeDatabase('folding the retired run item statuses', () => {
+  const client = embeddedModule
+    ? embeddedClient(embeddedModule)
+    : new Client({ connectionString: dbUrl });
+  const qa = randomUUID();
+  const repository = randomUUID();
+  let runId = '';
+  let returnedId = '';
+  let workingId = '';
+
+  async function insertItem(position: number, status: string) {
+    const verified = status !== 'in_progress' && status !== 'pending';
+    return (
+      await client.query<{ id: string }>(
+        `INSERT INTO projects.qa_run_items
+           (run_id, "position", title, target_persona, verification_type, status,
+            defect_severity, verified_by, verified_by_login, verified_at)
+         VALUES ($1, $2, 'Checkout works', 'qa', 'manual', $3, $4, $5, $6,
+                 CASE WHEN $5::uuid IS NULL THEN NULL ELSE NOW() END)
+         RETURNING id;`,
+        [
+          runId,
+          position,
+          status,
+          status === 'returned_to_dev' ? 'major' : null,
+          verified ? qa : null,
+          verified ? 'qa' : null,
+        ],
+      )
+    ).rows[0]!.id;
+  }
+
+  async function itemStatus(id: string) {
+    return (
+      await client.query<{ status: string }>(
+        'SELECT status FROM projects.qa_run_items WHERE id = $1;',
+        [id],
+      )
+    ).rows[0]?.status;
+  }
+
+  beforeAll(async () => {
+    await client.connect();
+    await client.query(
+      `DO $$ BEGIN
+         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon; END IF;
+         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated; END IF;
+         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role; END IF;
+       END $$;
+       CREATE SCHEMA IF NOT EXISTS extensions;`,
+    );
+    if (embeddedModule)
+      await client.query(`
+      CREATE SCHEMA projects; CREATE SCHEMA identity; CREATE SCHEMA orgs; CREATE SCHEMA hierarchy;
+      CREATE TABLE projects.provisioned_projects(id UUID PRIMARY KEY);
+      CREATE TABLE identity.app_users(id UUID PRIMARY KEY, login TEXT);
+      CREATE TABLE orgs.workspaces(id UUID PRIMARY KEY, owner_user_id UUID, name TEXT, kind TEXT);
+      CREATE TABLE hierarchy.delivery_projects(id UUID PRIMARY KEY, group_id UUID, created_at TIMESTAMPTZ DEFAULT NOW(), status TEXT);
+      CREATE TABLE hierarchy.repositories(provisioned_project_id UUID, delivery_project_id UUID, status TEXT);
+    `);
+    const files = migrationFiles(migrationsRoot)
+      .filter((file) => basename(file) !== FOLD)
+      .sort((a, b) => basename(a).localeCompare(basename(b)));
+    for (const file of files) {
+      if (!embeddedModule || QA_MIGRATIONS.has(basename(file))) {
+        await client.query(readFileSync(join(migrationsRoot, file), 'utf8'));
+      }
+    }
+    if (embeddedModule) {
+      await client.query(
+        'INSERT INTO projects.provisioned_projects (id) VALUES ($1);',
+        [repository],
+      );
+    }
+
+    runId = (
+      await client.query<{ id: string }>(
+        `INSERT INTO projects.qa_verification_runs
+           (scope, project_id, checklist_version, checklist_name, branch, commit_sha,
+            commit_source, status, created_by, created_by_login)
+         VALUES ('repository', $1, 1, 'Release checklist', 'uat', $2, 'deployment',
+                 'open', $3, 'qa')
+         RETURNING id;`,
+        [repository, 'c'.repeat(40), qa],
+      )
+    ).rows[0]!.id;
+    returnedId = await insertItem(0, 'returned_to_dev');
+    workingId = await insertItem(1, 'in_progress');
+    await client.query(
+      `INSERT INTO projects.qa_run_item_events
+         (run_item_id, run_id, actor_user_id, actor_login, event_type, from_status, to_status)
+       VALUES ($1, $2, $3, 'qa', 'status_changed', 'in_progress', 'returned_to_dev');`,
+      [returnedId, runId, qa],
+    );
+
+    await client.query(
+      readFileSync(join(migrationsRoot, 'projects', FOLD), 'utf8'),
+    );
+  });
+
+  afterAll(async () => {
+    await client.end();
+  });
+
+  it('turns returned_to_dev into failed and in_progress into pending', async () => {
+    expect(await itemStatus(returnedId)).toBe('failed');
+    expect(await itemStatus(workingId)).toBe('pending');
+  });
+
+  it('folds the statuses recorded in item events', async () => {
+    const events = await client.query<{
+      from_status: string;
+      to_status: string;
+    }>(
+      'SELECT from_status, to_status FROM projects.qa_run_item_events WHERE run_item_id = $1;',
+      [returnedId],
+    );
+    expect(events.rows).toEqual([
+      { from_status: 'pending', to_status: 'failed' },
+    ]);
+  });
+
+  it('refuses the retired statuses afterwards, and the rollback allows them again', async () => {
+    await expect(insertItem(2, 'returned_to_dev')).rejects.toThrow(
+      /qa_run_items_status_chk/,
+    );
+    await expect(insertItem(2, 'in_progress')).rejects.toThrow(
+      /qa_run_items_status_chk/,
+    );
+
+    await client.query(
+      readFileSync(
+        join(supabaseRoot, 'rollbacks', FOLD.replace('.sql', '_down.sql')),
+        'utf8',
+      ),
+    );
+    await expect(insertItem(2, 'returned_to_dev')).resolves.toEqual(
+      expect.any(String),
+    );
+  });
+});
+
+function embeddedClient(modulePath: string): Client {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { PGlite } = require(modulePath) as {
+    PGlite: new () => {
+      waitReady: Promise<void>;
+      close(): Promise<void>;
+      query(sql: string, params: unknown[]): Promise<unknown>;
+      exec(sql: string): Promise<unknown[]>;
+    };
+  };
+  const db = new PGlite();
+  return {
+    connect: () => db.waitReady,
+    end: () => db.close(),
+    query: async (sql: string, params?: unknown[]) => {
+      if (params?.length) return db.query(sql, params);
+      const results = await db.exec(sql);
+      return results.at(-1) ?? { rows: [], rowCount: 0 };
+    },
+  } as unknown as Client;
+}

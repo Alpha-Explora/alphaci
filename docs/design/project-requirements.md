@@ -64,13 +64,14 @@ All live in `supabase/migrations/projects/`. Each is idempotent: every constrain
 | `20261020010000_qa_test_cases.sql` | test case categories, test cases and run test cases |
 | `20261021010000_qa_po_acceptance.sql` | `po_status`, `po_by`, `po_by_login`, `po_at` on run items |
 | `20261212010000_archive_unassigned_checklists.sql` | archives every live checklist with no Project, adds `qa_checklists_live_owner_chk` (a live row needs a `delivery_project_id`), and drops `qa_checklist_projects`. The archive writes no audit event |
+| `20261212020000_fold_retired_run_statuses.sql` | turns run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, then narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The rollback restores the wider checks but not the old values |
 
 Rollbacks are in `supabase/rollbacks/`. They fail closed when the older schema cannot hold the data: `20261001010000_project_requirements_down.sql` while any Project run or `functional` requirement exists, `20261020010000_qa_test_cases_down.sql` while any test case row exists.
 
 ### 1.4 Status values
 
 - Item `progress`: `todo`, `in_progress`, `done`. `done` means ready for QA.
-- Run item `status`: new writes set `pending`, `passed` or `failed`. Rows written earlier may hold `blocked` or `returned_to_dev`; both read as open defects, and `returned_to_dev` reads like `failed`. `in_progress` is never written on Project runs.
+- Run item `status`: `pending`, `passed`, `failed` or `blocked`. New writes set `pending`, `passed` or `failed`; rows written earlier may hold `blocked`, which reads as an open defect. `20261212020000_fold_retired_run_statuses.sql` turned stored `returned_to_dev` into `failed` and `in_progress` into `pending`, in run items and their events, and the checks now refuse both.
 - Run item `po_status`: `pending` or `passed`. Any QA status write resets it to `pending`.
 - Project run rows: `branch = 'uat'`, `commit_source = 'branch_head'`, `commit_sha` NULL, `checklist_id` NULL, `checklist_version` 0, `checklist_name` = the Project name at run start.
 - Run item `position` is global across the run: requirements in order (functional first, then system, by creation), items by position.
@@ -142,7 +143,7 @@ Errors: 400 `REQUIREMENT_KIND_INVALID`, 400 `REQUIREMENT_ORDER_MISMATCH`, 400 `R
 { "progress": "done", "expectedRowVersion": 3, "note": "optional, max 1000" }
 ```
 
-Returns `{ item: RequirementItem, readyForQaNotified: boolean }`. Any transition among the three values is allowed. The write locks the item row, checks `row_version`, updates `progress` and `progress_by*`, and bumps `row_version`. When the new value is `done`, every open run of the Iteration whose run item for this story is `failed` (or `returned_to_dev`) sets it back to `pending`, records the fix request and clears the defect severity; QA is then notified (section 4.2). Errors: 403 `PROGRESS_FORBIDDEN` (qa), 409 `REQUIREMENT_ITEM_STALE`, 409 `REQUIREMENT_ARCHIVED`.
+Returns `{ item: RequirementItem, readyForQaNotified: boolean }`. Any transition among the three values is allowed. The write locks the item row, checks `row_version`, updates `progress` and `progress_by*`, and bumps `row_version`. When the new value is `done`, every open run of the Iteration whose run item for this story is `failed` sets it back to `pending`, records the fix request and clears the defect severity; QA is then notified (section 4.2). Errors: 403 `PROGRESS_FORBIDDEN` (qa), 409 `REQUIREMENT_ITEM_STALE`, 409 `REQUIREMENT_ARCHIVED`.
 
 ### 2.4 Project runs
 
@@ -193,9 +194,9 @@ Set Verification body: `{ status?: 'pending'|'passed'|'failed', notes?, defectSe
 
 Sign-off rules:
 
-- Any verdict is refused with 409 `QA_RUN_OPEN_DEFECTS` while an item is `failed`, `blocked` or `returned_to_dev`.
+- Any verdict is refused with 409 `QA_RUN_OPEN_DEFECTS` while an item is `failed` or `blocked`.
 - `APPROVED` needs every item `passed`, no open test case (409 `QA_TEST_CASES_OPEN`), and every item the Iteration holds now (409 `QA_RUN_MISSING_ITEMS`; the missing items are added to the run as `pending`).
-- `CONDITIONAL` needs no item `pending` or `in_progress`, and written `conditions` (400).
+- `CONDITIONAL` needs no item `pending`, and written `conditions` (400).
 - `REJECTED` may leave items `pending`.
 - Sign-off takes the run row `FOR UPDATE` and re-checks the items' row-version fingerprint; a change in between answers 409 `QA_RUN_CHANGED`.
 
@@ -205,7 +206,7 @@ Sign-off rules:
 
 ```ts
 interface MyQaItems {
-  returned: FeedItem[];     // current run item failed (or returned_to_dev)
+  returned: FeedItem[];     // current run item failed
   inProgress: FeedItem[];   // Progress = in_progress
   todo: FeedItem[];         // Progress = todo
   readyForQa: FeedItem[];   // Progress = done and run item pending or missing (QA's queue)
@@ -231,7 +232,7 @@ The run is the current Iteration's run for the current heads, else its newest op
              viewerMembership: 'developer' | 'qa' | null }],
   permissions: { canManage } }
 interface RequirementSummary { id; kind; name; itemCount;
-  progressCounts; verification: { pending, passed, failed, blocked, returned_to_dev } | null;
+  progressCounts; verification: { pending, passed, failed, blocked } | null;
   latestRunStatus: 'open'|'signed_off'|null; archivedAt }
 interface LatestRun { id; status: 'open'|'signed_off'; createdAt: iso;
   verdict: 'APPROVED'|'REJECTED'|'CONDITIONAL' | null;   // active sign-off; null while open
@@ -242,7 +243,7 @@ Everything reads the current Iteration of each Project, in batches over all the 
 
 - `latestRun` is the Iteration's newest Project run; `verification` comes from the same run.
 - `counts.readyForQa` uses `bucketMyQaItem` over the non-archived requirement items and the newest run's items; with no run every done item counts. **Known gap:** my-items picks its run from the live `uat` heads; the overview makes no GitHub call and always reads the newest run. They differ only when the newest run is signed off and a head has since moved: my-items then has no run and lists every done item, the overview counts only the done items that run left undecided.
-- `counts.openDefects` counts the newest run's items that are `failed`, `blocked` or `returned_to_dev`, by severity (null is `unrated`).
+- `counts.openDefects` counts the newest run's items that are `failed` or `blocked`, by severity (null is `unrated`).
 - `counts.members` counts ACTIVE `hierarchy.delivery_project_members` rows by `member_kind`; `viewerMembership` is the caller's own active row (null for leads, admins and non-members). Both come through the `DELIVERY_PROJECT_OVERVIEW_QUERY` port.
 - `promotion` is null unless `latestRun.status` is `signed_off`. It is read from the Iteration's stored delivery state (`delivery_json`): `mergedRepositories` is the repositories recorded as delivered (merged, or already in `main`), `totalRepositories` the Project's repositories linked to an AlphaCI project, `lastMergedAt` the newest delivery.
 - `iteration` is the Project's current Iteration; a delivered one means nothing is waiting for production.
@@ -324,7 +325,7 @@ Delivery is through `NotificationEventPublisher` with an explicit `@Inject` toke
 | Iteration delivered | `qa.iteration.delivered` | workspace leads, Developers and QA |
 | Merge to main | `qa.promotion.merged` | workspace leads |
 
-Rows written before `blocked` and `returned_to_dev` were retired still map to `qa.item.blocked` and `qa.item.returned_to_dev` in the code, but nothing sets those statuses on Project runs.
+Rows written before `blocked` was retired still map to `qa.item.blocked` in the code, but nothing sets that status on Project runs.
 
 ### 4.3 Legacy endpoints
 

@@ -32,13 +32,12 @@ describe('overview sums', () => {
     expect(verificationTotals(SHOP)).toEqual({
       pending: 2,
       passed: 3,
-      failed: 1,
+      failed: 3,
       blocked: 1,
-      returned_to_dev: 2,
     });
-    expect(returnedCount(SHOP)).toBe(2);
+    expect(returnedCount(SHOP)).toBe(3);
     expect(pendingCount(SHOP)).toBe(2);
-    expect(failedOrBlockedCount(SHOP)).toBe(2);
+    expect(failedOrBlockedCount(SHOP)).toBe(4);
     expect(inProgressCount(SHOP)).toBe(1);
   });
 
@@ -66,12 +65,12 @@ describe('overview sums', () => {
 describe('returnedRows (Developer)', () => {
   it('lists Projects with returned items, most first, opening My QA items', () => {
     const busy = qaProject('dp-busy', 'Busy', {
-      requirements: [requirementSummary({ returned_to_dev: 5 })],
+      requirements: [requirementSummary({ failed: 5 })],
     });
     const rows = returnedRows([SHOP, PAY, LOYALTY, busy], links);
     expect(rows.map((row) => [row.name, row.returned])).toEqual([
       ['Busy', 5],
-      ['Storefront', 2],
+      ['Storefront', 3],
     ]);
     expect(rows[1].href).toBe(
       '/groups/ws-1/delivery-projects/dp-shop#my-qa-items',
@@ -160,7 +159,7 @@ describe('productionView (Product owner)', () => {
       {
         deliveryProjectId: 'dp-shop',
         name: 'Storefront',
-        failed: 1,
+        failed: 3,
         blocked: 1,
         href: '/projects/p-shop-fe#po',
       },

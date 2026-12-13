@@ -4,13 +4,12 @@ import type { ReactNode } from 'react';
 
 import { itemStatusTone } from '../../model/qa-run-rules';
 import type { QaRunItemStatus } from '../../model/qa-run-types';
-import { BlockedIcon, CheckIcon, CrossIcon, ReturnIcon } from './studio-icons';
+import { BlockedIcon, CheckIcon, CrossIcon } from './studio-icons';
 
 const STATUS_GLYPHS: Partial<Record<QaRunItemStatus, () => ReactNode>> = {
   passed: CheckIcon,
   failed: CrossIcon,
   blocked: BlockedIcon,
-  returned_to_dev: ReturnIcon,
 };
 
 export function StatusMarker({

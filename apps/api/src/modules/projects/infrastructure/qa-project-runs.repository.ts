@@ -85,7 +85,6 @@ const EMPTY_COUNTS = (): QaVerificationStatusCounts => ({
   passed: 0,
   failed: 0,
   blocked: 0,
-  returned_to_dev: 0,
 });
 
 export function tallyVerificationByRequirement(
@@ -94,16 +93,10 @@ export function tallyVerificationByRequirement(
   const map = new Map<string | null, QaVerificationStatusCounts>();
   for (const item of items) {
     const counts = map.get(item.requirementId) ?? EMPTY_COUNTS();
-    counts[foldVerificationStatus(item.status)] += 1;
+    counts[item.status] += 1;
     map.set(item.requirementId, counts);
   }
   return map;
-}
-
-function foldVerificationStatus(status: string): QaProjectVerificationStatus {
-  return (
-    status === 'in_progress' ? 'pending' : status
-  ) as QaProjectVerificationStatus;
 }
 
 @Injectable()
@@ -610,7 +603,7 @@ export class QaProjectRunsRepository {
   ): Promise<Map<string | null, QaVerificationStatusCounts>> {
     const result = await this.databaseService.query<{
       requirement_id: string | null;
-      status: string;
+      status: QaProjectVerificationStatus;
       n: string;
     }>(
       `
@@ -624,7 +617,7 @@ export class QaProjectRunsRepository {
     const map = new Map<string | null, QaVerificationStatusCounts>();
     for (const row of result.rows) {
       const counts = map.get(row.requirement_id) ?? EMPTY_COUNTS();
-      counts[foldVerificationStatus(row.status)] += Number(row.n);
+      counts[row.status] += Number(row.n);
       map.set(row.requirement_id, counts);
     }
     return map;
@@ -643,7 +636,7 @@ export class QaProjectRunsRepository {
           AND r.status = 'open'
           AND r.iteration_id = $1
           AND i.source_item_id = $2
-          AND i.status IN ('failed', 'returned_to_dev');
+          AND i.status = 'failed';
       `,
       [iterationId, sourceItemId],
     );

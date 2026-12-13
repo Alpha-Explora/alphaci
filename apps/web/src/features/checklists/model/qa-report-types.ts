@@ -11,16 +11,14 @@ export interface QaReportSummary {
   passed: number;
   failed: number;
   blocked: number;
-  returnedToDev: number;
   pending: number;
-  inProgress: number;
   completionRate: number;
   openDefects: number;
   blockers: number;
   verdict: QaVerdict | null;
 }
 
-export type QaReportDefectStatus = 'failed' | 'blocked' | 'returned_to_dev';
+export type QaReportDefectStatus = 'failed' | 'blocked';
 
 export interface QaReportDefect {
   position: number;

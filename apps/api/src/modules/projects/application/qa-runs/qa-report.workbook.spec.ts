@@ -122,11 +122,9 @@ const run = (items: ProjectQaRunItem[]): ProjectQaRun =>
       total: items.length,
       byStatus: {
         pending: 0,
-        in_progress: 0,
         passed: 1,
         failed: 1,
         blocked: 0,
-        returned_to_dev: 0,
       },
       openDefects: 1,
       blockers: 0,

@@ -12,8 +12,8 @@ import type {
   ProjectQaRun,
   ProjectQaRunItem,
   ProjectQaRunPermissions,
-  VerificationStatus,
 } from '../../model/project-run-types';
+import type { QaRunItemStatus } from '../../model/qa-run-types';
 import {
   itemDraftError,
   itemDraftFrom,
@@ -31,8 +31,8 @@ export interface ProjectVerificationViewModel {
   draft: QaItemDraft | null;
   draftError: string | null;
   error: (QaActionError & { itemId: string }) | null;
-  allowedStatuses: (item: ProjectQaRunItem) => VerificationStatus[];
-  chooseStatus: (item: ProjectQaRunItem, status: VerificationStatus) => void;
+  allowedStatuses: (item: ProjectQaRunItem) => QaRunItemStatus[];
+  chooseStatus: (item: ProjectQaRunItem, status: QaRunItemStatus) => void;
   openDetails: (item: ProjectQaRunItem) => void;
   closeDetails: () => void;
   updateDraft: (patch: Partial<QaItemDraft>) => void;
@@ -103,7 +103,7 @@ export function useProjectVerificationViewModel(options: {
     }
   }
 
-  function chooseStatus(item: ProjectQaRunItem, status: VerificationStatus) {
+  function chooseStatus(item: ProjectQaRunItem, status: QaRunItemStatus) {
     if (
       savingItemId ||
       status === item.status ||

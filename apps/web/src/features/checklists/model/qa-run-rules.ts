@@ -15,11 +15,9 @@ import { isStaleCode, qaCodeMessage } from './qa-error-messages';
 
 const STATUS_LABELS: Record<QaRunItemStatus, string> = {
   pending: 'Pending',
-  in_progress: 'In progress',
   passed: 'Passed',
   failed: 'Failed',
   blocked: 'Blocked',
-  returned_to_dev: 'Returned to dev',
 };
 
 const SEVERITY_LABELS: Record<QaDefectSeverity, string> = {
@@ -36,11 +34,9 @@ const VERDICT_LABELS: Record<QaVerdict, string> = {
 
 export const QA_ITEM_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'pending',
-  'in_progress',
   'passed',
   'failed',
   'blocked',
-  'returned_to_dev',
 ];
 
 export const QA_SEVERITIES: ReadonlyArray<QaDefectSeverity> = [
@@ -71,11 +67,9 @@ export type QaTone = 'success' | 'danger' | 'warning' | 'brand' | 'neutral';
 
 const STATUS_TONES: Record<QaRunItemStatus, QaTone> = {
   pending: 'neutral',
-  in_progress: 'brand',
   passed: 'success',
   failed: 'danger',
   blocked: 'danger',
-  returned_to_dev: 'warning',
 };
 
 export function itemStatusTone(status: QaRunItemStatus): QaTone {
@@ -140,13 +134,11 @@ export function roleCanStartRun(role: AppRole | null | undefined): boolean {
 }
 
 export function statusNeedsSeverity(status: QaRunItemStatus): boolean {
-  return status === 'failed' || status === 'returned_to_dev';
+  return status === 'failed';
 }
 
 export function statusShowsDefect(status: QaRunItemStatus): boolean {
-  return (
-    status === 'failed' || status === 'blocked' || status === 'returned_to_dev'
-  );
+  return status === 'failed' || status === 'blocked';
 }
 
 export function itemDraftFrom(
@@ -223,24 +215,18 @@ function approvedReason(
 function conditionalReason(
   items: ReadonlyArray<Pick<QaRunItem, 'status'>>,
 ): string | null {
-  const open = countWhere(
-    items,
-    (status) => status === 'pending' || status === 'in_progress',
-  );
+  const open = countWhere(items, (status) => status === 'pending');
   if (open === 0) return null;
-  return `${plural(open, 'item is', 'items are')} still pending or in progress.`;
+  return `${plural(open, 'item is', 'items are')} still pending.`;
 }
 
 export function signoffBlockedReason(run: SignoffItems): string | null {
   const open = countWhere(
     run.items,
-    (status) =>
-      status === 'failed' ||
-      status === 'blocked' ||
-      status === 'returned_to_dev',
+    (status) => status === 'failed' || status === 'blocked',
   );
   if (open === 0) return null;
-  return `${plural(open, 'item is', 'items are')} failed, blocked or returned to dev. Sign off once QA has verified the ${open === 1 ? 'fix' : 'fixes'}.`;
+  return `${plural(open, 'item is', 'items are')} failed or blocked. Sign off once QA has verified the ${open === 1 ? 'fix' : 'fixes'}.`;
 }
 
 export function signoffEligibility(run: SignoffItems): VerdictEligibility[] {

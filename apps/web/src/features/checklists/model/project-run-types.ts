@@ -24,8 +24,6 @@ import type {
 } from './requirement-types';
 import type { RunTestCategory } from './test-case-types';
 
-export type VerificationStatus = Exclude<QaRunItemStatus, 'in_progress'>;
-
 export interface HeadStatusWire {
   projectId: string;
   repoFullName: string;
@@ -173,7 +171,7 @@ export interface ProjectRunCurrent {
 }
 
 export interface SetVerificationInput {
-  status: VerificationStatus;
+  status: QaRunItemStatus;
   expectedRowVersion: number;
   notes?: string | null;
   defectSeverity?: QaDefectSeverity | null;

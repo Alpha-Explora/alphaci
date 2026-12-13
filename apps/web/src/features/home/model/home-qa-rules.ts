@@ -32,7 +32,6 @@ const ZERO_VERIFICATION: TeamQaVerificationCounts = {
   passed: 0,
   failed: 0,
   blocked: 0,
-  returned_to_dev: 0,
 };
 
 const ZERO_DEFECTS: TeamQaDefectCounts = {
@@ -59,7 +58,6 @@ function addVerification(
     passed: a.passed + b.passed,
     failed: a.failed + b.failed,
     blocked: a.blocked + b.blocked,
-    returned_to_dev: a.returned_to_dev + b.returned_to_dev,
   };
 }
 
@@ -74,7 +72,7 @@ export function verificationTotals(
 }
 
 export function returnedCount(project: TeamQaProject): number {
-  return verificationTotals(project)?.returned_to_dev ?? 0;
+  return verificationTotals(project)?.failed ?? 0;
 }
 
 export function pendingCount(project: TeamQaProject): number {

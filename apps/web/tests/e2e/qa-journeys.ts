@@ -312,7 +312,6 @@ const canManageChecklists = (role: AppRole) =>
 const OPEN_DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'failed',
   'blocked',
-  'returned_to_dev',
 ];
 
 class HttpError extends Error {
@@ -1453,7 +1452,7 @@ class QaMockBackend {
       throw this.coded(
         409,
         'QA_RUN_OPEN_DEFECTS',
-        `${String(failed)} item${failed === 1 ? ' is' : 's are'} failed, blocked or returned to dev. Sign off once QA has verified the fix${failed === 1 ? '' : 'es'}.`,
+        `${String(failed)} item${failed === 1 ? ' is' : 's are'} failed or blocked. Sign off once QA has verified the fix${failed === 1 ? '' : 'es'}.`,
       );
     const openCases = run.items.reduce(
       (sum, item) => sum + this.openTestCases(item, this.sourceOf(item)),
@@ -3555,7 +3554,7 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
 
   await visible(
     page.getByText(
-      '1 item is failed, blocked or returned to dev. Sign off once QA has verified the fix.',
+      '1 item is failed or blocked. Sign off once QA has verified the fix.',
     ),
     'why sign-off waits',
   );

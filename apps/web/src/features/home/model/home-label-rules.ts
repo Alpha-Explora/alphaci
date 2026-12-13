@@ -59,7 +59,6 @@ export function verificationSegments(
     { key: 'passed', value: counts.passed, label: 'passed' },
     { key: 'failed', value: counts.failed, label: 'failed' },
     { key: 'blocked', value: counts.blocked, label: 'blocked' },
-    { key: 'returned', value: counts.returned_to_dev, label: 'returned' },
     { key: 'pending', value: counts.pending, label: 'pending' },
   ];
 }
