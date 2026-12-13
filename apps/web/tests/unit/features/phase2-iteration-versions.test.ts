@@ -4,7 +4,6 @@ import {
   iterationTitle,
   mergeAllSummary,
   normalizeIteration,
-  normalizeIterationRef,
 } from '@/features/checklists/model/iteration-rules';
 import {
   nextIterationVersion,
@@ -57,21 +56,13 @@ describe('iteration release versions', () => {
   });
 
   it('names a delivered run by the version label it carries', () => {
-    const ref = normalizeIterationRef({
+    const ref = {
       id: 'it-3',
       number: 3,
-      status: 'delivered',
+      status: 'delivered' as const,
       versionLabel: 'v1.2.1',
-    });
-    expect(ref).toEqual({
-      id: 'it-3',
-      number: 3,
-      status: 'delivered',
-      versionLabel: 'v1.2.1',
-    });
-    expect(deliveredIterationTitle(ref ?? { number: 0 })).toBe(
-      'Version 1.2.1 was delivered',
-    );
+    };
+    expect(deliveredIterationTitle(ref)).toBe('Version 1.2.1 was delivered');
     expect(deliveredIterationTitle({ number: 3 })).toBe(
       'Version 3 was delivered',
     );

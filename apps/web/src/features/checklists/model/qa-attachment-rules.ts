@@ -100,50 +100,19 @@ function byCreatedAt(
   return (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
 }
 
-export function attachmentSettingsFrom(
-  value: unknown,
-): QaRunAttachmentSettings | null {
-  const raw = record(value);
-  if (!raw || typeof raw.enabled !== 'boolean') return null;
-  return { enabled: raw.enabled, canAdd: raw.canAdd === true };
-}
-
-export function attachmentCountFrom(value: unknown): number | null {
-  return wholeOrNull(value);
-}
-
-export function attachmentRefsFrom(value: unknown): QaAttachmentRef[] {
-  return records(value).flatMap((raw) => {
-    const id = text(raw.id);
-    if (!id) return [];
-    return [
-      {
-        id,
-        caption: text(raw.caption),
-        kind: oneOf(raw.kind, KINDS) ?? 'evidence',
-        contentType: oneOf(raw.contentType, QA_IMAGE_TYPES),
-      },
-    ];
-  });
-}
-
 type RunAttachmentState = {
   status: QaRunStatus;
-  attachments: QaRunAttachmentSettings | null;
+  attachments: QaRunAttachmentSettings;
 };
 
 export function showsEvidence(
   run: Pick<RunAttachmentState, 'attachments'>,
 ): boolean {
-  return run.attachments?.enabled === true;
+  return run.attachments.enabled;
 }
 
 export function canAddEvidence(run: RunAttachmentState): boolean {
-  return (
-    showsEvidence(run) &&
-    run.attachments?.canAdd === true &&
-    run.status === 'open'
-  );
+  return showsEvidence(run) && run.attachments.canAdd && run.status === 'open';
 }
 
 export function canDeleteEvidence(

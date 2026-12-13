@@ -1,5 +1,4 @@
 import type { ProjectQaRun } from '../../../../src/features/checklists/model/project-run-types';
-import type { QaRunAutomationWire } from '../../../../src/features/checklists/model/qa-automation-types';
 import type {
   QaRunItem,
   QaRunItemStatus,
@@ -10,7 +9,6 @@ export interface RunFixture extends Pick<
   'id' | 'status' | 'summary' | 'signoff'
 > {
   items: QaRunItem[];
-  automation?: QaRunAutomationWire | null;
 }
 
 const EMPTY_COUNTS: Record<QaRunItemStatus, number> = {

@@ -25,9 +25,9 @@ export interface QaTestFailure {
 }
 
 export interface QaStageTests {
-  total: number | null;
-  passed: number | null;
-  failed: number | null;
+  total: number;
+  passed: number;
+  failed: number;
   failures: QaTestFailure[];
   failuresTruncated: boolean;
   passes?: string[] | null;
@@ -36,12 +36,11 @@ export interface QaStageTests {
 
 export interface QaStageResult {
   stage: QaAutomationStage;
-  status: QaStageRunStatus | null;
-  runId: number | null;
+  status: QaStageRunStatus;
+  runId: number;
   runUrl: string | null;
-  reportedAt: string | null;
+  reportedAt: string;
   tests: QaStageTests | null;
-  reason?: string;
 }
 
 export interface QaRunAutomationResult {
@@ -50,10 +49,10 @@ export interface QaRunAutomationResult {
 }
 
 export interface QaAutomatedItemResult {
-  source: QaAutomatedSource | null;
-  stage: QaAutomationStage | null;
+  source: QaAutomatedSource;
+  stage: QaAutomationStage;
   status: QaAutomatedStatus;
-  scope: QaAutomatedScope | null;
+  scope: QaAutomatedScope;
   matchedSpec: string | null;
   failure: QaTestFailure | null;
   runId: number | null;

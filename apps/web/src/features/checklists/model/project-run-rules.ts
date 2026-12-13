@@ -1,49 +1,30 @@
 import type {
   AppRole,
+  HeadStatusWire,
   MyQaItemsFeedItemWire,
   ProjectMyQaItemsWire,
+  ProjectQaCurrentRunWire,
+  ProjectQaRunItemWire,
+  ProjectQaRunWire,
 } from '@/shared/api/contracts';
 
-import { VERIFICATION_TYPE_OPTIONS } from './checklist-rules';
-import type { ChecklistVerificationType } from './checklist-types';
+import { lockedIterationNumber } from './iteration-rules';
+import { automationByRepositoryFrom } from './project-run-automation-rules';
 import {
-  lockedIterationNumber,
-  normalizeIterationRef,
-} from './iteration-rules';
-import {
-  automationByRepositoryFrom,
-  projectRunAutomationFrom,
-} from './project-run-automation-rules';
-import {
-  attachmentCountFrom,
-  attachmentRefsFrom,
-  attachmentSettingsFrom,
-} from './qa-attachment-rules';
-import { normalizeAutomatedResult } from './qa-automation-rules';
+  normalizeAutomatedResult,
+  normalizeRunAutomation,
+} from './qa-automation-rules';
 import { QA_ERROR_MESSAGES } from './qa-error-messages';
-import {
-  QA_ITEM_STATUSES,
-  QA_SEVERITIES,
-  QA_VERDICTS,
-  shortSha,
-  statusShowsDefect,
-} from './qa-run-rules';
+import { QA_ITEM_STATUSES, shortSha, statusShowsDefect } from './qa-run-rules';
 import type {
-  QaActor,
-  QaFixRequest,
   QaItemDraft,
   QaRunItemStatus,
-  QaRunStatus,
   QaRunSummaryCounts,
-  QaSignoff,
 } from './qa-run-types';
 import {
   canReopenProjectRun,
   canSetVerification,
   normalizeRequirementItem,
-  PROGRESS_VALUES,
-  REQUIREMENT_KINDS,
-  resolveFlag,
 } from './requirement-rules';
 import type { RequirementItem, RequirementKind } from './requirement-types';
 import {
@@ -63,7 +44,6 @@ import type {
   ProjectRunGroup,
   SetVerificationInput,
 } from './project-run-types';
-import { oneOf, record, records, text, type Loose } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
@@ -76,150 +56,55 @@ export const VERIFICATION_STATUSES: ReadonlyArray<QaRunItemStatus> = [
 export const FAILED_RETURNS_NOTE =
   'Failed sends this story back to the Developers: its Progress returns to In progress.';
 
-const RUN_STATUSES: ReadonlyArray<QaRunStatus> = ['open', 'signed_off'];
-const VERIFICATION_TYPES: ReadonlyArray<ChecklistVerificationType> =
-  VERIFICATION_TYPE_OPTIONS.map((option) => option.value);
-
-function actorFrom(value: unknown): QaActor | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const login = text(raw?.login);
-  return id && login ? { id, login } : null;
-}
-
-function fixRequestFrom(value: unknown): QaFixRequest | null {
-  const raw = record(value);
-  const requestedAt = text(raw?.requestedAt);
-  const requestedBy = actorFrom(raw?.requestedBy);
-  if (!requestedAt || !requestedBy) return null;
-  return { requestedAt, requestedBy, note: text(raw?.note) };
-}
-
-function signoffFrom(value: unknown): QaSignoff | null {
-  const raw = record(value) ?? {};
-  const signoff = {
-    id: text(raw.id),
-    verdict: oneOf(raw.verdict, QA_VERDICTS),
-    signedBy: actorFrom(raw.signedBy),
-    signedAt: text(raw.signedAt),
-  };
-  const { id, verdict, signedBy, signedAt } = signoff;
-  if (!id || !verdict || !signedBy || !signedAt) return null;
-  return {
-    id,
-    verdict,
-    summary: text(raw.summary),
-    conditions: text(raw.conditions),
-    signedBy,
-    signedAt,
-  };
-}
-
-function wholeOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
-    ? value
-    : null;
-}
-
-export function normalizeHeadStatus(value: unknown): HeadStatus | null {
-  const raw = record(value);
-  const projectId = text(raw?.projectId);
-  const repoFullName = text(raw?.repoFullName);
-  if (!projectId || !repoFullName) return null;
-  const runSha = text(raw?.runSha);
-  const currentSha = text(raw?.currentSha);
+export function normalizeHeadStatus(wire: HeadStatusWire): HeadStatus {
+  const { projectId, repoFullName, runSha, currentSha } = wire;
   return {
     projectId,
     repoFullName,
     runSha,
     currentSha,
-    moved: headMoved(raw?.moved, runSha, currentSha),
+    moved:
+      wire.moved ||
+      (runSha !== null && currentSha !== null && runSha !== currentSha),
   };
 }
 
-function headMoved(
-  flag: unknown,
-  runSha: string | null,
-  currentSha: string | null,
-): boolean {
-  if (flag === true) return true;
-  return runSha !== null && currentSha !== null && runSha !== currentSha;
-}
-
-export function normalizeHeads(value: unknown): HeadStatus[] {
-  return records(value)
-    .map(normalizeHeadStatus)
-    .filter((head): head is HeadStatus => head !== null);
-}
-
-function recordedFrom(raw: Loose) {
-  return {
-    notes: text(raw.notes),
-    defectSeverity: oneOf(raw.defectSeverity, QA_SEVERITIES),
-    reproductionSteps: text(raw.reproductionSteps),
-    fixRequest: fixRequestFrom(raw.fixRequest),
-    verifiedBy: actorFrom(raw.verifiedBy),
-    verifiedAt: text(raw.verifiedAt),
-  };
-}
-
-function requirementOf(raw: Loose) {
-  return {
-    requirementId: text(raw.requirementId),
-    requirementName: text(raw.requirementName) ?? 'Requirement',
-    requirementKind: oneOf(raw.requirementKind, REQUIREMENT_KINDS) ?? 'system',
-  };
+export function normalizeHeads(
+  wire: ReadonlyArray<HeadStatusWire>,
+): HeadStatus[] {
+  return wire.map(normalizeHeadStatus);
 }
 
 export function normalizeProjectRunItem(
-  value: unknown,
-  runId: string,
-): ProjectQaRunItem | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const title = text(raw?.title);
-  const status = oneOf(raw?.status, QA_ITEM_STATUSES);
-  if (!raw || !id || !title || !status) return null;
+  wire: ProjectQaRunItemWire,
+): ProjectQaRunItem {
   return {
-    id,
-    runId,
-    title,
-    ...itemShapeFrom(raw),
-    ...requirementOf(raw),
-    status,
-    ...recordedFrom(raw),
-    rowVersion: wholeOrNull(raw.rowVersion),
-    progress: oneOf(raw.progress, PROGRESS_VALUES),
-    testCategories: normalizeRunTestCategories(raw.testCategories),
-    poAcceptance: poAcceptanceFrom(raw.poAcceptance),
-  };
-}
-
-function poAcceptanceFrom(value: unknown): ProjectQaRunItem['poAcceptance'] {
-  const raw = record(value);
-  const passed = raw?.status === 'passed';
-  return {
-    status: passed ? 'passed' : 'pending',
-    acceptedBy: passed && raw?.acceptedBy ? actorFrom(raw.acceptedBy) : null,
-    acceptedAt: passed ? text(raw?.acceptedAt) : null,
-  };
-}
-
-function itemShapeFrom(raw: Loose) {
-  return {
-    position:
-      typeof raw.position === 'number' && Number.isFinite(raw.position)
-        ? raw.position
-        : 0,
-    acceptanceCriteria: text(raw.acceptanceCriteria),
-    verificationType:
-      oneOf(raw.verificationType, VERIFICATION_TYPES) ?? 'manual',
-    testIdentifier: text(raw.testIdentifier),
-    sourceItemId: text(raw.sourceItemId),
-    canUpdate: typeof raw.canUpdate === 'boolean' ? raw.canUpdate : null,
-    automated: normalizeAutomatedResult(raw.automated),
-    attachmentCount: attachmentCountFrom(raw.attachmentCount),
-    attachments: attachmentRefsFrom(raw.attachments),
+    id: wire.id,
+    runId: wire.runId,
+    position: wire.position,
+    title: wire.title,
+    acceptanceCriteria: wire.acceptanceCriteria,
+    requirementId: wire.requirementId,
+    requirementName: wire.requirementName ?? 'Requirement',
+    requirementKind: wire.requirementKind ?? 'system',
+    verificationType: wire.verificationType,
+    testIdentifier: wire.testIdentifier,
+    status: wire.status,
+    notes: wire.notes,
+    defectSeverity: wire.defectSeverity,
+    reproductionSteps: wire.reproductionSteps,
+    fixRequest: wire.fixRequest,
+    verifiedBy: wire.verifiedBy,
+    verifiedAt: wire.verifiedAt,
+    rowVersion: wire.rowVersion,
+    progress: wire.progress,
+    sourceItemId: wire.sourceItemId,
+    canUpdate: wire.canUpdate,
+    automated: wire.automated ? normalizeAutomatedResult(wire.automated) : null,
+    attachmentCount: wire.attachmentCount,
+    attachments: wire.attachments ?? [],
+    testCategories: normalizeRunTestCategories(wire.testCategories),
+    poAcceptance: wire.poAcceptance,
   };
 }
 
@@ -242,39 +127,6 @@ export function summarizeRunItems(
   return { total: items.length, byStatus, openDefects, blockers };
 }
 
-function flag(value: unknown): boolean | null {
-  return typeof value === 'boolean' ? value : null;
-}
-
-function permissionFlagsFrom(value: unknown): ProjectQaRun['permissions'] {
-  const raw = record(value);
-  return {
-    canSetVerification: flag(raw?.canSetVerification),
-    canSignOff: flag(raw?.canSignOff),
-    canReopen: flag(raw?.canReopen),
-    canDispatch: flag(raw?.canDispatch),
-    canManageTestCases: flag(raw?.canManageTestCases),
-    canRecordTestCases: flag(raw?.canRecordTestCases),
-    canAccept: flag(raw?.canAccept),
-  };
-}
-
-function runItemsFrom(value: unknown, runId: string): ProjectQaRunItem[] {
-  return records(value)
-    .map((raw) => normalizeProjectRunItem(raw, runId))
-    .filter((item): item is ProjectQaRunItem => item !== null)
-    .sort((a, b) => a.position - b.position);
-}
-
-function runStateFrom(raw: Loose, repositories: HeadStatus[]) {
-  return {
-    status: oneOf(raw.status, RUN_STATUSES) ?? 'open',
-    signoff: signoffFrom(raw.signoff),
-    stale: raw.stale === true || repositories.some((head) => head.moved),
-    requirementsChanged: raw.requirementsChanged === true,
-  };
-}
-
 export function isRunLocked(run: Pick<ProjectQaRun, 'iteration'>): boolean {
   return lockedIterationNumber(run.iteration) !== null;
 }
@@ -293,74 +145,64 @@ export function lockDeliveredRun(run: ProjectQaRun): ProjectQaRun {
       canAccept: false,
     },
     items: run.items.map((item) => ({ ...item, canUpdate: false })),
-    attachments: run.attachments ? { ...run.attachments, canAdd: false } : null,
+    attachments: { ...run.attachments, canAdd: false },
   };
 }
 
-export function normalizeProjectRun(value: unknown): ProjectQaRun | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!raw || !id) return null;
-  const items = runItemsFrom(raw.items, id);
-  const repositories = normalizeHeads(raw.repositories);
+export function normalizeProjectRun(wire: ProjectQaRunWire): ProjectQaRun {
+  const items = wire.items
+    .map(normalizeProjectRunItem)
+    .sort((a, b) => a.position - b.position);
+  const repositories = normalizeHeads(wire.repositories);
   return lockDeliveredRun({
-    id,
-    deliveryProjectId: text(raw.deliveryProjectId) ?? '',
-    deliveryProjectName:
-      text(raw.deliveryProjectName) ?? text(raw.checklistName) ?? 'Project',
-    ...runStateFrom(raw, repositories),
-    createdBy: actorFrom(raw.createdBy),
-    createdAt: text(raw.createdAt),
+    id: wire.id,
+    deliveryProjectId: wire.deliveryProjectId,
+    deliveryProjectName: wire.deliveryProjectName,
+    status: wire.status,
+    signoff: wire.signoff,
+    stale: wire.stale || repositories.some((head) => head.moved),
+    requirementsChanged: wire.requirementsChanged,
+    createdBy: wire.createdBy,
+    createdAt: wire.createdAt,
     summary: summarizeRunItems(items),
     repositories,
     items,
-    permissions: permissionFlagsFrom(raw.permissions),
-    automation: projectRunAutomationFrom(raw),
-    automationByRepository: automationByRepositoryFrom(raw),
-    attachments: attachmentSettingsFrom(raw.attachments),
-    iteration: normalizeIterationRef(raw.iteration),
+    permissions: wire.permissions,
+    automation: normalizeRunAutomation(wire.automation),
+    automationByRepository: automationByRepositoryFrom(
+      wire.automationByRepository,
+    ),
+    attachments: wire.attachments,
+    iteration: wire.iteration,
   });
 }
 
-export function normalizeProjectRunCurrent(value: unknown): ProjectRunCurrent {
-  const raw = record(value) ?? {};
-  const run = normalizeProjectRun(raw.run);
-  const heads = normalizeHeads(raw.heads);
+export function normalizeProjectRunCurrent(
+  wire: ProjectQaCurrentRunWire,
+): ProjectRunCurrent {
+  const run = wire.run ? normalizeProjectRun(wire.run) : null;
   return {
     run,
-    heads: heads.length > 0 ? heads : (run?.repositories ?? []),
-    stale: raw.stale === true || run?.stale === true,
-    requirementsChanged:
-      raw.requirementsChanged === true || run?.requirementsChanged === true,
+    heads: normalizeHeads(wire.heads),
+    stale: wire.stale || run?.stale === true,
+    requirementsChanged: run?.requirementsChanged === true,
   };
-}
-
-export function runFromReply(value: unknown): ProjectQaRun | null {
-  const raw = record(value);
-  if (raw && Array.isArray(raw.items)) return normalizeProjectRun(raw);
-  return normalizeProjectRun(raw?.run);
 }
 
 export function resolveProjectRunPermissions(
   run: Pick<ProjectQaRun, 'permissions'> | null,
   role: Role,
 ): ProjectQaRunPermissions {
-  const flags = run?.permissions;
+  if (run) return run.permissions;
   const verifier = canSetVerification(role);
   return {
-    canSetVerification: resolveFlag(flags?.canSetVerification, verifier),
-    canSignOff: resolveFlag(flags?.canSignOff, verifier),
-    canReopen: resolveFlag(flags?.canReopen, canReopenProjectRun(role)),
-    canDispatch: resolveFlag(flags?.canDispatch, verifier),
-    canManageTestCases: resolveFlag(
-      flags?.canManageTestCases,
-      canManageTestCases(role),
-    ),
-    canRecordTestCases: resolveFlag(
-      flags?.canRecordTestCases,
-      canManageTestCases(role),
-    ),
-    canAccept: flags?.canAccept === true,
+    canSetVerification: verifier,
+    canSignOff: verifier,
+    canReopen: canReopenProjectRun(role),
+    canDispatch: verifier,
+    canManageTestCases: canManageTestCases(role),
+    canRecordTestCases: canManageTestCases(role),
+    canAccept: false,
   };
 }
 
@@ -369,18 +211,13 @@ export function canStartProjectRun(role: Role): boolean {
 }
 
 export function canVerifyItem(
-  item: Pick<ProjectQaRunItem, 'rowVersion'> &
-    Partial<Pick<ProjectQaRunItem, 'canUpdate'>>,
+  item: Pick<ProjectQaRunItem, 'canUpdate'>,
   run: Pick<ProjectQaRun, 'status'>,
   permissions: Pick<ProjectQaRunPermissions, 'canSetVerification'>,
 ): boolean {
-  if (
-    run.status !== 'open' ||
-    !permissions.canSetVerification ||
-    item.rowVersion === null
-  )
-    return false;
-  return item.canUpdate !== false;
+  return (
+    run.status === 'open' && permissions.canSetVerification && item.canUpdate
+  );
 }
 
 export function canPass(
@@ -402,8 +239,8 @@ export function passedUnavailableReason(
 }
 
 export function allowedVerificationStatuses(
-  item: Pick<ProjectQaRunItem, 'rowVersion' | 'progress'> &
-    Partial<Pick<ProjectQaRunItem, 'canUpdate' | 'testCategories'>>,
+  item: Pick<ProjectQaRunItem, 'canUpdate' | 'progress'> &
+    Partial<Pick<ProjectQaRunItem, 'testCategories'>>,
   run: Pick<ProjectQaRun, 'status'>,
   permissions: Pick<ProjectQaRunPermissions, 'canSetVerification'>,
 ): QaRunItemStatus[] {
@@ -417,7 +254,6 @@ export function verificationPayload(
   item: ProjectQaRunItem,
   draft: QaItemDraft,
 ): SetVerificationInput | null {
-  if (item.rowVersion === null) return null;
   const body: SetVerificationInput = {
     status: draft.status,
     expectedRowVersion: item.rowVersion,
@@ -661,10 +497,7 @@ function feedItemFrom(wire: MyQaItemsFeedItemWire): ProjectFeedItem {
     requirement,
     item: normalizeRequirementItem(wire.item, requirement.id),
     runId,
-    runItem:
-      runId && wire.runItem
-        ? normalizeProjectRunItem(wire.runItem, runId)
-        : null,
+    runItem: wire.runItem ? normalizeProjectRunItem(wire.runItem) : null,
   };
 }
 

@@ -1,10 +1,8 @@
 import { Workbook } from 'exceljs';
 
 import type { QaChecklistTargetPersona } from '../qa-checklists/qa-checklists.contracts';
-import {
-  TEST_CASE_STATUS_LABELS,
-  type QaProjectReport,
-} from './qa-project-report';
+import { TEST_CASE_STATUS_LABELS } from './qa-project-report';
+import type { QaProjectReport } from './qa-report.contracts';
 import type {
   QaAutomatedResult,
   QaAutomationItemStatus,

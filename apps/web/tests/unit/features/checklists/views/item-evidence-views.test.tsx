@@ -19,7 +19,11 @@ import type {
 } from '../../../../../src/shared/api/contracts';
 import { attachment } from '../attachment-fixtures';
 import { apiError } from '../checklist-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -151,7 +155,7 @@ function loadRun(
     ...overrides,
   });
   runs.current.mockResolvedValue(
-    normalizeProjectRunCurrent({ run: wire, heads: [] }),
+    normalizeProjectRunCurrent(currentRunWire({ run: wire, heads: [] })),
   );
 }
 
@@ -237,7 +241,9 @@ async function typeCaption(container: HTMLElement, value: string) {
 describe('Evidence on a Project run item', () => {
   it('stays hidden, with no request, on a backend without screenshots', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire(), heads: [] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: projectRunWire(), heads: [] }),
+      ),
     );
     const container = await render(<RunHarness role="qa" />);
     expect(container.querySelector('.qa-run-item')).not.toBeNull();

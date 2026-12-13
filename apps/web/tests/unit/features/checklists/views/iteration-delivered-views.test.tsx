@@ -37,6 +37,7 @@ import {
 import { apiErrorWith, readyWire } from '../qa-promotion-fixtures';
 import {
   projectRequirementsWire,
+  currentRunWire,
   projectRunWire,
 } from '../requirement-fixtures';
 
@@ -212,6 +213,7 @@ describe("QA Studio's run on a delivered iteration", () => {
         verdict: 'APPROVED',
         signedAt: '2026-10-13T10:00:00.000Z',
         signedBy: { id: 'u', login: 'ana-qa' },
+        summary: null,
         conditions: null,
       },
       permissions: {
@@ -219,6 +221,9 @@ describe("QA Studio's run on a delivered iteration", () => {
         canSignOff: true,
         canReopen: true,
         canDispatch: true,
+        canManageTestCases: true,
+        canRecordTestCases: true,
+        canAccept: true,
       },
       iteration: {
         id: 'it-3',
@@ -228,7 +233,7 @@ describe("QA Studio's run on a delivered iteration", () => {
       },
     });
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: wire, heads: [] }),
+      normalizeProjectRunCurrent(currentRunWire({ run: wire, heads: [] })),
     );
     const onOpenHistory = jest.fn();
     const container = await render(
@@ -248,14 +253,21 @@ describe("QA Studio's run on a delivered iteration", () => {
     expect(onOpenHistory).toHaveBeenCalledTimes(1);
   });
 
-  it('shows no banner on an active version or an older backend', async () => {
+  it('shows no banner on an active version', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          iteration: { id: 'it-3', number: 3, status: 'active' },
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            iteration: {
+              id: 'it-3',
+              number: 3,
+              status: 'active',
+              versionLabel: 'v3.0.0',
+            },
+          }),
+          heads: [],
         }),
-        heads: [],
-      }),
+      ),
     );
     const container = await render(<RunHarness role="qa" />);
     expect(container.querySelector('.iteration-locked')).toBeNull();

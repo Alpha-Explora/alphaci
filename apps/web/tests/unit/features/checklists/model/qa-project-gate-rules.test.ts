@@ -25,11 +25,7 @@ import {
   REPOSITORY_SCOPE,
   withProjectOnPage,
 } from '../../../../../src/features/checklists/model/qa-scope';
-import {
-  apiErrorWith,
-  HEAD_SHA,
-  promotionWire,
-} from '../qa-promotion-fixtures';
+import { apiErrorWith, promotionWire } from '../qa-promotion-fixtures';
 import { headWire, SHA_BE_NEW } from '../requirement-fixtures';
 
 describe('error codes (product sentences)', () => {

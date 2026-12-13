@@ -26,7 +26,11 @@ import {
 } from '../qa-automation-fixtures';
 import { liveRun, liveTest } from '../playwright-live-fixtures';
 import { promotionWire } from '../qa-promotion-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
 jest.mock(
@@ -424,7 +428,9 @@ function setup() {
     canManage: false,
   });
   runs.promotion.mockResolvedValue(promotionWire() as never);
-  const current = normalizeProjectRunCurrent({ run: projectRun() });
+  const current = normalizeProjectRunCurrent(
+    currentRunWire({ run: projectRun() }),
+  );
   projectRuns.current.mockResolvedValue(current);
   projectRuns.get.mockResolvedValue(current.run!);
 }

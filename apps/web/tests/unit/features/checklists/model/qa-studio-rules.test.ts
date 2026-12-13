@@ -32,6 +32,7 @@ import {
   qualitySuccess,
   verifyFailure,
 } from '../qa-automation-fixtures';
+import { normalizeRunAutomation } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import { qaRun, runItem } from '../qa-run-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
@@ -248,41 +249,42 @@ describe('floating checklist launcher', () => {
   });
 
   it('gives one automation dot: running wins, then a failure, then a pass', () => {
-    expect(automationSignal(qaRun({ automation: automation() })).tone).toBe(
-      'failed',
-    );
     expect(
-      automationSignal(
-        qaRun({
-          automation: automation({
+      automationSignal({ automation: normalizeRunAutomation(automation()) })
+        .tone,
+    ).toBe('failed');
+    expect(
+      automationSignal({
+        automation: normalizeRunAutomation(
+          automation({
             verify: verifyFailure({ status: 'running' }),
           }),
-        }),
-      ).tone,
+        ),
+      }).tone,
     ).toBe('running');
     expect(
-      automationSignal(
-        qaRun({
-          automation: automation({ verify: null, quality: qualitySuccess() }),
-        }),
-      ),
+      automationSignal({
+        automation: normalizeRunAutomation(
+          automation({ verify: null, quality: qualitySuccess() }),
+        ),
+      }),
     ).toEqual({ tone: 'passed', label: 'Automated tests passed' });
-    expect(automationSignal(qaRun({ automation: undefined })).tone).toBe(
-      'none',
-    );
+    expect(
+      automationSignal({ automation: { verify: null, quality: null } }).tone,
+    ).toBe('none');
     expect(automationSignal(null)).toEqual({
       tone: 'none',
       label: 'No automated results',
     });
     expect(
-      automationSignal(
-        qaRun({
-          automation: automation({
+      automationSignal({
+        automation: normalizeRunAutomation(
+          automation({
             verify: verifyFailure({ status: 'cancelled' }),
             quality: null,
           }),
-        }),
-      ).tone,
+        ),
+      }).tone,
     ).toBe('none');
   });
 });

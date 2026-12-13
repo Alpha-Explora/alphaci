@@ -11,7 +11,6 @@ import type {
   DeliveredRepository,
   DeliveryHow,
   IterationRef,
-  IterationStatus,
   MergeAllError,
   MergeAllErrorKind,
   MergeAllRepositoryResult,
@@ -26,24 +25,8 @@ import {
   errorDetails,
   errorMessage,
   errorStatus,
-  oneOf,
-  positiveInt,
-  record,
-  text,
   texts,
 } from './wire-readers';
-
-const STATUSES: ReadonlyArray<IterationStatus> = ['active', 'delivered'];
-
-export function normalizeIterationRef(value: unknown): IterationRef | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const number = positiveInt(raw?.number);
-  const status = oneOf(raw?.status, STATUSES);
-  const versionLabel = text(raw?.versionLabel);
-  if (!id || !number || !status || !versionLabel) return null;
-  return { id, number, status, versionLabel };
-}
 
 export function versionNumberText(version: VersionNumbers): string {
   return `${String(version.major)}.${String(version.minor)}.${String(version.patch)}`;

@@ -12,6 +12,7 @@ import { projectsRepository } from '../../../../../src/features/projects/data/pr
 import type {
   AppRole,
   ProjectBranchPreview,
+  ProjectQaRunWire,
 } from '../../../../../src/shared/api/contracts';
 import { ApiError } from '../../../../../src/shared/api/request';
 import { normalizeTestCases } from '../../../../../src/features/runs/test-report';
@@ -23,7 +24,12 @@ import {
 } from '../qa-automation-fixtures';
 import { promotionWire } from '../qa-promotion-fixtures';
 import realCases from '../../runs/test-report/real-playwright-cases.json';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  type ProjectRunWireOverrides,
+  runItemWire,
+} from '../requirement-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
 jest.mock(
@@ -125,7 +131,7 @@ const VERIFY_API = verifyFailure({
   },
 });
 
-function automatedRun(overrides: Record<string, unknown> = {}) {
+function automatedRun(overrides: ProjectRunWireOverrides = {}) {
   return projectRunWire({
     automation: automation(),
     automationByRepository: [
@@ -178,7 +184,7 @@ function automatedRun(overrides: Record<string, unknown> = {}) {
   });
 }
 
-function setup(projectRun: unknown = automatedRun()) {
+function setup(projectRun: ProjectQaRunWire | null = automatedRun()) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,
@@ -191,9 +197,11 @@ function setup(projectRun: unknown = automatedRun()) {
   });
   runs.promotion.mockResolvedValue(promotionWire() as never);
   projectRuns.current.mockResolvedValue(
-    normalizeProjectRunCurrent({
-      run: projectRun,
-    }),
+    normalizeProjectRunCurrent(
+      currentRunWire({
+        run: projectRun,
+      }),
+    ),
   );
 }
 
@@ -740,7 +748,7 @@ describe('Studio column — the Playwright tab', () => {
           {
             projectId: 'proj-fe',
             repoFullName: 'tone/storefront-web',
-            automation: {},
+            automation: { verify: null, quality: null },
           },
         ],
       }),
@@ -751,19 +759,6 @@ describe('Studio column — the Playwright tab', () => {
       "Playwright hasn't run on uat yet",
     );
     expect(buttonNamed(playwright, 'Run Playwright')).toBeDefined();
-  });
-
-  it("says the server doesn't report automated results on an older backend, with no dispatch", async () => {
-    setup(projectRunWire());
-    const container = await studio('qa');
-    const playwright = panel(container, 'playwright');
-    expect(playwright.textContent).toContain(
-      "This server doesn't report automated results.",
-    );
-    expect(buttonNamed(playwright, 'Run Playwright')).toBeUndefined();
-    expect(
-      tab(container, 'playwright').querySelector('.qa-coltab__status'),
-    ).toBeNull();
   });
 
   it('asks for a run first when the Project has none', async () => {
@@ -785,7 +780,7 @@ describe('Studio column — the Playwright tab', () => {
 
 const SIGNOFF = {
   id: 's1',
-  verdict: 'APPROVED',
+  verdict: 'APPROVED' as const,
   summary: null,
   conditions: null,
   signedBy: { id: 'u', login: 'ana-qa' },
@@ -855,16 +850,18 @@ describe('Studio column — Reopen beside a blocked Run Playwright', () => {
 
   it('reopens the Project run on confirm; the run refreshes, Run Playwright is enabled and readiness is re-read', async () => {
     setup(signedRun(true));
-    const reopened = normalizeProjectRunCurrent({
-      run: automatedRun({
-        permissions: {
-          canSetVerification: true,
-          canSignOff: true,
-          canReopen: false,
-          canDispatch: true,
-        },
+    const reopened = normalizeProjectRunCurrent(
+      currentRunWire({
+        run: automatedRun({
+          permissions: {
+            canSetVerification: true,
+            canSignOff: true,
+            canReopen: false,
+            canDispatch: true,
+          },
+        }),
       }),
-    }).run!;
+    ).run!;
     projectRuns.reopen.mockResolvedValue(reopened);
     const container = await studio('admin');
     const reads = runs.promotion.mock.calls.length;

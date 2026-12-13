@@ -9,15 +9,19 @@ import type { AppRole } from '@/shared/api/contracts';
 
 import type {
   QaAutomatedItemResult,
+  QaAutomatedResultWire,
   QaAutomatedScope,
-  QaAutomatedSource,
   QaAutomatedStatus,
   QaAutomationStage,
   QaRunAutomationResult,
+  QaRunAutomationWire,
+  QaStageAutomationWire,
   QaStageResult,
   QaStageRunStatus,
   QaStageTests,
+  QaStageTestsWire,
   QaTestFailure,
+  QaTestFailureWire,
 } from './qa-automation-types';
 import { roleCanStartRun, shortSha, type QaTone } from './qa-run-rules';
 import type { ProjectQaRun } from './project-run-types';
@@ -30,95 +34,40 @@ function record(value: unknown): Loose | null {
     : null;
 }
 
-function oneOf<T extends string>(
-  value: unknown,
-  allowed: ReadonlyArray<T>,
-): T | null {
-  return typeof value === 'string' &&
-    (allowed as ReadonlyArray<string>).includes(value)
-    ? (value as T)
-    : null;
-}
-
 function text(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed || null;
 }
 
-function count(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? Math.trunc(value)
-    : null;
-}
-
-function runNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function httpUrl(value: unknown): string | null {
-  const candidate = text(value);
-  if (!candidate || !/^https?:\/\//i.test(candidate)) return null;
+function httpUrl(value: string | null): string | null {
+  if (!value || !/^https?:\/\//i.test(value)) return null;
   try {
-    return new URL(candidate).toString();
+    return new URL(value).toString();
   } catch {
     return null;
   }
 }
 
-function isoDate(value: unknown): string | null {
-  const candidate = text(value);
-  return candidate && !Number.isNaN(Date.parse(candidate)) ? candidate : null;
-}
-
 const STAGES: ReadonlyArray<QaAutomationStage> = ['verify', 'quality'];
-const STAGE_RUN_STATUSES: ReadonlyArray<QaStageRunStatus> = [
-  'success',
-  'failure',
-  'running',
-  'cancelled',
-];
-const SOURCES: ReadonlyArray<QaAutomatedSource> = [
-  'playwright',
-  'unit_test',
-  'bruno',
-];
-const AUTOMATED_STATUSES: ReadonlyArray<QaAutomatedStatus> = [
-  'passed',
-  'failed',
-  'unknown',
-  'not_run',
-  'unlinked',
-];
-const SCOPES: ReadonlyArray<QaAutomatedScope> = ['spec', 'suite', 'stage'];
 
-export function normalizeFailure(raw: unknown): QaTestFailure | null {
-  const value = record(raw);
-  const name = plainText(value?.name);
-  if (!value || !name) return null;
-  return { name, message: plainText(value.message) ?? '' };
+function plainText(value: string): string {
+  return stripAnsi(value).trim();
 }
 
-function normalizeFailures(raw: unknown): QaTestFailure[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map(normalizeFailure)
-    .filter((failure): failure is QaTestFailure => failure !== null);
+export function normalizeFailure(wire: QaTestFailureWire): QaTestFailure {
+  return { name: plainText(wire.name), message: plainText(wire.message) };
 }
 
-function normalizeTests(raw: unknown): QaStageTests | null {
-  const value = record(raw);
-  if (!value) return null;
+function normalizeTests(wire: QaStageTestsWire): QaStageTests {
   return {
-    total: count(value.total),
-    passed: count(value.passed),
-    failed: count(value.failed),
-    failures: normalizeFailures(value.failures),
-    failuresTruncated: value.failuresTruncated === true,
-    passes: Array.isArray(value.passes)
-      ? value.passes.filter((name): name is string => typeof name === 'string')
-      : null,
-    cases: normalizeTestCases(value.cases),
+    total: wire.total,
+    passed: wire.passed,
+    failed: wire.failed,
+    failures: wire.failures.map(normalizeFailure),
+    failuresTruncated: wire.failuresTruncated,
+    passes: wire.passes ?? null,
+    cases: wire.cases ? normalizeTestCases(wire.cases) : null,
   };
 }
 
@@ -134,55 +83,18 @@ export function stageTestCases(tests: QaStageTests | null): TestCase[] | null {
   return [...failed, ...casesFromPasses(tests.passes)];
 }
 
-function plainText(value: unknown): string | null {
-  return typeof value === 'string' ? text(stripAnsi(value)) : null;
-}
-
-function messageText(message: Loose): string | null {
-  return plainText(message.title) ?? plainText(message.detail);
-}
-
-function leadMessageText(raw: unknown): string | null {
-  if (!Array.isArray(raw)) return null;
-  const messages = raw
-    .map(record)
-    .filter((message): message is Loose => message !== null);
-  const lead =
-    messages.find((message) => message.severity === 'error') ?? messages[0];
-  return lead ? messageText(lead) : null;
-}
-
-function stageReasonOf(value: Loose): string | null {
-  return leadMessageText(value.friendlyMessages) ?? plainText(value.reason);
-}
-
 function normalizeStage(
-  raw: unknown,
-  stage: QaAutomationStage,
+  wire: QaStageAutomationWire | null,
 ): QaStageResult | null {
-  const value = record(raw);
-  if (!value) return null;
-  const reason = stageReasonOf(value);
+  if (!wire) return null;
   return {
-    stage,
-    status: oneOf(value.status, STAGE_RUN_STATUSES),
-    runId: runNumber(value.runId),
-    runUrl: httpUrl(value.runUrl),
-    reportedAt: isoDate(value.reportedAt),
-    tests: normalizeTests(value.tests),
-    ...(reason ? { reason } : {}),
+    stage: wire.stage,
+    status: wire.status,
+    runId: wire.runId,
+    runUrl: httpUrl(wire.runUrl),
+    reportedAt: wire.reportedAt,
+    tests: wire.tests ? normalizeTests(wire.tests) : null,
   };
-}
-
-export function stageNoCountsLine(
-  result: Pick<QaStageResult, 'status' | 'reason'>,
-): {
-  text: string;
-  isReason: boolean;
-} {
-  if (result.status === 'failure' && result.reason)
-    return { text: result.reason, isReason: true };
-  return { text: 'No test counts reported', isReason: false };
 }
 
 export function stageMissingLine(
@@ -192,18 +104,17 @@ export function stageMissingLine(
 ): string {
   const short = shortSha(commitSha);
   const on = short ? ` on ${short}` : '';
-  if (stage === 'verify' && upstream?.status === 'failure') {
-    const why = upstream.reason ? ` (${upstream.reason})` : '';
-    return `Not run: ${stageName('quality')} failed${on} first${why}`;
-  }
+  if (stage === 'verify' && upstream?.status === 'failure')
+    return `Not run: ${stageName('quality')} failed${on} first`;
   return short ? `Not reported for ${short} yet` : 'Not reported yet';
 }
 
-export function normalizeRunAutomation(raw: unknown): QaRunAutomationResult {
-  const value = record(raw);
+export function normalizeRunAutomation(
+  wire: QaRunAutomationWire,
+): QaRunAutomationResult {
   return {
-    verify: normalizeStage(value?.verify, 'verify'),
-    quality: normalizeStage(value?.quality, 'quality'),
+    verify: normalizeStage(wire.verify),
+    quality: normalizeStage(wire.quality),
   };
 }
 
@@ -218,21 +129,19 @@ export function automationStages(
 }
 
 export function normalizeAutomatedResult(
-  raw: unknown,
-): QaAutomatedItemResult | null {
-  const value = record(raw);
-  if (!value) return null;
+  wire: QaAutomatedResultWire,
+): QaAutomatedItemResult {
   return {
-    source: oneOf(value.source, SOURCES),
-    stage: oneOf(value.stage, STAGES),
-    status: oneOf(value.status, AUTOMATED_STATUSES) ?? 'unknown',
-    scope: oneOf(value.scope, SCOPES),
-    matchedSpec: text(value.matchedSpec),
-    failure: normalizeFailure(value.failure),
-    runId: runNumber(value.runId),
-    runUrl: httpUrl(value.runUrl),
-    reportedAt: isoDate(value.reportedAt),
-    inferred: value.inferred === true,
+    source: wire.source,
+    stage: wire.stage,
+    status: wire.status,
+    scope: wire.scope,
+    matchedSpec: wire.matchedSpec,
+    failure: wire.failure ? normalizeFailure(wire.failure) : null,
+    runId: wire.runId,
+    runUrl: httpUrl(wire.runUrl),
+    reportedAt: wire.reportedAt,
+    inferred: wire.inferred === true,
   };
 }
 
@@ -357,12 +266,12 @@ export function automatedCellNote(
 export const MAX_LISTED_FAILURES = 20;
 
 export function stageTestsLabel(tests: QaStageTests | null): string | null {
-  if (!tests || tests.passed === null || tests.total === null) return null;
+  if (!tests) return null;
   return `${tests.passed} / ${tests.total} passed`;
 }
 
 export function stagePassShare(tests: QaStageTests | null): number | null {
-  if (!tests || tests.passed === null || !tests.total) return null;
+  if (!tests || !tests.total) return null;
   return Math.min(100, Math.max(0, (tests.passed / tests.total) * 100));
 }
 
@@ -372,11 +281,7 @@ export function listedFailures(tests: QaStageTests | null): QaTestFailure[] {
 
 function unlistedCount(tests: QaStageTests): number {
   const listed = Math.min(tests.failures.length, MAX_LISTED_FAILURES);
-  return Math.max(
-    tests.failures.length - listed,
-    (tests.failed ?? 0) - listed,
-    0,
-  );
+  return Math.max(tests.failures.length - listed, tests.failed - listed, 0);
 }
 
 export function unlistedFailuresNote(

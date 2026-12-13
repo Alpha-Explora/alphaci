@@ -1,3 +1,4 @@
+import type { QaProjectReportWire } from '../../../../src/shared/api/contracts';
 import { automation, verifyFailure } from './qa-automation-fixtures';
 import {
   DP_ID,
@@ -8,8 +9,8 @@ import {
 } from './requirement-fixtures';
 
 export function projectReportWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<QaProjectReportWire> = {},
+): QaProjectReportWire {
   return {
     schemaVersion: 'qa-report/v2',
     generatedAt: '2026-10-09T09:00:00.000Z',
@@ -72,9 +73,7 @@ export function projectReportWire(
       passed: 1,
       failed: 1,
       blocked: 0,
-      returnedToDev: 0,
       pending: 0,
-      inProgress: 0,
       completionRate: 0.5,
       openDefects: 1,
       blockers: 0,
@@ -94,6 +93,7 @@ export function projectReportWire(
         requirementKind: 'functional',
       },
     ],
+    automatedResults: null,
     signoffHistory: [],
     ...overrides,
   };

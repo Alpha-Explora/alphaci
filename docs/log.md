@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Read the QA run, its automation and the Project report as the API sends them; the API fills a stored sign-off report with today's run fields (#128).
 - **Update**: Typed the QA requirements, My items, team overview and run item wires from @alphaci/api-contracts (#128, slice 5).
 - **Update**: Moved the QA iteration and promotion wire types into @alphaci/api-contracts with the fields the API always sends as required, and deleted the web's older-backend readers for them (#128).
 - **Update**: Web reads capabilities and the team QA overview as the API sends them: no optional capability flags, no supports probe, no older-server Home modes (#128, slice 3).

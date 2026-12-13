@@ -37,6 +37,7 @@ import {
 import { apiErrorWith, readyWire } from '../qa-promotion-fixtures';
 import {
   projectRequirementsWire,
+  currentRunWire,
   projectRunWire,
 } from '../requirement-fixtures';
 
@@ -176,7 +177,7 @@ function RunHarness({ role }: Readonly<{ role: AppRole }>) {
 
 function noRunYet() {
   runs.current.mockResolvedValue(
-    normalizeProjectRunCurrent({ run: null, heads: [] }),
+    normalizeProjectRunCurrent(currentRunWire({ run: null, heads: [] })),
   );
 }
 
@@ -226,7 +227,7 @@ describe('The Project QA run between iterations', () => {
       },
     });
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: wire, heads: [] }),
+      normalizeProjectRunCurrent(currentRunWire({ run: wire, heads: [] })),
     );
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(waitingWire()),

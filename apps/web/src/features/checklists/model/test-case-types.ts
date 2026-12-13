@@ -13,7 +13,7 @@ export interface RunTestCase {
   notes: string | null;
   verifiedBy: QaActor | null;
   verifiedAt: string | null;
-  rowVersion: number | null;
+  rowVersion: number;
   definitionRowVersion: number | null;
 }
 

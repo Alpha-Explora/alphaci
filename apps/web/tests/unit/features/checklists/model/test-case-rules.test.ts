@@ -56,33 +56,15 @@ describe('reading test cases from the wire', () => {
     ]);
   });
 
-  it('degrades: no array is none, a nameless category and a broken test case are dropped', () => {
-    expect(normalizeRunTestCategories(undefined)).toEqual([]);
-    const categories = normalizeRunTestCategories([
-      { id: 'x' },
-      {
-        id: null,
-        name: 'Deleted category',
-        testCases: [
-          { ...runTestCaseWire(), status: 'maybe' },
-          runTestCaseWire(),
-        ],
-      },
-    ]);
-    expect(categories).toHaveLength(1);
-    expect(categories[0]).toMatchObject({ id: null, rowVersion: null });
-    expect(categories[0].testCases).toHaveLength(1);
-  });
-
   it('carries test cases on a run item and on a requirement item', () => {
     const run = normalizeProjectRun(
       projectRunWire({ items: [storyWith([runTestCaseWire()])] }),
-    )!;
+    );
     expect(run.items[0].testCategories[0].testCases[0].title).toBe(
       'Logs in with a saved password',
     );
     expect(
-      normalizeProjectRun(projectRunWire())!.items[0].testCategories,
+      normalizeProjectRun(projectRunWire()).items[0].testCategories,
     ).toEqual([]);
 
     const item = normalizeRequirementItem(
@@ -116,6 +98,7 @@ describe('counting and labels', () => {
     {
       id: 'cat-1',
       name: 'Happy path',
+      rowVersion: 1,
       testCases: [
         runTestCaseWire({ id: '1', status: 'passed' }),
         runTestCaseWire({ id: '2', status: 'not_applicable' }),

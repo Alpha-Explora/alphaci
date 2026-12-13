@@ -1,5 +1,6 @@
+import type { ProjectQaRunWire } from '@/shared/api/contracts';
+
 import { normalizeRunAutomation } from './qa-automation-rules';
-import type { QaRunAutomationResult } from './qa-automation-types';
 import type {
   ProjectDispatched,
   ProjectDispatchFailure,
@@ -8,30 +9,14 @@ import type {
 } from './project-run-types';
 import { record, records, text, type Loose } from './wire-readers';
 
-export function projectRunAutomationFrom(
-  raw: Loose,
-): QaRunAutomationResult | null {
-  return 'automation' in raw ? normalizeRunAutomation(raw.automation) : null;
-}
-
-function repositoryAutomationFrom(value: Loose): RepositoryAutomation | null {
-  const projectId = text(value.projectId);
-  const repoFullName = text(value.repoFullName);
-  if (!projectId || !repoFullName) return null;
-  return {
-    projectId,
-    repoFullName,
-    automation: normalizeRunAutomation(value.automation),
-  };
-}
-
 export function automationByRepositoryFrom(
-  raw: Loose,
-): RepositoryAutomation[] | null {
-  if (!Array.isArray(raw.automationByRepository)) return null;
-  return records(raw.automationByRepository)
-    .map(repositoryAutomationFrom)
-    .filter((entry): entry is RepositoryAutomation => entry !== null);
+  wire: ProjectQaRunWire['automationByRepository'],
+): RepositoryAutomation[] {
+  return wire.map((entry) => ({
+    projectId: entry.projectId,
+    repoFullName: entry.repoFullName,
+    automation: normalizeRunAutomation(entry.automation),
+  }));
 }
 
 function dispatchedFrom(value: Loose): ProjectDispatched | null {

@@ -35,7 +35,7 @@ export function runStatusLabel(status: QaRunStatus): string {
 }
 
 export function actorLabel(
-  actor: { login: string } | null | undefined,
+  actor: { login: string | null } | null | undefined,
 ): string {
   return actor?.login ? `@${actor.login}` : 'Unknown';
 }
@@ -106,9 +106,9 @@ export function summaryBreakdown(
 export function previousSignoffs(
   history: ReadonlyArray<QaReportSignoffEntry>,
 ): QaReportSignoffEntry[] {
-  return history
-    .filter((entry) => entry.supersededAt !== null)
-    .sort((a, b) => Date.parse(a.signedAt) - Date.parse(b.signedAt));
+  return [...history].sort(
+    (a, b) => Date.parse(a.signedAt) - Date.parse(b.signedAt),
+  );
 }
 
 export function sanitizeFilenamePart(value: string | null | undefined): string {
