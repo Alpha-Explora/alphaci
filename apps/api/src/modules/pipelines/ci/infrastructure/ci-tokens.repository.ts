@@ -1,6 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
+import {
+  PROJECT_OWNERSHIP,
+  type ProjectOwnershipLookup,
+} from '#kernel/ports/project-ownership.port';
+import {
+  USER_SUBSCRIPTION_LOOKUP,
+  type UserSubscriptionLookup,
+} from '#kernel/ports/user-footprint.port';
 
 export interface ProjectCiTokenInput {
   projectId: string;
@@ -36,7 +48,15 @@ export interface ProjectTokenStatus {
 
 @Injectable()
 export class CiTokensRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(PROJECT_OWNERSHIP)
+    private readonly projectOwnership: ProjectOwnershipLookup,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+    @Inject(USER_SUBSCRIPTION_LOOKUP)
+    private readonly subscriptions: UserSubscriptionLookup,
+  ) {}
 
   async upsertProjectToken(data: ProjectCiTokenInput): Promise<void> {
     await this.databaseService.query(
@@ -64,34 +84,39 @@ export class CiTokensRepository {
     tokenHash: string,
     repoFullName: string,
   ): Promise<CiValidationContextRow | null> {
-    const result = await this.databaseService.query<CiValidationContextRow>(
+    const tokens = await this.databaseService.query<{
+      project_id: string;
+      token_status: CiValidationContextRow['token_status'];
+    }>(
       `
-        SELECT
-          p.id AS project_id,
-          p.user_id,
-          p.repo_full_name,
-          p.status AS project_status,
-          t.status AS token_status,
-          s.status AS subscription_status,
-          u.is_internal
-        FROM ci.project_ci_tokens t
-        JOIN projects.provisioned_projects p ON p.id = t.project_id
-        LEFT JOIN identity.app_users u ON u.id = p.user_id
-        LEFT JOIN LATERAL (
-          SELECT status
-          FROM billing.user_subscriptions
-          WHERE user_id = p.user_id
-          ORDER BY created_at DESC
-          LIMIT 1
-        ) s ON true
-        WHERE t.token_hash = $1
-          AND p.repo_full_name = $2
-        LIMIT 1;
+        SELECT project_id, status AS token_status
+        FROM ci.project_ci_tokens
+        WHERE token_hash = $1;
       `,
-      [tokenHash, repoFullName],
+      [tokenHash],
     );
-
-    return result.rows[0] ?? null;
+    for (const token of tokens.rows) {
+      const project = await this.projectOwnership.findOwnership(
+        token.project_id,
+      );
+      if (!project || project.repoFullName !== repoFullName) continue;
+      const [[owner], subscription] = await Promise.all([
+        this.accessDirectory.findUsers([project.ownerId]),
+        this.subscriptions.findLatestSubscription(project.ownerId),
+      ]);
+      return {
+        project_id: project.projectId,
+        user_id: project.ownerId,
+        repo_full_name: repoFullName,
+        project_status:
+          project.status as CiValidationContextRow['project_status'],
+        token_status: token.token_status,
+        subscription_status: (subscription?.status ??
+          null) as CiValidationContextRow['subscription_status'],
+        is_internal: owner?.internal ?? null,
+      };
+    }
+    return null;
   }
 
   async hasActiveToken(tokenHash: string): Promise<boolean> {

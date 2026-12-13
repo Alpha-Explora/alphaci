@@ -1,17 +1,35 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 import { CiReportsService } from './ci-reports.service';
-import type { DatabaseService } from '#kernel/db/database.service';
+import type {
+  ProjectEnvironmentLookup,
+  ProjectOwnershipLookup,
+} from '#kernel/ports/project-ownership.port';
 import type { ProjectVisibilityLookup } from '#kernel/ports/project-visibility.port';
 import type {
   CiRunReportRow,
   CiRunReportsRepository,
 } from '../infrastructure/ci-run-reports.repository';
 
-const makeDatabaseService = () =>
-  ({
-    query: jest.fn().mockResolvedValue({ rows: [] }),
-  }) as unknown as DatabaseService;
+const makeOwnership = (
+  ownerId: string | null = null,
+): ProjectOwnershipLookup => ({
+  findOwnership: jest.fn().mockResolvedValue(
+    ownerId
+      ? {
+          projectId: 'project-1',
+          ownerId,
+          workspaceId: null,
+          repoFullName: 'acme/orders-api',
+          status: 'provisioned',
+        }
+      : null,
+  ),
+});
+
+const makeEnvironments = (): ProjectEnvironmentLookup => ({
+  findProjectsWithEnvironments: jest.fn().mockResolvedValue(new Set()),
+});
 
 const makeRunReportsRepository = () =>
   ({
@@ -47,17 +65,16 @@ function row(overrides: Partial<CiRunReportRow>): CiRunReportRow {
 }
 
 describe('CiReportsService.getRuns grouping', () => {
-  let databaseService: DatabaseService;
   let runReportsRepository: CiRunReportsRepository;
   let service: CiReportsService;
 
   beforeEach(() => {
-    databaseService = makeDatabaseService();
     runReportsRepository = makeRunReportsRepository();
     service = new CiReportsService(
-      databaseService,
       runReportsRepository,
       makeProjectVisibility(),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -151,17 +168,16 @@ describe('CiReportsService.getRuns grouping', () => {
 });
 
 describe('CiReportsService.getRuns per-tool checks', () => {
-  let databaseService: DatabaseService;
   let runReportsRepository: CiRunReportsRepository;
   let service: CiReportsService;
 
   beforeEach(() => {
-    databaseService = makeDatabaseService();
     runReportsRepository = makeRunReportsRepository();
     service = new CiReportsService(
-      databaseService,
       runReportsRepository,
       makeProjectVisibility(),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -265,9 +281,10 @@ describe('CiReportsService.getRuns, one commit promoted across branches', () => 
   beforeEach(() => {
     runReportsRepository = makeRunReportsRepository();
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       makeProjectVisibility(),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -375,9 +392,10 @@ describe('CiReportsService.getRuns, repository-scoped visibility', () => {
     runReportsRepository = makeRunReportsRepository();
     projectVisibility = makeProjectVisibility();
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       projectVisibility,
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -421,9 +439,10 @@ describe('CiReportsService.getRuns, visibility + workspace scoping', () => {
     runReportsRepository = makeRunReportsRepository();
     projectVisibility = makeProjectVisibility();
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       projectVisibility,
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -490,9 +509,10 @@ describe('CiReportsService.getRuns structured results', () => {
   beforeEach(() => {
     runReportsRepository = makeRunReportsRepository();
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       makeProjectVisibility(),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -599,9 +619,10 @@ describe('CiReportsService.getRunReport', () => {
     runReportsRepository = makeRunReportsRepository();
     listVisibleReportProjects = jest.fn().mockResolvedValue(['project-1']);
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       makeProjectVisibility(listVisibleReportProjects),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 

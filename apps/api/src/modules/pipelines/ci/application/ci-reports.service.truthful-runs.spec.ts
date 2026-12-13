@@ -1,15 +1,33 @@
 import { CiReportsService } from './ci-reports.service';
-import type { DatabaseService } from '#kernel/db/database.service';
+import type {
+  ProjectEnvironmentLookup,
+  ProjectOwnershipLookup,
+} from '#kernel/ports/project-ownership.port';
 import type { ProjectVisibilityLookup } from '#kernel/ports/project-visibility.port';
 import type {
   CiRunReportRow,
   CiRunReportsRepository,
 } from '../infrastructure/ci-run-reports.repository';
 
-const makeDatabaseService = () =>
-  ({
-    query: jest.fn().mockResolvedValue({ rows: [] }),
-  }) as unknown as DatabaseService;
+const makeOwnership = (
+  ownerId: string | null = null,
+): ProjectOwnershipLookup => ({
+  findOwnership: jest.fn().mockResolvedValue(
+    ownerId
+      ? {
+          projectId: 'project-1',
+          ownerId,
+          workspaceId: null,
+          repoFullName: 'acme/orders-api',
+          status: 'provisioned',
+        }
+      : null,
+  ),
+});
+
+const makeEnvironments = (): ProjectEnvironmentLookup => ({
+  findProjectsWithEnvironments: jest.fn().mockResolvedValue(new Set()),
+});
 
 const makeRunReportsRepository = () =>
   ({
@@ -58,9 +76,10 @@ describe('CiReportsService.getRuns, truthful runs', () => {
   beforeEach(() => {
     runReportsRepository = makeRunReportsRepository();
     service = new CiReportsService(
-      makeDatabaseService(),
       runReportsRepository,
       makeProjectVisibility(),
+      makeOwnership(),
+      makeEnvironments(),
     );
   });
 
@@ -295,14 +314,11 @@ describe('CiReportsService.ingestReport, truthful reports', () => {
 
   const setup = () => {
     const repository = makeRunReportsRepository();
-    const database = makeDatabaseService();
-    (database.query as jest.Mock).mockResolvedValue({
-      rows: [{ user_id: 'user-1' }],
-    });
     const service = new CiReportsService(
-      database,
       repository,
       makeProjectVisibility(),
+      makeOwnership('user-1'),
+      makeEnvironments(),
     );
     return { repository, service };
   };

@@ -6,7 +6,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import {
+  PROJECT_ENVIRONMENT_LOOKUP,
+  PROJECT_OWNERSHIP,
+  type ProjectEnvironmentLookup,
+  type ProjectOwnershipLookup,
+} from '#kernel/ports/project-ownership.port';
 import {
   PROJECT_VISIBILITY_LOOKUP,
   type ProjectVisibilityLookup,
@@ -44,10 +49,6 @@ export type {
   StageReport,
   StageResults,
 } from './ci-run.types';
-
-interface OwnershipRow {
-  user_id: string;
-}
 
 const ALL_STAGES = STAGE_ORDER;
 
@@ -151,10 +152,13 @@ export class CiReportsService {
   private readonly logger = new Logger(CiReportsService.name);
 
   constructor(
-    private readonly databaseService: DatabaseService,
     private readonly ciRunReportsRepository: CiRunReportsRepository,
     @Inject(PROJECT_VISIBILITY_LOOKUP)
     private readonly projectVisibility: ProjectVisibilityLookup,
+    @Inject(PROJECT_OWNERSHIP)
+    private readonly projectOwnership: ProjectOwnershipLookup,
+    @Inject(PROJECT_ENVIRONMENT_LOOKUP)
+    private readonly projectEnvironments: ProjectEnvironmentLookup,
   ) {}
 
   async ingestReport(
@@ -278,41 +282,19 @@ export class CiReportsService {
   private async environmentProjects(
     rows: ReadonlyArray<{ project_id: string }>,
   ): Promise<ReadonlySet<string>> {
-    const projects = [...new Set(rows.map((row) => row.project_id))];
-    if (projects.length === 0) return new Set();
-    const result = await this.databaseService.query<{
-      project_id: string;
-    }>(
-      `
-        SELECT DISTINCT project_id
-        FROM projects.project_environments
-        WHERE project_id = ANY($1::uuid[]);
-      `,
-      [projects],
+    return this.projectEnvironments.findProjectsWithEnvironments(
+      rows.map((row) => row.project_id),
     );
-    return new Set(result.rows.map((row) => row.project_id));
   }
 
   private async resolveUserId(projectId: string): Promise<string> {
-    const result = await this.databaseService.query<OwnershipRow>(
-      `
-        SELECT user_id
-        FROM projects.provisioned_projects
-        WHERE id = $1
-          AND status = 'provisioned'
-        LIMIT 1;
-      `,
-      [projectId],
-    );
-
-    const row = result.rows[0];
-    if (!row) {
+    const ownership = await this.projectOwnership.findOwnership(projectId);
+    if (!ownership || ownership.status !== 'provisioned') {
       throw new NotFoundException(
         `No provisioned project found for this CI report.`,
       );
     }
-
-    return row.user_id;
+    return ownership.ownerId;
   }
 
   private async visibleProjects(
