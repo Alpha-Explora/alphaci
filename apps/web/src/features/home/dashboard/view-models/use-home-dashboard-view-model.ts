@@ -17,7 +17,6 @@ import { computeRunStats, runsForTeam } from '../../model/home-rules';
 import type {
   AppRole,
   DeliveryPortfolioNode,
-  GroupActivityItem,
   GroupSummary,
   MyAssignedRepository,
   ProjectFoldersSnapshot,
@@ -39,7 +38,6 @@ type WorkspaceData = {
   group: GroupSummary | null;
   portfolio: DeliveryPortfolioNode[];
   assignments: MyAssignedRepository[];
-  activity: GroupActivityItem[];
 };
 
 type SectionKey =
@@ -66,7 +64,6 @@ const EMPTY_WORKSPACE: WorkspaceData = {
   group: null,
   portfolio: [],
   assignments: [],
-  activity: [],
 };
 
 const ERRORS = {

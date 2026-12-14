@@ -14,7 +14,7 @@ describe('ProjectBranchProtectionService', () => {
   };
   let github: { ensurePullRequestProtection: jest.Mock };
   let tokens: { installationFirst: jest.Mock };
-  let audit: { recordProjectEvent: jest.Mock };
+  let audit: { recordBestEffort: jest.Mock };
   let service: ProjectBranchProtectionService;
 
   beforeEach(() => {
@@ -33,7 +33,7 @@ describe('ProjectBranchProtectionService', () => {
         .mockResolvedValue({ status: 'applied' }),
     };
     tokens = { installationFirst: jest.fn().mockResolvedValue('install-tok') };
-    audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+    audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
     service = new ProjectBranchProtectionService(
       projectsRepository as never,
       github as never,
@@ -70,7 +70,7 @@ describe('ProjectBranchProtectionService', () => {
         'Orders',
         'dev',
       );
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_branch_protection_applied',
           projectId: 'project-1',
@@ -88,7 +88,7 @@ describe('ProjectBranchProtectionService', () => {
       const result = await service.applyToProject('project-1', 'user-1', null);
 
       expect(result.branches.every((b) => b.status === 'unchanged')).toBe(true);
-      expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+      expect(audit.recordBestEffort).not.toHaveBeenCalled();
     });
 
     it('reports a missing branch and a GitHub 403 per branch, and audits the failure', async () => {
@@ -111,7 +111,7 @@ describe('ProjectBranchProtectionService', () => {
         },
         { name: 'main', status: 'failed', error: 'socket hang up' },
       ]);
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_branch_protection_failed',
         }),
@@ -263,7 +263,7 @@ describe('ProjectBranchProtectionService', () => {
         { branches: ['dev', 'uat', 'main'], bypassAppId: 99 },
       );
       expect(owners.putFileContent).not.toHaveBeenCalled();
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_pipeline_owners_applied',
           projectId: 'project-1',

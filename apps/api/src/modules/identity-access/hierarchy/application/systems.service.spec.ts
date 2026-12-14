@@ -83,7 +83,7 @@ function buildSystemsService(accessService: HierarchyAccessService) {
     ),
   } as unknown as jest.Mocked<SystemsRepository>;
   const auditEventsService = {
-    recordProjectEvent: jest.fn(() => Promise.resolve()),
+    recordBestEffort: jest.fn(() => Promise.resolve()),
   } as unknown as jest.Mocked<AuditEventPublisher>;
   const deliveryProject = {
     id: 'dp-1',
