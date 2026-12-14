@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import {
@@ -55,23 +55,16 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
 
   constructor(
     private readonly deploymentTargetsRepository: DeploymentTargetsRepository,
-    private readonly provider: LocalDeploymentHistoryProvider = new LocalDeploymentHistoryProvider(),
-    @Optional()
-    private readonly configService?: ConfigService,
-    @Optional()
+    private readonly provider: LocalDeploymentHistoryProvider,
+    private readonly configService: ConfigService,
     @Inject(PROVIDER_CLIENT_REGISTRY)
-    private readonly clientRegistry?: ProviderClientRegistryPort,
-    @Optional()
-    private readonly providerConnectionsRepository?: ProviderConnectionsRepository,
-    @Optional()
-    private readonly encryptionService?: EnvTokenEncryptionService,
-    @Optional()
-    private readonly providerRegistry?: DeploymentProviderRegistry<DeploymentProvider>,
-    @Optional()
+    private readonly clientRegistry: ProviderClientRegistryPort,
+    private readonly providerConnectionsRepository: ProviderConnectionsRepository,
+    private readonly encryptionService: EnvTokenEncryptionService,
+    private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
-    @Optional()
-    private readonly historySources?: DeploymentHistorySourceRegistry,
+    private readonly capabilityResolver: CapabilityResolverPort,
+    private readonly historySources: DeploymentHistorySourceRegistry,
   ) {}
 
   async listDeployments(
@@ -182,7 +175,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
           environment: branch === 'main' ? 'production' : branch,
           url:
             this.providerRegistry
-              ?.find(target.provider)
+              .find(target.provider)
               ?.presentation?.publicUrl(
                 { ...this.presentationTarget(target), branchName: branch },
                 lane,
@@ -214,13 +207,11 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     const failedProviders = new Set<string>();
     let attempted = 0;
 
-    if (this.clientRegistry || this.historySources) {
-      for (const target of targets) {
-        const outcome = await this.fetchTargetDeployments(target, userId);
-        items.push(...outcome.items);
-        if (outcome.attempted) attempted += 1;
-        if (outcome.failedProvider) failedProviders.add(outcome.failedProvider);
-      }
+    for (const target of targets) {
+      const outcome = await this.fetchTargetDeployments(target, userId);
+      items.push(...outcome.items);
+      if (outcome.attempted) attempted += 1;
+      if (outcome.failedProvider) failedProviders.add(outcome.failedProvider);
     }
 
     items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -251,7 +242,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
 
   private providerLabel(provider: string): string {
     return (
-      this.providerRegistry?.find(provider)?.label ??
+      this.providerRegistry.find(provider)?.label ??
       provider
         .replace(/[-_]+/g, ' ')
         .replace(/^./, (first) => first.toUpperCase())
@@ -269,7 +260,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     };
 
     try {
-      const source = this.historySources?.find(target.provider);
+      const source = this.historySources.find(target.provider);
       if (source) {
         return {
           items: await source.read(target, userId),
@@ -277,8 +268,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
           failedProvider: null,
         };
       }
-      if (!this.clientRegistry || !target.providerProjectId?.trim())
-        return skipped;
+      if (!target.providerProjectId?.trim()) return skipped;
       const client = this.clientRegistry.getClient(target.provider);
       if (!client.getDeployHistory) return skipped;
       // Resolving the token is part of "is this connected at all", not part
@@ -326,7 +316,7 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
         deploymentUrl:
           event.deploymentUrl ??
           this.providerRegistry
-            ?.find(target.provider)
+            .find(target.provider)
             ?.presentation?.publicUrl(
               this.presentationTarget(target),
               event.environment === 'production' || target.branchName === 'main'
@@ -371,15 +361,15 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
   private providerOperationInput(
     target: DeploymentTargetSummary,
   ): Record<string, unknown> {
-    const policy = this.providerRegistry?.find(target.provider)?.policy;
+    const policy = this.providerRegistry.find(target.provider)?.policy;
     if (!policy) {
       return {};
     }
-    const config = this.configService?.getOrThrow<AppConfig>('app');
+    const config = this.configService.getOrThrow<AppConfig>('app');
     return policy.resolveOperationInput({
       ownershipMode: target.ownershipMode,
       providerMetadata: target.providerMetadata,
-      managedConfig: config?.envProvisioning.flowciManaged ?? {},
+      managedConfig: config.envProvisioning.flowciManaged,
     });
   }
 
@@ -388,18 +378,14 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     userId: string,
   ): Promise<string | null> {
     if (target.ownershipMode === 'flowci_managed') {
-      const config = this.configService?.getOrThrow<AppConfig>('app');
-      const managedConfig = config?.envProvisioning.flowciManaged as unknown as
+      const config = this.configService.getOrThrow<AppConfig>('app');
+      const managedConfig = config.envProvisioning.flowciManaged as unknown as
         Record<string, unknown> | undefined;
       const token = managedConfig?.[`${target.provider}Token`];
       return typeof token === 'string' && token.trim() ? token.trim() : null;
     }
 
-    if (
-      !target.providerConnectionId ||
-      !this.providerConnectionsRepository ||
-      !this.encryptionService
-    ) {
+    if (!target.providerConnectionId) {
       return null;
     }
     const connection =
@@ -415,14 +401,13 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('runtime.deployment-history') ??
-      false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('runtime.deployment-history');
   }
 
   private liveProvidersEnabled(): boolean {
-    const config = this.configService?.getOrThrow<AppConfig>('app');
-    return config?.deploymentHistory?.liveProvidersEnabled ?? true;
+    const config = this.configService.getOrThrow<AppConfig>('app');
+    return config.deploymentHistory?.liveProvidersEnabled ?? true;
   }
 }

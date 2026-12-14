@@ -133,6 +133,7 @@ function stage(name: StageReport['stage'], runId: number): StageReport {
     friendlyMessages: [],
     githubRunUrl: `https://github.com/org/repo/actions/runs/${String(runId)}`,
     updatedAt: '2026-10-06T08:02:00Z',
+    rawLogs: null,
     checks: [{ name: `${name}-check`, conclusion: 'success' }],
   };
 }

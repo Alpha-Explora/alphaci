@@ -1,7 +1,7 @@
 import { act, useLayoutEffect } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 
-import { createGitHubLoginUrl } from '../../../../../../src/features/auth/session';
+import { createGitHubLoginUrl } from '@/features/auth/session/data';
 import { useOAuthLoginViewModel } from '../../../../../../src/features/auth/login/view-models/use-oauth-login-view-model';
 
 jest.mock('next/navigation', () => ({
@@ -12,13 +12,15 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('../../../../../../src/features/auth/session', () => ({
-  createGitHubLoginUrl: jest.fn((returnTo: string) => returnTo),
   useAuthSessionViewModel: jest.fn(() => ({
     status: 'loading',
     session: null,
   })),
-  warmupBackend: jest.fn().mockResolvedValue(undefined),
   getAuthenticatedRedirectPath: jest.fn(),
+}));
+jest.mock('../../../../../../src/features/auth/session/data', () => ({
+  createGitHubLoginUrl: jest.fn((returnTo: string) => returnTo),
+  warmupBackend: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockCreateGitHubLoginUrl = createGitHubLoginUrl as jest.MockedFunction<

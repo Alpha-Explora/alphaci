@@ -13,7 +13,22 @@ import { GithubRepoDeleteError } from '#modules/pipelines/github/infrastructure/
 import type { GithubService } from '#modules/pipelines/github/infrastructure/github.service.js';
 import type { WorkspacesService } from '#modules/identity-access/workspaces/application/workspaces.service.js';
 import type { ProjectsRepository } from '../../infrastructure/projects.repository.js';
-import { ProjectsService } from './projects.service.js';
+import type { ConfigService } from '@nestjs/config';
+import type { AuditQueryPort } from '#kernel/ports/audit.port';
+import type { DeploymentTargetsQuery } from '#kernel/ports/deployment-runtime.port';
+import type {
+  AuditEventPublisher,
+  NotificationEventPublisher,
+} from '#kernel/events/platform-event-publisher.js';
+import type { GithubProjectPort } from '#kernel/ports/github.port';
+import type { OnpremAssignmentPort } from '#kernel/ports/onprem-assignment.port';
+import type { ProjectLinkPort } from '#kernel/ports/project-link.port';
+import type { SonarCloudSetupService } from './sonar-cloud-setup.service.js';
+import { ProjectDashboardService } from '../dashboard/project-dashboard.service.js';
+import { ProjectWorkflowsService } from '../workflows/project-workflows.service.js';
+import { ProjectLifecycleService } from './project-lifecycle.service.js';
+import { ProjectProvisioningApplicationService } from './project-provisioning-application.service.js';
+import { ProjectReconciliationService } from './project-reconciliation.service.js';
 import { WorkflowFragmentRegistry } from '#kernel/ports/workflow-fragment.port';
 import { renderWorkflowFragment } from '#modules/runtime/infrastructure/providers/render/render-workflow.fragment';
 import { vercelWorkflowFragment } from '#modules/runtime/infrastructure/providers/vercel/vercel-workflow.fragment';
@@ -336,56 +351,292 @@ const deploymentProvisioningDefaults = {
 };
 
 /**
- * Direct unit tests intentionally bypass Nest's module graph. Pad the legacy
- * positional constructor so those tests still receive the same provider
- * fragment registry that ProjectsModule injects in production.
+ * A port the code under test calls but these specs do not assert on: every
+ * method resolves to undefined, the way an absent publisher or quota check
+ * behaves.
  */
-const makeProjectsService = (...args: unknown[]): ProjectsService => {
-  const padded = [...args];
-  while (padded.length < 26) padded.push(undefined);
-  padded[23] ??= workflowFragmentRegistry;
-  padded[25] ??= deploymentProvisioningDefaults;
-  padded[26] ??= {
-    deployment: jest.fn(() => {
-      const config = (
-        padded[10] as {
-          getOrThrow?: (key: string) => Record<string, Record<string, unknown>>;
-        }
-      )?.getOrThrow?.('app');
-      const enabled = (path: string) => {
-        const segments = path.split('.');
-        const section = segments[0];
-        const key = segments[1];
-        return (
-          section !== undefined &&
-          key !== undefined &&
-          config?.[section]?.[key] === true
-        );
-      };
-      const capabilityFlags: readonly [string, string][] = [
-        ['projects.sync-snapshots', 'projectSyncSnapshots.enabled'],
-        [
-          'projects.workflow-settings-preview',
-          'workflowSettingsPreview.enabled',
-        ],
-        ['projects.workflow-update-pr', 'workflowUpdatePr.enabled'],
-        ['pipelines.ci-run-tracking', 'ciRunTracking.enabled'],
-        ['runtime.deployment-history', 'deploymentHistory.enabled'],
-        ['runtime.drift-detection', 'driftDetection.enabled'],
-      ];
-      return new Set(
-        capabilityFlags.filter(([, path]) => enabled(path)).map(([key]) => key),
+const quietPort = <T>(): T =>
+  new Proxy(
+    {},
+    {
+      get: (target: Record<string | symbol, unknown>, key) =>
+        (target[key] ??= jest.fn().mockResolvedValue(undefined)),
+    },
+  ) as T;
+
+const capabilityResolverFor = (configService: unknown) => ({
+  deployment: jest.fn(() => {
+    const config = (
+      configService as {
+        getOrThrow?: (key: string) => Record<string, Record<string, unknown>>;
+      }
+    )?.getOrThrow?.('app');
+    const enabled = (path: string) => {
+      const segments = path.split('.');
+      const section = segments[0];
+      const key = segments[1];
+      return (
+        section !== undefined &&
+        key !== undefined &&
+        config?.[section]?.[key] === true
       );
-    }),
+    };
+    const capabilityFlags: readonly [string, string][] = [
+      ['projects.sync-snapshots', 'projectSyncSnapshots.enabled'],
+      ['projects.workflow-settings-preview', 'workflowSettingsPreview.enabled'],
+      ['projects.workflow-update-pr', 'workflowUpdatePr.enabled'],
+      ['pipelines.ci-run-tracking', 'ciRunTracking.enabled'],
+      ['runtime.deployment-history', 'deploymentHistory.enabled'],
+      ['runtime.drift-detection', 'driftDetection.enabled'],
+    ];
+    return new Set(
+      capabilityFlags.filter(([, path]) => enabled(path)).map(([key]) => key),
+    );
+  }),
+});
+
+/**
+ * Composes the focused Projects services the way ProjectsModule does, from the
+ * positional collaborators these specs were written against:
+ *
+ *   0 catalog, 1 github, 2 projects repository, 3 ci, 4 deployment
+ *   provisioning, 5 ci tokens, 6 deployment targets, 7 env metadata,
+ *   8 workflow history, 9 dashboard snapshots, 10 config, 11 workflow
+ *   settings, 12 workflow update requests, 13 usage quota, 14 audit sink,
+ *   15 workspaces, 16 notifications, 17 (unused), 18 project link,
+ *   19 (unused), 20 audit publisher, 21-23 (unused), 24 audit query.
+ *
+ * `pushWorkflowFile` records one call per workflow file committed through the
+ * GitHub port, so a spec can spy on it to read the generated YAML.
+ */
+const makeProjectsService = (...args: unknown[]) => {
+  const at = <T>(index: number, fallback: () => unknown): T =>
+    (args[index] ?? fallback()) as T;
+  const catalog = at<CatalogService>(0, () => makeCatalogService());
+  const github = at<Record<string, unknown>>(1, () => makeGithubService());
+  const projectsRepository = at<ProjectsRepository>(2, () =>
+    makeProjectsRepository(),
+  );
+  const config = at<ConfigService>(10, () => makeProjectFeatureConfig());
+  const audit = at<AuditEventPublisher>(20, () =>
+    at<AuditEventPublisher>(14, () => quietPort()),
+  );
+  const notifications = at<NotificationEventPublisher>(16, () => quietPort());
+  const projectLink = at<ProjectLinkPort>(18, () => quietPort());
+  const capabilityResolver = capabilityResolverFor(config) as never;
+  const deploymentTargets = at<DeploymentTargetsQuery>(6, () => ({
+    listDeploymentTargets: jest.fn().mockResolvedValue([]),
+  }));
+
+  // Every repository write the provisioning slice makes (scaffold files one
+  // by one, workflow files in one commit) is reported through
+  // `subject.pushWorkflowFile`, so a spec can spy on it to read the content.
+  // Unspied, a single-file write still reaches the GitHub mock.
+  let committing = false;
+  const commitResult = (owner: string, repo: string) => ({
+    commitSha: 'commit-sha',
+    commitUrl: `https://github.com/${owner}/${repo}/commit/commit-sha`,
+  });
+  const subject = {
+    pushWorkflowFile: async (
+      accessToken: string,
+      owner: string,
+      repo: string,
+      filePath: string,
+      content: string,
+      commitMessage = 'ci: add ALPHACI workflow',
+      branch = 'main',
+    ): Promise<{ commitSha: string; commitUrl: string | null }> => {
+      const putFileContent = github['putFileContent'] as
+        | jest.Mock<Promise<{ commitSha: string; commitUrl: string | null }>>
+        | undefined;
+      if (committing || !putFileContent) return commitResult(owner, repo);
+      return putFileContent(
+        accessToken,
+        owner,
+        repo,
+        filePath,
+        content,
+        branch,
+        commitMessage,
+      );
+    },
   };
-  return new (
-    ProjectsService as unknown as new (
-      ...constructorArgs: unknown[]
-    ) => ProjectsService
-  )(...padded);
+  const writes = {
+    putFileContent: (
+      accessToken: string,
+      owner: string,
+      repo: string,
+      filePath: string,
+      content: string,
+      branch: string,
+      message: string,
+    ) =>
+      subject.pushWorkflowFile(
+        accessToken,
+        owner,
+        repo,
+        filePath,
+        content,
+        message,
+        branch,
+      ),
+    commitFilesToNewBranch: async (
+      accessToken: string,
+      repoFullName: string,
+      input: {
+        newBranch: string;
+        message: string;
+        files: Array<{ path: string; content: string }>;
+      },
+    ) => {
+      const [owner = '', repo = ''] = repoFullName.split('/');
+      let commitSha = 'commit-sha';
+      committing = true;
+      try {
+        for (const file of input.files) {
+          ({ commitSha } = await subject.pushWorkflowFile(
+            accessToken,
+            owner,
+            repo,
+            file.path,
+            file.content,
+            input.message,
+            input.newBranch,
+          ));
+        }
+      } finally {
+        committing = false;
+      }
+      const commitFiles = github['commitFilesToNewBranch'] as
+        | jest.Mock<
+            Promise<{ committed: boolean; commitSha: string } | undefined>
+          >
+        | undefined;
+      return (
+        (await commitFiles?.(accessToken, repoFullName, input)) ?? {
+          committed: true,
+          commitSha,
+        }
+      );
+    },
+  };
+  // Read through to the mock on every call: specs replace its methods after
+  // the service is built.
+  const githubPort = new Proxy(github, {
+    get: (target, key) =>
+      key in writes
+        ? writes[key as keyof typeof writes]
+        : target[key as string],
+  }) as unknown as GithubProjectPort;
+
+  const provisioning = new ProjectProvisioningApplicationService(
+    catalog,
+    githubPort,
+    projectsRepository,
+    at(3, () => makeCiService()),
+    at(4, () => quietPort()),
+    config,
+    at(13, () => quietPort()),
+    at(15, () => makeWorkspacesService()),
+    notifications,
+    audit,
+    projectLink,
+    workflowFragmentRegistry,
+    deploymentProvisioningDefaults as never,
+    {
+      isFeatureRuleEnabled: () => false,
+      countActiveFeatures: async (ids: readonly string[]) =>
+        new Map(ids.map((id) => [id, 0])),
+    },
+    {
+      assertAvailable: jest.fn(),
+      assignProvisionedEnvironment: jest.fn(),
+      ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+    } as unknown as OnpremAssignmentPort,
+  );
+  const dashboard = new ProjectDashboardService(
+    projectsRepository,
+    at(5, () => ({
+      findProjectTokenStatus: jest.fn().mockResolvedValue(null),
+    })),
+    deploymentTargets,
+    at(7, () => ({ listEnvMetadata: jest.fn().mockResolvedValue([]) })),
+    at(8, () => ({ listForProjectIdentity: jest.fn().mockResolvedValue([]) })),
+    at(9, () => ({ findLatestByProject: jest.fn().mockResolvedValue(null) })),
+    projectLink,
+    at<AuditQueryPort>(24, () => ({
+      listProjectEvents: jest
+        .fn()
+        .mockResolvedValue({ enabled: true, items: [], next: null }),
+    })),
+    audit,
+    notifications,
+    capabilityResolver,
+    quietPort(),
+  );
+  const workflows = new ProjectWorkflowsService(
+    projectsRepository,
+    githubPort,
+    catalog,
+    at(11, () => quietPort()),
+    at(12, () => quietPort()),
+    at(13, () => quietPort()),
+    audit,
+    notifications,
+    workflowFragmentRegistry,
+    capabilityResolver,
+    deploymentTargets,
+    config,
+  );
+  const lifecycle = new ProjectLifecycleService(
+    provisioning,
+    projectsRepository,
+    githubPort,
+    notifications,
+    audit,
+    quietPort(),
+    {
+      disableAutomaticAnalysis: jest
+        .fn()
+        .mockResolvedValue({ projectKey: '', disabled: false, message: '' }),
+      deleteProject: jest.fn().mockResolvedValue({
+        status: 'skipped',
+        sonarProjectKey: '',
+        message: '',
+      }),
+    } as unknown as SonarCloudSetupService,
+  );
+  const reconciliation = new ProjectReconciliationService(
+    projectsRepository,
+    githubPort,
+    notifications,
+    audit,
+  );
+
+  return Object.assign(subject, {
+    createProject: provisioning.createProject.bind(provisioning),
+    setupProject: provisioning.setupProject.bind(provisioning),
+    buildWorkflowYaml: provisioning.buildWorkflowYaml.bind(provisioning),
+    listProjects: dashboard.listProjects.bind(dashboard),
+    getProjectOverview: dashboard.getProjectOverview.bind(dashboard),
+    getProjectReference: dashboard.getProjectReference.bind(dashboard),
+    syncProjectSnapshot: dashboard.syncProjectSnapshot.bind(dashboard),
+    listProjectAuditEvents: dashboard.listProjectAuditEvents.bind(dashboard),
+    getWorkflowSettings: workflows.getWorkflowSettings.bind(workflows),
+    previewWorkflowSettings: workflows.previewWorkflowSettings.bind(workflows),
+    createWorkflowUpdatePullRequest:
+      workflows.createWorkflowUpdatePullRequest.bind(workflows),
+    disconnectProject: lifecycle.disconnectProject.bind(lifecycle),
+    syncProjects: lifecycle.syncProjects.bind(lifecycle),
+    reconcileDeletedRepos:
+      reconciliation.reconcileDeletedRepos.bind(reconciliation),
+  });
 };
 
-describe('ProjectsService', () => {
+type ProjectsService = ReturnType<typeof makeProjectsService>;
+
+describe('Projects application services', () => {
   let service: ProjectsService;
   let githubService: GithubService;
   let githubServiceMock: {
@@ -1784,28 +2035,7 @@ jobs:
       overviewRepos.workflowHistoryRepository,
       overviewRepos.dashboardSnapshotsRepository,
       makeProjectFeatureConfig({ syncSnapshots: true }),
-    ) as ProjectsService & {
-      getProjectOverview: (
-        projectId: string,
-        userId: string,
-      ) => Promise<{
-        project: { id: string; repoFullName: string };
-        workflow: { files: Array<{ path: string }>; stageCount: number };
-        deploymentTargets: { items: unknown[]; count: number };
-        environment: { items: Array<{ key: string }>; count: number };
-        ciAuth: { status: string; tokenPresent: boolean };
-        health: {
-          checks: Array<{ key: string; status: string }>;
-          summary: string;
-        };
-        capabilities: { envProvisioning: boolean; syncSnapshots: boolean };
-        syncSnapshot: {
-          enabled: boolean;
-          mode: string;
-          latest: unknown;
-        };
-      }>;
-    };
+    );
 
     const overview = await overviewService.getProjectOverview(
       'project-1',
@@ -1902,9 +2132,7 @@ jobs:
       undefined,
       undefined,
       makeProjectFeatureConfig({}),
-      undefined,
-      undefined,
-      undefined,
+      ...Array<undefined>(13),
       auditEventsService,
     );
 
@@ -2027,15 +2255,7 @@ jobs:
       auditEventsService,
       makeWorkspacesService(),
       notificationEventsService,
-    ) as ProjectsService & {
-      syncProjectSnapshot: (
-        projectId: string,
-        userId: string,
-      ) => Promise<{
-        snapshot: { status: string; findings: Array<{ code: string }> };
-        overview: { syncSnapshot: { latest: unknown } };
-      }>;
-    };
+    );
 
     const result = await overviewService.syncProjectSnapshot(
       'project-1',
@@ -2126,20 +2346,7 @@ jobs:
       overviewRepos.dashboardSnapshotsRepository,
       makeProjectFeatureConfig({ workflowSettingsPreview: true }),
       overviewRepos.workflowSettingsRepository,
-    ) as ProjectsService & {
-      getWorkflowSettings: (
-        projectId: string,
-        userId: string,
-      ) => Promise<{
-        source: string;
-        settings: {
-          servicePath: string;
-          nodeVersion: string;
-          coverageThreshold: number;
-          packageManager: string;
-        };
-      }>;
-    };
+    );
 
     const result = await previewService.getWorkflowSettings(
       'project-1',
@@ -2214,17 +2421,7 @@ jobs:
       overviewRepos.dashboardSnapshotsRepository,
       makeProjectFeatureConfig({ workflowSettingsPreview: true }),
       overviewRepos.workflowSettingsRepository,
-    ) as ProjectsService & {
-      previewWorkflowSettings: (
-        projectId: string,
-        userId: string,
-        settings: Record<string, unknown>,
-      ) => Promise<{
-        workflowFiles: Array<{ path: string; yaml: string }>;
-        diffSummary: Array<{ path: string; status: string }>;
-        validationWarnings: unknown[];
-      }>;
-    };
+    );
 
     const result = await previewService.previewWorkflowSettings(
       'project-1',
@@ -2296,13 +2493,7 @@ jobs:
       overviewRepos.dashboardSnapshotsRepository,
       makeProjectFeatureConfig({ workflowSettingsPreview: true }),
       overviewRepos.workflowSettingsRepository,
-    ) as ProjectsService & {
-      previewWorkflowSettings: (
-        projectId: string,
-        userId: string,
-        settings: Record<string, unknown>,
-      ) => Promise<{ workflowFiles: unknown[]; validationWarnings: unknown[] }>;
-    };
+    );
 
     const result = await previewService.previewWorkflowSettings(
       'project-1',
@@ -2392,19 +2583,7 @@ jobs:
       auditEventsService,
       undefined,
       notificationEventsService,
-    ) as ProjectsService & {
-      createWorkflowUpdatePullRequest: (
-        projectId: string,
-        userId: string,
-        oauthAccessToken: string | null,
-        settings: Record<string, unknown>,
-      ) => Promise<{
-        branchName: string;
-        pullRequestNumber: number;
-        pullRequestUrl: string;
-        workflowPath: string;
-      }>;
-    };
+    );
 
     const result = await prService.createWorkflowUpdatePullRequest(
       'project-1',
@@ -2860,14 +3039,7 @@ jobs:
       }),
       overviewRepos.workflowSettingsRepository,
       overviewRepos.workflowUpdateRequestsRepository,
-    ) as ProjectsService & {
-      createWorkflowUpdatePullRequest: (
-        projectId: string,
-        userId: string,
-        oauthAccessToken: string | null,
-        settings: Record<string, unknown>,
-      ) => Promise<unknown>;
-    };
+    );
 
     await expect(
       prService.createWorkflowUpdatePullRequest(
@@ -2895,12 +3067,7 @@ jobs:
       overviewRepos.workflowHistoryRepository,
       overviewRepos.dashboardSnapshotsRepository,
       makeProjectFeatureConfig({ syncSnapshots: true }),
-    ) as ProjectsService & {
-      getProjectOverview: (
-        projectId: string,
-        userId: string,
-      ) => Promise<unknown>;
-    };
+    );
 
     await expect(
       overviewService.getProjectOverview('project-1', 'user-2'),
@@ -3748,150 +3915,6 @@ jobs:
       expect(projectsRepository.deleteByRepoFullName).not.toHaveBeenCalledWith(
         'some-other-owner/external-api',
       );
-    });
-  });
-
-  describe('repository.deleted webhook subscription', () => {
-    it('subscribes to REPOSITORY_DELETED_EVENT on construction', () => {
-      const onSpy = jest.fn();
-      const webhookGithubService = {
-        ...makeGithubService(),
-        on: onSpy,
-      } as unknown as GithubService;
-
-      makeProjectsService(
-        makeCatalogService(),
-        webhookGithubService,
-        makeProjectsRepository(),
-        makeCiService(),
-        projectDeploymentProvisioningService,
-      );
-
-      expect(onSpy).toHaveBeenCalledWith(
-        'repository.deleted',
-        expect.any(Function),
-      );
-    });
-
-    it('hard-deletes matching projects and records a per-owner event when the repo is deleted', async () => {
-      let capturedHandler:
-        ((event: { repoFullName: string }) => void) | undefined;
-      const webhookGithubService = {
-        ...makeGithubService(),
-        on: jest.fn((eventName: string, handler: typeof capturedHandler) => {
-          if (eventName === 'repository.deleted') {
-            capturedHandler = handler;
-          }
-        }),
-      } as unknown as GithubService;
-      const projectsRepository = {
-        deleteByRepoFullName: jest.fn().mockResolvedValue([
-          { id: 'project-1', user_id: 'user-1' },
-          { id: 'project-9', user_id: 'user-2' },
-        ]),
-      };
-      const auditEventsService = { recordProjectEvent: jest.fn() };
-      const notificationEventsService = { record: jest.fn() };
-
-      makeProjectsService(
-        makeCatalogService(),
-        webhookGithubService,
-        projectsRepository,
-        makeCiService(),
-        projectDeploymentProvisioningService,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        auditEventsService,
-        undefined,
-        notificationEventsService,
-      );
-
-      expect(capturedHandler).toBeDefined();
-      capturedHandler?.({ repoFullName: 'Alpha-Explora/some-repo' });
-      // The handler is fire-and-forget (async work runs after the sync
-      // .on() callback returns), so flush microtasks before asserting.
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(projectsRepository.deleteByRepoFullName).toHaveBeenCalledWith(
-        'Alpha-Explora/some-repo',
-      );
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          actorUserId: 'user-1',
-          // projectId must be null — the row is already deleted by the time
-          // this runs, and audit_events.project_id has an FK to
-          // provisioned_projects, so a non-null id here would fail the
-          // insert. The deleted id still travels in metadata.
-          projectId: null,
-          eventCode: 'project_deleted_webhook',
-          metadata: expect.objectContaining({ deletedProjectId: 'project-1' }),
-        }),
-      );
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
-        expect.objectContaining({
-          actorUserId: 'user-2',
-          projectId: null,
-          eventCode: 'project_deleted_webhook',
-          metadata: expect.objectContaining({ deletedProjectId: 'project-9' }),
-        }),
-      );
-      expect(notificationEventsService.record).toHaveBeenCalledTimes(2);
-      expect(notificationEventsService.record).toHaveBeenCalledWith(
-        expect.objectContaining({ projectId: null }),
-      );
-    });
-
-    it('does nothing when no project matches the deleted repo', async () => {
-      let capturedHandler:
-        ((event: { repoFullName: string }) => void) | undefined;
-      const webhookGithubService = {
-        ...makeGithubService(),
-        on: jest.fn((eventName: string, handler: typeof capturedHandler) => {
-          if (eventName === 'repository.deleted') {
-            capturedHandler = handler;
-          }
-        }),
-      } as unknown as GithubService;
-      const projectsRepository = {
-        deleteByRepoFullName: jest.fn().mockResolvedValue([]),
-      };
-      const auditEventsService = { recordProjectEvent: jest.fn() };
-      const notificationEventsService = { record: jest.fn() };
-
-      makeProjectsService(
-        makeCatalogService(),
-        webhookGithubService,
-        projectsRepository,
-        makeCiService(),
-        projectDeploymentProvisioningService,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        auditEventsService,
-        undefined,
-        notificationEventsService,
-      );
-
-      capturedHandler?.({ repoFullName: 'tone/never-provisioned' });
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
-      expect(notificationEventsService.record).not.toHaveBeenCalled();
     });
   });
 

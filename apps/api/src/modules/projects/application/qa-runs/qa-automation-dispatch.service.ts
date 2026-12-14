@@ -4,7 +4,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import {
@@ -15,7 +14,8 @@ import {
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubBranchesPort,
+  type GithubActionsPort,
 } from '#kernel/ports/github.port';
 import {
   ONPREM_ASSIGNMENT,
@@ -79,7 +79,7 @@ export class QaAutomationDispatchService {
     private readonly projectContext: QaProjectContextService,
     private readonly projectRuns: QaProjectRunsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubBranchesPort & GithubActionsPort,
     // Concrete class token: a missing provider fails boot, and
     // tests/architecture/http-boot.spec.ts reads it back to prove it resolved.
     private readonly heads: QaUatHeadsService,
@@ -88,9 +88,8 @@ export class QaAutomationDispatchService {
     // branch names.
     @Inject(ONPREM_ASSIGNMENT)
     private readonly onpremAssignment: OnpremAssignmentPort,
-    @Optional()
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventPublisher,
+    private readonly auditEventsService: AuditEventPublisher,
   ) {}
 
   async dispatch(
@@ -169,7 +168,7 @@ export class QaAutomationDispatchService {
       throw new ForbiddenException(first?.message ?? 'Dispatch was refused.');
     }
 
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId: actor.userId,

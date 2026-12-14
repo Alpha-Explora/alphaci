@@ -1,4 +1,4 @@
-import { getProjectOptions } from '@/features/workflows';
+import { getProjectOptions } from '@/features/workflows/data';
 import {
   addProjectDomain,
   createWorkflowUpdatePullRequest as requestWorkflowUpdatePullRequest,

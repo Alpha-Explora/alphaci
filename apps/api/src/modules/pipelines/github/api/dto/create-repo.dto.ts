@@ -5,8 +5,9 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import type { CreateGithubRepoRequest } from '@alphaci/api-contracts';
 
-export class CreateRepoDto {
+export class CreateRepoDto implements CreateGithubRepoRequest {
   @IsString()
   @MinLength(1)
   @MaxLength(100)

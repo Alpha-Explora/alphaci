@@ -62,6 +62,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     const result = await service.provisionForProject({
@@ -136,6 +137,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     const result = await service.provisionForProject({
@@ -204,6 +206,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     const result = await service.provisionForProject({
@@ -252,6 +255,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     await service.provisionForProject({
@@ -344,6 +348,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     await service.provisionForProject({
@@ -436,6 +441,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     const result = await service.provisionForProject({
@@ -499,6 +505,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     await service.provisionForProject({
@@ -562,6 +569,7 @@ describe('ProjectDeploymentProvisioningService', () => {
       envVarsService as never,
       ciSecretsInstallerRegistry as never,
       providerPolicyRegistry,
+      { find: () => undefined } as never,
     );
 
     const result = await service.provisionForProject({
@@ -694,6 +702,7 @@ describe('ProjectDeploymentProvisioningService', () => {
         envVarsService as never,
         ciSecretsInstallerRegistry as never,
         providerPolicyRegistry,
+        { find: () => undefined } as never,
       );
 
       await service.provisionForProject({
@@ -790,6 +799,7 @@ describe('ProjectDeploymentProvisioningService', () => {
         envVarsService as never,
         ciSecretsInstallerRegistry as never,
         providerPolicyRegistry,
+        { find: () => undefined } as never,
       );
 
       await service.provisionForProject({
@@ -847,6 +857,7 @@ describe('ProjectDeploymentProvisioningService', () => {
         envVarsService as never,
         ciSecretsInstallerRegistry as never,
         providerPolicyRegistry,
+        { find: () => undefined } as never,
       );
 
       const backendTarget = {
@@ -936,6 +947,7 @@ describe('ProjectDeploymentProvisioningService', () => {
         envVarsService as never,
         ciSecretsInstallerRegistry as never,
         providerPolicyRegistry,
+        { find: () => undefined } as never,
       );
 
       await service.crossLinkServiceUrls({
@@ -1038,6 +1050,7 @@ describe('ProjectDeploymentProvisioningService — declined secret installs', ()
       envVarsServiceRef as never,
       installers,
       providerPolicyRegistryRef,
+      { find: () => undefined } as never,
     );
 
     await service.provisionForProject({
@@ -1160,6 +1173,7 @@ describe('ProjectDeploymentProvisioningService, a target that cannot be created'
         new RenderDeploymentPolicy({} as never),
         new VercelDeploymentPolicy(),
       ]),
+      { find: () => undefined } as never,
     );
 
     return service.provisionForProject({

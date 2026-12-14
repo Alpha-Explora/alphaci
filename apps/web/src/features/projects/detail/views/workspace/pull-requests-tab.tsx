@@ -1,11 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { AppRole } from '@/shared/api/contracts';
 import {
-  getProjectPullRequestFiles,
-  getProjectPullRequests,
   type PullRequestFile,
   type PullRequestSummary,
 } from '@/features/projects';
@@ -20,6 +18,11 @@ import {
   WorkspaceLoading,
 } from './workspace-states';
 import {
+  usePullRequestFilesViewModel,
+  usePullRequestsViewModel,
+  type PullRequestStateFilter,
+} from '../../view-models/use-pull-requests-view-model';
+import {
   usePullRequestReviewViewModel,
   type PullRequestDetail,
   type MergeMethod,
@@ -32,22 +35,11 @@ import {
   workspaceMergeGate,
 } from '../../model/pull-request-merge-rules';
 
-type StateFilter = 'open' | 'closed' | 'all';
-
-const FILTERS: ReadonlyArray<{ id: StateFilter; label: string }> = [
+const FILTERS: ReadonlyArray<{ id: PullRequestStateFilter; label: string }> = [
   { id: 'open', label: 'Open' },
   { id: 'closed', label: 'Closed' },
   { id: 'all', label: 'All' },
 ];
-
-/** Arriving on a pull request, the list starts on All: the one behind a commit is usually merged. */
-function startFilter(focus: number | null | undefined): StateFilter {
-  return focus == null ? 'open' : 'all';
-}
-
-function startFocus(focus: number | null | undefined): number | null {
-  return focus ?? null;
-}
 
 /**
  * Pull requests for this project: what is in flight, what each one changes,
@@ -79,82 +71,18 @@ export function PullRequestsTab({
    */
   initialFocusNumber?: number | null;
 }) {
-  const [filter, setFilter] = useState<StateFilter>(() =>
-    startFilter(initialFocusNumber),
-  );
-  const [composing, setComposing] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  // Bumped to re-read the list when the filter did not change, e.g. after
-  // opening a pull request while "Open" was already selected.
-  const [reloadKey, setReloadKey] = useState(0);
-  // The pull request to open expanded when the list next renders: the one
-  // just created, so its merge controls are right there, or one the compose
-  // screen pointed at because it already exists.
-  const [focusNumber, setFocusNumber] = useState<number | null>(() =>
-    startFocus(initialFocusNumber),
-  );
-  const [items, setItems] = useState<PullRequestSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const vm = usePullRequestsViewModel({ projectId, initialFocusNumber });
 
-  /*
-   * No synchronous setState — see the note in pipeline-runs-tab. `loading`
-   * starts true for the first paint, and the filter buttons raise it
-   * themselves because they are event handlers.
-   */
-  const load = useCallback(() => {
-    return getProjectPullRequests(projectId, filter)
-      .then((data) => {
-        setItems(data.pullRequests);
-        setError(null);
-      })
-      .catch(() => setError('Pull requests could not be read from GitHub.'))
-      .finally(() => setLoading(false));
-  }, [projectId, filter]);
-
-  useEffect(() => {
-    void load();
-  }, [load, reloadKey]);
-
-  const handleCreated = useCallback((pr: PullRequestSummary) => {
-    setComposing(false);
-    setNotice(
-      `Pull request #${String(pr.number)} opened: ${pr.headRef} → ${pr.baseRef}.`,
-    );
-    setFocusNumber(pr.number);
-    setLoading(true);
-    setFilter('open');
-    setReloadKey((key) => key + 1);
-  }, []);
-
-  // A merge changes the row's state and usually empties it from "Open", so
-  // the list is re-read rather than patched in place.
-  const handleMerged = useCallback((pullNumber: number) => {
-    setNotice(`Pull request #${String(pullNumber)} merged.`);
-    setFocusNumber(null);
-    setLoading(true);
-    setReloadKey((key) => key + 1);
-  }, []);
-
-  const handleViewExisting = useCallback((pullNumber: number) => {
-    setComposing(false);
-    setNotice(null);
-    setFocusNumber(pullNumber);
-    setLoading(true);
-    setFilter('open');
-    setReloadKey((key) => key + 1);
-  }, []);
-
-  if (composing) {
+  if (vm.composing) {
     return (
       <div className="ws-panel">
         <CreatePullRequestView
           projectId={projectId}
           appRole={appRole}
           viewerLogin={viewerLogin}
-          onCancel={() => setComposing(false)}
-          onCreated={handleCreated}
-          onViewExisting={handleViewExisting}
+          onCancel={vm.cancelComposing}
+          onCreated={vm.handleCreated}
+          onViewExisting={vm.handleViewExisting}
         />
       </div>
     );
@@ -162,12 +90,12 @@ export function PullRequestsTab({
 
   return (
     <div className="ws-panel">
-      {notice && (
+      {vm.notice && (
         <p
           className="ws-compose__banner ws-compose__banner--ready"
           role="status"
         >
-          {notice}
+          {vm.notice}
         </p>
       )}
       <div className="ws-toolbar ws-toolbar--between ws-pr-toolbar">
@@ -176,12 +104,10 @@ export function PullRequestsTab({
           <select
             className="ws-select"
             aria-label="Pull request state"
-            value={filter}
-            onChange={(event) => {
-              setLoading(true);
-              setFocusNumber(null);
-              setFilter(event.target.value as StateFilter);
-            }}
+            value={vm.filter}
+            onChange={(event) =>
+              vm.changeFilter(event.target.value as PullRequestStateFilter)
+            }
           >
             {FILTERS.map((option) => (
               <option key={option.id} value={option.id}>
@@ -195,11 +121,7 @@ export function PullRequestsTab({
             <button
               type="button"
               className="primary-button"
-              onClick={() => {
-                setNotice(null);
-                setFocusNumber(null);
-                setComposing(true);
-              }}
+              onClick={vm.startComposing}
             >
               New pull request
             </button>
@@ -207,34 +129,28 @@ export function PullRequestsTab({
         </div>
       </div>
 
-      {loading ? (
+      {vm.status === 'loading' ? (
         <WorkspaceLoading rows={4} />
-      ) : error ? (
-        <WorkspaceError
-          message={error}
-          onRetry={() => {
-            setLoading(true);
-            void load();
-          }}
-        />
-      ) : items.length === 0 ? (
+      ) : vm.error ? (
+        <WorkspaceError message={vm.error} onRetry={vm.retry} />
+      ) : vm.items.length === 0 ? (
         <WorkspaceEmpty
           title="Nothing in flight"
           message={
-            filter === 'open'
+            vm.filter === 'open'
               ? 'There are no open pull requests on this repository.'
               : 'No pull requests match this filter.'
           }
         />
       ) : (
         <ul className="ws-prs">
-          {items.map((pr) => (
+          {vm.items.map((pr) => (
             <PullRequestRow
               key={pr.number}
               projectId={projectId}
               pr={pr}
-              focused={pr.number === focusNumber}
-              onMerged={handleMerged}
+              focused={pr.number === vm.focusNumber}
+              onMerged={vm.handleMerged}
               appRole={appRole}
               onOpenPoStudio={onOpenPoStudio}
             />
@@ -261,35 +177,17 @@ function PullRequestRow({
   appRole?: AppRole;
   onOpenPoStudio?: () => void;
 }) {
-  const [open, setOpen] = useState(focused);
-  const [files, setFiles] = useState<PullRequestFile[] | null>(null);
-  const [loading, setLoading] = useState(focused);
-  const [error, setError] = useState<string | null>(null);
+  const files = usePullRequestFilesViewModel({
+    projectId,
+    pullNumber: pr.number,
+    focused,
+  });
   const rowRef = useRef<HTMLLIElement>(null);
 
-  // Resolves only; whoever starts a load raises `loading` first.
-  const fetchFiles = useCallback(() => {
-    return getProjectPullRequestFiles(projectId, pr.number)
-      .then(setFiles)
-      .catch(() => setError('The changed files could not be read.'))
-      .finally(() => setLoading(false));
-  }, [projectId, pr.number]);
-
-  // Files load on expand. A diff for every pull request in the list would be
-  // dozens of requests for something nobody has asked to read yet.
-  const loadFiles = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    void fetchFiles();
-  }, [fetchFiles]);
-
-  // A focused row starts expanded, so it loads without waiting for a click.
-  // `loading` already started true for it, so nothing is set synchronously.
+  // A focused row starts expanded: bring it into view.
   useEffect(() => {
-    if (!focused) return;
-    rowRef.current?.scrollIntoView?.({ block: 'nearest' });
-    void fetchFiles();
-  }, [focused, fetchFiles]);
+    if (focused) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [focused]);
 
   // Merged is a distinct state from closed, and conflating them loses the only
   // thing anyone wants to know about a finished pull request.
@@ -300,15 +198,11 @@ function PullRequestRow({
       <button
         type="button"
         className="ws-pr__head"
-        aria-expanded={open}
-        onClick={() => {
-          const next = !open;
-          setOpen(next);
-          if (next && files === null && !loading) loadFiles();
-        }}
+        aria-expanded={files.open}
+        onClick={files.toggle}
       >
         <span className="ws-pr__caret" aria-hidden="true">
-          {open ? '▾' : '▸'}
+          {files.open ? '▾' : '▸'}
         </span>
         <span className={`ws-pill ws-pill--${stateLabel}`}>
           {pr.draft ? 'draft' : stateLabel}
@@ -322,7 +216,7 @@ function PullRequestRow({
         </span>
       </button>
 
-      {open && (
+      {files.open && (
         <div className="ws-pr__body">
           <PullRequestReview
             projectId={projectId}
@@ -332,10 +226,10 @@ function PullRequestRow({
             onOpenPoStudio={onOpenPoStudio}
           />
           <PullRequestFiles
-            files={files}
-            loading={loading}
-            error={error}
-            onRetry={loadFiles}
+            files={files.files}
+            loading={files.loading}
+            error={files.error}
+            onRetry={files.retry}
           />
         </div>
       )}

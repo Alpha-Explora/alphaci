@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   AuditEventPublisher,
@@ -52,15 +52,10 @@ export class ProjectIterationStartService {
     private readonly access: QaAccessService,
     private readonly projectContext: QaProjectContextService,
     private readonly iterations: ProjectIterationsService,
-    // Explicit tokens: a type alias erases to `Object` in design:paramtypes, so
-    // without @Inject(ConcreteClass) Nest resolves no provider and @Optional()
-    // silently injects undefined -- see tests/architecture/http-boot.spec.ts.
-    @Optional()
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
+    private readonly auditEventsService: AuditEventPublisher,
     @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService?: NotificationEventPublisher,
+    private readonly notificationEventsService: NotificationEventPublisher,
   ) {}
 
   /** POST /delivery-projects/:id/iterations */
@@ -123,7 +118,7 @@ export class ProjectIterationStartService {
     // committed change into an error for the caller.
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
-      await this.auditEventsService?.recordProjectEvent({
+      await this.auditEventsService.recordProjectEvent({
         workspaceId: project.groupId,
         projectId: anchor,
         actorUserId: actor.userId,

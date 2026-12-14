@@ -18,7 +18,31 @@ import { ProjectsController } from './projects.controller.js';
 import { ProjectCiRunsService } from '../application/ci-runs/project-ci-runs.service.js';
 import { ProjectPreviewsService } from '../application/dashboard/project-previews.query-service.js';
 import { ProjectDriftRepairService } from '../application/drift/project-drift-repair.handler.js';
-import { ProjectsService } from '../application/lifecycle/projects.service.js';
+import { ProjectDashboardService } from '../application/dashboard/project-dashboard.service.js';
+import { ProjectPreviewsApplicationService } from '../application/dashboard/project-previews.service.js';
+import { ProjectDriftRepairApplicationService } from '../application/drift/project-drift-repair.service.js';
+import { ProjectLifecycleService } from '../application/lifecycle/project-lifecycle.service.js';
+import { ProjectWorkflowsService } from '../application/workflows/project-workflows.service.js';
+
+/** The project use cases the controller delegates to, mocked as one object. */
+type ProjectsService = Pick<
+  ProjectLifecycleService,
+  'createProject' | 'setupProject' | 'disconnectProject' | 'syncProjects'
+> &
+  Pick<
+    ProjectDashboardService,
+    | 'listProjects'
+    | 'getProjectOverview'
+    | 'getProjectReference'
+    | 'syncProjectSnapshot'
+    | 'listProjectAuditEvents'
+  > &
+  Pick<
+    ProjectWorkflowsService,
+    | 'getWorkflowSettings'
+    | 'previewWorkflowSettings'
+    | 'createWorkflowUpdatePullRequest'
+  >;
 
 const fakeUser = { id: 'user-1', login: 'testuser' };
 const projectReference: DeploymentProjectReference = {
@@ -235,7 +259,11 @@ describe('ProjectsController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ProjectsController],
       providers: [
-        { provide: ProjectsService, useValue: service },
+        { provide: ProjectLifecycleService, useValue: service },
+        { provide: ProjectDashboardService, useValue: service },
+        { provide: ProjectWorkflowsService, useValue: service },
+        ProjectPreviewsApplicationService,
+        ProjectDriftRepairApplicationService,
         { provide: ProjectCiRunsService, useValue: ciRunsService },
         { provide: DEPLOYMENT_HISTORY_QUERY, useValue: deploymentsService },
         { provide: ProjectPreviewsService, useValue: previewsService },

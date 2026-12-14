@@ -30,6 +30,8 @@ function stage(
       : [],
     githubRunUrl: 'https://github.com/acme/api/actions/runs/7',
     updatedAt: '2026-10-13T10:00:00Z',
+    rawLogs: null,
+    checks: [],
   };
 }
 

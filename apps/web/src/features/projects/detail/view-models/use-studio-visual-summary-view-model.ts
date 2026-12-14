@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { getProjectVisualChecks } from '../data/project-visual-api';
 import type {
   VisualBranch,
   VisualChecksResponse,
 } from '../model/visual-check-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface StudioVisualSummaryViewModel {
   /** "error" leaves the line out: it is a pointer to Pipeline runs, not a report. */
@@ -30,21 +31,21 @@ export function useStudioVisualSummaryViewModel(options: {
     key: string;
     value: StudioVisualSummaryViewModel;
   } | null>(null);
-  const ticket = useRef(0);
+  const requests = useLatestRequestSequence();
   const key = `${projectId}|${branch}`;
 
   useEffect(() => {
-    const mine = ++ticket.current;
+    const lease = requests.begin();
     getProjectVisualChecks(projectId, branch, null)
       .then((checks) => {
-        if (mine === ticket.current)
+        if (lease.isCurrent())
           setResult({ key, value: { status: 'ready', checks } });
       })
       .catch(() => {
-        if (mine === ticket.current)
+        if (lease.isCurrent())
           setResult({ key, value: { status: 'error', checks: null } });
       });
-  }, [projectId, branch, key]);
+  }, [projectId, branch, key, requests]);
 
   return result?.key === key
     ? result.value

@@ -42,8 +42,8 @@ interface GitHubContentsResponse {
 export class ProjectWorkflowFilesService {
   constructor(
     private readonly catalogService: CatalogService,
-    private readonly workflowFragmentRegistry?: WorkflowFragmentRegistry,
-    private readonly configService?: ConfigService,
+    private readonly workflowFragmentRegistry: WorkflowFragmentRegistry,
+    private readonly configService: ConfigService,
   ) {}
 
   async buildWorkflowBundle(options: {
@@ -101,10 +101,9 @@ export class ProjectWorkflowFilesService {
     }
 
     // The signer identity only matters to an environment pipeline's sign job.
-    const releaseSigner =
-      environments?.length && this.configService
-        ? releaseSignerFor((key) => this.configService?.get<string>(key))
-        : undefined;
+    const releaseSigner = environments?.length
+      ? releaseSignerFor((key) => this.configService.get<string>(key))
+      : undefined;
     const bundle = buildStagedWorkflowBundle(
       template,
       {
@@ -124,10 +123,7 @@ export class ProjectWorkflowFilesService {
         ...(environmentTargets && { environmentTargets }),
         ...(releaseSigner && { releaseSigner }),
         ...(environments?.length &&
-          this.configService &&
-          serverSignsReleases((key) =>
-            this.configService?.get<string>(key),
-          ) && {
+          serverSignsReleases((key) => this.configService.get<string>(key)) && {
             releaseSigning: 'server' as const,
           }),
       },

@@ -8,6 +8,11 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
+import type {
+  ExistingRepoDiscoveryResponse,
+  ExistingRepoSetupPullRequestResponse,
+} from '@alphaci/api-contracts';
+
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { SubscriptionGuard } from '#kernel/auth/subscription.guard';
 import { DiscoverExistingRepoDto } from '../application/existing-repos/dto/discover-existing-repo.dto';
@@ -20,7 +25,10 @@ export class ExistingReposController {
 
   @Post('discover')
   @UseGuards(SessionAuthGuard, SubscriptionGuard)
-  async discover(@Req() req: Request, @Body() body: DiscoverExistingRepoDto) {
+  async discover(
+    @Req() req: Request,
+    @Body() body: DiscoverExistingRepoDto,
+  ): Promise<ExistingRepoDiscoveryResponse> {
     const userId = req.session.user?.id ?? req.session.userId;
     if (!userId) {
       throw new UnauthorizedException('Authentication required');
@@ -38,7 +46,7 @@ export class ExistingReposController {
   async setupPullRequest(
     @Req() req: Request,
     @Body() body: SetupExistingRepoPrDto,
-  ) {
+  ): Promise<ExistingRepoSetupPullRequestResponse> {
     const userId = req.session.user?.id ?? req.session.userId;
     if (!userId) {
       throw new UnauthorizedException('Authentication required');

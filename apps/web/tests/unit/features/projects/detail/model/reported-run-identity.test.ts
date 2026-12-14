@@ -29,6 +29,8 @@ function stage(
     friendlyMessages: [],
     githubRunUrl: `https://github.com/o/r/actions/runs/${String(runId)}`,
     updatedAt: '',
+    rawLogs: null,
+    checks: [],
   };
 }
 

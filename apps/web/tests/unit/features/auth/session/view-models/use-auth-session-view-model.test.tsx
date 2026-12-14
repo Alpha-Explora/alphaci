@@ -27,6 +27,7 @@ const baseSession: AuthMeResponse = {
     id: 'user-1',
     login: 'tone',
     onboardingCompleted: true,
+    isInternal: false,
   },
   subscription: {
     plan: 'pro',
@@ -34,9 +35,20 @@ const baseSession: AuthMeResponse = {
     provider: 'mock',
     updatedAt: '2026-01-01T00:00:00.000Z',
   },
+  platformRole: null,
+  appRole: 'member',
+  appRoleSource: 'github_team',
+  specialAccess: [],
 };
 
-function buildSession(overrides: Partial<AuthMeResponse> = {}): AuthMeResponse {
+const SIGNED_OUT = new ApiError('Unauthorized', 401);
+
+function buildSession(
+  overrides: Partial<Omit<AuthMeResponse, 'user' | 'subscription'>> & {
+    user?: Partial<AuthMeResponse['user']>;
+    subscription?: Partial<AuthMeResponse['subscription']>;
+  } = {},
+): AuthMeResponse {
   return {
     ...baseSession,
     ...overrides,
@@ -132,18 +144,6 @@ describe('useAuthSession', () => {
     expect(latestSnapshot?.error).toBeNull();
   });
 
-  it('marks user as signed-out when API returns unauthenticated session', async () => {
-    mockedGetAuthSession.mockResolvedValue(
-      buildSession({ authenticated: false }),
-    );
-
-    await mountProbe();
-    await waitForCondition(() => latestSnapshot?.status === 'signed-out');
-
-    expect(latestSnapshot?.session).toBeNull();
-    expect(latestSnapshot?.error).toBeNull();
-  });
-
   it('marks user as signed-out for 401/403 session errors', async () => {
     mockedGetAuthSession.mockRejectedValue(new ApiError('Unauthorized', 401));
 
@@ -167,7 +167,7 @@ describe('useAuthSession', () => {
 
   it('refresh transitions from signed-out to signed-in', async () => {
     mockedGetAuthSession
-      .mockResolvedValueOnce(buildSession({ authenticated: false }))
+      .mockRejectedValueOnce(SIGNED_OUT)
       .mockResolvedValueOnce(buildSession());
 
     await mountProbe();
@@ -231,7 +231,7 @@ describe('useAuthSession', () => {
     await waitForCondition(() => latestSnapshot?.status === 'signed-in');
 
     await act(async () => {
-      pendingInitial.resolve(buildSession({ authenticated: false }));
+      pendingInitial.reject(SIGNED_OUT);
       await Promise.resolve();
     });
 

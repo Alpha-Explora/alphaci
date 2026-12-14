@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   createProviderConnection,
@@ -11,25 +11,26 @@ import type {
   CreateProviderConnectionRequest,
   ProviderConnection,
 } from '@/shared/api/contracts';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export function useProviderConnections(enabled = true) {
   const [connections, setConnections] = useState<ProviderConnection[]>([]);
   // Loading until a read settles; `loadConnections` (a handler) clears it to read again.
   const [settled, setSettled] = useState(false);
   const [saving, setSaving] = useState(false);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const loading = enabled && !settled;
 
-  const read = useCallback(async () => {
-    requestRef.current += 1;
-    const requestId = requestRef.current;
-    try {
-      const next = await listProviderConnections();
-      if (requestId === requestRef.current) setConnections(next);
-    } finally {
-      if (requestId === requestRef.current) setSettled(true);
-    }
-  }, []);
+  const read = useCallback(() => {
+    const lease = requests.begin();
+    return listProviderConnections()
+      .then((next) => {
+        if (lease.isCurrent()) setConnections(next);
+      })
+      .finally(() => {
+        if (lease.isCurrent()) setSettled(true);
+      });
+  }, [requests]);
 
   useEffect(() => {
     if (enabled) void read();

@@ -1,99 +1,27 @@
-import type { CiTestCase } from '#kernel/ports/ci-stage-results.port';
+import type {
+  FriendlyMessage,
+  StageCheck,
+  StageResults,
+} from '@alphaci/api-contracts';
+
 import type { StageId } from './stages';
 
-export interface FriendlyMessage {
-  severity: 'info' | 'warning' | 'error' | 'success';
-  title: string;
-  detail: string;
-  hint: string;
-  items?: { label: string; sub?: string }[];
-}
+/* FriendlyMessage is the wire type in @alphaci/api-contracts. */
+export type { FriendlyMessage };
 
-export interface CiResults {
-  tests?: {
-    passed: number;
-    failed: number;
-    total: number;
-    failures?: { name: string; message?: string }[];
-    /** Every browser test with its detail, when the pipeline reports it. */
-    cases?: CiTestCase[];
-  };
-  coverage?: { pct: number; threshold: number };
-  lint?: {
-    errors: number;
-    warnings: number;
-    issues?: {
-      rule?: string;
-      file?: string;
-      line?: number;
-      message?: string;
-    }[];
-  };
-  security?: {
-    high: number;
-    critical: number;
-    items?: {
-      package?: string;
-      id?: string;
-      title?: string;
-      severity?: string;
-    }[];
-  };
-  /**
-   * Counts from gates that pass while still having found something.
-   *
-   * Advisory on dev, blocking on uat and main. The count is what separates
-   * "passed, clean" from "passed, 3 findings, and uat will reject them".
-   */
-  findings?: {
-    secrets?: number;
-    forbiddenLicenses?: number;
-    sbomComponents?: number;
-    /** Could not be determined — not forbidden, but not cleared either. */
-    undeterminedLicenses?: number;
-    /** Rule and location only. Never the secret value. */
-    secretItems?: { rule?: string; file?: string; line?: number }[];
-    licenseItems?: { package?: string; version?: string; license?: string }[];
-  };
-  /**
-   * What SonarCloud reported, rather than only whether it passed.
-   *
-   * `gate` of UNKNOWN means the analysis ran and the gate could not be read,
-   * which is deliberately not the same as a gate that passed.
-   */
-  sonar?: {
-    gate?: string;
-    /** A setting stopped the analysis, rather than the code failing it. */
-    blockedBy?: string;
-    failedConditions?: {
-      metric: string;
-      status?: string;
-      actual?: string;
-      threshold?: string;
-    }[];
-    measures?: Record<string, string>;
-    /** The most severe issues on new code, at most 20. */
-    issues?: {
-      rule: string;
-      severity?: string;
-      type?: string;
-      message: string;
-      file?: string;
-      line?: number;
-    }[];
-  };
+/**
+ * What ingest stores under `results`: the figures GET /ci/runs returns
+ * (StageResults in @alphaci/api-contracts) plus two keys the read path takes
+ * back out.
+ */
+export interface CiResults extends StageResults {
   /**
    * The stage left its work out on purpose, and says why. Reported as a
    * success (the stage did not fail) and read back as not run.
    */
   skipped?: { reason: string };
   /** Every job in the stage and what it concluded — the per-tool view. */
-  checks?: {
-    name: string;
-    conclusion: string;
-    startedAt?: string;
-    completedAt?: string;
-  }[];
+  checks?: StageCheck[];
 }
 
 type Stage = StageId;

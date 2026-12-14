@@ -4,7 +4,6 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
-  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -54,9 +53,8 @@ export class OnpremHostsService {
     private readonly config: ConfigService,
     @Inject(ONPREM_INSTALLER_RELEASE)
     private readonly installerReleases: OnpremInstallerReleasePort,
-    @Optional()
     @Inject(RELEASE_SIGNER)
-    private readonly releaseSigner?: ReleaseSigner,
+    private readonly releaseSigner: ReleaseSigner,
   ) {}
   async list(workspaceId: string, userId: string) {
     this.enabled();
@@ -247,7 +245,7 @@ export class OnpremHostsService {
       const keys: unknown = JSON.parse(
         trustKeysWithSigner(
           this.config.get<string>('ALPHACI_RELEASE_TRUST_KEYS_JSON'),
-          this.releaseSigner?.identity,
+          this.releaseSigner.identity,
         ) || '{}',
       );
       if (

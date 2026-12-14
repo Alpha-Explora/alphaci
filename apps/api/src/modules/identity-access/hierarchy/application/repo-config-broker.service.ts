@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { badRequest, forbidden } from '#kernel/http/coded-errors';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
@@ -251,13 +251,10 @@ export class RepoConfigBrokerService {
     // came first above; an unresolved role is refused (fail closed).
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageEnvVars(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'ENV_VARS_LEAD_ONLY',
-        message:
-          'Only Developers and admins can change repository secrets and variables.',
-      });
+      throw forbidden(
+        'ENV_VARS_LEAD_ONLY',
+        'Only Developers and admins can change repository secrets and variables.',
+      );
     }
 
     if (environmentScope === 'production') {

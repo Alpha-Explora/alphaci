@@ -9,6 +9,7 @@ import type {
   ProjectDriftSource,
   ProjectDriftStatus,
 } from '../../application/project-drift.types';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 interface ProjectSyncFindingRow {
   id: string;
@@ -170,10 +171,11 @@ export class ProjectSyncFindingsRepository implements DeploymentDriftFindingsSto
   }
 
   private toFinding(row: ProjectSyncFindingRow): ProjectDriftFinding {
-    const details =
-      typeof row.details_json === 'string'
-        ? (JSON.parse(row.details_json) as Record<string, unknown>)
-        : row.details_json;
+    const details = jsonColumn(
+      JsonObjectSchema,
+      row.details_json,
+      'projects.project_sync_findings.details_json',
+    );
 
     return {
       id: row.id,

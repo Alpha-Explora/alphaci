@@ -42,4 +42,4 @@ export type {
 } from './model/job-log-sections';
 export { summarizeJobLog, toolResultForSection } from './model/tool-results';
 export type { ToolOutcome, ToolResult } from './model/tool-results';
-export * from './data/runs-api';
+export type * from './data/runs-api';

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { QA_PROMOTION_TARGET_BRANCH } from '#kernel/config/pipeline-branches';
 import {
@@ -7,7 +7,7 @@ import {
 } from '#kernel/events/platform-event-publisher.js';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubBranchesPort,
 } from '#kernel/ports/github.port';
 import {
   coveredRepositoriesOf,
@@ -102,16 +102,11 @@ export class QaProjectDeliveryService {
     private readonly heads: QaUatHeadsService,
     private readonly iterations: ProjectIterationsService,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
-    // Explicit tokens: a type alias erases to `Object` in design:paramtypes, so
-    // without @Inject(ConcreteClass) Nest resolves no provider and @Optional()
-    // silently injects undefined -- see tests/architecture/http-boot.spec.ts.
-    @Optional()
+    private readonly githubService: GithubBranchesPort,
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
+    private readonly auditEventsService: AuditEventPublisher,
     @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService?: NotificationEventPublisher,
+    private readonly notificationEventsService: NotificationEventPublisher,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -416,7 +411,7 @@ export class QaProjectDeliveryService {
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
       const version = this.iterations.versionOf(iteration).label;
-      await this.auditEventsService?.recordProjectEvent({
+      await this.auditEventsService.recordProjectEvent({
         workspaceId: project.groupId,
         projectId: anchor,
         actorUserId: actor.userId,

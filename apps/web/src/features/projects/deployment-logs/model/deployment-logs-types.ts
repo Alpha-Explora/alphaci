@@ -1,47 +1,29 @@
+import type {
+  DeploymentLogLine,
+  DeploymentLogsResponse as WireDeploymentLogsResponse,
+  DeploymentLogsSource,
+  DeploymentLogsWindow,
+  LogLevel,
+  LogLineType,
+} from '@/shared/api/contracts';
+
 /**
- * Deployment log shapes, mirrored from the backend logs contract (v1).
- *
- * The backend normalises every provider onto these, so nothing here names a
- * host. Lines always arrive oldest to newest, whatever the query direction.
+ * Deployment log shapes as this feature holds them. The wire types come from
+ * @alphaci/api-contracts; log-normalize reads every payload into these, and
+ * also reads an older backend's, so the stream events here are looser than
+ * the wire's. Lines always arrive oldest to newest, whatever the direction.
  */
-
-export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
-export type LogType = 'app' | 'build' | 'request';
-export type LogSource = 'live' | 'unavailable' | 'simulated';
-/** The filters a provider can apply server-side. The UI renders only these. */
-export type LogFilterKey = 'level' | 'type' | 'text' | 'instance';
-
-export interface DeploymentLogLine {
-  /** Provider line id; the dedupe key. */
-  id: string;
-  /** ISO timestamp. */
-  timestamp: string;
-  message: string;
-  level: LogLevel;
-  type: LogType | null;
-  /** Raw instance label value. */
-  instance: string | null;
-  /** Every raw provider label, kept for parity and debugging. */
-  labels: Record<string, string>;
-}
-
+export type {
+  DeploymentLogLine,
+  LogFilterKey,
+  LogLevel,
+} from '@/shared/api/contracts';
+export type LogType = LogLineType;
+export type LogSource = DeploymentLogsSource;
 /** A page cursor: pass back as startTime/endTime with the same direction. */
-export interface LogCursor {
-  startTime: string;
-  endTime: string;
-}
+export type LogCursor = DeploymentLogsWindow;
 
-export interface DeploymentLogsResponse {
-  /**
-   * `simulated` only when live providers are switched off (local mock mode).
-   * A provider failure is `unavailable` with a reason and no lines.
-   */
-  source: LogSource;
-  reason?: string;
-  logs: DeploymentLogLine[];
-  hasMore: boolean;
-  next: LogCursor | null;
-  filters: LogFilterKey[];
+export interface DeploymentLogsResponse extends WireDeploymentLogsResponse {
   /**
    * Legacy (non-append) mode only: the provider rate-limited this read and the
    * backend kept the connection. `logs` is empty then, and the lines already
@@ -52,7 +34,7 @@ export interface DeploymentLogsResponse {
   retryAfterMs?: number;
 }
 
-/** One event of the `mode=append` stream. */
+/** One event of the `mode=append` stream, as log-normalize returns it. */
 export type DeploymentLogStreamEvent =
   | ({ kind: 'snapshot' } & DeploymentLogsResponse)
   | { kind: 'append'; source: LogSource; logs: DeploymentLogLine[] }

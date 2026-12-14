@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type {
   ProjectDriftRepairAction,
@@ -9,6 +9,7 @@ import type {
 } from '@/shared/api/contracts';
 import { projectsRepository } from '../../data/projects-repository';
 import { apiErrorReason } from '../model/api-error-reason';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /** `loading` until the stored findings arrive; `checking` while a check or repair runs. */
 export type ProjectDriftStatus = 'loading' | 'idle' | 'checking';
@@ -47,26 +48,26 @@ export function useProjectDriftViewModel(
   projectId: string,
 ): ProjectDriftViewModel {
   const [state, setState] = useState<DriftState | null>(null);
-  const latest = useRef(0);
+  const requests = useLatestRequestSequence();
   const current = state?.projectId === projectId ? state : null;
 
   useEffect(() => {
-    const request = ++latest.current;
+    const lease = requests.begin();
     projectsRepository.drift(projectId).then(
       (next) => {
-        if (request !== latest.current) return;
+        if (!lease.isCurrent()) return;
         setState({ projectId, response: next, error: null, status: 'idle' });
       },
       (caught: unknown) => {
-        if (request !== latest.current) return;
+        if (!lease.isCurrent()) return;
         const error = apiErrorReason(caught, 'Unable to load health findings.');
         setState({ projectId, response: null, error, status: 'idle' });
       },
     );
-  }, [projectId]);
+  }, [projectId, requests]);
 
   const check = useCallback(async () => {
-    const request = ++latest.current;
+    const lease = requests.begin();
     /** The findings on screen for this project; none while it still loads. */
     const shown = (previous: DriftState | null) =>
       previous?.projectId === projectId ? previous.response : null;
@@ -78,10 +79,10 @@ export function useProjectDriftViewModel(
     }));
     try {
       const next = await projectsRepository.runDrift(projectId);
-      if (request !== latest.current) return;
+      if (!lease.isCurrent()) return;
       setState({ projectId, response: next, error: null, status: 'idle' });
     } catch (caught) {
-      if (request !== latest.current) return;
+      if (!lease.isCurrent()) return;
       const error = apiErrorReason(caught, 'Unable to run the health checks.');
       setState((previous) => ({
         projectId,
@@ -90,7 +91,7 @@ export function useProjectDriftViewModel(
         status: 'idle',
       }));
     }
-  }, [projectId]);
+  }, [projectId, requests]);
 
   const repair = useCallback(
     async (findingId: string, action: ProjectDriftRepairAction) => {

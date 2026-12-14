@@ -1,36 +1,24 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-} from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { Avatar } from '@/features/groups/workspace';
 import {
-  createProjectBranch,
-  getProjectBranches,
-  getProjectFiles,
   type RepoBranch,
   type RepoContentEntry,
   type RepoContentListing,
 } from '@/features/projects';
 import { relativeTime } from '@/features/runs';
 
-import { browseRefFor } from '../../model/browse-ref';
 import {
   browseCommitBackLabel,
-  browseCommitBranch,
-  browseCommitRef,
   commitAuthorLabel,
   commitCountLabel,
   entryCommit,
   type BrowseCommit,
 } from '../../model/code-commit-rules';
+import { useCodeBrowserViewModel } from '../../view-models/use-code-browser-view-model';
 import {
-  useFileCommitsViewModel,
   type FileCommitsViewModel,
   type RepoPathCommit,
 } from '../../view-models/use-file-commits-view-model';
@@ -59,171 +47,32 @@ export function CodeTab({
   projectId,
   commit: initialCommit = null,
 }: Readonly<{ projectId: string; commit?: BrowseCommit | null }>) {
-  const [branches, setBranches] = useState<RepoBranch[]>([]);
-  const [canCreateBranch, setCanCreateBranch] = useState(false);
-  // The commit being browsed. Its SHA is the first `chosenRef`, so the branch
-  // list's default below never replaces it.
-  const [commit, setCommit] = useState<BrowseCommit | null>(initialCommit);
-  /*
-   * TWO refs, deliberately.
-   *
-   * `chosenRef` is the branch a PERSON picked, and it is the only ref in the
-   * fetch effect's dependencies. `resolvedRef` is whatever the server or the
-   * branch list settled on, and feeds the picker's display value only.
-   *
-   * Collapsing them into one piece of state made the effect retrigger itself:
-   * it depended on the ref, and its own response set the ref, so every cold
-   * open fetched the same listing twice. Separating "what was asked for" from
-   * "what came back" is what makes one open cost one request.
-   */
-  const [chosenRef, setChosenRef] = useState<string | null>(() =>
-    browseCommitRef(initialCommit),
-  );
-  const [resolvedRef, setResolvedRef] = useState<string | null>(() =>
-    browseCommitRef(initialCommit),
-  );
-  const [path, setPath] = useState('');
-  const [listing, setListing] = useState<RepoContentListing | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Branches load once. The ref is only DEFAULTED from the response, never
-  // forced: once someone picks a branch, a re-render must not yank them back.
-  useEffect(() => {
-    let cancelled = false;
-    getProjectBranches(projectId)
-      .then((data) => {
-        if (cancelled) return;
-        setBranches(data.branches);
-        setCanCreateBranch(data.canCreateBranch);
-        // Display only — this must not move `chosenRef`, or the fetch effect
-        // fires a second time for a listing it already has.
-        setResolvedRef((current) => current ?? data.defaultBranch);
-        // The list is role-filtered and may not contain the default branch
-        // (`main`). Only then is a ref asked for explicitly; otherwise the
-        // server's own default stands and a cold open stays one request.
-        const fallback = browseRefFor(
-          data.branches.map((branch) => branch.name),
-          data.defaultBranch,
-        );
-        if (fallback !== data.defaultBranch) {
-          setResolvedRef(fallback);
-          setChosenRef((current) => current ?? fallback);
-        }
-      })
-      .catch(() => {
-        // Non-fatal: the file listing below resolves its own ref server-side,
-        // so a failed branch list costs the picker, not the tab.
-        if (!cancelled) setBranches([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId]);
-
-  /*
-   * The effect only STARTS the request; every setState happens in a promise
-   * callback. Resetting loading/error synchronously in an effect body triggers
-   * a cascading render (react-hooks/set-state-in-effect), so the spinner is
-   * raised by the handlers that cause navigation instead — see openEntry and
-   * the branch picker — and `loading` simply starts true for the first render.
-   */
-  const load = useCallback(() => {
-    let cancelled = false;
-    getProjectFiles(projectId, { path, ref: chosenRef })
-      .then((data) => {
-        if (cancelled) return;
-        setListing(data);
-        setError(null);
-        // Adopt what the server resolved so the picker stops reading as "no
-        // branch". Safe because `resolvedRef` is not a dependency of this
-        // effect.
-        setResolvedRef(data.ref);
-      })
-      .catch(() => {
-        if (!cancelled) setError('This path could not be read from GitHub.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId, path, chosenRef]);
-
-  useEffect(load, [load]);
-
-  // What last changed this folder (or file) and each entry in it. Asked for
-  // only once the listing for the current path is on screen.
-  const commits = useFileCommitsViewModel({
-    projectId,
-    path,
-    ref: !loading && !error && listing ? listing.ref : null,
-  });
-
-  // Breadcrumb segments, each carrying the path that leads back to it.
-  const crumbs = useMemo(() => {
-    if (!path) return [];
-    const parts = path.split('/').filter(Boolean);
-    return parts.map((label, index) => ({
-      label,
-      path: parts.slice(0, index + 1).join('/'),
-    }));
-  }, [path]);
-
-  /** Raises the spinner here rather than in the effect — see `load`. */
-  function goTo(nextPath: string) {
-    setLoading(true);
-    setPath(nextPath);
-  }
-
-  function openEntry(entry: RepoContentEntry) {
-    // Only directories and files are navigable. A symlink or submodule points
-    // somewhere this browser cannot follow, so it renders as a dead row rather
-    // than a link that would 404.
-    if (entry.type === 'dir' || entry.type === 'file') goTo(entry.path);
-  }
-
-  const file = listing?.file ?? null;
-
-  /** Opens a branch at its top level: a picked one, or the browsed commit's own. */
-  function showBranch(nextRef: string | null) {
-    setLoading(true);
-    setCommit(null);
-    setChosenRef(nextRef);
-    setResolvedRef(nextRef);
-    setPath('');
-  }
+  const vm = useCodeBrowserViewModel({ projectId, initialCommit });
 
   return (
     <div className="ws-panel">
       <CodeToolbar
-        branches={branches}
-        chosenRef={chosenRef}
-        resolvedRef={resolvedRef}
-        commit={commit}
-        crumbs={crumbs}
-        canCreateBranch={canCreateBranch}
-        onPickBranch={showBranch}
-        onCreateBranch={async (branchName) => {
-          await createProjectBranch(projectId, branchName);
-          const updated = await getProjectBranches(projectId);
-          setBranches(updated.branches);
-          showBranch(branchName);
-        }}
-        onLeaveCommit={() => showBranch(browseCommitBranch(commit))}
-        onGoTo={goTo}
+        branches={vm.branches}
+        chosenRef={vm.chosenRef}
+        resolvedRef={vm.resolvedRef}
+        commit={vm.commit}
+        crumbs={vm.crumbs}
+        canCreateBranch={vm.canCreateBranch}
+        onPickBranch={vm.showBranch}
+        onCreateBranch={vm.createBranch}
+        onLeaveCommit={vm.leaveCommit}
+        onGoTo={vm.goTo}
       />
       <CodeBrowserBody
-        loading={loading}
-        error={error}
-        file={file}
-        listing={listing}
-        path={path}
-        commits={commits}
-        onRetry={load}
-        onOpen={openEntry}
-        onGoTo={goTo}
+        loading={vm.status === 'loading'}
+        error={vm.error}
+        file={vm.file}
+        listing={vm.listing}
+        path={vm.path}
+        commits={vm.commits}
+        onRetry={vm.retry}
+        onOpen={vm.openEntry}
+        onGoTo={vm.goTo}
       />
     </div>
   );

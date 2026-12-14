@@ -1,9 +1,10 @@
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 import type { EnvProvider } from '../../core/deployments.types';
+import type { CreateProviderConnectionRequest } from '@alphaci/api-contracts';
 
 /** Body of POST /provider-connections. The token is checked with the provider. */
-export class CreateProviderConnectionDto {
+export class CreateProviderConnectionDto implements CreateProviderConnectionRequest {
   @IsString()
   @IsNotEmpty()
   @MaxLength(40)

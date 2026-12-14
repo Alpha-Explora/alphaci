@@ -66,6 +66,7 @@ const makeProjectsRepository = (appRole = 'admin') =>
     create: jest.fn().mockResolvedValue({ id: 'project-1' }),
     updateStatus: jest.fn().mockResolvedValue(undefined),
     deleteByIdAndUser: jest.fn().mockResolvedValue(true),
+    listProjectEnvironments: jest.fn().mockResolvedValue([]),
     // Both required for resolveWorkspaceIdForCreate('w1') to resolve rather
     // than throw before the deliveryProjectId gate is even reached.
     findAppRole: jest.fn().mockResolvedValue(appRole),
@@ -128,21 +129,23 @@ function makeService(
     projectsRepository,
     ciService,
     makeProjectDeploymentProvisioningService(),
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    notificationEventPublisher as never,
-    undefined,
+    { get: jest.fn(), getOrThrow: jest.fn() } as never,
+    { assertWithinQuota: jest.fn(), assertWithinLimit: jest.fn() } as never,
+    { getMyWorkspaces: jest.fn().mockResolvedValue({ items: [] }) },
+    (notificationEventPublisher ?? { record: jest.fn() }) as never,
+    { recordProjectEvent: jest.fn() } as never,
     hierarchyProjectLinkService,
-    undefined,
     createDefaultWorkflowFragmentRegistry(),
-    undefined,
+    { resolveDefaultCreateTarget: jest.fn() },
     readiness,
+    {
+      assertAvailable: jest.fn(),
+      ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+    } as never,
   );
 
   // Bypass the workflow-file generation internals (irrelevant to ordering) —
-  // same technique as projects.service.workflow-auth.spec.ts.
+  // same technique as project-provisioning.workflow-auth.spec.ts.
   const support = (
     service as unknown as {
       support: {

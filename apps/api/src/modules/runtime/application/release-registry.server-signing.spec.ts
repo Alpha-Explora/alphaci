@@ -173,10 +173,11 @@ describe('file-mode release signing on registration', () => {
               : ['runtime.managed-host-delivery'],
           ),
       } as never,
-      undefined,
-      undefined,
-      undefined,
-      options.signer,
+      {} as never,
+      {} as never,
+      {} as never,
+      options.signer ?? new RunnerReleaseSigner(),
+      {} as never,
     );
     const register = () =>
       service.registerRelease({

@@ -25,6 +25,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/api-service/actions/runs/11001',
           updatedAt: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'success',
@@ -42,6 +44,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/api-service/actions/runs/11002',
           updatedAt: new Date(Date.now() - 1000 * 60 * 9).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'success',
@@ -59,6 +63,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/api-service/actions/runs/11003',
           updatedAt: new Date(Date.now() - 1000 * 60 * 6).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'success',
@@ -88,6 +94,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/web-frontend/actions/runs/22001',
           updatedAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'success',
@@ -104,6 +112,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/web-frontend/actions/runs/22002',
           updatedAt: new Date(Date.now() - 1000 * 60 * 28).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'error',
@@ -156,6 +166,8 @@ export const MOCK_RUNS: RunsResponse = {
           githubRunUrl:
             'https://github.com/acme-org/web-frontend/actions/runs/22003',
           updatedAt: new Date(Date.now() - 1000 * 60 * 28).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [],
         },
       ],
@@ -179,6 +191,8 @@ export const MOCK_RUNS: RunsResponse = {
           updatedAt: new Date(
             Date.now() - 1000 * 60 * 60 * 2 + 1000 * 60 * 3,
           ).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'error',
@@ -205,6 +219,8 @@ export const MOCK_RUNS: RunsResponse = {
           updatedAt: new Date(
             Date.now() - 1000 * 60 * 60 * 2 + 1000 * 60 * 4,
           ).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'warning',
@@ -224,6 +240,8 @@ export const MOCK_RUNS: RunsResponse = {
           updatedAt: new Date(
             Date.now() - 1000 * 60 * 60 * 2 + 1000 * 60 * 4,
           ).toISOString(),
+          rawLogs: null,
+          checks: [],
           friendlyMessages: [
             {
               severity: 'warning',

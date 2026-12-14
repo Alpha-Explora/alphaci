@@ -27,6 +27,7 @@ import {
   type Certificate,
   type IngressMode,
 } from '../model/address-binding';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 export interface HostAssignmentOptions {
   projectId: string;
   environmentId: string;
@@ -72,7 +73,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
   // Each authoritative read or write of the assignment takes a new number. A
   // timer read lands only if no later one was started, so a slow poll cannot
   // put back an assignment that a load, assign or unassign already replaced.
-  const serverRead = useRef(0);
+  const serverReads = useLatestRequestSequence();
   // The assignment a replace or unassign confirmation was opened against.
   const confirmedFor = useRef<string | null>(null);
   // The binding typed before switching to another mode, restored on return.
@@ -102,7 +103,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
     ])
       .then(([machines, assignment, readiness, defaults, uploaded]) => {
         if (!relevant) return;
-        serverRead.current += 1;
+        serverReads.invalidate();
         setHosts(
           machines.filter(
             (host) =>
@@ -138,7 +139,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
     return () => {
       relevant = false;
     };
-  }, [workspaceId, projectId, environmentId, reload]);
+  }, [workspaceId, projectId, environmentId, reload, serverReads]);
   // Connection status is derived from lastSeenAt, so a machine list loaded once
   // turns every host "Offline" ninety seconds later. Refresh just the machines
   // on every tick. While the stored assignment is in tunnel mode the same tick
@@ -150,14 +151,14 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
     const refreshTunnel = () => {
       const watched = tunnelWatch.current;
       if (!watched.tunnel) return;
-      const read = ++serverRead.current;
+      const lease = serverReads.begin();
       Promise.all([
         getAssignment(watched.projectId, watched.environmentId),
         getReadiness(watched.projectId, watched.environmentId),
       ])
         .then(([assignment, readiness]) => {
           // Only the newest read lands, and nothing lands after unmount.
-          if (!active.current || read !== serverRead.current) return;
+          if (!active.current || !lease.isCurrent()) return;
           setChecks(readiness.checks);
           setCurrent(assignment);
         })
@@ -183,7 +184,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
       refreshTunnel();
     }, 20_000);
     return () => clearInterval(timer);
-  }, [workspaceId]);
+  }, [workspaceId, serverReads]);
   // A picker is needed only when several machines could take the environment;
   // with exactly one, the server assigns it without a choice.
   const choices = healthyHosts(hosts);
@@ -233,7 +234,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
         config,
       });
       if (active.current) {
-        serverRead.current += 1;
+        serverReads.invalidate();
         setCurrent(result);
         setConfirmation(null);
         setReload((value) => value + 1);
@@ -248,7 +249,7 @@ export function useHostAssignmentViewModel(options: HostAssignmentOptions) {
     try {
       await unassignHost(projectId, environmentId, current.id);
       if (active.current) {
-        serverRead.current += 1;
+        serverReads.invalidate();
         setCurrent(null);
         setConfirmation(null);
         setReload((value) => value + 1);

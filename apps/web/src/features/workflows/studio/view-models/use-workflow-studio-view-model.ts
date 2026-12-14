@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { discoverExistingRepo, generateWorkflow } from '@/features/workflows';
-import { createProject, setupProject } from '@/features/projects';
+import {
+  discoverExistingRepo,
+  generateWorkflow,
+} from '@/features/workflows/data';
+import { createProject, setupProject } from '@/features/projects/data';
 import type {
   CreateProjectResult,
   DiscoverExistingRepoResponse,
@@ -13,7 +16,7 @@ import type {
 } from '@/shared/api/contracts';
 
 // Feature barrel, never a deep path into the slice.
-import { getMyWorkspaces } from '@/features/workspace';
+import { getMyWorkspaces } from '@/features/workspace/data';
 
 import { useCapabilities } from '@/features/capabilities/current';
 import { repositoryRequiresProject } from '@/features/groups';
@@ -64,7 +67,7 @@ import {
  */
 export function useWorkflowStudioViewModel(options: {
   guest: boolean;
-  session: import('@/shared/api/contracts').AuthMeResponse | null | undefined;
+  session: import('@/features/auth/session').AuthSession | null | undefined;
   onboardingCompleted?: boolean;
 }) {
   const { guest, session, onboardingCompleted } = options;
@@ -299,7 +302,7 @@ export function useWorkflowStudioViewModel(options: {
         githubCommitUrl: response.githubCommitUrl,
         projectTypeId: response.projectTypeId,
         workflowRecipeId: response.workflowRecipeId,
-        branchesCreated: response.branchesCreated ?? [],
+        branchesCreated: response.branchesCreated,
         additionalWorkflowPaths: response.additionalWorkflowPaths,
         secondaryRepoFullName: response.secondaryRepoFullName,
         secondaryRepoUrl: response.secondaryRepoUrl,

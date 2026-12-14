@@ -1,12 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 
@@ -31,6 +29,7 @@ import type {
   AddCustomDomainRequest,
   RemoveCustomDomainResponse,
 } from '@alphaci/api-contracts';
+import { forbidden } from '#kernel/http/coded-errors';
 
 /**
  * A hostname, as strictly as we can check locally.
@@ -61,8 +60,7 @@ export class CustomDomainsService {
     private readonly projectReferenceLookup: DeploymentProjectReferenceLookup,
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
-    @Optional()
-    private readonly auditEventsService?: AuditEventPublisher,
+    private readonly auditEventsService: AuditEventPublisher,
   ) {}
 
   async listDomains(
@@ -332,12 +330,10 @@ export class CustomDomainsService {
     await this.assertProjectVisible(projectId, userId);
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageHosting(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'HOSTING_LEAD_ONLY',
-        message: 'Only Developers and admins can change custom domains.',
-      });
+      throw forbidden(
+        'HOSTING_LEAD_ONLY',
+        'Only Developers and admins can change custom domains.',
+      );
     }
   }
 
@@ -348,7 +344,7 @@ export class CustomDomainsService {
     message: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       actorUserId: userId,
       projectId,
       eventCode,

@@ -104,7 +104,7 @@ const mockedGetWorkspaces = getWorkspaces as jest.MockedFunction<
 >;
 
 const TEAMS = {
-  enabled: true,
+  enabled: true as const,
   items: [
     {
       id: 't-blaine',

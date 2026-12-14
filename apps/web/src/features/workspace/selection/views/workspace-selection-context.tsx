@@ -10,15 +10,12 @@ import {
   useState,
 } from 'react';
 
-import type {
-  WorkspaceSummary,
-  WorkspacesMeResponse,
-} from '../model/workspace-types';
+import type { WorkspaceSummary, WorkspaceList } from '../model/workspace-types';
 
 interface WorkspaceSelectionContextValue {
   selectedWorkspaceId: string | null;
   selectedWorkspace: WorkspaceSummary | null;
-  workspaces: WorkspacesMeResponse | null;
+  workspaces: WorkspaceList | null;
   /**
    * A platform admin's teams they are not a member of — selectable from the
    * header picker, merged with their own. Always empty for everybody else.
@@ -31,7 +28,7 @@ interface WorkspaceSelectionContextValue {
    * rather than dropping them (and with them a valid selection).
    */
   setWorkspaces: (
-    workspaces: WorkspacesMeResponse | null,
+    workspaces: WorkspaceList | null,
     otherWorkspaces?: WorkspaceSummary[],
   ) => void;
   /**
@@ -80,8 +77,7 @@ export function WorkspaceProvider({
     if (typeof window === 'undefined') return initialWorkspaceId;
     return initialWorkspaceId ?? window.localStorage.getItem(STORAGE_KEY);
   });
-  const [workspaces, setWorkspacesState] =
-    useState<WorkspacesMeResponse | null>(null);
+  const [workspaces, setWorkspacesState] = useState<WorkspaceList | null>(null);
   const [otherWorkspaces, setOtherWorkspaces] =
     useState<WorkspaceSummary[]>(NO_OTHERS);
   // Mirrors otherWorkspaces for setWorkspaces, which must validate the
@@ -112,10 +108,7 @@ export function WorkspaceProvider({
   }, []);
 
   const setWorkspaces = useCallback(
-    (
-      nextWorkspaces: WorkspacesMeResponse | null,
-      nextOthers?: WorkspaceSummary[],
-    ) => {
+    (nextWorkspaces: WorkspaceList | null, nextOthers?: WorkspaceSummary[]) => {
       const others = nextOthers ?? othersRef.current;
       othersRef.current = others;
       setWorkspacesState(nextWorkspaces);

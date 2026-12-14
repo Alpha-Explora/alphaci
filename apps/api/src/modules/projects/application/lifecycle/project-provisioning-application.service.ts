@@ -3,8 +3,6 @@ import {
   HttpException,
   Inject,
   Injectable,
-  Optional,
-  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -43,10 +41,7 @@ import {
   type DeploymentProvisioningDefaultsPort,
 } from '#kernel/ports/deployment-runtime.port';
 import { CatalogService } from '../catalog/catalog.service';
-import {
-  ProjectProvisioningSupport,
-  type WorkflowFilePusher,
-} from './project-provisioning.support';
+import { ProjectProvisioningSupport } from './project-provisioning.support';
 import { SingleRepositoryProjectProvisioner } from './single-repository-project.provisioner';
 import { MicroservicesProjectProvisioner } from './microservices-project.provisioner';
 import { MultiRepositoryProjectProvisioner } from './multi-repository-project.provisioner';
@@ -80,7 +75,7 @@ interface HostAssignmentRow {
  *
  * The ordering inside each flow lives in the corresponding provisioner. This
  * class owns only the shared preflight (quota, workspace, token, and shape)
- * and the public application boundary used by ProjectsService.
+ * and the public application boundary used by ProjectLifecycleService.
  */
 @Injectable()
 export class ProjectProvisioningApplicationService {
@@ -100,39 +95,22 @@ export class ProjectProvisioningApplicationService {
     ciService: CiProjectPort,
     @Inject(DEPLOYMENT_PROVISIONING_FACADE)
     projectDeploymentProvisioningService: DeploymentProvisioningFacade,
-    @Optional()
-    configService?: ConfigService,
-    @Optional()
+    configService: ConfigService,
     @Inject(USAGE_QUOTA)
-    usageQuotaService?: UsageQuotaPort,
-    @Optional()
-    auditEventsService?: AuditEventPublisher,
-    @Optional()
+    usageQuotaService: UsageQuotaPort,
     @Inject(WORKSPACES_PORT)
-    workspacesService?: WorkspacesPort,
-    @Optional()
-    notificationEventPublisher?: NotificationEventPublisher,
-    @Optional()
-    auditEventPublisher?: AuditEventPublisher,
-    @Optional()
+    workspacesService: WorkspacesPort,
+    notificationEventPublisher: NotificationEventPublisher,
+    auditEventPublisher: AuditEventPublisher,
     @Inject(PROJECT_LINK_PORT)
-    hierarchyProjectLinkService?: ProjectLinkPort,
-    @Optional()
-    workflowFilePusher?: WorkflowFilePusher,
-    @Optional()
-    workflowFragmentRegistry?: WorkflowFragmentRegistry,
-    @Optional()
+    hierarchyProjectLinkService: ProjectLinkPort,
+    workflowFragmentRegistry: WorkflowFragmentRegistry,
     @Inject(DEPLOYMENT_PROVISIONING_DEFAULTS)
-    deploymentProvisioningDefaults?: DeploymentProvisioningDefaultsPort,
-    // Last, like every positional collaborator: ProjectsService and the specs
-    // construct this class by hand. Without @Inject an @Optional dep is
-    // undefined; the gate then fails closed for a Developer.
-    @Optional()
+    deploymentProvisioningDefaults: DeploymentProvisioningDefaultsPort,
     @Inject(PROJECT_REQUIREMENTS_READINESS)
-    requirementsReadiness?: ProjectRequirementsReadinessPort,
-    @Optional()
+    requirementsReadiness: ProjectRequirementsReadinessPort,
     @Inject(ONPREM_ASSIGNMENT)
-    private readonly onpremAssignment?: OnpremAssignmentPort,
+    private readonly onpremAssignment: OnpremAssignmentPort,
   ) {
     this.support = new ProjectProvisioningSupport({
       catalogService,
@@ -143,12 +121,10 @@ export class ProjectProvisioningApplicationService {
       deploymentProvisioningDefaults,
       configService,
       usageQuotaService,
-      auditEventsService,
       workspacesService,
       notificationEventPublisher,
       auditEventPublisher,
       hierarchyProjectLinkService,
-      workflowFilePusher,
       workflowFragmentRegistry,
       requirementsReadiness,
     });
@@ -195,8 +171,7 @@ export class ProjectProvisioningApplicationService {
       dto.environments,
       dto.deploymentProvisioning?.targets ?? [],
       (provider) =>
-        this.support.workflowFragmentRegistry?.deliveredByHost(provider) ??
-        false,
+        this.support.workflowFragmentRegistry.deliveredByHost(provider),
     );
     if (targetsProblem) throw new BadRequestException(targetsProblem);
     if (
@@ -205,8 +180,6 @@ export class ProjectProvisioningApplicationService {
         (target) => target.provider === 'onprem-compose',
       )
     ) {
-      if (!this.onpremAssignment)
-        throw new NotFoundException('Managed host delivery is not available');
       this.onpremAssignment.assertAvailable();
     }
     await this.support.assertWithinQuota(userId, 'projects', 1, null);
@@ -315,7 +288,6 @@ export class ProjectProvisioningApplicationService {
     const selected = definitions?.filter(
       (environment) => environment.hostAssignment,
     );
-    if (!selected?.length && !this.onpremAssignment) return created;
     let hostAssignments: CreateProjectResponse['hostAssignments'];
     const errors: string[] = [];
     for (const row of rows) {
@@ -364,7 +336,6 @@ export class ProjectProvisioningApplicationService {
     // Environments nobody configured go to the workspace's only healthy
     // machine; with none or several, Hosting offers the choice later.
     for (const environment of environments) {
-      if (!this.onpremAssignment) break;
       if (selected?.some((definition) => definition.slug === environment.slug))
         continue;
       const result = await this.onpremAssignment.ensureAutomaticAssignment(
@@ -393,8 +364,6 @@ export class ProjectProvisioningApplicationService {
         };
       const assignment = definition.hostAssignment!;
       try {
-        if (!this.onpremAssignment)
-          throw new Error('Host assignment is unavailable.');
         const result = await this.onpremAssignment.assignProvisionedEnvironment(
           row.projectId,
           environment.id,

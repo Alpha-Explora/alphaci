@@ -9,10 +9,13 @@ import { WorkspaceSwitcher } from '../../../../../../src/features/workspace/sele
 
 const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock('../../../../../../src/features/groups', () => ({
+jest.mock('../../../../../../src/features/groups/data/hierarchy-api', () => ({
+  ...jest.requireActual(
+    '../../../../../../src/features/groups/data/hierarchy-api',
+  ),
   createGroup: jest.fn(),
 }));
-import { createGroup } from '../../../../../../src/features/groups';
+import { createGroup } from '@/features/groups/data/hierarchy-api';
 
 const workspaces = {
   enabled: true,

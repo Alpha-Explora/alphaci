@@ -76,6 +76,11 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Hosting:** Editing or syncing a hosting target keeps its site link instead of falling back to the provider's default address.
+- **Pipelines:** A stage the pipeline does not run on a branch shows as not applicable and muted, instead of an unstyled status.
+- **Billing:** `GET /subscription/me` returns the plan amount as a number; it came back as text.
+- **Repositories:** Creating a repository without a GitHub token now fails with 400 `GITHUB_TOKEN_MISSING` instead of succeeding with an error in the body.
+- **Projects:** A Project created without hosting targets gets each repository's default frontend or backend target again; the defaults were never wired into provisioning.
 - **QA:** Developers and QA Team members need active Project membership to access QA and team to-dos. Developers with QA release access need another verifier for stories they marked Done.
 - **Projects:** Duplicate story titles within a Feature and identical open to-dos from the same creator return a conflict. Team names are unique per owner.
 - **Pipelines:** CI reports stay with their original Project record when a repository reconnects.

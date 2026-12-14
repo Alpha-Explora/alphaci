@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   HttpException,
   Inject,
@@ -33,6 +32,7 @@ import {
 import type { CreateDeliveryProjectDto } from '../api/dto/create-delivery-project.dto';
 import type { DeleteDeliveryProjectDto } from '../api/dto/delete-delivery-project.dto';
 import type { UpdateDeliveryProjectDto } from '../api/dto/update-delivery-project.dto';
+import { badRequest, conflict } from '#kernel/http/coded-errors';
 
 export interface DeleteDeliveryProjectRepositoryResult {
   repositoryId: string;
@@ -368,12 +368,10 @@ export class DeliveryProjectsService {
       this.logger.warn(
         `Delete rejected for delivery project ${deliveryProjectId}: confirmName did not match "${deliveryProject.name}".`,
       );
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'DELIVERY_PROJECT_NAME_MISMATCH',
-        message: `confirmName does not match this Project's name ("${deliveryProject.name}"). Nothing was deleted.`,
-      });
+      throw badRequest(
+        'DELIVERY_PROJECT_NAME_MISMATCH',
+        `confirmName does not match this Project's name ("${deliveryProject.name}"). Nothing was deleted.`,
+      );
     }
 
     const options = {
@@ -422,12 +420,10 @@ export class DeliveryProjectsService {
           repository.id,
         );
         if (!rowDeleted) {
-          throw new ConflictException({
-            statusCode: 409,
-            error: 'Conflict',
-            code: 'REPOSITORY_ALREADY_DELETED',
-            message: `Repository "${repository.name}" was already removed by another request.`,
-          });
+          throw conflict(
+            'REPOSITORY_ALREADY_DELETED',
+            `Repository "${repository.name}" was already removed by another request.`,
+          );
         }
 
         deletedRepositories.push({
@@ -444,17 +440,17 @@ export class DeliveryProjectsService {
         this.logger.error(
           `Delivery project ${deliveryProjectId} delete stopped at repository "${repository.name}" (${repository.id}): ${message}`,
         );
-        throw new ConflictException({
-          statusCode: 409,
-          error: 'Conflict',
+        throw conflict(
           code,
-          message: `${message} The Project was kept so you can try again.`,
-          deletedRepositories,
-          failedRepository: {
-            repositoryId: repository.id,
-            name: repository.name,
+          `${message} The Project was kept so you can try again.`,
+          {
+            deletedRepositories,
+            failedRepository: {
+              repositoryId: repository.id,
+              name: repository.name,
+            },
           },
-        });
+        );
       }
     }
 

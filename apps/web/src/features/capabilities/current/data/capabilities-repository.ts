@@ -42,6 +42,7 @@ export function disabledCapabilities(): CapabilitiesResponse {
       liveProvidersEnabled: false,
       mode: 'local_mock',
     },
+    previewDeployments: { enabled: false, providers: [] },
     driftDetection: {
       enabled: false,
       liveProviderChecksEnabled: false,

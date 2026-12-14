@@ -3,6 +3,7 @@ import type {
   DeploymentTarget,
   DeploymentTargetSyncResponse,
   DetachDeploymentTargetResponse,
+  EnvEnvironment,
   EnvVarMetadata,
   ProjectOverviewResponse,
   ReinstallDeploymentSecretsResponse,
@@ -663,6 +664,39 @@ function detachProviderErrorMessage(
   target: DeploymentTarget,
 ): string {
   return `Target detached from ALPHACI, but the ${target.provider} resource could not be deleted automatically (${providerDeleteError}). Ask an ALPHACI admin to remove it.`;
+}
+
+const RENDER_ENVIRONMENT_NAMES: readonly EnvEnvironment[] = [
+  'dev',
+  'test',
+  'uat',
+  'production',
+];
+
+/**
+ * A target's Render environment name, when it is one the editor offers. The
+ * API sends it as an open string, since a provider plugin may store its own.
+ */
+export function renderEnvironmentNameOf(
+  value: string | null | undefined,
+): EnvEnvironment | null {
+  return RENDER_ENVIRONMENT_NAMES.find((name) => name === value) ?? null;
+}
+
+/**
+ * An update or sync answer without the links the target already had: update
+ * and sync return the target's summary, so keep the links that are known.
+ */
+export function withKnownLinks(
+  previous: DeploymentTarget | undefined,
+  updated: DeploymentTarget,
+): DeploymentTarget {
+  if (!previous) return updated;
+  return {
+    ...updated,
+    publicUrl: updated.publicUrl ?? previous.publicUrl ?? null,
+    dashboardUrl: updated.dashboardUrl ?? previous.dashboardUrl ?? null,
+  };
 }
 
 export function replaceDeploymentTarget(

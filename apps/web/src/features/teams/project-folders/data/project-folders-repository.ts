@@ -1,5 +1,5 @@
-import { requirementsRepository } from '@/features/checklists';
-import { archiveDeliveryProject } from '@/features/groups';
+import { requirementsRepository } from '@/features/checklists/data';
+import { archiveDeliveryProject } from '@/features/groups/data';
 import { request } from '@/shared/api/request';
 
 import {

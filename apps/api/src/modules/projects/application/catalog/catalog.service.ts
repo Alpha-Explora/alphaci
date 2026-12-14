@@ -10,50 +10,35 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import type {
+  CatalogTemplate as WorkflowTemplate,
+  CentralWorkflowTagsResponse as CentralWorkflowTagsResult,
+  NodeVersionOption,
+  ProjectOptionsResponse,
+  ProjectTypeOption,
+} from '@alphaci/api-contracts';
+
 import type { AppConfig } from '#kernel/config/app.config';
-import type { ServiceRuntimeContract } from '#kernel/ports/deployment-runtime.port';
 import { scaffoldRuntimeContract } from '../../scaffolds/service-runtime-contract';
 import type { ListCatalogQueryDto } from './dto/list-catalog-query.dto';
 
 // ─── Project Options types ────────────────────────────────────────────────────
 
-export interface RepoShapeOption {
-  id: string;
-  label: string;
-  enabled: boolean;
-  description?: string;
-}
+/*
+ * The catalog's HTTP shapes are defined once in @alphaci/api-contracts, which
+ * the web app imports too. The controller adds `enforcedOrg` to the options.
+ */
+export type {
+  CentralWorkflowTagsResponse as CentralWorkflowTagsResult,
+  NodeVersionOption,
+  ProjectOptionSet,
+  ProjectTypeOption,
+  RepoShapeOption,
+  CatalogTemplate as WorkflowTemplate,
+  WorkflowRecipeOption,
+} from '@alphaci/api-contracts';
 
-export interface ProjectOptionSet {
-  lint?: boolean;
-  unit?: boolean;
-  build?: boolean;
-  coverage?: boolean;
-  security?: boolean;
-  docker?: boolean;
-  e2e?: boolean;
-}
-
-export interface ProjectTypeOption {
-  id: string;
-  label: string;
-  kind?: 'frontend' | 'backend';
-  runtime?: string;
-  language: string;
-  framework: string;
-  starterPath?: string;
-  repoShapes: string[];
-  reservedRepoShapes?: string[];
-  defaultRecipe: string;
-  allowedRecipes: string[];
-  defaultOptions: ProjectOptionSet;
-  /**
-   * The container port and health path of the app AlphaCI scaffolds for this
-   * type, from the scaffold's own declaration. Absent for a type with no
-   * scaffold. The create wizard pre-fills on-prem hosting with it.
-   */
-  serviceRuntime?: ServiceRuntimeContract;
-}
+export type ProjectOptionsResult = Omit<ProjectOptionsResponse, 'enforcedOrg'>;
 
 /** Joins each project type to its scaffold's runtime contract. */
 function withServiceRuntime(
@@ -66,40 +51,6 @@ function withServiceRuntime(
       return serviceRuntime ? { ...type, serviceRuntime } : type;
     }),
   };
-}
-
-export interface WorkflowRecipeOption {
-  id: string;
-  label: string;
-  description?: string;
-  supportedProjectTypes: string[];
-  templateByProjectType: Record<string, string>;
-  workflowRefByProjectType?: Record<string, string>;
-  mandatoryJobs?: string[];
-  supportedOptions: ProjectOptionSet;
-  optionJobs: Partial<
-    Record<
-      'lint' | 'unit' | 'build' | 'coverage' | 'security' | 'docker' | 'e2e',
-      string
-    >
-  >;
-}
-
-export interface NodeVersionOption {
-  value: string;
-  label: string;
-}
-
-export interface ProjectOptionsResult {
-  repoShapes: RepoShapeOption[];
-  projectTypes: ProjectTypeOption[];
-  recipes: WorkflowRecipeOption[];
-  nodeVersions: NodeVersionOption[];
-}
-
-export interface CentralWorkflowTagsResult {
-  tags: string[];
-  defaultRef: string;
 }
 
 // ─── Static fallback catalog ─────────────────────────────────────────────────
@@ -289,48 +240,6 @@ const STATIC_PROJECT_OPTIONS: ProjectOptionsResult = {
 };
 
 // ─── Template types ───────────────────────────────────────────────────────────
-
-export interface WorkflowTemplate {
-  id: string;
-  name: string;
-  description: string;
-  iconName: string;
-  categories: string[];
-  filePatterns: string[];
-  stack:
-    | 'nextjs'
-    | 'react'
-    | 'react-native'
-    | 'expo'
-    | 'nestjs'
-    | 'nodejs'
-    | 'dotnet';
-  /**
-   * Whether the stack produces a service or a site, taken from the catalog.
-   *
-   * The generator previously re-derived this by comparing the stack identifier
-   * against a hardcoded list, which meant a stack the list did not name was
-   * classified as a frontend by omission rather than rejected. The catalog has
-   * always declared it. See ADR-0006.
-   *
-   * Optional because templates predating the catalog have no entry to join to;
-   * callers fall back rather than assume.
-   */
-  kind?: 'frontend' | 'backend';
-  /** Toolchain family the stack runs on, from the catalog: 'node' or 'dotnet'. */
-  runtime?: string;
-  /**
-   * Default version of that runtime, from the catalog.
-   *
-   * Declared per stack because the generate DTO only carries `nodeVersion`,
-   * which is meaningless to a stack that does not run on Node — handing a .NET
-   * pipeline a Node major would produce a `dotnet-version: 24` that resolves to
-   * no SDK. The DTO still wins when a project pins a version explicitly.
-   */
-  runtimeVersion?: string;
-  propertiesPath: string;
-  workflowPath: string;
-}
 
 interface WorkflowPropertiesFile {
   name?: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { qaRunsRepository } from '../../data/qa-runs-repository';
 import type { ChecklistsStatus } from '../../model/checklist-types';
@@ -11,6 +11,7 @@ import {
 } from '../../model/qa-my-items-rules';
 import type { QaMyItemsResponse, QaRun } from '../../model/qa-run-types';
 import { errorStatus } from '../../model/wire-readers';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface MyQaItemsViewModel {
   status: ChecklistsStatus;
@@ -62,25 +63,23 @@ export function useMyQaItemsViewModel(options: {
   const { projectId, enabled } = options;
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   // Keyed by project only: a reload keeps the lists on screen until the new
   // ones arrive, so recording one item does not blank the whole card.
   const key = projectId;
 
   useEffect(() => {
     if (!enabled || !projectId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     loadMyItems(projectId)
       .then((data) => {
-        if (requestId === requestRef.current)
-          setResult({ key, data, error: null });
+        if (lease.isCurrent()) setResult({ key, data, error: null });
       })
       .catch(() => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key, data: null, error: LOAD_ERROR });
       });
-  }, [enabled, projectId, key, nonce]);
+  }, [enabled, projectId, key, nonce, requests]);
 
   const current = result?.key === key ? result : null;
 

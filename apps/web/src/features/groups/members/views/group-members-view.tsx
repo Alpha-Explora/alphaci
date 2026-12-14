@@ -12,7 +12,9 @@ import {
   PageHeader,
   ResourceBoundary,
 } from '@/features/groups/workspace';
-import type { AuthMeResponse, GroupSummary } from '../../model/groups-types';
+import type { AuthSession } from '@/features/auth/session';
+
+import type { GroupSummary } from '../../model/groups-types';
 import { useGroupRouteViewModel, useGroupViewModel } from '@/features/groups';
 import { useGroupMembersViewModel } from '../view-models/use-group-members-view-model';
 
@@ -80,7 +82,7 @@ function MembersInner({
   );
 }
 
-function MembersResolver({ session }: Readonly<{ session: AuthMeResponse }>) {
+function MembersResolver({ session }: Readonly<{ session: AuthSession }>) {
   const { groupId } = useGroupRouteViewModel();
   const vm = useGroupViewModel(groupId);
 

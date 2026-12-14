@@ -561,6 +561,7 @@ describe('serviceMeta', () => {
         slot: 'frontend',
         buildCommand: 'npm run build',
         rootDirectory: 'apps/web',
+        deploymentStrategy: 'vercel_git_connected',
       }),
     ).toEqual({
       summary: 'Vercel · Frontend · deploys from Git',
@@ -575,6 +576,7 @@ describe('serviceMeta', () => {
         buildCommand: ' ',
         rootDirectory: null,
         imageUrl: 'ghcr.io/x',
+        deploymentStrategy: 'render_image_pushed',
       }),
     ).toEqual({
       summary: "Render · Backend · deploys the pipeline's image",

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { useApiResource, type GroupMember } from '@/features/groups';
 import {
   archiveGroup,
   deleteGroup,
@@ -9,9 +10,7 @@ import {
   reopenGroup,
   transferGroup,
   updateGroup,
-  useApiResource,
-  type GroupMember,
-} from '@/features/groups';
+} from '@/features/groups/data';
 import { ApiError } from '@/shared/api/request';
 
 import type { Team } from '../../model/teams-types';

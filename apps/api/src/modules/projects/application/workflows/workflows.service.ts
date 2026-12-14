@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-import { Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { dumpYaml, loadYaml } from './yaml';
 
 import {
@@ -25,8 +25,7 @@ export class WorkflowsService {
   constructor(
     private readonly catalogService: CatalogService,
     private readonly workflowHistoryRepository: WorkflowHistoryRepository,
-    @Optional()
-    private readonly workflowFragmentRegistry?: WorkflowFragmentRegistry,
+    private readonly workflowFragmentRegistry: WorkflowFragmentRegistry,
   ) {}
 
   async generate(userId: string, dto: GenerateWorkflowDto) {

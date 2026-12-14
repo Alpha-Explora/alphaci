@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { useCapabilities } from '@/features/capabilities/current';
-import { getRuns } from '@/features/runs';
+import { getRuns } from '@/features/runs/data';
 import { actingQaRole, type SpecialAccess } from '@/shared/api/special-access';
 import type { DeploymentLogFocus } from '@/features/projects/deployment-logs';
 import { projectsRepository } from '../../data/projects-repository';

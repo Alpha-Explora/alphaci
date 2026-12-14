@@ -1,20 +1,10 @@
-export type UsageLimitCode =
-  | 'projects'
-  | 'managed_render_services'
-  | 'managed_vercel_projects'
-  | 'deployment_targets'
-  | 'env_keys'
-  | 'workflow_prs';
-
-export interface UsageLimitItem {
-  code: UsageLimitCode;
-  current: number;
-  limit: number;
-  upgradeRequired: boolean;
-}
-
-export interface UsageMeResponse {
-  enabled: boolean;
-  plan: 'free' | 'pro';
-  items: UsageLimitItem[];
-}
+/*
+ * The usage HTTP shapes are defined once in `@alphaci/api-contracts`, which
+ * the web app imports too. Change them there: a change that breaks the web
+ * then fails its typecheck in the same pull request.
+ */
+export type {
+  UsageLimitCode,
+  UsageLimitItem,
+  UsageMeResponse,
+} from '@alphaci/api-contracts';

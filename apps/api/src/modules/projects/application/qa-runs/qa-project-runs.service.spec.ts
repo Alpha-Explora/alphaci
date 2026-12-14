@@ -309,11 +309,10 @@ function setup({
     testCases,
     audit,
     notifications,
-    authors === undefined
-      ? undefined
-      : capabilityOptionsFrom({
-          'projects.qa-checklists': { testCaseAuthors: authors },
-        }),
+    // 'qa-team' is the catalog default for the option.
+    capabilityOptionsFrom({
+      'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
+    }),
   );
   return {
     service,

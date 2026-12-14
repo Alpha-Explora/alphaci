@@ -26,6 +26,7 @@ import {
   type PullRequestPreset,
   type PullRequestPresetId,
 } from '../model/pull-request-compose-rules';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /*
  * Re-exported so the compose View can name what it renders without importing
@@ -115,15 +116,15 @@ export function useCreatePullRequestViewModel(options: {
 
   /*
    * Changing a branch while a comparison is in flight starts a second one. A
-   * counter, not an `active` flag, decides which answer is kept: the slow
+   * request sequence, not an `active` flag, decides which answer is kept: the slow
    * first request must not land on top of the fast second one.
    */
-  const compareRequest = useRef(0);
+  const compareRequests = useLatestRequestSequence();
 
   /** Handlers own the loading transition; this only resolves. */
   const runCompare = useCallback(
     (nextBase: string, nextHead: string) => {
-      const request = ++compareRequest.current;
+      const lease = compareRequests.begin();
       setCompare(null);
       setSubmitMessage(null);
 
@@ -135,7 +136,7 @@ export function useCreatePullRequestViewModel(options: {
       setStatus('comparing');
       compareProjectBranches(projectId, nextBase, nextHead)
         .then((result) => {
-          if (request !== compareRequest.current) return;
+          if (!lease.isCurrent()) return;
           setCompare(result);
           setError(null);
           setStatus('ready');
@@ -146,14 +147,14 @@ export function useCreatePullRequestViewModel(options: {
           }
         })
         .catch((cause: unknown) => {
-          if (request !== compareRequest.current) return;
+          if (!lease.isCurrent()) return;
           setError(
             apiErrorReason(cause, 'The branches could not be compared.'),
           );
           setStatus('error');
         });
     },
-    [projectId],
+    [projectId, compareRequests],
   );
 
   const loadBranches = useCallback(() => {

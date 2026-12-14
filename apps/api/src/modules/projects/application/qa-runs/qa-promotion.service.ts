@@ -5,7 +5,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import {
@@ -18,7 +17,7 @@ import {
 } from '#kernel/events/platform-event-publisher.js';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubPullRequestsPort,
 } from '#kernel/ports/github.port';
 import { deliveryEntryFor } from '../../domain/project-delivery.rules';
 import { canMergeQaPromotion } from '../../domain/qa-run-access.rules';
@@ -144,17 +143,11 @@ export class QaPromotionService {
     private readonly iterations: ProjectIterationsService,
     private readonly delivery: QaProjectDeliveryService,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
-    // Explicit token: a type alias erases to `Object` in design:paramtypes,
-    // so without @Inject(ConcreteClass) Nest resolves no provider and
-    // @Optional() silently injects undefined -- see
-    // tests/architecture/http-boot.spec.ts.
-    @Optional()
+    private readonly githubService: GithubPullRequestsPort,
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
+    private readonly auditEventsService: AuditEventPublisher,
     @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService?: NotificationEventPublisher,
+    private readonly notificationEventsService: NotificationEventPublisher,
   ) {}
 
   async getStatus(
@@ -922,7 +915,7 @@ export class QaPromotionService {
     evaluation: ProjectGateEvaluation,
     via: QaWriteVia,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,
@@ -990,7 +983,7 @@ export class QaPromotionService {
     headSha: string,
     override: GateOverride,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,

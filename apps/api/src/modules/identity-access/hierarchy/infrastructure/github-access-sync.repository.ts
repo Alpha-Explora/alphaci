@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { PoolClient } from 'pg';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import {
   OutboxRepository,
   type OutboxEventInput,
@@ -12,6 +11,7 @@ import type {
   EffectiveState,
   SyncState,
 } from '../domain/hierarchy.types';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 
 export interface GithubAccessSyncRecord {
   id: string;
@@ -60,10 +60,7 @@ export class GithubAccessSyncRepository {
       });
     }
 
-    return this.upsertPendingWithClient(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
-      assignmentId,
-    );
+    return this.upsertPendingWithClient(this.databaseService, assignmentId);
   }
 
   /**
@@ -74,7 +71,7 @@ export class GithubAccessSyncRepository {
    * The caller owns the transaction when this method is used directly.
    */
   async upsertPendingWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     assignmentId: string,
   ): Promise<GithubAccessSyncRecord> {
     const result = await client.query<GithubAccessSyncRow>(
@@ -278,10 +275,11 @@ export class GithubAccessSyncRepository {
       githubTeamId: row.github_team_id,
       githubTeamSlug: row.github_team_slug,
       syncState: row.sync_state,
-      verificationResult:
-        typeof row.verification_result === 'string'
-          ? (JSON.parse(row.verification_result) as Record<string, unknown>)
-          : row.verification_result,
+      verificationResult: jsonColumn(
+        JsonObjectSchema.nullable(),
+        row.verification_result,
+        'hierarchy.github_access_sync.verification_result',
+      ),
       lastSyncedAt: row.last_synced_at,
       lastError: row.last_error,
       retryCount: row.retry_count,

@@ -1,5 +1,8 @@
-import { deleteAccount } from '@/features/auth/session';
-import { getMyWorkspaces, getWorkspaceMembers } from '@/features/workspace';
+import { deleteAccount } from '@/features/auth/session/data';
+import {
+  getMyWorkspaces,
+  getWorkspaceMembers,
+} from '@/features/workspace/data';
 import type { WorkspaceMemberSummary } from '@/shared/api/contracts';
 
 import type { WorkspacesMeResponse } from '../model/settings-types';

@@ -14,7 +14,7 @@ export interface AuthSessionUser {
   avatarUrl?: string;
   email?: string;
   onboardingCompleted: boolean;
-  isInternal?: boolean;
+  isInternal: boolean;
 }
 
 export interface AuthSubscription {
@@ -30,14 +30,19 @@ export interface AuthSubscription {
   interval?: 'month' | 'year';
 }
 
-/** Stable session facts exposed to feature ViewModels and Views. */
+/**
+ * Stable session facts exposed to feature ViewModels and Views: a signed-in
+ * user, their plan and their roles. The session ViewModel holds one only
+ * while signed in, and null otherwise.
+ */
 export interface AuthSession {
-  authenticated: boolean;
+  authenticated: true;
   user: AuthSessionUser;
   subscription: AuthSubscription;
-  platformRole?: PlatformRole | null;
-  appRole?: AppRole;
-  appRoleSource?: AppRoleSource;
-  /** Admin-granted extras on top of appRole; empty when none or on an older backend. */
-  specialAccess?: SpecialAccess[];
+  /** null for ordinary users. */
+  platformRole: PlatformRole | null;
+  appRole: AppRole;
+  appRoleSource: AppRoleSource;
+  /** Admin-granted extras on top of appRole; empty when none. */
+  specialAccess: SpecialAccess[];
 }

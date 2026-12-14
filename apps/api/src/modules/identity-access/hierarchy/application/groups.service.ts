@@ -1,5 +1,5 @@
 import type { Group, GroupRole } from '@alphaci/api-contracts';
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { badRequest, forbidden } from '#kernel/http/coded-errors';
 import { groupNotFound, memberNotFound } from './hierarchy.errors';
 
@@ -52,9 +52,8 @@ export class GroupsService {
     @Inject(WORKSPACE_DATA_CLEANUP)
     private readonly workspaceDataCleanup: WorkspaceDataCleanupPort,
     private readonly projectMembersRepository: DeliveryProjectMembersRepository,
-    @Optional()
     @Inject(WORKSPACE_RUNTIME_DATA_CLEANUP)
-    private readonly runtimeCleanup?: WorkspaceDataCleanupPort,
+    private readonly runtimeCleanup: WorkspaceDataCleanupPort,
   ) {}
 
   async createGroup(
@@ -204,7 +203,7 @@ export class GroupsService {
 
     // Machine credentials do not depend on session membership. Revoke them
     // before deletion; a failed revocation must leave the workspace intact.
-    await this.runtimeCleanup?.purgeWorkspace(groupId);
+    await this.runtimeCleanup.purgeWorkspace(groupId);
     const deleted = await this.groupsRepository.deleteGroup(groupId);
     if (!deleted) {
       throw groupNotFound();

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
@@ -66,7 +66,7 @@ export class GithubSyncService {
     private readonly sessionUserLookup: SessionUserLookup,
     private readonly provider: GithubTeamAccessProvider,
     private readonly auditEventsService: AuditEventPublisher,
-    @Optional() private readonly databaseService?: DatabaseService,
+    private readonly databaseService: DatabaseService,
   ) {}
 
   /**
@@ -80,12 +80,6 @@ export class GithubSyncService {
     userId: string;
     assignedBy: string;
   }): Promise<Awaited<ReturnType<AssignmentsRepository['createOrReset']>>> {
-    if (!this.databaseService) {
-      throw new Error(
-        'DatabaseService is required for transactionally creating an assignment grant',
-      );
-    }
-
     return this.databaseService.withTransaction((client) =>
       this.createAssignmentAndRequestGrantWithClient(client, input),
     );

@@ -1,6 +1,19 @@
 import { z } from 'zod';
 
 import {
+  AuthMeResponseSchema,
+  SubscriptionResponseSchema,
+  UsageMeResponseSchema,
+  WorkspaceMemberSummarySchema,
+  WorkspacesMeResponseSchema,
+} from './account';
+import {
+  ProjectCiRunRerunResponseSchema,
+  ProjectCiRunSchema,
+  ProjectCiRunsResponseSchema,
+  RunsResponseSchema,
+} from './ci-runs';
+import {
   DeliveryProjectSchema,
   GroupMemberSchema,
   GroupSchema,
@@ -17,7 +30,8 @@ import {
 /*
  * The routes whose response is declared in @alphaci/api-contracts, each with the
  * schema its real response is checked against (tests/e2e/hierarchy-contracts,
- * tests/e2e/qa-tracker-contracts).
+ * tests/e2e/qa-tracker-contracts, tests/e2e/account-contracts,
+ * tests/e2e/ci-runs-contracts).
  * Keys use the route inventory form (`METHOD /api/v1/path/{param}`).
  *
  * tests/architecture/route-contracts.spec.ts requires every route to be here or
@@ -58,9 +72,29 @@ export const QA_TRACKER_CONTRACTS = {
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
 } as const;
 
+export const ACCOUNT_CONTRACTS = {
+  'GET /api/v1/auth/me': AuthMeResponseSchema,
+  'GET /api/v1/subscription/me': SubscriptionResponseSchema,
+  'GET /api/v1/usage/me': UsageMeResponseSchema,
+  'GET /api/v1/workspaces/me': WorkspacesMeResponseSchema,
+  'GET /api/v1/workspaces/{workspaceId}/members': z.array(
+    WorkspaceMemberSummarySchema,
+  ),
+} as const;
+
+export const CI_RUNS_CONTRACTS = {
+  'GET /api/v1/ci/runs': RunsResponseSchema,
+  'GET /api/v1/projects/{id}/ci-runs': ProjectCiRunsResponseSchema,
+  'GET /api/v1/projects/{id}/ci-runs/{runId}': ProjectCiRunSchema,
+  'POST /api/v1/projects/{id}/ci-runs/{runId}/rerun':
+    ProjectCiRunRerunResponseSchema,
+} as const;
+
 export const ROUTE_CONTRACTS = {
   ...HIERARCHY_CONTRACTS,
   ...QA_TRACKER_CONTRACTS,
+  ...ACCOUNT_CONTRACTS,
+  ...CI_RUNS_CONTRACTS,
 } as const;
 
 export type ContractRoute = keyof typeof ROUTE_CONTRACTS;

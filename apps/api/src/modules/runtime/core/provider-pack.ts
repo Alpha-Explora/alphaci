@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import type { ProviderCiSecretsInstaller } from '../application/ports/provider-ci-secrets-installer.port';
 import type { ProviderReleaser } from '../application/ports/provider-releaser.port';
@@ -43,7 +43,6 @@ export class RuntimeProviderPackRegistry {
   private readonly packsById = new Map<string, RuntimeProviderPack>();
 
   constructor(
-    @Optional()
     @Inject(RUNTIME_PROVIDER_PACKS)
     packs: readonly RuntimeProviderPack[] = [],
   ) {

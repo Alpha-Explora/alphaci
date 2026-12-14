@@ -1,6 +1,8 @@
 import type { SubscriptionPlan } from '#kernel/auth/session-user.interface';
 
 import type { AppConfig, GithubTeamRoleSyncMode } from './app.config.types';
+import { parseJson } from '#kernel/text/json';
+import { z } from 'zod';
 
 type Env = NodeJS.ProcessEnv;
 
@@ -128,15 +130,15 @@ export function githubConfig(env: Env): AppConfig['github'] {
 }
 
 export function subscriptionConfig(env: Env): AppConfig['subscription'] {
-  const seededPlans: Record<string, SubscriptionPlan> = {};
+  let seededPlans: Record<string, SubscriptionPlan> = {};
   try {
-    const raw = env['SUBSCRIPTION_MOCK_MAP_JSON'] ?? '{}';
-    Object.assign(
-      seededPlans,
-      JSON.parse(raw) as Record<string, SubscriptionPlan>,
+    seededPlans = parseJson(
+      z.record(z.string(), z.enum(['free', 'pro'])),
+      env['SUBSCRIPTION_MOCK_MAP_JSON'] ?? '{}',
+      'SUBSCRIPTION_MOCK_MAP_JSON',
     );
   } catch {
-    // malformed JSON — fall through with empty map
+    // Not JSON, or not a map of user to 'free' | 'pro': seed no plans.
   }
 
   return {

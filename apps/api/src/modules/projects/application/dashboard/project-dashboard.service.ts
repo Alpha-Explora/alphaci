@@ -4,8 +4,6 @@ import {
   Injectable,
   NotFoundException,
   Logger,
-  Optional,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 
 import {
@@ -61,10 +59,8 @@ import {
 /**
  * Read models and local snapshots for the project control-center screens.
  *
- * This is a real application service rather than a compatibility wrapper: it
- * owns the projection queries and snapshot write. ProjectsService keeps only a
- * narrow forwarding facade for older direct callers while controllers use this
- * class as the production read boundary.
+ * It owns the projection queries and the snapshot write, and controllers use
+ * it as the read boundary.
  */
 @Injectable()
 export class ProjectDashboardService {
@@ -72,35 +68,24 @@ export class ProjectDashboardService {
 
   constructor(
     private readonly projectsRepository: ProjectsRepository,
-    @Optional()
     @Inject(CI_TOKEN_STATUS_LOOKUP)
-    private readonly ciTokensRepository?: CiTokenStatusLookup,
-    @Optional()
+    private readonly ciTokensRepository: CiTokenStatusLookup,
     @Inject(DEPLOYMENT_TARGETS_QUERY)
-    private readonly deploymentTargetsRepository?: DeploymentTargetsQuery,
-    @Optional()
+    private readonly deploymentTargetsRepository: DeploymentTargetsQuery,
     @Inject(DEPLOYMENT_ENV_METADATA_QUERY)
-    private readonly envVarsRepository?: DeploymentEnvMetadataQuery,
-    @Optional()
+    private readonly envVarsRepository: DeploymentEnvMetadataQuery,
     @Inject(WORKFLOW_HISTORY_QUERY)
-    private readonly workflowHistoryRepository?: WorkflowHistoryQuery,
-    @Optional()
-    private readonly dashboardSnapshotsRepository?: ProjectDashboardSnapshotsRepository,
-    @Optional()
+    private readonly workflowHistoryRepository: WorkflowHistoryQuery,
+    private readonly dashboardSnapshotsRepository: ProjectDashboardSnapshotsRepository,
     @Inject(PROJECT_LINK_PORT)
-    private readonly hierarchyProjectLinkService?: ProjectLinkPort,
-    @Optional()
+    private readonly hierarchyProjectLinkService: ProjectLinkPort,
     @Inject(AUDIT_QUERY_PORT)
-    private readonly auditQueryPort?: AuditQueryPort,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
-    @Optional()
-    private readonly notificationEventPublisher?: NotificationEventPublisher,
-    @Optional()
+    private readonly auditQueryPort: AuditQueryPort,
+    private readonly auditEventPublisher: AuditEventPublisher,
+    private readonly notificationEventPublisher: NotificationEventPublisher,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
-    @Optional()
-    private readonly githubActivity?: ProjectGithubActivityService,
+    private readonly capabilityResolver: CapabilityResolverPort,
+    private readonly githubActivity: ProjectGithubActivityService,
   ) {}
 
   listProjects(
@@ -136,19 +121,16 @@ export class ProjectDashboardService {
       hierarchyRepositoryId,
     ] = await Promise.all([
       this.loadCiTokenStatus(projectId),
-      this.deploymentTargetsRepository?.listDeploymentTargets(projectId) ??
-        Promise.resolve([]),
-      this.envVarsRepository?.listEnvMetadata(projectId) ?? Promise.resolve([]),
-      this.workflowHistoryRepository?.listForProjectIdentity({
+      this.deploymentTargetsRepository.listDeploymentTargets(projectId),
+      this.envVarsRepository.listEnvMetadata(projectId),
+      this.workflowHistoryRepository.listForProjectIdentity({
         userId,
         serviceName: row.service_name,
         templateId: row.template_id,
         limit: 5,
-      }) ?? Promise.resolve([]),
-      this.dashboardSnapshotsRepository?.findLatestByProject(projectId) ??
-        Promise.resolve(null),
-      this.hierarchyProjectLinkService?.getLinkedRepositoryId(projectId) ??
-        Promise.resolve(null),
+      }),
+      this.dashboardSnapshotsRepository.findLatestByProject(projectId),
+      this.hierarchyProjectLinkService.getLinkedRepositoryId(projectId),
     ]);
 
     const project = toProvisionedProject(row);
@@ -157,8 +139,7 @@ export class ProjectDashboardService {
     const failedEnvCount = envMetadata.filter(
       (metadata) => metadata.status === 'failed',
     ).length;
-    const capabilities =
-      this.capabilityResolver?.deployment() ?? new Set<CapabilityKey>();
+    const capabilities = this.capabilityResolver.deployment();
 
     return {
       project: {
@@ -214,12 +195,6 @@ export class ProjectDashboardService {
   ): Promise<ProjectSyncSnapshotResponse> {
     if (!this.capabilityEnabled('projects.sync-snapshots')) {
       throw new BadRequestException('Project sync snapshots are disabled');
-    }
-
-    if (!this.dashboardSnapshotsRepository) {
-      throw new ServiceUnavailableException(
-        'Project dashboard snapshots are not configured',
-      );
     }
 
     const startedAt = new Date().toISOString();
@@ -296,16 +271,8 @@ export class ProjectDashboardService {
       throw new NotFoundException('Project not found');
     }
 
-    if (!this.auditQueryPort) {
-      return {
-        enabled: this.capabilityEnabled('platform.audit-events'),
-        items: [],
-        next: null,
-      };
-    }
-
     const sync =
-      options.before === undefined && this.githubActivity
+      options.before === undefined
         ? await this.githubActivity.syncIfDue(project, userId, oauthToken)
         : null;
 
@@ -344,7 +311,7 @@ export class ProjectDashboardService {
   ): Promise<string | null> {
     try {
       return (
-        (await this.hierarchyProjectLinkService?.getProjectFolder(projectId))
+        (await this.hierarchyProjectLinkService.getProjectFolder(projectId))
           ?.deliveryProjectId ?? null
       );
     } catch (error) {
@@ -380,11 +347,11 @@ export class ProjectDashboardService {
   private async loadCiTokenStatus(
     projectId: string,
   ): Promise<ProjectTokenStatus | null> {
-    return this.ciTokensRepository?.findProjectTokenStatus(projectId) ?? null;
+    return this.ciTokensRepository.findProjectTokenStatus(projectId);
   }
 
   private capabilityEnabled(key: CapabilityKey): boolean {
-    return this.capabilityResolver?.deployment().has(key) ?? false;
+    return this.capabilityResolver.deployment().has(key);
   }
 
   private async recordProductEvent(input: {
@@ -396,14 +363,14 @@ export class ProjectDashboardService {
     metadata: Record<string, unknown>;
   }): Promise<void> {
     await Promise.all([
-      this.auditEventPublisher?.recordProjectEvent({
+      this.auditEventPublisher.recordProjectEvent({
         actorUserId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,
         message: input.body,
         metadata: input.metadata,
       }),
-      this.notificationEventPublisher?.record({
+      this.notificationEventPublisher.record({
         userId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,

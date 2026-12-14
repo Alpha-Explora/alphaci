@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import {
   badRequest,
@@ -76,9 +76,8 @@ export class ProjectTodosService {
     private readonly todos: ProjectTodosRepository,
     private readonly context: QaProjectContextService,
     private readonly access: QaAccessService,
-    @Optional()
     @Inject(NotificationEventPublisher)
-    private readonly notifications?: NotificationEventSink,
+    private readonly notifications: NotificationEventSink,
   ) {}
 
   async list(
@@ -291,12 +290,7 @@ export class ProjectTodosService {
     row: ProjectTodoRow,
     actor: TodoActor,
   ): Promise<void> {
-    if (
-      !this.notifications ||
-      !row.assignee_id ||
-      row.assignee_id === actor.userId
-    )
-      return;
+    if (!row.assignee_id || row.assignee_id === actor.userId) return;
     try {
       const anchor = await this.context.anchorProjectId(project);
       if (!anchor) return;

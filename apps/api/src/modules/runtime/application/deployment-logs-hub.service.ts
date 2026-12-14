@@ -49,28 +49,15 @@ export interface DeploymentLogsReader {
   read(query: DeploymentLogsQuery): Promise<DeploymentLogsResponse>;
 }
 
-/** Append-mode stream events, exactly as the SSE `data` payload. */
-export type DeploymentLogStreamEvent =
-  | ({ kind: 'snapshot' } & DeploymentLogsResponse)
-  | { kind: 'append'; source: DeploymentLogsSource; logs: DeploymentLogLine[] }
-  | { kind: 'status'; source: 'unavailable'; reason?: string | undefined }
-  | {
-      kind: 'status';
-      source: 'live';
-      rateLimited: true;
-      retryAfterMs: number;
-    };
+import type {
+  DeploymentLogStreamEvent,
+  LegacyDeploymentLogStreamEvent,
+} from '@alphaci/api-contracts';
 
-/** Legacy (non-append) stream events: a full snapshot per tick, the rate-limit notice, or a terminal failure. */
-export type LegacyDeploymentLogStreamEvent =
-  | DeploymentLogsResponse
-  | { source: 'simulated'; reason: string; logs: [] }
-  | {
-      source: 'live';
-      rateLimited: true;
-      retryAfterMs: number;
-      logs: [];
-    };
+export type {
+  DeploymentLogStreamEvent,
+  LegacyDeploymentLogStreamEvent,
+} from '@alphaci/api-contracts';
 
 interface TailSubscriber {
   out: Subscriber<DeploymentLogStreamEvent>;

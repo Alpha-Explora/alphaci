@@ -1,10 +1,8 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import { EnvTokenEncryptionService } from './encryption.service';
@@ -21,6 +19,7 @@ import type { CreateProviderConnectionDto } from '../api/dto/create-provider-con
 import { ProviderConnectionsRepository } from '../infrastructure/repositories/provider-connections.repository';
 import { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
 import type { DeploymentProvider } from '../core/deployment-provider.contract';
+import { forbidden } from '#kernel/http/coded-errors';
 
 @Injectable()
 export class ProviderConnectionsService {
@@ -32,8 +31,7 @@ export class ProviderConnectionsService {
     // Required (not @Optional): the role check must never silently vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
-    @Optional()
-    private readonly providerRegistry?: DeploymentProviderRegistry<DeploymentProvider>,
+    private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
   ) {}
 
   async createProviderConnection(
@@ -41,7 +39,7 @@ export class ProviderConnectionsService {
     dto: CreateProviderConnectionDto,
   ) {
     await this.assertCanManageProviderConnections(userId);
-    const provider = this.providerRegistry?.find(dto.provider);
+    const provider = this.providerRegistry.find(dto.provider);
     if (!provider?.capabilities.envProvisioning) {
       throw new BadRequestException('Unsupported provider');
     }
@@ -95,12 +93,10 @@ export class ProviderConnectionsService {
   ): Promise<void> {
     const role = (await this.appRoleLookup.findAppRole(userId)) ?? 'member';
     if (!canManageProjectLifecycle(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Only a lead or admin may manage provider connections.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Only a lead or admin may manage provider connections.',
+      );
     }
   }
 }

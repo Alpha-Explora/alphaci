@@ -1,6 +1,7 @@
-import { Controller, Get, Inject, Optional } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import type { CapabilitiesResponse } from '@alphaci/api-contracts';
 import type { AppConfig } from '#kernel/config/app.config';
 import {
   CLIENT_POLICY_SOURCE,
@@ -10,7 +11,10 @@ import {
   CAPABILITY_RESOLVER,
   type CapabilityResolverPort,
 } from '#kernel/composition/capability-resolver.port';
-import type { CapabilityKey } from '#kernel/composition/capability-types';
+import type {
+  CapabilityKey,
+  Edition,
+} from '#kernel/composition/capability-types';
 import {
   DEPLOYMENT_PROVIDER_CATALOG,
   type DeploymentProviderCatalogPort,
@@ -25,13 +29,12 @@ export class CapabilitiesController {
     private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(DEPLOYMENT_PROVIDER_CATALOG)
     private readonly providerCatalog: DeploymentProviderCatalogPort,
-    @Optional()
     @Inject(CLIENT_POLICY_SOURCE)
-    private readonly clientPolicySource: ClientPolicySource | null,
+    private readonly clientPolicySource: ClientPolicySource,
   ) {}
 
   @Get()
-  getCapabilities() {
+  getCapabilities(): CapabilitiesResponse<CapabilityKey, Edition> {
     const config = this.configService.getOrThrow<AppConfig>('app');
     const capabilityKeys = this.capabilityResolver.deployment();
     const has = (key: CapabilityKey): boolean => capabilityKeys.has(key);
@@ -43,7 +46,7 @@ export class CapabilitiesController {
       const values = config.composition.options[key];
       return has(key) && values !== undefined ? { options: { ...values } } : {};
     };
-    const clientPolicy = this.clientPolicySource?.deployment() ?? null;
+    const clientPolicy = this.clientPolicySource.deployment();
     const clientCompositionEnabled =
       has('runtime.client-composition') && clientPolicy !== null;
     const enabled = has('runtime.env-provisioning');

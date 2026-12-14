@@ -1,12 +1,9 @@
 import {
   BadRequestException,
-  ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import {
@@ -20,7 +17,7 @@ import {
 import {
   GITHUB_PROJECT_PORT,
   GithubRepoDeleteError,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
   type GithubRepoDeleteErrorCode,
 } from '#kernel/ports/github.port';
 import { canManageProjectLifecycle } from '#kernel/rules/persona-access.rules';
@@ -42,12 +39,12 @@ import {
   sonarProjectKeyFor,
   type SonarAutomaticAnalysisResult,
 } from './sonar-cloud-setup.service';
+import { conflict, forbidden } from '#kernel/http/coded-errors';
 
 /**
- * Narrow compatibility port for the provisioning use cases that are still
- * implemented by ProjectsService. The lifecycle application slice does not
- * depend on that concrete class, so provisioning can be extracted later
- * without recreating a cross-context service cycle.
+ * The provisioning use cases the lifecycle slice re-exposes, implemented by
+ * ProjectProvisioningApplicationService. Lifecycle depends on this port, not
+ * on that class.
  */
 export interface ProjectProvisioningPort {
   createProject(
@@ -68,9 +65,8 @@ export const PROJECT_PROVISIONING_PORT = Symbol('ProjectProvisioningPort');
 /**
  * Project lifecycle application use cases.
  *
- * Disconnect and repository-sync behavior is owned here. Provisioning remains
- * an explicit compatibility seam behind ProjectProvisioningPort; it is not a
- * second implementation or a concrete ProjectsService dependency.
+ * Disconnect and repository-sync behavior is owned here. Provisioning is
+ * reached through ProjectProvisioningPort.
  */
 @Injectable()
 export class ProjectLifecycleService {
@@ -81,18 +77,12 @@ export class ProjectLifecycleService {
     private readonly provisioningPort: ProjectProvisioningPort,
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
-    @Optional()
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
-    private readonly notificationEventPublisher?: NotificationEventPublisher,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
-    @Optional()
+    private readonly githubService: GithubRepositoriesPort,
+    private readonly notificationEventPublisher: NotificationEventPublisher,
+    private readonly auditEventPublisher: AuditEventPublisher,
     @Inject(DEPLOYMENT_PROVIDER_RESOURCES_TEARDOWN)
-    private readonly providerResourcesTeardown?: DeploymentProviderResourcesTeardown,
-    @Optional()
-    private readonly sonarCloud?: SonarCloudSetupService,
+    private readonly providerResourcesTeardown: DeploymentProviderResourcesTeardown,
+    private readonly sonarCloud: SonarCloudSetupService,
   ) {}
 
   createProject(
@@ -168,12 +158,10 @@ export class ProjectLifecycleService {
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canManageProjectLifecycle(role)) {
       await this.maybeRejectGithubDelete(deleteGithubRepo, userId, projectId);
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Only a lead or admin may disconnect this project.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Only a lead or admin may disconnect this project.',
+      );
     }
 
     const { githubRepoDeleted, githubRepoDeleteError } =
@@ -207,12 +195,10 @@ export class ProjectLifecycleService {
      * or a mistyped name leaves every other resource untouched.
      */
     if (githubRepoDeleteError) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: githubRepoDeleteError.code,
-        message: `${githubRepoDeleteError.message} The project was kept so you can try again.`,
-      });
+      throw conflict(
+        githubRepoDeleteError.code,
+        `${githubRepoDeleteError.message} The project was kept so you can try again.`,
+      );
     }
 
     const alreadyDone = githubRepoDeleted
@@ -246,9 +232,7 @@ export class ProjectLifecycleService {
       );
     }
 
-    await (
-      this.auditEventPublisher ?? this.auditEventsService
-    )?.recordProjectEvent({
+    await this.auditEventPublisher.recordProjectEvent({
       actorUserId: userId,
       workspaceId: project.workspace_id ?? null,
       eventCode: 'project_disconnected',
@@ -289,22 +273,18 @@ export class ProjectLifecycleService {
 
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canManageProjectLifecycle(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Only a lead or admin may repair this project.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Only a lead or admin may repair this project.',
+      );
     }
 
     const [owner, repo] = project.repo_full_name.split('/');
-    if (!owner || !repo || !this.sonarCloud) {
+    if (!owner || !repo) {
       return {
         projectKey: '',
         disabled: false,
-        message: this.sonarCloud
-          ? `Could not derive an owner/repo from '${project.repo_full_name}'.`
-          : 'SonarCloud repair is not available on this server.',
+        message: `Could not derive an owner/repo from '${project.repo_full_name}'.`,
       };
     }
 
@@ -332,15 +312,6 @@ export class ProjectLifecycleService {
     userId: string,
     alreadyDone: string,
   ): Promise<number> {
-    if (!this.providerResourcesTeardown) {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'provider_delete_failed',
-        message: `Deployment deletion is not available on this server, so nothing was deleted from Render or Vercel.${alreadyDone} Untick "also delete the deployments" to disconnect without them. The project was kept.`,
-      });
-    }
-
     const result =
       await this.providerResourcesTeardown.deleteProviderResourcesForProject(
         projectId,
@@ -353,12 +324,10 @@ export class ProjectLifecycleService {
             `${failure.provider} ${failure.providerProjectName}: ${failure.message}`,
         )
         .join('; ');
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'provider_delete_failed',
-        message: `Some deployments could not be deleted (${failures}).${alreadyDone} The project was kept so you can try again.`,
-      });
+      throw conflict(
+        'provider_delete_failed',
+        `Some deployments could not be deleted (${failures}).${alreadyDone} The project was kept so you can try again.`,
+      );
     }
     return result.deleted.length;
   }
@@ -372,14 +341,12 @@ export class ProjectLifecycleService {
   ): Promise<boolean> {
     const [owner, repo] = repoFullName.split('/');
     const result =
-      owner && repo && this.sonarCloud
+      owner && repo
         ? await this.sonarCloud.deleteProject(owner, repo)
         : {
             status: 'failed' as const,
             sonarProjectKey: '',
-            message: this.sonarCloud
-              ? `Could not derive an owner/repo from '${repoFullName}'.`
-              : 'SonarCloud deletion is not available on this server.',
+            message: `Could not derive an owner/repo from '${repoFullName}'.`,
           };
 
     await this.recordProductEvent({
@@ -403,12 +370,10 @@ export class ProjectLifecycleService {
     });
 
     if (result.status === 'failed') {
-      throw new ConflictException({
-        statusCode: 409,
-        error: 'Conflict',
-        code: 'sonar_delete_failed',
-        message: `The SonarCloud project could not be deleted: ${result.message}${alreadyDone} Untick "also delete the SonarCloud project" to disconnect without it. The project was kept.`,
-      });
+      throw conflict(
+        'sonar_delete_failed',
+        `The SonarCloud project could not be deleted: ${result.message}${alreadyDone} Untick "also delete the SonarCloud project" to disconnect without it. The project was kept.`,
+      );
     }
     return result.status === 'deleted';
   }
@@ -645,21 +610,14 @@ export class ProjectLifecycleService {
     metadata: Record<string, unknown>;
   }): Promise<void> {
     await Promise.all([
-      this.auditEventPublisher?.recordProjectEvent({
+      this.auditEventPublisher.recordProjectEvent({
         actorUserId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,
         message: input.body,
         metadata: input.metadata,
-      }) ??
-        this.auditEventsService?.recordProjectEvent({
-          actorUserId: input.userId,
-          projectId: input.projectId,
-          eventCode: input.eventCode,
-          message: input.body,
-          metadata: input.metadata,
-        }),
-      this.notificationEventPublisher?.record({
+      }),
+      this.notificationEventPublisher.record({
         userId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,

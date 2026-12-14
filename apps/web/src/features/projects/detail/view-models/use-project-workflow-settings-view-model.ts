@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { getCentralWorkflowTags } from '@/features/workflows';
+import { getCentralWorkflowTags } from '@/features/workflows/data';
 import { projectsRepository } from '../../data/projects-repository';
 import type { ProjectStatus } from '../../model/projects-types';
 import type {
@@ -13,6 +13,7 @@ import type {
 import { apiErrorReason } from '../model/api-error-reason';
 import { workspacePermissionErrorMessage } from '../model/workspace-permission-errors';
 import { useLazyProjectQuery } from './use-lazy-project-query';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectWorkflowSettingsViewModel {
   status: ProjectStatus;
@@ -55,29 +56,25 @@ export function useProjectWorkflowSettingsViewModel(options: {
   const [creatingPr, setCreatingPr] = useState(false);
   const [tags, setTags] = useState<string[] | null>(null);
   const [tagsError, setTagsError] = useState<string | null>(null);
-  const tagsReq = useRef(0);
+  const tagRequests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!enabled || tags || tagsError) return;
 
-    tagsReq.current += 1;
-    const id = tagsReq.current;
-    let active = true;
+    const lease = tagRequests.begin();
 
     getCentralWorkflowTags()
       .then((response) => {
-        if (!active || id !== tagsReq.current) return;
+        if (!lease.isCurrent()) return;
         setTags(response.tags);
       })
       .catch(() => {
-        if (!active || id !== tagsReq.current) return;
+        if (!lease.isCurrent()) return;
         setTagsError('Unable to load available workflow refs.');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [enabled, tags, tagsError]);
+    return () => lease.cancel();
+  }, [enabled, tags, tagsError, tagRequests]);
 
   const previewForProject =
     preview?.settings.projectId === projectId ? preview : null;

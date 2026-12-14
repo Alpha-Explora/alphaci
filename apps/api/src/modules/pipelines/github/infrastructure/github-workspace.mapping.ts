@@ -12,6 +12,8 @@ import type {
   GitHubComparisonCommit,
   GitHubPullRequestCheck,
 } from '#kernel/ports/github.port';
+import { parseJson } from '#kernel/text/json';
+import { z } from 'zod';
 
 /** Max bytes of a blob we will decode and send to a browser. */
 export const MAX_FILE_BYTES = 512 * 1024;
@@ -268,10 +270,19 @@ export function encodeRef(ref: string): string {
   return encodeURIComponent(ref).replace(/%2F/gi, '/');
 }
 
-interface GitHubValidationBody {
-  message?: string;
-  errors?: { message?: string; field?: string; code?: string }[];
-}
+/** GitHub's 422 body, as far as validationMessage reads it. */
+const GitHubValidationBodySchema = z.looseObject({
+  message: z.string().optional(),
+  errors: z
+    .array(
+      z.looseObject({
+        message: z.string().optional(),
+        field: z.string().optional(),
+        code: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
 
 /**
  * GitHub's 422 as one sentence a person can act on.
@@ -283,9 +294,9 @@ interface GitHubValidationBody {
  * branch that is wrong.
  */
 export function validationMessage(text: string): string {
-  let parsed: GitHubValidationBody;
+  let parsed: z.output<typeof GitHubValidationBodySchema>;
   try {
-    parsed = JSON.parse(text) as GitHubValidationBody;
+    parsed = parseJson(GitHubValidationBodySchema, text, 'GitHub 422 body');
   } catch {
     return text.slice(0, 300) || 'GitHub rejected the request.';
   }

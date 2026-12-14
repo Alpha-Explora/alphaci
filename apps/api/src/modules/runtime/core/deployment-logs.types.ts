@@ -8,47 +8,22 @@
  * somewhere both sides may import.
  */
 
-export type LogLevel = 'error' | 'warn' | 'info' | 'debug';
-export type LogDirection = 'backward' | 'forward';
-export type LogFilterKey = 'level' | 'type' | 'text' | 'instance';
-export type LogLineType = 'app' | 'build' | 'request';
+import type { LogDirection, LogLevel } from '@alphaci/api-contracts';
 
-export interface DeploymentLogLine {
-  /** Provider line id; dedupe key. */
-  id: string;
-  timestamp: string;
-  message: string;
-  level: LogLevel;
-  type: LogLineType | null;
-  instance: string | null;
-  /** Every raw label the provider attached, for parity/debug. */
-  labels: Record<string, string>;
-}
-
-export interface DeploymentLogsWindow {
-  startTime: string;
-  endTime: string;
-}
-
-/**
- * 'simulated' is reserved for local-mock mode (live providers disabled
- * platform-wide). A live provider call that fails reports 'unavailable' with
- * a reason and no lines - it must never silently fall back to sample data,
- * which is what the old behaviour did and this contract replaces.
+/*
+ * The response shapes are defined once in `@alphaci/api-contracts`, which the
+ * web app imports too, and re-exported here.
  */
-export type DeploymentLogsSource = 'live' | 'unavailable' | 'simulated';
-
-export interface DeploymentLogsResponse {
-  source: DeploymentLogsSource;
-  reason?: string;
-  /** Always oldest -> newest, whatever direction was queried. */
-  logs: DeploymentLogLine[];
-  hasMore: boolean;
-  /** Pass back as startTime/endTime with the SAME direction for the next page. */
-  next: DeploymentLogsWindow | null;
-  /** Filters this provider supports; callers should only render these. */
-  filters: LogFilterKey[];
-}
+export type {
+  DeploymentLogLine,
+  DeploymentLogsResponse,
+  DeploymentLogsSource,
+  DeploymentLogsWindow,
+  LogDirection,
+  LogFilterKey,
+  LogLevel,
+  LogLineType,
+} from '@alphaci/api-contracts';
 
 /** Query knobs accepted by the deployment logs endpoint and its SSE stream. */
 export interface DeploymentLogsQuery {

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import {
   PROVIDER_RELEASERS,
@@ -12,7 +12,6 @@ export class ProviderReleaserRegistry implements ProviderReleaserRegistryPort {
   private readonly releasersByProvider = new Map<string, ProviderReleaser>();
 
   constructor(
-    @Optional()
     @Inject(PROVIDER_RELEASERS)
     releasers: readonly ProviderReleaser[] = [],
   ) {

@@ -1,24 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-
-import {
-  deleteConfigurationEntry,
-  getRepositoryConfiguration,
-  putConfigurationSecret,
-  putConfigurationVariable,
-} from '@/features/groups';
-import { ApiError } from '@/shared/api/request';
-import {
-  CONFIGURATION_LEAD_ONLY_NOTE,
-  roleGateMessage,
-} from '../../model/role-gate-rules';
+import { CONFIGURATION_LEAD_ONLY_NOTE } from '../../model/role-gate-rules';
 import type {
   ConfigurationItemMetadata,
   ConfigurationType,
-  RepositoryConfigurationResponse,
 } from '@/features/groups';
-import { timeAgo, useApiResource } from '@/features/groups';
+import { timeAgo } from '@/features/groups';
+import {
+  useConfigDeleteViewModel,
+  useConfigWriteViewModel,
+  useRepositoryConfigurationViewModel,
+} from '../view-models/use-repository-configuration-view-model';
 import { LoadingRows, ResourceBoundary, SectionHeader } from './primitives';
 
 /**
@@ -40,60 +32,16 @@ function ConfigWriteForm({
   configurationType: ConfigurationType;
   onWritten: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [value, setValue] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const form = useConfigWriteViewModel({
+    repositoryId,
+    configurationType,
+    onWritten,
+  });
   const isSecret = configurationType === 'secret';
 
-  function reset() {
-    setName('');
-    setValue('');
-    setError(null);
-  }
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    const trimmedName = name.trim();
-    if (!trimmedName || !value) {
-      setError('Both a name and a value are required.');
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      const payload = {
-        value,
-        environmentScope: 'non_production' as const,
-      };
-      if (isSecret) {
-        await putConfigurationSecret(repositoryId, trimmedName, payload);
-      } else {
-        await putConfigurationVariable(repositoryId, trimmedName, payload);
-      }
-      reset();
-      setOpen(false);
-      onWritten();
-    } catch (cause) {
-      setError(
-        roleGateMessage(cause) ??
-          (cause instanceof ApiError && cause.status === 403
-            ? "You're not allowed to write configuration here."
-            : `The ${configurationType} could not be saved. Please try again.`),
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (!open) {
+  if (!form.open) {
     return (
-      <button
-        type="button"
-        className="hier-btn-sm"
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className="hier-btn-sm" onClick={form.openForm}>
         Add {configurationType}
       </button>
     );
@@ -101,7 +49,10 @@ function ConfigWriteForm({
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.submit();
+      }}
       noValidate
       className="hier-inline-form"
       style={{
@@ -122,8 +73,8 @@ function ConfigWriteForm({
         <input
           id={`cfg-name-${configurationType}`}
           className="hier-input"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
+          value={form.name}
+          onChange={(event) => form.setName(event.target.value)}
           placeholder={isSecret ? 'API_TOKEN' : 'FEATURE_FLAG'}
           autoComplete="off"
         />
@@ -139,8 +90,8 @@ function ConfigWriteForm({
           id={`cfg-value-${configurationType}`}
           className="hier-input"
           type={isSecret ? 'password' : 'text'}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
+          value={form.value}
+          onChange={(event) => form.setValue(event.target.value)}
           autoComplete="off"
           spellCheck={false}
         />
@@ -164,28 +115,29 @@ function ConfigWriteForm({
         </select>
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <button type="submit" className="primary-button" disabled={submitting}>
-          {submitting ? 'Saving…' : 'Save'}
+        <button
+          type="submit"
+          className="primary-button"
+          disabled={form.submitting}
+        >
+          {form.submitting ? 'Saving…' : 'Save'}
         </button>
         <button
           type="button"
           className="ghost-button"
-          onClick={() => {
-            reset();
-            setOpen(false);
-          }}
-          disabled={submitting}
+          onClick={form.cancel}
+          disabled={form.submitting}
         >
           Cancel
         </button>
       </div>
-      {error && (
+      {form.error && (
         <p
           className="error-text"
           role="alert"
           style={{ margin: 0, width: '100%' }}
         >
-          {error}
+          {form.error}
         </p>
       )}
     </form>
@@ -205,24 +157,11 @@ function ConfigList({
   canWrite: boolean;
   onDeleted: () => void;
 }) {
-  const [busyName, setBusyName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleDelete(name: string) {
-    setBusyName(name);
-    setError(null);
-    try {
-      await deleteConfigurationEntry(repositoryId, configurationType, name);
-      onDeleted();
-    } catch (cause) {
-      setError(
-        roleGateMessage(cause) ??
-          `The ${configurationType} could not be deleted. Please try again.`,
-      );
-    } finally {
-      setBusyName(null);
-    }
-  }
+  const deletion = useConfigDeleteViewModel({
+    repositoryId,
+    configurationType,
+    onDeleted,
+  });
 
   if (items.length === 0) {
     return (
@@ -234,13 +173,13 @@ function ConfigList({
 
   return (
     <>
-      {error ? (
+      {deletion.error ? (
         <p
           className="error-text"
           role="alert"
           style={{ margin: '0.5rem 1rem' }}
         >
-          {error}
+          {deletion.error}
         </p>
       ) : null}
       {items.map((item) => (
@@ -267,8 +206,8 @@ function ConfigList({
               <button
                 type="button"
                 className="hier-btn-danger"
-                disabled={busyName === item.name}
-                onClick={() => void handleDelete(item.name)}
+                disabled={deletion.busyName === item.name}
+                onClick={() => void deletion.remove(item.name)}
               >
                 Delete
               </button>
@@ -289,10 +228,7 @@ export function ConfigurationPanel({
   canWrite: boolean;
 }) {
   const { data, state, reload } =
-    useApiResource<RepositoryConfigurationResponse>(
-      () => getRepositoryConfiguration(repositoryId),
-      [repositoryId],
-    );
+    useRepositoryConfigurationViewModel(repositoryId);
 
   if (state === 'loading') {
     return <LoadingRows rows={2} />;

@@ -8,6 +8,7 @@ import {
 import type {
   AppRole,
   DeploymentTarget,
+  DeploymentTargetActionsResponse,
 } from '../../../../../../src/shared/api/contracts';
 import {
   useDeploymentTargetsViewModel,
@@ -48,12 +49,14 @@ function target(overrides: Partial<DeploymentTarget> = {}): DeploymentTarget {
     buildCommand: null,
     startCommand: null,
     environmentMap: {},
+    deploymentStrategy: 'render_git_connected',
+    providerMetadata: {},
     status: 'active',
     ...overrides,
   };
 }
 
-function enabledActions() {
+function enabledActions(): DeploymentTargetActionsResponse {
   return {
     targetId: 'target-1',
     provider: 'render' as const,
@@ -61,6 +64,7 @@ function enabledActions() {
       sync: { enabled: true, mode: 'local_metadata' as const },
       detach: { enabled: true },
       reinstallDeploymentSecrets: { enabled: true },
+      rollback: { enabled: false, resumable: false },
       openProviderDashboard: { enabled: true, url: null },
       openProviderConsole: { enabled: true, url: null },
     },

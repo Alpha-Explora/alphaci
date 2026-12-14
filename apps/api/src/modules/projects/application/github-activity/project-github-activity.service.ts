@@ -1,10 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import {
   AUDIT_EXTERNAL_INGEST_PORT,
@@ -16,7 +10,7 @@ import {
   type GitHubPullRequestHeadline,
   type GitHubPushCommits,
   type GitHubRepositoryEvent,
-  type GithubProjectPort,
+  type GithubActivityPort,
 } from '#kernel/ports/github.port';
 import {
   ProjectsRepository,
@@ -81,16 +75,15 @@ export class ProjectGithubActivityService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubActivityPort,
     private readonly tokens: ProjectGithubTokenResolver,
-    @Optional()
     @Inject(AUDIT_EXTERNAL_INGEST_PORT)
-    private readonly ingest?: AuditExternalIngestPort,
+    private readonly ingest: AuditExternalIngestPort,
   ) {}
 
   /** Whether syncing is possible at all (recording on, audit module wired). */
   isEnabled(): boolean {
-    return this.ingest?.isRecording() === true;
+    return this.ingest.isRecording() === true;
   }
 
   /**

@@ -22,7 +22,7 @@ import type { PendingAccount } from '../model/pending-account';
 
 function mapSession(dto: AuthMeResponse): AuthSession {
   return {
-    authenticated: dto.authenticated,
+    authenticated: true,
     user: { ...dto.user },
     subscription: { ...dto.subscription },
     platformRole: dto.platformRole,
@@ -33,6 +33,7 @@ function mapSession(dto: AuthMeResponse): AuthSession {
 }
 
 function mapPendingAccount(dto: PendingAccountResponse): PendingAccount {
+  if (!dto.pending) return { pending: false };
   return {
     pending: dto.pending,
     login: dto.login,
@@ -42,6 +43,7 @@ function mapPendingAccount(dto: PendingAccountResponse): PendingAccount {
   };
 }
 
+/** The signed-in session. Without one the API answers 401 (see authErrorStatus). */
 export async function getCurrentSession(): Promise<AuthSession> {
   return mapSession(await fetchAuthSession());
 }

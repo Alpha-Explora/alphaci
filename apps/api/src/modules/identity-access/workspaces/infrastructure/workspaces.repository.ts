@@ -1,41 +1,29 @@
+import type {
+  WorkspaceKind,
+  WorkspaceMemberSummary,
+  WorkspaceRole,
+  WorkspaceSummary,
+} from '@alphaci/api-contracts';
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
 
-/**
- * `admin` here is the TOP workspace/group membership tier (product label
- * "Lead", formerly stored as `owner`) — see ROLE_VALUE_RENAME_PLAN.md §2.1.
- * This is UNRELATED to `identity.platform_admins.role` (`'admin' |
- * 'super_admin'`), the separate platform-wide admin tier. Same literal
- * string, two different systems — do not conflate them.
+/*
+ * The workspace HTTP shapes are defined once in `@alphaci/api-contracts`, which
+ * the web app imports too. Change them there: a change that breaks the web
+ * then fails its typecheck in the same pull request.
+ *
+ * `admin` in WorkspaceRole is the TOP workspace/group membership tier (product
+ * label "Lead", formerly stored as `owner`) — see ROLE_VALUE_RENAME_PLAN.md
+ * §2.1. It is UNRELATED to `identity.platform_admins.role`, the platform-wide
+ * admin tier. Same literal string, two different systems.
  */
-export type WorkspaceRole = 'admin' | 'delegated_lead' | 'member' | 'viewer';
-/**
- * `kind` is retained as a single-member union rather than dropped because the
- * column still exists and is still selected. Every workspace is a team - a
- * workspace IS a team - and the CHECK constraint enforces that as of the
- * personal-workspace removal migration.
- */
-export type WorkspaceKind = 'team';
-
-export interface WorkspaceSummary {
-  id: string;
-  name: string;
-  kind: WorkspaceKind;
-  role: WorkspaceRole;
-}
-
-export interface WorkspaceMemberSummary {
-  id: string;
-  workspaceId: string;
-  userId: string;
-  role: WorkspaceRole;
-  login: string;
-  name: string;
-  email: string | null;
-  avatarUrl: string | null;
-  createdAt: string;
-}
+export type {
+  WorkspaceKind,
+  WorkspaceMemberSummary,
+  WorkspaceRole,
+  WorkspaceSummary,
+} from '@alphaci/api-contracts';
 
 export interface WorkspaceMembership {
   workspaceId: string;

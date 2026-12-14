@@ -37,7 +37,7 @@ describe('useWorkspaceSelectionViewModel', () => {
 
   it('loads and publishes the mapped workspaces through the selection context', async () => {
     const response = {
-      enabled: true,
+      enabled: true as const,
       items: [
         {
           id: 'workspace-1',
@@ -166,7 +166,7 @@ describe('useWorkspaceSelectionViewModel', () => {
 
   describe('for a platform admin', () => {
     const mine = {
-      enabled: true,
+      enabled: true as const,
       items: [
         {
           id: 'workspace-1',

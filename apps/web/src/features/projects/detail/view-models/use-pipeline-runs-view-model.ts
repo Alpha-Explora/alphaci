@@ -13,7 +13,7 @@ import {
   type WorkflowRunSummary,
 } from '../data/project-workspace-api';
 import type { ProjectStatus } from '../../model/projects-types';
-import { getRuns } from '@/features/runs';
+import { getRuns } from '@/features/runs/data';
 import type { RunGroup } from '@/shared/api/contracts';
 import { WORKING_BRANCH } from '@/shared/api/pipeline-branches';
 import {

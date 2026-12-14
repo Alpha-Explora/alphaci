@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 
+import type { SubscriptionResponse } from '@alphaci/api-contracts';
+
 import type { SessionUser } from '#kernel/auth/session-user.interface';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { ActivateSubscriptionDto } from './dto/activate-subscription.dto';
@@ -20,7 +22,7 @@ export class SubscriptionController {
 
   @Get('me')
   @UseGuards(SessionAuthGuard)
-  async getSubscription(@Req() req: Request) {
+  async getSubscription(@Req() req: Request): Promise<SubscriptionResponse> {
     const user = this.getUser(req);
 
     return {
@@ -37,17 +39,20 @@ export class SubscriptionController {
   async activateMonthly(
     @Req() req: Request,
     @Body() body: ActivateSubscriptionDto,
-  ) {
+  ): Promise<SubscriptionResponse> {
     return this.activateInternal(req, body);
   }
 
   @Post('monthly/cancel')
   @UseGuards(SessionAuthGuard)
-  async cancelMonthly(@Req() req: Request) {
+  async cancelMonthly(@Req() req: Request): Promise<SubscriptionResponse> {
     return this.cancelInternal(req);
   }
 
-  private async activateInternal(req: Request, body: ActivateSubscriptionDto) {
+  private async activateInternal(
+    req: Request,
+    body: ActivateSubscriptionDto,
+  ): Promise<SubscriptionResponse> {
     const user = this.getUser(req);
 
     return {
@@ -58,7 +63,7 @@ export class SubscriptionController {
     };
   }
 
-  private async cancelInternal(req: Request) {
+  private async cancelInternal(req: Request): Promise<SubscriptionResponse> {
     const user = this.getUser(req);
 
     return {

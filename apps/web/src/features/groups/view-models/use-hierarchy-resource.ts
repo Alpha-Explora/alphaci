@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/shared/api/request';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /**
  * Load state for any hierarchy resource. 403 and 404 are first-class UI states
@@ -69,7 +70,7 @@ export function useApiResource<T>(
   const [data, setDataState] = useState<T | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [nonce, setNonce] = useState(0);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const enabled = options?.enabled ?? true;
   const key = JSON.stringify([...deps, nonce]);
 
@@ -84,21 +85,19 @@ export function useApiResource<T>(
 
   useEffect(() => {
     if (!enabled) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     void latest.current
       .fetcher()
       .then((result) => {
-        if (requestId !== requestRef.current) return;
+        if (!lease.isCurrent()) return;
         setDataState(result);
         const empty = latest.current.emptyWhen?.(result) ?? false;
         setOutcome({ key, state: empty ? 'empty' : 'ready', error: null });
       })
       .catch((cause: unknown) => {
-        if (requestId === requestRef.current)
-          setOutcome(failureOutcome(key, cause));
+        if (lease.isCurrent()) setOutcome(failureOutcome(key, cause));
       });
-  }, [enabled, key]);
+  }, [enabled, key, requests]);
 
   const reload = useCallback(() => {
     if (enabled) setNonce((value) => value + 1);

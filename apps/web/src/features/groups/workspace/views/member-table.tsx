@@ -1,10 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
-import { removeGroupMember, type GroupMember } from '@/features/groups';
-import { ApiError } from '@/shared/api/request';
-import { serverErrorMessage } from '@/shared/api/error-message';
+import { type GroupMember } from '@/features/groups';
+import { useMemberRemovalViewModel } from '../view-models/use-member-removal-view-model';
 import { MemberRoleBadge, MemberStatusBadge } from './badges';
 import { Avatar, SectionHeader } from './primitives';
 
@@ -45,9 +44,7 @@ export function MemberTable({
    */
   showHeader?: boolean;
 }) {
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const removal = useMemberRemovalViewModel({ groupId, onMembersChange });
 
   const activeMembers = useMemo(
     () => members.filter((member) => member.memberStatus !== 'removed'),
@@ -60,30 +57,6 @@ export function MemberTable({
       ).length,
     [activeMembers],
   );
-  async function handleRemove(member: GroupMember) {
-    setBusyId(member.id);
-    setConfirmId(null);
-    setError(null);
-    try {
-      await removeGroupMember(groupId, member.id);
-      onMembersChange((current) =>
-        current.map((item) =>
-          item.id === member.id
-            ? { ...item, memberStatus: 'removed' as const }
-            : item,
-        ),
-      );
-    } catch (cause) {
-      const message =
-        cause instanceof ApiError
-          ? serverErrorMessage(cause.status, cause.details)
-          : null;
-      setError(message ?? 'Member could not be removed.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <section aria-label="Members">
@@ -102,18 +75,18 @@ export function MemberTable({
               leadCount={leadCount}
               canManage={canManage}
               currentUserId={currentUserId}
-              busyId={busyId}
-              confirming={confirmId === member.id}
-              onConfirm={setConfirmId}
-              onRemove={handleRemove}
+              busyId={removal.busyId}
+              confirming={removal.confirmId === member.id}
+              onConfirm={removal.confirm}
+              onRemove={removal.remove}
             />
           ))}
         </div>
       </section>
 
-      {error && (
+      {removal.error && (
         <p className="error-text" role="alert" style={{ margin: 0 }}>
-          {error}
+          {removal.error}
         </p>
       )}
     </div>

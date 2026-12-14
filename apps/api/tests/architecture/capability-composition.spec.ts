@@ -56,7 +56,6 @@ describe('capability composition architecture', () => {
       'src/modules/projects/application/dashboard/project-dashboard.service.ts',
       'src/modules/projects/application/dashboard/project-previews.query-service.ts',
       'src/modules/projects/application/drift/project-drift-repair.handler.ts',
-      'src/modules/projects/application/lifecycle/projects.service.ts',
       'src/modules/projects/application/workflows/project-workflows.service.ts',
       'src/modules/runtime/application/deployment-targets.service.ts',
       'src/modules/runtime/application/project-deployments.service.ts',

@@ -28,10 +28,10 @@ export interface GithubInstallation {
   reposLinked: number;
 }
 
-export interface GithubInstallationRepo {
-  installationId: number;
-  repoFullName: string;
-}
+import type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-contracts';
+
+/** A repository an installation gives ALPHACI access to: the wire's LinkedGitHubRepo. */
+export type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-contracts';
 
 @Injectable()
 export class GithubInstallationsRepository {

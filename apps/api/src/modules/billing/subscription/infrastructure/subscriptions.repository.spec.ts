@@ -81,6 +81,17 @@ describe('SubscriptionsRepository', () => {
       });
     });
 
+    // amount_php is NUMERIC, which node-postgres returns as a string.
+    it('returns amountPhp as a number when the driver sends a string', async () => {
+      (db.query as jest.Mock).mockResolvedValueOnce({
+        rows: [{ ...fakeRow, amount_php: '450' }],
+      });
+
+      const result = await repo.getCurrentByUserId('user-1');
+
+      expect(result?.amountPhp).toBe(450);
+    });
+
     it('returns null when no row found', async () => {
       (db.query as jest.Mock)
         .mockResolvedValueOnce({ rows: [] }) // ensurePlanCatalog seed query

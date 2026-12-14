@@ -5,6 +5,8 @@ import type {
   OnpremInstallerReleaseLookup,
   OnpremInstallerReleasePort,
 } from '../../../application/ports/onprem-installer-release.port';
+import { parseJson } from '#kernel/text/json';
+import { z } from 'zod';
 
 const GITHUB_URL = 'https://github.com';
 const GITHUB_API_URL = 'https://api.github.com';
@@ -24,10 +26,24 @@ export const onpremInstallerTag = (version: string): string =>
 export const onpremInstallerArchiveName = (version: string): string =>
   `alphaci-agent-${version}.tar.gz`;
 
-interface ReleaseAsset {
-  name?: string;
-  browser_download_url?: string;
-}
+const ReleaseAssetSchema = z.looseObject({
+  name: z.string().optional(),
+  browser_download_url: z.string().optional(),
+});
+type ReleaseAsset = z.output<typeof ReleaseAssetSchema>;
+
+/** GET /repos/:repo/releases/tags/:tag, as far as this client reads it. */
+const ReleaseSchema = z.looseObject({
+  immutable: z.unknown(),
+  assets: z.array(ReleaseAssetSchema).optional(),
+});
+
+/** installer-release.json; each field is compared to what was asked for. */
+const InstallerMetadataSchema = z.looseObject({
+  version: z.unknown(),
+  file: z.unknown(),
+  sha256: z.unknown(),
+});
 
 /** A failure that may pass on its own (rate limit, server error, network). */
 class TransientReleaseError extends Error {}
@@ -132,10 +148,8 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
       await this.assertArchiveHash(url, pinnedSha256);
       return { version, url, sha256: pinnedSha256 };
     }
-    const release = await this.getJson<{
-      immutable?: unknown;
-      assets?: ReleaseAsset[];
-    }>(
+    const release = await this.getJson(
+      ReleaseSchema,
       `${GITHUB_API_URL}/repos/${repo}/releases/tags/${tag}`,
       'application/vnd.github+json',
       token,
@@ -146,12 +160,9 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
       throw new Error(
         'The release is not immutable. Enable immutable releases or pin ONPREM_INSTALLER_SHA256.',
       );
-    const assets = Array.isArray(release.assets) ? release.assets : [];
-    const metadata = await this.getJson<{
-      version?: unknown;
-      file?: unknown;
-      sha256?: unknown;
-    }>(
+    const assets = release.assets ?? [];
+    const metadata = await this.getJson(
+      InstallerMetadataSchema,
       assetUrl(assets, 'installer-release.json', repo, tag),
       'application/json',
     );
@@ -177,18 +188,15 @@ export class OnpremInstallerReleaseClient implements OnpremInstallerReleasePort 
       throw new Error('Installer archive does not match its expected SHA-256.');
   }
 
-  private async getJson<T>(
+  private async getJson<Schema extends z.ZodType>(
+    schema: Schema,
     url: string,
     accept: string,
     token?: string,
-  ): Promise<T> {
+  ): Promise<z.output<Schema>> {
     const response = await this.get(url, accept, token);
     const text = await readBody(() => response.text());
-    try {
-      return JSON.parse(text) as T;
-    } catch {
-      throw new Error('Release response is not valid JSON.');
-    }
+    return parseJson(schema, text, 'Release response');
   }
 
   private async getBytes(url: string): Promise<Buffer> {

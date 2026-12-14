@@ -1,11 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
-import {
-  reconcileRepositoryAssignment,
-  removeRepositoryAssignment,
-} from '@/features/groups';
 import type {
   RepositoryAccessStatus,
   RepositoryAssignment,
@@ -15,6 +11,7 @@ import {
   shouldShowAssignmentReconcile,
   shouldShowAssignmentRevoke,
 } from '@/features/groups';
+import { useAssignmentActionsViewModel } from '../view-models/use-assignment-actions-view-model';
 import { AccessStatusBadge, SyncStateBadge } from './badges';
 import { Avatar, SectionHeader } from './primitives';
 
@@ -43,8 +40,10 @@ export function AssignmentPanel({
   ) => void;
   assignAction?: React.ReactNode;
 }) {
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const actions = useAssignmentActionsViewModel({
+    repositoryId,
+    onAssignmentsChange,
+  });
 
   const statusByAssignment = useMemo(() => {
     const map = new Map<string, RepositoryAccessStatus>();
@@ -64,42 +63,6 @@ export function AssignmentPanel({
       ),
     [assignments, canManage],
   );
-
-  async function handleRemove(assignment: RepositoryAssignment) {
-    setBusyId(assignment.id);
-    setError(null);
-    try {
-      const updated = await removeRepositoryAssignment(
-        repositoryId,
-        assignment.id,
-      );
-      onAssignmentsChange((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
-    } catch {
-      setError('The assignment could not be revoked.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleReconcile(assignment: RepositoryAssignment) {
-    setBusyId(assignment.id);
-    setError(null);
-    try {
-      const updated = await reconcileRepositoryAssignment(
-        repositoryId,
-        assignment.id,
-      );
-      onAssignmentsChange((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
-    } catch {
-      setError('The repair could not be triggered.');
-    } finally {
-      setBusyId(null);
-    }
-  }
 
   return (
     <section aria-label="Member access">
@@ -123,17 +86,17 @@ export function AssignmentPanel({
               assignment={assignment}
               sync={statusByAssignment.get(assignment.id)}
               canManage={canManage}
-              busy={busyId === assignment.id}
-              onReconcile={handleReconcile}
-              onRemove={handleRemove}
+              busy={actions.busyId === assignment.id}
+              onReconcile={actions.reconcile}
+              onRemove={actions.remove}
             />
           ))
         )}
       </div>
 
-      {error && (
+      {actions.error && (
         <p className="error-text" role="alert" style={{ margin: '0.6rem 0 0' }}>
-          {error}
+          {actions.error}
         </p>
       )}
     </section>

@@ -17,7 +17,7 @@ interface WorkflowBuilderProps {
   plan: string;
   guest?: boolean;
   onboardingCompleted?: boolean;
-  session?: import('@/shared/api/contracts').AuthMeResponse | null;
+  session?: import('@/features/auth/session').AuthSession | null;
 }
 
 function WorkflowStatusBanners({

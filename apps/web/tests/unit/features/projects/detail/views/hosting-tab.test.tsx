@@ -99,6 +99,8 @@ const TARGET: DeploymentTarget = {
   buildCommand: 'npm run build',
   startCommand: null,
   environmentMap: {},
+  deploymentStrategy: 'vercel_git_connected',
+  providerMetadata: {},
   status: 'active',
   publicUrl: 'https://acme-web.vercel.app',
 };

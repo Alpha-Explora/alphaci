@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useWorkspaceSelection } from '@/features/workspace/selection';
 
@@ -14,6 +14,7 @@ import type {
   SettingsSection,
   WorkspacesMeResponse,
 } from '../../model/settings-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface SettingsViewModel {
   /** The section on screen (Team falls back to Account while it is hidden). */
@@ -76,19 +77,17 @@ export function useSettingsViewModel(options: {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
 
-  const req = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (activeSection !== 'account' || !workspacesEnabled) return;
 
-    req.current += 1;
-    const id = req.current;
-    let active = true;
+    const lease = requests.begin();
 
     settingsRepository
       .workspaces()
       .then((response) => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         // Not published to the header's context: the header loads its own
         // lists (a platform admin's other teams included), and publishing this
         // member-only list could validate away an admin's other-team selection.
@@ -97,15 +96,13 @@ export function useSettingsViewModel(options: {
         setStatus('ready');
       })
       .catch(() => {
-        if (!active || id !== req.current) return;
+        if (!lease.isCurrent()) return;
         setWorkspacesError('Workspaces are unavailable right now.');
         setStatus('error');
       });
 
-    return () => {
-      active = false;
-    };
-  }, [activeSection, workspacesEnabled]);
+    return () => lease.cancel();
+  }, [activeSection, workspacesEnabled, requests]);
 
   async function deleteAccount(): Promise<boolean> {
     setIsDeleting(true);

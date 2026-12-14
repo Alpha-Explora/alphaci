@@ -1,30 +1,11 @@
-export type SubscriptionPlan = 'free' | 'pro';
-
-export type SubscriptionStatus = 'inactive' | 'active' | 'canceled';
-
-export interface SessionUser {
-  id: string;
-  login: string;
-  name?: string;
-  avatarUrl?: string;
-  email?: string;
-  onboardingCompleted: boolean;
-  /**
-   * True when the user is a member of the internal company GitHub org.
-   * Internal users bypass the subscription/payment gate entirely.
-   */
-  isInternal: boolean;
-}
-
-export interface SubscriptionState {
-  plan: SubscriptionPlan;
-  status: SubscriptionStatus;
-  provider: 'mock' | 'supabase' | 'manual' | 'paymongo';
-  updatedAt: string;
-  planCode?: string;
-  currentPeriodStart?: string | null;
-  currentPeriodEnd?: string | null;
-  cancelAtPeriodEnd?: boolean;
-  amountPhp?: number;
-  interval?: 'month' | 'year';
-}
+/*
+ * The session user and plan are wire types in @alphaci/api-contracts
+ * (GET /auth/me sends them), which the web app imports too. The API calls the
+ * plan `SubscriptionState`.
+ */
+export type {
+  SessionUser,
+  SubscriptionInfo as SubscriptionState,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from '@alphaci/api-contracts';

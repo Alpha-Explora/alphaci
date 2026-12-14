@@ -8,22 +8,15 @@
  * repository exists; the backend stays the authority.
  */
 
-export type EnvironmentDraftRole = 'production' | 'non_production';
+import type { CreateProjectEnvironmentRequest } from '@/shared/api/contracts';
+
+export type EnvironmentDraftRole = CreateProjectEnvironmentRequest['role'];
 
 /** Where an environment runs. Absent means managed hosting, today's default. */
 export type EnvironmentRunsOn = 'managed' | 'onprem';
 
-export interface EnvironmentDraft {
-  hostAssignment?: {
-    /** Omitted: the workspace's only connected machine. */
-    machineId?: string;
-    requestId: string;
-    config: import('@/shared/api/contracts').OnpremAssignmentRequestConfig;
-  };
-  slug: string;
-  displayName: string;
-  sourceBranch: string;
-  role: EnvironmentDraftRole;
+/** An environment as POST /projects takes it, plus where it runs. */
+export interface EnvironmentDraft extends CreateProjectEnvironmentRequest {
   /**
    * Wizard-only: never sent as an environment field. It travels with the row
    * through reorder and remove, and becomes on-prem deployment targets.

@@ -1,5 +1,19 @@
 # Directory Update Log
 
+## 2026-12-11
+
+- **Update**: `@alphaci/api-contracts` declares the remaining web wire types: the session and pending account, capabilities (generic over the catalog's keys and editions), the catalog, creation-time provisioning, deployment targets and their actions, deployment logs, the GitHub App, on-prem configuration, projects (list, create, set-up, disconnect, overview, sync, audit, commits), provider connections, repositories and workflows. The API re-exports them where it owned the shape, its controllers return them, and its request DTOs `implements` the package request types. `apps/web/src/shared/api/contracts.ts` keeps only web-only types and the requests it narrows with `Omit` (a provider it offers, its project options).
+- **Update**: `POST /github/repos` without a GitHub token answers 400 `GITHUB_TOKEN_MISSING` instead of a 200 with `{ error }`.
+- **Update**: The API's largest classes are split by concern, with no change in behaviour. `GithubProjectPort` extends seven role ports (repositories, access, branches, pull requests, Actions, governance, activity), and its consumers depend on the roles they call. `GithubService` delegates to an App-token class and clients for the organization, repositories, branches, pull requests, Actions configuration and workflow runs. `staged-workflow.builder.ts` assembles the bundle from `workflows/staged-workflow/` (constants, context, shared jobs, the reporting job, the stage, verify, env-guard and environment workflows). `DeploymentTargetsService` delegates to support, reads, provisioning, operations, actions and logs collaborators.
+
+## 2026-12-10
+
+- **Update**: The web's `apps/web/CLAUDE.md` records that each feature's I/O has a public entry, `data/index.ts`, and that a feature's `index.ts` re-exports its `data/` modules as types only, so `views-must-not-fetch` catches a view that fetches through another feature's barrel.
+- **Update**: The API's `ProjectsService` facade is gone; callers inject the Projects application services directly, and the repository-deleted cleanup is `RepositoryDeletedListener`. `tests/architecture/optional-dependencies.spec.ts` boots the app and fails when an `@Optional()` dependency is always bound, so `@Optional()` is left only on tokens no module provides.
+- **Update**: Web view-models guard async results with `useLatestRequestSequence()` instead of hand-counted `useRef(0)` counters, and `apps/web/CLAUDE.md` says so; an ESLint `no-restricted-syntax` rule rejects a new counter.
+- **Update**: `@alphaci/api-contracts` declares the usage and workspace responses (`usage.ts`, `workspaces.ts`). The API and web drop their copies (the web had two, one still allowing the removed `personal` kind); the web's client-only empty list is `WorkspaceList`. `account-contracts.e2e-spec.ts` checks `GET /usage/me`, `GET /workspaces/me` and `GET /workspaces/{workspaceId}/members` against Zod schemas, and the three routes leave the route-contracts baseline.
+- **Update**: The API checks JSON where it enters with Zod, now a runtime dependency: `#kernel/text/json` (`parseJson`, `jsonColumn`) reads the json columns of sync findings, audit and group activity metadata, workflow settings and update requests, dashboard snapshots and GitHub access sync, plus `SUBSCRIPTION_MOCK_MAP_JSON`, a repository's `package.json`, GitHub's 422 body and the on-prem installer release metadata. Coded refusals use the `#kernel/http/coded-errors` factories instead of hand-built envelopes, repositories pass `DatabaseService` as a `SqlExecutor` without a cast, and adding a member to several Projects reads them in one query.
+
 ## 2026-11-20
 
 - **Update**: QA and team to-dos require active Project membership for Developers and QA Team members. A Developer with QA release access can pass stories marked Done by someone else.

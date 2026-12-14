@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import type { UsageLimitItem } from '@/shared/api/contracts';
-import { getMyUsage } from '@/features/projects';
+import { getMyUsage } from '@/features/projects/data';
 
 export function useProjectUsage(): UsageLimitItem[] {
   const [usageItems, setUsageItems] = useState<UsageLimitItem[]>([]);

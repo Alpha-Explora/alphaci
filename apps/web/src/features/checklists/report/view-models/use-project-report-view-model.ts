@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { projectQaRunsRepository } from '../../data/project-qa-runs-repository';
 import { projectReportBaseName } from '../../model/project-report-rules';
@@ -11,6 +11,7 @@ import {
 } from '../../model/qa-report-rules';
 import type { QaReportStatus } from './use-qa-report-view-model';
 import { useAutoPrint } from './use-qa-report-view-model';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectReportViewModel {
   status: QaReportStatus;
@@ -53,17 +54,17 @@ export function useProjectReportViewModel(options: {
   const { deliveryProjectId, runId, autoPrint } = options;
   const [state, setState] = useState<ReportState>(LOADING);
   const [attempt, setAttempt] = useState(0);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
-    const id = ++requestId.current;
+    const lease = requests.begin();
     projectQaRunsRepository.report(deliveryProjectId, runId).then(
       (report) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({ status: 'ready', report, error: null });
       },
       (cause: unknown) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({
             status: 'error',
             report: null,
@@ -71,7 +72,7 @@ export function useProjectReportViewModel(options: {
           });
       },
     );
-  }, [deliveryProjectId, runId, attempt]);
+  }, [deliveryProjectId, runId, attempt, requests]);
 
   useAutoPrint(autoPrint && state.status === 'ready');
   useDocumentTitle(state.report);

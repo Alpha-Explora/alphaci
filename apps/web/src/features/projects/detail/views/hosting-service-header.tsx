@@ -22,6 +22,7 @@ import {
   HOSTING_LEAD_ONLY_NOTE,
   logsToggleLabel,
   reinstallSecretsLabel,
+  renderEnvironmentNameOf,
   targetSyncLabel,
 } from '../model/project-detail-tab-rules';
 import { providerDisplayName } from '../model/provider-urls';
@@ -215,7 +216,9 @@ function editValuesFor(
     rootDirectory: target.rootDirectory ?? '',
     buildCommand: target.buildCommand ?? '',
     startCommand: target.startCommand ?? '',
-    renderEnvironmentName: target.renderEnvironmentName ?? null,
+    renderEnvironmentName: renderEnvironmentNameOf(
+      target.renderEnvironmentName,
+    ),
   };
 }
 

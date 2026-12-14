@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { qaRunsRepository } from '../../data/qa-runs-repository';
 import { lockLegacyRun, qaActionError } from '../../model/qa-run-rules';
@@ -10,6 +10,7 @@ import type {
   QaCurrentRunResponse,
   QaRun,
 } from '../../model/qa-run-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type QaRunViewStatus =
   'idle' | 'loading' | 'error' | 'ready' | 'starting';
@@ -101,26 +102,24 @@ export function useQaRunViewModel(options: {
     key: string;
     error: QaActionError;
   } | null>(null);
-  const requestRef = useRef(0);
+  const requests = useLatestRequestSequence();
   const lookupReady = enabled && Boolean(projectId && branch && checklistId);
   const lookupKey = `${projectId}|${branch ?? ''}|${checklistId ?? ''}`;
   const key = `${lookupKey}|${String(nonce)}`;
 
   useEffect(() => {
     if (!lookupReady || !branch || !checklistId) return;
-    requestRef.current += 1;
-    const requestId = requestRef.current;
+    const lease = requests.begin();
     qaRunsRepository
       .current(projectId, { branch, checklistId })
       .then((data) => {
-        if (requestId === requestRef.current)
-          setResult({ key, data, error: null });
+        if (lease.isCurrent()) setResult({ key, data, error: null });
       })
       .catch(() => {
-        if (requestId === requestRef.current)
+        if (lease.isCurrent())
           setResult({ key, data: null, error: LOAD_ERROR });
       });
-  }, [lookupReady, projectId, branch, checklistId, key]);
+  }, [lookupReady, projectId, branch, checklistId, key, requests]);
 
   const current = result?.key === key ? result : null;
   const loaded = loadedView(current);

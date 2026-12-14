@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-import { projectFoldersRepository } from '@/features/teams/project-folders';
+import { projectFoldersRepository } from '@/features/teams/project-folders/data';
 
 import {
   projectChoiceOptions,
   type ProjectChoiceOption,
 } from '../model/create-target-rules';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type TeamProjectOptionsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -42,23 +43,22 @@ export function useTeamProjectOptions(options: {
   );
   const [failed, setFailed] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
-  const request = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!enabled || !groupId) return;
-    request.current += 1;
-    const id = request.current;
+    const lease = requests.begin();
     projectFoldersRepository
       .list(groupId)
       .then((snapshot) => {
-        if (id !== request.current) return;
+        if (!lease.isCurrent()) return;
         setLoaded({ groupId, value: projectChoiceOptions(snapshot.folders) });
         setFailed(null);
       })
       .catch(() => {
-        if (id === request.current) setFailed(groupId);
+        if (lease.isCurrent()) setFailed(groupId);
       });
-  }, [enabled, groupId, nonce]);
+  }, [enabled, groupId, nonce, requests]);
 
   const retry = useCallback(() => {
     setFailed(null);

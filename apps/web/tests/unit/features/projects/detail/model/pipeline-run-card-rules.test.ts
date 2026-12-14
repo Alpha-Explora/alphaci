@@ -39,10 +39,12 @@ function stage(
     friendlyMessages: options.messages ?? [],
     githubRunUrl: 'https://github.com/o/r/actions/runs/1',
     updatedAt: '2026-09-25T10:00:00Z',
-    checks: options.checks?.map(([checkName, conclusion]) => ({
-      name: checkName,
-      conclusion,
-    })),
+    rawLogs: null,
+    checks:
+      options.checks?.map(([checkName, conclusion]) => ({
+        name: checkName,
+        conclusion,
+      })) ?? [],
   };
 }
 

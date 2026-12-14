@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
@@ -34,20 +34,17 @@ export class ProjectPreviewsService {
     @Inject(DEPLOYMENT_HISTORY_QUERY)
     private readonly deploymentsService: DeploymentHistoryQuery,
     private readonly embeddabilityProbe: UrlEmbeddabilityProbe,
-    @Optional()
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
+    private readonly capabilityResolver: CapabilityResolverPort,
     // Optional so a composition root that has not wired the catalog (e.g. an
     // older test harness) still gets a working service - every branch just
     // falls back to the page surface, which is what happened before this
     // port field existed.
-    @Optional()
     @Inject(DEPLOYMENT_PROVIDER_CATALOG)
-    private readonly providerCatalog?: DeploymentProviderCatalogPort,
+    private readonly providerCatalog: DeploymentProviderCatalogPort,
     // Optional: without it a deploy the provider sent no message for keeps a
     // bare commit SHA, which is what the Overview showed before.
-    @Optional()
-    private readonly commitMessages?: DeployCommitMessages,
+    private readonly commitMessages: DeployCommitMessages,
   ) {}
 
   /**
@@ -303,7 +300,7 @@ export class ProjectPreviewsService {
   private catalogEntry(
     provider: string,
   ): DeploymentProviderCatalogEntry | undefined {
-    return this.providerCatalog?.list().find((entry) => entry.id === provider);
+    return this.providerCatalog.list().find((entry) => entry.id === provider);
   }
 
   private providerLabel(provider: string): string {
@@ -315,11 +312,9 @@ export class ProjectPreviewsService {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver
-        ?.deployment()
-        .has('runtime.preview-deployments') ?? false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('runtime.preview-deployments');
   }
 }
 

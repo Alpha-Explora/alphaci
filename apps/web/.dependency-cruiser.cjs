@@ -46,6 +46,11 @@ module.exports = {
           '^src/features/$1/',
           '^src/features/[^/]+/index\\.ts$',
           '^src/features/[^/]+/[^/]+/index\\.ts$',
+          // A feature's I/O has its own public entry, data/index.ts, so that
+          // views-must-not-fetch sees a view that reaches another feature's
+          // data. The feature's index.ts re-exports them as types only.
+          '^src/features/[^/]+/data/index\\.ts$',
+          '^src/features/[^/]+/[^/]+/data/index\\.ts$',
         ],
       },
     },

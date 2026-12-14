@@ -47,7 +47,7 @@ export {
   canManageRequirements,
   requirementCountLabel,
 } from './model/requirement-rules';
-export { requirementsRepository } from './data/requirements-repository';
+
 /* The team's QA overview, read whole by requirementsRepository.teamOverview
  * (Home's role dashboards). */
 export type {
@@ -67,7 +67,6 @@ export type { QaRunStatus, QaVerdict } from './model/qa-run-types';
 export { roleCanStartRun } from './model/qa-run-rules';
 /* Team-level checklist reads and share edits, for features that show a
  * team's checklists in their own context (the Teams project explorer). */
-export { checklistsRepository } from './data/checklists-repository';
 
 export type {
   QaRun,

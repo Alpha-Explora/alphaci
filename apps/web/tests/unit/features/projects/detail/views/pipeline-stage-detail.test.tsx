@@ -45,6 +45,7 @@ function report(
     friendlyMessages: [],
     githubRunUrl: 'https://github.com/o/r/actions/runs/42',
     updatedAt: '2026-10-01T08:00:00Z',
+    rawLogs: null,
     checks: [
       {
         name: 'lint',

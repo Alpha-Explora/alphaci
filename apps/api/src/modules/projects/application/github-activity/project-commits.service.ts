@@ -12,7 +12,9 @@ import { PIPELINE_BRANCHES } from '#kernel/config/pipeline-branches';
 import {
   GITHUB_PROJECT_PORT,
   type GitHubBranchSummary,
-  type GithubProjectPort,
+  type GithubRepositoriesPort,
+  type GithubBranchesPort,
+  type GithubActivityPort,
 } from '#kernel/ports/github.port';
 import { visibleBranchesFor } from '#kernel/rules/persona-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
@@ -26,27 +28,12 @@ const CURSOR_PATTERN = /^page:(\d{1,4})$/;
 const SIGN_IN_AGAIN =
   'GitHub no longer accepts your sign-in, which happens when it has been revoked or replaced by a newer one. Sign out and sign in again, then retry.';
 
-export interface ProjectCommitItem {
-  sha: string;
-  shortSha: string;
-  /** First line of the commit message. */
-  message: string;
-  authorLogin: string | null;
-  authorName: string;
-  authoredAt: string;
-  url: string;
-  /** From "(#123)" / "Merge pull request #123" in the message; no API call. */
-  pullRequestNumber: number | null;
-}
+import type { ProjectCommitsResponse } from '@alphaci/api-contracts';
 
-export interface ProjectCommitsResponse {
-  branch: string;
-  /** dev, uat, main first (when visible), then the rest alphabetically; max 20. */
-  branches: string[];
-  items: ProjectCommitItem[];
-  /** Opaque cursor for `?before=`; null on the last page. */
-  next: string | null;
-}
+export type {
+  ProjectCommit as ProjectCommitItem,
+  ProjectCommitsResponse,
+} from '@alphaci/api-contracts';
 
 export interface ProjectCommitsQuery {
   branch?: string;
@@ -101,7 +88,9 @@ export class ProjectCommitsService {
   constructor(
     private readonly projectsRepository: ProjectsRepository,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubRepositoriesPort &
+      GithubBranchesPort &
+      GithubActivityPort,
     private readonly tokens: ProjectGithubTokenResolver,
   ) {}
 

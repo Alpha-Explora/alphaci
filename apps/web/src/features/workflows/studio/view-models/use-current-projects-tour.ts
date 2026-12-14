@@ -22,8 +22,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import type { AuthMeResponse } from '@/shared/api/contracts';
-import { completeOnboarding } from '@/features/auth/session';
+import type { AuthSession } from '@/features/auth/session';
+import { completeOnboarding } from '@/features/auth/session/data';
 
 // Lazy-import the tour builder so driver.js is never bundled on the server.
 type TourModule = typeof import('../views/tours/current-projects-tour');
@@ -34,7 +34,7 @@ interface UseCurrentProjectsTourOptions {
    * The hook reads `session.user.onboardingCompleted` and skips the tour
    * when the user is a guest (no authenticated session).
    */
-  session: AuthMeResponse | null | undefined;
+  session: AuthSession | null | undefined;
   /** True when the user is a guest (unauthenticated preview). */
   guest: boolean;
   /** True when the Current Projects tab is the active tab. */

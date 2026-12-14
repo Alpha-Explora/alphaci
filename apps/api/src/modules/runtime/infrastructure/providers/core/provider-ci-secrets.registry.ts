@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import type {
   ProviderCiSecretsInstaller,
@@ -15,7 +15,6 @@ export class ProviderCiSecretsInstallerRegistry implements ProviderCiSecretsInst
   >();
 
   constructor(
-    @Optional()
     @Inject(PROVIDER_CI_SECRETS_INSTALLERS)
     installers: readonly ProviderCiSecretsInstaller[] = [],
   ) {

@@ -1,5 +1,5 @@
-import { getGroups } from '@/features/groups';
-import { getProjects } from '@/features/projects';
+import { getGroups } from '@/features/groups/data';
+import { getProjects } from '@/features/projects/data';
 
 import type { ProvisionedProject, Team } from '../model/teams-types';
 

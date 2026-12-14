@@ -38,6 +38,8 @@ function stage(
     friendlyMessages: [],
     githubRunUrl: 'https://github.com/acme/web/actions/runs/11',
     updatedAt: '2026-10-13T10:00:00Z',
+    rawLogs: null,
+    checks: [],
     ...extra,
   };
 }

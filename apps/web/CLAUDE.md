@@ -89,10 +89,14 @@ The dependency-cruiser rules in short:
 
 - **`routes-compose-only`** — `src/app/` may import a feature barrel and
   `shared/`, nothing deeper.
-- **`no-deep-feature-imports`** — cross-feature imports go through `index.ts`.
-  Within your own domain, reach freely into `model/` and `data/`.
+- **`no-deep-feature-imports`** — cross-feature imports go through `index.ts`,
+  or through `data/index.ts` for another feature's I/O. Within your own domain,
+  reach freely into `model/` and `data/`.
 - **`views-must-not-fetch`** — `views/` must not import `data/` at runtime.
-  Type-only imports are exempt: they are erased and carry no coupling.
+  Type-only imports are exempt: they are erased and carry no coupling. A
+  feature's `index.ts` re-exports its `data/` modules as types only
+  (`export type *`), so a view that imports a barrel cannot fetch through it;
+  view-models take operations from `data/index.ts`.
 - **`no-legacy-source-roots`** — `src/components/`, `src/hooks/`, and
   domain-specific `src/lib/` modules do not exist; new code is owned by a
   feature or by `shared/`.
@@ -206,8 +210,12 @@ sign-out; do not call `logout()` and `refresh()` by hand.
 
 - One `status` per ViewModel (`arch:check` warns otherwise). Don't add a second
   loading boolean beside it.
-- Guard async resolution with a **request counter**, not just an `active` flag,
-  so a slow first request cannot overwrite a fast second one.
+- Guard async resolution with `useLatestRequestSequence()`
+  (`@shared/async/latest-request-sequence`), not just an `active` flag, so a
+  slow first request cannot overwrite a fast second one: `begin()` a lease per
+  request, check `lease.isCurrent()` before setting state, and return
+  `lease.cancel` from an effect. It also drops answers that land after unmount.
+  ESLint (`no-restricted-syntax`) rejects a hand-counted `useRef(0)` counter.
 - Effects resolve; **handlers** own the loading transition. Setting state
   synchronously inside an effect trips `react-hooks/set-state-in-effect`, and
   every instance of it in this repo turned out to be a real bug.

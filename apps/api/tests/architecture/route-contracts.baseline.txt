@@ -29,7 +29,6 @@ GET /api/v1/auth/account/pending
 GET /api/v1/auth/config-check
 GET /api/v1/auth/github/callback
 GET /api/v1/auth/github/start
-GET /api/v1/auth/me
 GET /api/v1/capabilities
 GET /api/v1/catalog/categories
 GET /api/v1/catalog/central-workflow-tags
@@ -37,7 +36,6 @@ GET /api/v1/catalog/project-options
 GET /api/v1/catalog/templates
 GET /api/v1/catalog/templates/{templateId}
 GET /api/v1/ci/releases/{releaseId}
-GET /api/v1/ci/runs
 GET /api/v1/ci/runs/report
 GET /api/v1/ci/visual-baselines
 GET /api/v1/ci/visual-baselines/file
@@ -78,8 +76,6 @@ GET /api/v1/onprem/certificates/{certificateId}
 GET /api/v1/onprem/installer/{version}
 GET /api/v1/projects
 GET /api/v1/projects/{id}/audit
-GET /api/v1/projects/{id}/ci-runs
-GET /api/v1/projects/{id}/ci-runs/{runId}
 GET /api/v1/projects/{id}/commits
 GET /api/v1/projects/{id}/deployments
 GET /api/v1/projects/{id}/drift
@@ -131,12 +127,8 @@ GET /api/v1/repositories/{repositoryId}/access-status
 GET /api/v1/repositories/{repositoryId}/assignments
 GET /api/v1/repositories/{repositoryId}/configuration
 GET /api/v1/requirements/{id}
-GET /api/v1/subscription/me
 GET /api/v1/systems/{systemId}
-GET /api/v1/usage/me
 GET /api/v1/workflows/history
-GET /api/v1/workspaces/me
-GET /api/v1/workspaces/{workspaceId}/members
 GET /api/v1/workspaces/{workspaceId}/onprem-certificates
 GET /api/v1/workspaces/{workspaceId}/onprem-hosts
 GET /api/v1/workspaces/{workspaceId}/qa-checklists
@@ -207,7 +199,6 @@ POST /api/v1/projects/setup
 POST /api/v1/projects/sync
 POST /api/v1/projects/{id}/audit/sync
 POST /api/v1/projects/{id}/branch-protection
-POST /api/v1/projects/{id}/ci-runs/{runId}/rerun
 POST /api/v1/projects/{id}/drift/run
 POST /api/v1/projects/{id}/drift/{findingId}/repair
 POST /api/v1/projects/{id}/sonar/disable-automatic-analysis

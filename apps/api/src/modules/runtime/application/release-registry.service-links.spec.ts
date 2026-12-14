@@ -92,10 +92,10 @@ function registry(
     configService as never,
     {} as never,
     { deployment: () => new Set(['runtime.managed-host-delivery']) } as never,
-    undefined,
-    undefined,
+    {} as never,
+    {} as never,
     machineAssignments as never,
-    undefined,
+    {} as never,
     serviceLinks as never,
   );
 }

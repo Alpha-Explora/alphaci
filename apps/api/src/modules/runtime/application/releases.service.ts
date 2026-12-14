@@ -5,7 +5,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -72,8 +71,7 @@ export class ReleasesService {
     private readonly configService: ConfigService,
     // A class token, so Nest resolves it from the emitted type. Optional so a
     // deployment without the outbox still releases.
-    @Optional()
-    private readonly auditEvents?: AuditEventPublisher,
+    private readonly auditEvents: AuditEventPublisher,
   ) {}
 
   async startRelease(input: StartReleaseInput): Promise<ReleaseView> {
@@ -174,7 +172,7 @@ export class ReleasesService {
     this.logger.warn(
       `Release of ${target.provider}/${target.slot} ${input.branch} for project ${input.projectId} failed: ${message}`,
     );
-    await this.auditEvents?.recordProjectEvent({
+    await this.auditEvents.recordProjectEvent({
       projectId: input.projectId,
       actorUserId: null,
       eventCode: 'deployment_release_failed',

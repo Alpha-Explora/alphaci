@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   getProjectFileCommits,
@@ -8,6 +8,7 @@ import {
   type RepoPathCommit,
 } from '../data/project-workspace-api';
 import type { ProjectStatus } from '../../model/projects-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 /* Re-exported so the views name these shapes without reaching into `data/`. */
 export type { RepoFileCommits, RepoPathCommit };
@@ -39,21 +40,20 @@ export function useFileCommitsViewModel(input: {
     key: string;
     commits: RepoFileCommits | null;
   } | null>(null);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (ref === null || key === null) return;
-    requestId.current += 1;
-    const current = requestId.current;
+    const lease = requests.begin();
     getProjectFileCommits(projectId, { path, ref })
       .then((commits) => {
-        if (current === requestId.current) setAnswer({ key, commits });
+        if (lease.isCurrent()) setAnswer({ key, commits });
       })
       .catch(() => {
         // The column is extra: a failure leaves the file list as it was.
-        if (current === requestId.current) setAnswer({ key, commits: null });
+        if (lease.isCurrent()) setAnswer({ key, commits: null });
       });
-  }, [projectId, path, ref, key]);
+  }, [projectId, path, ref, key, requests]);
 
   if (key === null) return { status: 'idle', commits: null };
   if (answer?.key !== key) return { status: 'loading', commits: null };

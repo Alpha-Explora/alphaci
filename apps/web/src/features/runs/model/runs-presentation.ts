@@ -145,7 +145,10 @@ export function stageStatusColors(status: StageStatus): StageColors {
       };
     // Blocked is a consequence of an earlier failure, not a problem of its own.
     // It stays muted so the stage that actually broke is what draws the eye.
+    // A stage the pipeline does not run on this branch is neither a pass nor
+    // a failure, so it is muted too.
     case 'blocked':
+    case 'not_applicable':
       return {
         ring: 'var(--border-strong)',
         glow: 'transparent',

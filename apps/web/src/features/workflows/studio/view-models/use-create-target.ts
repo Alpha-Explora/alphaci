@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { getDeliveryProject } from '@/features/groups';
+import { getDeliveryProject } from '@/features/groups/data';
 import type { WorkspaceSummary } from '@/shared/api/contracts';
 
 import {

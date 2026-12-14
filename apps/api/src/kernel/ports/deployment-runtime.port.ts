@@ -7,14 +7,21 @@
  * projects context owns HTTP DTOs and validation; Runtime owns provider and
  * persistence implementations.
  *
- * The HTTP response shapes in this port (deployment history, drift and drift
- * repair, env-var metadata) are defined once in `@alphaci/api-contracts`, which the web app
+ * The HTTP shapes in this port (deployment history, drift and drift repair,
+ * env-var metadata, creation-time provisioning, target summaries) are defined once in
+ * `@alphaci/api-contracts`, which the web app
  * imports too, and re-exported here under the names the API already uses.
  * Change them there: a change that breaks the web then fails its typecheck in
  * the same pull request.
  */
 
 import type {
+  DeploymentOwnershipMode,
+  DeploymentProvisioningRequest,
+  DeploymentProvisioningTarget,
+  DeploymentProvisioningResult,
+  DeploymentTargetSummary,
+  ServiceRuntimeContract,
   DeploymentDriftFinding,
   DeploymentDriftResponse,
   DeploymentDriftSeverity,
@@ -28,6 +35,17 @@ import type {
 } from '@alphaci/api-contracts';
 
 export type {
+  DeploymentOwnershipMode,
+  DeploymentProvisioningEnvSet,
+  DeploymentProvisioningEnvVar,
+  DeploymentProvisioningRequest,
+  DeploymentProvisioningResult,
+  DeploymentProvisioningTarget,
+  DeploymentProvisioningTargetResult,
+  DeploymentProvisioningVariableGroup,
+  DeploymentStrategy,
+  DeploymentTargetSummary,
+  ServiceRuntimeContract,
   DeploymentDriftFinding,
   DeploymentDriftResponse,
   DeploymentDriftSeverity,
@@ -46,103 +64,11 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type DeploymentProviderId = DeploymentProvider;
-export type DeploymentOwnershipMode = 'byo' | 'flowci_managed';
 export type DeploymentProvisioningAction = 'create' | 'register_existing';
 export type DeploymentEnvironmentLane = EnvLane;
 export type EnvProvider = DeploymentProvider;
 export type EnvTargetSlot = DeploymentSlot;
 export type EnvOwnershipMode = DeploymentOwnershipMode;
-export type DeploymentStrategy = string;
-
-/**
- * Historical provider fields remain part of this compatibility contract. They
- * are strings here so a provider plugin can add its own metadata without
- * changing the cross-context port.
- */
-export interface DeploymentTargetSummary {
-  id: string;
-  projectId: string;
-  environmentId?: string | null;
-  slot: DeploymentSlot;
-  ownershipMode: DeploymentOwnershipMode;
-  provider: DeploymentProvider;
-  providerConnectionId: string | null;
-  providerProjectId: string;
-  providerProjectName: string;
-  repoFullName: string;
-  branchName: string;
-  rootDirectory: string | null;
-  buildCommand: string | null;
-  startCommand: string | null;
-  renderServiceType?: string | null;
-  renderRuntime?: string | null;
-  renderInstanceType?: string | null;
-  renderRegion?: string | null;
-  renderEnvironmentName?: string | null;
-  dockerContext?: string | null;
-  dockerfilePath?: string | null;
-  imageUrl?: string | null;
-  environmentMap: Record<string, unknown>;
-  deploymentStrategy: DeploymentStrategy;
-  providerMetadata: Record<string, unknown>;
-  status: 'active' | 'missing' | 'failed';
-}
-
-export interface DeploymentProvisioningEnvVar {
-  key: string;
-  value: string;
-}
-
-export interface DeploymentProvisioningEnvSet {
-  lane: DeploymentEnvironmentLane;
-  gitBranch?: string;
-  vars: DeploymentProvisioningEnvVar[];
-}
-
-export interface DeploymentProvisioningTarget {
-  action?: DeploymentProvisioningAction;
-  /** Project environment this target deploys; set by environment-aware creation. */
-  environmentId?: string;
-  slot: DeploymentSlot;
-  provider: DeploymentProvider;
-  ownershipMode: DeploymentOwnershipMode;
-  providerConnectionId?: string;
-  projectName?: string;
-  providerProjectId?: string;
-  providerProjectName?: string;
-  branchName?: string;
-  rootDirectory?: string;
-  buildCommand?: string;
-  startCommand?: string;
-  renderDeployMethod?:
-    'managed_image' | 'byo_image' | 'native_git' | 'existing_service';
-  renderServiceType?:
-    'web_service' | 'private_service' | 'background_worker' | 'cron_job';
-  renderRuntime?:
-    'node' | 'python' | 'ruby' | 'go' | 'rust' | 'elixir' | 'docker';
-  renderInstanceType?: string;
-  renderRegion?: string;
-  renderEnvironmentName?: 'dev' | 'test' | 'uat' | 'production';
-  dockerContext?: string;
-  dockerfilePath?: string;
-  imageUrl?: string;
-  env?: DeploymentProvisioningEnvSet[];
-}
-
-export interface DeploymentProvisioningVariableGroup {
-  name?: string;
-  provider: DeploymentProvider;
-  appliesTo?: 'all' | 'selected';
-  targetBranches?: string[];
-  env: DeploymentProvisioningEnvSet[];
-}
-
-export interface DeploymentProvisioningRequest {
-  enabled: boolean;
-  variableGroups?: DeploymentProvisioningVariableGroup[];
-  sharedEnv?: DeploymentProvisioningEnvSet[];
-  targets: DeploymentProvisioningTarget[];
-}
 
 export interface DeploymentProvisioningInput {
   projectId: string;
@@ -170,19 +96,6 @@ export interface DeploymentProjectReference {
    * Null for a repository AlphaCI did not scaffold (an imported repository).
    */
   serviceRuntime?: ServiceRuntimeContract | null;
-}
-
-/**
- * What a generated app's container serves: the port it listens on and the
- * path that answers a health check. Projects declares one per scaffold, next to
- * the Dockerfile that exposes the port; Runtime uses it as the on-prem default.
- */
-export interface ServiceRuntimeContract {
-  /** The deployment slot this app fills. */
-  slot: 'frontend' | 'backend';
-  containerPort: number;
-  /** Starts with `/`. */
-  healthPath: string;
 }
 
 export interface DeploymentProjectReferenceLookup {
@@ -414,41 +327,6 @@ export interface DeploymentProviderResourcesTeardown {
 export const DEPLOYMENT_PROVIDER_RESOURCES_TEARDOWN = Symbol(
   'DEPLOYMENT_PROVIDER_RESOURCES_TEARDOWN',
 );
-
-export type DeploymentProvisioningResult = {
-  status: 'skipped' | 'completed' | 'partial' | 'failed';
-  targets: Array<{
-    slot: DeploymentSlot;
-    provider: DeploymentProvider;
-    ownershipMode: DeploymentOwnershipMode;
-    deploymentStrategy: string | null;
-    status: 'created' | 'registered' | 'failed';
-    deploymentTargetId: string | null;
-    providerProjectId: string | null;
-    providerProjectName: string | null;
-    providerMetadata: Record<string, unknown>;
-    renderServiceType?: string | null;
-    renderRuntime?: string | null;
-    renderInstanceType?: string | null;
-    renderRegion?: string | null;
-    renderEnvironmentName?: 'dev' | 'test' | 'uat' | 'production' | null;
-    dockerContext?: string | null;
-    dockerfilePath?: string | null;
-    imageUrl?: string | null;
-    branchName?: string | null;
-    errorSummary: string | null;
-    env: Array<{
-      lane: DeploymentEnvironmentLane;
-      gitBranch: string | null;
-      provisioned: Array<{ key: string; status: 'provisioned' }>;
-      failed: Array<{
-        key: string;
-        status: 'failed';
-        errorSummary: string;
-      }>;
-    }>;
-  }>;
-};
 
 export interface DeploymentProvisioningFacade {
   provisionForProject(

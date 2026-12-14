@@ -64,9 +64,11 @@ function registry(bindings: unknown[], role: 'production' | 'non_production') {
     configService as never,
     {} as never,
     { deployment: () => new Set(['runtime.managed-host-delivery']) } as never,
-    undefined,
-    undefined,
+    {} as never,
+    {} as never,
     machineAssignments as never,
+    {} as never,
+    {} as never,
   );
 }
 

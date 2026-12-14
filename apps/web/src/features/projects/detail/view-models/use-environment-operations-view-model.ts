@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type {
   AppRole,
@@ -26,6 +26,7 @@ import {
   type ProjectRelease,
   canPromoteEnvironment,
 } from '../model/environment-operations';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface EnvironmentMessage {
   environmentId: string;
@@ -104,24 +105,23 @@ export function useEnvironmentOperationsViewModel(options: {
   const [message, setMessage] = useState<EnvironmentMessage | null>(null);
   const [hostToken, setHostToken] =
     useState<EnvironmentOperationsViewModel['hostToken']>(null);
-  const requests = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
-    requests.current += 1;
-    const id = requests.current;
+    const lease = requests.begin();
     loadOperations(projectId)
       .then((result) => {
-        if (id !== requests.current) return;
+        if (!lease.isCurrent()) return;
         setLoaded(result);
         setLoadError(null);
         setStatus('ready');
       })
       .catch((error: unknown) => {
-        if (id !== requests.current) return;
+        if (!lease.isCurrent()) return;
         setLoadError(apiErrorReason(error, 'Unable to load environments.'));
         setStatus('error');
       });
-  }, [projectId, reloads]);
+  }, [projectId, reloads, requests]);
 
   // Deployments finish on their own time (a push's first environment takes
   // minutes), so a page loaded before they did kept "Nothing to promote yet"

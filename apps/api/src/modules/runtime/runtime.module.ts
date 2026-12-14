@@ -423,6 +423,10 @@ import {
   exports: [
     ONPREM_ASSIGNMENT,
     DEPLOYMENT_PROVISIONING_FACADE,
+    // Projects adds a default hosting target to a project created without
+    // the wizard's hosting step. Unexported, it resolved to undefined there
+    // and no default was ever added.
+    DEPLOYMENT_PROVISIONING_DEFAULTS,
     DEPLOYMENT_HISTORY_QUERY,
     DEPLOYMENT_DRIFT_QUERY,
     DEPLOYMENT_DRIFT_FINDINGS_STORE,

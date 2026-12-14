@@ -6,7 +6,7 @@ import {
   getProjectWorkflowRuns,
   getProjectRunFailureLog,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
-import { getRuns } from '../../../../../../src/features/runs';
+import { getRuns } from '@/features/runs/data';
 import { getProjectBrowserTests } from '../../../../../../src/features/projects/detail/data/project-browser-tests-api';
 
 jest.mock(
@@ -49,8 +49,8 @@ jest.mock(
   }),
 );
 
-jest.mock('../../../../../../src/features/runs', () => ({
-  ...jest.requireActual('../../../../../../src/features/runs'),
+jest.mock('../../../../../../src/features/runs/data', () => ({
+  ...jest.requireActual('../../../../../../src/features/runs/data'),
   getRuns: jest.fn(),
 }));
 
@@ -230,6 +230,8 @@ describe('PipelineRunsTab failure output', () => {
               friendlyMessages: [],
               githubRunUrl: 'https://github.com/org/repo/actions/runs/999',
               updatedAt: '2026-09-09T08:01:00Z',
+              rawLogs: null,
+              checks: [],
             },
           ],
         },
@@ -317,6 +319,8 @@ describe('PipelineRunsTab failure output', () => {
               friendlyMessages: [],
               githubRunUrl: 'https://github.com/org/repo/actions/runs/999',
               updatedAt: '2026-09-09T08:01:00Z',
+              rawLogs: null,
+              checks: [],
             },
           ],
         },
@@ -385,6 +389,8 @@ describe('PipelineRunsTab log excerpt', () => {
               friendlyMessages: [],
               githubRunUrl: 'https://github.com/org/repo/actions/runs/999',
               updatedAt: '2026-09-09T08:01:00Z',
+              rawLogs: null,
+              checks: [],
             },
           ],
         },

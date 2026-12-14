@@ -1,6 +1,6 @@
-import { completeOnboarding } from '@/features/auth/session';
-import { requirementsRepository } from '@/features/checklists';
-import { projectFoldersRepository } from '@/features/teams/project-folders';
+import { completeOnboarding } from '@/features/auth/session/data';
+import { requirementsRepository } from '@/features/checklists/data';
+import { projectFoldersRepository } from '@/features/teams/project-folders/data';
 import {
   getDeliveryProjectRepositories,
   getGroupActivity,
@@ -8,10 +8,10 @@ import {
   getMyAssignedRepositories,
   getMyGroups,
   getSystemDeliveryProjects,
-} from '@/features/groups';
-import { getWorkflowHistory } from '@/features/workflows';
-import { getProjects } from '@/features/projects';
-import { getRuns } from '@/features/runs';
+} from '@/features/groups/data';
+import { getWorkflowHistory } from '@/features/workflows/data';
+import { getProjects } from '@/features/projects/data';
+import { getRuns } from '@/features/runs/data';
 import { isGroupManagerRole } from '@/features/groups';
 
 import type {

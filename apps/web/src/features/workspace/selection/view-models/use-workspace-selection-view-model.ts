@@ -3,7 +3,7 @@
 /* Preserve local-storage hydration and the initial workspace probe timing. */
 /* eslint-disable react-hooks/set-state-in-effect */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { CapabilityAvailability } from '@/features/capabilities/current';
 
@@ -13,13 +13,15 @@ import {
   adminOtherTeams,
   WORKSPACES_OFF,
   type WorkspaceSummary,
+  type WorkspaceList,
   type WorkspacesMeResponse,
 } from '../model/workspace-types';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type WorkspaceSelectionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface WorkspaceSelectionViewModel {
-  workspaces: WorkspacesMeResponse | null;
+  workspaces: WorkspaceList | null;
   /** A platform admin's non-member teams; empty for everybody else. */
   otherTeams: WorkspaceSummary[];
   status: WorkspaceSelectionStatus;
@@ -70,37 +72,36 @@ export function useWorkspaceSelectionViewModel(options: {
   const shouldLoad = enabled && capability === 'enabled';
   const featureOff = enabled && capability === 'disabled';
   const { setWorkspaces, registerWorkspaceRefresh } = useWorkspaceSelection();
-  const [workspaces, setWorkspacesState] =
-    useState<WorkspacesMeResponse | null>(null);
+  const [workspaces, setWorkspacesState] = useState<WorkspaceList | null>(null);
   const [otherTeams, setOtherTeams] = useState<WorkspaceSummary[]>(NO_TEAMS);
   const [status, setStatus] = useState<WorkspaceSelectionStatus>('idle');
   const [error, setError] = useState<string | null>(null);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   const loadWorkspaces = useCallback(async () => {
     if (!shouldLoad) return;
-    const id = ++requestId.current;
+    const lease = requests.begin();
     setStatus('loading');
     setError(null);
     const members = getWorkspaces();
     const others = loadOtherTeams(includeOtherTeams, members);
     try {
       const [response, otherList] = await Promise.all([members, others]);
-      if (id !== requestId.current) return;
+      if (!lease.isCurrent()) return;
       setWorkspacesState(response);
       setOtherTeams(otherList);
       setWorkspaces(response, otherList);
       setStatus('ready');
     } catch {
-      if (id !== requestId.current) return;
-      const unavailable: WorkspacesMeResponse = { enabled: false, items: [] };
+      if (!lease.isCurrent()) return;
+      const unavailable: WorkspaceList = { enabled: false, items: [] };
       setWorkspacesState(unavailable);
       setOtherTeams(NO_TEAMS);
       setWorkspaces(null, NO_TEAMS);
       setStatus('error');
       setError('Workspaces are unavailable right now.');
     }
-  }, [shouldLoad, includeOtherTeams, setWorkspaces]);
+  }, [shouldLoad, includeOtherTeams, setWorkspaces, requests]);
 
   useEffect(() => {
     registerWorkspaceRefresh(() => {

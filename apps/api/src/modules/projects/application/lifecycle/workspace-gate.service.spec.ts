@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
-  InternalServerErrorException,
 } from '@nestjs/common';
 
 import type { ProjectsRepository } from '../../infrastructure/projects.repository';
@@ -27,7 +26,7 @@ function build(
   };
   const service = new WorkspaceGateService(
     projectsRepository as unknown as ProjectsRepository,
-    undefined,
+    {} as never,
     readiness,
   );
   return { service, projectsRepository, readiness };
@@ -181,20 +180,5 @@ describe('WorkspaceGateService Feature-before-repository gate', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(lead.readiness.countActiveFeatures).not.toHaveBeenCalled();
     expect(member.readiness.countActiveFeatures).not.toHaveBeenCalled();
-  });
-
-  it('fails closed for a member when the readiness port is not wired', async () => {
-    const projectsRepository = {
-      findAppRole: jest.fn().mockResolvedValue('member'),
-      canCreateInWorkspace: jest.fn().mockResolvedValue(true),
-    };
-    const service = new WorkspaceGateService(
-      projectsRepository as unknown as ProjectsRepository,
-      undefined,
-      undefined,
-    );
-    await expect(
-      service.resolveWorkspaceIdForCreate('user-1', 'ws-1', 'dp-1'),
-    ).rejects.toBeInstanceOf(InternalServerErrorException);
   });
 });

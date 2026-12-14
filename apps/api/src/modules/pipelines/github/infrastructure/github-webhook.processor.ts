@@ -7,12 +7,11 @@ import type { GithubInstallationsRepository } from './github-installations.repos
 
 /**
  * Emitted on GithubService when a GitHub `repository` webhook reports
- * `action: 'deleted'`. ProjectsService subscribes to this in its constructor
- * to mark the matching provisioned_projects row 'orphaned' — see the
- * module-level comment on that subscription for why an event is used
- * instead of a direct repository injection (GithubModule must not import
- * ProjectsModule, which a direct ProjectsRepository/ProjectsService
- * dependency here would require).
+ * `action: 'deleted'`. RepositoryDeletedListener (Projects) subscribes to
+ * this and deletes the matching provisioned_projects rows. An event is used
+ * instead of a direct repository injection because GithubModule must not
+ * import ProjectsModule, which a direct ProjectsRepository dependency here
+ * would require.
  */
 export const REPOSITORY_DELETED_EVENT = 'repository.deleted';
 

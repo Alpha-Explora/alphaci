@@ -7,7 +7,6 @@ import {
   Post,
   Req,
   Sse,
-  Optional,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -29,13 +28,12 @@ import { UpdateNotificationPreferencesDto } from './dto/update-notification-pref
 export class NotificationsController {
   constructor(
     private readonly notificationsService: NotificationsService,
-    @Optional() private readonly streams?: NotificationStreamService,
+    private readonly streams: NotificationStreamService,
   ) {}
 
   @Sse('stream')
   stream(@Req() req: Request) {
     const userId = this.requireUserId(req);
-    if (!this.streams) throw new Error('Notification streaming is unavailable');
     const heartbeat = interval(15000).pipe(
       mergeMap(
         () =>

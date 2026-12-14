@@ -1,10 +1,4 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import {
@@ -16,6 +10,7 @@ import {
 } from '#kernel/ports/visual-regression.port';
 import { canApproveVisualBaseline } from '../../domain/visual-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
+import { forbidden } from '#kernel/http/coded-errors';
 
 /** The branches the Visual tab shows. Baselines exist per branch; main inherits uat's. */
 export type VisualBranch = 'uat' | 'main';
@@ -74,8 +69,7 @@ export class ProjectVisualService {
     private readonly projectsRepository: ProjectsRepository,
     @Inject(VISUAL_REGRESSION_PORT)
     private readonly visual: VisualRegressionPort,
-    @Optional()
-    private readonly auditEventPublisher?: AuditEventPublisher,
+    private readonly auditEventPublisher: AuditEventPublisher,
   ) {}
 
   async getLatest(
@@ -172,12 +166,10 @@ export class ProjectVisualService {
 
     const role = await this.projectsRepository.findAppRole(userId);
     if (!canApproveVisualBaseline(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'VISUAL_APPROVE_ROLE_FORBIDDEN',
-        message: 'Your role cannot approve visual baselines in this project.',
-      });
+      throw forbidden(
+        'VISUAL_APPROVE_ROLE_FORBIDDEN',
+        'Your role cannot approve visual baselines in this project.',
+      );
     }
 
     const approved = await this.visual.approve({
@@ -189,7 +181,7 @@ export class ProjectVisualService {
       approvedByLogin: userLogin,
     });
 
-    await this.auditEventPublisher?.recordProjectEvent({
+    await this.auditEventPublisher.recordProjectEvent({
       actorUserId: userId,
       projectId,
       eventCode: 'visual_baselines_approved',

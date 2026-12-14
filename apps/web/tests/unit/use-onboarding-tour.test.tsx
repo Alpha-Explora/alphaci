@@ -2,7 +2,7 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { useOnboardingTour } from '../../src/features/workflows/studio/view-models/use-onboarding-tour';
-import type { AuthMeResponse } from '../../src/shared/api/contracts';
+import type { AuthSession } from '../../src/features/auth/session';
 
 /* ── Mocks ───────────────────────────────────────────────────────────────── */
 
@@ -44,13 +44,14 @@ jest.mock('next/navigation', () => ({
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
-function makeSession(onboardingCompleted: boolean): AuthMeResponse {
+function makeSession(onboardingCompleted: boolean): AuthSession {
   return {
     authenticated: true,
     user: {
       id: 'u1',
       login: 'tone',
       onboardingCompleted,
+      isInternal: false,
     },
     subscription: {
       plan: 'pro',
@@ -58,11 +59,15 @@ function makeSession(onboardingCompleted: boolean): AuthMeResponse {
       provider: 'mock',
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
+    platformRole: null,
+    appRole: 'member',
+    appRoleSource: 'github_team',
+    specialAccess: [],
   };
 }
 
 interface HookOptions {
-  session: AuthMeResponse | null;
+  session: AuthSession | null;
   guest: boolean;
   isSetupTabActive: boolean;
   onboardingCompleted?: boolean;

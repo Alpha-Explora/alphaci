@@ -14,7 +14,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -160,19 +159,14 @@ export class ReleaseRegistryService {
     private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilities: CapabilityResolverPort,
-    @Optional()
     @Inject(APP_ROLE_LOOKUP)
-    private readonly appRoleLookup?: AppRoleLookup,
-    @Optional()
+    private readonly appRoleLookup: AppRoleLookup,
     @Inject(GITHUB_ACTIONS_SECRETS)
-    private readonly githubActions?: GithubActionsSecretsPort,
-    @Optional()
-    private readonly machineAssignments?: OnpremAssignmentsRepository,
-    @Optional()
+    private readonly githubActions: GithubActionsSecretsPort,
+    private readonly machineAssignments: OnpremAssignmentsRepository,
     @Inject(RELEASE_SIGNER)
-    private readonly releaseSigner?: ReleaseSigner,
-    @Optional()
-    private readonly serviceLinks?: OnpremServiceLinksService,
+    private readonly releaseSigner: ReleaseSigner,
+    private readonly serviceLinks: OnpremServiceLinksService,
   ) {}
 
   async registerRelease(
@@ -358,7 +352,7 @@ export class ReleaseRegistryService {
       canonicalManifest: canonicalJson(input.manifest),
       trustedKeysJson: trustKeysWithSigner(
         this.configService.get<string>('ALPHACI_RELEASE_TRUST_KEYS_JSON'),
-        this.releaseSigner?.identity,
+        this.releaseSigner.identity,
       ),
     });
     if (!verification.valid) {
@@ -439,7 +433,7 @@ export class ReleaseRegistryService {
 
   /** The backend's own signer, or undefined when CI signs (runner mode). */
   private serverSigner(): ReleaseSigner | undefined {
-    return this.releaseSigner?.mode === 'file' ? this.releaseSigner : undefined;
+    return this.releaseSigner.mode === 'file' ? this.releaseSigner : undefined;
   }
 
   /** CI reports the automatic deployment of the first environment. */
@@ -504,7 +498,7 @@ export class ReleaseRegistryService {
       ({ id }) => id === input.environmentId,
     );
     if (!destination) throw new NotFoundException('Environment not found');
-    const role = await this.appRoleLookup?.findAppRole(input.userId);
+    const role = await this.appRoleLookup.findAppRole(input.userId);
     if (!canPromoteRelease(role, destination.role)) {
       throw new ForbiddenException(
         'Your role cannot promote a release to this environment.',
@@ -597,9 +591,6 @@ export class ReleaseRegistryService {
     deployment: EnvironmentDeploymentRecord,
   ): Promise<void> {
     try {
-      if (!this.githubActions) {
-        throw new Error('GitHub workflow dispatch is not configured');
-      }
       await this.githubActions.dispatchWorkflow({
         userId,
         repoFullName,
@@ -669,7 +660,7 @@ export class ReleaseRegistryService {
       input.userId,
     );
     if (!project) throw new NotFoundException('Project not found');
-    const role = await this.appRoleLookup?.findAppRole(input.userId);
+    const role = await this.appRoleLookup.findAppRole(input.userId);
     if (!canManageHosting(role)) {
       throw new ForbiddenException(
         'Only Developers and admins can register hosting.',
@@ -790,7 +781,6 @@ export class ReleaseRegistryService {
           // Only agents that apply links receive one; older agents get exactly
           // the previous payload and deploy unlinked (readiness says so).
           const links =
-            this.serviceLinks &&
             pending.length &&
             agentAtLeast(auth.agentVersion, SERVICE_LINK_AGENT_VERSION)
               ? await this.serviceLinks.linksFor(
@@ -867,7 +857,7 @@ export class ReleaseRegistryService {
   private async startVerify(
     deployment: EnvironmentDeploymentRecord,
   ): Promise<void> {
-    if (deployment.trigger !== 'promotion' || !this.githubActions) return;
+    if (deployment.trigger !== 'promotion') return;
     try {
       const target = await this.releases.verifyTarget(deployment.id);
       if (!target?.requestedBy || !target.address) return;

@@ -6,7 +6,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -51,6 +50,7 @@ import {
 import { canRepairBranchProtection } from '../../domain/drift-repair-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectWorkflowsService } from '../workflows/project-workflows.service';
+import { forbidden } from '#kernel/http/coded-errors';
 
 /** Stand-in for the generated `alphaci/...` head: any non-pipeline branch. */
 const GENERATED_PR_HEAD = 'alphaci/drift-repair';
@@ -85,21 +85,15 @@ export class ProjectDriftRepairService {
     private readonly findingsRepository: DeploymentDriftFindingsStore,
     @Inject(CI_PROJECT_PORT)
     private readonly ciService: CiProjectPort,
-    @Optional()
     @Inject(DEPLOYMENT_TARGET_DELETION)
-    private readonly deploymentTargetsRepository?: DeploymentTargetDeletion,
-    @Optional()
-    private readonly projectWorkflowsService?: ProjectWorkflowsService,
-    @Optional()
-    private readonly auditEventsService?: AuditEventPublisher,
-    @Optional()
-    private readonly notificationEventsService?: NotificationEventPublisher,
-    @Optional()
+    private readonly deploymentTargetsRepository: DeploymentTargetDeletion,
+    private readonly projectWorkflowsService: ProjectWorkflowsService,
+    private readonly auditEventsService: AuditEventPublisher,
+    private readonly notificationEventsService: NotificationEventPublisher,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver?: CapabilityResolverPort,
-    @Optional()
+    private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService?: GithubProjectPort,
+    private readonly githubService: GithubProjectPort,
   ) {}
 
   async repair(
@@ -182,12 +176,10 @@ export class ProjectDriftRepairService {
   private async assertLifecycleRole(ctx: DriftRepairContext): Promise<void> {
     const role = await this.projectsRepository.findAppRole(ctx.userId);
     if (!canManageProjectLifecycle(role)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Only a lead or admin may apply this drift repair.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Only a lead or admin may apply this drift repair.',
+      );
     }
   }
 
@@ -200,12 +192,10 @@ export class ProjectDriftRepairService {
   private async assertPullRequestRole(ctx: DriftRepairContext): Promise<void> {
     const role = await this.projectsRepository.findAppRole(ctx.userId);
     if (!canCreatePullRequest(role, WORKING_BRANCH, GENERATED_PR_HEAD)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'PROJECT_ROLE_FORBIDDEN',
-        message: 'Your role cannot open workflow pull requests.',
-      });
+      throw forbidden(
+        'PROJECT_ROLE_FORBIDDEN',
+        'Your role cannot open workflow pull requests.',
+      );
     }
   }
 
@@ -258,7 +248,7 @@ export class ProjectDriftRepairService {
       throw new BadRequestException('Finding does not name a protected branch');
     }
     const [owner, repo] = repoFullName.split('/');
-    if (!ctx.githubAccessToken || !this.githubService || !owner || !repo) {
+    if (!ctx.githubAccessToken || !owner || !repo) {
       throw new BadRequestException(
         'A GitHub session is required to repair branch protection',
       );
@@ -344,7 +334,7 @@ export class ProjectDriftRepairService {
       throw new BadRequestException('Finding is not associated with a target');
     }
     const detached =
-      await this.deploymentTargetsRepository?.deleteDeploymentTargetForUser(
+      await this.deploymentTargetsRepository.deleteDeploymentTargetForUser(
         ctx.projectId,
         ctx.finding.targetId,
         ctx.userId,
@@ -393,7 +383,7 @@ export class ProjectDriftRepairService {
   ): Promise<ProjectDriftRepairResponse> {
     this.assertCode(ctx.finding, ['ci_api_url_stale'], ctx.action);
     const [owner, repo] = repoFullName.split('/');
-    if (!owner || !repo || !this.githubService) {
+    if (!owner || !repo) {
       throw new BadRequestException(
         'Project does not name a GitHub repository',
       );
@@ -621,13 +611,10 @@ export class ProjectDriftRepairService {
       );
     }
     if (!access.read || !(access.push || access.admin)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: 'REPO_WRITE_REQUIRED',
-        message:
-          'Your GitHub account must be able to push to this repository to apply this repair.',
-      });
+      throw forbidden(
+        'REPO_WRITE_REQUIRED',
+        'Your GitHub account must be able to push to this repository to apply this repair.',
+      );
     }
   }
 
@@ -660,7 +647,7 @@ export class ProjectDriftRepairService {
       ['workflow_files_missing', 'central_workflow_ref_outdated'],
       ctx.action,
     );
-    const preview = await this.projectWorkflowsService?.previewWorkflowSettings(
+    const preview = await this.projectWorkflowsService.previewWorkflowSettings(
       ctx.projectId,
       ctx.userId,
       {},
@@ -704,7 +691,7 @@ export class ProjectDriftRepairService {
       );
     }
     const pullRequest =
-      await this.projectWorkflowsService?.createWorkflowUpdatePullRequest(
+      await this.projectWorkflowsService.createWorkflowUpdatePullRequest(
         ctx.projectId,
         ctx.userId,
         ctx.githubAccessToken,
@@ -737,17 +724,13 @@ export class ProjectDriftRepairService {
   }
 
   private enabled(): boolean {
-    return (
-      this.capabilityResolver?.deployment().has('runtime.drift-repair') ?? false
-    );
+    return this.capabilityResolver.deployment().has('runtime.drift-repair');
   }
 
   private workflowUpdatePrEnabled(): boolean {
-    return (
-      this.capabilityResolver
-        ?.deployment()
-        .has('projects.workflow-update-pr') ?? false
-    );
+    return this.capabilityResolver
+      .deployment()
+      .has('projects.workflow-update-pr');
   }
 
   private requiresLiveProvider(finding: ProjectDriftFinding): boolean {
@@ -779,14 +762,14 @@ export class ProjectDriftRepairService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,
       message: input.title,
       metadata: input.metadata,
     });
-    await this.notificationEventsService?.record({
+    await this.notificationEventsService.record({
       userId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

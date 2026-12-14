@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { getAuthenticatedRedirectPath } from '@/features/auth/session';
 import {
   authErrorStatus,
   createGitHubLoginUrl,
-  getAuthenticatedRedirectPath,
   getCurrentSession,
   getPendingAccount,
   isAuthApiError,
   restoreAccount,
   startFreshAccount,
-} from '@/features/auth/session';
+} from '@/features/auth/session/data';
 import type { PendingAccount } from '@/features/auth/session';
 
 import {
@@ -110,13 +110,6 @@ export function useAuthCallbackViewModel(): AuthCallbackViewModel {
     void getCurrentSession()
       .then((session) => {
         if (disposedRef.current) return;
-        if (!session.authenticated) {
-          setState('failed');
-          setMessage(
-            `Sign in did not complete. Please connect your ${providerName} account again.`,
-          );
-          return;
-        }
         const redirectPath = getAuthenticatedRedirectPath(session, nextPath);
         if (redirectPath) router.replace(redirectPath);
       })

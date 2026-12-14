@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ciRunReportRepository } from '../../data/ci-run-report-repository';
 import { ciRunReportBaseName } from '../../model/ci-run-report-rules';
@@ -13,6 +13,7 @@ import {
   type QaReportErrorCopy,
 } from '../../model/qa-report-rules';
 import { useAutoPrint, type QaReportStatus } from './use-qa-report-view-model';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface CiRunReportViewModel {
   status: QaReportStatus;
@@ -59,18 +60,18 @@ export function useCiRunReportViewModel(options: {
   const known = run !== null;
   const [state, setState] = useState<ReportState>(LOADING);
   const [attempt, setAttempt] = useState(0);
-  const requestId = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
     if (!known) return;
-    const id = ++requestId.current;
+    const lease = requests.begin();
     ciRunReportRepository.report({ repoFullName, branch, commitSha }).then(
       (report) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({ status: 'ready', report, error: null });
       },
       (cause: unknown) => {
-        if (id === requestId.current)
+        if (lease.isCurrent())
           setState({
             status: 'error',
             report: null,
@@ -78,7 +79,7 @@ export function useCiRunReportViewModel(options: {
           });
       },
     );
-  }, [known, repoFullName, branch, commitSha, attempt]);
+  }, [known, repoFullName, branch, commitSha, attempt, requests]);
 
   useAutoPrint(autoPrint && state.status === 'ready');
   useDocumentTitle(run, state.status === 'ready');

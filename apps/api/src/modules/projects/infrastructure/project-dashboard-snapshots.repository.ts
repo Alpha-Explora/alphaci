@@ -1,27 +1,29 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
+import { z } from 'zod';
 
-export type ProjectDashboardSnapshotStatus = 'ok' | 'warning' | 'error';
+import type {
+  ProjectDashboardSnapshot,
+  ProjectDashboardSnapshotFinding,
+  ProjectOverviewHealthStatus,
+} from '@alphaci/api-contracts';
 
-export interface ProjectDashboardSnapshotFinding {
-  code: string;
-  severity: ProjectDashboardSnapshotStatus;
-  message: string;
-  source: 'local_snapshot';
-}
+export type {
+  ProjectDashboardSnapshot,
+  ProjectDashboardSnapshotFinding,
+} from '@alphaci/api-contracts';
+export type ProjectDashboardSnapshotStatus = ProjectOverviewHealthStatus;
 
-export interface ProjectDashboardSnapshot {
-  id: string;
-  projectId: string;
-  status: ProjectDashboardSnapshotStatus;
-  summary: Record<string, unknown>;
-  findings: ProjectDashboardSnapshotFinding[];
-  startedAt: string;
-  completedAt: string;
-  createdBy: string | null;
-  createdAt: string;
-}
+const SnapshotFindingsSchema = z.array(
+  z.object({
+    code: z.string(),
+    severity: z.enum(['ok', 'warning', 'error']),
+    message: z.string(),
+    source: z.literal('local_snapshot'),
+  }),
+);
 
 export interface CreateProjectDashboardSnapshotInput {
   projectId: string;
@@ -110,14 +112,16 @@ export class ProjectDashboardSnapshotsRepository {
   private toSnapshot(
     row: ProjectDashboardSnapshotRow,
   ): ProjectDashboardSnapshot {
-    const summary =
-      typeof row.summary_json === 'string'
-        ? (JSON.parse(row.summary_json) as Record<string, unknown>)
-        : row.summary_json;
-    const findings =
-      typeof row.findings_json === 'string'
-        ? (JSON.parse(row.findings_json) as ProjectDashboardSnapshotFinding[])
-        : row.findings_json;
+    const summary = jsonColumn(
+      JsonObjectSchema,
+      row.summary_json,
+      'projects.project_dashboard_snapshots.summary_json',
+    );
+    const findings: ProjectDashboardSnapshotFinding[] = jsonColumn(
+      SnapshotFindingsSchema,
+      row.findings_json,
+      'projects.project_dashboard_snapshots.findings_json',
+    );
 
     return {
       id: row.id,

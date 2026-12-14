@@ -1,11 +1,9 @@
-export type WorkspaceRole = 'admin' | 'delegated_lead' | 'member' | 'viewer';
+import type {
+  WorkspaceRole,
+  WorkspacesMeResponse,
+} from '@alphaci/api-contracts';
 
-export interface WorkspaceSummary {
-  id: string;
-  name: string;
-  kind: 'team';
-  role: WorkspaceRole;
-}
+export type { WorkspaceRole, WorkspaceSummary } from '@alphaci/api-contracts';
 
 export interface WorkspaceMembership {
   workspaceId: string;
@@ -14,10 +12,7 @@ export interface WorkspaceMembership {
 }
 
 export interface WorkspacesPort {
-  getMyWorkspaces(userId: string): Promise<{
-    enabled: true;
-    items: WorkspaceSummary[];
-  }>;
+  getMyWorkspaces(userId: string): Promise<WorkspacesMeResponse>;
 }
 
 export interface WorkspaceAccessPort {

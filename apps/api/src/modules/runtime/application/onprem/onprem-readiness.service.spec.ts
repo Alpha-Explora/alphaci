@@ -25,6 +25,10 @@ describe('On-prem readiness', () => {
       { query } as unknown as DatabaseService,
       projects as unknown as DeploymentProjectReferenceLookup,
       config,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
     );
   beforeEach(() => {
     jest.clearAllMocks();
@@ -313,6 +317,10 @@ describe('On-prem readiness', () => {
           ONPREM_RELEASES_ENABLED: 'true',
           ...env,
         }),
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
       );
       const result = await withEnv.read('project', 'env', 'viewer');
       return result.checks.find((item) => item.id === 'release-signing');
@@ -466,6 +474,9 @@ describe('On-prem readiness', () => {
           ...env,
         }),
         signer,
+        {} as never,
+        {} as never,
+        {} as never,
       );
       return (await withSigner.read('project', 'env', 'viewer')).checks;
     };
@@ -584,9 +595,10 @@ describe('On-prem readiness', () => {
         { query } as unknown as DatabaseService,
         projects as unknown as DeploymentProjectReferenceLookup,
         config,
-        undefined,
+        {} as never,
         assignments as never,
         serviceLinks as never,
+        {} as never,
       ).read('project', 'env', 'viewer');
     };
     it('passes for a linked environment on an agent that applies links', async () => {

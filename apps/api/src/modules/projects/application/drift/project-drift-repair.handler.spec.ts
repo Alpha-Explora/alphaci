@@ -88,6 +88,7 @@ describe('ProjectDriftRepairService', () => {
       auditEventsService as never,
       notificationEventsService as never,
       capabilityResolver as never,
+      {} as never,
     );
   }
 

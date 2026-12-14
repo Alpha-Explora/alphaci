@@ -124,6 +124,7 @@ function StageIcon({
     case 'stalled':
       return <XIcon />;
     case 'blocked':
+    case 'not_applicable':
       return <BlockedIcon />;
   }
 }

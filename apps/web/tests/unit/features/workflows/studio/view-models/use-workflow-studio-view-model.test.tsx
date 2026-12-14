@@ -3,11 +3,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useSearchParams } from 'next/navigation';
 
 import { useWorkflowStudioViewModel } from '../../../../../../src/features/workflows/studio/view-models/use-workflow-studio-view-model';
-import { createProject } from '../../../../../../src/features/projects';
+import { createProject } from '@/features/projects/data';
 import {
   discoverExistingRepo,
   generateWorkflow,
-} from '../../../../../../src/features/workflows';
+} from '@/features/workflows/data';
 
 const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -16,12 +16,12 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
 }));
 
-jest.mock('../../../../../../src/features/projects', () => ({
+jest.mock('../../../../../../src/features/projects/data', () => ({
   createProject: jest.fn(),
   setupProject: jest.fn(),
 }));
 
-jest.mock('../../../../../../src/features/workflows', () => ({
+jest.mock('../../../../../../src/features/workflows/data', () => ({
   discoverExistingRepo: jest.fn(),
   generateWorkflow: jest.fn(),
 }));
@@ -41,7 +41,7 @@ jest.mock(
   }),
 );
 
-jest.mock('../../../../../../src/features/projects', () => ({
+jest.mock('../../../../../../src/features/projects/data', () => ({
   createProject: jest.fn(),
   setupProject: jest.fn(),
   getProjects: jest.fn().mockResolvedValue({ items: [] }),
@@ -86,7 +86,7 @@ jest.mock('../../../../../../src/features/capabilities/current', () => ({
   })),
 }));
 
-import { createProject as mockCreateProject } from '../../../../../../src/features/projects';
+import { createProject as mockCreateProject } from '@/features/projects/data';
 
 const mockedCreateProject = mockCreateProject as jest.MockedFunction<
   typeof createProject

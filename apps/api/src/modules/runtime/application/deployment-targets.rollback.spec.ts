@@ -128,13 +128,25 @@ describe('DeploymentTargetsService rollback', () => {
       clientRegistry,
       configService as never,
       new DeploymentStrategyResolver(),
-      undefined,
+      {
+        assertWithinLimit: jest.fn(),
+        assertManagedFleetCapacity: jest.fn(),
+      },
       audit as never,
       notifications as never,
-      undefined,
+      { find: () => undefined } as never,
       capabilityResolver as never,
-      undefined,
+      { get: () => undefined },
       appRoleLookup,
+      {
+        read: (reader: { read: (query: unknown) => unknown }, query: unknown) =>
+          reader.read(query),
+      } as never,
+      {} as never,
+      {
+        publicAddress: jest.fn().mockResolvedValue(null),
+        ensureAutomaticAssignment: jest.fn().mockResolvedValue(null),
+      } as never,
     );
   });
 

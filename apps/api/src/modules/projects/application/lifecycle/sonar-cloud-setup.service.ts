@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '#kernel/config/app.config';
 import {
   GITHUB_PROJECT_PORT,
-  type GithubProjectPort,
+  type GithubActionsPort,
 } from '#kernel/ports/github.port';
 
 export type SonarProjectDeleteResult =
@@ -33,7 +33,7 @@ export class SonarCloudSetupService {
 
   constructor(
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubActionsPort,
     private readonly configService: ConfigService,
   ) {}
 

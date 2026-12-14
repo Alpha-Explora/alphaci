@@ -60,16 +60,17 @@ it('regenerates persisted environment targets instead of dropping host delivery'
         .fn()
         .mockResolvedValue({ id: 'fe-nextjs', stack: 'nextjs' }),
     } as unknown as CatalogService,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
+    { findByProject: jest.fn().mockResolvedValue(null) } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
     new WorkflowFragmentRegistry([onpremComposeWorkflowFragment]),
     {
       deployment: () => new Set(['projects.workflow-settings-preview']),
     } as unknown as CapabilityResolverPort,
     targets,
+    { get: jest.fn() } as never,
   );
   const preview = await service.previewWorkflowSettings(
     'project',
@@ -178,11 +179,11 @@ async function regeneratedSignJobWith(
         .fn()
         .mockResolvedValue({ id: 'fe-nextjs', stack: 'nextjs' }),
     } as unknown as CatalogService,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
+    { findByProject: jest.fn().mockResolvedValue(null) } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
     new WorkflowFragmentRegistry([onpremComposeWorkflowFragment]),
     {
       deployment: () => new Set(['projects.workflow-settings-preview']),

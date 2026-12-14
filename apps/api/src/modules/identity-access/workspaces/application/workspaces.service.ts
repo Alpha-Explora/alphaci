@@ -1,17 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import type { WorkspacesMeResponse } from '@alphaci/api-contracts';
 
 import type { WorkspacesPort } from '#kernel/ports/workspaces.port';
 import { WorkspaceAccessService } from './workspace-access.service';
 import {
   WorkspacesRepository,
   type WorkspaceMemberSummary,
-  type WorkspaceSummary,
 } from '../infrastructure/workspaces.repository';
 
-export interface WorkspacesMeResponse {
-  enabled: true;
-  items: WorkspaceSummary[];
-}
+export type { WorkspacesMeResponse } from '@alphaci/api-contracts';
 
 @Injectable()
 export class WorkspacesService implements WorkspacesPort {

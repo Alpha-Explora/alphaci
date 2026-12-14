@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { DeploymentHistorySource } from '../application/ports/deployment-history-source.port';
 
 export const DEPLOYMENT_HISTORY_SOURCES = Symbol('DeploymentHistorySources');
@@ -8,7 +8,6 @@ export class DeploymentHistorySourceRegistry {
   private readonly sources = new Map<string, DeploymentHistorySource>();
 
   constructor(
-    @Optional()
     @Inject(DEPLOYMENT_HISTORY_SOURCES)
     sources: readonly DeploymentHistorySource[] = [],
   ) {

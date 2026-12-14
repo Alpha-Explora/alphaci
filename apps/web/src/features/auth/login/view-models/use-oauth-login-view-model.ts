@@ -10,13 +10,15 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import {
+  useAuthSessionViewModel,
+  getAuthenticatedRedirectPath,
+} from '@/features/auth/session';
+import {
   authErrorStatus,
   createGitHubLoginUrl,
   devQuickLogin,
-  useAuthSessionViewModel,
   warmupBackend,
-  getAuthenticatedRedirectPath,
-} from '@/features/auth/session';
+} from '@/features/auth/session/data';
 import { getApiBaseUrl } from '@/shared/api/request';
 
 import { toSafeNextPath } from '../model/login-rules';

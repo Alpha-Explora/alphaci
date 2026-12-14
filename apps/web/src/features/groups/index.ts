@@ -18,7 +18,7 @@ export type {
   RepositoryAssignment,
 } from './model/groups-types';
 export type { MyAssignedRepository } from './data/hierarchy-contracts';
-export type { AuthMeResponse, ProvisionedProject } from './model/groups-types';
+export type { ProvisionedProject } from './model/groups-types';
 export type {
   GroupActivityType,
   InternalUserDirectoryEntry,
@@ -58,7 +58,7 @@ export {
   PROJECT_MEMBERS_ANCHOR,
   projectMembersHref,
 } from './model/project-members-rules';
-export * from './data/hierarchy-api';
+export type * from './data/hierarchy-api';
 export type {
   AssignmentStatus,
   ConfigurationItemMetadata,

@@ -95,6 +95,8 @@ export class DeliveryProjectRepositoryProvisioningAdapter implements DeliveryPro
       forbidNonWhitelisted: true,
     });
     if (errors.length > 0) {
+      // A list of messages, one per invalid field, as Nest's validation pipe
+      // sends; the coded-error factories take a single sentence.
       throw new BadRequestException({
         statusCode: 400,
         error: 'Bad Request',

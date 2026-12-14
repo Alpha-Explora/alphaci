@@ -73,16 +73,6 @@ export interface GithubBranchProtectionResult {
   error?: string;
 }
 
-export type WorkflowFilePusher = (
-  accessToken: string,
-  owner: string,
-  repo: string,
-  filePath: string,
-  content: string,
-  commitMessage?: string,
-  branch?: string,
-) => Promise<{ commitSha: string; commitUrl: string | null }>;
-
 export interface WorkflowBundleOptions {
   templateId: string;
   serviceName: string;
@@ -160,18 +150,15 @@ export class ProjectProvisioningSupport {
   readonly projectsRepository: ProjectsRepository;
   readonly ciService: CiProjectPort;
   readonly projectDeploymentProvisioningService: DeploymentProvisioningFacade;
-  readonly deploymentProvisioningDefaults:
-    DeploymentProvisioningDefaultsPort | undefined;
-  readonly configService: ConfigService | undefined;
-  readonly usageQuotaService: UsageQuotaPort | undefined;
-  readonly auditEventsService: AuditEventPublisher | undefined;
-  readonly workspacesService: WorkspacesPort | undefined;
-  readonly notificationEventPublisher: NotificationEventPublisher | undefined;
-  readonly auditEventPublisher: AuditEventPublisher | undefined;
-  readonly hierarchyProjectLinkService: ProjectLinkPort | undefined;
-  readonly workflowFilePusher: WorkflowFilePusher | undefined;
-  readonly workflowFragmentRegistry: WorkflowFragmentRegistry | undefined;
-  readonly requirementsReadiness: ProjectRequirementsReadinessPort | undefined;
+  readonly deploymentProvisioningDefaults: DeploymentProvisioningDefaultsPort;
+  readonly configService: ConfigService;
+  readonly usageQuotaService: UsageQuotaPort;
+  readonly workspacesService: WorkspacesPort;
+  readonly notificationEventPublisher: NotificationEventPublisher;
+  readonly auditEventPublisher: AuditEventPublisher;
+  readonly hierarchyProjectLinkService: ProjectLinkPort;
+  readonly workflowFragmentRegistry: WorkflowFragmentRegistry;
+  readonly requirementsReadiness: ProjectRequirementsReadinessPort;
 
   private sonarSetupLazy?: SonarCloudSetupService;
   private workflowFilesLazy?: ProjectWorkflowFilesService;
@@ -186,18 +173,15 @@ export class ProjectProvisioningSupport {
     projectsRepository: ProjectsRepository;
     ciService: CiProjectPort;
     projectDeploymentProvisioningService: DeploymentProvisioningFacade;
-    deploymentProvisioningDefaults:
-      DeploymentProvisioningDefaultsPort | undefined;
-    configService: ConfigService | undefined;
-    usageQuotaService: UsageQuotaPort | undefined;
-    auditEventsService: AuditEventPublisher | undefined;
-    workspacesService: WorkspacesPort | undefined;
-    notificationEventPublisher: NotificationEventPublisher | undefined;
-    auditEventPublisher: AuditEventPublisher | undefined;
-    hierarchyProjectLinkService: ProjectLinkPort | undefined;
-    workflowFilePusher: WorkflowFilePusher | undefined;
-    workflowFragmentRegistry: WorkflowFragmentRegistry | undefined;
-    requirementsReadiness: ProjectRequirementsReadinessPort | undefined;
+    deploymentProvisioningDefaults: DeploymentProvisioningDefaultsPort;
+    configService: ConfigService;
+    usageQuotaService: UsageQuotaPort;
+    workspacesService: WorkspacesPort;
+    notificationEventPublisher: NotificationEventPublisher;
+    auditEventPublisher: AuditEventPublisher;
+    hierarchyProjectLinkService: ProjectLinkPort;
+    workflowFragmentRegistry: WorkflowFragmentRegistry;
+    requirementsReadiness: ProjectRequirementsReadinessPort;
   }) {
     this.catalogService = dependencies.catalogService;
     this.githubService = dependencies.githubService;
@@ -209,12 +193,10 @@ export class ProjectProvisioningSupport {
       dependencies.deploymentProvisioningDefaults;
     this.configService = dependencies.configService;
     this.usageQuotaService = dependencies.usageQuotaService;
-    this.auditEventsService = dependencies.auditEventsService;
     this.workspacesService = dependencies.workspacesService;
     this.notificationEventPublisher = dependencies.notificationEventPublisher;
     this.auditEventPublisher = dependencies.auditEventPublisher;
     this.hierarchyProjectLinkService = dependencies.hierarchyProjectLinkService;
-    this.workflowFilePusher = dependencies.workflowFilePusher;
     this.workflowFragmentRegistry = dependencies.workflowFragmentRegistry;
     this.requirementsReadiness = dependencies.requirementsReadiness;
   }
@@ -222,7 +204,7 @@ export class ProjectProvisioningSupport {
   get sonar(): SonarCloudSetupService {
     return (this.sonarSetupLazy ??= new SonarCloudSetupService(
       this.githubService,
-      this.configService as ConfigService,
+      this.configService,
     ));
   }
 
@@ -256,7 +238,7 @@ export class ProjectProvisioningSupport {
 
   get productEvents(): ProductEventsService {
     return (this.productEventsLazy ??= new ProductEventsService(
-      this.auditEventPublisher ?? this.auditEventsService,
+      this.auditEventPublisher,
       this.notificationEventPublisher,
     ));
   }
@@ -304,18 +286,6 @@ export class ProjectProvisioningSupport {
     commitMessage = 'ci: add ALPHACI workflow',
     branch = 'main',
   ): Promise<{ commitSha: string; commitUrl: string | null }> {
-    if (this.workflowFilePusher) {
-      return this.workflowFilePusher(
-        accessToken,
-        owner,
-        repo,
-        filePath,
-        content,
-        commitMessage,
-        branch,
-      );
-    }
-
     // Through the GitHub port, like every other repository write, so the
     // push uses its retrying client and can be replaced at the port.
     return this.githubService.putFileContent(
@@ -341,57 +311,34 @@ export class ProjectProvisioningSupport {
         'No workflow files were generated',
       );
     }
-    if (!this.workflowFilePusher) {
-      // One commit for the whole set. A commit per file was a push per file,
-      // and once the first file landed every later push started its own
-      // Access -> Quality -> Build chain: five chains per branch on a new
-      // project, whose duplicate first-environment builds then raced to
-      // register a release and failed with 409.
-      const committed = await this.githubService.commitFilesToNewBranch(
-        accessToken,
-        `${owner}/${repo}`,
-        {
-          fromBranch: branch,
-          newBranch: branch,
-          replaceExisting: true,
-          message: 'ci: add ALPHACI workflow',
-          files: workflowFiles.map((file) => ({
-            path: file.path,
-            content: file.yaml,
-          })),
-        },
-      );
-      if (!committed.committed) {
-        throw new UnprocessableEntityException(
-          `GitHub workflow commit failed: ${committed.message}`,
-        );
-      }
-      return {
-        commitSha: committed.commitSha,
-        commitUrl: `https://github.com/${owner}/${repo}/commit/${committed.commitSha}`,
-      };
-    }
-
-    let latest: { commitSha: string; commitUrl: string | null } | null = null;
-    for (const file of workflowFiles) {
-      latest = await this.pushWorkflowFile(
-        accessToken,
-        owner,
-        repo,
-        file.path,
-        file.yaml,
-        undefined,
-        branch,
-      );
-    }
-
-    if (!latest) {
+    // One commit for the whole set. A commit per file was a push per file,
+    // and once the first file landed every later push started its own
+    // Access -> Quality -> Build chain: five chains per branch on a new
+    // project, whose duplicate first-environment builds then raced to
+    // register a release and failed with 409.
+    const committed = await this.githubService.commitFilesToNewBranch(
+      accessToken,
+      `${owner}/${repo}`,
+      {
+        fromBranch: branch,
+        newBranch: branch,
+        replaceExisting: true,
+        message: 'ci: add ALPHACI workflow',
+        files: workflowFiles.map((file) => ({
+          path: file.path,
+          content: file.yaml,
+        })),
+      },
+    );
+    if (!committed.committed) {
       throw new UnprocessableEntityException(
-        'No workflow files were generated',
+        `GitHub workflow commit failed: ${committed.message}`,
       );
     }
-
-    return latest;
+    return {
+      commitSha: committed.commitSha,
+      commitUrl: `https://github.com/${owner}/${repo}/commit/${committed.commitSha}`,
+    };
   }
 
   buildWorkflowBundle(options: WorkflowBundleOptions) {
@@ -445,10 +392,8 @@ export class ProjectProvisioningSupport {
     slots: DeploymentProvisioningTargetDto['slot'][];
   }): Promise<DeploymentProvisioningResult> {
     const request = filterDeploymentProvisioningRequest(
-      forceManagedProvisioning(
-        input.request,
-        (provider) =>
-          this.workflowFragmentRegistry?.deliveredByHost(provider) ?? false,
+      forceManagedProvisioning(input.request, (provider) =>
+        this.workflowFragmentRegistry.deliveredByHost(provider),
       ),
       input.slots,
     );
@@ -676,7 +621,7 @@ export class ProjectProvisioningSupport {
 
     let link: Awaited<ReturnType<ProjectLinkPort['ensureLink']>> | undefined;
     try {
-      link = await this.hierarchyProjectLinkService?.ensureLink({
+      link = await this.hierarchyProjectLinkService.ensureLink({
         projectId: row.id,
         workspaceId: input.workspaceId ?? null,
         name: input.serviceName,
@@ -725,12 +670,10 @@ export class ProjectProvisioningSupport {
   }): Promise<void> {
     const name = input.projectName?.trim();
     if (!name || input.deliveryProjectId || !input.workspaceId) return;
-    await this.hierarchyProjectLinkService?.assertProjectNameAvailableForCreate(
-      {
-        workspaceId: input.workspaceId,
-        name,
-      },
-    );
+    await this.hierarchyProjectLinkService.assertProjectNameAvailableForCreate({
+      workspaceId: input.workspaceId,
+      name,
+    });
   }
 
   /**
@@ -790,7 +733,7 @@ export class ProjectProvisioningSupport {
     projectId: string | null,
   ): Promise<void> {
     try {
-      await this.usageQuotaService?.assertWithinLimit(
+      await this.usageQuotaService.assertWithinLimit(
         userId,
         limitCode,
         increment,
@@ -825,9 +768,7 @@ export class ProjectProvisioningSupport {
     metadata?: Record<string, unknown>;
   }): Promise<void> {
     try {
-      await (
-        this.auditEventPublisher ?? this.auditEventsService
-      )?.recordProjectEvent({
+      await this.auditEventPublisher.recordProjectEvent({
         actorUserId: input.creatorUserId,
         workspaceId: input.workspaceId,
         projectId: input.projectId,
@@ -939,9 +880,7 @@ export class ProjectProvisioningSupport {
       );
     }
     try {
-      await (
-        this.auditEventPublisher ?? this.auditEventsService
-      )?.recordProjectEvent({
+      await this.auditEventPublisher.recordProjectEvent({
         actorUserId: input.userId,
         workspaceId: input.workspaceId ?? null,
         projectId: input.projectId,
@@ -988,7 +927,7 @@ export class ProjectProvisioningSupport {
       this.githubService,
       () => this.projectsRepository.listAdminGithubLogins(),
       pipelineOwnersBypassAppId(
-        this.configService?.get<AppConfig>('app')?.github?.appId,
+        this.configService.get<AppConfig>('app')?.github?.appId,
       ),
     );
   }
@@ -1002,9 +941,7 @@ export class ProjectProvisioningSupport {
     if (summary.failed) {
       this.logger.warn(`${repoFullName}: ${summary.message}`);
     }
-    await (
-      this.auditEventPublisher ?? this.auditEventsService
-    )?.recordProjectEvent({
+    await this.auditEventPublisher.recordProjectEvent({
       actorUserId: input.userId,
       workspaceId: input.workspaceId ?? null,
       projectId: input.projectId,

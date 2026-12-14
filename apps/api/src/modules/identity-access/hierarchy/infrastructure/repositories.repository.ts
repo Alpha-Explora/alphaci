@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { PoolClient } from 'pg';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import type { RepositoryStatus } from '../domain/hierarchy.types';
 
 export interface RepositoryRecord {
@@ -135,7 +134,7 @@ export class RepositoriesRepository {
    * only from an explicit per-repository assignment by a lead or admin.
    */
   async listActiveForGrantWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     deliveryProjectId: string,
   ): Promise<Array<{ id: string; createdBy: string | null }>> {
     const result = await client.query<{
@@ -264,7 +263,7 @@ export class RepositoriesRepository {
     toDeliveryProjectId: string,
   ): Promise<RepositoryRecord | null> {
     const row = await this.moveRow(
-      this.databaseService as unknown as Pick<PoolClient, 'query'>,
+      this.databaseService,
       repositoryId,
       fromDeliveryProjectId,
       toDeliveryProjectId,
@@ -276,7 +275,7 @@ export class RepositoriesRepository {
 
   /** The same move inside the caller's transaction; false when nothing moved. */
   async moveToDeliveryProjectWithClient(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     repositoryId: string,
     fromDeliveryProjectId: string,
     toDeliveryProjectId: string,
@@ -292,7 +291,7 @@ export class RepositoriesRepository {
   }
 
   private async moveRow(
-    client: Pick<PoolClient, 'query'>,
+    client: SqlExecutor,
     repositoryId: string,
     fromDeliveryProjectId: string,
     toDeliveryProjectId: string,

@@ -6,7 +6,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  Optional,
 } from '@nestjs/common';
 
 import { QA_BRANCH } from '#kernel/config/pipeline-branches';
@@ -94,11 +93,10 @@ export class QaRunAttachmentsService {
     private readonly access: QaAccessService,
     private readonly projectContext: QaProjectContextService,
     private readonly iterations: ProjectIterationsService,
-    // Explicit token: the sink alias is a type alias, which TypeScript emits as
-    // `Object`, so @Optional() alone would silently inject undefined.
-    @Optional()
+    // Explicit token: a Pick<> type is emitted as `Object` in
+    // design:paramtypes, so Nest cannot resolve it without @Inject.
     @Inject(AuditEventPublisher)
-    private readonly auditEventsService?: Pick<
+    private readonly auditEventsService: Pick<
       AuditEventPublisher,
       'recordProjectEvent'
     >,
@@ -483,7 +481,7 @@ export class QaRunAttachmentsService {
     run: QaProjectRunRow,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService?.recordProjectEvent({
+    await this.auditEventsService.recordProjectEvent({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId: actor.userId,

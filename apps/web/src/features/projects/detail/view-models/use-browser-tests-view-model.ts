@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { ProjectStatus } from '../../model/projects-types';
 import {
@@ -15,6 +15,7 @@ import {
   type BrowserTestsStatus,
   type BrowserTestsVisual,
 } from '../model/browser-test-rules';
+import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface BrowserTestsViewModel {
   /** The status read. "error" leaves the card hidden: it is an offer, not a report. */
@@ -51,21 +52,21 @@ export function useBrowserTestsViewModel(options: {
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<BrowserTestsAdded | null>(null);
   const [addError, setAddError] = useState<BrowserTestsError | null>(null);
-  const ticket = useRef(0);
+  const requests = useLatestRequestSequence();
 
   useEffect(() => {
-    const mine = ++ticket.current;
+    const lease = requests.begin();
     getProjectBrowserTests(projectId)
       .then((result) => {
-        if (mine !== ticket.current) return;
+        if (!lease.isCurrent()) return;
         setBrowserTests(result);
         setStatus('ready');
       })
       .catch(() => {
-        if (mine !== ticket.current) return;
+        if (!lease.isCurrent()) return;
         setStatus('error');
       });
-  }, [projectId]);
+  }, [projectId, requests]);
 
   const add = useCallback(() => {
     if (adding) return;

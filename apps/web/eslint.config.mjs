@@ -51,6 +51,28 @@ const eslintConfig = defineConfig([
       "react-hooks/gating": "off",
     },
   },
+  // Forty-one view-models once kept their own `useRef(0)` request counter;
+  // each wrote the bump, the capture and the comparison slightly differently,
+  // and some forgot to drop answers that land after unmount.
+  // useLatestRequestSequence does all three. Oxlint has no no-restricted-syntax.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.{spec,test}.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "UpdateExpression > MemberExpression.argument[property.name='current']",
+          "AssignmentExpression[operator='+='] > MemberExpression.left[property.name='current']",
+          "VariableDeclarator > BinaryExpression.init[operator='+'] > MemberExpression.left[property.name='current']",
+        ].map((selector) => ({
+          selector,
+          message:
+            "Counting requests in a ref: guard async results with useLatestRequestSequence() from '@shared/async/latest-request-sequence' (begin, isCurrent, cancel).",
+        })),
+      ],
+    },
+  },
   // Last: turn off every rule .oxlintrc.json runs (the complexity cap, the
   // `_` unused-binding convention and the React Compiler rules live there now),
   // so ESLint keeps only what Oxlint lacks: react/no-deprecated,

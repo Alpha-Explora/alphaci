@@ -58,7 +58,7 @@ import { ProjectVisualService } from './application/visual/project-visual.servic
 import { ProjectPlaywrightLiveController } from './api/project-playwright-live.controller';
 import { ProjectPlaywrightLiveService } from './application/playwright-live/project-playwright-live.service';
 import { ProjectWorkspaceService } from './application/workspace/project-workspace.service';
-import { ProjectsService } from './application/lifecycle/projects.service';
+import { RepositoryDeletedListener } from './application/lifecycle/repository-deleted.listener';
 import { SonarCloudSetupService } from './application/lifecycle/sonar-cloud-setup.service';
 import { ProjectReferenceModule } from './project-reference.module';
 import { ProjectVisibilityModule } from './project-visibility.module';
@@ -94,7 +94,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     ProjectEnvironmentsController,
   ],
   providers: [
-    ProjectsService,
+    RepositoryDeletedListener,
     ProjectEnvironmentsService,
     {
       provide: PROJECT_PROVISIONING_PORT,

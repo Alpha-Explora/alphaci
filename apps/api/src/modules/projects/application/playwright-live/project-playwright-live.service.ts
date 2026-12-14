@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   GITHUB_PROJECT_PORT,
   type GitHubRunJob,
-  type GithubProjectPort,
+  type GithubActionsPort,
 } from '#kernel/ports/github.port';
 import {
   PLAYWRIGHT_LIVE_PORT,
@@ -96,7 +96,7 @@ export class ProjectPlaywrightLiveService {
     @Inject(PLAYWRIGHT_LIVE_PORT)
     private readonly live: PlaywrightLivePort,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubProjectPort,
+    private readonly githubService: GithubActionsPort,
     private readonly tokens: ProjectGithubTokenResolver,
   ) {}
 

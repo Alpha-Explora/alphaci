@@ -1,3 +1,4 @@
+import { capabilityOptionsFrom } from '#kernel/composition/capability-options.port.js';
 import { fakeIterations } from '../../__fixtures__/project-iterations';
 import type { QaChecklistsRepository } from '../../infrastructure/qa-checklists.repository';
 import type {
@@ -230,6 +231,11 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     {
       listForRun: jest.fn().mockResolvedValue([]),
     } as unknown as QaTestCasesRepository,
+    { recordProjectEvent: jest.fn() },
+    { record: jest.fn() },
+    capabilityOptionsFrom({
+      'projects.qa-checklists': { testCaseAuthors: 'qa-team' },
+    }),
   );
   const feed = await feedService.myItems(DP, {
     userId: 'qa-1',
@@ -286,6 +292,12 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     {
       listByItemIds: jest.fn().mockResolvedValue(new Map()),
     } as unknown as QaTestCasesRepository,
+    { recordProjectEvent: jest.fn() },
+    { record: jest.fn() },
+    {} as never,
+    capabilityOptionsFrom({
+      'projects.qa-checklists': { testCaseAuthors: 'qa-team' },
+    }),
   );
   const overview = await overviewService.overview('group-1', 'qa-1', false);
 
