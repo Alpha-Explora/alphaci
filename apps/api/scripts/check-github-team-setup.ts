@@ -223,26 +223,6 @@ async function checkDatabase(): Promise<void> {
     for (const row of counts.rows) {
       pass(`Users with source '${row.app_role_source}'`, row.n);
     }
-
-    const linkable = await client.query<{ n: string }>(
-      `SELECT COUNT(*)::text AS n
-       FROM projects.provisioned_projects AS pp
-       JOIN orgs.workspaces AS w ON w.id = pp.workspace_id AND w.kind = 'team'
-       WHERE pp.status <> 'orphaned'
-         AND NOT EXISTS (
-           SELECT 1 FROM hierarchy.repositories AS hr
-           WHERE hr.provisioned_project_id = pp.id
-         );`,
-    );
-    const unlinked = Number(linkable.rows[0]?.n ?? '0');
-    if (unlinked > 0) {
-      warn(
-        'Group projects linked into the hierarchy',
-        `${String(unlinked)} still unlinked — apply 20260818000000_link_group_projects_to_hierarchy.sql`,
-      );
-    } else {
-      pass('Group projects linked into the hierarchy', 'none outstanding');
-    }
   } catch (error) {
     fail(
       'Database reachable',

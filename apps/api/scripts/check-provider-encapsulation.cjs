@@ -8,9 +8,6 @@ const ROOT = path.resolve(__dirname, '..');
 const SOURCE_DIR = path.join(ROOT, 'src');
 const RUNTIME_PREFIX = 'src/modules/runtime/';
 const PROVIDER_LITERAL = /["'](render|vercel|gcp)["']/g;
-const KNOWN_API_CONTRACT_DEBT = new Set([
-  'src/modules/projects/application/workflows/dto/generate-workflow.dto.ts',
-]);
 
 function filesUnder(dir) {
   const files = [];
@@ -29,7 +26,6 @@ function collectFindings() {
   for (const file of filesUnder(SOURCE_DIR)) {
     const rel = path.relative(ROOT, file).replace(/\\/g, '/');
     if (rel.startsWith(RUNTIME_PREFIX)) continue;
-    if (KNOWN_API_CONTRACT_DEBT.has(rel)) continue;
     const content = fs.readFileSync(file, 'utf8');
     let match;
     while ((match = PROVIDER_LITERAL.exec(content)) !== null) {

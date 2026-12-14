@@ -24,6 +24,8 @@ const ALLOWED_SCHEMAS_BY_OWNER = {
   'platform-ops': new Set(['platform', 'audit', 'notifications', 'support']),
 };
 
+const SYSTEM_SCHEMAS = new Set(['information_schema', 'pg_catalog']);
+
 function pairs(entries) {
   return new Set(entries);
 }
@@ -202,39 +204,6 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
   ],
 ]);
 
-const TRANSITIONAL_SOURCE_REFERENCES = new Map([
-  ['src/kernel/events/outbox.repository.ts', pairs(['platform.outbox_events'])],
-  [
-    'src/modules/identity-access/admin/infrastructure/admin.repository.ts',
-    pairs([
-      'projects.provisioned_projects',
-      'workflow.ci_run_reports',
-      'workflow.workflow_generations',
-      'billing.user_subscriptions',
-      'audit.audit_events',
-    ]),
-  ],
-  [
-    'src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository.ts',
-    pairs(['identity.app_users']),
-  ],
-  [
-    'src/modules/identity-access/hierarchy/infrastructure/groups.repository.ts',
-    pairs(['hierarchy.systems']),
-  ],
-  [
-    'scripts/check-github-team-setup.ts',
-    pairs([
-      'information_schema.columns',
-      'identity.app_users',
-      'projects.provisioned_projects',
-      'orgs.workspaces',
-      'hierarchy.repositories',
-    ]),
-  ],
-  ['scripts/hierarchy-migrations.cjs', pairs(['information_schema.columns'])],
-]);
-
 const SOURCE_SCRIPT_OWNERS = new Map([
   ['scripts/check-github-team-setup.ts', 'identity-access'],
   ['scripts/hierarchy-migrations.cjs', 'identity-access'],
@@ -338,6 +307,7 @@ function moduleOwnerOf(relPath) {
 
 function isAllowedReference(owner, reference, legacyReferences) {
   const schema = reference.split('.')[0];
+  if (SYSTEM_SCHEMAS.has(schema)) return true;
   if (ALLOWED_SCHEMAS_BY_OWNER[owner]?.has(schema)) return true;
   return legacyReferences.has(reference);
 }
@@ -385,8 +355,6 @@ function sourceViolations() {
       const rel = path.relative(ROOT, file).replace(/\\/g, '/');
       const owner = moduleOwnerOf(rel);
       if (!owner) continue;
-      const legacy = new Set(TRANSITIONAL_SOURCE_REFERENCES.get(rel) ?? []);
-      const allowedSchemas = ALLOWED_SCHEMAS_BY_OWNER[owner];
       for (const reference of collectSqlReferences(
         fs.readFileSync(file, 'utf8'),
       )) {
@@ -397,10 +365,7 @@ function sourceViolations() {
             return schema ? `${schema}.${reference.table}` : null;
           })();
         if (!resolvedReference) continue;
-        const schema = resolvedReference.split('.')[0];
-        if (allowedSchemas?.has(schema) || legacy.has(resolvedReference)) {
-          continue;
-        }
+        if (isAllowedReference(owner, resolvedReference, new Set())) continue;
         violations.push(
           `${rel}:${reference.line}: ${resolvedReference} is outside ${owner}`,
         );
@@ -423,11 +388,6 @@ function schemaOwnershipSnapshot() {
         file,
         [...references].sort(),
       ]),
-    ),
-    transitionalSourceReferences: Object.fromEntries(
-      [...TRANSITIONAL_SOURCE_REFERENCES.entries()].map(
-        ([file, references]) => [file, [...references].sort()],
-      ),
     ),
   };
 }
