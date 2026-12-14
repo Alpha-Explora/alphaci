@@ -69,30 +69,9 @@ These are exact file-to-schema.table allowances for historical migrations that m
 | `runtime/20260928100000_deployment_target_environments.sql` | `projects.project_environments` |
 | `runtime/20260928200000_release_registry.sql` | `projects.project_environments`, `projects.provisioned_projects` |
 
-## Explicit source transition references
+## Source references
 
-These are exact source-file allowances for current cross-context reads or shared technical tables. New references fail the gate until ownership is reviewed and recorded precisely.
-
-| Source file | Allowed transition references |
-|---|---|
-| `scripts/check-github-team-setup.ts` | `hierarchy.repositories`, `identity.app_users`, `information_schema.columns`, `orgs.workspaces`, `projects.provisioned_projects` |
-| `scripts/hierarchy-migrations.cjs` | `information_schema.columns` |
-| `src/kernel/events/outbox.repository.ts` | `platform.outbox_events` |
-| `src/modules/billing/usage/application/usage-quota.service.ts` | `env_provisioning.project_deployment_targets`, `env_provisioning.project_env_var_metadata`, `identity.app_users`, `projects.project_workflow_update_requests`, `projects.provisioned_projects` |
-| `src/modules/identity-access/admin/infrastructure/admin.repository.ts` | `audit.audit_events`, `billing.user_subscriptions`, `projects.provisioned_projects`, `workflow.ci_run_reports`, `workflow.workflow_generations` |
-| `src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository.ts` | `identity.app_users` |
-| `src/modules/identity-access/hierarchy/infrastructure/group-activity.repository.ts` | `audit.audit_events` |
-| `src/modules/identity-access/hierarchy/infrastructure/groups.repository.ts` | `hierarchy.systems` |
-| `src/modules/identity-access/workspaces/infrastructure/workspaces.repository.ts` | `projects.provisioned_projects` |
-| `src/modules/pipelines/ci/application/ci-reports.service.ts` | `projects.project_environments`, `projects.provisioned_projects` |
-| `src/modules/pipelines/ci/infrastructure/ci-tokens.repository.ts` | `billing.user_subscriptions`, `identity.app_users`, `projects.provisioned_projects` |
-| `src/modules/platform-ops/audit/infrastructure/audit-events.repository.ts` | `identity.app_users` |
-| `src/modules/platform-ops/feedback/infrastructure/feedback.repository.ts` | `identity.app_users` |
-| `src/modules/platform-ops/notifications/infrastructure/notifications.repository.ts` | `hierarchy.repositories` |
-| `src/modules/projects/infrastructure/projects.repository.ts` | `hierarchy.repositories`, `hierarchy.repository_assignments`, `identity.app_users`, `identity.platform_admins`, `orgs.workspace_members` |
-| `src/modules/runtime/infrastructure/repositories/deployment-targets.repository.ts` | `orgs.workspace_members`, `projects.provisioned_projects` |
-| `src/modules/runtime/infrastructure/repositories/env-vars.repository.ts` | `orgs.workspace_members`, `projects.provisioned_projects` |
-| `src/modules/runtime/infrastructure/repositories/project-sync-findings.repository.ts` | `projects.project_sync_findings`, `projects.provisioned_projects` |
+Source code has no allowances. A module reads another context's tables only through that context's port, and the gate fails any inline SQL that names a schema its owner does not hold. Postgres system catalogs (`information_schema`, `pg_catalog`) are open to every owner.
 
 ## Verification
 

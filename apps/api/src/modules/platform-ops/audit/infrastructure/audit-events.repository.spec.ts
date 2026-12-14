@@ -1,16 +1,28 @@
 import type { DatabaseService } from '#kernel/db/database.service';
+import type { AccessDirectoryPort } from '#kernel/ports/access-directory.port';
 import { AuditEventsRepository } from './audit-events.repository';
 
 const makeDatabaseService = (query: jest.Mock) =>
   ({ query }) as unknown as DatabaseService;
 
+const makeDirectory = (users: { id: string; login: string | null }[] = []) =>
+  ({
+    findUsers: jest.fn().mockResolvedValue(users),
+    findUserIdsByLogin: jest.fn().mockResolvedValue(new Map()),
+  }) as unknown as AccessDirectoryPort;
+
 describe('AuditEventsRepository', () => {
   let query: jest.Mock;
+  let directory: AccessDirectoryPort;
   let repository: AuditEventsRepository;
 
   beforeEach(() => {
     query = jest.fn();
-    repository = new AuditEventsRepository(makeDatabaseService(query));
+    directory = makeDirectory([{ id: 'user-9', login: 'dev-nine' }]);
+    repository = new AuditEventsRepository(
+      makeDatabaseService(query),
+      directory,
+    );
   });
 
   it('creates an audit event with nullable ownership fields', async () => {
@@ -148,7 +160,6 @@ describe('AuditEventsRepository', () => {
           workspace_id: 'workspace-1',
           project_id: 'project-1',
           actor_user_id: 'user-9',
-          actor_login: 'dev-nine',
           event_code: 'drift_detected',
           message: 'Drift detected',
           metadata_json: { severity: 'warning' },
@@ -159,7 +170,6 @@ describe('AuditEventsRepository', () => {
           workspace_id: 'workspace-1',
           project_id: null,
           actor_user_id: null,
-          actor_login: null,
           event_code: 'qa.requirement.created',
           message: 'QA requirement "Login" created',
           metadata_json: JSON.stringify({ deliveryProjectId: 'dp-1' }),
@@ -204,6 +214,8 @@ describe('AuditEventsRepository', () => {
     const [sql, params] = query.mock.calls.at(-1) as [string, unknown[]];
     expect(sql).not.toContain('projects.provisioned_projects');
     expect(sql).not.toContain('user_id =');
+    expect(sql).not.toContain('identity.');
+    expect(directory.findUsers).toHaveBeenCalledWith(['user-9']);
     expect(sql).toContain("metadata_json ->> 'deliveryProjectId'");
     expect(params).toEqual([
       'project-1',
@@ -219,6 +231,7 @@ describe('AuditEventsRepository', () => {
       const query = jest.fn().mockResolvedValue({ rows: [] });
       await new AuditEventsRepository(
         makeDatabaseService(query),
+        makeDirectory(),
       ).listForProject({
         projectId: 'project-1',
         deliveryProjectId: null,
@@ -269,7 +282,10 @@ describe('AuditEventsRepository.findLatestEventTimes', () => {
         { project_id: 'p-web', last_at: '2026-10-05T11:00:00.000000Z' },
       ],
     });
-    const repository = new AuditEventsRepository(makeDatabaseService(query));
+    const repository = new AuditEventsRepository(
+      makeDatabaseService(query),
+      makeDirectory(),
+    );
 
     const times = await repository.findLatestEventTimes('qa.promotion.merged', [
       { projectId: 'p-api', since: '2026-10-03T08:00:00.000000Z' },

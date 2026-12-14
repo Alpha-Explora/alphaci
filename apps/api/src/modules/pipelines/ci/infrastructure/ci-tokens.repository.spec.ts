@@ -10,11 +10,20 @@ describe('CiTokensRepository', () => {
   let databaseService: DatabaseService;
   let query: jest.Mock;
   let repository: CiTokensRepository;
+  const findOwnership = jest.fn();
+  const findUsers = jest.fn();
+  const findLatestSubscription = jest.fn();
 
   beforeEach(() => {
+    jest.clearAllMocks();
     query = jest.fn();
     databaseService = makeDatabaseService(query);
-    repository = new CiTokensRepository(databaseService);
+    repository = new CiTokensRepository(
+      databaseService,
+      { findOwnership },
+      { findUsers } as never,
+      { findLatestSubscription },
+    );
   });
 
   it('stores only the token hash for a project token', async () => {
@@ -32,27 +41,71 @@ describe('CiTokensRepository', () => {
     );
   });
 
+  const ownership = (repoFullName: string) => ({
+    projectId: 'project-1',
+    ownerId: 'user-1',
+    workspaceId: null,
+    repoFullName,
+    status: 'provisioned',
+  });
+
   it('loads an active token with project and subscription context', async () => {
-    const row = {
-      project_id: 'project-1',
-      user_id: 'user-1',
-      repo_full_name: 'owner/repo',
-      project_status: 'provisioned',
-      token_status: 'active',
-      subscription_status: 'active',
-    };
-    query.mockResolvedValueOnce({ rows: [row] });
+    query.mockResolvedValueOnce({
+      rows: [{ project_id: 'project-1', token_status: 'active' }],
+    });
+    findOwnership.mockResolvedValueOnce(ownership('owner/repo'));
+    findUsers.mockResolvedValueOnce([{ id: 'user-1', internal: true }]);
+    findLatestSubscription.mockResolvedValueOnce({ status: 'active' });
 
     const result = await repository.findValidationContext(
       'sha256-token',
       'owner/repo',
     );
 
-    expect(result).toEqual(row);
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('JOIN projects.provisioned_projects'),
-      ['sha256-token', 'owner/repo'],
-    );
+    expect(result).toEqual({
+      project_id: 'project-1',
+      user_id: 'user-1',
+      repo_full_name: 'owner/repo',
+      project_status: 'provisioned',
+      token_status: 'active',
+      subscription_status: 'active',
+      is_internal: true,
+    });
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain('FROM ci.project_ci_tokens');
+    expect(sql).not.toMatch(/projects\.|identity\.|billing\./);
+    expect(params).toEqual(['sha256-token']);
+    expect(findOwnership).toHaveBeenCalledWith('project-1');
+    expect(findLatestSubscription).toHaveBeenCalledWith('user-1');
+  });
+
+  it('rejects a token whose project lives in another repository', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{ project_id: 'project-1', token_status: 'active' }],
+    });
+    findOwnership.mockResolvedValueOnce(ownership('owner/other'));
+
+    await expect(
+      repository.findValidationContext('sha256-token', 'owner/repo'),
+    ).resolves.toBeNull();
+    expect(findLatestSubscription).not.toHaveBeenCalled();
+  });
+
+  it('reports no subscription and no internal flag when the owner has neither', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{ project_id: 'project-1', token_status: 'revoked' }],
+    });
+    findOwnership.mockResolvedValueOnce(ownership('owner/repo'));
+    findUsers.mockResolvedValueOnce([]);
+    findLatestSubscription.mockResolvedValueOnce(null);
+
+    await expect(
+      repository.findValidationContext('sha256-token', 'owner/repo'),
+    ).resolves.toMatchObject({
+      token_status: 'revoked',
+      subscription_status: null,
+      is_internal: null,
+    });
   });
 
   it('revokes active tokens for a project', async () => {

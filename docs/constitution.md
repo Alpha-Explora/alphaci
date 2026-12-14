@@ -88,7 +88,7 @@ See the [event map](/architecture/api/events-map.generated.md) and [outbox relay
 
 ## Schema ownership
 
-Migration directories and inline SQL are checked against the six context owners. Existing cross-schema references are exact transition allowances in the source gate; new references require an explicit ownership decision. The [schema map](/architecture/api/schema-ownership.generated.md) is generated from that gate.
+Migration directories and inline SQL are checked against the six context owners. Source code has no allowances: a context reads another context's tables only through that context's port in `src/kernel/ports/`. Applied migrations keep exact per-file allowances, because they are immutable history. Postgres system catalogs are open to every owner. The [schema map](/architecture/api/schema-ownership.generated.md) is generated from that gate.
 
 ## Documentation contract
 

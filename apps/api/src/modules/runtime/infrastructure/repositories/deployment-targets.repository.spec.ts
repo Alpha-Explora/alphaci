@@ -1,4 +1,5 @@
 import type { DatabaseService } from '#kernel/db/database.service';
+import type { ProjectManageAccess } from '../project-manage-access';
 import { DeploymentTargetsRepository } from './deployment-targets.repository';
 
 const makeDatabaseService = (query: jest.Mock) =>
@@ -28,11 +29,15 @@ const makeRow = (overrides = {}) => ({
 
 describe('DeploymentTargetsRepository', () => {
   let query: jest.Mock;
+  let canManage: jest.Mock;
   let repository: DeploymentTargetsRepository;
 
   beforeEach(() => {
     query = jest.fn();
-    repository = new DeploymentTargetsRepository(makeDatabaseService(query));
+    canManage = jest.fn().mockResolvedValue(true);
+    repository = new DeploymentTargetsRepository(makeDatabaseService(query), {
+      canManage,
+    } as unknown as ProjectManageAccess);
   });
 
   it('creates deployment target metadata with JSON defaults', async () => {
@@ -144,7 +149,7 @@ describe('DeploymentTargetsRepository', () => {
     ).rejects.toThrow('UPDATE returned no row');
   });
 
-  it('updates user-owned target metadata only when fields are supplied', async () => {
+  it('updates target metadata for a user who manages the project', async () => {
     query.mockResolvedValueOnce({
       rows: [makeRow({ branch_name: 'uat', root_directory: 'apps/api' })],
     });
@@ -160,18 +165,13 @@ describe('DeploymentTargetsRepository', () => {
       branchName: 'uat',
       rootDirectory: 'apps/api',
     });
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining(
-        'UPDATE env_provisioning.project_deployment_targets',
-      ),
-      expect.arrayContaining(['project-1', 'target-1', 'user-1']),
-    );
-    const queryText = String(query.mock.calls[0]?.[0] ?? '');
-    expect(queryText).toContain('orgs.workspace_members');
+    expect(canManage).toHaveBeenCalledWith('project-1', 'user-1');
+    const [queryText, params] = query.mock.calls[0] as [string, unknown[]];
     expect(queryText).toContain(
-      "member.role IN ('admin', 'delegated_lead', 'member')",
+      'UPDATE env_provisioning.project_deployment_targets',
     );
-    expect(queryText).toContain("member.member_status = 'active'");
+    expect(queryText).not.toMatch(/projects\.|orgs\./);
+    expect(params.slice(0, 2)).toEqual(['project-1', 'target-1']);
   });
 
   it('keeps the Render environment name in provider metadata', async () => {
@@ -195,14 +195,14 @@ describe('DeploymentTargetsRepository', () => {
     });
     const [queryText, params] = query.mock.calls[0] as [string, unknown[]];
     expect(queryText).toContain(
-      "jsonb_build_object('renderEnvironmentName', $17::text)",
+      "jsonb_build_object('renderEnvironmentName', $16::text)",
     );
     expect(queryText).not.toContain('render_environment_name');
-    expect(params.slice(15)).toEqual([true, 'production']);
+    expect(params.slice(14)).toEqual([true, 'production']);
   });
 
-  it('returns null when metadata update does not match a user target', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
+  it('does not update a target for a user who does not manage the project', async () => {
+    canManage.mockResolvedValue(false);
 
     await expect(
       repository.updateDeploymentTargetMetadataForUser(
@@ -212,9 +212,10 @@ describe('DeploymentTargetsRepository', () => {
         {},
       ),
     ).resolves.toBeNull();
+    expect(query).not.toHaveBeenCalled();
   });
 
-  it('deletes a user-owned deployment target and reports whether a row changed', async () => {
+  it('deletes a target and reports whether a row changed', async () => {
     query.mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 'target-1' }] });
 
     await expect(
@@ -224,15 +225,28 @@ describe('DeploymentTargetsRepository', () => {
         'user-1',
       ),
     ).resolves.toBe(true);
-    const queryText = String(query.mock.calls[0]?.[0] ?? '');
-    expect(queryText).toContain('orgs.workspace_members');
-    expect(queryText).toContain(
-      "member.role IN ('admin', 'delegated_lead', 'member')",
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'DELETE FROM env_provisioning.project_deployment_targets',
+      ),
+      ['project-1', 'target-1'],
     );
-    expect(queryText).toContain("member.member_status = 'active'");
   });
 
-  it('finds a deployment target for the owning user', async () => {
+  it('does not delete a target for a user who does not manage the project', async () => {
+    canManage.mockResolvedValue(false);
+
+    await expect(
+      repository.deleteDeploymentTargetForUser(
+        'project-1',
+        'target-1',
+        'user-2',
+      ),
+    ).resolves.toBe(false);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('finds a deployment target for a user who manages its project', async () => {
     query.mockResolvedValueOnce({ rows: [makeRow()] });
 
     await expect(
@@ -241,17 +255,17 @@ describe('DeploymentTargetsRepository', () => {
       id: 'target-1',
       providerProjectName: 'orders-api-test',
     });
-    const queryText = String(query.mock.calls[0]?.[0] ?? '');
-    expect(queryText).toContain('orgs.workspace_members');
-    expect(queryText).toContain(
-      "member.role IN ('admin', 'delegated_lead', 'member')",
-    );
-    expect(queryText).toContain("member.member_status = 'active'");
+    expect(canManage).toHaveBeenCalledWith('project-1', 'user-1');
   });
 
-  it('returns null when a target is not visible to the user', async () => {
+  it("returns null when a target is missing or not the user's to manage", async () => {
     query.mockResolvedValueOnce({ rows: [] });
+    await expect(
+      repository.findDeploymentTargetForUser('target-1', 'user-2'),
+    ).resolves.toBeNull();
 
+    query.mockResolvedValueOnce({ rows: [makeRow()] });
+    canManage.mockResolvedValue(false);
     await expect(
       repository.findDeploymentTargetForUser('target-1', 'user-2'),
     ).resolves.toBeNull();

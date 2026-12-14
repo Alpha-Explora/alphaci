@@ -27,14 +27,14 @@ This snapshot is generated from the current source tree. It is descriptive evide
 
 | Context | Source files | Test files | Cross-context imports | Directional pairs | Contract imports | Application imports |
 |---|---:|---:|---:|---:|---:|---:|
-| `billing` | 21 | 5 | 0 | 0 | 0 | 0 |
-| `identity-access` | 150 | 35 | 9 | 5 | 0 | 0 |
-| `pipelines` | 96 | 34 | 1 | 1 | 0 | 0 |
-| `platform-ops` | 38 | 10 | 0 | 0 | 0 | 0 |
-| `projects` | 383 | 143 | 20 | 5 | 0 | 0 |
-| `runtime` | 239 | 87 | 11 | 4 | 0 | 0 |
+| `billing` | 23 | 5 | 0 | 0 | 0 | 0 |
+| `identity-access` | 152 | 35 | 9 | 5 | 0 | 0 |
+| `pipelines` | 98 | 34 | 1 | 1 | 0 | 0 |
+| `platform-ops` | 40 | 11 | 0 | 0 | 0 | 0 |
+| `projects` | 386 | 144 | 20 | 5 | 0 | 0 |
+| `runtime` | 240 | 86 | 11 | 4 | 0 | 0 |
 
-| Total | 927 | 314 | 41 | 15 | 0 | 0 |
+| Total | 939 | 315 | 41 | 15 | 0 | 0 |
 
 Dead in-process adapters measured by the source report: **0**.
 

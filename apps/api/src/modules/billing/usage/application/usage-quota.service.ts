@@ -12,6 +12,16 @@ import {
 } from '#kernel/composition/capability-resolver.port.js';
 import type { AppConfig } from '#kernel/config/app.config';
 import { DatabaseService } from '#kernel/db/database.service';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
+import {
+  RUNTIME_USAGE_LOOKUP,
+  USER_PROJECT_FOOTPRINT,
+  type RuntimeUsageLookup,
+  type UserProjectFootprintPort,
+} from '#kernel/ports/user-footprint.port';
 import type {
   ManagedFleetCapacityFact,
   ManagedQuotaDefinition,
@@ -46,6 +56,12 @@ export class UsageQuotaService implements UsageQuotaPort {
     private readonly configService: ConfigService,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilityResolver: CapabilityResolverPort,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+    @Inject(USER_PROJECT_FOOTPRINT)
+    private readonly projectFootprint: UserProjectFootprintPort,
+    @Inject(RUNTIME_USAGE_LOOKUP)
+    private readonly runtimeUsage: RuntimeUsageLookup,
   ) {}
 
   registerManagedQuota(definition: ManagedQuotaDefinition): void {
@@ -142,17 +158,9 @@ export class UsageQuotaService implements UsageQuotaPort {
       return;
     }
 
-    const result = await this.databaseService.query<{
-      count: string | number;
-    }>(
-      `
-        SELECT COUNT(*) AS count
-        FROM env_provisioning.project_deployment_targets
-        WHERE ownership_mode = 'flowci_managed' AND provider = $1;
-      `,
-      [fact.providerId],
+    const current = await this.runtimeUsage.countManagedTargets(
+      fact.providerId,
     );
-    const current = this.toNumber(result.rows[0]?.count);
 
     if (current + 1 > cap) {
       throw new ServiceUnavailableException({
@@ -172,12 +180,8 @@ export class UsageQuotaService implements UsageQuotaPort {
   }
 
   private async isInternalUser(userId: string): Promise<boolean> {
-    const result = await this.databaseService.query<{
-      is_internal: boolean | null;
-    }>(`SELECT is_internal FROM identity.app_users WHERE id = $1 LIMIT 1;`, [
-      userId,
-    ]);
-    return result.rows[0]?.is_internal === true;
+    const [user] = await this.accessDirectory.findUsers([userId]);
+    return user?.internal === true;
   }
 
   private async resolvePlan(userId: string): Promise<'free' | 'pro'> {
@@ -197,63 +201,23 @@ export class UsageQuotaService implements UsageQuotaPort {
   }
 
   private async loadCounts(userId: string): Promise<Record<string, number>> {
-    const result = await this.databaseService.query<{
-      projects: string | number;
-      deployment_targets: string | number;
-      env_keys: string | number;
-      workflow_prs: string | number;
-      managed_provider?: string | null;
-      managed_count?: string | number | null;
-    }>(
-      `
-        WITH managed_counts AS (
-          SELECT t.provider, COUNT(*) AS count
-          FROM env_provisioning.project_deployment_targets t
-          JOIN projects.provisioned_projects p ON p.id = t.project_id
-          WHERE p.user_id = $1 AND t.ownership_mode = 'flowci_managed'
-          GROUP BY t.provider
-        )
-        SELECT
-          (SELECT COUNT(*) FROM projects.provisioned_projects WHERE user_id = $1 AND is_example = false) AS projects,
-          (
-            SELECT COUNT(*)
-            FROM env_provisioning.project_deployment_targets t
-            JOIN projects.provisioned_projects p ON p.id = t.project_id
-            WHERE p.user_id = $1
-          ) AS deployment_targets,
-          (
-            SELECT COUNT(*)
-            FROM env_provisioning.project_env_var_metadata m
-            JOIN projects.provisioned_projects p ON p.id = m.project_id
-            WHERE p.user_id = $1 AND m.removed_at IS NULL
-          ) AS env_keys,
-          (
-            SELECT COUNT(*)
-            FROM projects.project_workflow_update_requests r
-            JOIN projects.provisioned_projects p ON p.id = r.project_id
-            WHERE p.user_id = $1
-          ) AS workflow_prs,
-          managed_counts.provider AS managed_provider,
-          managed_counts.count AS managed_count
-        FROM (SELECT 1) AS base
-        LEFT JOIN managed_counts ON TRUE;
-      `,
-      [userId],
-    );
-    const row = result.rows[0];
+    const projectIds = await this.projectFootprint.listOwnedProjectIds(userId);
+    const [owned, runtime, workflowPrs] = await Promise.all([
+      this.projectFootprint.countOwnedProjects([userId]),
+      this.runtimeUsage.countProjectUsage(projectIds),
+      this.projectFootprint.countWorkflowUpdateRequests(projectIds),
+    ]);
     const counts: Record<string, number> = {
-      projects: this.toNumber(row?.projects),
-      deployment_targets: this.toNumber(row?.deployment_targets),
-      env_keys: this.toNumber(row?.env_keys),
-      workflow_prs: this.toNumber(row?.workflow_prs),
+      projects: owned.get(userId) ?? 0,
+      deployment_targets: runtime.deploymentTargets,
+      env_keys: runtime.envKeys,
+      workflow_prs: workflowPrs,
     };
 
     for (const fact of this.managedQuotaDefinitions.values()) {
-      const providerRow = result.rows.find(
-        (candidate) => candidate.managed_provider === fact.providerId,
-      );
-      if (providerRow?.managed_provider) {
-        counts[fact.quotaCode] = this.toNumber(providerRow.managed_count);
+      const managed = runtime.managedTargetsByProvider.get(fact.providerId);
+      if (managed !== undefined) {
+        counts[fact.quotaCode] = managed;
       }
     }
 

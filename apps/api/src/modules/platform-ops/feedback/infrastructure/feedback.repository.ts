@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
 import type {
   CreateFeedbackInput,
   FeedbackCategory,
@@ -19,7 +23,6 @@ export type {
 interface FeedbackRow {
   id: string;
   user_id: string;
-  user_login: string | null;
   category: FeedbackCategory;
   subject: string;
   body: string;
@@ -33,19 +36,18 @@ interface FeedbackRow {
 
 @Injectable()
 export class FeedbackRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+  ) {}
 
   async create(input: CreateFeedbackInput): Promise<FeedbackRecord> {
     const result = await this.databaseService.query<FeedbackRow>(
       `
-        WITH inserted AS (
-          INSERT INTO support.feedback (user_id, category, subject, body)
-          VALUES ($1, $2, $3, $4)
-          RETURNING *
-        )
-        SELECT inserted.*, u.login AS user_login
-        FROM inserted
-        LEFT JOIN identity.app_users AS u ON u.id = inserted.user_id;
+        INSERT INTO support.feedback (user_id, category, subject, body)
+        VALUES ($1, $2, $3, $4)
+        RETURNING *;
       `,
       [input.userId, input.category, input.subject, input.body],
     );
@@ -53,21 +55,21 @@ export class FeedbackRepository {
     if (!row) {
       throw new Error('Feedback insert did not return a row');
     }
-    return this.toRecord(row);
+    const [record] = await this.toRecords([row]);
+    return record as FeedbackRecord;
   }
 
   async listByUser(userId: string): Promise<FeedbackRecord[]> {
     const result = await this.databaseService.query<FeedbackRow>(
       `
-        SELECT f.*, u.login AS user_login
+        SELECT f.*
         FROM support.feedback AS f
-        LEFT JOIN identity.app_users AS u ON u.id = f.user_id
         WHERE f.user_id = $1
         ORDER BY f.created_at DESC;
       `,
       [userId],
     );
-    return result.rows.map((row) => this.toRecord(row));
+    return this.toRecords(result.rows);
   }
 
   async listAll(status?: FeedbackStatus): Promise<FeedbackRecord[]> {
@@ -75,16 +77,15 @@ export class FeedbackRepository {
     const params = status ? [status] : [];
     const result = await this.databaseService.query<FeedbackRow>(
       `
-        SELECT f.*, u.login AS user_login
+        SELECT f.*
         FROM support.feedback AS f
-        LEFT JOIN identity.app_users AS u ON u.id = f.user_id
         ${clause}
         ORDER BY f.created_at DESC
         LIMIT 200;
       `,
       params,
     );
-    return result.rows.map((row) => this.toRecord(row));
+    return this.toRecords(result.rows);
   }
 
   async update(
@@ -93,20 +94,15 @@ export class FeedbackRepository {
   ): Promise<FeedbackRecord | null> {
     const result = await this.databaseService.query<FeedbackRow>(
       `
-        WITH updated AS (
-          UPDATE support.feedback
-          SET
-            status         = COALESCE($2, status),
-            admin_response = COALESCE($3, admin_response),
-            responded_by   = CASE WHEN $3 IS NOT NULL THEN $4 ELSE responded_by END,
-            responded_at   = CASE WHEN $3 IS NOT NULL THEN NOW() ELSE responded_at END,
-            updated_at     = NOW()
-          WHERE id = $1
-          RETURNING *
-        )
-        SELECT updated.*, u.login AS user_login
-        FROM updated
-        LEFT JOIN identity.app_users AS u ON u.id = updated.user_id;
+        UPDATE support.feedback
+        SET
+          status         = COALESCE($2, status),
+          admin_response = COALESCE($3, admin_response),
+          responded_by   = CASE WHEN $3 IS NOT NULL THEN $4 ELSE responded_by END,
+          responded_at   = CASE WHEN $3 IS NOT NULL THEN NOW() ELSE responded_at END,
+          updated_at     = NOW()
+        WHERE id = $1
+        RETURNING *;
       `,
       [
         id,
@@ -115,15 +111,27 @@ export class FeedbackRepository {
         input.respondedBy,
       ],
     );
-    const row = result.rows[0];
-    return row ? this.toRecord(row) : null;
+    const [record] = await this.toRecords(result.rows.slice(0, 1));
+    return record ?? null;
   }
 
-  private toRecord(row: FeedbackRow): FeedbackRecord {
+  private async toRecords(rows: FeedbackRow[]): Promise<FeedbackRecord[]> {
+    const logins = new Map(
+      (
+        await this.accessDirectory.findUsers(rows.map((row) => row.user_id))
+      ).map((user) => [user.id, user.login]),
+    );
+    return rows.map((row) => this.toRecord(row, logins.get(row.user_id)));
+  }
+
+  private toRecord(
+    row: FeedbackRow,
+    userLogin: string | null | undefined,
+  ): FeedbackRecord {
     return {
       id: row.id,
       userId: row.user_id,
-      userLogin: row.user_login,
+      userLogin: userLogin ?? null,
       category: row.category,
       subject: row.subject,
       body: row.body,

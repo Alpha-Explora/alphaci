@@ -1,25 +1,67 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
-import type { QueryActivityDto } from '../api/dto/query-activity.dto';
+import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
+import type {
+  GroupActivityLogPort,
+  GroupActivityQuery,
+  GroupActivityRow,
+  UserActivityLogPort,
+  UserActivityRow,
+} from '#kernel/ports/audit.port';
 
-export interface GroupActivityRow {
-  id: string;
-  event_code: string;
-  message: string;
-  actor_user_id: string | null;
-  actor_login: string | null;
-  metadata_json: Record<string, unknown> | string;
-  created_at: string;
-}
+type GroupActivityEventRow = Omit<GroupActivityRow, 'actor_login'>;
 
 @Injectable()
-export class GroupActivityRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+export class ActivityLogRepository
+  implements GroupActivityLogPort, UserActivityLogPort
+{
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+  ) {}
 
-  async list(
+  async listActorEvents(
+    actorUserId: string,
+    limit: number,
+  ): Promise<UserActivityRow[]> {
+    const result = await this.databaseService.query<UserActivityRow>(
+      `
+        SELECT id, event_code, message, created_at
+        FROM audit.audit_events
+        WHERE actor_user_id = $1
+        ORDER BY created_at DESC
+        LIMIT $2;
+      `,
+      [actorUserId, limit],
+    );
+    return result.rows;
+  }
+
+  async listEventsByCodePrefix(
+    prefix: string,
+    limit: number,
+  ): Promise<UserActivityRow[]> {
+    const result = await this.databaseService.query<UserActivityRow>(
+      `
+        SELECT id, event_code, message, created_at
+        FROM audit.audit_events
+        WHERE event_code LIKE $1
+        ORDER BY created_at DESC
+        LIMIT $2;
+      `,
+      [`${prefix}%`, limit],
+    );
+    return result.rows;
+  }
+
+  async listGroupActivity(
     groupId: string,
-    query: QueryActivityDto,
+    query: GroupActivityQuery,
   ): Promise<{ rows: GroupActivityRow[]; nextCursor: string | null }> {
     const limit = Math.min(Math.max(query.limit ?? 50, 1), 200);
     const conditions: string[] = [
@@ -81,13 +123,12 @@ export class GroupActivityRepository {
 
     values.push(limit + 1);
 
-    const result = await this.databaseService.query<GroupActivityRow>(
+    const result = await this.databaseService.query<GroupActivityEventRow>(
       `
         SELECT
           event.id, event.event_code, event.message, event.actor_user_id,
-          user_profile.login AS actor_login, event.metadata_json, event.created_at
+          event.metadata_json, event.created_at
         FROM audit.audit_events AS event
-        LEFT JOIN identity.app_users AS user_profile ON user_profile.id = event.actor_user_id
         WHERE ${conditions.join(' AND ')}
         ORDER BY event.created_at DESC
         LIMIT $${values.length};
@@ -96,8 +137,23 @@ export class GroupActivityRepository {
     );
 
     const hasNextPage = result.rows.length > limit;
-    const rows = hasNextPage ? result.rows.slice(0, limit) : result.rows;
-    const nextCursor = hasNextPage ? (rows.at(-1)?.created_at ?? null) : null;
+    const page = hasNextPage ? result.rows.slice(0, limit) : result.rows;
+    const nextCursor = hasNextPage ? (page.at(-1)?.created_at ?? null) : null;
+    const logins = new Map(
+      (
+        await this.accessDirectory.findUsers(
+          page
+            .map((row) => row.actor_user_id)
+            .filter((id): id is string => id !== null),
+        )
+      ).map((user) => [user.id, user.login]),
+    );
+    const rows = page.map((row) => ({
+      ...row,
+      actor_login: row.actor_user_id
+        ? (logins.get(row.actor_user_id) ?? null)
+        : null,
+    }));
     return { rows, nextCursor };
   }
 }

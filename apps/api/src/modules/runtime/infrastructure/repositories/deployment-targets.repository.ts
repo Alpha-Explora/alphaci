@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import { ProjectManageAccess } from '../project-manage-access';
 import type {
   DeploymentTargetStatus,
   DeploymentStrategy,
@@ -77,7 +78,10 @@ function toInsertParams(input: CreateDeploymentTargetInput): unknown[] {
 
 @Injectable()
 export class DeploymentTargetsRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly projectAccess: ProjectManageAccess,
+  ) {}
 
   async createDeploymentTarget(
     input: CreateDeploymentTargetInput,
@@ -221,42 +225,29 @@ export class DeploymentTargetsRepository {
     userId: string,
     input: UpdateDeploymentTargetMetadataInput,
   ): Promise<DeploymentTargetSummary | null> {
+    if (!(await this.projectAccess.canManage(projectId, userId))) return null;
     const result = await this.databaseService.query<DeploymentTargetRow>(
       `
         UPDATE env_provisioning.project_deployment_targets AS target
-        SET slot = CASE WHEN $4 THEN $5 ELSE target.slot END,
-            provider_project_name = CASE WHEN $6 THEN $7 ELSE target.provider_project_name END,
-            branch_name = CASE WHEN $8 THEN $9 ELSE target.branch_name END,
-            root_directory = CASE WHEN $10 THEN $11 ELSE target.root_directory END,
-            build_command = CASE WHEN $12 THEN $13 ELSE target.build_command END,
-            start_command = CASE WHEN $14 THEN $15 ELSE target.start_command END,
+        SET slot = CASE WHEN $3 THEN $4 ELSE target.slot END,
+            provider_project_name = CASE WHEN $5 THEN $6 ELSE target.provider_project_name END,
+            branch_name = CASE WHEN $7 THEN $8 ELSE target.branch_name END,
+            root_directory = CASE WHEN $9 THEN $10 ELSE target.root_directory END,
+            build_command = CASE WHEN $11 THEN $12 ELSE target.build_command END,
+            start_command = CASE WHEN $13 THEN $14 ELSE target.start_command END,
             provider_metadata = CASE
-              WHEN NOT $16 THEN target.provider_metadata
-              WHEN $17::text IS NULL THEN COALESCE(target.provider_metadata, '{}'::jsonb) - 'renderEnvironmentName'
-              ELSE COALESCE(target.provider_metadata, '{}'::jsonb) || jsonb_build_object('renderEnvironmentName', $17::text)
+              WHEN NOT $15 THEN target.provider_metadata
+              WHEN $16::text IS NULL THEN COALESCE(target.provider_metadata, '{}'::jsonb) - 'renderEnvironmentName'
+              ELSE COALESCE(target.provider_metadata, '{}'::jsonb) || jsonb_build_object('renderEnvironmentName', $16::text)
             END,
             updated_at = NOW()
-        FROM projects.provisioned_projects AS project
-        WHERE project.id = target.project_id
-          AND target.project_id = $1
+        WHERE target.project_id = $1
           AND target.id = $2
-          AND (
-            project.user_id = $3
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = project.workspace_id
-                AND member.user_id = $3
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-                AND member.member_status = 'active'
-            )
-          )
         RETURNING target.*;
       `,
       [
         projectId,
         targetId,
-        userId,
         input.slot !== undefined,
         input.slot ?? null,
         input.providerProjectName !== undefined,
@@ -283,27 +274,15 @@ export class DeploymentTargetsRepository {
     targetId: string,
     userId: string,
   ): Promise<boolean> {
+    if (!(await this.projectAccess.canManage(projectId, userId))) return false;
     const result = await this.databaseService.query<{ id: string }>(
       `
         DELETE FROM env_provisioning.project_deployment_targets AS target
-        USING projects.provisioned_projects AS project
-        WHERE project.id = target.project_id
-          AND target.project_id = $1
+        WHERE target.project_id = $1
           AND target.id = $2
-          AND (
-            project.user_id = $3
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = project.workspace_id
-                AND member.user_id = $3
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-                AND member.member_status = 'active'
-            )
-          )
         RETURNING target.id;
       `,
-      [projectId, targetId, userId],
+      [projectId, targetId],
     );
 
     return (result.rowCount ?? 0) > 0;
@@ -317,26 +296,17 @@ export class DeploymentTargetsRepository {
       `
         SELECT t.*
         FROM env_provisioning.project_deployment_targets t
-        JOIN projects.provisioned_projects p ON p.id = t.project_id
         WHERE t.id = $1
-          AND (
-            p.user_id = $2
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = p.workspace_id
-                AND member.user_id = $2
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-                AND member.member_status = 'active'
-            )
-          )
         LIMIT 1;
       `,
-      [targetId, userId],
+      [targetId],
     );
 
     const row = result.rows[0];
-    return row ? this.toSummary(row) : null;
+    if (!row || !(await this.projectAccess.canManage(row.project_id, userId))) {
+      return null;
+    }
+    return this.toSummary(row);
   }
 
   private toSummary(row: DeploymentTargetRow): DeploymentTargetSummary {

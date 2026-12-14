@@ -3,6 +3,12 @@ import type { TestingModule } from '@nestjs/testing';
 
 import { DatabaseService } from '#kernel/db/database.service.js';
 import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+  type AccessScope,
+  type DirectoryUser,
+} from '#kernel/ports/access-directory.port.js';
+import {
   ProjectsRepository,
   type ProvisionedProjectRow,
 } from './projects.repository.js';
@@ -33,17 +39,52 @@ const makeDatabaseService = (rows: ProvisionedProjectRow[] = [fakeRow]) =>
     query: jest.fn().mockResolvedValue({ rows }),
   }) as unknown as DatabaseService;
 
+const scope: AccessScope = {
+  userId: 'user-1',
+  platformAdmin: false,
+  memberships: [
+    { workspaceId: 'workspace-1', role: 'member' },
+    { workspaceId: 'workspace-2', role: 'admin' },
+    { workspaceId: 'workspace-3', role: 'viewer' },
+  ],
+  assignedProjectIds: ['project-7'],
+};
+
+function directoryUser(overrides: Partial<DirectoryUser>): DirectoryUser {
+  return {
+    id: 'user-1',
+    login: 'tone',
+    appRole: 'member',
+    effectiveRole: 'member',
+    archived: false,
+    internal: false,
+    ...overrides,
+  };
+}
+
 describe('ProjectsRepository', () => {
   let repo: ProjectsRepository;
   let db: DatabaseService;
+  let directory: jest.Mocked<AccessDirectoryPort>;
 
   beforeEach(async () => {
     db = makeDatabaseService();
+    directory = {
+      resolveAccessScope: jest.fn().mockResolvedValue(scope),
+      findEffectiveAppRole: jest.fn().mockResolvedValue('lead'),
+      findSpecialAccess: jest.fn().mockResolvedValue([]),
+      findUsers: jest.fn().mockResolvedValue([]),
+      findUserIdsByLogin: jest.fn().mockResolvedValue(new Map()),
+      findProjectPlacements: jest.fn().mockResolvedValue(new Map()),
+      listActiveWorkspaceMembers: jest.fn().mockResolvedValue([]),
+      listAdminGithubLogins: jest.fn().mockResolvedValue(['admin-login']),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProjectsRepository,
         { provide: DatabaseService, useValue: db },
+        { provide: ACCESS_DIRECTORY, useValue: directory },
       ],
     }).compile();
 
@@ -139,72 +180,85 @@ describe('ProjectsRepository', () => {
     ).rejects.toThrow('provisioned_projects INSERT returned no row');
   });
 
-  it('lists project rows for a user', async () => {
+  it('lists project rows for a user through the resolved access scope', async () => {
     const result = await repo.listByUser('user-1', 10);
 
+    expect(directory.resolveAccessScope).toHaveBeenCalledWith('user-1');
     expect(db.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM projects.provisioned_projects'),
-      ['user-1', 10],
+      [
+        'user-1',
+        10,
+        ...[
+          false,
+          'user-1',
+          ['workspace-1', 'workspace-2', 'workspace-3'],
+          ['project-7'],
+        ],
+      ],
     );
     expect(result).toEqual([fakeRow]);
   });
 
-  it('lists project rows through workspace membership and selected workspace', async () => {
-    await repo.listByUser('user-2', 10, 'workspace-1');
+  it('filters the list to a selected workspace', async () => {
+    await repo.listByUser('user-1', 10, 'workspace-1');
 
     const [query, values] = (db.query as jest.Mock).mock.calls[0] as [
       string,
       unknown[],
     ];
-    expect(query).toContain('orgs.workspace_members');
-    expect(query).toContain('workspace_id = $3');
-    expect(values).toEqual(['user-2', 10, 'workspace-1']);
+    expect(query).toContain('pp.workspace_id = $7');
+    expect(values[6]).toBe('workspace-1');
   });
 
-  it('clamps list limit to 100', async () => {
+  it('clamps list limit to 100 and defaults invalid input to 25', async () => {
     await repo.listByUser('user-1', 999);
-
-    expect(db.query).toHaveBeenCalledWith(expect.any(String), ['user-1', 100]);
-  });
-
-  it('defaults list limit to 25 for invalid input', async () => {
     await repo.listByUser('user-1', NaN);
 
-    expect(db.query).toHaveBeenCalledWith(expect.any(String), ['user-1', 25]);
+    const calls = (db.query as jest.Mock).mock.calls as Array<
+      [string, unknown[]]
+    >;
+    expect(calls[0]?.[1][1]).toBe(100);
+    expect(calls[1]?.[1][1]).toBe(25);
   });
 
-  it('computes a viewer-relative is_owner column against the same viewer param used by the visibility predicate', async () => {
+  it("computes is_owner against the viewer and reads no other context's tables", async () => {
     await repo.listByUser('user-1', 10);
 
-    const [query] = (db.query as jest.Mock).mock.calls[0] as [
-      string,
-      unknown[],
-    ];
+    const [query] = (db.query as jest.Mock).mock.calls[0] as [string];
     expect(query).toContain('(pp.user_id = $1) AS is_owner');
+    expect(query).not.toMatch(/identity\.|orgs\.|hierarchy\./);
   });
 
-  it('finds a project by id scoped to user, unrestricted by role when allowedRoles is omitted', async () => {
+  it('shows a project to admins, owners, workspace members and assignees', async () => {
+    await repo.listByUser('user-1', 10);
+
+    const [query] = (db.query as jest.Mock).mock.calls[0] as [string];
+    expect(query).toContain('$3::boolean');
+    expect(query).toContain('pp.user_id = $4');
+    expect(query).toContain('pp.workspace_id = ANY($5::uuid[])');
+    expect(query).toContain('pp.id = ANY($6::uuid[])');
+  });
+
+  it('finds a project by id with the default visibility when allowedRoles is omitted', async () => {
     const result = await repo.findByIdAndUser('project-1', 'user-1');
 
     expect(db.query).toHaveBeenCalledWith(
       expect.stringContaining('WHERE pp.id = $1'),
-      ['project-1', 'user-1', null],
+      [
+        'project-1',
+        ...[
+          false,
+          'user-1',
+          ['workspace-1', 'workspace-2', 'workspace-3'],
+          ['project-7'],
+        ],
+      ],
     );
     expect(result).toEqual(fakeRow);
   });
 
-  it('finds a project by id through workspace membership', async () => {
-    await repo.findByIdAndUser('project-1', 'user-2');
-
-    const [query] = (db.query as jest.Mock).mock.calls[0] as [
-      string,
-      unknown[],
-    ];
-    expect(query).toContain('orgs.workspace_members');
-    expect(query).toContain('member.workspace_id');
-  });
-
-  it('scopes findByIdAndUser to an allowedRoles list when provided', async () => {
+  it('limits findByIdAndUser to the owner and workspaces held in an allowed role', async () => {
     await repo.findByIdAndUser('project-1', 'user-1', [
       'admin',
       'delegated_lead',
@@ -212,8 +266,10 @@ describe('ProjectsRepository', () => {
 
     expect(db.query).toHaveBeenCalledWith(expect.any(String), [
       'project-1',
+      false,
       'user-1',
-      ['admin', 'delegated_lead'],
+      ['workspace-2'],
+      [],
     ]);
   });
 
@@ -223,11 +279,18 @@ describe('ProjectsRepository', () => {
     const result = await repo.deleteByIdAndUser('project-1', 'user-1');
 
     expect(result).toBe(true);
-    expect(db.query).toHaveBeenCalledWith(expect.any(String), [
-      'project-1',
-      'user-1',
-      null,
-    ]);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('DELETE FROM projects.provisioned_projects'),
+      [
+        'project-1',
+        ...[
+          false,
+          'user-1',
+          ['workspace-1', 'workspace-2', 'workspace-3'],
+          ['project-7'],
+        ],
+      ],
+    );
   });
 
   it('deletes a project row scoped to a tightened allowedRoles list', async () => {
@@ -240,8 +303,10 @@ describe('ProjectsRepository', () => {
 
     expect(db.query).toHaveBeenCalledWith(expect.any(String), [
       'project-1',
+      false,
       'user-1',
-      ['admin', 'delegated_lead'],
+      ['workspace-2'],
+      [],
     ]);
   });
 
@@ -331,120 +396,86 @@ describe('ProjectsRepository', () => {
     expect(values[values.length - 1]).toBe(false);
   });
 
-  describe('project visibility', () => {
-    it('lets any ACTIVE workspace member see the project, not just managers', async () => {
-      await repo.listByUser('user-1');
-      const [query] = (db.query as jest.Mock).mock.calls[0] as [string];
+  it('marks projects orphaned only in workspaces the user manages', async () => {
+    (db.query as jest.Mock).mockResolvedValueOnce({ rowCount: 2 });
 
-      expect(query).toContain('orgs.workspace_members');
-      expect(query).toContain("vm.member_status = 'active'");
-      expect(query).not.toContain("vm.role IN ('admin', 'delegated_lead')");
-    });
+    await expect(
+      repo.markOrphaned(['project-1', 'project-2'], 'user-1'),
+    ).resolves.toBe(2);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining("SET status = 'orphaned'"),
+      ['user-1', ['workspace-1', 'workspace-2'], ['project-1', 'project-2']],
+    );
+  });
 
-    it('still requires an explicit role list for destructive paths', async () => {
-      await repo.deleteByIdAndUser('project-1', 'user-1', [
-        'admin',
-        'delegated_lead',
-      ]);
-      const [query, values] = (db.query as jest.Mock).mock.calls[0] as [
-        string,
-        unknown[],
-      ];
+  describe('canCreateInWorkspace', () => {
+    it('allows an active member of the workspace or a platform admin', async () => {
+      await expect(
+        repo.canCreateInWorkspace('user-1', 'workspace-3'),
+      ).resolves.toBe(true);
+      await expect(
+        repo.canCreateInWorkspace('user-1', 'workspace-9'),
+      ).resolves.toBe(false);
 
-      expect(query).toContain('member.role = ANY($3::text[])');
-      expect(values).toContain('user-1');
-      expect(values[2]).toEqual(['admin', 'delegated_lead']);
-    });
-
-    it('keeps assignment as a separate route in, for members of no workspace', async () => {
-      await repo.listByUser('user-1');
-      const [query] = (db.query as jest.Mock).mock.calls[0] as [string];
-
-      expect(query).toContain('hierarchy.repository_assignments');
-      expect(query).toContain("vra.status IN ('active', 'pending')");
+      directory.resolveAccessScope.mockResolvedValueOnce({
+        ...scope,
+        platformAdmin: true,
+      });
+      await expect(
+        repo.canCreateInWorkspace('user-1', 'workspace-9'),
+      ).resolves.toBe(true);
     });
   });
 
-  describe('findAppRole', () => {
-    it('returns the resolved app_role from the query', async () => {
-      (db.query as jest.Mock).mockResolvedValueOnce({
-        rows: [{ app_role: 'lead' }],
-      });
-
+  describe('identity lookups', () => {
+    it('asks the access directory for the effective app role', async () => {
       await expect(repo.findAppRole('user-1')).resolves.toBe('lead');
-      const [query, values] = (db.query as jest.Mock).mock.calls[0] as [
-        string,
-        unknown[],
-      ];
-      expect(query).toContain('identity.platform_admins');
-      expect(query).toContain('identity.app_users');
-      expect(values).toEqual(['user-1']);
+      expect(directory.findEffectiveAppRole).toHaveBeenCalledWith('user-1');
+      expect(db.query).not.toHaveBeenCalled();
     });
 
-    it("defaults to 'member' when the query returns no row", async () => {
-      (db.query as jest.Mock).mockResolvedValueOnce({ rows: [] });
-
-      await expect(repo.findAppRole('user-1')).resolves.toBe('member');
-    });
-  });
-
-  describe('listWorkspaceLeadIds', () => {
-    it('queries active workspace_members joined to app_users with app_role = lead', async () => {
-      (db.query as jest.Mock).mockResolvedValueOnce({
-        rows: [{ id: 'lead-1' }, { id: 'lead-2' }],
-      });
+    it('lists workspace leads, and leads and developers, by raw app role', async () => {
+      directory.listActiveWorkspaceMembers.mockResolvedValue([
+        directoryUser({ id: 'lead-1', appRole: 'lead', effectiveRole: 'lead' }),
+        directoryUser({ id: 'dev-1', appRole: 'member' }),
+        directoryUser({ id: 'qa-1', appRole: 'qa', effectiveRole: 'qa' }),
+      ]);
 
       await expect(repo.listWorkspaceLeadIds('workspace-1')).resolves.toEqual([
         'lead-1',
-        'lead-2',
       ]);
-      const [query, values] = (db.query as jest.Mock).mock.calls[0] as [
-        string,
-        unknown[],
-      ];
-      expect(query).toContain('orgs.workspace_members');
-      expect(query).toContain("m.member_status = 'active'");
-      expect(query).toContain("u.app_role = 'lead'");
-      expect(values).toEqual(['workspace-1']);
-    });
-
-    it('returns an empty array when nobody matches', async () => {
-      (db.query as jest.Mock).mockResolvedValueOnce({ rows: [] });
-
-      await expect(repo.listWorkspaceLeadIds('workspace-1')).resolves.toEqual(
-        [],
-      );
-    });
-  });
-
-  describe('listWorkspaceLeadAndDeveloperIds', () => {
-    it('allow-lists lead and member personas of ACTIVE members only', async () => {
-      (db.query as jest.Mock).mockResolvedValueOnce({
-        rows: [{ id: 'lead-1' }, { id: 'dev-1' }],
-      });
-
       await expect(
         repo.listWorkspaceLeadAndDeveloperIds('workspace-1'),
       ).resolves.toEqual(['lead-1', 'dev-1']);
-      const [query, values] = (db.query as jest.Mock).mock.calls[0] as [
-        string,
-        unknown[],
-      ];
-      expect(query).toContain("m.member_status = 'active'");
-      expect(query).toContain("u.app_role IN ('lead', 'member')");
-      expect(query).not.toContain("'qa'");
-      expect(values).toEqual(['workspace-1']);
+      expect(directory.listActiveWorkspaceMembers).toHaveBeenCalledWith(
+        'workspace-1',
+      );
     });
-  });
 
-  describe('findUserLogin', () => {
+    it('lists unarchived workspace members with their effective role', async () => {
+      directory.listActiveWorkspaceMembers.mockResolvedValue([
+        directoryUser({ id: 'a', login: 'ann', effectiveRole: 'admin' }),
+        directoryUser({ id: 'b', login: 'bob', archived: true }),
+      ]);
+
+      await expect(repo.listWorkspaceMembers('workspace-1')).resolves.toEqual([
+        { id: 'a', login: 'ann', role: 'admin' },
+      ]);
+    });
+
     it('returns the login, or null for an unknown user', async () => {
-      (db.query as jest.Mock)
-        .mockResolvedValueOnce({ rows: [{ login: 'tone' }] })
-        .mockResolvedValueOnce({ rows: [] });
+      directory.findUsers
+        .mockResolvedValueOnce([directoryUser({ login: 'tone' })])
+        .mockResolvedValueOnce([]);
 
       await expect(repo.findUserLogin('user-1')).resolves.toBe('tone');
       await expect(repo.findUserLogin('nobody')).resolves.toBeNull();
+    });
+
+    it('lists admin GitHub logins from the directory', async () => {
+      await expect(repo.listAdminGithubLogins()).resolves.toEqual([
+        'admin-login',
+      ]);
     });
   });
 
@@ -455,25 +486,38 @@ describe('ProjectsRepository', () => {
       });
 
       await expect(
-        repo.listVisibleReportProjects('u-1', 'w-1'),
+        repo.listVisibleReportProjects('user-1', 'w-1'),
       ).resolves.toEqual(['project-1']);
 
       const [sql, values] = (db.query as jest.Mock).mock.calls[0] as [
         string,
         unknown[],
       ];
-      expect(sql).toContain('pp.workspace_id = $2::uuid');
-      expect(sql).toContain("vm.member_status = 'active'");
-      expect(values).toEqual(['u-1', 'w-1', null]);
+      expect(sql).toContain('pp.workspace_id = $1::uuid');
+      expect(values).toEqual([
+        'w-1',
+        null,
+        ...[
+          false,
+          'user-1',
+          ['workspace-1', 'workspace-2', 'workspace-3'],
+          ['project-7'],
+        ],
+      ]);
     });
 
     it('passes a null workspace when unscoped', async () => {
       (db.query as jest.Mock).mockResolvedValueOnce({ rows: [] });
-      await repo.listVisibleReportProjects('u-1');
+      await repo.listVisibleReportProjects('user-1');
       expect((db.query as jest.Mock).mock.calls[0][1]).toEqual([
-        'u-1',
         null,
         null,
+        ...[
+          false,
+          'user-1',
+          ['workspace-1', 'workspace-2', 'workspace-3'],
+          ['project-7'],
+        ],
       ]);
     });
   });
