@@ -32,7 +32,7 @@ import {
   type UploadedQaAttachmentFile,
 } from '../application/qa-runs/qa-attachments.fields';
 import { QaRunAttachmentsService } from '../application/qa-runs/qa-run-attachments.service';
-import { actorContext } from './qa-runs.controller';
+import { actorContext } from './qa-request-context';
 
 const UploadInterceptor = FileInterceptor('file', {
   limits: {

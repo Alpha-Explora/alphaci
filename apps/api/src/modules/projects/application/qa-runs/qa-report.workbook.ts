@@ -1,7 +1,6 @@
 import { Workbook } from 'exceljs';
 
 import type { QaChecklistTargetPersona } from '../qa-checklists/qa-checklists.contracts';
-import type { QaReport, QaReportDefect } from './qa-report.contracts';
 import {
   TEST_CASE_STATUS_LABELS,
   type QaProjectReport,
@@ -12,7 +11,6 @@ import type {
   QaAutomationRunStatus,
   ProjectQaRunItem,
   QaRunAutomation,
-  QaRunItem,
   QaRunItemStatus,
   QaStageAutomation,
 } from './qa-runs.contracts';
@@ -42,8 +40,6 @@ export interface QaSheet {
   columns: QaSheetColumn[];
   rows: QaSheetCell[][];
 }
-
-type AnyQaReport = QaReport | QaProjectReport;
 
 const STATUS_LABELS: Record<QaRunItemStatus, string> = {
   pending: 'Pending',
@@ -96,10 +92,6 @@ function when(iso: string | null | undefined): QaFormattedCell | null {
     : { value: date, numFmt: DATE_FORMAT };
 }
 
-function isProjectReport(report: AnyQaReport): report is QaProjectReport {
-  return report.schemaVersion === 'qa-report/v2';
-}
-
 function automatedLabel(result: QaAutomatedResult | null): string | null {
   if (!result) {
     return null;
@@ -108,23 +100,18 @@ function automatedLabel(result: QaAutomatedResult | null): string | null {
   return result.inferred ? `${label} (inferred)` : label;
 }
 
-function summarySheet(report: AnyQaReport): QaSheet {
+function summarySheet(report: QaProjectReport): QaSheet {
   const { run, summary } = report;
-  const project = isProjectReport(report);
   const rows: QaSheetCell[][] = [
     ['Project', report.project.name],
-    ...(project
-      ? []
-      : [['Repository', report.project.repoFullName] as QaSheetCell[]]),
     ['Run', run.id],
-    ...(project && report.run.iteration
-      ? [['Iteration', report.run.iteration.number] as QaSheetCell[]]
+    ...(run.iteration
+      ? [['Iteration', run.iteration.number] as QaSheetCell[]]
       : []),
-    ...(project && report.run.iteration?.versionLabel
-      ? [['Version', report.run.iteration.versionLabel] as QaSheetCell[]]
+    ...(run.iteration?.versionLabel
+      ? [['Version', run.iteration.versionLabel] as QaSheetCell[]]
       : []),
     ['Branch', run.branch],
-    ...(project ? [] : [['Commit', report.run.commitSha] as QaSheetCell[]]),
     ['Run status', run.status === 'open' ? 'Open' : 'Signed off'],
     ['Started (UTC)', when(run.createdAt)],
     ['Started by', run.createdBy.login],
@@ -173,20 +160,13 @@ function requirementKind(kind: 'functional' | 'system' | null): string | null {
   return kind === 'system' ? 'System requirement' : null;
 }
 
-function checklistSheet(report: AnyQaReport): QaSheet {
-  const project = isProjectReport(report);
+function checklistSheet(report: QaProjectReport): QaSheet {
   const columns: QaSheetColumn[] = [
     { header: '#', width: 6 },
-    ...(project
-      ? [
-          { header: 'Requirement', width: 28, wrap: true },
-          { header: 'Kind', width: 18 },
-        ]
-      : []),
+    { header: 'Requirement', width: 28, wrap: true },
+    { header: 'Kind', width: 18 },
     { header: 'Item', width: 40, wrap: true },
-    ...(project
-      ? [{ header: 'Acceptance criteria', width: 40, wrap: true }]
-      : []),
+    { header: 'Acceptance criteria', width: 40, wrap: true },
     { header: 'For', width: 12 },
     { header: 'Verification', width: 16 },
     { header: 'Status', width: 16 },
@@ -196,19 +176,15 @@ function checklistSheet(report: AnyQaReport): QaSheet {
     { header: 'Severity', width: 10 },
     { header: 'Notes', width: 40, wrap: true },
     { header: 'Reproduction steps', width: 40, wrap: true },
-    ...(project ? [{ header: 'Screenshots', width: 12 }] : []),
+    { header: 'Screenshots', width: 12 },
   ];
-  const items: Array<QaRunItem & Partial<ProjectQaRunItem>> = report.run.items;
+  const items: ProjectQaRunItem[] = report.run.items;
   const rows = items.map((item): QaSheetCell[] => [
     item.position + 1,
-    ...(project
-      ? [
-          item.requirementName ?? 'Removed requirement',
-          requirementKind(item.requirementKind ?? null),
-        ]
-      : []),
+    item.requirementName ?? 'Removed requirement',
+    requirementKind(item.requirementKind ?? null),
     item.title,
-    ...(project ? [item.acceptanceCriteria ?? null] : []),
+    item.acceptanceCriteria ?? null,
     PERSONA_LABELS[item.targetPersona],
     VERIFICATION_LABELS[item.verificationType] ?? item.verificationType,
     STATUS_LABELS[item.status],
@@ -218,22 +194,20 @@ function checklistSheet(report: AnyQaReport): QaSheet {
     item.defectSeverity ? capitalise(item.defectSeverity) : null,
     item.notes,
     item.reproductionSteps,
-    ...(project ? [item.attachmentCount ?? 0] : []),
+    item.attachmentCount ?? 0,
   ]);
   return { name: 'Checklist', columns, rows };
 }
 
-function defectsSheet(report: AnyQaReport): QaSheet {
-  const project = isProjectReport(report);
-  const defects: Array<QaReportDefect & { requirementName?: string | null }> =
-    report.defects;
+function defectsSheet(report: QaProjectReport): QaSheet {
+  const defects = report.defects;
   return {
     name: 'Defects',
     columns: [
       { header: 'Severity', width: 10 },
       { header: '#', width: 6 },
       { header: 'Item', width: 40, wrap: true },
-      ...(project ? [{ header: 'Requirement', width: 28, wrap: true }] : []),
+      { header: 'Requirement', width: 28, wrap: true },
       { header: 'Status', width: 16 },
       { header: 'Notes', width: 40, wrap: true },
       { header: 'Reproduction steps', width: 40, wrap: true },
@@ -245,7 +219,7 @@ function defectsSheet(report: AnyQaReport): QaSheet {
       defect.severity ? capitalise(defect.severity) : 'Unrated',
       defect.position + 1,
       defect.title,
-      ...(project ? [defect.requirementName ?? null] : []),
+      defect.requirementName ?? null,
       STATUS_LABELS[defect.status],
       defect.notes,
       defect.reproductionSteps,
@@ -360,36 +334,26 @@ function stageRows(
 }
 
 function automationSources(
-  report: AnyQaReport,
+  report: QaProjectReport,
 ): Array<{ repository: string; automation: QaRunAutomation }> {
-  if (isProjectReport(report)) {
-    const byRepository = report.run.automationByRepository ?? [];
-    if (byRepository.length > 0) {
-      return byRepository.map((entry) => ({
-        repository: entry.repoFullName,
-        automation: entry.automation,
-      }));
-    }
-    return report.automatedResults
-      ? [
-          {
-            repository: report.project.name,
-            automation: report.automatedResults,
-          },
-        ]
-      : [];
+  const byRepository = report.run.automationByRepository ?? [];
+  if (byRepository.length > 0) {
+    return byRepository.map((entry) => ({
+      repository: entry.repoFullName,
+      automation: entry.automation,
+    }));
   }
   return report.automatedResults
     ? [
         {
-          repository: report.project.repoFullName,
+          repository: report.project.name,
           automation: report.automatedResults,
         },
       ]
     : [];
 }
 
-function automatedTestsSheet(report: AnyQaReport): QaSheet {
+function automatedTestsSheet(report: QaProjectReport): QaSheet {
   const rows = automationSources(report).flatMap(({ repository, automation }) =>
     [automation.verify, automation.quality]
       .filter((stage): stage is QaStageAutomation => stage !== null)
@@ -414,7 +378,7 @@ function automatedTestsSheet(report: AnyQaReport): QaSheet {
   };
 }
 
-function signoffSheet(report: AnyQaReport): QaSheet {
+function signoffSheet(report: QaProjectReport): QaSheet {
   const active = report.run.signoff;
   const rows: QaSheetCell[][] = [
     ...(active
@@ -458,11 +422,11 @@ function signoffSheet(report: AnyQaReport): QaSheet {
   };
 }
 
-export function qaReportSheets(report: AnyQaReport): QaSheet[] {
-  const testCases = isProjectReport(report) ? testCasesSheet(report) : null;
+export function qaReportSheets(report: QaProjectReport): QaSheet[] {
+  const testCases = testCasesSheet(report);
   return [
     summarySheet(report),
-    ...(isProjectReport(report) ? [repositoriesSheet(report)] : []),
+    repositoriesSheet(report),
     checklistSheet(report),
     ...(testCases ? [testCases] : []),
     defectsSheet(report),
@@ -489,7 +453,7 @@ function cellValue(
 }
 
 export async function renderQaReportWorkbook(
-  report: AnyQaReport,
+  report: QaProjectReport,
 ): Promise<Buffer> {
   const workbook = new Workbook();
   const generated = new Date(report.generatedAt);

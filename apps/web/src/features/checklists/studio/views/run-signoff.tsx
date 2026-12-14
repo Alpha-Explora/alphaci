@@ -16,12 +16,13 @@ import {
   verdictLabel,
   verdictTone,
 } from '../../model/qa-run-rules';
-import type { QaRun, QaVerdict } from '../../model/qa-run-types';
+import type { ProjectQaRun } from '../../model/project-run-types';
+import type { QaVerdict } from '../../model/qa-run-types';
 import type { QaReopenViewModel } from '../view-models/use-qa-reopen-view-model';
 import type { QaSignoffViewModel } from '../view-models/use-qa-signoff-view-model';
 import { SealIcon } from './studio-icons';
 
-function segmentsLabel(run: Pick<QaRun, 'summary'>): string {
+function segmentsLabel(run: Pick<ProjectQaRun, 'summary'>): string {
   return statusSegments(run)
     .map(
       (segment) =>
@@ -33,7 +34,7 @@ function segmentsLabel(run: Pick<QaRun, 'summary'>): string {
 function SummaryFacts({
   summary,
   inline,
-}: Readonly<{ summary: QaRun['summary']; inline: boolean }>) {
+}: Readonly<{ summary: ProjectQaRun['summary']; inline: boolean }>) {
   const { openDefects, blockers } = summary;
   const facts = [
     {
@@ -64,7 +65,7 @@ export function RunSummary({
   variant = 'card',
   children,
 }: Readonly<{
-  run: Pick<QaRun, 'summary'>;
+  run: Pick<ProjectQaRun, 'summary'>;
   variant?: 'card' | 'inline' | 'compact';
   children?: ReactNode;
 }>) {
@@ -106,7 +107,7 @@ export function SignoffBanner({
   subject,
   reopen,
 }: Readonly<{
-  run: Pick<QaRun, 'status' | 'signoff'>;
+  run: Pick<ProjectQaRun, 'status' | 'signoff'>;
   subject: string;
   reopen: QaReopenViewModel;
 }>) {

@@ -17,7 +17,7 @@ import { QaProjectDeliveryService } from '../../src/modules/projects/application
 import {
   ProjectQaPromotionController,
   DeliveryProjectPromotionController,
-} from '../../src/modules/projects/api/qa-runs.controller';
+} from '../../src/modules/projects/api/qa-promotion.controller';
 import { DeliveryProjectQaRunsController } from '../../src/modules/projects/api/qa-project-runs.controller';
 import { OnpremAgentController } from '../../src/modules/runtime/api/onprem-agent.controller';
 import { OnpremEnrollmentController } from '../../src/modules/runtime/api/onprem-enrollment.controller';

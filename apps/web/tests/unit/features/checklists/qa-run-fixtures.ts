@@ -1,10 +1,17 @@
+import type { ProjectQaRun } from '../../../../src/features/checklists/model/project-run-types';
+import type { QaRunAutomationWire } from '../../../../src/features/checklists/model/qa-automation-types';
 import type {
-  QaRun,
   QaRunItem,
   QaRunItemStatus,
-  QaRunPermissions,
 } from '../../../../src/features/checklists/model/qa-run-types';
-import type { AppRole } from '../../../../src/shared/api/contracts';
+
+export interface RunFixture extends Pick<
+  ProjectQaRun,
+  'id' | 'status' | 'summary' | 'signoff'
+> {
+  items: QaRunItem[];
+  automation?: QaRunAutomationWire | null;
+}
 
 const EMPTY_COUNTS: Record<QaRunItemStatus, number> = {
   pending: 0,
@@ -42,26 +49,7 @@ export function runItem(
   };
 }
 
-export function permissionsFor(role: AppRole): QaRunPermissions {
-  return {
-    canUpdateItems: true,
-    canReturnToDev: role !== 'member',
-    canRequestRetest: role !== 'qa',
-    canSignOff: role !== 'member',
-    canReopen: role === 'lead' || role === 'admin',
-  };
-}
-
-export function canUpdateFor(
-  role: AppRole,
-  persona: QaRunItem['targetPersona'],
-): boolean {
-  if (persona === 'developer') return role !== 'qa';
-  if (persona === 'qa') return role !== 'member';
-  return true;
-}
-
-export function qaRun(overrides: Partial<QaRun> = {}): QaRun {
+export function qaRun(overrides: Partial<RunFixture> = {}): RunFixture {
   const items = overrides.items ?? [
     runItem(0, { title: 'Checkout works', targetPersona: 'qa' }),
     runItem(1, { title: 'Totals add up', targetPersona: 'developer' }),
@@ -70,33 +58,10 @@ export function qaRun(overrides: Partial<QaRun> = {}): QaRun {
   for (const item of items) byStatus[item.status] += 1;
   return {
     id: 'run-1',
-    projectId: 'project-1',
-    checklistId: 'cl-1',
-    checklistName: 'Release smoke test',
-    checklistVersion: 3,
-    branch: 'main',
-    commitSha: 'abc1234def5678',
-    commitSource: 'deployment',
     status: 'open',
-    createdBy: { id: 'u-qa', login: 'ana' },
-    createdAt: '2026-09-25T00:00:00.000Z',
-    updatedAt: '2026-09-25T00:00:00.000Z',
     summary: { total: items.length, byStatus, openDefects: 0, blockers: 0 },
     signoff: null,
-    permissions: permissionsFor('qa'),
     ...overrides,
     items,
-  };
-}
-
-export function runAs(role: AppRole, overrides: Partial<QaRun> = {}): QaRun {
-  const base = qaRun(overrides);
-  return {
-    ...base,
-    permissions: permissionsFor(role),
-    items: base.items.map((item) => ({
-      ...item,
-      canUpdate: canUpdateFor(role, item.targetPersona),
-    })),
   };
 }

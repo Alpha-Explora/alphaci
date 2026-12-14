@@ -8,7 +8,6 @@ import { projectQaRunsRepository } from '../../../../../src/features/checklists/
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { QaStudioPanel } from '../../../../../src/features/checklists/studio/views/qa-studio-panel';
-import type { QaRun } from '../../../../../src/features/checklists/model/qa-run-types';
 import type {
   AppRole,
   ProjectBranchPreview,
@@ -90,7 +89,7 @@ const PREVIEW: ProjectBranchPreview = branchPreview({
   surface: 'page',
 });
 
-function setup(promotion: unknown, run: QaRun | null = null) {
+function setup(promotion: unknown) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,

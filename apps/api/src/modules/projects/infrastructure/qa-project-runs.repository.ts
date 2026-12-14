@@ -650,25 +650,6 @@ export class QaProjectRunsRepository {
     return result.rows;
   }
 
-  async findRunItemWithProjectRun(
-    itemId: string,
-  ): Promise<{ item: QaRunItemRow; run: QaProjectRunRow } | null> {
-    const itemResult = await this.databaseService.query<QaRunItemRow>(
-      `SELECT * FROM projects.qa_run_items WHERE id = $1;`,
-      [itemId],
-    );
-    const item = itemResult.rows[0];
-    if (!item) {
-      return null;
-    }
-    const runResult = await this.databaseService.query<QaProjectRunRow>(
-      `SELECT * FROM projects.qa_verification_runs WHERE id = $1 AND scope = 'project';`,
-      [item.run_id],
-    );
-    const run = runResult.rows[0];
-    return run ? { item, run } : null;
-  }
-
   async environmentIdsForBranch(
     projectId: string,
     branch: string,

@@ -2,24 +2,13 @@ import type { QaChecklistTargetPersona } from '../qa-checklists/qa-checklists.co
 import type {
   QaActor,
   QaDefectSeverity,
-  QaRun,
-  QaRunAutomation,
   QaRunItemFixRequest,
   QaVerdict,
 } from './qa-runs.contracts';
 
-export const QA_REPORT_SCHEMA_VERSION = 'qa-report/v1' as const;
-
-export const QA_REPORT_FORMATS = ['json', 'md', 'xlsx'] as const;
-export type QaReportFormat = (typeof QA_REPORT_FORMATS)[number];
+export type QaReportFormat = 'json' | 'md' | 'xlsx';
 
 export type QaReportDefectStatus = 'failed' | 'blocked' | 'returned_to_dev';
-
-export interface QaReportProject {
-  id: string;
-  repoFullName: string;
-  name: string;
-}
 
 export interface QaReportSummary {
   totalItems: number;
@@ -54,16 +43,4 @@ export interface QaReportSignoffHistoryEntry {
   signedAt: string;
   supersededAt: string;
   supersededBy: { id: string; login: string | null } | null;
-}
-
-export interface QaReport {
-  schemaVersion: typeof QA_REPORT_SCHEMA_VERSION;
-  generatedAt: string;
-  frozen: boolean;
-  project: QaReportProject;
-  run: QaRun;
-  summary: QaReportSummary;
-  defects: QaReportDefect[];
-  automatedResults: QaRunAutomation | null;
-  signoffHistory: QaReportSignoffHistoryEntry[];
 }

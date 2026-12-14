@@ -33,7 +33,7 @@ import { UpdateTestCaseDto } from '../application/qa-checklists/dto/update-test-
 import { UpdateTestCategoryDto } from '../application/qa-checklists/dto/update-test-category.dto';
 import { QaRequirementsService } from '../application/qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
-import { actorContext, requireUserId } from './qa-runs.controller';
+import { actorContext, requireUserId } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
 @Controller('delivery-projects/:deliveryProjectId/requirements')

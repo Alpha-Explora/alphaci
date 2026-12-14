@@ -1,7 +1,6 @@
 import { Workbook } from 'exceljs';
 
 import { buildQaProjectReport } from './qa-project-report';
-import type { QaReport } from './qa-report.contracts';
 import { qaReportSheets, renderQaReportWorkbook } from './qa-report.workbook';
 import type {
   ProjectQaRun,
@@ -315,23 +314,6 @@ describe('QA report workbook', () => {
         (cell) => typeof cell === 'string' && cell.includes('github.com'),
       ),
     ).toBe(false);
-  });
-
-  it('leaves the requirement columns out of a repository (v1) report', () => {
-    const v1 = {
-      ...report,
-      schemaVersion: 'qa-report/v1',
-      project: { id: 'p-web', repoFullName: 'acme/web', name: 'web' },
-      run: { ...report.run, commitSha: 'b'.repeat(40) },
-      automatedResults: webAutomation,
-    } as unknown as QaReport;
-    const names = qaReportSheets(v1).map((s) => s.name);
-    expect(names).not.toContain('Repositories');
-    const checklist = qaReportSheets(v1).find((s) => s.name === 'Checklist');
-    expect(checklist?.columns.map((c) => c.header)).not.toContain(
-      'Requirement',
-    );
-    expect(checklist?.rows[0]?.[1]).toBe('Pay by card');
   });
 
   it('writes a real .xlsx that Excel readers open', async () => {

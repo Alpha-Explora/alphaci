@@ -53,6 +53,8 @@ Terminology: a "Project" is a hierarchy delivery project (the folder that owns r
 
 17. **Who writes test cases is a deployment option (amendment, 2026-11-07).** The `projects.qa-checklists` capability option `testCaseAuthors` (ADR-0024, `QA_TEST_CASE_AUTHORS`) decides who writes test cases and records their results. `qa-team`, the default, keeps amendments 10 and 12: QA and admins only. `qa-team-and-leads` adds the Product owner, for a deployment with no QA Team; Developers never qualify. `canManageTestCases` and `canRecordTestCaseResults` take the value as an argument, and the run and requirement payloads' `permissions.canManageTestCases` and `permissions.canRecordTestCases` follow it, so the web app needs no change.
 
+18. **Repository-scope runs join their Project's history (amendment, 2026-12-12).** The `/projects/:id/qa-runs` routes, `qa-my-items` and `qa-returned-items` are removed, and `QA_RUN_LEGACY_READONLY` with them. At startup the API files each repository's repository-scope runs under its Project's Iteration 1, and the Project's `qa-history` lists them. They keep `scope = 'repository'`, so run locks and the merge-to-main gate still ignore them.
+
 ## Consequences
 
 - Persona rules are allow-lists in `qa-run-access.rules.ts`; `personaAllowsRole` and per-item `targetPersona` no longer gate anything.

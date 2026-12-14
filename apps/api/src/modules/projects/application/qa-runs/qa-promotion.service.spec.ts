@@ -281,10 +281,7 @@ describe('QaPromotionService.getStatus (per-Project gate)', () => {
       run: { id: 'run-1', verdict: 'APPROVED', stale: false },
     });
     expect(status.repositories).toHaveLength(2);
-    expect(status.checklists).toEqual([
-      expect.objectContaining({ name: 'Requirement 0', approvedForHead: true }),
-      expect.objectContaining({ name: 'Requirement 1', approvedForHead: true }),
-    ]);
+    expect(status).not.toHaveProperty('checklists');
   });
 
   it('gates on the requirements and the sign-off of the current Iteration only', async () => {
@@ -404,7 +401,6 @@ describe('QaPromotionService.getStatus (per-Project gate)', () => {
       scope: 'unfiled',
       deliveryProject: null,
       eligible: false,
-      checklists: [],
     });
     expect(status.reasons).toEqual([
       'This repository is not filed under a Project; QA requirements belong to Projects',

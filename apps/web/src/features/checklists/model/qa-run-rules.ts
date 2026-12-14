@@ -1,3 +1,4 @@
+import type { ProjectQaRun } from './project-run-types';
 import type { AppRole } from '@/shared/api/contracts';
 
 import type {
@@ -5,7 +6,6 @@ import type {
   QaCommitSource,
   QaDefectSeverity,
   QaItemDraft,
-  QaRun,
   QaRunItem,
   QaRunItemStatus,
   QaVerdict,
@@ -125,7 +125,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
-export function isSignedOff(run: Pick<QaRun, 'status'>): boolean {
+export function isSignedOff(run: Pick<ProjectQaRun, 'status'>): boolean {
   return run.status === 'signed_off';
 }
 
@@ -146,17 +146,6 @@ export function statusNeedsSeverity(status: QaRunItemStatus): boolean {
 export function statusShowsDefect(status: QaRunItemStatus): boolean {
   return (
     status === 'failed' || status === 'blocked' || status === 'returned_to_dev'
-  );
-}
-
-export function canRequestRetest(
-  item: Pick<QaRunItem, 'status'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): boolean {
-  return (
-    !isSignedOff(run) &&
-    run.permissions.canRequestRetest &&
-    item.status === 'returned_to_dev'
   );
 }
 
@@ -182,7 +171,7 @@ export function itemDraftError(draft: QaItemDraft): string | null {
   return null;
 }
 
-export function passedLabel(run: Pick<QaRun, 'summary'>): string {
+export function passedLabel(run: Pick<ProjectQaRun, 'summary'>): string {
   return `${run.summary.byStatus.passed ?? 0}/${run.summary.total} passed`;
 }
 
@@ -195,7 +184,7 @@ export function blockersLabel(count: number): string {
 }
 
 export function statusSegments(
-  run: Pick<QaRun, 'summary'>,
+  run: Pick<ProjectQaRun, 'summary'>,
 ): Array<{ status: QaRunItemStatus; count: number; percent: number }> {
   const total = run.summary.total;
   if (total <= 0) return [];

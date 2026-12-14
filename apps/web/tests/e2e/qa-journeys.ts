@@ -43,7 +43,6 @@ import type {
   QaActor,
   QaDefectSeverity,
   QaFixRequest,
-  QaRun,
   QaRunItemStatus,
   QaSignoff,
   QaVerdict,
@@ -340,41 +339,6 @@ function nestError(status: number, message: string): HttpError {
   });
 }
 
-interface ItemRow {
-  id: string;
-  position: number;
-  title: string;
-  description: string | null;
-  targetPersona: ChecklistTargetPersona;
-  verificationType: ChecklistVerificationType;
-  testIdentifier: string | null;
-  status: QaRunItemStatus;
-  notes: string | null;
-  defectSeverity: QaDefectSeverity | null;
-  reproductionSteps: string | null;
-  fixRequest: QaFixRequest | null;
-  verifiedBy: QaActor | null;
-  verifiedAt: string | null;
-  rowVersion: number;
-  updatedAt: number;
-}
-
-interface RunRow {
-  id: string;
-  checklistId: string;
-  checklistName: string;
-  checklistVersion: number;
-  branch: string;
-  commitSha: string;
-  status: 'open' | 'signed_off';
-  createdBy: QaActor;
-  createdAt: string;
-  updatedAt: string;
-  items: ItemRow[];
-  signoff: QaSignoff | null;
-  frozen: QaRun | null;
-}
-
 interface RecordedCall {
   method: string;
   path: string;
@@ -515,7 +479,6 @@ class QaMockBackend {
   private isSharedTo(checklist: QaChecklist, projectId: string): boolean {
     return (this.repositoryShares.get(checklist.id) ?? []).includes(projectId);
   }
-  readonly runs: RunRow[] = [];
   automation: Required<QaRunAutomationWire> = defaultAutomation();
   readonly folders: FolderRow[] = seedFolders();
   moveConflictArmed = false;

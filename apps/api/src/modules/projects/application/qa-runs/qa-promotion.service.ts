@@ -399,7 +399,6 @@ export class QaPromotionService {
             },
           ],
           requirementsChanged: false,
-          checklists: [],
           eligible: false,
           reasons: [UNFILED_REASON],
           pullRequest,
@@ -453,7 +452,6 @@ export class QaPromotionService {
         run: gate.run,
         repositories: gate.repositories,
         requirementsChanged,
-        checklists: this.toChecklists(evaluation),
         eligible: gate.eligible && !delivered,
         reasons: delivered
           ? [

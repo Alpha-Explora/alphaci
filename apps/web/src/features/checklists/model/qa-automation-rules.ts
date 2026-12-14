@@ -20,7 +20,7 @@ import type {
   QaTestFailure,
 } from './qa-automation-types';
 import { roleCanStartRun, shortSha, type QaTone } from './qa-run-rules';
-import type { QaRun } from './qa-run-types';
+import type { ProjectQaRun } from './project-run-types';
 
 type Loose = Record<string, unknown>;
 
@@ -410,7 +410,7 @@ export function roleCanDispatch(role: AppRole | null | undefined): boolean {
 }
 
 export function dispatchBlockedReason(
-  run: Pick<QaRun, 'status'>,
+  run: Pick<ProjectQaRun, 'status'>,
 ): string | null {
   return run.status === 'signed_off'
     ? 'This run is signed off, so Playwright cannot run on it until it is reopened.'
