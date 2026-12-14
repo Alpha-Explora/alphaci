@@ -10,7 +10,6 @@ import {
 import { normalizeHeads } from './project-run-rules';
 import { QA_ERROR_MESSAGES, qaCodeMessage } from './qa-error-messages';
 import type {
-  QaPromotionChecklist,
   QaPromotionIteration,
   QaPromotionMergeError,
   QaPromotionMergeErrorKind,
@@ -26,7 +25,6 @@ import {
   verdictLabel,
   type QaTone,
 } from './qa-run-rules';
-import type { QaRunStatus } from './qa-run-types';
 import {
   errorCode,
   errorDetails,
@@ -35,7 +33,6 @@ import {
   httpsUrl,
   positiveInt,
   record,
-  records,
   oneOf,
   text,
   texts,
@@ -44,21 +41,7 @@ import {
 
 export const PROMOTION_TARGET_BRANCH = 'main';
 
-const RUN_STATUSES: ReadonlyArray<QaRunStatus> = ['open', 'signed_off'];
 const SCOPES: ReadonlyArray<QaPromotionScope> = ['project', 'unfiled'];
-
-function checklistFrom(raw: Loose): QaPromotionChecklist | null {
-  const id = text(raw.id);
-  if (!id) return null;
-  return {
-    id,
-    name: text(raw.name) ?? 'Untitled checklist',
-    runId: text(raw.runId),
-    verdict: oneOf(raw.verdict, QA_VERDICTS),
-    runStatus: oneOf(raw.runStatus, RUN_STATUSES),
-    approvedForHead: raw.approvedForHead === true,
-  };
-}
 
 function pullRequestFrom(value: unknown): QaPromotionPullRequest | null {
   const raw = record(value);
@@ -106,7 +89,7 @@ function deliveryFrom(raw: Loose) {
 
 function projectGateFrom(raw: Loose) {
   return {
-    scope: oneOf(raw.scope, SCOPES),
+    scope: oneOf(raw.scope, SCOPES) ?? 'unfiled',
     deliveryProject: deliveryProjectFrom(raw.deliveryProject),
     run: promotionRunFrom(raw.run),
     repositories: normalizeHeads(raw.repositories),
@@ -122,9 +105,6 @@ export function normalizePromotionStatus(value: unknown): QaPromotionStatus {
     qaBranch: text(raw.qaBranch) ?? QA_BRANCH,
     targetBranch: text(raw.targetBranch) ?? PROMOTION_TARGET_BRANCH,
     headSha: text(raw.headSha),
-    checklists: records(raw.checklists)
-      .map(checklistFrom)
-      .filter((entry): entry is QaPromotionChecklist => entry !== null),
     eligible: raw.eligible === true,
     reasons: texts(raw.reasons),
     pullRequest: pullRequestFrom(raw.pullRequest),
@@ -228,9 +208,15 @@ export function promotionRoute(
   return `${from} → ${status.targetBranch}`;
 }
 
+export interface PromotionGateState {
+  tone: QaTone;
+  label: string;
+  approved: boolean;
+}
+
 export function promotionRunState(
   status: Pick<QaPromotionStatus, 'run'>,
-): PromotionChecklistState {
+): PromotionGateState {
   const run = status.run;
   if (!run?.verdict)
     return {
@@ -265,62 +251,12 @@ export function promotionRunState(
 }
 
 export function approvedCountLabel(
-  status: Pick<QaPromotionStatus, 'checklists'> &
-    Partial<Pick<QaPromotionStatus, 'scope' | 'run'>>,
+  status: Pick<QaPromotionStatus, 'scope'> &
+    Partial<Pick<QaPromotionStatus, 'run'>>,
 ): string {
-  if (status.scope === 'unfiled') return 'Not filed under a Project';
   if (status.scope === 'project')
     return promotionRunState({ run: status.run ?? null }).label;
-  const total = status.checklists.length;
-  if (total === 0) return 'No checklist shared';
-  const approved = status.checklists.filter(
-    (entry) => entry.approvedForHead,
-  ).length;
-  return `${approved} of ${total} ${total === 1 ? 'checklist' : 'checklists'} approved`;
-}
-
-export interface PromotionChecklistState {
-  tone: QaTone;
-  label: string;
-  approved: boolean;
-}
-
-export function promotionChecklistState(
-  entry: QaPromotionChecklist,
-): PromotionChecklistState {
-  if (entry.approvedForHead)
-    return {
-      tone: 'success',
-      label: 'Approved for this commit',
-      approved: true,
-    };
-  if (!entry.runId)
-    return {
-      tone: 'neutral',
-      label: 'Not verified on this commit yet',
-      approved: false,
-    };
-  if (entry.runStatus !== 'signed_off' || !entry.verdict) {
-    return {
-      tone: 'brand',
-      label: 'Run in progress — not signed off yet',
-      approved: false,
-    };
-  }
-  if (entry.verdict === 'REJECTED')
-    return { tone: 'danger', label: 'Signed off Rejected', approved: false };
-  if (entry.verdict === 'CONDITIONAL') {
-    return {
-      tone: 'warning',
-      label: `Conditional — ${PROMOTION_TARGET_BRANCH} needs Approved`,
-      approved: false,
-    };
-  }
-  return {
-    tone: 'warning',
-    label: 'Approved, but not for this commit',
-    approved: false,
-  };
+  return 'Not filed under a Project';
 }
 
 export const UNFILED_REASON = QA_ERROR_MESSAGES.QA_PROJECT_REQUIRED;
@@ -339,22 +275,15 @@ export function projectReasons(reasons: ReadonlyArray<string>): string[] {
 export function blockingReasons(
   status: Pick<
     QaPromotionStatus,
-    'eligible' | 'reasons' | 'checklists' | 'qaBranch'
+    'eligible' | 'reasons' | 'qaBranch' | 'scope'
   > &
-    Partial<Pick<QaPromotionStatus, 'scope' | 'iterationDelivered'>>,
+    Partial<Pick<QaPromotionStatus, 'iterationDelivered'>>,
 ): string[] {
   if (status.eligible || status.iterationDelivered) return [];
   if (status.reasons.length > 0) return status.reasons;
   if (status.scope === 'unfiled') return [UNFILED_REASON];
-  if (status.scope === 'project') {
-    return [
-      `QA must sign the Project off Approved on its current ${status.qaBranch} build.`,
-    ];
-  }
-  if (status.checklists.length === 0)
-    return ['No QA checklist is shared with this project yet.'];
   return [
-    `Every shared checklist must be signed off Approved on ${status.qaBranch}'s current commit.`,
+    `QA must sign the Project off Approved on its current ${status.qaBranch} build.`,
   ];
 }
 
@@ -440,11 +369,8 @@ export function mergeDisabledReason(
     return `${deliveredTitle(status)}: every repository is already in ${status.targetBranch}.`;
   if (!status.headSha)
     return `${status.qaBranch}'s current commit could not be resolved.`;
-  if (!status.eligible && status.scope === 'project') {
-    return `Merging opens once QA signs the Project off Approved on its current ${status.qaBranch} build.`;
-  }
   if (!status.eligible) {
-    return `Merging opens once every shared checklist is signed off Approved on ${status.qaBranch} @ ${shortSha(status.headSha)}.`;
+    return `Merging opens once QA signs the Project off Approved on its current ${status.qaBranch} build.`;
   }
   if (alreadyInMain(status, mergedHead)) {
     return `${status.qaBranch} @ ${shortSha(status.headSha)} is already merged into ${status.targetBranch}.`;
@@ -514,7 +440,7 @@ function copyFor(kind: QaPromotionMergeErrorKind, cause: unknown): string {
   if (kind === 'blocked')
     return (
       server ??
-      `QA has not approved every shared checklist on ${QA_BRANCH}'s current commit.`
+      `QA has not signed the Project off Approved on ${QA_BRANCH}'s current build.`
     );
   if (kind === 'delivered')
     return qaCodeMessage(cause) ?? QA_ERROR_MESSAGES.ITERATION_DELIVERED;

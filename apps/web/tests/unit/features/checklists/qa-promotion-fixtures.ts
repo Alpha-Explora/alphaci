@@ -9,26 +9,11 @@ export function promotionWire(
     qaBranch: 'uat',
     targetBranch: 'main',
     headSha: HEAD_SHA,
-    checklists: [
-      {
-        id: 'cl-1',
-        name: 'Release smoke test',
-        runId: 'run-1',
-        verdict: 'APPROVED',
-        runStatus: 'signed_off',
-        approvedForHead: true,
-      },
-      {
-        id: 'cl-2',
-        name: 'Accessibility pass',
-        runId: null,
-        verdict: null,
-        runStatus: null,
-        approvedForHead: false,
-      },
-    ],
+    scope: 'project',
+    deliveryProject: { id: 'dp-1', name: 'Storefront' },
+    run: null,
     eligible: false,
-    reasons: ['Accessibility pass has no QA run on uat @ 9f8e7d6.'],
+    reasons: ['QA has not signed the Project off on uat yet.'],
     pullRequest: {
       number: 42,
       url: 'https://github.com/tone/storefront-web/pull/42',
@@ -43,16 +28,12 @@ export function readyWire(
   overrides: Record<string, unknown> = {},
 ): QaPromotionStatusWire {
   return promotionWire({
-    checklists: [
-      {
-        id: 'cl-1',
-        name: 'Release smoke test',
-        runId: 'run-1',
-        verdict: 'APPROVED',
-        runStatus: 'signed_off',
-        approvedForHead: true,
-      },
-    ],
+    run: {
+      id: 'prun-1',
+      verdict: 'APPROVED',
+      signedAt: '2026-10-01T10:00:00Z',
+      stale: false,
+    },
     eligible: true,
     reasons: [],
     ...overrides,

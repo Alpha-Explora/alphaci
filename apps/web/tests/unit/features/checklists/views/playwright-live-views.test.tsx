@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { checklistsRepository } from '../../../../../src/features/checklists/data/checklists-repository';
 import { playwrightLiveRepository } from '../../../../../src/features/checklists/data/playwright-live-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { normalizePlaywrightLive } from '../../../../../src/features/checklists/model/playwright-live-rules';
 import type { PlaywrightLiveRun } from '../../../../../src/features/checklists/model/playwright-live-types';
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
@@ -36,9 +36,9 @@ jest.mock(
   }),
 );
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
+    qaPromotionRepository: {
       current: jest.fn(),
       create: jest.fn(),
       get: jest.fn(),
@@ -82,7 +82,7 @@ jest.mock(
 const checklists = checklistsRepository as jest.Mocked<
   typeof checklistsRepository
 >;
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 const projectRuns = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
@@ -422,11 +422,6 @@ function setup() {
   checklists.listForProject.mockResolvedValue({
     items: [checklist()],
     canManage: false,
-  });
-  runs.current.mockResolvedValue({
-    commitSha: '9f8e7d6c5b4a',
-    commitSource: 'deployment',
-    run: null,
   });
   runs.promotion.mockResolvedValue(promotionWire() as never);
   const current = normalizeProjectRunCurrent({ run: projectRun() });

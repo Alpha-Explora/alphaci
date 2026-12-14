@@ -1,4 +1,4 @@
-/* ── Returned by QA (Overview card) + the re-test form ───────────────────────
+/* ── Returned by QA (Overview card) ──────────────────────────────────────────
    The card sits in the Overview stack beside the deployment card, so it uses
    the same layer-1 surface; a warning-toned edge on the left says "needs you"
    without shouting like an error. Tokens only.
@@ -108,8 +108,7 @@
   color: var(--text-secondary);
 }
 
-.qa-returned__meta strong,
-.qa-returned__requested strong {
+.qa-returned__meta strong {
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -137,24 +136,6 @@
   overflow-wrap: anywhere;
 }
 
-.qa-returned__requested {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 0.4rem;
-  margin: 0.15rem 0 0;
-  padding: 0.5rem 0.7rem;
-  border-radius: 0.55rem;
-  background: var(--brand-light);
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.qa-returned__requested-note {
-  flex-basis: 100%;
-  color: var(--text-primary);
-  white-space: pre-line;
-}
-
 .qa-returned-error {
   display: flex;
   align-items: center;
@@ -171,43 +152,6 @@
   margin: 0;
   font-size: 0.82rem;
   color: var(--text-primary);
-}
-
-/* ── Re-test form (also used inside the studio) ──────────────────────────── */
-.qa-retest__trigger {
-  justify-self: start;
-}
-
-.qa-retest {
-  display: grid;
-  gap: 0.55rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-brand);
-  border-radius: 0.65rem;
-  background: var(--bg-soft);
-}
-
-.qa-retest .qa-retest__field {
-  margin: 0;
-}
-
-.qa-retest .qa-retest__note {
-  max-width: none;
-  min-height: 3.5rem;
-}
-
-.qa-retest__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.qa-retest__error {
-  margin: 0;
-  font-size: 0.76rem;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--danger);
 }
 
 /* ── My QA items: the card's two sections ────────────────────────────────────
@@ -269,204 +213,6 @@
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-secondary);
-}
-
-.qa-mine__list {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.qa-mine__row {
-  display: grid;
-  gap: 0.45rem;
-  padding: 0.8rem 0.95rem;
-  border: 1px solid var(--border);
-  border-radius: 0.7rem;
-  background: var(--bg-frost);
-}
-
-.qa-mine__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.qa-mine__title {
-  font-size: 0.9rem;
-  font-weight: 650;
-  line-height: 1.4;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.qa-mine__desc {
-  margin: 0;
-  max-width: 72ch;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.qa-mine__tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.qa-mine__test {
-  padding: 0.1rem 0.4rem;
-  border-radius: 0.35rem;
-  background: var(--bg-soft);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.qa-mine__recorded {
-  display: grid;
-  justify-items: start;
-  gap: 0.3rem;
-}
-
-.qa-mine__recorded p {
-  margin: 0;
-  max-width: 72ch;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.qa-mine__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.9rem;
-  padding-top: 0.2rem;
-}
-
-/* The global input cap and select padding are for forms; this is a row control. */
-.qa-mine__status .hier-select {
-  width: auto;
-  min-width: 10.5rem;
-  max-width: none;
-  padding-block: 0.38rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.qa-mine__text-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.qa-mine__text-button:hover:not(:disabled) {
-  text-decoration: underline;
-}
-
-.qa-mine__text-button:disabled {
-  color: var(--text-muted);
-  cursor: not-allowed;
-}
-
-.qa-mine__text-button:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  border-radius: 0.25rem;
-}
-
-.qa-mine__saving,
-.qa-mine__readonly {
-  margin: 0;
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.qa-mine__editor {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-brand);
-  border-radius: 0.65rem;
-  background: var(--bg-soft);
-}
-
-.qa-mine__editor .qa-mine__field {
-  margin: 0;
-}
-
-.qa-mine__editor .hier-select,
-.qa-mine__editor .hier-textarea {
-  max-width: none;
-  font-size: 0.82rem;
-}
-
-.qa-mine__editor .hier-textarea {
-  min-height: 3.5rem;
-}
-
-.qa-mine__required {
-  font-weight: 500;
-  color: var(--warning);
-}
-
-.qa-mine__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.qa-mine__error {
-  margin: 0;
-  font-size: 0.76rem;
-  font-weight: 500;
-  line-height: 1.45;
-  color: var(--danger);
-}
-
-.qa-mine__alert {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--accent-rose-glow);
-  border-radius: 0.55rem;
-  background: var(--accent-rose-light);
-}
-
-.qa-mine__alert p {
-  flex: 1 1 14rem;
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-primary);
-}
-
-@media (max-width: 560px) {
-  .qa-mine__head {
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .qa-mine__status,
-  .qa-mine__status .hier-select {
-    width: 100%;
-  }
 }
 
 /* ── Notification deep-link highlight (spec §8.6) ────────────────────────────

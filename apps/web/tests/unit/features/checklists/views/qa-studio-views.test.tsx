@@ -2,20 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { checklistsRepository } from '../../../../../src/features/checklists/data/checklists-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
 import { projectsRepository } from '../../../../../src/features/projects/data/projects-repository';
 import { QaStudioPanel } from '../../../../../src/features/checklists/studio/views/qa-studio-panel';
 import { ProjectDetailTopTabs } from '../../../../../src/features/projects/detail/views/project-detail-top-tabs';
 import { projectDetailTabGroups } from '../../../../../src/features/projects/detail/views/project-detail-tab-config';
 import { visibleProjectDetailTabs } from '../../../../../src/features/projects/detail/model/project-detail-tab-rules';
-import type { QaRun } from '../../../../../src/features/checklists/model/qa-run-types';
 import type {
   AppRole,
   ProjectBranchPreview,
 } from '../../../../../src/shared/api/contracts';
 import { checklist } from '../checklist-fixtures';
-import { automation } from '../qa-automation-fixtures';
-import { runAs, runItem } from '../qa-run-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
 jest.mock(
@@ -25,16 +21,9 @@ jest.mock(
   }),
 );
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
-      current: jest.fn(),
-      create: jest.fn(),
-      updateItem: jest.fn(),
-      requestRetest: jest.fn(),
-      signoff: jest.fn(),
-      reopen: jest.fn(),
-      returnedItems: jest.fn(),
+    qaPromotionRepository: {
       promotion: jest.fn().mockResolvedValue({}),
       mergePromotion: jest.fn(),
     },
@@ -50,7 +39,6 @@ jest.mock(
 const checklists = checklistsRepository as jest.Mocked<
   typeof checklistsRepository
 >;
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
 const projects = projectsRepository as jest.Mocked<typeof projectsRepository>;
 
 function preview(
@@ -78,29 +66,7 @@ function preview(
   });
 }
 
-const ITEMS = [
-  runItem(0, { title: 'Checkout works', targetPersona: 'qa' }),
-  runItem(1, { title: 'Totals add up', targetPersona: 'developer' }),
-  runItem(2, {
-    title: 'Rejects expired sessions',
-    targetPersona: 'developer',
-    status: 'returned_to_dev',
-    defectSeverity: 'blocker',
-    notes: 'Still returns 201',
-  }),
-];
-
-const ITEMS_NO_DEFECT = ITEMS.map((item) =>
-  item.status === 'returned_to_dev'
-    ? { ...item, status: 'pending' as const, defectSeverity: null, notes: null }
-    : item,
-);
-
-function setup(options: {
-  run: QaRun | null;
-  previews?: ProjectBranchPreview[];
-  commitSource?: 'deployment' | 'branch_head';
-}) {
+function setup(options: { previews?: ProjectBranchPreview[] } = {}) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,
@@ -110,11 +76,6 @@ function setup(options: {
   checklists.listForProject.mockResolvedValue({
     items: [checklist()],
     canManage: false,
-  });
-  runs.current.mockResolvedValue({
-    commitSha: 'abc1234def',
-    commitSource: options.commitSource ?? 'deployment',
-    run: options.run,
   });
 }
 
@@ -146,25 +107,6 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
 
 function studio(role: AppRole) {
   return render(<QaStudioPanel projectId="project-1" appRole={role} />);
-}
-
-function buttonNamed(
-  container: HTMLElement,
-  name: string,
-): HTMLButtonElement | undefined {
-  return [...container.querySelectorAll('button')].find((button) =>
-    button.textContent?.includes(name),
-  );
-}
-
-function statusSelect(
-  container: HTMLElement,
-  index: number,
-): HTMLSelectElement | null {
-  const label = [...container.querySelectorAll('label.qa-status-select')].find(
-    (node) => node.textContent?.includes(`Status of item ${index}`),
-  );
-  return label?.querySelector('select') ?? null;
 }
 
 function resolutionSelect(container: HTMLElement): HTMLSelectElement {
@@ -218,62 +160,14 @@ async function blur(input: HTMLInputElement) {
 }
 
 describe('QaStudioPanel', () => {
-  it('frames an embeddable preview with the shared sandbox, always opening the environment root', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const container = await studio('qa');
-    const frame = container.querySelector('iframe');
-    expect(frame?.getAttribute('src')).toBe('https://shop.example.com/');
-    expect(frame?.getAttribute('sandbox')).toBe(
-      'allow-scripts allow-forms allow-popups allow-same-origin',
-    );
-    expect(frame?.getAttribute('referrerpolicy')).toBe('no-referrer');
-    expect(runs.current).toHaveBeenCalledWith('project-1', {
-      branch: 'uat',
-      checklistId: 'cl-1',
-    });
-  });
-
-  it.each<AppRole>(['member', 'qa', 'lead'])(
-    'offers Export report in the run header to a %s once a run is loaded',
-    async (role) => {
-      setup({ run: runAs(role, { items: ITEMS }) });
-      const container = await studio(role);
-      const head = container.querySelector('.qa-run__head');
-      const exportButton = head?.querySelector('button[aria-haspopup="menu"]');
-      expect(exportButton?.textContent).toContain('Export report');
-    },
-  );
-
   it('offers no export before a run exists', async () => {
-    setup({ run: null });
+    setup();
     const container = await studio('qa');
     expect(container.querySelector('button[aria-haspopup="menu"]')).toBeNull();
   });
 
-  it('explains a preview that cannot be framed and warns when testing the branch head', async () => {
-    setup({
-      run: null,
-      commitSource: 'branch_head',
-      previews: [
-        preview({
-          embeddable: false,
-          embedBlockedReason: 'Sends X-Frame-Options: DENY.',
-        }),
-      ],
-    });
-    const container = await studio('qa');
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(container.textContent).toContain('Sends X-Frame-Options: DENY.');
-    expect(
-      container.querySelector('a[href="https://shop.example.com/"]'),
-    ).not.toBeNull();
-    expect(container.textContent).toContain(
-      'not deployed — testing the branch head',
-    );
-  });
-
   it("has no address box and one toolbar row, with the frame's actions on its right in order", async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     expect(container.querySelector('.qa-route')).toBeNull();
     expect(container.querySelector('.qa-toolbar__row--address')).toBeNull();
@@ -300,7 +194,7 @@ describe('QaStudioPanel', () => {
   });
 
   it('drops the commit chip and says nothing about a deployed commit', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }), commitSource: 'deployment' });
+    setup();
     const container = await studio('qa');
     expect(
       container.querySelector('[aria-label="Commit under test"]'),
@@ -309,19 +203,8 @@ describe('QaStudioPanel', () => {
     expect(container.querySelector('.qa-commit-warning')).toBeNull();
   });
 
-  it('keeps the warning when the commit under test is the branch head, and only then', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }), commitSource: 'branch_head' });
-    const container = await studio('qa');
-    const warning = container.querySelector('.qa-toolbar .qa-commit-warning');
-    expect(warning?.textContent).toBe('not deployed — testing the branch head');
-    expect(warning?.querySelector('svg')).not.toBeNull();
-    expect(container.querySelector('.qa-toolbar__row')?.contains(warning)).toBe(
-      true,
-    );
-  });
-
   it("offers each class's resolutions and changes the frame's size without re-mounting it", async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     const frame = container.querySelector('iframe')!;
     const caption = () =>
@@ -379,7 +262,7 @@ describe('QaStudioPanel', () => {
   });
 
   it('validates a custom size, applies it on Enter or blur, and keeps the last valid size meanwhile', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     const frame = container.querySelector('iframe')!;
     const caption = () =>
@@ -466,7 +349,7 @@ describe('QaStudioPanel', () => {
 
     it("copies the environment's page url and says so, politely", async () => {
       writeText.mockResolvedValue(undefined);
-      setup({ run: runAs('qa', { items: ITEMS }) });
+      setup();
       const container = await studio('qa');
       const button = copyButton(container);
       expect(button.title).toBe('Copy link to share');
@@ -482,7 +365,7 @@ describe('QaStudioPanel', () => {
 
     it('says when the copy was refused, rather than looking as if it worked', async () => {
       writeText.mockRejectedValue(new Error('denied'));
-      setup({ run: runAs('qa', { items: ITEMS }) });
+      setup();
       const container = await studio('qa');
       await act(async () => copyButton(container).click());
       expect(liveRegion(container).textContent).toBe("Couldn't copy");
@@ -491,7 +374,6 @@ describe('QaStudioPanel', () => {
 
     it('is disabled when the environment has no page address', async () => {
       setup({
-        run: null,
         previews: [preview({ previewUrl: null, embeddable: false })],
       });
       const container = await studio('qa');
@@ -500,176 +382,6 @@ describe('QaStudioPanel', () => {
       await act(async () => button.click());
       expect(writeText).not.toHaveBeenCalled();
     });
-  });
-
-  it('lets QA Team update qa items but not developer items', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const container = await studio('qa');
-    const qaSelect = statusSelect(container, 1);
-    expect(qaSelect).not.toBeNull();
-    expect([...qaSelect!.options].map((option) => option.value)).toContain(
-      'returned_to_dev',
-    );
-    expect(statusSelect(container, 2)).toBeNull();
-    expect(container.textContent).toContain('Read-only for your role');
-    expect(buttonNamed(container, 'Mark fixed')).toBeUndefined();
-    expect(buttonNamed(container, 'Sign off')).toBeDefined();
-  });
-
-  it('lets a Developer update developer items and request a re-test, but never sign off', async () => {
-    setup({ run: runAs('member', { items: ITEMS }) });
-    runs.requestRetest.mockResolvedValue(runAs('member', { items: ITEMS }));
-    const container = await studio('member');
-    expect(statusSelect(container, 1)).toBeNull();
-    const devSelect = statusSelect(container, 2);
-    expect([...devSelect!.options].map((option) => option.value)).not.toContain(
-      'returned_to_dev',
-    );
-    expect(buttonNamed(container, 'Sign off')).toBeUndefined();
-
-    await act(async () => buttonNamed(container, 'Mark fixed')!.click());
-    await act(async () => buttonNamed(container, 'Request re-test')!.click());
-    expect(runs.requestRetest).toHaveBeenCalledWith(
-      'project-1',
-      'run-1',
-      'ri-2',
-      null,
-    );
-  });
-
-  it('shows a Developer a read-only studio for QA-only work, with no way to start a run', async () => {
-    setup({ run: null });
-    const container = await studio('member');
-    expect(buttonNamed(container, 'Start QA run')).toBeUndefined();
-    expect(container.textContent).toContain(
-      'QA Team members, Product owners and admins start verification runs.',
-    );
-
-    const qaOnly = [
-      runItem(0, { targetPersona: 'qa' }),
-      runItem(1, { targetPersona: 'qa' }),
-    ];
-    setup({ run: runAs('member', { items: qaOnly }) });
-    const again = await studio('member');
-    expect(again.querySelectorAll('label.qa-status-select')).toHaveLength(0);
-    expect(buttonNamed(again, 'Sign off')).toBeUndefined();
-  });
-
-  it('offers QA Team to start a run on the resolved commit, sending no sha', async () => {
-    setup({ run: null });
-    runs.create.mockResolvedValue(runAs('qa', { items: ITEMS }));
-    const container = await studio('qa');
-    const start = buttonNamed(container, 'Start QA run on uat @ abc1234');
-    expect(start).toBeDefined();
-    await act(async () => start!.click());
-    expect(runs.create).toHaveBeenCalledWith('project-1', {
-      checklistId: 'cl-1',
-      branch: 'uat',
-    });
-    expect(container.textContent).toContain('Checkout works');
-  });
-
-  it('asks for a severity before sending Failed', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const container = await studio('qa');
-    const select = statusSelect(container, 1)!;
-    await act(async () => {
-      select.value = 'failed';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    expect(runs.updateItem).not.toHaveBeenCalled();
-    await act(async () => buttonNamed(container, 'Mark Failed')!.click());
-    expect(runs.updateItem).not.toHaveBeenCalled();
-    expect(container.textContent).toContain(
-      'Choose a severity before marking this item Failed.',
-    );
-  });
-
-  it('offers Reload run after a stale write', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    runs.updateItem.mockRejectedValue(
-      Object.assign(new Error('x'), {
-        status: 409,
-        details: { message: 'Stale rowVersion' },
-      }),
-    );
-    const container = await studio('qa');
-    const select = statusSelect(container, 1)!;
-    await act(async () => {
-      select.value = 'passed';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(container.textContent).toContain('Stale rowVersion');
-    const reload = buttonNamed(container, 'Reload run');
-    expect(reload).toBeDefined();
-    await act(async () => reload!.click());
-    expect(runs.current).toHaveBeenCalledTimes(2);
-  });
-
-  it('shows the signoff dialog with the reasons a verdict is unavailable', async () => {
-    setup({ run: runAs('qa', { items: ITEMS_NO_DEFECT }) });
-    const container = await studio('qa');
-    await act(async () => buttonNamed(container, 'Sign off')!.click());
-    const dialog = document.querySelector('[role="dialog"]')!;
-    expect(dialog.textContent).toContain('3 items are not passed yet.');
-    expect(dialog.textContent).toContain(
-      '3 items are still pending or in progress.',
-    );
-    const approved = dialog.querySelector<HTMLInputElement>(
-      'input[value="APPROVED"]',
-    )!;
-    expect(approved.disabled).toBe(true);
-    expect(
-      dialog.querySelector<HTMLInputElement>('input[value="REJECTED"]')!
-        .checked,
-    ).toBe(true);
-  });
-
-  it('greys Sign off out while an item is failed, blocked or returned, and says why', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const container = await studio('qa');
-    const button = buttonNamed(container, 'Sign off')!;
-    expect(button.disabled).toBe(true);
-    const reason = document.getElementById(
-      button.getAttribute('aria-describedby') ?? '',
-    );
-    expect(reason?.textContent).toBe(
-      '1 item is failed, blocked or returned to dev. Sign off once QA has verified the fix.',
-    );
-    await act(async () => button.click());
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it('makes a signed-off run read-only, with Reopen only for those allowed', async () => {
-    const signoff = {
-      id: 'so-1',
-      verdict: 'APPROVED' as const,
-      summary: 'All good',
-      conditions: null,
-      signedBy: { id: 'u', login: 'lee' },
-      signedAt: '2026-09-25T00:00:00.000Z',
-    };
-    setup({
-      run: runAs('lead', { items: ITEMS, status: 'signed_off', signoff }),
-    });
-    const container = await studio('lead');
-    expect(container.textContent).toContain('Signed off');
-    expect(container.textContent).toContain('Approved');
-    expect(container.querySelectorAll('label.qa-status-select')).toHaveLength(
-      0,
-    );
-    expect(buttonNamed(container, 'Sign off')).toBeUndefined();
-    expect(buttonNamed(container, 'Mark fixed')).toBeUndefined();
-    expect(buttonNamed(container, 'Reopen run')).toBeDefined();
-
-    setup({
-      run: runAs('qa', { items: ITEMS, status: 'signed_off', signoff }),
-    });
-    const qa = await studio('qa');
-    expect(buttonNamed(qa, 'Reopen run')).toBeUndefined();
   });
 });
 
@@ -705,56 +417,6 @@ describe('QA Studio tab', () => {
   });
 });
 
-describe('QA Studio — uat only', () => {
-  it('offers only the uat deployment when main (production) and uat are both deployed', async () => {
-    setup({
-      run: runAs('qa', { items: ITEMS }),
-      previews: [
-        preview({
-          branch: 'main',
-          isProduction: true,
-          previewUrl: 'https://main.example.com',
-        }),
-        preview(),
-      ],
-    });
-    const container = await studio('qa');
-    expect(container.querySelector('.qa-toolbar__env')).toBeNull();
-    expect(
-      container.querySelector('.qa-toolbar .qa-toolbar__label'),
-    ).toBeNull();
-    expect(container.querySelector('.qa-toolbar')?.textContent).not.toContain(
-      'Environment',
-    );
-    expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
-      'https://shop.example.com/',
-    );
-    expect(runs.current).toHaveBeenCalledTimes(1);
-    expect(runs.current).toHaveBeenCalledWith('project-1', {
-      branch: 'uat',
-      checklistId: 'cl-1',
-    });
-  });
-
-  it('shows the no-uat state instead of falling back to main, and asks for no run', async () => {
-    setup({
-      run: null,
-      previews: [preview({ branch: 'main', isProduction: true })],
-    });
-    const container = await studio('qa');
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(container.querySelector('.qa-toolbar')).toBeNull();
-    expect(container.textContent).toContain('No uat deployment yet');
-    expect(container.textContent).toContain(
-      'QA Studio tests the uat environment',
-    );
-    expect(container.textContent).toContain(
-      'QA runs are recorded against uat.',
-    );
-    expect(runs.current).not.toHaveBeenCalled();
-  });
-});
-
 function radioNamed(container: HTMLElement, name: string): HTMLButtonElement {
   const radio = [
     ...container.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
@@ -778,7 +440,7 @@ async function click(element: Element | null | undefined) {
 
 describe('QA Studio — device viewports and full screen', () => {
   it('never remounts the iframe when switching device, rotating or entering and leaving full screen', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     const frame = container.querySelector('iframe');
     const device = container.querySelector('.qa-device');
@@ -810,7 +472,7 @@ describe('QA Studio — device viewports and full screen', () => {
   });
 
   it('draws the true viewport: 1440 × 900 on Desktop, swapped sides in landscape', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     const device = container.querySelector<HTMLElement>('.qa-device')!;
     expect(device.style.getPropertyValue('--qa-screen-w')).toBe('1440');
@@ -826,119 +488,6 @@ describe('QA Studio — device viewports and full screen', () => {
     expect(container.querySelector('.qa-preview__device')?.textContent).toBe(
       'Tablet · 1024 × 768 · Landscape',
     );
-  });
-
-  it("keeps the run panel in a rail at the studio's edge: one column, pinned or not, docked or full screen", async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const container = await studio('qa');
-    const studioRoot = container.querySelector('.qa-studio')!;
-    const rail = container.querySelector<HTMLElement>('.qa-rail')!;
-    const column = container.querySelector('.qa-studio__run');
-    const card = container.querySelector('.qa-run-card');
-    expect(studioRoot.getAttribute('data-rail')).toBe('collapsed');
-    expect(rail.getAttribute('data-pinned')).toBe('false');
-    expect(container.querySelector('.qa-studio__panes')?.contains(rail)).toBe(
-      true,
-    );
-    expect(rail.firstElementChild?.className).toBe('qa-rail__strip');
-    expect(rail.lastElementChild).toBe(column);
-    expect(column?.getAttribute('role')).toBe('region');
-    expect(container.querySelector('.qa-drawer__title')?.textContent).toBe(
-      'QA checklist',
-    );
-
-    const pin = container.querySelector<HTMLButtonElement>('.qa-rail__pin')!;
-    expect(pin.getAttribute('aria-label')).toBe('Keep QA checklist open');
-    expect(pin.getAttribute('aria-pressed')).toBe('false');
-    expect(pin.getAttribute('aria-controls')).toBe(column?.id);
-    const checklistTab = container.querySelector<HTMLButtonElement>(
-      '.qa-rail__strip .qa-coltab[data-tab="checklist"]',
-    )!;
-    expect(checklistTab.querySelector('.qa-coltab__status')?.textContent).toBe(
-      '0/3',
-    );
-    expect(checklistTab.getAttribute('title')).toBe(
-      'QA checklist · 0/3 passed',
-    );
-    expect(
-      container.querySelector(
-        '.qa-rail__strip .qa-coltab[data-tab="playwright"]',
-      ),
-    ).not.toBeNull();
-    expect(
-      container.querySelector('.qa-run-card__head .qa-summary--inline')
-        ?.textContent,
-    ).toContain('/3 passed');
-    expect(container.querySelectorAll('.qa-summary')).toHaveLength(1);
-
-    await click(pin);
-    expect(studioRoot.getAttribute('data-rail')).toBe('pinned');
-    expect(pin.getAttribute('aria-pressed')).toBe('true');
-    expect(pin.getAttribute('title')).toBe('Collapse QA checklist');
-    expect(container.querySelector('.qa-studio__run')).toBe(column);
-    expect(container.querySelector('.qa-run-card')).toBe(card);
-    expect(container.querySelectorAll('.qa-run-card')).toHaveLength(1);
-    expect(container.querySelectorAll('.qa-run__head')).toHaveLength(1);
-
-    await click(fullScreenButton(container));
-    expect(document.body.style.overflow).toBe('hidden');
-    expect(studioRoot.getAttribute('data-rail')).toBe('pinned');
-    expect(container.querySelector('.qa-studio__run')).toBe(column);
-    expect(
-      container.querySelector('button[aria-label="Dock beside the page"]'),
-    ).toBeNull();
-    expect(
-      container.querySelector('button[aria-label="Hide QA checklist"]'),
-    ).toBeNull();
-    expect(container.querySelector('.qa-launcher')).toBeNull();
-    await click(fullScreenButton(container));
-    expect(studioRoot.getAttribute('data-full-screen')).toBe('false');
-
-    await click(pin);
-    expect(studioRoot.getAttribute('data-rail')).toBe('collapsed');
-    expect(rail.getAttribute('data-hover-suppressed')).toBe('true');
-    await act(async () => {
-      rail.dispatchEvent(
-        new MouseEvent('pointerout', {
-          bubbles: true,
-          relatedTarget: document.body,
-        }),
-      );
-    });
-    expect(rail.getAttribute('data-hover-suppressed')).toBe('false');
-    expect(container.querySelector('.qa-run-card')).toBe(card);
-    expect(document.body.style.overflow).toBe('');
-  });
-
-  it('opens Sign off from the rail and keeps full screen while its Escape closes it', async () => {
-    setup({ run: runAs('qa', { items: ITEMS_NO_DEFECT }) });
-    const container = await studio('qa');
-    await click(fullScreenButton(container));
-    await click(buttonNamed(container, 'Sign off'));
-    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
-    await act(async () => {
-      document.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'Escape',
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
-    });
-    expect(
-      container.querySelector('.qa-studio')?.getAttribute('data-full-screen'),
-    ).toBe('true');
-  });
-
-  it("says when CI is failing on the closed rail's dot, on the Playwright tab", async () => {
-    setup({ run: runAs('qa', { items: ITEMS, automation: automation() }) });
-    const container = await studio('qa');
-    const playwrightTab = container.querySelector(
-      '.qa-rail__strip .qa-coltab[data-tab="playwright"]',
-    );
-    const dot = playwrightTab?.querySelector('.qa-rail__dot');
-    expect(dot?.getAttribute('data-tone')).toBe('failed');
-    expect(playwrightTab?.textContent).toContain('Automated tests failed');
   });
 });
 
@@ -976,7 +525,7 @@ describe('QA Studio — the run panel', () => {
   });
 
   it('has no layout switch: the rail is the one arrangement', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     expect(container.querySelector('.qa-layout-switch')).toBeNull();
     expect(container.querySelector('button[aria-label="Split"]')).toBeNull();
@@ -990,32 +539,10 @@ describe('QA Studio — the run panel', () => {
     expect(panes.contains(container.querySelector('.qa-rail'))).toBe(true);
   });
 
-  it('remembers a pinned rail for this viewer, and opens pinned next time', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
-    const first = await studio('qa');
-    await click(
-      first.querySelector('button[aria-label="Keep QA checklist open"]'),
-    );
-    expect(window.localStorage.getItem('alphaci.qa-studio.rail-pinned')).toBe(
-      '1',
-    );
-    act(() => root?.unmount());
-    root = null;
-
-    const container = await studio('qa');
-    expect(
-      container.querySelector('.qa-studio')?.getAttribute('data-rail'),
-    ).toBe('pinned');
-    expect(
-      container.querySelector('.qa-rail__pin')?.getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(container.querySelectorAll('.qa-run-card')).toHaveLength(1);
-  });
-
   it('refits the device when full screen resizes the stage, watching the same stage throughout', async () => {
     (globalThis as { ResizeObserver?: unknown }).ResizeObserver =
       FakeResizeObserver;
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     const stage = container.querySelector('.qa-stage')!;
     const device = container.querySelector<HTMLElement>('.qa-device')!;
@@ -1050,7 +577,7 @@ describe('QA Studio — the run panel', () => {
 
 describe('QA Studio — compact controls', () => {
   it('draws the device classes as named icons and offers Rotate only for the ones that turn', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     for (const name of ['Desktop', 'Tablet', 'Mobile']) {
       const option = radio(container, name);
@@ -1075,7 +602,7 @@ describe('QA Studio — compact controls', () => {
   });
 
   it('shows the width and height fields only while Custom… is chosen', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const container = await studio('qa');
     expect(container.querySelector('.qa-toolbar input')).toBeNull();
     await chooseOption(resolutionSelect(container), 'custom');
@@ -1088,7 +615,6 @@ describe('QA Studio — compact controls', () => {
 
   it('keeps a picker, unlabelled but named, only when two targets deploy uat', async () => {
     setup({
-      run: runAs('qa', { items: ITEMS }),
       previews: [
         preview(),
         preview({
@@ -1126,7 +652,7 @@ function tabRowSlot(): HTMLElement {
 
 describe('QA Studio — controls in the tab row', () => {
   it("renders the toolbar in the tab row's slot, borderless, and none inside the studio", async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const slot = tabRowSlot();
     const container = await render(
       <QaStudioPanel projectId="project-1" appRole="qa" toolbarSlot={slot} />,
@@ -1139,7 +665,7 @@ describe('QA Studio — controls in the tab row', () => {
   });
 
   it('drives the one preview from the tab row: the same ViewModel, never a copy', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const slot = tabRowSlot();
     const container = await render(
       <QaStudioPanel projectId="project-1" appRole="qa" toolbarSlot={slot} />,
@@ -1160,7 +686,7 @@ describe('QA Studio — controls in the tab row', () => {
   });
 
   it('brings the controls inside the studio in full screen, and focus with them, then back', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     const slot = tabRowSlot();
     const container = await render(
       <QaStudioPanel projectId="project-1" appRole="qa" toolbarSlot={slot} />,
@@ -1189,7 +715,7 @@ describe('QA Studio — controls in the tab row', () => {
   });
 
   it('draws nothing while the slot is on its way, rather than a toolbar that jumps', async () => {
-    setup({ run: runAs('qa', { items: ITEMS }) });
+    setup();
     await render(
       <QaStudioPanel projectId="project-1" appRole="qa" toolbarSlot={null} />,
     );

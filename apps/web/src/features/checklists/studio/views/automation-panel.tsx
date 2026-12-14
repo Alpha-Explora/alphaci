@@ -34,7 +34,7 @@ import {
 } from '../../model/playwright-live-rules';
 import { formatReportDate } from '../../model/qa-report-rules';
 import { agoLabel } from '../../model/qa-run-rules';
-import type { AutomationDispatchControls } from '../view-models/use-qa-automation-view-model';
+import type { AutomationDispatchControls } from '../view-models/use-project-automation-view-model';
 import { useDisclosure } from '../view-models/use-remembered-flag';
 import {
   ChevronDownIcon,

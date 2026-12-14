@@ -4,8 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import type { ProjectQaRun } from '../../../../../src/features/checklists/model/project-run-types';
-import { useProjectAutomationViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-automation-view-model';
-import type { AutomationDispatchControls } from '../../../../../src/features/checklists/studio/view-models/use-qa-automation-view-model';
+import {
+  useProjectAutomationViewModel,
+  type AutomationDispatchControls,
+} from '../../../../../src/features/checklists/studio/view-models/use-project-automation-view-model';
 import {
   useStudioColumnTab,
   type StudioColumnTabViewModel,

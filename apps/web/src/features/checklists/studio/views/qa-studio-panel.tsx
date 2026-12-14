@@ -7,19 +7,16 @@ import { createPortal } from 'react-dom';
 
 import type { AppRole } from '@/shared/api/contracts';
 
-import { itemCountLabel } from '../../model/checklist-rules';
 import { lockedIterationNumber } from '../../model/iteration-rules';
 import {
   playwrightTabStatus,
   projectPlaywrightResults,
-  repositoryPlaywrightResults,
   type PlaywrightResults,
   type StudioColumnTab,
 } from '../../model/playwright-tab-rules';
-import { QA_ERROR_MESSAGES } from '../../model/qa-error-messages';
 import { UNFILED_REASON } from '../../model/qa-promotion-rules';
 import { passedLabel } from '../../model/qa-run-rules';
-import type { QaRun, QaRunSummaryCounts } from '../../model/qa-run-types';
+import type { QaRunSummaryCounts } from '../../model/qa-run-types';
 import {
   REPOSITORY_SCOPE,
   type QaScope,
@@ -59,8 +56,6 @@ import {
   useStudioRunsViewModel,
   type StudioRunsViewModel,
 } from '../view-models/use-studio-runs-view-model';
-import type { QaRunViewModel } from '../view-models/use-qa-run-view-model';
-import type { StudioChecklistsViewModel } from '../view-models/use-studio-checklists-view-model';
 import {
   useStudioViewportViewModel,
   type StudioViewportViewModel,
@@ -87,7 +82,6 @@ import {
   StudioMergeAction,
 } from './promotion-bar';
 import { RailResizeHandle } from './rail-resize-handle';
-import { RunPanel } from './run-panel';
 import { RunSummary } from './run-signoff';
 import { ChecklistIcon, FlaskIcon, RailPinIcon } from './studio-icons';
 import { StudioToolbar, type StudioToolbarPlacement } from './studio-toolbar';
@@ -142,137 +136,9 @@ function ColumnHeading({
   );
 }
 
-function ChecklistPicker({
-  vm,
-  run,
-}: Readonly<{ vm: StudioChecklistsViewModel; run: QaRun | null }>) {
-  const selected = vm.selected;
-  if (!selected) return null;
-  const progress = run ? (
-    <RunSummary run={run} variant="inline" />
-  ) : (
-    <span className="qa-run-card__count">
-      {itemCountLabel(selected.items.length)}
-    </span>
-  );
-  if (vm.checklists.length > 1) {
-    const labelId = `qa-checklist-picker-${selected.id}`;
-    return (
-      <ColumnHeading
-        label={
-          <span className="qa-toolbar__label" id={labelId}>
-            Checklist
-          </span>
-        }
-        title={
-          <select
-            className="hier-select"
-            aria-labelledby={labelId}
-            value={selected.id}
-            onChange={(event) => vm.select(event.target.value)}
-          >
-            {vm.checklists.map((checklist) => (
-              <option key={checklist.id} value={checklist.id}>
-                {checklist.name}
-              </option>
-            ))}
-          </select>
-        }
-        progress={progress}
-      />
-    );
-  }
-  return (
-    <ColumnHeading
-      label={<span className="qa-toolbar__label">Checklist</span>}
-      title={<h3 className="qa-run-card__title">{selected.name}</h3>}
-      progress={progress}
-    />
-  );
-}
-
-function repositoryProgressRun(run: QaRunViewModel): QaRun | null {
-  if (
-    run.status === 'idle' ||
-    run.status === 'loading' ||
-    run.status === 'error'
-  )
-    return null;
-  return run.run;
-}
-
 function projectProgressRun(run: ProjectRunViewModel): DrawerRun | null {
   if (run.status !== 'ready' || !run.run) return null;
   return lockedIterationNumber(run.run.iteration) === null ? run.run : null;
-}
-
-function legacyStartBlock(promotion: QaPromotionViewModel): string | null {
-  const scope = promotion.data?.scope ?? null;
-  if (scope === 'unfiled') return UNFILED_REASON;
-  if (scope === 'project') return QA_ERROR_MESSAGES.QA_RUN_LEGACY_READONLY;
-  return null;
-}
-
-function RunColumn({
-  projectId,
-  appRole,
-  checklists,
-  viewport,
-  run,
-  startBlockedReason,
-}: Readonly<{
-  projectId: string;
-  appRole: AppRole | null | undefined;
-  checklists: StudioChecklistsViewModel;
-  viewport: StudioViewportViewModel;
-  run: QaRunViewModel;
-  startBlockedReason: string | null;
-}>) {
-  if (checklists.status === 'loading') return <RunSkeletonCard />;
-  if (checklists.status === 'error') {
-    return (
-      <StudioNotice
-        title="Checklists did not load"
-        text={checklists.error ?? ''}
-        tone="danger"
-        onRetry={checklists.reload}
-      />
-    );
-  }
-  if (!checklists.selected) {
-    return (
-      <StudioNotice
-        title="No checklist to verify"
-        text={
-          startBlockedReason ??
-          'When a Product owner shares a QA checklist to this project, it can be verified here against each deployed branch.'
-        }
-      />
-    );
-  }
-  return (
-    <div className="qa-run-card">
-      {startBlockedReason ? (
-        <p className="qa-run-card__history">{startBlockedReason}</p>
-      ) : null}
-      <ChecklistPicker
-        vm={checklists}
-        run={viewport.environment ? repositoryProgressRun(run) : null}
-      />
-      {viewport.environment ? (
-        <RunPanel
-          projectId={projectId}
-          vm={run}
-          branch={viewport.environment.branch}
-          appRole={appRole}
-          startBlockedReason={startBlockedReason}
-          summaryShown={false}
-        />
-      ) : (
-        <p className="qa-run-card__wait">{NO_QA_ENVIRONMENT.runText}</p>
-      )}
-    </div>
-  );
 }
 
 function RunSkeletonCard() {
@@ -400,21 +266,7 @@ function RailSummary({
   );
 }
 
-type CommitChip = {
-  commitSha: string | null;
-  commitSource: QaRunViewModel['commitSource'];
-} | null;
-
-function runSnapshot(run: QaRunViewModel): {
-  commit: CommitChip;
-  current: QaRun | null;
-} {
-  if (run.status !== 'ready') return { commit: null, current: null };
-  return {
-    commit: { commitSha: run.commitSha, commitSource: run.commitSource },
-    current: run.run,
-  };
-}
+type CommitChip = { commitSha: string | null; commitSource: null } | null;
 
 function projectSnapshot(
   run: ProjectRunViewModel,
@@ -494,16 +346,16 @@ function RunRail({
   );
 }
 
+function NoProjectNotice() {
+  return <StudioNotice title="No Project to verify" text={UNFILED_REASON} />;
+}
+
 function StudioColumn({
   studio,
   qaScope,
   projectMode,
   projectRun,
-  projectId,
   appRole,
-  checklists,
-  viewport,
-  run,
   promotion,
   delivery,
 }: Readonly<{
@@ -511,11 +363,7 @@ function StudioColumn({
   qaScope: QaScope;
   projectMode: boolean;
   projectRun: ProjectRunViewModel;
-  projectId: string;
   appRole: AppRole | null | undefined;
-  checklists: StudioChecklistsViewModel;
-  viewport: StudioViewportViewModel;
-  run: QaRunViewModel;
   promotion: QaPromotionViewModel;
   delivery: PoDeliveryViewModel;
 }>) {
@@ -553,16 +401,7 @@ function StudioColumn({
       </div>
     );
   }
-  return (
-    <RunColumn
-      projectId={projectId}
-      appRole={appRole}
-      checklists={checklists}
-      viewport={viewport}
-      run={run}
-      startBlockedReason={legacyStartBlock(promotion)}
-    />
-  );
+  return <NoProjectNotice />;
 }
 
 function toolbarPlacement(
@@ -604,30 +443,19 @@ function playwrightSource(
   runs: StudioRunsViewModel,
   qaScope: QaScope,
 ): PlaywrightSource | null {
-  if (qaScope.kind === 'pending') return null;
-  if (runs.projectMode && qaScope.kind === 'project') {
-    return {
-      kind: 'project',
-      deliveryProjectId: qaScope.deliveryProjectId,
-      vm: runs.projectRun,
-    };
-  }
-  return { kind: 'repository', vm: runs.run };
+  if (!runs.projectMode || qaScope.kind !== 'project') return null;
+  return { deliveryProjectId: qaScope.deliveryProjectId, vm: runs.projectRun };
 }
 
 function playwrightResults(
   source: PlaywrightSource | null,
-  repository: { projectId: string; repoFullName: string | null },
 ): PlaywrightResults | null {
-  if (!source || source.vm.status !== 'ready') return null;
-  if (source.kind === 'project')
-    return source.vm.run ? projectPlaywrightResults(source.vm.run) : null;
-  return source.vm.run
-    ? repositoryPlaywrightResults(source.vm.run, repository)
-    : null;
+  if (!source || source.vm.status !== 'ready' || !source.vm.run) return null;
+  return projectPlaywrightResults(source.vm.run);
 }
 
 function PlaywrightColumn({
+  pending,
   source,
   results,
   appRole,
@@ -636,6 +464,7 @@ function PlaywrightColumn({
   viewer,
   renderRepositoryChecks,
 }: Readonly<{
+  pending: boolean;
   source: PlaywrightSource | null;
   results: PlaywrightResults | null;
   appRole: AppRole | null | undefined;
@@ -644,7 +473,8 @@ function PlaywrightColumn({
   viewer: PlaywrightViewer;
   renderRepositoryChecks?: RenderRepositoryChecks;
 }>) {
-  if (!source) return <RunSkeletonCard />;
+  if (pending) return <RunSkeletonCard />;
+  if (!source) return <NoProjectNotice />;
   return (
     <PlaywrightPanel
       source={source}
@@ -809,14 +639,8 @@ export function QaStudioPanel({
     studio,
   });
   const railWidth = useRailWidth(studio);
-  const runs = useStudioRunsViewModel({
-    projectId,
-    appRole,
-    qaScope,
-    branch: viewport.environment?.branch ?? null,
-  });
-  const { projectMode, projectRun, checklists, run, promotion, delivery } =
-    runs;
+  const runs = useStudioRunsViewModel({ projectId, appRole, qaScope });
+  const { projectMode, projectRun, promotion, delivery } = runs;
   const focus = useFloatingChecklistFocus({
     isFullScreen: viewport.isFullScreen,
   });
@@ -824,7 +648,7 @@ export function QaStudioPanel({
   const headingId = useId();
   const snapshot = projectMode
     ? projectSnapshot(projectRun, projectId)
-    : runSnapshot(run);
+    : { commit: null, current: null };
   const columnTab = useStudioColumnTab(studio);
   const tabsId = useId();
   const rules = studioColumnRules(appRole);
@@ -834,7 +658,7 @@ export function QaStudioPanel({
     useStudioFitHeight<HTMLDivElement>();
   const source = playwrightSource(runs, qaScope);
   const results = scopePlaywrightResults(
-    playwrightResults(source, { projectId, repoFullName: projectName ?? null }),
+    playwrightResults(source),
     rules,
     roles,
   );
@@ -917,11 +741,7 @@ export function QaStudioPanel({
                     qaScope={qaScope}
                     projectMode={projectMode}
                     projectRun={projectRun}
-                    projectId={projectId}
                     appRole={appRole}
-                    checklists={checklists}
-                    viewport={viewport}
-                    run={run}
                     promotion={promotion}
                     delivery={delivery}
                   />
@@ -929,6 +749,7 @@ export function QaStudioPanel({
               }
               playwright={
                 <PlaywrightColumn
+                  pending={qaScope.kind === 'pending'}
                   source={source}
                   results={results}
                   appRole={appRole}

@@ -2,9 +2,8 @@
 
 import { useState } from 'react';
 
-import { qaRunsRepository } from '../../data/qa-runs-repository';
-import { isSignedOff, qaActionError } from '../../model/qa-run-rules';
-import type { QaActionError, QaRun } from '../../model/qa-run-types';
+import { qaActionError } from '../../model/qa-run-rules';
+import type { QaActionError } from '../../model/qa-run-types';
 
 export interface QaReopenViewModel {
   status: 'idle' | 'reopening';
@@ -58,16 +57,4 @@ export function useReopenRunViewModel(options: {
     },
     reopen,
   };
-}
-
-export function useQaReopenViewModel(options: {
-  projectId: string;
-  run: QaRun;
-  onRun: (run: QaRun) => void;
-}): QaReopenViewModel {
-  const { projectId, run, onRun } = options;
-  return useReopenRunViewModel({
-    canReopen: run.permissions.canReopen && isSignedOff(run),
-    send: async () => onRun(await qaRunsRepository.reopen(projectId, run.id)),
-  });
 }

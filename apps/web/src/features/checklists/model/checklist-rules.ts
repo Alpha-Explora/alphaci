@@ -4,16 +4,7 @@ import type {
   QaChecklist,
   QaChecklistItem,
 } from './checklist-types';
-import { isStaleCode, qaCodeMessage } from './qa-error-messages';
-
-export const TARGET_PERSONA_OPTIONS: ReadonlyArray<{
-  value: ChecklistTargetPersona;
-  label: string;
-}> = [
-  { value: 'all', label: 'Everyone' },
-  { value: 'developer', label: 'Developer' },
-  { value: 'qa', label: 'QA Team' },
-];
+import { qaCodeMessage } from './qa-error-messages';
 
 export const VERIFICATION_TYPE_OPTIONS: ReadonlyArray<{
   value: ChecklistVerificationType;
@@ -169,14 +160,6 @@ function conflictMessage(detail: string): string {
     return 'This team already has a checklist with that name. Pick another name.';
   }
   return STALE_CHECKLIST_MESSAGE;
-}
-
-export function isStaleConflict(cause: unknown): boolean {
-  if (qaCodeMessage(cause)) return isStaleCode(cause);
-  return (
-    errorStatus(cause) === 409 &&
-    conflictMessage(errorDetail(cause)) === STALE_CHECKLIST_MESSAGE
-  );
 }
 
 export function checklistErrorMessage(

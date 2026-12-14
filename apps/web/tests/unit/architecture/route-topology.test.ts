@@ -19,8 +19,6 @@ const routeFiles: Record<string, string> = {
   '/activity': '(platform)/activity/page.tsx',
   '/workflows': '(platform)/workflows/page.tsx',
   '/projects/[projectId]': '(platform)/projects/[projectId]/page.tsx',
-  '/projects/[projectId]/qa/report/[runId]':
-    '(platform)/projects/[projectId]/qa/report/[runId]/page.tsx',
   '/qa/project-report/[deliveryProjectId]/[runId]':
     '(platform)/qa/project-report/[deliveryProjectId]/[runId]/page.tsx',
   '/admin': '(platform)/admin/page.tsx',

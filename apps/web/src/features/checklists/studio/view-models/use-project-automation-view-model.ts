@@ -24,10 +24,24 @@ import {
   type QaDispatchError,
 } from '../../model/qa-automation-rules';
 import { useAutomationPoll, type PollWindow } from './use-automation-poll';
-import type {
-  AutomationDispatchControls,
-  QaAutomationStatus,
-} from './use-qa-automation-view-model';
+
+export type QaAutomationStatus =
+  'idle' | 'dispatching' | 'watching' | 'dispatched' | 'failed';
+
+export interface AutomationDispatchControls {
+  status: QaAutomationStatus;
+  canDispatch: boolean;
+  blockedReason: string | null;
+  confirmation: string | null;
+  warning: string | null;
+  failures: string[];
+  error: QaDispatchError | null;
+  signInHref: string;
+  dispatch: () => Promise<void>;
+  dismiss: () => void;
+  startedAt: number | null;
+  refresh: () => void;
+}
 
 type Outcome =
   | { status: 'idle' | 'dispatching' }

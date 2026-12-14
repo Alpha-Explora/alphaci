@@ -1,7 +1,5 @@
 import {
-  checklistErrorMessage,
   checklistOwningProjectId,
-  isStaleConflict,
   projectRequirementsHref,
 } from '../../../../../src/features/checklists/model/checklist-rules';
 import {
@@ -21,10 +19,7 @@ import {
   promotionRunState,
   UNFILED_REASON,
 } from '../../../../../src/features/checklists/model/qa-promotion-rules';
-import {
-  lockLegacyRun,
-  qaActionError,
-} from '../../../../../src/features/checklists/model/qa-run-rules';
+import { qaActionError } from '../../../../../src/features/checklists/model/qa-run-rules';
 import {
   qaScopeFromFolder,
   REPOSITORY_SCOPE,
@@ -35,7 +30,6 @@ import {
   HEAD_SHA,
   promotionWire,
 } from '../qa-promotion-fixtures';
-import { qaRun } from '../qa-run-fixtures';
 import { headWire, SHA_BE_NEW } from '../requirement-fixtures';
 
 describe('error codes (product sentences)', () => {
@@ -95,41 +89,6 @@ describe('error codes (product sentences)', () => {
         'Requirement items were added after this run started, so QA has not verified them. They are now in the run as Pending: reload the run, verify them, then sign off.',
       stale: true,
     });
-  });
-
-  it('uses the sentences on the legacy run and checklist screens too', () => {
-    expect(
-      qaActionError(
-        apiErrorWith(409, { code: 'QA_RUN_LEGACY_READONLY', message: 'raw' }),
-        'x',
-      ),
-    ).toEqual({
-      message: QA_ERROR_MESSAGES.QA_RUN_LEGACY_READONLY,
-      stale: false,
-    });
-    const moved = apiErrorWith(409, { code: 'REQUIREMENT_MOVED_TO_PROJECT' });
-    expect(checklistErrorMessage(moved, 'x')).toBe(
-      QA_ERROR_MESSAGES.REQUIREMENT_MOVED_TO_PROJECT,
-    );
-    expect(isStaleConflict(moved)).toBe(false);
-    expect(
-      isStaleConflict(apiErrorWith(409, { message: 'version mismatch' })),
-    ).toBe(true);
-  });
-});
-
-describe('legacy repository runs', () => {
-  it('drops every permission on a run the server marks legacy', () => {
-    const locked = lockLegacyRun({ ...qaRun(), legacy: true });
-    expect(
-      Object.values(locked.permissions).every((value) => value === false),
-    ).toBe(true);
-    expect(locked.items.every((item) => item.canUpdate === false)).toBe(true);
-  });
-
-  it('leaves a run from an older backend as it is', () => {
-    const run = qaRun();
-    expect(lockLegacyRun(run)).toBe(run);
   });
 });
 
@@ -230,7 +189,7 @@ describe('the Project-level merge gate (section 3.2)', () => {
         promotionWire({ scope: 'galaxy', run: { verdict: 'APPROVED' } }),
       ),
     ).toMatchObject({
-      scope: null,
+      scope: 'unfiled',
       run: null,
       repositories: [],
     });

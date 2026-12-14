@@ -54,6 +54,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.
 - **QA:** Team checklists with no Project are archived and read-only; create, edit, share and archive are gone, and requirements are written on a Project. Apply `20261212010000_archive_unassigned_checklists.sql`.
 - **Hosts:** Host-token registration and hand-made on-prem targets are retired. Existing token hosts keep working and are listed under Legacy hosts; assign an enrolled machine to replace one.
 - **Projects:** Project names are unique per team. Team repository creation must name or choose a Project (400 `PROJECT_NAME_REQUIRED`), and `POST /groups/{groupId}/systems` is gone. Apply `20261212000000_unique_project_names.sql`, which renames duplicates to "Name (2)", audited.

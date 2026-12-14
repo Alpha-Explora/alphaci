@@ -593,7 +593,6 @@ describe('My QA items between iterations', () => {
     );
     const container = await render(
       <MyQaItemsSummary
-        projectId="proj-fe"
         enabled
         qaScope={PROJECT_SCOPE}
         onOpenChecklists={jest.fn()}
@@ -610,7 +609,6 @@ describe('My QA items between iterations', () => {
     );
     const container = await render(
       <MyQaItemsSummary
-        projectId="proj-fe"
         enabled
         qaScope={PROJECT_SCOPE}
         onOpenChecklists={jest.fn()}

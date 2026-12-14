@@ -3,7 +3,7 @@
 import './returned.css';
 import './progress.css';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
 import type { AppRole } from '@/shared/api/contracts';
@@ -164,13 +164,10 @@ function useFocusWhenReady(requested: boolean, ready: boolean) {
 function CardPlaceholder({
   state,
   list,
-  fallback,
 }: Readonly<{
   state: Exclude<CardState, 'list'>;
   list: ProjectMyItemsViewModel;
-  fallback: ReactNode;
 }>) {
-  if (state === 'fallback') return <>{fallback}</>;
   if (state === 'loading')
     return <div className="hier-skeleton pmi-skeleton" aria-hidden="true" />;
   if (state === 'hidden') return null;
@@ -237,7 +234,7 @@ function CardContent({
   );
 }
 
-type CardState = 'hidden' | 'fallback' | 'loading' | 'error' | 'list';
+type CardState = 'hidden' | 'loading' | 'error' | 'list';
 
 function cardState(
   enabled: boolean,
@@ -245,8 +242,8 @@ function cardState(
   ready: boolean,
   hideWhenEmpty: boolean,
 ): CardState {
-  if (!enabled || status === 'idle') return 'hidden';
-  if (status === 'unavailable') return 'fallback';
+  if (!enabled || status === 'idle' || status === 'unavailable')
+    return 'hidden';
   if (status === 'error') return 'error';
   if (status === 'loading') return hideWhenEmpty ? 'hidden' : 'loading';
   return !ready && hideWhenEmpty ? 'hidden' : 'list';
@@ -258,14 +255,12 @@ export function ProjectMyItemsCard({
   appRole,
   hideWhenEmpty = false,
   highlightRequested = false,
-  fallback = null,
 }: Readonly<{
   deliveryProjectId: string;
   enabled: boolean;
   appRole: AppRole | null | undefined;
   hideWhenEmpty?: boolean;
   highlightRequested?: boolean;
-  fallback?: ReactNode;
 }>) {
   const list = useProjectMyItemsViewModel({ deliveryProjectId, enabled });
   const progress = useItemProgressViewModel({ onSaved: list.applyItem });
@@ -286,8 +281,7 @@ export function ProjectMyItemsCard({
     ready || waiting,
     hideWhenEmpty,
   );
-  if (state !== 'list')
-    return <CardPlaceholder state={state} list={list} fallback={fallback} />;
+  if (state !== 'list') return <CardPlaceholder state={state} list={list} />;
   return (
     <section
       className={`qa-returned qa-mine${highlightRequested ? ' qa-mine--focused' : ''}`}

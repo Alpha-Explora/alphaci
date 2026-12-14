@@ -1,16 +1,10 @@
 import type {
   QaDefectSeverity,
-  QaRunItem,
   QaRunItemStatus,
   QaRunStatus,
-  QaCommitSource,
   QaVerdict,
 } from './qa-run-types';
-import type {
-  QaReport,
-  QaReportSignoffEntry,
-  QaReportSummary,
-} from './qa-report-types';
+import type { QaReportSignoffEntry, QaReportSummary } from './qa-report-types';
 import { severityLabel, verdictLabel, type QaTone } from './qa-run-rules';
 
 export function reportSeverityLabel(severity: QaDefectSeverity | null): string {
@@ -38,17 +32,6 @@ const RUN_STATUS_LABELS: Record<QaRunStatus, string> = {
 
 export function runStatusLabel(status: QaRunStatus): string {
   return RUN_STATUS_LABELS[status] ?? status;
-}
-
-const COMMIT_SOURCE_LABELS: Record<QaCommitSource, string> = {
-  deployment: 'Deployed',
-  branch_head: 'Branch head',
-};
-
-export function commitSourceShortLabel(
-  source: QaCommitSource | null | undefined,
-): string {
-  return source ? (COMMIT_SOURCE_LABELS[source] ?? source) : '';
 }
 
 export function actorLabel(
@@ -103,13 +86,6 @@ export function percentFloor(part: number, total: number): number {
   );
 }
 
-export function completionLabel(
-  summary: Pick<QaReportSummary, 'passed' | 'totalItems'>,
-): string {
-  const percent = percentFloor(summary.passed, summary.totalItems);
-  return `${summary.passed} / ${summary.totalItems} passed (${percent}%)`;
-}
-
 const SUMMARY_FIELDS: ReadonlyArray<[QaRunItemStatus, keyof QaReportSummary]> =
   [
     ['passed', 'passed'],
@@ -129,10 +105,6 @@ export function summaryBreakdown(
   })).filter((entry) => entry.count > 0);
 }
 
-export function orderedItems(items: ReadonlyArray<QaRunItem>): QaRunItem[] {
-  return [...items].sort((a, b) => a.position - b.position);
-}
-
 export function previousSignoffs(
   history: ReadonlyArray<QaReportSignoffEntry>,
 ): QaReportSignoffEntry[] {
@@ -148,39 +120,6 @@ export function sanitizeFilenamePart(value: string | null | undefined): string {
     .replace(/^[.-]+/, '')
     .replace(/-$/, '');
   return cleaned || 'unknown';
-}
-
-function repoName(repoFullName: string): string {
-  return repoFullName.split('/').pop() || repoFullName;
-}
-
-export function reportBaseName(
-  report: Pick<QaReport, 'project' | 'run'>,
-): string {
-  const repo = sanitizeFilenamePart(
-    report.project.repoFullName
-      ? repoName(report.project.repoFullName)
-      : report.project.name,
-  );
-  const branch = sanitizeFilenamePart(report.run.branch);
-  const sha = sanitizeFilenamePart(report.run.commitSha?.slice(0, 7));
-  return `QA-Report-${repo}-${branch}-${sha}`;
-}
-
-export function reportFilename(
-  report: Pick<QaReport, 'project' | 'run'>,
-  extension: 'json' | 'md' | 'pdf' | 'xlsx',
-): string {
-  return `${reportBaseName(report)}.${extension}`;
-}
-
-export function reportPageHref(
-  projectId: string,
-  runId: string,
-  options: { print?: boolean } = {},
-): string {
-  const path = `/projects/${encodeURIComponent(projectId)}/qa/report/${encodeURIComponent(runId)}`;
-  return options.print ? `${path}?print=1` : path;
 }
 
 export function qaStudioHref(projectId: string): string {

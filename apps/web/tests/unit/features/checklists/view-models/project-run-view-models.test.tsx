@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { iterationsRepository } from '../../../../../src/features/checklists/data/iterations-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import {
   normalizeProjectMyItems,
   normalizeProjectRun,
@@ -54,9 +54,9 @@ jest.mock(
 );
 
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: { current: jest.fn(), promotion: jest.fn() },
+    qaPromotionRepository: { promotion: jest.fn() },
   }),
 );
 
@@ -74,7 +74,9 @@ jest.mock(
 const repo = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
-const legacy = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const promotions = qaPromotionRepository as jest.Mocked<
+  typeof qaPromotionRepository
+>;
 const iterations = iterationsRepository as jest.Mocked<
   typeof iterationsRepository
 >;
@@ -534,28 +536,26 @@ describe('useStudioRunsViewModel', () => {
           projectId: 'proj-fe',
           appRole: 'qa',
           qaScope: p.scope,
-          branch: 'uat',
         }),
       { scope },
     );
   }
 
-  it('uses the Project run for a repository filed under a Project, and loads no repository run', async () => {
+  it('uses the Project run for a repository filed under a Project', async () => {
     repo.current.mockResolvedValue(
       normalizeProjectRunCurrent({ run: projectRunWire() }),
     );
-    legacy.promotion.mockResolvedValue(promotionWire());
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);
     await flush();
     expect(vm.current().projectMode).toBe(true);
     expect(vm.current().status).toBe('ready');
-    expect(legacy.current).not.toHaveBeenCalled();
     expect(iterations.current).toHaveBeenCalledWith('dp-1');
   });
 
-  it('falls back to the repository run when the server has no Project runs', async () => {
+  it('leaves Project mode when the server has no Project runs', async () => {
     repo.current.mockRejectedValue(apiErrorWith(404));
-    legacy.promotion.mockResolvedValue(promotionWire());
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);
     await flush();
     expect(vm.current().projectMode).toBe(false);
@@ -563,12 +563,11 @@ describe('useStudioRunsViewModel', () => {
     expect(vm.current().delivery.canMergeAll).toBe(false);
   });
 
-  it("waits while the repository's Project is read, then keeps repository runs when it has none", async () => {
-    legacy.promotion.mockResolvedValue(promotionWire());
+  it("waits while the repository's Project is read, then loads no run when it has none", async () => {
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook({ kind: 'pending' });
     await flush();
     expect(vm.current().projectMode).toBe(false);
-    expect(vm.current().checklists.status).toBe('loading');
     vm.rerender({ scope: { kind: 'repository' } });
     await flush();
     expect(repo.current).not.toHaveBeenCalled();

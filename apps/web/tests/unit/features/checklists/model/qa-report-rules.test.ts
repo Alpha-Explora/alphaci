@@ -1,22 +1,12 @@
 import {
-  actorLabel,
-  commitSourceShortLabel,
-  completionLabel,
   exportErrorMessage,
   formatReportDate,
-  orderedItems,
   percentFloor,
   previousSignoffs,
-  qaStudioHref,
-  reportBaseName,
   reportErrorCopy,
-  reportFilename,
-  reportPageHref,
   reportSeverityLabel,
-  reportStateLabel,
   reportVerdictLabel,
   reportVerdictTone,
-  runStatusLabel,
   sanitizeFilenamePart,
   summaryBreakdown,
 } from '../../../../../src/features/checklists/model/qa-report-rules';
@@ -27,7 +17,6 @@ import {
 } from '../../../../../src/features/checklists/model/checklist-rules';
 import { apiError } from '../checklist-fixtures';
 import { frozenReport } from '../qa-report-fixtures';
-import { runItem } from '../qa-run-fixtures';
 
 describe('report labels', () => {
   it('names every status, persona, verification type and severity as the report prints them', () => {
@@ -73,18 +62,6 @@ describe('report labels', () => {
     expect(reportVerdictTone('REJECTED')).toBe('danger');
     expect(reportVerdictTone(null)).toBe('neutral');
   });
-
-  it('labels run status, commit source, actors and the frozen/live note', () => {
-    expect(runStatusLabel('open')).toBe('Open');
-    expect(runStatusLabel('signed_off')).toBe('Signed off');
-    expect(commitSourceShortLabel('deployment')).toBe('Deployed');
-    expect(commitSourceShortLabel('branch_head')).toBe('Branch head');
-    expect(commitSourceShortLabel(null)).toBe('');
-    expect(actorLabel({ login: 'ana' })).toBe('@ana');
-    expect(actorLabel(null)).toBe('Unknown');
-    expect(reportStateLabel(true)).toBe('Frozen at sign-off');
-    expect(reportStateLabel(false)).toBe('Live — not signed off');
-  });
 });
 
 describe('formatReportDate', () => {
@@ -124,15 +101,6 @@ describe('percentFloor and completion', () => {
     expect(percentFloor(6, 5)).toBe(100);
   });
 
-  it('builds the completion sentence from the same two integers', () => {
-    expect(completionLabel({ passed: 3, totalItems: 5 })).toBe(
-      '3 / 5 passed (60%)',
-    );
-    expect(completionLabel({ passed: 0, totalItems: 0 })).toBe(
-      '0 / 0 passed (0%)',
-    );
-  });
-
   it('breaks the summary down in bar order, dropping zero counts', () => {
     expect(summaryBreakdown(frozenReport().summary)).toEqual([
       { status: 'passed', count: 3 },
@@ -143,11 +111,6 @@ describe('percentFloor and completion', () => {
 });
 
 describe('items and sign-offs', () => {
-  it('orders items by position', () => {
-    const items = [runItem(2), runItem(0), runItem(1)];
-    expect(orderedItems(items).map((item) => item.position)).toEqual([0, 1, 2]);
-  });
-
   it('keeps only superseded sign-offs, oldest first (matches the backend Markdown)', () => {
     const history = frozenReport().signoffHistory;
     const older = {
@@ -173,33 +136,6 @@ describe('file names and links', () => {
     expect(sanitizeFilenamePart('')).toBe('unknown');
     expect(sanitizeFilenamePart(null)).toBe('unknown');
     expect(sanitizeFilenamePart('///')).toBe('unknown');
-  });
-
-  it('names the report repo-branch-sha7', () => {
-    const report = frozenReport();
-    expect(reportBaseName(report)).toBe(
-      'QA-Report-orders-api-feat-checkout-a1b2c3d',
-    );
-    expect(reportFilename(report, 'json')).toBe(
-      'QA-Report-orders-api-feat-checkout-a1b2c3d.json',
-    );
-    const unnamed = {
-      ...report,
-      project: { ...report.project, repoFullName: '' },
-    };
-    expect(reportFilename(unnamed, 'md')).toBe(
-      'QA-Report-orders-api-feat-checkout-a1b2c3d.md',
-    );
-  });
-
-  it('links to the print page and back to QA Studio', () => {
-    expect(reportPageHref('p/1', 'r 1')).toBe(
-      '/projects/p%2F1/qa/report/r%201',
-    );
-    expect(reportPageHref('p1', 'r1', { print: true })).toBe(
-      '/projects/p1/qa/report/r1?print=1',
-    );
-    expect(qaStudioHref('p1')).toBe('/projects/p1#qa');
   });
 });
 

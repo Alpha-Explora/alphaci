@@ -1,15 +1,6 @@
 import type { IterationRef } from './iteration-types';
 import type { HeadStatus } from './project-run-types';
-import type { QaRunStatus, QaVerdict } from './qa-run-types';
-
-export interface QaPromotionChecklistWire {
-  id?: unknown;
-  name?: unknown;
-  runId?: unknown;
-  verdict?: unknown;
-  runStatus?: unknown;
-  approvedForHead?: unknown;
-}
+import type { QaVerdict } from './qa-run-types';
 
 export interface QaPromotionPullRequestWire {
   number?: unknown;
@@ -21,7 +12,6 @@ export interface QaPromotionStatusWire {
   qaBranch?: unknown;
   targetBranch?: unknown;
   headSha?: unknown;
-  checklists?: unknown;
   eligible?: unknown;
   reasons?: unknown;
   pullRequest?: unknown;
@@ -45,15 +35,6 @@ export interface QaPromotionMergeWire {
   how?: unknown;
 }
 
-export interface QaPromotionChecklist {
-  id: string;
-  name: string;
-  runId: string | null;
-  verdict: QaVerdict | null;
-  runStatus: QaRunStatus | null;
-  approvedForHead: boolean;
-}
-
 export interface QaPromotionPullRequest {
   number: number;
   url: string;
@@ -73,13 +54,12 @@ export interface QaPromotionStatus {
   qaBranch: string;
   targetBranch: string;
   headSha: string | null;
-  checklists: QaPromotionChecklist[];
   eligible: boolean;
   reasons: string[];
   pullRequest: QaPromotionPullRequest | null;
   canMerge: boolean;
   canOverride: boolean;
-  scope: QaPromotionScope | null;
+  scope: QaPromotionScope;
   deliveryProject: { id: string; name: string } | null;
   run: QaPromotionRun | null;
   repositories: HeadStatus[];

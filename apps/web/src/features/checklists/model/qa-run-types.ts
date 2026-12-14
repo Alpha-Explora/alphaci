@@ -110,46 +110,12 @@ export interface QaRun extends QaRunListItem {
   legacy?: boolean;
 }
 
-export interface QaRunListResponse {
-  items: QaRunListItem[];
-}
-
-export interface QaCurrentRunResponse {
-  commitSha: string | null;
-  commitSource: QaCommitSource | null;
-  run: QaRun | null;
-}
-
 export interface QaReturnedItem {
   runId: string;
   branch: string;
   commitSha: string;
   checklistName: string;
   item: QaRunItem;
-}
-
-export interface QaReturnedItemsResponse {
-  items: QaReturnedItem[];
-}
-
-export type QaDeveloperItem = QaReturnedItem;
-
-export interface QaMyItemsResponse {
-  returned: QaReturnedItem[];
-  developerItems: QaDeveloperItem[];
-}
-
-export interface CreateQaRunInput {
-  checklistId: string;
-  branch: string;
-}
-
-export interface UpdateQaRunItemInput {
-  expectedRowVersion: number;
-  status?: QaRunItemStatus;
-  notes?: string | null;
-  defectSeverity?: QaDefectSeverity | null;
-  reproductionSteps?: string | null;
 }
 
 export interface QaSignoffInput {

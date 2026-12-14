@@ -23,14 +23,6 @@ function Glyph({
   );
 }
 
-export function ArrowLeftIcon() {
-  return (
-    <Glyph size={15}>
-      <path d="M12.75 8H3.5M7.25 4.25 3.5 8l3.75 3.75" />
-    </Glyph>
-  );
-}
-
 export function PrinterIcon() {
   return (
     <Glyph size={15}>

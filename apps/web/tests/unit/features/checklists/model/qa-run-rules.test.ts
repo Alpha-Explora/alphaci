@@ -1,21 +1,11 @@
 import {
-  agoLabel,
-  allowedItemStatuses,
-  canEditItem,
-  canRequestRetest,
-  commitLabel,
-  commitSourceLabel,
   defaultVerdict,
   itemDraftError,
   itemDraftFrom,
   itemStatusLabel,
   itemStatusTone,
-  itemUpdatePayload,
   isStaleRunConflict,
-  previousResultLabel,
   qaActionError,
-  roleCanRequestRetest,
-  roleCanStartRun,
   severityLabel,
   signoffBlockedReason,
   signoffEligibility,
@@ -26,7 +16,7 @@ import {
   verdictLabel,
 } from '../../../../../src/features/checklists/model/qa-run-rules';
 import { apiError } from '../checklist-fixtures';
-import { qaRun, runAs, runItem } from '../qa-run-fixtures';
+import { qaRun, runItem } from '../qa-run-fixtures';
 
 describe('labels', () => {
   it('names every status, severity and verdict as the product does', () => {
@@ -65,106 +55,6 @@ describe('labels', () => {
     expect(itemStatusTone('in_progress')).toBe('brand');
     expect(itemStatusTone('pending')).toBe('neutral');
   });
-
-  it('formats the commit, its source, relative times and the previous result', () => {
-    expect(commitLabel('main', 'abc1234def')).toBe('main @ abc1234');
-    expect(commitLabel('main', null)).toBe('main');
-    expect(commitSourceLabel('deployment')).toBe('deployed');
-    expect(commitSourceLabel('branch_head')).toBe(
-      'not deployed — testing the branch head',
-    );
-    expect(commitSourceLabel(null)).toBeNull();
-    const now = Date.parse('2026-09-25T12:00:00.000Z');
-    expect(agoLabel('2026-09-25T11:59:40.000Z', now)).toBe('just now');
-    expect(agoLabel('2026-09-25T11:48:00.000Z', now)).toBe('12m ago');
-    expect(agoLabel('2026-09-25T07:00:00.000Z', now)).toBe('5h ago');
-    expect(agoLabel('2026-09-22T12:00:00.000Z', now)).toBe('3d ago');
-    expect(agoLabel(null, now)).toBe('');
-    expect(previousResultLabel(runItem(0))).toBeNull();
-    expect(
-      previousResultLabel(
-        runItem(0, {
-          previous: { runId: 'r0', commitSha: 'abc1234ffff', status: 'failed' },
-        }),
-      ),
-    ).toBe('Last run on abc1234: Failed');
-  });
-});
-
-describe('who may do what — mirrors the server', () => {
-  const qaItem = runItem(0, { targetPersona: 'qa' });
-  const devItem = runItem(1, { targetPersona: 'developer' });
-  const allItem = runItem(2, { targetPersona: 'all' });
-
-  function statusesAs(role: 'qa' | 'member' | 'lead' | 'admin', item = qaItem) {
-    const run = runAs(role, { items: [qaItem, devItem, allItem] });
-    const seen = run.items.find((candidate) => candidate.id === item.id)!;
-    return allowedItemStatuses(seen, run);
-  }
-
-  it("lets QA Team change qa items and everyone's items, never developer items", () => {
-    expect(statusesAs('qa', qaItem)).toContain('returned_to_dev');
-    expect(statusesAs('qa', allItem)).toHaveLength(6);
-    expect(statusesAs('qa', devItem)).toEqual([]);
-  });
-
-  it('lets a Developer change developer items but never return anything to dev', () => {
-    expect(statusesAs('member', devItem)).toEqual([
-      'pending',
-      'in_progress',
-      'passed',
-      'failed',
-      'blocked',
-    ]);
-    expect(statusesAs('member', qaItem)).toEqual([]);
-  });
-
-  it('lets Team leads and Admins change every item', () => {
-    for (const role of ['lead', 'admin'] as const) {
-      for (const item of [qaItem, devItem, allItem]) {
-        expect(statusesAs(role, item)).toHaveLength(6);
-      }
-    }
-  });
-
-  it('never allows more than the server: canUpdate false, no item rights, or signed off', () => {
-    const run = qaRun();
-    expect(allowedItemStatuses({ canUpdate: false }, run)).toEqual([]);
-    expect(
-      allowedItemStatuses(
-        { canUpdate: true },
-        { ...run, permissions: { ...run.permissions, canUpdateItems: false } },
-      ),
-    ).toEqual([]);
-    expect(
-      canEditItem({ canUpdate: true }, { ...run, status: 'signed_off' }),
-    ).toBe(false);
-  });
-
-  it('offers re-test only on returned items, with the permission, on an open run', () => {
-    const run = runAs('member');
-    const returned = runItem(0, { status: 'returned_to_dev' });
-    expect(canRequestRetest(returned, run)).toBe(true);
-    expect(canRequestRetest(runItem(0, { status: 'failed' }), run)).toBe(false);
-    expect(canRequestRetest(returned, runAs('qa'))).toBe(false);
-    expect(canRequestRetest(returned, { ...run, status: 'signed_off' })).toBe(
-      false,
-    );
-  });
-
-  it('derives start and re-test rights from the role where no run permissions exist', () => {
-    expect(
-      ['qa', 'lead', 'admin', 'member'].map((role) =>
-        roleCanStartRun(role as never),
-      ),
-    ).toEqual([true, true, true, false]);
-    expect(roleCanStartRun(undefined)).toBe(false);
-    expect(
-      ['qa', 'lead', 'admin', 'member'].map((role) =>
-        roleCanRequestRetest(role as never),
-      ),
-    ).toEqual([false, true, true, true]);
-  });
 });
 
 describe('item drafts', () => {
@@ -184,31 +74,6 @@ describe('item drafts', () => {
     ).toBeNull();
     expect(itemDraftError(itemDraftFrom(item, 'blocked'))).toBeNull();
     expect(itemDraftError(itemDraftFrom(item, 'passed'))).toBeNull();
-  });
-
-  it('sends the rowVersion read plus only what changed, trimmed', () => {
-    const item = runItem(0, { rowVersion: 7, notes: 'old' });
-    expect(itemUpdatePayload(item, itemDraftFrom(item))).toBeNull();
-    expect(
-      itemUpdatePayload(item, {
-        status: 'failed',
-        notes: '  broke  ',
-        defectSeverity: 'major',
-        reproductionSteps: ' 1. open ',
-      }),
-    ).toEqual({
-      expectedRowVersion: 7,
-      status: 'failed',
-      notes: 'broke',
-      defectSeverity: 'major',
-      reproductionSteps: '1. open',
-    });
-    expect(
-      itemUpdatePayload(item, { ...itemDraftFrom(item), notes: '' }),
-    ).toEqual({
-      expectedRowVersion: 7,
-      notes: null,
-    });
   });
 });
 

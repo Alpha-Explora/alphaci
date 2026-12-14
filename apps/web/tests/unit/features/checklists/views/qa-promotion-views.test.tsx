@@ -2,11 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { checklistsRepository } from '../../../../../src/features/checklists/data/checklists-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { projectsRepository } from '../../../../../src/features/projects/data/projects-repository';
 import { ProductionReadinessCard } from '../../../../../src/features/checklists/studio/views/production-readiness-card';
 import { QaStudioPanel } from '../../../../../src/features/checklists/studio/views/qa-studio-panel';
-import type { QaRun } from '../../../../../src/features/checklists/model/qa-run-types';
 import type {
   AppRole,
   ProjectBranchPreview,
@@ -17,7 +16,6 @@ import {
   promotionWire,
   readyWire,
 } from '../qa-promotion-fixtures';
-import { runAs, runItem } from '../qa-run-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
 jest.mock('@/features/capabilities/current', () => ({
@@ -31,9 +29,9 @@ jest.mock(
   }),
 );
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
+    qaPromotionRepository: {
       current: jest.fn(),
       create: jest.fn(),
       updateItem: jest.fn(),
@@ -55,7 +53,7 @@ jest.mock(
 const checklists = checklistsRepository as jest.Mocked<
   typeof checklistsRepository
 >;
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 const projects = projectsRepository as jest.Mocked<typeof projectsRepository>;
 
 const PREVIEW: ProjectBranchPreview = branchPreview({
@@ -78,7 +76,7 @@ const PREVIEW: ProjectBranchPreview = branchPreview({
   surface: 'page',
 });
 
-function setup(promotion: unknown, run: QaRun | null = null) {
+function setup(promotion: unknown) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,
@@ -88,11 +86,6 @@ function setup(promotion: unknown, run: QaRun | null = null) {
   checklists.listForProject.mockResolvedValue({
     items: [checklist()],
     canManage: false,
-  });
-  runs.current.mockResolvedValue({
-    commitSha: '9f8e7d6c5b4a',
-    commitSource: 'deployment',
-    run,
   });
   runs.promotion.mockResolvedValue(promotion as never);
 }
@@ -273,13 +266,13 @@ describe('QA Studio — the readiness chip in the panel header', () => {
     expect(chip(container).getAttribute('data-tone')).toBe('ready');
   });
 
-  it('renders nothing for a backend without the promotion route, and the run column still renders', async () => {
+  it('renders nothing for a backend without the promotion route, and the studio column still renders', async () => {
     setup(undefined);
     runs.promotion.mockRejectedValue(apiErrorWith(404));
     const container = await studio('lead');
     expect(container.querySelector('.qa-promo-chip')).toBeNull();
     expect(mergeButton(container)).toBeNull();
-    expect(container.querySelector('.qa-run-card')).not.toBeNull();
+    expect(container.textContent).toContain('No Project to verify');
   });
 });
 
@@ -300,16 +293,12 @@ describe('QA Studio — the readiness popover', () => {
         ?.textContent,
     ).toBe('Not ready for production');
     expect(panel.textContent).toContain('uat @ 9f8e7d6 → main');
-    expect(panel.textContent).toContain('1 of 2 checklists approved');
-    const rows = [...panel.querySelectorAll('li.qa-promo__row')].map(
-      (row) => row.textContent,
+    expect(panel.textContent).toContain(
+      'QA has not signed the Project off yet',
     );
-    expect(rows[0]).toContain('Release smoke test');
-    expect(rows[0]).toContain('Approved for this commit');
-    expect(rows[1]).toContain('Accessibility pass');
-    expect(rows[1]).toContain('Not verified on this commit yet');
+    expect(panel.textContent).toContain('Storefront');
     expect(panel.querySelector('.qa-promo__reasons')?.textContent).toContain(
-      'Accessibility pass has no QA run on uat @ 9f8e7d6.',
+      'QA has not signed the Project off on uat yet.',
     );
     expect(panel.querySelector('.qa-promo__pr')?.textContent).toBe(
       'Promotion PR #42',
@@ -323,11 +312,13 @@ describe('QA Studio — the readiness popover', () => {
     const container = await studio('qa');
     await click(chip(container));
     const panel = popover(container);
-    expect(panel.textContent).toContain('1 of 2 checklists approved');
+    expect(panel.textContent).toContain(
+      'QA has not signed the Project off yet',
+    );
     expect(panel.querySelector('.qa-promo__route code')).toBeNull();
     expect(panel.querySelector('.qa-promo__pr')).toBeNull();
     expect(panel.textContent).toContain(
-      'Merging opens once every shared checklist is signed off Approved',
+      'Merging opens once QA signs the Project off Approved',
     );
   });
 
@@ -418,7 +409,7 @@ describe('QA Studio — Merge to main beside the chip', () => {
       button.getAttribute('aria-describedby')!,
     )!;
     expect(why.textContent).toBe(
-      'Merging opens once every shared checklist is signed off Approved on uat @ 9f8e7d6.',
+      'Merging opens once QA signs the Project off Approved on its current uat build.',
     );
     expect(popover(container).contains(why)).toBe(false);
     expect(why.closest('[hidden]')).toBeNull();
@@ -567,10 +558,9 @@ describe('QA Studio — Merge to main beside the chip', () => {
   });
 
   it("is mounted once, under the panel's header, and stays there in full screen", async () => {
-    setup(readyWire(), runAs('lead', { branch: 'uat', items: [runItem(0)] }));
+    setup(readyWire());
     const container = await studio('lead');
     const before = chip(container);
-    const runCard = container.querySelector('.qa-run-card');
     await click(container.querySelector('button[aria-label="Full screen"]'));
     const drawer = container.querySelector('[role="region"]')!;
     expect(drawer.contains(before)).toBe(true);
@@ -585,42 +575,6 @@ describe('QA Studio — Merge to main beside the chip', () => {
         .querySelector('.qa-drawer__head')
         ?.lastElementChild?.classList.contains('qa-coltabs-bar'),
     ).toBe(true);
-    expect(container.querySelector('.qa-run-card')).toBe(runCard);
-  });
-
-  it('re-reads readiness after the run is signed off', async () => {
-    const open = runAs('lead', {
-      branch: 'uat',
-      items: [runItem(0, { status: 'passed' })],
-    });
-    setup(promotionWire(), open);
-    const signed = {
-      ...open,
-      status: 'signed_off' as const,
-      signoff: {
-        id: 'so-1',
-        verdict: 'APPROVED' as const,
-        summary: null,
-        conditions: null,
-        signedBy: { id: 'u', login: 'tone' },
-        signedAt: '2026-09-26T00:00:00.000Z',
-      },
-    };
-    runs.signoff.mockResolvedValue(signed);
-    const container = await studio('lead');
-    expect(runs.promotion).toHaveBeenCalledTimes(1);
-    runs.promotion.mockResolvedValue(readyWire());
-    await click(
-      [...container.querySelectorAll('button')].find(
-        (b) => b.textContent === 'Sign off',
-      ),
-    );
-    await click(dialogButton('Sign off'));
-    expect(runs.signoff).toHaveBeenCalled();
-    expect(runs.promotion).toHaveBeenCalledTimes(2);
-    expect(chip(container).getAttribute('aria-label')).toBe(
-      'Ready for production',
-    );
   });
 });
 
