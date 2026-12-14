@@ -10,6 +10,7 @@ import type { AppConfig } from './app.config.types';
 import { resolveCentralWorkflowRepo } from './central-workflow';
 import { parseCompositionConfig } from '#kernel/composition/composition-config.js';
 import { parseDeploymentMode, resolveStorageDriver } from './deployment-mode';
+import { parseGithubSyncMode } from './env.validation';
 
 export { authConfig, githubConfig, provisioningConfig, subscriptionConfig };
 export type { AppConfig, GithubTeamRoleSyncMode } from './app.config.types';
@@ -197,8 +198,7 @@ function trustProxyHops(env: NodeJS.ProcessEnv): number {
 function hierarchyConfig(env: NodeJS.ProcessEnv): AppConfig['hierarchy'] {
   return {
     enabled: env['HIERARCHY_ENABLED'] !== 'false',
-    githubSyncMode:
-      env['HIERARCHY_GITHUB_SYNC_MODE'] === 'live' ? 'live' : 'stub',
+    githubSyncMode: parseGithubSyncMode(env['HIERARCHY_GITHUB_SYNC_MODE']),
     encryptionKeyEnvVar:
       env['HIERARCHY_ENCRYPTION_KEY_ENV_VAR'] ??
       'ENV_PROVISIONING_ENCRYPTION_KEY',

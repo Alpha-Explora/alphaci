@@ -15,6 +15,7 @@ Object.assign(process.env, {
   NODE_ENV: 'development',
   DEV_QUICK_LOGIN: 'true',
   SESSION_SECRET: 'e2e-only-session-secret-that-is-at-least-32-bytes',
+  HIERARCHY_GITHUB_SYNC_MODE: 'stub',
   SESSION_STORE_DRIVER: 'memory',
   SESSION_SECURE: 'false',
   SUPABASE_URL: 'http://127.0.0.1:9',

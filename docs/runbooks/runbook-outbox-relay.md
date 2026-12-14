@@ -42,7 +42,7 @@ The worker and the cron may run at the same time: every pass claims rows through
 
 ## Self-hosted appliance
 
-The appliance has no cron service. The `api` container's timers are the only delivery path (`OUTBOX_RELAY_INTERVAL_MS=15000` in `alphaci.env`). With `HIERARCHY_GITHUB_SYNC_MODE=stub`, the default there, hierarchy jobs stay pending. `scripts/process-outbox.cjs` does not resolve the `*_FILE` secret settings, so it cannot run inside the appliance as shipped. Inspect rows with `docker compose exec db psql -U alphaci -d alphaci`.
+The appliance has no cron service. The `api` container's timers are the only delivery path (`OUTBOX_RELAY_INTERVAL_MS=15000` in `alphaci.env`). With `HIERARCHY_GITHUB_SYNC_MODE=stub`, the value `alphaci.env.example` ships, hierarchy jobs stay pending. The API refuses to start when the mode is unset. `scripts/process-outbox.cjs` does not resolve the `*_FILE` secret settings, so it cannot run inside the appliance as shipped. Inspect rows with `docker compose exec db psql -U alphaci -d alphaci`.
 
 ## Delivery semantics
 

@@ -18,7 +18,7 @@ function build(role: string | undefined, memberRole = 'member') {
       Promise.resolve({ groupId: 'group-1' }),
     ),
   };
-  const auditEventsService = { recordProjectEvent: jest.fn() };
+  const auditEventsService = { recordBestEffort: jest.fn() };
   const configService = {
     getOrThrow: jest.fn(() => ({ hierarchy: { githubSyncMode: 'live' } })),
   };
