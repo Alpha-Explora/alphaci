@@ -25,7 +25,7 @@ export interface GithubWebhookTokenOps {
 
 export interface GithubWebhookProcessorDeps {
   getWebhookSecret(): string;
-  installations: GithubInstallationsRepository | null;
+  installations: GithubInstallationsRepository;
   tokens: GithubWebhookTokenOps;
   emit(event: string, payload: unknown): void;
 }
@@ -77,9 +77,6 @@ export class GithubWebhookProcessor {
       throw new UnauthorizedException('Invalid GitHub webhook signature.');
     }
 
-    if (!this.deps.installations) {
-      return { accepted: true };
-    }
     const claimed = await this.deps.installations.beginWebhookDelivery(
       deliveryId,
       eventName,
@@ -183,11 +180,11 @@ export class GithubWebhookProcessor {
 
     const action = body['action'];
     if (action === 'deleted') {
-      await this.deps.installations?.deleteInstallation(installationId);
+      await this.deps.installations.deleteInstallation(installationId);
     } else if (action === 'suspend') {
-      await this.deps.installations?.setSuspended(installationId, true);
+      await this.deps.installations.setSuspended(installationId, true);
     } else if (action === 'unsuspend') {
-      await this.deps.installations?.setSuspended(installationId, false);
+      await this.deps.installations.setSuspended(installationId, false);
     }
   }
 
@@ -204,6 +201,6 @@ export class GithubWebhookProcessor {
     const token =
       await this.deps.tokens.createInstallationAccessToken(installationId);
     const repos = await this.deps.tokens.fetchInstallationRepositories(token);
-    await this.deps.installations?.replaceRepos(installationId, repos);
+    await this.deps.installations.replaceRepos(installationId, repos);
   }
 }

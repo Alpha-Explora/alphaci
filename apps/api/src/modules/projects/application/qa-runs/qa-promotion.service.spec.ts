@@ -200,7 +200,7 @@ function setup({
       ),
   } as unknown as jest.Mocked<GithubProjectPort>;
   const audit = {
-    recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+    recordBestEffort: jest.fn().mockResolvedValue(undefined),
   } as unknown as jest.Mocked<AuditEventPublisher>;
   const notifications = {
     record: jest.fn().mockResolvedValue(undefined),
@@ -513,7 +513,7 @@ describe('QaPromotionService.merge', () => {
       7,
       { method: 'merge', sha: SHA_API },
     );
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.promotion.merged',
         actorUserId: 'lead-1',
@@ -574,7 +574,7 @@ describe('QaPromotionService.merge', () => {
       7,
       expect.any(Object),
     );
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({ via: 'user_token' }) as Record<
           string,
@@ -709,7 +709,7 @@ describe('Merge to main: delivery of the Iteration', () => {
       ],
     });
     expect(iterationState.row.status).toBe('active');
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('a successful merge records mergeSha and prNumber, then the status shows the repository delivered (survives a reload)', async () => {
@@ -772,7 +772,7 @@ describe('Merge to main: delivery of the Iteration', () => {
       delivered_by_login: 'lead',
       signoff_run_id: 'run-1',
     });
-    const events = audit.recordProjectEvent.mock.calls.filter(
+    const events = audit.recordBestEffort.mock.calls.filter(
       ([input]) => input.eventCode === DELIVERED_EVENT,
     );
     expect(events).toHaveLength(1);
@@ -839,7 +839,7 @@ describe('Merge to main: delivery of the Iteration', () => {
 
     expect(iterationState.row.status).toBe('delivered');
     expect(
-      audit.recordProjectEvent.mock.calls.filter(
+      audit.recordBestEffort.mock.calls.filter(
         ([input]) => input.eventCode === DELIVERED_EVENT,
       ),
     ).toHaveLength(1);
@@ -948,7 +948,7 @@ describe('QaPromotionService deployment override', () => {
       merged: true,
     });
     expect(github.mergePullRequest).toHaveBeenCalled();
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.promotion.override_merged',
         metadata: expect.objectContaining({
@@ -987,7 +987,7 @@ describe('QaPromotionService deployment override', () => {
     expect(result.repositories.every((r) => r.merged)).toBe(true);
     expect(github.mergePullRequest).toHaveBeenCalledTimes(2);
     expect(
-      audit.recordProjectEvent.mock.calls.filter(
+      audit.recordBestEffort.mock.calls.filter(
         ([event]) => event.eventCode === 'qa.promotion.override_merged',
       ),
     ).toHaveLength(2);
@@ -1034,7 +1034,7 @@ describe('QaPromotionService.mergeAll', () => {
     });
     expect(iterationState.row.status).toBe('delivered');
     expect(
-      audit.recordProjectEvent.mock.calls.filter(
+      audit.recordBestEffort.mock.calls.filter(
         ([input]) => input.eventCode === DELIVERED_EVENT,
       ),
     ).toHaveLength(1);
@@ -1089,7 +1089,7 @@ describe('QaPromotionService.mergeAll', () => {
     expect(iterationState.row.delivery_json).toEqual({
       repositories: [expect.objectContaining({ projectId: 'p-api' })],
     });
-    expect(audit.recordProjectEvent).not.toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).not.toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: DELIVERED_EVENT }),
     );
 
@@ -1158,7 +1158,7 @@ describe('QaPromotionService.mergeAll', () => {
     );
     expect(results.filter((row) => row !== null)).toHaveLength(1);
     expect(
-      audit.recordProjectEvent.mock.calls.filter(
+      audit.recordBestEffort.mock.calls.filter(
         ([input]) => input.eventCode === DELIVERED_EVENT,
       ),
     ).toHaveLength(1);

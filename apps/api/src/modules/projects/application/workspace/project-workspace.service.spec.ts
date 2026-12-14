@@ -93,13 +93,13 @@ function build(
     findByIdAndUser,
     findAppRole,
   } as unknown as ProjectsRepository;
-  const recordProjectEvent = jest.fn(() => Promise.resolve());
-  const audit = { recordProjectEvent } as unknown as AuditEventPublisher;
+  const recordBestEffort = jest.fn(() => Promise.resolve());
+  const audit = { recordBestEffort } as unknown as AuditEventPublisher;
 
   return {
     service: new ProjectWorkspaceService(repository, github, audit),
     github,
-    recordProjectEvent,
+    recordBestEffort,
     findByIdAndUser,
     findAppRole,
     getInstallationAccessTokenForUserRepo,
@@ -184,7 +184,7 @@ describe('ProjectWorkspaceService', () => {
     });
 
     it('creates Developer branches from dev and audits the action', async () => {
-      const { service, github, recordProjectEvent } = build({
+      const { service, github, recordBestEffort } = build({
         appRole: 'member',
         github: {
           listBranches: jest.fn(() =>
@@ -205,7 +205,7 @@ describe('ProjectWorkspaceService', () => {
         'feature/cart',
         'dev',
       );
-      expect(recordProjectEvent).toHaveBeenCalledWith(
+      expect(recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'repository_branch_created',
           metadata: { branchName: 'feature/cart', sourceBranch: 'dev' },
@@ -1021,7 +1021,7 @@ describe('ProjectWorkspaceService', () => {
     });
 
     it('audits a created pull request', async () => {
-      const { service, recordProjectEvent } = build({
+      const { service, recordBestEffort } = build({
         github: {
           openPullRequest: jest.fn(() => Promise.resolve(CREATED)),
         } as unknown as Partial<GithubService>,
@@ -1029,7 +1029,7 @@ describe('ProjectWorkspaceService', () => {
 
       await service.createPullRequest('p1', 'u1', 'gho_user', INPUT);
 
-      expect(recordProjectEvent).toHaveBeenCalledWith(
+      expect(recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: 'u1',
           projectId: 'p1',
@@ -1043,7 +1043,7 @@ describe('ProjectWorkspaceService', () => {
         created: false as const,
         message: 'No commits between main and feature',
       };
-      const { service, recordProjectEvent } = build({
+      const { service, recordBestEffort } = build({
         github: {
           openPullRequest: jest.fn(() => Promise.resolve(refusal)),
         } as unknown as Partial<GithubService>,
@@ -1052,7 +1052,7 @@ describe('ProjectWorkspaceService', () => {
       await expect(
         service.createPullRequest('p1', 'u1', 'gho_user', INPUT),
       ).resolves.toEqual(refusal);
-      expect(recordProjectEvent).not.toHaveBeenCalled();
+      expect(recordBestEffort).not.toHaveBeenCalled();
     });
 
     it('refuses a pull request into main for every role, including lead/admin', async () => {
@@ -1263,7 +1263,7 @@ describe('ProjectWorkspaceService', () => {
     });
 
     it('audits a merge that happened', async () => {
-      const { service, recordProjectEvent } = build({
+      const { service, recordBestEffort } = build({
         github: {
           mergePullRequest: jest.fn(() => Promise.resolve(MERGED)),
         } as unknown as Partial<GithubService>,
@@ -1271,7 +1271,7 @@ describe('ProjectWorkspaceService', () => {
 
       await service.mergePullRequest('p1', 'u1', 'gho_user', 7, 'merge');
 
-      expect(recordProjectEvent).toHaveBeenCalledWith(
+      expect(recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: 'u1',
           projectId: 'p1',
@@ -1286,7 +1286,7 @@ describe('ProjectWorkspaceService', () => {
         message: 'Pull Request is not mergeable',
         sha: null,
       };
-      const { service, recordProjectEvent } = build({
+      const { service, recordBestEffort } = build({
         github: {
           mergePullRequest: jest.fn(() => Promise.resolve(refusal)),
         } as unknown as Partial<GithubService>,
@@ -1295,7 +1295,7 @@ describe('ProjectWorkspaceService', () => {
       await expect(
         service.mergePullRequest('p1', 'u1', 'gho_user', 7, 'merge'),
       ).resolves.toEqual(refusal);
-      expect(recordProjectEvent).not.toHaveBeenCalled();
+      expect(recordBestEffort).not.toHaveBeenCalled();
     });
 
     it('is a 404 when the pull request itself cannot be found', async () => {

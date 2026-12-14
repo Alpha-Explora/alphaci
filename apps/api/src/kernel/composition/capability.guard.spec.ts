@@ -20,8 +20,7 @@ const makeContext = (session: Record<string, unknown>) =>
 
 const makeResolver = (capabilities: readonly CapabilityKey[]) =>
   ({
-    for: jest.fn().mockReturnValue(new Set(capabilities)),
-    deployment: jest.fn(),
+    deployment: jest.fn().mockReturnValue(new Set(capabilities)),
   }) as unknown as CapabilityResolverPort;
 
 describe('CapabilityGuard', () => {
@@ -32,7 +31,7 @@ describe('CapabilityGuard', () => {
     const guard = new CapabilityGuard(reflector, resolver);
 
     expect(guard.canActivate(makeContext({}))).toBe(true);
-    expect(resolver.for).not.toHaveBeenCalled();
+    expect(resolver.deployment).not.toHaveBeenCalled();
   });
 
   it('allows a request when every required key is present', () => {
@@ -43,12 +42,10 @@ describe('CapabilityGuard', () => {
     const resolver = makeResolver([envProvisioning]);
     const guard = new CapabilityGuard(reflector, resolver);
 
-    expect(
-      guard.canActivate(
-        makeContext({ tenantId: 'tenant-1', user: { id: 'user-1' } }),
-      ),
-    ).toBe(true);
-    expect(resolver.for).toHaveBeenCalledWith({ tenantId: 'tenant-1' });
+    expect(guard.canActivate(makeContext({ user: { id: 'user-1' } }))).toBe(
+      true,
+    );
+    expect(resolver.deployment).toHaveBeenCalledTimes(1);
   });
 
   it('hides a route with a generic not-found response when a key is absent', () => {
@@ -61,7 +58,7 @@ describe('CapabilityGuard', () => {
 
     let thrown: unknown;
     try {
-      guard.canActivate(makeContext({ tenantId: 'tenant-1' }));
+      guard.canActivate(makeContext({ user: { id: 'user-1' } }));
     } catch (error) {
       thrown = error;
     }
@@ -73,21 +70,7 @@ describe('CapabilityGuard', () => {
     expect((thrown as NotFoundException).message).not.toContain(
       envProvisioning,
     );
-    expect(resolver.for).toHaveBeenCalledWith({ tenantId: 'tenant-1' });
-  });
-
-  it('forwards an empty subject when the authenticated session has no tenant', () => {
-    const reflector = new Reflector();
-    jest
-      .spyOn(reflector, 'getAllAndOverride')
-      .mockReturnValue([envProvisioning]);
-    const resolver = makeResolver([envProvisioning]);
-    const guard = new CapabilityGuard(reflector, resolver);
-
-    expect(guard.canActivate(makeContext({ user: { id: 'user-1' } }))).toBe(
-      true,
-    );
-    expect(resolver.for).toHaveBeenCalledWith({});
+    expect(resolver.deployment).toHaveBeenCalledTimes(1);
   });
 
   it('reads required keys from the shared capability metadata key', () => {

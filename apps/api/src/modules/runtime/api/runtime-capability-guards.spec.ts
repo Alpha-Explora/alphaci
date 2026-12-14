@@ -52,8 +52,7 @@ describe('runtime capability guard order', () => {
 
   it('returns 404 before subscription lookup when composition is absent', async () => {
     const capabilityResolver = {
-      for: jest.fn().mockReturnValue(new Set()),
-      deployment: jest.fn(),
+      deployment: jest.fn().mockReturnValue(new Set()),
     };
     const subscriptionAccess = {
       getForUser: jest.fn(),
@@ -97,7 +96,6 @@ describe('runtime capability guard order', () => {
           onboardingCompleted: true,
           isInternal: false,
         },
-        tenantId: 'tenant-1',
       } as never;
       next();
     });
@@ -109,9 +107,7 @@ describe('runtime capability guard order', () => {
       );
 
       expect(response.status).toBe(404);
-      expect(capabilityResolver.for).toHaveBeenCalledWith({
-        tenantId: 'tenant-1',
-      });
+      expect(capabilityResolver.deployment).toHaveBeenCalledTimes(1);
       expect(subscriptionAccess.getForUser).not.toHaveBeenCalled();
     } finally {
       await app.close();
@@ -120,8 +116,9 @@ describe('runtime capability guard order', () => {
 
   it('preserves Billing response when composition is present', async () => {
     const capabilityResolver = {
-      for: jest.fn().mockReturnValue(new Set(['runtime.env-provisioning'])),
-      deployment: jest.fn(),
+      deployment: jest
+        .fn()
+        .mockReturnValue(new Set(['runtime.env-provisioning'])),
     };
     const subscriptionAccess = {
       getForUser: jest.fn().mockResolvedValue({ status: 'inactive' }),
@@ -165,7 +162,6 @@ describe('runtime capability guard order', () => {
           onboardingCompleted: true,
           isInternal: false,
         },
-        tenantId: 'tenant-1',
       } as never;
       next();
     });
