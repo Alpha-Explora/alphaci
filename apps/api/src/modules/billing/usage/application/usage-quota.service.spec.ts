@@ -7,6 +7,15 @@ import type { DatabaseService } from '#kernel/db/database.service';
 import type { ManagedQuotaDefinition } from '#kernel/ports/usage-quota.port';
 import { UsageQuotaService } from './usage-quota.service';
 
+interface UsageFixture {
+  internal?: boolean;
+  projects?: number;
+  deploymentTargets?: number;
+  envKeys?: number;
+  workflowPrs?: number;
+  managed?: Record<string, number>;
+}
+
 const makeDatabaseService = (query: jest.Mock, isEnabled = true) =>
   ({
     query,
@@ -45,9 +54,49 @@ describe('UsageQuotaService', () => {
   const capabilityResolver = { deployment: jest.fn() };
   let query: jest.Mock;
   let service: UsageQuotaService;
+  const directory = { findUsers: jest.fn() };
+  const projectFootprint = {
+    countOwnedProjects: jest.fn(),
+    listOwnedProjectIds: jest.fn(),
+    countWorkflowUpdateRequests: jest.fn(),
+  };
+  const runtimeUsage = {
+    countProjectUsage: jest.fn(),
+    countManagedTargets: jest.fn(),
+  };
+  const makeService = (databaseEnabled = true) =>
+    new UsageQuotaService(
+      makeDatabaseService(query, databaseEnabled),
+      configService as never,
+      capabilityResolver,
+      directory as never,
+      projectFootprint as never,
+      runtimeUsage,
+    );
+  const givenUsage = (fixture: UsageFixture) => {
+    directory.findUsers.mockImplementation((ids: string[]) =>
+      Promise.resolve(
+        ids.map((id) => ({ id, internal: fixture.internal ?? false })),
+      ),
+    );
+    projectFootprint.listOwnedProjectIds.mockResolvedValue(['project-1']);
+    projectFootprint.countOwnedProjects.mockImplementation((ids: string[]) =>
+      Promise.resolve(new Map(ids.map((id) => [id, fixture.projects ?? 0]))),
+    );
+    projectFootprint.countWorkflowUpdateRequests.mockResolvedValue(
+      fixture.workflowPrs ?? 0,
+    );
+    runtimeUsage.countProjectUsage.mockResolvedValue({
+      deploymentTargets: fixture.deploymentTargets ?? 0,
+      envKeys: fixture.envKeys ?? 0,
+      managedTargetsByProvider: new Map(Object.entries(fixture.managed ?? {})),
+    });
+  };
 
   beforeEach(() => {
+    jest.clearAllMocks();
     query = jest.fn();
+    givenUsage({});
     configService.getOrThrow.mockReturnValue({
       usageQuotas: { enabled: true },
       subscription: { gateEnabled: true },
@@ -55,38 +104,19 @@ describe('UsageQuotaService', () => {
     capabilityResolver.deployment.mockReturnValue(
       new Set(['billing.usage-quotas']),
     );
-    service = new UsageQuotaService(
-      makeDatabaseService(query),
-      configService as never,
-      capabilityResolver,
-    );
+    service = makeService();
     registerManagedQuotas(service);
   });
 
   it('returns local usage counters and free plan limits', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [{ is_internal: false }] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [
-          {
-            projects: '2',
-            deployment_targets: '2',
-            env_keys: '4',
-            workflow_prs: '1',
-            managed_provider: 'render',
-            managed_count: '1',
-          },
-          {
-            projects: '2',
-            deployment_targets: '2',
-            env_keys: '4',
-            workflow_prs: '1',
-            managed_provider: 'vercel',
-            managed_count: '0',
-          },
-        ],
-      });
+    givenUsage({
+      projects: 2,
+      deploymentTargets: 2,
+      envKeys: 4,
+      workflowPrs: 1,
+      managed: { render: 1, vercel: 0 },
+    });
+    query.mockResolvedValueOnce({ rows: [] });
 
     await expect(service.getUsage('user-1')).resolves.toMatchObject({
       enabled: true,
@@ -101,6 +131,10 @@ describe('UsageQuotaService', () => {
         }),
       ]),
     });
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(String(query.mock.calls[0]?.[0])).not.toMatch(
+      /identity\.|projects\.|env_provisioning\./,
+    );
   });
 
   it('uses Pro quota limits when subscription gating is disabled', async () => {
@@ -108,9 +142,7 @@ describe('UsageQuotaService', () => {
       subscription: { gateEnabled: false },
       usageQuotas: { enabled: true },
     });
-    query
-      .mockResolvedValueOnce({ rows: [{ is_internal: false }] })
-      .mockResolvedValueOnce({ rows: [{ projects: '4' }] });
+    givenUsage({ projects: 4 });
     await expect(service.getUsage('user-1')).resolves.toMatchObject({
       enabled: true,
       plan: 'pro',
@@ -121,29 +153,14 @@ describe('UsageQuotaService', () => {
   });
 
   it('treats pro_monthly subscriptions as pro quota plan', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [{ is_internal: false }] })
-      .mockResolvedValueOnce({ rows: [{ plan_code: 'pro_monthly' }] })
-      .mockResolvedValueOnce({
-        rows: [
-          {
-            projects: '4',
-            deployment_targets: '6',
-            env_keys: '26',
-            workflow_prs: '6',
-            managed_provider: 'render',
-            managed_count: '2',
-          },
-          {
-            projects: '4',
-            deployment_targets: '6',
-            env_keys: '26',
-            workflow_prs: '6',
-            managed_provider: 'vercel',
-            managed_count: '2',
-          },
-        ],
-      });
+    givenUsage({
+      projects: 4,
+      deploymentTargets: 6,
+      envKeys: 26,
+      workflowPrs: 6,
+      managed: { render: 2, vercel: 2 },
+    });
+    query.mockResolvedValueOnce({ rows: [{ plan_code: 'pro_monthly' }] });
 
     await expect(service.getUsage('user-1')).resolves.toMatchObject({
       plan: 'pro',
@@ -154,21 +171,8 @@ describe('UsageQuotaService', () => {
   });
 
   it('blocks actions that would exceed enabled quotas', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [{ is_internal: false }] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [
-          {
-            projects: '3',
-            deployment_targets: '0',
-            env_keys: '0',
-            workflow_prs: '0',
-            managed_provider: 'render',
-            managed_count: '0',
-          },
-        ],
-      });
+    givenUsage({ projects: 3, managed: { render: 0 } });
+    query.mockResolvedValueOnce({ rows: [] });
 
     await expect(
       service.assertWithinLimit('user-1', 'projects'),
@@ -176,30 +180,24 @@ describe('UsageQuotaService', () => {
   });
 
   it('exempts internal users from quota enforcement even when over the limit', async () => {
-    query.mockResolvedValueOnce({ rows: [{ is_internal: true }] });
+    givenUsage({ internal: true, projects: 99 });
 
     await expect(
       service.assertWithinLimit('internal-user', 'projects'),
     ).resolves.toBeUndefined();
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).not.toHaveBeenCalled();
+    expect(projectFootprint.countOwnedProjects).not.toHaveBeenCalled();
   });
 
   it('reports quotas as disabled and never upgrade-required for internal users', async () => {
-    query
-      .mockResolvedValueOnce({ rows: [{ is_internal: true }] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [
-          {
-            projects: '99',
-            deployment_targets: '99',
-            env_keys: '99',
-            workflow_prs: '99',
-            managed_provider: 'render',
-            managed_count: '99',
-          },
-        ],
-      });
+    givenUsage({
+      internal: true,
+      projects: 99,
+      deploymentTargets: 99,
+      envKeys: 99,
+      workflowPrs: 99,
+      managed: { render: 99 },
+    });
 
     const usage = await service.getUsage('internal-user');
 
@@ -232,7 +230,7 @@ describe('UsageQuotaService', () => {
 
     it('rejects new managed targets once the platform fleet cap is reached', async () => {
       withFleetCap('render', 2);
-      query.mockResolvedValueOnce({ rows: [{ count: '2' }] });
+      runtimeUsage.countManagedTargets.mockResolvedValueOnce(2);
 
       await expect(
         service.assertManagedFleetCapacity({
@@ -246,7 +244,7 @@ describe('UsageQuotaService', () => {
 
     it('allows a managed target while under the fleet cap', async () => {
       withFleetCap('vercel', 5);
-      query.mockResolvedValueOnce({ rows: [{ count: '1' }] });
+      runtimeUsage.countManagedTargets.mockResolvedValueOnce(1);
 
       await expect(
         service.assertManagedFleetCapacity({
@@ -269,15 +267,11 @@ describe('UsageQuotaService', () => {
           providerLabel: 'Render',
         }),
       ).resolves.toBeUndefined();
-      expect(query).not.toHaveBeenCalled();
+      expect(runtimeUsage.countManagedTargets).not.toHaveBeenCalled();
     });
 
     it('is a no-op when the database is not configured', async () => {
-      service = new UsageQuotaService(
-        makeDatabaseService(query, false),
-        configService as never,
-        capabilityResolver,
-      );
+      service = makeService(false);
       registerManagedQuotas(service);
 
       await expect(
@@ -288,7 +282,7 @@ describe('UsageQuotaService', () => {
           providerLabel: 'Render',
         }),
       ).resolves.toBeUndefined();
-      expect(query).not.toHaveBeenCalled();
+      expect(runtimeUsage.countManagedTargets).not.toHaveBeenCalled();
     });
   });
 });

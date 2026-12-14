@@ -205,16 +205,6 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
 const TRANSITIONAL_SOURCE_REFERENCES = new Map([
   ['src/kernel/events/outbox.repository.ts', pairs(['platform.outbox_events'])],
   [
-    'src/modules/billing/usage/application/usage-quota.service.ts',
-    pairs([
-      'env_provisioning.project_deployment_targets',
-      'env_provisioning.project_env_var_metadata',
-      'identity.app_users',
-      'projects.project_workflow_update_requests',
-      'projects.provisioned_projects',
-    ]),
-  ],
-  [
     'src/modules/identity-access/admin/infrastructure/admin.repository.ts',
     pairs([
       'projects.provisioned_projects',
