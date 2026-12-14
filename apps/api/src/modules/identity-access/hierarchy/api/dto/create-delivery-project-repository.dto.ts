@@ -1,3 +1,4 @@
+import type { RepositoryHostingSummary } from '@alphaci/api-contracts';
 import {
   IsIn,
   IsInt,
@@ -72,14 +73,7 @@ export class CreateDeliveryProjectRepositoryDto {
   deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
-export interface RepositoryHostingSummary {
-  outcome: 'provisioned' | 'partial' | 'failed' | 'skipped';
-  failures: Array<{
-    slot: string;
-    provider: string;
-    reason: string;
-  }>;
-}
+export type { RepositoryHostingSummary };
 
 export function summarizeHosting(
   result: DeploymentProvisioningResult,

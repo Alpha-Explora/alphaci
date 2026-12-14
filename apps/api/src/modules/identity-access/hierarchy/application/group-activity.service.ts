@@ -1,4 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type {
+  GroupActivityItem,
+  GroupActivityResponse,
+  GroupActivityTargetType,
+} from '@alphaci/api-contracts';
 
 import {
   GROUP_ACTIVITY_LOG,
@@ -8,30 +13,6 @@ import {
 import { HierarchyAccessService } from './hierarchy-access.service';
 import type { QueryActivityDto } from '../api/dto/query-activity.dto';
 import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
-
-export type ActivityTargetType =
-  | 'group'
-  | 'system'
-  | 'delivery_project'
-  | 'repository'
-  | 'assignment'
-  | 'configuration';
-
-export interface GroupActivityItem {
-  id: string;
-  eventCode: string;
-  message: string;
-  actorUserId: string | null;
-  actorLabel: string | null;
-  targetType: ActivityTargetType;
-  targetId: string | null;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  githubLink?: {
-    type: 'commit' | 'pull_request' | 'workflow_run' | 'deployment';
-    url: string;
-  };
-}
 
 @Injectable()
 export class GroupActivityService {
@@ -45,7 +26,7 @@ export class GroupActivityService {
     groupId: string,
     userId: string,
     query: QueryActivityDto,
-  ): Promise<{ items: GroupActivityItem[]; nextCursor: string | null }> {
+  ): Promise<GroupActivityResponse> {
     await this.accessService.assertGroupManagerOrPlatformAdmin(
       groupId,
       userId,
@@ -87,7 +68,7 @@ export class GroupActivityService {
   private resolveTarget(
     eventCode: string,
     metadata: Record<string, unknown>,
-  ): { targetType: ActivityTargetType; targetId: string | null } {
+  ): { targetType: GroupActivityTargetType; targetId: string | null } {
     const asString = (value: unknown): string | null =>
       typeof value === 'string' ? value : null;
 

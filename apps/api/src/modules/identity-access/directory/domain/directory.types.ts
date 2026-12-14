@@ -1,3 +1,5 @@
+import type { DirectoryEntry } from '@alphaci/api-contracts';
+
 export type MemberDirectorySourceKind = 'github_org' | 'accounts';
 
 export interface DirectoryCaller {
@@ -14,14 +16,7 @@ export type DirectoryRead =
   | { kind: 'ok'; people: DirectoryPerson[] }
   | { kind: 'unavailable'; reason: string };
 
-export interface DirectoryEntry {
-  id: string | null;
-  login: string;
-  name: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  hasAccount: boolean;
-}
+export type { DirectoryEntry };
 
 export interface DirectoryDescription {
   source: MemberDirectorySourceKind;

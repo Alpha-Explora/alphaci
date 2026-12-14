@@ -135,6 +135,30 @@ function RevocationAlert({ count }: Readonly<{ count: number }>) {
   );
 }
 
+function AssignmentIdentity({
+  userId,
+  sync,
+  githubSyncLive,
+}: Readonly<{
+  userId: string;
+  sync?: RepositoryAccessStatus;
+  githubSyncLive: boolean;
+}>) {
+  return (
+    <div className="hier-row-identity">
+      <Avatar login={sync?.login} name={sync?.name} />
+      <div className="hier-row-name">
+        <strong>{sync?.name ?? sync?.login ?? userId}</strong>
+        {githubSyncLive ? (
+          <AssignmentSyncText sync={sync} />
+        ) : (
+          <span>GitHub synchronization is off</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AssignmentRow({
   assignment,
   sync,
@@ -160,23 +184,11 @@ function AssignmentRow({
     : undefined;
   return (
     <div className="hier-row" style={failedStyle}>
-      <div className="hier-row-identity">
-        <Avatar
-          login={assignment.login}
-          name={assignment.name}
-          avatarUrl={assignment.avatarUrl}
-        />
-        <div className="hier-row-name">
-          <strong>
-            {assignment.name || assignment.login || assignment.userId}
-          </strong>
-          {githubSyncLive ? (
-            <AssignmentSyncText sync={sync} />
-          ) : (
-            <span>GitHub synchronization is off</span>
-          )}
-        </div>
-      </div>
+      <AssignmentIdentity
+        userId={assignment.userId}
+        sync={sync}
+        githubSyncLive={githubSyncLive}
+      />
       <AssignmentActions
         assignment={assignment}
         sync={githubSyncLive ? sync : undefined}

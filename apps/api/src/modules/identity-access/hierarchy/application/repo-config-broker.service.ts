@@ -1,4 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type {
+  ConfigurationDeleteResponse,
+  ConfigurationWriteResponse,
+  RepositoryConfigurationResponse,
+} from '@alphaci/api-contracts';
 import { badRequest, forbidden } from '#kernel/http/coded-errors';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
@@ -40,18 +45,7 @@ export class RepoConfigBrokerService {
   async listConfiguration(
     repositoryId: string,
     userId: string,
-  ): Promise<{
-    variables: Array<{
-      name: string;
-      environmentScope: EnvironmentScope;
-      updatedAt: string;
-    }>;
-    secrets: Array<{
-      name: string;
-      environmentScope: EnvironmentScope;
-      updatedAt: string;
-    }>;
-  }> {
+  ): Promise<RepositoryConfigurationResponse> {
     await this.accessService.assertRepositoryVisible(repositoryId, userId);
     const [variables, secrets] = await Promise.all([
       this.changesRepository.listCurrentNames(repositoryId, 'variable'),
@@ -66,7 +60,7 @@ export class RepoConfigBrokerService {
     name: string,
     value: string,
     environmentScope: EnvironmentScope,
-  ): Promise<{ written: true }> {
+  ): Promise<ConfigurationWriteResponse> {
     return this.write(repositoryId, userId, {
       name,
       value,
@@ -81,7 +75,7 @@ export class RepoConfigBrokerService {
     name: string,
     value: string,
     environmentScope: EnvironmentScope,
-  ): Promise<{ written: true }> {
+  ): Promise<ConfigurationWriteResponse> {
     return this.write(repositoryId, userId, {
       name,
       value,
@@ -95,7 +89,7 @@ export class RepoConfigBrokerService {
     userId: string,
     configurationType: 'variable' | 'secret',
     name: string,
-  ): Promise<{ deleted: true }> {
+  ): Promise<ConfigurationDeleteResponse> {
     if (configurationType !== 'variable' && configurationType !== 'secret') {
       throw badRequest(
         'CONFIG_TYPE_INVALID',
@@ -153,7 +147,7 @@ export class RepoConfigBrokerService {
       environmentScope: EnvironmentScope;
       configurationType: 'variable' | 'secret';
     },
-  ): Promise<{ written: true }> {
+  ): Promise<ConfigurationWriteResponse> {
     this.assertValidName(input.name);
     const { groupId, repository } = await this.assertWriteAccess(
       repositoryId,
