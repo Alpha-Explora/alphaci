@@ -6,7 +6,6 @@ import { downloadBlob } from '@/shared/browser/download-blob';
 
 import { ciRunReportRepository } from '../../data/ci-run-report-repository';
 import { projectQaRunsRepository } from '../../data/project-qa-runs-repository';
-import { qaRunsRepository } from '../../data/qa-runs-repository';
 import {
   ciRunReportFilename,
   ciRunReportPageHref,
@@ -17,11 +16,7 @@ import {
   projectReportFilename,
   projectReportPageHref,
 } from '../../model/project-report-rules';
-import {
-  exportErrorMessage,
-  reportFilename,
-  reportPageHref,
-} from '../../model/qa-report-rules';
+import { exportErrorMessage } from '../../model/qa-report-rules';
 
 export type QaExportStatus =
   'idle' | 'copying' | 'copied' | 'downloading' | 'failed';
@@ -145,28 +140,6 @@ export function useExportViewModel(source: QaExportSource): QaExportViewModel {
   };
 }
 
-export function useQaExportViewModel(options: {
-  projectId: string;
-  runId: string;
-}): QaExportViewModel {
-  const { projectId, runId } = options;
-  return useExportViewModel({
-    pdfHref: reportPageHref(projectId, runId, { print: true }),
-    fetchMarkdown: () => qaRunsRepository.reportMarkdown(projectId, runId),
-    fetchJson: async () => {
-      const report = await qaRunsRepository.report(projectId, runId);
-      return { filename: reportFilename(report, 'json'), report };
-    },
-    fetchExcel: async () => {
-      const [report, workbook] = await Promise.all([
-        qaRunsRepository.report(projectId, runId),
-        qaRunsRepository.reportExcel(projectId, runId),
-      ]);
-      return { filename: reportFilename(report, 'xlsx'), workbook };
-    },
-  });
-}
-
 export function useProjectQaExportViewModel(options: {
   deliveryProjectId: string;
   runId: string;
@@ -182,7 +155,6 @@ export function useProjectQaExportViewModel(options: {
         runId,
       );
       const named = normalizeProjectReport(body);
-      if (!named) throw new Error('The server did not return the QA report.');
       return { filename: projectReportFilename(named, 'json'), report: body };
     },
     fetchExcel: async () => {

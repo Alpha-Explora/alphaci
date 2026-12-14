@@ -11,6 +11,7 @@ import {
 } from '@/features/workflows/studio/model/studio-command-payloads';
 import { attachExistingRepositoryHref } from '@/features/groups/model/add-repository-rules';
 import { actingQaRole, parseSpecialAccess } from '@/shared/api/special-access';
+import { promotionWire } from './checklists/qa-promotion-fixtures';
 
 describe('special access', () => {
   it('keeps known grants only', () => {
@@ -44,20 +45,22 @@ describe('special access', () => {
 });
 
 describe('deployment override', () => {
-  const blocked = normalizePromotionStatus({
-    eligible: false,
-    canMerge: true,
-    canOverride: true,
-    scope: 'project',
-    headSha: 'a'.repeat(40),
-    reasons: ['1 item is waiting for the Product owner to pass it'],
-    run: {
-      id: 'run-1',
-      verdict: 'APPROVED',
-      signedAt: '2026-10-28T00:00:00Z',
-      stale: false,
-    },
-  });
+  const blocked = normalizePromotionStatus(
+    promotionWire({
+      eligible: false,
+      canMerge: true,
+      canOverride: true,
+      scope: 'project',
+      headSha: 'a'.repeat(40),
+      reasons: ['1 item is waiting for the Product owner to pass it'],
+      run: {
+        id: 'run-1',
+        verdict: 'APPROVED',
+        signedAt: '2026-10-28T00:00:00Z',
+        stale: false,
+      },
+    }),
+  );
 
   it('reads canOverride and offers the override only while the gate is closed', () => {
     expect(blocked.canOverride).toBe(true);
@@ -68,7 +71,6 @@ describe('deployment override', () => {
     expect(canOfferOverride({ ...blocked, iterationDelivered: true })).toBe(
       false,
     );
-    expect(normalizePromotionStatus({}).canOverride).toBe(false);
   });
 
   it('asks for a reason of at least 15 characters', () => {

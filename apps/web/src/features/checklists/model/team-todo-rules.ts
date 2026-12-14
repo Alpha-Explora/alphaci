@@ -1,9 +1,6 @@
-import {
-  BACKLOG_PRIORITIES,
-  dueLabel,
-  dueState,
-  priorityLabel,
-} from './backlog-schedule-rules';
+import { dueLabel, dueState, priorityLabel } from './backlog-schedule-rules';
+import type { ProjectTodo, ProjectTodoList } from '@/shared/api/contracts';
+
 import { qaCodeMessage } from './qa-error-messages';
 import type {
   CreateTeamTodoInput,
@@ -12,16 +9,7 @@ import type {
   TeamTodoList,
   TodoPerson,
 } from './team-todo-types';
-import {
-  errorCode,
-  errorStatus,
-  oneOf,
-  positiveInt,
-  record,
-  records,
-  text,
-  type Loose,
-} from './wire-readers';
+import { errorCode, errorStatus } from './wire-readers';
 
 export const TEAM_TODO_TITLE_MAX = 200;
 export const EMPTY_TODO_DRAFT: TeamTodoDraft = {
@@ -31,50 +19,26 @@ export const EMPTY_TODO_DRAFT: TeamTodoDraft = {
   priority: '',
 };
 
-function personFrom(value: unknown): TodoPerson | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  return id ? { id, login: text(raw?.login) } : null;
-}
-
-function dateOnly(value: unknown): string | null {
-  const date = text(value);
-  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
-}
-
-function todoFrom(raw: Loose): TeamTodo | null {
-  const id = text(raw.id);
-  const title = text(raw.title);
-  if (!id || !title) return null;
+export function normalizeTeamTodo(todo: ProjectTodo): TeamTodo {
   return {
-    id,
-    title,
-    notes: text(raw.notes),
-    assignee: personFrom(raw.assignee),
-    dueDate: dateOnly(raw.dueDate),
-    priority: oneOf(raw.priority, BACKLOG_PRIORITIES),
-    status: raw.status === 'done' ? 'done' : 'open',
-    createdByLogin: text(record(raw.createdBy)?.login),
-    completedByLogin: text(raw.completedByLogin),
-    rowVersion: positiveInt(raw.rowVersion) ?? 1,
-    canEdit: raw.canEdit === true,
+    id: todo.id,
+    title: todo.title,
+    notes: todo.notes,
+    assignee: todo.assignee,
+    dueDate: todo.dueDate,
+    priority: todo.priority,
+    status: todo.status,
+    createdByLogin: todo.createdBy.login,
+    completedByLogin: todo.completedByLogin,
+    rowVersion: todo.rowVersion,
+    canEdit: todo.canEdit,
   };
 }
 
-export function normalizeTeamTodo(value: unknown): TeamTodo | null {
-  const raw = record(value);
-  return raw ? todoFrom(raw) : null;
-}
-
-export function normalizeTeamTodoList(value: unknown): TeamTodoList {
-  const raw = record(value) ?? {};
+export function normalizeTeamTodoList(list: ProjectTodoList): TeamTodoList {
   return {
-    todos: records(raw.todos)
-      .map(todoFrom)
-      .filter((todo): todo is TeamTodo => todo !== null),
-    assignees: records(raw.assignees)
-      .map(personFrom)
-      .filter((person): person is TodoPerson => person !== null),
+    todos: list.todos.map(normalizeTeamTodo),
+    assignees: list.assignees,
   };
 }
 

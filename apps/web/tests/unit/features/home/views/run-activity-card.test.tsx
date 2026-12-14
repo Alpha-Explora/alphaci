@@ -138,13 +138,11 @@ describe('Home run card', () => {
         }
         portfolio={[]}
         assignments={[]}
-        activity={[]}
         projects={[project]}
         runs={[FAILED]}
         workflowHistoryCount={0}
         loading={false}
         reduced
-        canOpenActivity={false}
         shortcuts={['runs']}
       />,
     );

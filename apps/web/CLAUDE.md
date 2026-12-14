@@ -197,10 +197,9 @@ didn't move a cascade winner.
 ### API base URL
 
 `request.ts` resolves the base once, at module load:
-`NEXT_PUBLIC_API_BASE_URL`, else the legacy `NEXT_PUBLIC_API_URL` (with a
-production warning), else `http://localhost:4000` (with a production error).
-A value without `/api/v1` gets it appended. `NEXT_PUBLIC_*` values are inlined
-at build time, so changing one needs a rebuild.
+`NEXT_PUBLIC_API_BASE_URL`, else `http://localhost:4000` (with a production
+error). A value without `/api/v1` gets it appended. `NEXT_PUBLIC_*` values are
+inlined at build time, so changing one needs a rebuild.
 
 Relative `/api/v1` means same origin: the self-hosted image relies on Caddy to
 route `/api/*` to the backend. On a hosted deployment, `API_PROXY_TARGET`
@@ -233,7 +232,7 @@ sign-out; do not call `logout()` and `refresh()` by hand.
 
 ## Routes
 
-28 pages plus the `/healthz` route handler. Everything except `/`, `/login`,
+27 pages plus the `/healthz` route handler. Everything except `/`, `/login`,
 `/signup` and `/auth/callback` is a one-line re-export from a feature. The
 generated [route map](../../docs/architecture/web/route-map.generated.md) is the full list.
 
@@ -243,8 +242,7 @@ generated [route map](../../docs/architecture/web/route-map.generated.md) is the
 /home  /inbox  /guide  /settings     /admin  /admin/feedback  /admin/users/[id]
 /workflows  /teams  /checklists  /activity  /hosts
 /runs  /runs/report
-/projects/[projectId]                /projects/[projectId]/qa/report/[runId]
-/qa/project-report/[deliveryProjectId]/[runId]
+/projects/[projectId]                /qa/project-report/[deliveryProjectId]/[runId]
 /groups/[groupId]  .../activity  .../members  .../systems  .../systems/[systemId]
 /groups/[groupId]/repositories/[repositoryId]
 /groups/[groupId]/delivery-projects/[deliveryProjectId]
@@ -257,14 +255,12 @@ The team pages all show the team selected in the header's workspace picker
 (the only team selector; one list under "Your teams", sorted by name, where a
 platform admin's non-member teams are merged in; a "+" Create team button sits
 at the right end of that heading for Team leads and Admins): `/workflows` its
-Project cards, `/teams` its members, `/checklists` its QA checklist templates,
+Project cards, `/teams` its members, `/checklists` its older QA checklists (read-only),
 `/activity` its activity & audit feed, and `/settings?tab=team` its own
 settings. `/teams` forwards old `?section=` links to those pages
 (`legacyTeamsRedirect` in `features/teams/model/teams-rules.ts`). The sidebar
-offers Activity only to whoever the backend lets read the feed — a Team lead
-(global app role `lead`) who belongs to the selected team, or an admin /
-platform admin (`canOpenTeamActivity` in
-`features/workspace/selection/model/workspace-types.ts`).
+and Home have no Activity entry; the team pages link to the group feed, which
+the backend shows only to a Team lead of that team or an admin.
 
 ---
 
@@ -491,13 +487,10 @@ See `.env.example`. All values are read at build time.
 ```
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/api/v1  # backend API base; /api/v1 is appended if missing
 # API_PROXY_TARGET=https://api.example.com             # optional same-origin proxy (hosted only)
-NEXT_PUBLIC_USE_MOCK=false                             # true = runs list from a local fixture
 NEXT_PUBLIC_DEV_QUICK_LOGIN=false                      # local dev only; backend needs DEV_QUICK_LOGIN=true
 ALPHACI_BUILD_PROFILE=enterprise                       # hosted | enterprise
 ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
 ```
-
-`NEXT_PUBLIC_API_URL` is a legacy alias for the API base.
 
 ---
 
@@ -506,7 +499,7 @@ ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
 Four-stage `Dockerfile` on `node:26-alpine` (`base` → `deps` → `builder` →
 `runner`). `base` runs `apk upgrade --no-cache`. `builder` takes build args
 `NEXT_PUBLIC_API_BASE_URL`, `ALPHACI_BUILD_PROFILE` and `ALPHACI_EDITION`, and
-pins `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`.
+pins `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`.
 `runner` installs with `--omit=dev`, removes npm/npx, copies `.next`, `public`
 and the `next.config.ts` closure (`next start` loads it again), and starts
 `node node_modules/next/dist/bin/next start -p 3000`. Exposes 3000. A

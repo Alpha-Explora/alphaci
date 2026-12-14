@@ -81,7 +81,7 @@ function setup({
     canAccessWorkspace: jest.fn().mockResolvedValue(member),
     canAccessProject: jest.fn().mockResolvedValue(member),
   } as unknown as jest.Mocked<QaAccessService>;
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const { service: iterations } = fakeIterations(
     delivered ? deliveredIterationRow() : undefined,
   );
@@ -116,7 +116,7 @@ describe('QaTestCasesService - who writes test cases', () => {
         'it-1',
       );
       expect(result).toEqual({ itemId: 'item-1', testCategories: [] });
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'qa.requirement.test_cases_changed',
         }),

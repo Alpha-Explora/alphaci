@@ -5,7 +5,11 @@ import { projectQaRunsRepository } from '../../../../../src/features/checklists/
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -70,10 +74,12 @@ function Harness() {
 describe('Sign off from the QA checklist panel', () => {
   it('opens the dialog in <body>, outside the panel that would cut it to its width', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({ items: [runItemWire({ status: 'passed' })] }),
-        heads: [],
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ items: [runItemWire({ status: 'passed' })] }),
+          heads: [],
+        }),
+      ),
     );
     const panel = document.createElement('div');
     panel.style.width = '320px';

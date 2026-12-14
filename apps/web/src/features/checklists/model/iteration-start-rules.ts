@@ -1,4 +1,4 @@
-import type { AppRole } from '@/shared/api/contracts';
+import type { AppRole, StartedIterationWire } from '@/shared/api/contracts';
 
 import {
   iterationDateLabel,
@@ -18,7 +18,7 @@ import type {
   VersionNumbers,
 } from './iteration-types';
 import { qaCodeMessage } from './qa-error-messages';
-import { errorCode, errorStatus, record } from './wire-readers';
+import { errorCode, errorStatus } from './wire-readers';
 
 export const ITERATION_GOAL_MAX = 120;
 
@@ -53,12 +53,7 @@ export function waitingForNextIterationText(
   iteration: DeliveredIteration,
   locale?: string,
 ): string {
-  const versioned =
-    Boolean(iteration.version) || Boolean(iteration.versionLabel);
-  const next = versioned
-    ? 'the next version'
-    : `version ${String(iteration.number + 1)}`;
-  return `${iterationDeliveredOnText(iteration, locale)} Waiting for the Product owner to start ${next}.`;
+  return `${iterationDeliveredOnText(iteration, locale)} Waiting for the Product owner to start the next version.`;
 }
 
 export function iterationNextStep(
@@ -67,14 +62,13 @@ export function iterationNextStep(
   locale?: string,
 ): IterationNextStep {
   if (current?.iteration.status !== 'delivered') return NONE;
-  if (current.canStartNext === false) {
+  if (!current.canStartNext) {
     return {
       kind: 'waiting',
       text: waitingForNextIterationText(current.iteration, locale),
     };
   }
-  if (current.canStartNext !== true || !roleCanStartIteration(role))
-    return NONE;
+  if (!roleCanStartIteration(role)) return NONE;
   return {
     kind: 'start',
     nextNumber: current.iteration.number + 1,
@@ -99,9 +93,10 @@ export function startIterationInput(
   };
 }
 
-export function normalizeStartedIteration(value: unknown): StartedIteration {
-  const raw = record(value) ?? {};
-  return { iteration: normalizeIteration(raw.iteration) };
+export function normalizeStartedIteration(
+  wire: StartedIterationWire,
+): StartedIteration {
+  return { iteration: normalizeIteration(wire.iteration) };
 }
 
 export function startIterationDescription(
@@ -123,12 +118,15 @@ function bumped(
   previous: VersionNumbers,
   revision: RevisionType,
 ): VersionNumbers {
-  const patch = previous.patch ?? 0;
   if (revision === 'major')
     return { major: previous.major + 1, minor: 0, patch: 0 };
   if (revision === 'minor')
     return { major: previous.major, minor: previous.minor + 1, patch: 0 };
-  return { major: previous.major, minor: previous.minor, patch: patch + 1 };
+  return {
+    major: previous.major,
+    minor: previous.minor,
+    patch: previous.patch + 1,
+  };
 }
 
 export function nextIterationVersion(
@@ -136,13 +134,7 @@ export function nextIterationVersion(
   revision: RevisionType,
 ): IterationVersion {
   const next = bumped(previous, revision);
-  const patch = next.patch ?? 0;
-  return {
-    major: next.major,
-    minor: next.minor,
-    patch,
-    label: `v${versionNumberText(next)}`,
-  };
+  return { ...next, label: `v${versionNumberText(next)}` };
 }
 
 export interface RevisionOption {
@@ -181,7 +173,7 @@ export function revisionOptions(
 const STATUS_COPY: Readonly<Record<number, string>> = {
   401: 'Your session has ended. Sign in again to start the next version.',
   403: 'Only a Product owner or admin can start the next version.',
-  404: 'This Project could not be found, or this server cannot start versions yet.',
+  404: 'This Project could not be found, or you are no longer in its team.',
 };
 
 export function startIterationErrorMessage(cause: unknown): string {

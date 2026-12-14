@@ -21,6 +21,14 @@ function check(
     name,
     status: conclusion === null ? 'in_progress' : 'completed',
     conclusion,
+    id: null,
+    kind: 'status',
+    workflowName: null,
+    event: null,
+    jobId: null,
+    title: null,
+    summary: null,
+    description: null,
     ...extra,
   };
 }
@@ -85,7 +93,7 @@ describe('stage pills', () => {
     ]);
   });
 
-  it('recognises a stage status from an older backend that sends no kind', () => {
+  it('recognises an ALPHACI stage status', () => {
     expect(stageOfCheck(check('alphaci/package'))).toBe('package');
   });
 
@@ -146,7 +154,7 @@ describe('groupPullRequestChecks', () => {
     expect(group!.rows.map((row) => row.key)).toEqual(['id-1', 'id-2', 'id-3']);
   });
 
-  it('keys same-named checks from an older backend apart by position', () => {
+  it('keys same-named checks without an id apart by position', () => {
     const [group] = groupPullRequestChecks([check('build'), check('build')]);
 
     expect(group!.name).toBe('Other checks');
@@ -156,7 +164,7 @@ describe('groupPullRequestChecks', () => {
 });
 
 describe("a check's detail", () => {
-  it('has none in the old shape, so it stays a plain row', () => {
+  it('has none without a title, summary, description, annotations or job, so it stays a plain row', () => {
     expect(checkHasDetail(check('build', 'failure'))).toBe(false);
     expect(
       checkStartsOpen({ check: check('build', 'failure'), tone: 'failure' }),
@@ -164,7 +172,17 @@ describe("a check's detail", () => {
   });
 
   it('opens a failed check that carries anything to read', () => {
-    const failed = check('lint', 'failure', { annotations: [{}] });
+    const failed = check('lint', 'failure', {
+      annotations: [
+        {
+          path: 'src/a.ts',
+          line: 3,
+          level: 'failure',
+          title: null,
+          message: 'Unexpected any',
+        },
+      ],
+    });
 
     expect(checkStartsOpen({ check: failed, tone: 'failure' })).toBe(true);
     expect(

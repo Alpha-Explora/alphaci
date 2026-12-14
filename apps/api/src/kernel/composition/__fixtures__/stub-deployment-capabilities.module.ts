@@ -6,7 +6,6 @@ import {
 } from '../capability-resolver.port';
 
 const noCapabilities: CapabilityResolverPort = {
-  for: () => new Set(),
   deployment: () => new Set(),
 };
 

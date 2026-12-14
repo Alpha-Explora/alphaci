@@ -28,9 +28,9 @@ const run = (items: ProjectQaRunItem[]) => ({ items }) as ProjectQaRun;
 describe('verdictsBySourceItem', () => {
   it("keys QA's verdicts by the requirement item each run item was taken from", () => {
     const verdicts = verdictsBySourceItem(
-      run([verdict('item-1', 'returned_to_dev'), verdict('item-2', 'passed')]),
+      run([verdict('item-1', 'failed'), verdict('item-2', 'passed')]),
     );
-    expect(verdicts.get('item-1')?.status).toBe('returned_to_dev');
+    expect(verdicts.get('item-1')?.status).toBe('failed');
     expect(verdicts.get('item-2')?.status).toBe('passed');
   });
 
@@ -42,9 +42,7 @@ describe('verdictsBySourceItem', () => {
 
 describe("itemFilterKey (the backend's bucketMyQaItem, for the chips)", () => {
   it('puts an item QA sent back under Returned by QA, whatever its Progress', () => {
-    const verdicts = verdictsBySourceItem(
-      run([verdict('item-1', 'returned_to_dev')]),
-    );
+    const verdicts = verdictsBySourceItem(run([verdict('item-1', 'failed')]));
     for (const progress of ['todo', 'in_progress', 'done'] as const) {
       expect(itemFilterKey({ id: 'item-1', progress }, verdicts)).toBe(
         'returned',
@@ -79,9 +77,7 @@ describe("itemFilterKey (the backend's bucketMyQaItem, for the chips)", () => {
 
 describe('checklistFilterCounts', () => {
   it('counts each item once, under All and under its own chip', () => {
-    const verdicts = verdictsBySourceItem(
-      run([verdict('a', 'returned_to_dev')]),
-    );
+    const verdicts = verdictsBySourceItem(run([verdict('a', 'failed')]));
     const counts = checklistFilterCounts(
       [
         {

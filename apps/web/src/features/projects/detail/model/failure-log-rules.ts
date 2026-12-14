@@ -1,44 +1,14 @@
+import type {
+  ProjectRunFailureEntry,
+  RunFailureLogResponse,
+} from '@/shared/api/contracts';
+
 export type LogUnavailableReason =
   'no-failed-job' | 'log-expired' | 'log-no-access';
 
-export interface FailureEntry {
-  jobId?: number;
-  jobName: string;
-  stepName?: string;
-  lines: readonly string[];
-  truncated: boolean;
-  reason?: 'log-expired' | 'log-no-access';
-  hint?: string;
-}
+export type FailureEntry = ProjectRunFailureEntry;
 
-export interface ReadableFailureLog {
-  available: boolean;
-  reason?: LogUnavailableReason;
-  jobId?: number;
-  jobName?: string;
-  stepName?: string;
-  lines?: readonly string[];
-  truncated?: boolean;
-  hint?: string;
-  failures?: readonly FailureEntry[];
-  omittedFailures?: number;
-}
-
-export function failureEntries(log: ReadableFailureLog): FailureEntry[] {
-  if (Array.isArray(log.failures) && log.failures.length > 0)
-    return [...log.failures];
-  if (!log.available || !log.lines || log.lines.length === 0) return [];
-  return [
-    {
-      jobId: log.jobId,
-      jobName: log.jobName ?? 'Failed job',
-      stepName: log.stepName,
-      lines: log.lines,
-      truncated: log.truncated === true,
-      hint: log.hint,
-    },
-  ];
-}
+export type ReadableFailureLog = RunFailureLogResponse;
 
 export function omittedFailuresLabel(
   log: Pick<ReadableFailureLog, 'omittedFailures'>,
@@ -52,7 +22,7 @@ export function failureForJob(
   log: ReadableFailureLog | null,
   jobId: number,
 ): FailureEntry | null {
-  return log?.failures?.find((entry) => entry.jobId === jobId) ?? null;
+  return log?.failures.find((entry) => entry.jobId === jobId) ?? null;
 }
 
 const UNAVAILABLE: Record<LogUnavailableReason, string> = {

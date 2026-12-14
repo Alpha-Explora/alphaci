@@ -6,25 +6,6 @@ import {
 } from '../../../../../../src/features/capabilities/current/model/capability-flags';
 
 describe('client composition capability projection', () => {
-  it('fails closed when a legacy capability response omits capability keys', () => {
-    const legacyCapabilities = {
-      ...disabledCapabilities(),
-      clientComposition: {
-        enabled: true,
-        clientId: 'legacy-client',
-        displayName: 'Legacy Client',
-        edition: 'enterprise',
-        disabledCapabilities: [],
-      },
-    } as Omit<CapabilitiesResponse, 'capabilityKeys'>;
-    delete (legacyCapabilities as Partial<CapabilitiesResponse>).capabilityKeys;
-
-    expect(
-      capabilityViewFlags(legacyCapabilities as CapabilitiesResponse)
-        .clientCompositionEnabled,
-    ).toBe(false);
-  });
-
   it('requires both backend membership and the backend-owned enabled field', () => {
     const withoutProjection: CapabilitiesResponse = {
       ...disabledCapabilities(),
@@ -67,29 +48,32 @@ describe('capabilityAvailability', () => {
 });
 
 describe('independent governance and managed-host controls', () => {
-  it('preserves access with an older API and respects explicit new denials', () => {
-    const legacy = {
+  it('reads governance and managed-host delivery on their own flags', () => {
+    const base: CapabilitiesResponse = {
       ...disabledCapabilities(),
       qaChecklists: { enabled: true },
-      envProvisioning: { enabled: true, modes: ['byo'] },
-    } as CapabilitiesResponse;
-    delete legacy.releaseGovernance;
-    delete legacy.managedHostDelivery;
-    expect(capabilityViewFlags(legacy)).toMatchObject({
-      releaseGovernanceEnabled: true,
-      managedHostDeliveryEnabled: true,
-    });
-    expect(
-      capabilityViewFlags({
-        ...legacy,
-        releaseGovernance: { enabled: false },
-        managedHostDelivery: { enabled: false },
-      }),
-    ).toMatchObject({
+      envProvisioning: {
+        ...disabledCapabilities().envProvisioning,
+        enabled: true,
+        modes: ['byo'],
+      },
+    };
+    expect(capabilityViewFlags(base)).toMatchObject({
       releaseGovernanceEnabled: false,
       managedHostDeliveryEnabled: false,
       qaChecklistsEnabled: true,
       envProvisioningEnabled: true,
+      deploymentOwnershipMode: 'byo',
+    });
+    expect(
+      capabilityViewFlags({
+        ...base,
+        releaseGovernance: { enabled: true },
+        managedHostDelivery: { enabled: true },
+      }),
+    ).toMatchObject({
+      releaseGovernanceEnabled: true,
+      managedHostDeliveryEnabled: true,
     });
   });
 });

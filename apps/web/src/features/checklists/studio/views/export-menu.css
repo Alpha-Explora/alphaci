@@ -1,27 +1,9 @@
-/* ── QA Studio → run header → "Export report" ────────────────────────────────
-   A compact menu button beside "Started by…". It owns its own button class
-   rather than .ghost-button: the global buttons are hero-scale and win on
-   source order, which made every earlier compact attempt a specificity fight.
+/* ── QA Studio → "Export report" ─────────────────────────────────────────────
+   A compact menu button. It owns its own button class rather than
+   .ghost-button: the global buttons are hero-scale and win on source order,
+   which made every earlier compact attempt a specificity fight.
    Tokens only; the light theme re-tints through tokens.css.
    ------------------------------------------------------------------------- */
-
-.qa-run__head {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.qa-run__head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-}
-
-.qa-run__head-row .qa-run-card__started {
-  flex: 1 1 14rem;
-  min-width: 0;
-}
 
 .qa-export {
   position: relative;

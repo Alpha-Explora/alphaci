@@ -52,15 +52,15 @@ Deployment contracts and web build gates are identified separately. Read the ref
 - Implementation: `apps/api/src/modules/projects/api/qa-project-runs.controller.ts`<br>`apps/api/src/modules/projects/api/qa-run-attachments.controller.ts`.
 - Authorization references: `apps/api/src/modules/projects/domain/qa-run-access.rules.ts`.
 - Prerequisites: Repository access and deployed UAT heads; verification and sign-off preconditions.
-- Evidence: `apps/api/src/modules/projects/api/qa-runs.controller.spec.ts`<br>`apps/api/src/modules/projects/api/qa-run-attachments.controller.spec.ts`.
+- Evidence: `apps/api/src/modules/projects/application/qa-runs/qa-project-runs.service.spec.ts`<br>`apps/api/src/modules/projects/api/qa-run-attachments.controller.spec.ts`.
 
 ## PO acceptance and controlled merge to production
 
 - Identifier: `projects.po-acceptance`.
-- Implementation: `apps/api/src/modules/projects/api/qa-runs.controller.ts`.
+- Implementation: `apps/api/src/modules/projects/api/qa-promotion.controller.ts`.
 - Authorization references: `apps/api/src/modules/projects/domain/qa-run-access.rules.ts`.
 - Prerequisites: Lead or admin; signed-off run, accepted items, and promotion gate.
-- Evidence: `apps/api/src/modules/projects/api/qa-runs.controller.spec.ts`<br>`apps/api/src/modules/projects/domain/qa-run-access.rules.spec.ts`.
+- Evidence: `apps/api/src/modules/projects/api/qa-promotion.controller.spec.ts`<br>`apps/api/src/modules/projects/domain/qa-run-access.rules.spec.ts`.
 - Origin: [3c9820c2](https://github.com/Alpha-Explora/alphaci/commit/3c9820c24ab41fd89e0e5c4d268f5ab3595c3db1).
 
 ## Iteration delivery and carry-forward

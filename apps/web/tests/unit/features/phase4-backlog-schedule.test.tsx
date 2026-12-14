@@ -9,7 +9,6 @@ import {
   scheduleInput,
   todayDateOnly,
 } from '@/features/checklists/model/backlog-schedule-rules';
-import { normalizeRequirementItem } from '@/features/checklists/model/requirement-rules';
 import type { RequirementItem } from '@/features/checklists/model/requirement-types';
 import { StorySchedule } from '@/features/checklists/requirements/views/story-schedule';
 
@@ -42,13 +41,11 @@ describe('backlog schedule rules', () => {
       dueDate: '2026-11-14',
       priority: 'high',
     });
-    expect(scheduleFrom({ dueDate: '14/11/2026', priority: 'soon' })).toEqual({
+    expect(scheduleFrom({ dueDate: null })).toEqual({
       dueDate: null,
       priority: null,
     });
     expect(scheduleFrom({})).toEqual({});
-    const older = normalizeRequirementItem({ id: 'i', title: 't' }, 'r');
-    expect(older).not.toHaveProperty('dueDate');
   });
 
   it('says how close a date is, and never calls a Done story overdue', () => {

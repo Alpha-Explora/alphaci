@@ -15,9 +15,8 @@ import type {
   TeamTodoDraft,
   TeamTodoList,
 } from '../../model/team-todo-types';
-import { errorStatus } from '../../model/wire-readers';
 
-export type TeamTodosStatus = 'loading' | 'ready' | 'unavailable' | 'error';
+export type TeamTodosStatus = 'loading' | 'ready' | 'error';
 
 export interface TeamTodosViewModel {
   status: TeamTodosStatus;
@@ -51,8 +50,8 @@ export function useTeamTodosViewModel(
     try {
       setList(await teamTodosRepository.list(deliveryProjectId));
       setStatus('ready');
-    } catch (cause) {
-      setStatus(errorStatus(cause) === 404 ? 'unavailable' : 'error');
+    } catch {
+      setStatus('error');
     }
   }, [deliveryProjectId]);
 
@@ -66,9 +65,8 @@ export function useTeamTodosViewModel(
         setList(next);
         setStatus('ready');
       })
-      .catch((cause: unknown) => {
-        if (active)
-          setStatus(errorStatus(cause) === 404 ? 'unavailable' : 'error');
+      .catch(() => {
+        if (active) setStatus('error');
       });
     return () => {
       active = false;

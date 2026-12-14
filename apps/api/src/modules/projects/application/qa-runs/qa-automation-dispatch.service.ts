@@ -29,29 +29,13 @@ import { QaAccessService } from '../qa-checklists/qa-access.service';
 import { QaProjectContextService } from '../qa-checklists/qa-project-context.service';
 import { QaUatHeadsService, type QaWriteVia } from './qa-uat-heads.service';
 import type { DispatchProjectRunDto } from './dto/dispatch-project-run.dto';
-import type { QaRunActorContext } from './qa-runs.contracts';
+import type {
+  QaAutomationDispatchFailure,
+  QaAutomationDispatchResult,
+  QaProjectDispatchResult,
+  QaRunActorContext,
+} from './qa-runs.contracts';
 import { resolveVerifyWorkflowFile } from './resolve-verify-workflow-file';
-
-export interface QaAutomationDispatchResult {
-  projectId: string;
-  repoFullName: string;
-  workflowFile: string;
-  ref: string;
-  headSha: string;
-  targetsRunCommit: boolean;
-}
-
-export interface QaAutomationDispatchFailure {
-  projectId: string;
-  repoFullName: string;
-  code: 'GITHUB_REAUTH' | 'VERIFY_WORKFLOW_MISSING' | 'DISPATCH_REFUSED';
-  message: string;
-}
-
-export interface QaProjectDispatchResult {
-  dispatched: QaAutomationDispatchResult[];
-  failed: QaAutomationDispatchFailure[];
-}
 
 @Injectable()
 export class QaAutomationDispatchService {
@@ -145,7 +129,7 @@ export class QaAutomationDispatchService {
       throw new ForbiddenException(first?.message ?? 'Dispatch was refused.');
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId: actor.userId,

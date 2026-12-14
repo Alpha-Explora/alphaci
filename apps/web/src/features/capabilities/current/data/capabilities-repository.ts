@@ -22,6 +22,8 @@ export function disabledCapabilities(): CapabilitiesResponse {
       environments: [],
       modes: [],
     },
+    managedHostDelivery: { enabled: false },
+    releaseGovernance: { enabled: false },
     projectSyncSnapshots: {
       enabled: false,
       liveGithubEnabled: false,

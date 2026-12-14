@@ -156,6 +156,7 @@ describe('provider plugin composition', () => {
       categories: ['backend'],
       filePatterns: ['**/*.ts'],
       stack: 'nestjs',
+      kind: 'backend',
       propertiesPath: '/properties.json',
       workflowPath: '/template.yml',
     };

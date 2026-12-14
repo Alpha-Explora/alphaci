@@ -234,11 +234,6 @@ function HistoryBody({
   if (vm.status === 'loading' || vm.status === 'idle') {
     return <div className="hier-skeleton ihist-skeleton" aria-hidden="true" />;
   }
-  if (vm.status === 'unavailable') {
-    return (
-      <p className="ihist-note">This server does not keep versions yet.</p>
-    );
-  }
   if (vm.status === 'error') {
     return (
       <div className="ihist-note" role="alert">

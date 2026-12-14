@@ -9,20 +9,18 @@ import {
   liveKeepPolling,
   liveMilestones,
   liveProgressShare,
-  liveRunStatus,
-  liveTestStatus,
-  liveWaitingConfirmation,
   LIVE_TESTS_CAP,
   normalizePlaywrightLive,
   showAllLabel,
   visibleLiveTests,
 } from '../../../../../src/features/checklists/model/playwright-live-rules';
 import type { PlaywrightLiveRun } from '../../../../../src/features/checklists/model/playwright-live-types';
-import { projectDispatchConfirmation } from '../../../../../src/features/checklists/model/playwright-tab-rules';
-import { dispatchConfirmation } from '../../../../../src/features/checklists/model/qa-automation-rules';
+import type { PlaywrightLiveRunWire } from '../../../../../src/shared/api/contracts';
 import { liveRun, liveTest } from '../playwright-live-fixtures';
 
-function run(overrides: Record<string, unknown> = {}): PlaywrightLiveRun {
+function run(
+  overrides: Partial<PlaywrightLiveRunWire> = {},
+): PlaywrightLiveRun {
   return normalizePlaywrightLive({ run: liveRun(overrides) })!;
 }
 
@@ -63,89 +61,28 @@ describe('normalizePlaywrightLive', () => {
     });
   });
 
-  it.each([
-    undefined,
-    null,
-    'nope',
-    {},
-    { run: null },
-    { run: 'x' },
-    { run: [] },
-  ])('reads %p as no run, never a crash', (raw) => {
-    expect(normalizePlaywrightLive(raw)).toBeNull();
+  it('reads no run as none', () => {
+    expect(normalizePlaywrightLive({ run: null })).toBeNull();
   });
 
-  it('survives a partial run: unknown status, no counts, junk tests', () => {
-    const live = normalizePlaywrightLive({
-      run: {
-        status: 'warming_up',
-        tests: [
-          liveTest({ status: 'passed' }),
-          null,
-          7,
-          { id: 'x' },
-          liveTest({ id: 't9', status: 'timedOut', error: 'slow' }),
-        ],
-        running: [{ title: '  ' }, { file: 'e2e/a.spec.ts' }],
-      },
-    })!;
-    expect(live.status).toBe('unknown');
-    expect(live.total).toBeNull();
-    expect(live.tests.map((test) => test.status)).toEqual(['passed', 'failed']);
-    expect([live.done, live.passed, live.failed, live.skipped]).toEqual([
-      2, 1, 1, 0,
+  it('folds a timed-out or interrupted test into failed, and keeps an error only on a failed test', () => {
+    const live = run({
+      tests: [
+        liveTest({ status: 'passed', error: 'noise' }),
+        liveTest({ id: 't9', status: 'timedOut', error: 'slow' }),
+        liveTest({ id: 't10', status: 'interrupted', error: null }),
+      ],
+    });
+    expect(live.tests.map((test) => [test.status, test.error])).toEqual([
+      ['passed', null],
+      ['failed', 'slow'],
+      ['failed', null],
     ]);
-    expect(live.running).toEqual([
-      {
-        id: 'e2e/a.spec.ts:e2e/a.spec.ts:1',
-        file: 'e2e/a.spec.ts',
-        title: 'e2e/a.spec.ts',
-        project: null,
-        startedAt: null,
-      },
-    ]);
-    expect(live.runId).toBeNull();
-    expect(live.startedAt).toBeNull();
-  });
-
-  it('keeps an error only on a failed test, and drops a negative duration', () => {
-    const live = normalizePlaywrightLive({
-      run: {
-        status: 'running',
-        tests: [liveTest({ status: 'passed', error: 'noise', durationMs: -4 })],
-      },
-    })!;
-    expect(live.tests[0]).toMatchObject({ error: null, durationMs: null });
-  });
-
-  it.each([
-    ['queued', 'queued'],
-    ['QUEUED', 'queued'],
-    ['in_progress', 'running'],
-    ['success', 'passed'],
-    ['failure', 'failed'],
-    ['canceled', 'cancelled'],
-    ['timed_out', 'timedout'],
-    ['something-new', 'unknown'],
-    [42, 'unknown'],
-  ])('reads run status %p as %p', (raw, expected) => {
-    expect(liveRunStatus(raw)).toBe(expected);
-  });
-
-  it.each([
-    ['expected', 'passed'],
-    ['flaky', 'passed'],
-    ['unexpected', 'failed'],
-    ['interrupted', 'failed'],
-    ['skipped', 'skipped'],
-    ['weird', 'unknown'],
-  ])('reads test status %p as %p', (raw, expected) => {
-    expect(liveTestStatus(raw)).toBe(expected);
   });
 });
 
 describe('liveHeadline — what the header says', () => {
-  it.each<[Record<string, unknown>, string, string]>([
+  it.each<[Partial<PlaywrightLiveRunWire>, string, string]>([
     [{ status: 'queued' }, 'Queued', 'neutral'],
     [
       { status: 'starting', stage: 'Install Playwright browsers' },
@@ -182,7 +119,6 @@ describe('liveHeadline — what the header says', () => {
       'Cancelled · 4 of 12',
       'neutral',
     ],
-    [{ status: 'mystery' }, 'In progress · 4 of 12', 'brand'],
   ])('%p → %p', (overrides, text, tone) => {
     const headline = liveHeadline(run(overrides));
     expect(headline.text).toBe(text);
@@ -225,7 +161,6 @@ describe('progress, durations and the finished list', () => {
 
   it('tells going from finished', () => {
     expect(isLiveActive(run({ status: 'queued' }))).toBe(true);
-    expect(isLiveActive(run({ status: 'mystery' }))).toBe(true);
     expect(isLiveActive(null)).toBe(false);
     expect(isLiveFinished(run({ status: 'passed' }))).toBe(true);
     expect(isLiveFinished(undefined)).toBe(false);
@@ -238,7 +173,7 @@ describe('liveFinishedNow and liveMilestones', () => {
     done: 6,
     failed: 2,
     tests: [
-      ...(liveRun().tests as object[]),
+      ...liveRun().tests,
       liveTest({
         id: 't6',
         title: 'applies a coupon',
@@ -399,37 +334,5 @@ describe('polling and folding reads in', () => {
     expect(
       liveConfirmationMode({ supported: true, awaiting: false, anyRun: false }),
     ).toBe('as-is');
-  });
-
-  it('shortens the confirmation while waiting for the first progress report', () => {
-    const project = projectDispatchConfirmation({
-      dispatched: [
-        {
-          projectId: 'fe',
-          repoFullName: 'tone/web',
-          ref: 'uat',
-          headSha: null,
-          targetsRunCommit: true,
-        },
-        {
-          projectId: 'fe2',
-          repoFullName: 'tone/admin',
-          ref: 'uat',
-          headSha: null,
-          targetsRunCommit: true,
-        },
-      ],
-      failed: [],
-    })!;
-    expect(liveWaitingConfirmation(project)).toBe(
-      'Playwright started on uat in web and admin. Waiting for its first progress report…',
-    );
-    const single = dispatchConfirmation(
-      { workflowFile: null, ref: 'uat', headSha: null, targetsRunCommit: true },
-      { branch: 'uat' },
-    );
-    expect(liveWaitingConfirmation(single)).toBe(
-      'Playwright started on uat. Waiting for its first progress report…',
-    );
   });
 });

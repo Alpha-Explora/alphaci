@@ -19,7 +19,6 @@ import {
   LOYALTY,
   PAY,
   SHOP,
-  olderOverview,
   overview,
   qaProject,
   requirementSummary,
@@ -32,13 +31,12 @@ describe('overview sums', () => {
     expect(verificationTotals(SHOP)).toEqual({
       pending: 2,
       passed: 3,
-      failed: 1,
+      failed: 3,
       blocked: 1,
-      returned_to_dev: 2,
     });
-    expect(returnedCount(SHOP)).toBe(2);
+    expect(returnedCount(SHOP)).toBe(3);
     expect(pendingCount(SHOP)).toBe(2);
-    expect(failedOrBlockedCount(SHOP)).toBe(2);
+    expect(failedOrBlockedCount(SHOP)).toBe(4);
     expect(inProgressCount(SHOP)).toBe(1);
   });
 
@@ -50,15 +48,12 @@ describe('overview sums', () => {
 
   it('takes the run state from latestRun, else from any requirement', () => {
     expect(projectRunStatus(SHOP)).toBe('open');
-    expect(projectRunStatus(olderOverview().projects[1])).toBe('signed_off');
+    expect(projectRunStatus({ ...PAY, latestRun: null })).toBe('signed_off');
     expect(projectRunStatus(LOYALTY)).toBeNull();
   });
 
-  it('totals ready for re-test only when the server sent counts', () => {
+  it('totals ready for re-test, and has no total without the overview', () => {
     expect(readyForRetestTotal(overview(), [SHOP, PAY])).toBe(2);
-    expect(
-      readyForRetestTotal(olderOverview(), olderOverview().projects),
-    ).toBeNull();
     expect(readyForRetestTotal(null, [])).toBeNull();
   });
 });
@@ -66,12 +61,12 @@ describe('overview sums', () => {
 describe('returnedRows (Developer)', () => {
   it('lists Projects with returned items, most first, opening My QA items', () => {
     const busy = qaProject('dp-busy', 'Busy', {
-      requirements: [requirementSummary({ returned_to_dev: 5 })],
+      requirements: [requirementSummary({ failed: 5 })],
     });
     const rows = returnedRows([SHOP, PAY, LOYALTY, busy], links);
     expect(rows.map((row) => [row.name, row.returned])).toEqual([
       ['Busy', 5],
-      ['Storefront', 2],
+      ['Storefront', 3],
     ]);
     expect(rows[1].href).toBe(
       '/groups/ws-1/delivery-projects/dp-shop#my-qa-items',
@@ -82,7 +77,12 @@ describe('returnedRows (Developer)', () => {
       minor: 2,
       unrated: 0,
     });
-    expect(rows[0].defects).toBeNull();
+    expect(rows[0].defects).toEqual({
+      blocker: 0,
+      major: 0,
+      minor: 0,
+      unrated: 0,
+    });
   });
 
   it('is empty when nothing came back', () => {
@@ -101,8 +101,11 @@ describe('verificationRows (QA Team)', () => {
     expect(rows[1].counts.passed).toBe(5);
   });
 
-  it("works from an older backend's latestRunStatus", () => {
-    const rows = verificationRows(olderOverview().projects, links);
+  it("falls back to each Feature's run state when the Project has no latest run", () => {
+    const rows = verificationRows(
+      [SHOP, PAY, LOYALTY].map((project) => ({ ...project, latestRun: null })),
+      links,
+    );
     expect(rows.map((row) => [row.name, row.status, row.verdict])).toEqual([
       ['Storefront', 'open', null],
       ['Payments', 'signed_off', null],
@@ -122,10 +125,7 @@ describe('retestRows and defectTotals (QA Team)', () => {
     ]);
   });
 
-  it('says it needs a newer backend (null) when no counts came', () => {
-    expect(
-      retestRows(olderOverview(), olderOverview().projects, links),
-    ).toBeNull();
+  it('has no rows without the overview', () => {
     expect(retestRows(null, [], links)).toBeNull();
   });
 
@@ -136,7 +136,12 @@ describe('retestRows and defectTotals (QA Team)', () => {
       minor: 2,
       unrated: 1,
     });
-    expect(defectTotals(olderOverview().projects)).toBeNull();
+    expect(defectTotals([])).toEqual({
+      blocker: 0,
+      major: 0,
+      minor: 0,
+      unrated: 0,
+    });
   });
 });
 
@@ -160,7 +165,7 @@ describe('productionView (Product owner)', () => {
       {
         deliveryProjectId: 'dp-shop',
         name: 'Storefront',
-        failed: 1,
+        failed: 3,
         blocked: 1,
         href: '/projects/p-shop-fe#po',
       },
@@ -232,22 +237,11 @@ describe('productionView (Product owner)', () => {
     ).toBe(false);
   });
 
-  it('shows only the open or signed-off state from an older backend', () => {
-    const view = productionView(olderOverview(), links);
-    expect(view.mode).toBe('legacy');
-    expect(view.ready).toEqual([]);
-    expect(view.legacy.map((row) => [row.name, row.status, row.href])).toEqual([
-      ['Payments', 'signed_off', '/projects/p-pay-be#po'],
-      ['Storefront', 'open', '/projects/p-shop-fe#po'],
-    ]);
-  });
-
   it('has nothing to say without the overview', () => {
     expect(productionView(null, links)).toEqual({
       mode: 'unavailable',
       ready: [],
       open: [],
-      legacy: [],
     });
   });
 });

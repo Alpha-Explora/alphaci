@@ -128,7 +128,7 @@ class NotificationFeed {
     const version = this.version;
     try {
       const response = await notificationsRepository.list();
-      if (response.userId && response.userId !== this.userId) {
+      if (response.userId !== this.userId) {
         this.reset();
         return;
       }

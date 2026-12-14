@@ -28,6 +28,7 @@ import {
   type SignedInAgent,
 } from './support/application';
 import { required } from './support/database';
+import { seedLegacyHost } from './support/legacy-host';
 
 const AGENT_DIR = resolve(__dirname, '..', '..', 'deploy', 'onprem', 'agent');
 const IMAGE = 'alphaci-agent-e2e:1';
@@ -283,19 +284,17 @@ describe('On-prem host agent', () => {
         token.slice(0, 10),
       ],
     );
-    const host = await agent
-      .post(
-        '/api/v1/projects/' + projectId + '/environments/' + prod + '/hosts',
-      )
-      .send({ name: 'lab' })
-      .expect(201);
     project = {
       id: projectId,
       repo,
       token,
       dev,
       prod,
-      hostToken: (host.body as { token: string }).token,
+      hostToken: await seedLegacyHost(e2e, {
+        projectId,
+        environmentId: prod,
+        createdBy: userId,
+      }),
     };
 
     work = mkdtempSync(join(tmpdir(), 'alphaci-agent-'));
@@ -332,9 +331,12 @@ describe('On-prem host agent', () => {
   });
 
   afterAll(async () => {
-    await new Promise<void>((resolve, reject) =>
-      healthServer?.close((error) => (error ? reject(error) : resolve())),
-    );
+    const server = healthServer as typeof healthServer | undefined;
+    if (server) {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
     await e2e.close();
     if (previousOnpremFlag === undefined) {
       delete process.env['ONPREM_RELEASES_ENABLED'];

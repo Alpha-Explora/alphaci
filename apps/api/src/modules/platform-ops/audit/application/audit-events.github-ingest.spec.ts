@@ -24,7 +24,7 @@ describe('AuditEventsService, GitHub activity ingest', () => {
     ],
   };
   const make = () =>
-    new AuditEventsService(repository as never, capabilityResolver as never);
+    new AuditEventsService(repository as never, capabilityResolver);
 
   beforeEach(() => {
     jest.clearAllMocks();

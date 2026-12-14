@@ -5,50 +5,27 @@ import {
   type GitHubRunJob,
   type GithubActionsPort,
 } from '#kernel/ports/github.port';
+import type {
+  PlaywrightLiveBranch,
+  PlaywrightLiveResponse,
+  PlaywrightLiveRun,
+  PlaywrightLiveStatus,
+} from '@alphaci/api-contracts';
 import {
   PLAYWRIGHT_LIVE_PORT,
-  type PlaywrightLiveFinishedTest,
   type PlaywrightLivePort,
   type PlaywrightLiveRunFacts,
-  type PlaywrightLiveRunningTest,
 } from '#kernel/ports/playwright-live.port';
 import { ProjectGithubTokenResolver } from '../github-activity/project-github-token.resolver';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { resolveVerifyWorkflowFile } from '../qa-runs/resolve-verify-workflow-file';
 
-export type PlaywrightLiveBranch = 'uat' | 'main';
-
-export type PlaywrightLiveStatus =
-  | 'queued'
-  | 'starting'
-  | 'running'
-  | 'passed'
-  | 'failed'
-  | 'cancelled'
-  | 'timedout';
-
-export interface PlaywrightLiveRun {
-  runId: number;
-  runAttempt: number;
-  commitSha: string;
-  branch: string;
-  status: PlaywrightLiveStatus;
-  stage: string | null;
-  startedAt: string | null;
-  updatedAt: string;
-  finishedAt: string | null;
-  total: number | null;
-  done: number;
-  passed: number;
-  failed: number;
-  skipped: number;
-  running: PlaywrightLiveRunningTest[];
-  tests: PlaywrightLiveFinishedTest[];
-}
-
-export interface PlaywrightLiveResponse {
-  run: PlaywrightLiveRun | null;
-}
+export type {
+  PlaywrightLiveBranch,
+  PlaywrightLiveResponse,
+  PlaywrightLiveRun,
+  PlaywrightLiveStatus,
+} from '@alphaci/api-contracts';
 
 interface GithubReading {
   runId: number;
