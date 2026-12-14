@@ -1,3 +1,4 @@
+import type { NotificationStreamSnapshot } from '@alphaci/api-contracts';
 import {
   Injectable,
   ServiceUnavailableException,
@@ -49,7 +50,11 @@ export class NotificationStreamService implements OnModuleDestroy {
                 JSON.stringify(previous) === JSON.stringify(next),
             ),
             map((notifications) => ({
-              data: { kind: 'snapshot', userId, notifications },
+              data: {
+                kind: 'snapshot',
+                userId,
+                notifications,
+              } satisfies NotificationStreamSnapshot,
             })),
             shareReplay({ bufferSize: 1, refCount: true }),
           ),

@@ -329,6 +329,11 @@ export type {
 export type {
   ImportSheet,
   ProjectSemanticCoverage,
+  NotificationItem,
+  NotificationPreferences,
+  NotificationsListResponse,
+  NotificationsResponse,
+  NotificationStreamSnapshot,
   ProjectTodo,
   ProjectTodoList,
   ProjectTodoStatus,

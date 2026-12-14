@@ -61,6 +61,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** The Code, Pipeline and Pull requests tabs use the server's reply types, shared with the API. A failed run always lists its failed jobs; the single-job layout for older servers is gone.
 - **Teams:** The Projects explorer reads the server's folder, move and delete replies as sent. With QA checklists off, a Developer is no longer told to wait for a Feature before adding a repository.
 - **Projects:** The Commits tab and the Project to-do list read the server's replies as sent, using the types shared with the API.
+- **Notifications:** The Inbox, its live stream and the preferences use the reply types shared with the API. A live snapshot is no longer checked field by field.
 - **QA:** A delivered QA run and the waiting note always name the version by its number, such as Version 1.2.0. Merge to main stays off after a merge because the server reports the repository is in main.
 - **Home:** Ready for re-test, open defects and Awaiting promotion always show counts. The "Needs a newer backend" notes and the run-state-only production list for older servers are gone.
 - **Hosting:** Deployment logs over a fixed time range show the provider's rate-limit countdown and then a Retry button. The log stream always sends a snapshot followed by new lines; the older full-page stream is gone.
