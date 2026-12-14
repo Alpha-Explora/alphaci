@@ -11,7 +11,6 @@ import { DeliveryProjectsService } from './delivery-projects.service';
 import type { GroupsRepository } from '../infrastructure/groups.repository';
 import { HierarchyAccessService } from './hierarchy-access.service';
 import type { RepositoriesRepository } from '../infrastructure/repositories.repository';
-import type { RepositoriesService } from './repositories.service';
 import type { SystemsRepository } from '../infrastructure/systems.repository';
 import { SystemsService } from './systems.service';
 
@@ -103,14 +102,12 @@ function buildSystemsService(accessService: HierarchyAccessService) {
       Promise.resolve({ system: { id: 'system-1' }, deliveryProject }),
     ),
   } as unknown as jest.Mocked<DeliveryProjectsService>;
-  const repositoriesService = {} as unknown as RepositoriesService;
 
   const service = new SystemsService(
     systemsRepository,
     accessService,
     auditEventsService,
     deliveryProjectsService,
-    repositoriesService,
   );
 
   return {

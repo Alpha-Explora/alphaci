@@ -404,6 +404,12 @@ describe('ProjectProvisioningApplicationService, project_created fan-out (single
   });
 });
 
+const nameRequired = () =>
+  new BadRequestException({
+    code: 'PROJECT_NAME_REQUIRED',
+    message: 'Name the Project or choose an existing one.',
+  });
+
 const nameTaken = () =>
   new ConflictException({
     code: 'PROJECT_NAME_TAKEN',
@@ -422,7 +428,7 @@ describe('ProjectProvisioningApplicationService — projectName (new Project on 
     ...over,
   });
 
-  it('single repo: names the new chain after projectName and enforces uniqueness', async () => {
+  it('single repo: checks projectName, then names the new chain after it', async () => {
     const hierarchy = link();
     const { service } = makeService(hierarchy);
 
@@ -436,25 +442,27 @@ describe('ProjectProvisioningApplicationService — projectName (new Project on 
       name: 'Payments Platform',
     });
     expect(hierarchy.ensureLink).toHaveBeenCalledWith(
-      expect.objectContaining({
-        chainName: 'Payments Platform',
-        enforceUniqueChainName: true,
-      }),
+      expect.objectContaining({ projectName: 'Payments Platform' }),
     );
   });
 
-  it('old callers without projectName are unchanged (no gate, no chainName, no enforcement)', async () => {
-    const hierarchy = link();
-    const { service } = makeService(hierarchy);
+  it('a create that names no Project fails 400 PROJECT_NAME_REQUIRED before any GitHub call', async () => {
+    const hierarchy = link({
+      assertProjectNameAvailableForCreate: jest
+        .fn()
+        .mockRejectedValue(nameRequired()),
+    });
+    const { service, githubService } = makeService(hierarchy);
 
-    await service.createProject('user-1', 'octocat', 'gh-token', baseDto);
+    await expect(
+      service.createProject('user-1', 'octocat', 'gh-token', baseDto),
+    ).rejects.toBeInstanceOf(BadRequestException);
 
-    expect(
-      hierarchy.assertProjectNameAvailableForCreate,
-    ).not.toHaveBeenCalled();
-    const input = (hierarchy.ensureLink as jest.Mock).mock.calls[0]?.[0];
-    expect(input).not.toHaveProperty('chainName');
-    expect(input).not.toHaveProperty('enforceUniqueChainName');
+    expect(hierarchy.assertProjectNameAvailableForCreate).toHaveBeenCalledWith({
+      workspaceId: 'w1',
+      name: undefined,
+    });
+    expect(githubService.createRepo).not.toHaveBeenCalled();
   });
 
   it('deliveryProjectId wins: projectName is ignored and not checked', async () => {
@@ -472,7 +480,7 @@ describe('ProjectProvisioningApplicationService — projectName (new Project on 
     ).not.toHaveBeenCalled();
     const input = (hierarchy.ensureLink as jest.Mock).mock.calls[0]?.[0];
     expect(input).toMatchObject({ deliveryProjectId: 'dp-1' });
-    expect(input).not.toHaveProperty('chainName');
+    expect(input).not.toHaveProperty('projectName');
   });
 
   it('a duplicate name fails 409 PROJECT_NAME_TAKEN before any GitHub call', async () => {

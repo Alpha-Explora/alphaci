@@ -54,6 +54,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** Project names are unique per team. Team repository creation must name or choose a Project (400 `PROJECT_NAME_REQUIRED`), and `POST /groups/{groupId}/systems` is gone. Apply `20261212000000_unique_project_names.sql`, which renames duplicates to "Name (2)", audited.
 - **Projects:** Repository shapes and project types have one id each, the catalog's (`mono`, `multi`, `nestjs`, `react` …); `monorepo`, `multi-repo` and ids such as `nestjs-api` are no longer accepted. Apply `20261211000000_one_repo_shape_and_stack_vocabulary.sql` to rewrite stored values.
 - **Configuration (breaking):** Rename `SUPABASE_DB_URL` to `DATABASE_URL`, `SUPABASE_DB_CA_CERT` to `DATABASE_CA_CERT`, `GITHUB_APP` to `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` to `GITHUB_APP_PRIVATE_KEY` and (web build) `NEXT_PUBLIC_API_URL` to `NEXT_PUBLIC_API_BASE_URL` before upgrading; the old names are ignored. Self-hosted now honours `DATABASE_CA_CERT`.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.

@@ -14,7 +14,10 @@ import type {
 import type { CreateProjectResponse } from './projects.service.types';
 import type { ProvisionedProjectRow } from '../../infrastructure/projects.repository';
 import type { StagedWorkflowFile } from '../workflows/index';
-import type { ProjectProvisioningSupport } from './project-provisioning.support';
+import {
+  newChainLinkOptions,
+  type ProjectProvisioningSupport,
+} from './project-provisioning.support';
 import {
   BRANCHES_CREATED_ON_PROVISION,
   PROVISIONED_BRANCHES,
@@ -213,8 +216,7 @@ export async function persistPackedBackendRow(input: {
   repoUrl: string;
   bundle: PackedWorkflowBundle;
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
     support,
@@ -226,8 +228,7 @@ export async function persistPackedBackendRow(input: {
     repoUrl,
     bundle,
     deliveryProjectId,
-    chainName,
-    enforceUniqueChainName,
+    projectName,
   } = input;
 
   return support.createProjectRow(
@@ -258,8 +259,7 @@ export async function persistPackedBackendRow(input: {
     },
     {
       ...(deliveryProjectId !== undefined && { deliveryProjectId }),
-      ...(chainName !== undefined && { chainName }),
-      ...(enforceUniqueChainName && { enforceUniqueChainName }),
+      ...(projectName !== undefined && { projectName }),
       accessGrant: 'new-repository',
     },
   );
@@ -437,9 +437,7 @@ export async function persistPackedFrontendRowIfPushed(input: {
       {
         ...(input.pairDeliveryProjectId
           ? { deliveryProjectId: input.pairDeliveryProjectId }
-          : {
-              chainName: input.dto.projectName?.trim() || input.dto.repoName,
-            }),
+          : newChainLinkOptions(input.dto)),
         accessGrant: 'new-repository',
       },
     );

@@ -217,8 +217,7 @@ export async function persistMultiRepoStandaloneRow(input: {
   workflowFiles: StagedWorkflowFile[];
   includeTests: boolean;
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
     support,
@@ -233,8 +232,7 @@ export async function persistMultiRepoStandaloneRow(input: {
     workflowFiles,
     includeTests,
     deliveryProjectId,
-    chainName,
-    enforceUniqueChainName,
+    projectName,
   } = input;
 
   return support.createProjectRow(
@@ -265,8 +263,7 @@ export async function persistMultiRepoStandaloneRow(input: {
     },
     {
       ...(deliveryProjectId !== undefined && { deliveryProjectId }),
-      ...(chainName !== undefined && { chainName }),
-      ...(enforceUniqueChainName && { enforceUniqueChainName }),
+      ...(projectName !== undefined && { projectName }),
       accessGrant: 'new-repository',
     },
   );
@@ -474,7 +471,7 @@ export async function provisionMultiRepoBackend(input: {
         workflowPath: bundle.workflowPath,
         workflowFiles: bundle.workflowFiles,
         includeTests: true,
-        ...newChainLinkOptions(dto, dto.repoName),
+        ...newChainLinkOptions(dto),
       }));
 
     await installMultiRepoCiSecrets({
@@ -612,7 +609,7 @@ export async function provisionMultiRepoFrontend(input: {
       includeTests: false,
       ...(pairDeliveryProjectId
         ? { deliveryProjectId: pairDeliveryProjectId }
-        : { chainName: dto.projectName?.trim() || dto.repoName }),
+        : newChainLinkOptions(dto)),
     }));
 
     await installMultiRepoCiSecrets({

@@ -371,30 +371,28 @@ export class ProjectProvisioningApplicationService {
     oauthAccessToken: string | null | undefined,
     dto: SetupProjectDto,
   ): Promise<SetupProjectResponse> {
-    if (dto.deliveryProjectId || dto.projectName) {
-      const workspaceId =
-        await this.support.workspaceGate.resolveWorkspaceIdForCreate(
-          userId,
-          dto.workspaceId,
-          dto.deliveryProjectId,
-          { requireFeatures: false },
-        );
-      await this.support.assertProjectNameAvailableForCreate({
-        projectName: dto.projectName,
+    const workspaceId =
+      await this.support.workspaceGate.resolveWorkspaceIdForCreate(
+        userId,
+        dto.workspaceId,
+        dto.deliveryProjectId,
+        { requireFeatures: false },
+      );
+    await this.support.assertProjectNameAvailableForCreate({
+      projectName: dto.projectName,
+      deliveryProjectId: dto.deliveryProjectId,
+      workspaceId,
+    });
+    if (dto.deliveryProjectId) {
+      await this.support.assertDeliveryProjectAvailableForCreate({
         deliveryProjectId: dto.deliveryProjectId,
         workspaceId,
+        userId,
       });
-      if (dto.deliveryProjectId) {
-        await this.support.assertDeliveryProjectAvailableForCreate({
-          deliveryProjectId: dto.deliveryProjectId,
-          workspaceId,
-          userId,
-        });
-        await this.support.workspaceGate.assertProjectHasFeatures(
-          userId,
-          dto.deliveryProjectId,
-        );
-      }
+      await this.support.workspaceGate.assertProjectHasFeatures(
+        userId,
+        dto.deliveryProjectId,
+      );
     }
 
     return this.singleRepository.setupProject(userId, oauthAccessToken, dto);

@@ -141,7 +141,10 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
       },
       { record: jest.fn() } as never,
       { recordBestEffort: jest.fn() } as never,
-      { ensureLink: jest.fn() } as never,
+      {
+        ensureLink: jest.fn(),
+        assertProjectNameAvailableForCreate: jest.fn(),
+      } as never,
       createDefaultWorkflowFragmentRegistry(),
       { resolveDefaultCreateTarget: jest.fn() },
       {} as never,

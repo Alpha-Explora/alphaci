@@ -188,7 +188,6 @@ POST /api/v1/github/repos
 POST /api/v1/github/webhooks
 POST /api/v1/groups/{groupId}/members
 POST /api/v1/groups/{groupId}/projects
-POST /api/v1/groups/{groupId}/systems
 POST /api/v1/groups/{groupId}/transfer
 POST /api/v1/notifications/{id}/read
 POST /api/v1/onprem/deployments/{deploymentId}/status
