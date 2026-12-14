@@ -25,7 +25,7 @@ import type {
   RepoRole,
 } from '../../src/features/teams/project-folders/model/project-folder-types';
 import type { ProjectFolderWire } from '../../src/features/projects/detail/model/project-folder-types';
-import type { NotificationsResponse } from '../../src/features/notifications/model/notifications-types';
+import type { NotificationsListResponse } from '../../src/features/notifications/model/notifications-types';
 import type { WorkspacesMeResponse } from '../../src/features/workspace/selection/model/workspace-types';
 import type {
   ChecklistTargetPersona,
@@ -1613,10 +1613,11 @@ class QaMockBackend {
         /^\/notifications$/,
         () => ({
           body: {
+            userId: PEOPLE[this.role].id,
             enabled: true,
             unreadCount: 0,
             items: [],
-          } satisfies NotificationsResponse,
+          } satisfies NotificationsListResponse,
         }),
       ],
       [

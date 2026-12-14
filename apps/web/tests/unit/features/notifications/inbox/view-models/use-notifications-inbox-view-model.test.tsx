@@ -68,7 +68,12 @@ describe('useNotificationsInboxViewModel against the notifications capability', 
 
   it('reads the feed once notifications are reported on', async () => {
     mockCapabilities = { status: 'ready', notificationsEnabled: true };
-    list.mockResolvedValue({ enabled: true, unreadCount: 0, items: [] });
+    list.mockResolvedValue({
+      userId: 'u-inbox',
+      enabled: true,
+      unreadCount: 0,
+      items: [],
+    });
     const vm = await renderInbox();
     expect(list).toHaveBeenCalledTimes(1);
     expect(vm.status).toBe('ready');
