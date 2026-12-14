@@ -334,7 +334,7 @@ describe('Hosting service reinstall deployment secrets', () => {
   });
 });
 
-describe('hosting mutation gate (HOSTING_LEAD_ONLY)', () => {
+describe('hosting mutation gate (HOSTING_ROLE_FORBIDDEN)', () => {
   it.each(['lead', 'qa', undefined] as const)(
     'hides Sync, Edit and Detach for %s but keeps Logs and a note',
     async (role) => {

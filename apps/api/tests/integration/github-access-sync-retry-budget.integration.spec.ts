@@ -7,14 +7,14 @@ import type { OutboxRepository } from '../../src/kernel/events/outbox.repository
 import { AssignmentsRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/assignments.repository';
 import { GithubAccessSyncRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository';
 
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
 describeDatabase('GitHub access sync retry budget (postgres)', () => {
   const client = new Client({
     connectionString: dbUrl,
     ssl: dbUrl
-      ? postgresSslConfig(dbUrl, process.env['SUPABASE_DB_CA_CERT'])
+      ? postgresSslConfig(dbUrl, process.env['DATABASE_CA_CERT'])
       : undefined,
   });
   const database = {
