@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { RepositoryAccessStatusResponse } from '@alphaci/api-contracts';
 import { badRequest, unavailable } from '#kernel/http/coded-errors';
 import { assignmentNotFound } from './hierarchy.errors';
 import { ConfigService } from '@nestjs/config';
@@ -169,11 +170,7 @@ export class AssignmentsService {
   async getAccessStatus(
     repositoryId: string,
     userId: string,
-  ): Promise<{
-    items: Awaited<
-      ReturnType<GithubAccessSyncRepository['listAccessStatusForRepository']>
-    >;
-  }> {
+  ): Promise<RepositoryAccessStatusResponse> {
     await this.accessService.assertRepositoryManagerOrPlatformAdmin(
       repositoryId,
       userId,

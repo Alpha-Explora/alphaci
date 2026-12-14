@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: #128 slice 15: team hierarchy reply types (systems, repositories, assignments, access, configuration, members, activity, directory) moved to @alphaci/api-contracts; member access names people from the access-status row.
 - **Update**: Removed the e2e mock's older-backend QA mode and the remaining older-backend fallbacks: PR checks, audit rows, browser-tests status (#128).
 - **Update**: Admin reply types (users, detail, platform admins, feedback, access log) moved to @alphaci/api-contracts (#128).
 - **Update**: Notification list, stream snapshot and preferences types moved to @alphaci/api-contracts; the list's userId is required (#128).
