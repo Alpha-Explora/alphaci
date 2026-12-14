@@ -14,10 +14,12 @@ import {
   studioColumnTabKey,
   type PlaywrightResults,
 } from '../../../../../src/features/checklists/model/playwright-tab-rules';
-import { normalizeProjectDispatch } from '../../../../../src/features/checklists/model/project-run-automation-rules';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import type { ProjectQaRun } from '../../../../../src/features/checklists/model/project-run-types';
-import type { QaStageAutomationWire } from '../../../../../src/shared/api/contracts';
+import type {
+  ProjectDispatchResult,
+  QaStageAutomationWire,
+} from '../../../../../src/shared/api/contracts';
 import { normalizeRunAutomation } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import {
   automated,
@@ -92,54 +94,6 @@ describe('Project run automation — normalising', () => {
     expect(value.items[1].automated).toBeNull();
   });
 
-  it('normalises the dispatch reply, dropping rows without a repository id', () => {
-    expect(
-      normalizeProjectDispatch({
-        dispatched: [
-          {
-            projectId: 'proj-fe',
-            repoFullName: 'tone/storefront-web',
-            ref: 'uat',
-            headSha: SHA_FE,
-            targetsRunCommit: true,
-          },
-          { ref: 'uat' },
-        ],
-        failed: [
-          {
-            projectId: 'proj-be',
-            repoFullName: 'tone/orders-api',
-            code: 'VERIFY_WORKFLOW_MISSING',
-          },
-        ],
-      }),
-    ).toEqual({
-      dispatched: [
-        {
-          projectId: 'proj-fe',
-          repoFullName: 'tone/storefront-web',
-          ref: 'uat',
-          headSha: SHA_FE,
-          targetsRunCommit: true,
-        },
-      ],
-      failed: [
-        {
-          projectId: 'proj-be',
-          repoFullName: 'tone/orders-api',
-          code: 'VERIFY_WORKFLOW_MISSING',
-          message: 'Playwright could not be started in this repository.',
-        },
-      ],
-    });
-    expect(normalizeProjectDispatch(undefined)).toEqual({
-      dispatched: [],
-      failed: [],
-    });
-  });
-});
-
-describe('Playwright tab — what it lists', () => {
   it('lists each covered repository on the head the run captured', () => {
     const results = projectPlaywrightResults(withAutomation());
     expect(
@@ -400,18 +354,22 @@ describe('Playwright tab — which empty state shows', () => {
 });
 
 describe('Playwright tab — Run Playwright on a Project run', () => {
-  const started = normalizeProjectDispatch({
+  const started: ProjectDispatchResult = {
     dispatched: [
       {
         projectId: 'proj-fe',
         repoFullName: 'tone/storefront-web',
         ref: 'uat',
+        headSha: SHA_FE,
+        workflowFile: 'qa-verify.yml',
         targetsRunCommit: true,
       },
       {
         projectId: 'proj-be',
         repoFullName: 'tone/orders-api',
         ref: 'uat',
+        headSha: SHA_BE,
+        workflowFile: 'qa-verify.yml',
         targetsRunCommit: false,
       },
     ],
@@ -419,10 +377,11 @@ describe('Playwright tab — Run Playwright on a Project run', () => {
       {
         projectId: 'proj-x',
         repoFullName: 'tone/admin',
+        code: 'VERIFY_WORKFLOW_MISSING',
         message: "This repository's pipeline has no verify workflow yet.",
       },
     ],
-  });
+  };
 
   it('confirms where it started and warns about a moved head and a repository it could not reach', () => {
     expect(projectDispatchConfirmation(started)).toBe(

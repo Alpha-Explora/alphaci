@@ -18,10 +18,8 @@ const image = () =>
   new Blob([new Uint8Array([0x52, 0x49, 0x46, 0x46])], { type: 'image/webp' });
 
 describe('qaAttachmentsRepository', () => {
-  it("lists one item's screenshots under its run, encoded, normalised", async () => {
-    mockedRequest.mockResolvedValue({
-      items: [attachmentWire(), { broken: true }],
-    });
+  it("lists one item's screenshots under its run, encoded", async () => {
+    mockedRequest.mockResolvedValue({ items: [attachmentWire()] });
     const list = await qaAttachmentsRepository.listForItem(
       'dp 1',
       'prun/1',
@@ -45,10 +43,6 @@ describe('qaAttachmentsRepository', () => {
       '/delivery-projects/dp-1/qa-runs/prun-1/attachments',
     );
     expect(list).toHaveLength(2);
-    mockedRequest.mockResolvedValue(undefined);
-    expect(await qaAttachmentsRepository.listForRun('dp-1', 'prun-1')).toEqual(
-      [],
-    );
   });
 
   it('uploads multipart evidence: file, caption, source and kind, with no Content-Type of its own', async () => {
@@ -91,18 +85,6 @@ describe('qaAttachmentsRepository', () => {
     expect(form.has('caption')).toBe(false);
     expect(form.get('source')).toBe('paste');
     expect([...form.keys()]).toEqual(['file', 'source', 'kind']);
-  });
-
-  it('refuses an upload reply that is not an attachment', async () => {
-    mockedRequest.mockResolvedValue({});
-    await expect(
-      qaAttachmentsRepository.upload('dp-1', 'prun-1', 'run-item-1', {
-        file: image(),
-        fileName: 'a.webp',
-        caption: null,
-        source: 'upload',
-      }),
-    ).rejects.toThrow(/did not return the screenshot/);
   });
 
   it('deletes one screenshot by id under its run', async () => {

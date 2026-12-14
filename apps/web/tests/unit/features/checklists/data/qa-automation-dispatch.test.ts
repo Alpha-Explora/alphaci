@@ -80,7 +80,7 @@ describe('dispatch failures', () => {
 });
 
 describe('projectQaRunsRepository.dispatchAutomation', () => {
-  it("POSTs to the Project run's dispatch endpoint with no body, and normalises the reply", async () => {
+  it("POSTs to the Project run's dispatch endpoint with no body, and returns the reply", async () => {
     fetchMock.mockResolvedValueOnce(
       reply(202, {
         dispatched: [
@@ -118,6 +118,7 @@ describe('projectQaRunsRepository.dispatchAutomation', () => {
         {
           projectId: 'p1',
           repoFullName: 'tone/web',
+          workflowFile: 'verify.yml',
           ref: 'uat',
           headSha: 'a1b2',
           targetsRunCommit: true,

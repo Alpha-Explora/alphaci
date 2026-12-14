@@ -1,6 +1,11 @@
+import type {
+  PlaywrightLiveRunWire,
+  PlaywrightLiveTestWire,
+} from '../../../../src/shared/api/contracts';
+
 export function liveTest(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<PlaywrightLiveTestWire> = {},
+): PlaywrightLiveTestWire {
   return {
     id: 't1',
     file: 'e2e/home.spec.ts',
@@ -14,8 +19,8 @@ export function liveTest(
 }
 
 export function liveRun(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<PlaywrightLiveRunWire> = {},
+): PlaywrightLiveRunWire {
   return {
     runId: 123,
     runAttempt: 1,

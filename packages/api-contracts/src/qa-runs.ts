@@ -272,3 +272,27 @@ export interface ProjectMyQaItems {
   todo: QaMyItemsFeedItem[];
   readyForQa: QaMyItemsFeedItem[];
 }
+
+export interface QaAutomationDispatchResult {
+  projectId: string;
+  repoFullName: string;
+  workflowFile: string;
+  ref: string;
+  headSha: string;
+  targetsRunCommit: boolean;
+}
+
+export type QaAutomationDispatchFailureCode =
+  'GITHUB_REAUTH' | 'VERIFY_WORKFLOW_MISSING' | 'DISPATCH_REFUSED';
+
+export interface QaAutomationDispatchFailure {
+  projectId: string;
+  repoFullName: string;
+  code: QaAutomationDispatchFailureCode;
+  message: string;
+}
+
+export interface QaProjectDispatchResult {
+  dispatched: QaAutomationDispatchResult[];
+  failed: QaAutomationDispatchFailure[];
+}

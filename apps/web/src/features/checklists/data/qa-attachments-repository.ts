@@ -5,6 +5,11 @@ import {
   normalizeAttachmentList,
 } from '../model/qa-attachment-rules';
 import type {
+  QaAttachmentListWire,
+  QaAttachmentWire,
+} from '@/shared/api/contracts';
+
+import type {
   EvidenceUploadInput,
   QaAttachment,
 } from '../model/qa-attachment-types';
@@ -39,7 +44,7 @@ export const qaAttachmentsRepository = {
     itemId: string,
   ): Promise<QaAttachment[]> {
     return normalizeAttachmentList(
-      await request<unknown>(
+      await request<QaAttachmentListWire>(
         itemAttachmentsPath(deliveryProjectId, runId, itemId),
       ),
     );
@@ -50,7 +55,7 @@ export const qaAttachmentsRepository = {
     runId: string,
   ): Promise<QaAttachment[]> {
     return normalizeAttachmentList(
-      await request<unknown>(
+      await request<QaAttachmentListWire>(
         `${runPath(deliveryProjectId, runId)}/attachments`,
       ),
     );
@@ -62,17 +67,15 @@ export const qaAttachmentsRepository = {
     itemId: string,
     input: EvidenceUploadInput,
   ): Promise<QaAttachment> {
-    const raw = await request<unknown>(
-      itemAttachmentsPath(deliveryProjectId, runId, itemId),
-      {
-        method: 'POST',
-        body: evidenceFormData(input),
-      },
+    return normalizeAttachment(
+      await request<QaAttachmentWire>(
+        itemAttachmentsPath(deliveryProjectId, runId, itemId),
+        {
+          method: 'POST',
+          body: evidenceFormData(input),
+        },
+      ),
     );
-    const attachment = normalizeAttachment(raw);
-    if (!attachment)
-      throw new Error('The server did not return the screenshot.');
-    return attachment;
   },
 
   async remove(

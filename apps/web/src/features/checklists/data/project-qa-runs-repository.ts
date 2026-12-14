@@ -9,7 +9,6 @@ import { request, requestBlob, requestText } from '@/shared/api/request';
 import { normalizeProjectReport } from '../model/project-report-rules';
 import { XLSX_TYPE } from '../model/qa-report-rules';
 import type { QaProjectReport } from '../model/project-report-types';
-import { normalizeProjectDispatch } from '../model/project-run-automation-rules';
 import {
   normalizeProjectMyItems,
   normalizeProjectRun,
@@ -140,11 +139,10 @@ export const projectQaRunsRepository = {
     runId: string,
     projectId?: string,
   ): Promise<ProjectDispatchResult> {
-    const raw = await request<unknown>(
+    return request<ProjectDispatchResult>(
       `${runPath(deliveryProjectId, runId)}/automation/dispatch`,
       post(projectId ? { projectId } : undefined),
     );
-    return normalizeProjectDispatch(raw);
   },
 
   reportBody(

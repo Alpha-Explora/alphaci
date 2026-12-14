@@ -63,30 +63,6 @@ describe('reading attachments from the wire', () => {
     });
   });
 
-  it('drops a row without an id or item, and reads unknown values as not known', () => {
-    expect(normalizeAttachment(attachmentWire({ id: '' }))).toBeNull();
-    expect(normalizeAttachment(attachmentWire({ runItemId: null }))).toBeNull();
-    expect(normalizeAttachment('nope')).toBeNull();
-    const odd = normalizeAttachment(
-      attachmentWire({
-        kind: 'bogus',
-        contentType: 'image/gif',
-        source: 7,
-        width: -1,
-        byteSize: 1.5,
-        canDelete: 'yes',
-      }),
-    );
-    expect(odd).toMatchObject({
-      kind: 'evidence',
-      contentType: null,
-      source: null,
-      width: null,
-      byteSize: null,
-      canDelete: false,
-    });
-  });
-
   it('loads only https URLs, or http on this machine', () => {
     expect(imageUrl('https://cdn.test/a.png')).toBe('https://cdn.test/a.png');
     expect(imageUrl('http://127.0.0.1:54321/storage/a.png')).toBe(
@@ -97,23 +73,19 @@ describe('reading attachments from the wire', () => {
     expect(imageUrl('javascript:alert(1)')).toBeNull();
     expect(imageUrl('data:image/png;base64,AAAA')).toBeNull();
     expect(imageUrl('not a url')).toBeNull();
-    expect(imageUrl(null)).toBeNull();
     expect(
-      normalizeAttachment(attachmentWire({ url: 'javascript:alert(1)' }))?.url,
+      normalizeAttachment(attachmentWire({ url: 'javascript:alert(1)' })).url,
     ).toBeNull();
   });
 
-  it('reads a list as { items } or a bare array, oldest first', () => {
+  it('reads the list oldest first', () => {
     const list = normalizeAttachmentList({
       items: [
         attachmentWire({ id: 'b', createdAt: '2026-10-14T10:00:00.000Z' }),
-        { broken: true },
         attachmentWire({ id: 'a', createdAt: '2026-10-14T09:00:00.000Z' }),
       ],
     });
     expect(list.map((entry) => entry.id)).toEqual(['a', 'b']);
-    expect(normalizeAttachmentList([attachmentWire()])).toHaveLength(1);
-    expect(normalizeAttachmentList(null)).toEqual([]);
   });
 });
 
@@ -216,7 +188,6 @@ describe('what the Evidence section says', () => {
 
   it("counts the loaded list once there is one, else the run's own count", () => {
     expect(evidenceCount(undefined, 3)).toBe(3);
-    expect(evidenceCount(undefined, null)).toBe(0);
     expect(evidenceCount([attachment()], 3)).toBe(1);
     expect(evidenceCountLabel(1)).toBe('1 screenshot');
     expect(evidenceCountLabel(4)).toBe('4 screenshots');
@@ -245,13 +216,15 @@ describe('what the Evidence section says', () => {
         now,
       ),
     ).toBe(true);
-    expect(urlExpired({ url: null, urlExpiresAt: null }, now)).toBe(true);
     expect(
-      urlExpired({ url: 'https://a.test/x', urlExpiresAt: null }, now),
-    ).toBe(false);
-    expect(anyUrlExpired([attachment(), attachment({ url: null })], now)).toBe(
-      true,
-    );
+      urlExpired({ url: null, urlExpiresAt: '2026-10-14T09:05:00.000Z' }, now),
+    ).toBe(true);
+    expect(
+      anyUrlExpired(
+        [attachment(), attachment({ url: 'http://evil.test/a.png' })],
+        now,
+      ),
+    ).toBe(true);
     expect(anyUrlExpired([attachment()], now)).toBe(false);
   });
 
@@ -278,13 +251,13 @@ describe('what the Evidence section says', () => {
         id: 'att-1',
         caption: null,
         kind: 'evidence' as const,
-        contentType: null,
+        contentType: 'image/png' as const,
       },
       {
         id: 'gone',
         caption: 'Removed since',
         kind: 'evidence' as const,
-        contentType: null,
+        contentType: 'image/png' as const,
       },
     ];
     const matched = reportEvidence(refs, [attachment()]);

@@ -24,7 +24,12 @@ import type {
 } from './requirement-types';
 import type { RunTestCategory } from './test-case-types';
 
-export type { HeadStatusWire } from '@/shared/api/contracts';
+export type {
+  HeadStatusWire,
+  ProjectDispatched,
+  ProjectDispatchFailure,
+  ProjectDispatchResult,
+} from '@/shared/api/contracts';
 
 export interface HeadStatus {
   projectId: string;
@@ -103,26 +108,6 @@ export interface ProjectQaRun {
   automationByRepository: RepositoryAutomation[];
   attachments: QaRunAttachmentSettings;
   iteration: IterationRef | null;
-}
-
-export interface ProjectDispatched {
-  projectId: string;
-  repoFullName: string;
-  ref: string | null;
-  headSha: string | null;
-  targetsRunCommit: boolean | null;
-}
-
-export interface ProjectDispatchFailure {
-  projectId: string;
-  repoFullName: string;
-  code: string | null;
-  message: string;
-}
-
-export interface ProjectDispatchResult {
-  dispatched: ProjectDispatched[];
-  failed: ProjectDispatchFailure[];
 }
 
 export interface ProjectRunCurrent {

@@ -307,15 +307,14 @@ export function projectDispatchConfirmation(
   const names = namesList(
     result.dispatched.map((entry) => repoShortName(entry.repoFullName)),
   );
-  const ref = result.dispatched[0].ref ?? PROJECT_RUN_BRANCH;
-  return `Playwright started on ${ref} in ${names}. Results appear here when the runs report.`;
+  return `Playwright started on ${result.dispatched[0].ref} in ${names}. Results appear here when the runs report.`;
 }
 
 export function projectDispatchWarning(
   result: ProjectDispatchResult,
 ): string | null {
   const moved = result.dispatched
-    .filter((entry) => entry.targetsRunCommit === false)
+    .filter((entry) => !entry.targetsRunCommit)
     .map((entry) => repoShortName(entry.repoFullName));
   const parts: string[] = [];
   if (moved.length > 0) {
