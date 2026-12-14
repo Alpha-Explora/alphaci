@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import type {
-  CreateHierarchyManagedProjectInput,
   ProjectLookupPort,
   WorkspaceProjectRole,
   WorkspaceProjectSummary,
@@ -8,10 +7,9 @@ import type {
 
 import {
   ProjectsRepository,
-  type ProvisionedProjectRow,
   type WorkspaceProjectSummaryRow,
 } from '../../infrastructure/projects.repository';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import { CatalogService } from '../catalog/catalog.service';
 
 export interface CreatedProjectReference {
@@ -24,24 +22,6 @@ export class ProjectProvisioningService implements ProjectLookupPort {
     private readonly projectsRepository: ProjectsRepository,
     private readonly catalogService: CatalogService,
   ) {}
-
-  async createHierarchyManagedProject(
-    input: CreateHierarchyManagedProjectInput,
-  ): Promise<CreatedProjectReference> {
-    const row: ProvisionedProjectRow = await this.projectsRepository.create({
-      userId: input.userId,
-      repoFullName: input.repoFullName,
-      templateId: 'hierarchy-managed',
-      serviceName: input.serviceName,
-      workflowPath: '',
-      status: 'provisioned',
-      repoUrl: input.repoUrl,
-      visibility: 'private',
-      workspaceId: input.workspaceId,
-    });
-
-    return { id: row.id };
-  }
 
   async listWorkspaceProjects(
     workspaceId: string,
@@ -83,8 +63,8 @@ export function projectRole(
   repoShape: string | null,
   stackKind: 'frontend' | 'backend' | undefined,
 ): WorkspaceProjectRole {
-  const shape = normalizeRepoShape(repoShape);
+  const shape = repoShapeOf(repoShape);
   if (shape === 'microservices') return 'service';
-  if (shape === 'multi-repo' && stackKind) return stackKind;
+  if (shape === 'multi' && stackKind) return stackKind;
   return 'app';
 }

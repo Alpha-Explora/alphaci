@@ -14,6 +14,7 @@ import { renderWorkflowFragment } from '#modules/runtime/infrastructure/provider
 import { vercelWorkflowFragment } from '#modules/runtime/infrastructure/providers/vercel/vercel-workflow.fragment';
 
 import type { WorkflowTemplate } from '../catalog/catalog.service';
+import { TEMPLATE_STACK_KINDS } from '../catalog/catalog.service';
 import {
   buildStagedWorkflowBundle,
   type StagedWorkflowFile,
@@ -37,6 +38,7 @@ const makeTemplate = (stack: WorkflowTemplate['stack']): WorkflowTemplate => ({
   categories: ['x'],
   filePatterns: ['**/*.ts'],
   stack,
+  kind: TEMPLATE_STACK_KINDS[stack],
   propertiesPath: '/properties.json',
   workflowPath: '/template.yml',
 });

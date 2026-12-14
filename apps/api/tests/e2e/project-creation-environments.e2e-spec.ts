@@ -139,6 +139,7 @@ describe('Project creation with environments', () => {
         projectTypeId: 'nestjs',
         serviceName: 'shop',
         workspaceId,
+        projectName: 'Shop ' + String(Date.now()),
         environments: [
           {
             slug: 'dev',
@@ -366,6 +367,7 @@ describe('Project creation with environments', () => {
         projectTypeId: 'nestjs',
         serviceName: 'orders-api',
         workspaceId,
+        projectName: 'Orders ' + String(Date.now()),
         environments: [
           {
             slug: 'dev',

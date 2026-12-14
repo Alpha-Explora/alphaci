@@ -145,7 +145,7 @@ export class QaAutomationDispatchService {
       throw new ForbiddenException(first?.message ?? 'Dispatch was refused.');
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId: actor.userId,

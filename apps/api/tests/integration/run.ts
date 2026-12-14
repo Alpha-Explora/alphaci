@@ -35,7 +35,7 @@ const PROVIDERS: Record<string, Provide> = {
     const database = uniqueDatabaseName('it');
     return { url: await createDatabase(adminUrl, database), database };
   },
-  SUPABASE_DB_URL: async (adminUrl) => {
+  DATABASE_URL: async (adminUrl) => {
     const database = uniqueDatabaseName('it');
     const url = await createDatabase(adminUrl, database);
     await applySqlFiles(url, migrationFiles());
