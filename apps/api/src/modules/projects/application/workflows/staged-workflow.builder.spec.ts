@@ -1130,6 +1130,41 @@ describe('the verify stage', () => {
     );
   });
 
+  describe('for a NestJS service', () => {
+    const nestVerifyOf = (hasApiTestCollection: boolean | undefined) => {
+      const file = buildStagedWorkflowBundle(
+        makeTemplate('nestjs'),
+        {
+          templateId: 'be-nestjs',
+          serviceName: 'orders-api',
+          deploymentTargets: [renderTarget('uat'), renderTarget('main')],
+          ...(hasApiTestCollection !== undefined && { hasApiTestCollection }),
+        } as never,
+        workflowFragmentRegistry,
+      ).workflowFiles.find((candidate) => candidate.stage === 'verify');
+      return file ? (loadYaml(file.yaml) as ParsedWorkflow) : null;
+    };
+
+    it('runs the scaffolded API suite against each deployed branch', () => {
+      const jobs = nestVerifyOf(true)?.jobs ?? {};
+
+      expect(jobs['api-tests-uat']?.with?.['collection-path']).toBe(
+        'tests/api',
+      );
+      expect(jobs['api-tests-main']?.with?.['folder']).toBe('smoke');
+    });
+
+    it('skips the contract scan, because the starter publishes no schema', () => {
+      expect(nestVerifyOf(true)?.jobs).not.toHaveProperty('contract-tests-uat');
+    });
+
+    it('declares no API suite for a repository that was not scaffolded with one', () => {
+      expect(nestVerifyOf(undefined)?.jobs ?? {}).not.toHaveProperty(
+        'api-tests-uat',
+      );
+    });
+  });
+
   describe('browser-suite results', () => {
     const uiVerify = () => {
       const bundle = buildStagedWorkflowBundle(

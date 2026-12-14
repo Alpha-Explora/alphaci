@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-12
+
+- **Update**: New NestJS scaffolds (standalone, one repository per service, and the multi-service backend) ship a Bruno collection in `tests/api` whose smoke request checks `/health` returns `status: ok` and the service's own name; the health controller now reports `service`. The Bruno builders moved from the .NET scaffold to `scaffolds/api-test-starter.ts`. Provisioning passes `hasApiTestCollection` for the backends it scaffolds, and the NestJS toolchain declares the API suite only then, so repositories without a collection do not get a failing job. The verify stage adds the Schemathesis contract scan only for a toolchain that publishes an OpenAPI path (.NET today).
 ## 2026-12-11
 
 - **Update**: The web runs list always reads `/ci/runs`: the local mock fixture and `NEXT_PUBLIC_USE_MOCK` are gone, from `.env.example`, the Dockerfile and the test configs too.
