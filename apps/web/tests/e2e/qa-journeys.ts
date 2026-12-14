@@ -2724,7 +2724,7 @@ class QaMockBackend {
                   id: repo.projectId,
                   role: repo.role,
                   status: 'provisioned',
-                  repoShape: 'multi-repo',
+                  repoShape: 'multi',
                 }
               : null,
           })),

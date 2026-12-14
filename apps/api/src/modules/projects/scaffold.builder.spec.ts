@@ -11,7 +11,7 @@ describe('buildProjectScaffold', () => {
     includeDocker: false,
   };
 
-  it.each(['react', 'nextjs', 'node'])(
+  it.each(['react', 'nextjs', 'nodejs'])(
     'marks the %s package private so the licence gate skips the app itself',
     (stack) => {
       const files = buildProjectScaffold({
@@ -27,7 +27,7 @@ describe('buildProjectScaffold', () => {
     },
   );
 
-  it.each(['react', 'nextjs', 'nestjs', 'node'])(
+  it.each(['react', 'nextjs', 'nestjs', 'nodejs'])(
     'gives %s what its own quality gate needs',
     (stack) => {
       const files = buildProjectScaffold({
@@ -232,7 +232,7 @@ describe('buildProjectScaffold', () => {
   it('ships no API suite for a plain Node package, which serves nothing', () => {
     const files = buildProjectScaffold({
       ...baseOptions,
-      stack: 'node',
+      stack: 'nodejs',
       repoShape: 'standalone',
     });
     expect(files.some((file) => file.path.startsWith('tests/api/'))).toBe(
@@ -321,7 +321,7 @@ describe('buildProjectScaffold', () => {
   it('normalizes legacy NestJS project type IDs before rendering files', () => {
     const files = buildProjectScaffold({
       serviceName: 'orders-api',
-      stack: 'nestjs-api',
+      stack: 'nestjs',
       includeDocker: true,
     });
     const paths = files.map((file) => file.path);

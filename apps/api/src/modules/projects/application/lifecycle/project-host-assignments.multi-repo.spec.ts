@@ -92,11 +92,11 @@ describe('Host assignment after creating a two-repository project', () => {
     visibility: 'private',
     projectTypeId: 'nestjs',
     serviceName: 'example',
-    repoShape: 'multi-repo',
+    repoShape: 'multi',
     repoName: 'example',
     multiRepoConfig: {
       backend: { projectTypeId: 'nestjs', serviceName: 'example-be' },
-      frontend: { projectTypeId: 'react-app', serviceName: 'example-fe' },
+      frontend: { projectTypeId: 'react', serviceName: 'example-fe' },
     },
     environments: [
       {

@@ -32,7 +32,7 @@ const summary = (
   repoFullName: 'Org/testfinals-fe',
   role: 'frontend',
   status: 'provisioned',
-  repoShape: 'multi-repo',
+  repoShape: 'multi',
   ...overrides,
 });
 
@@ -153,7 +153,7 @@ describe('ProjectFoldersService.listProjectFolders', () => {
               id: 'project-fe',
               role: 'frontend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
           expect.objectContaining({

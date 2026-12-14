@@ -45,7 +45,7 @@ import { ProjectProvisioningSupport } from './project-provisioning.support';
 import { SingleRepositoryProjectProvisioner } from './single-repository-project.provisioner';
 import { MicroservicesProjectProvisioner } from './microservices-project.provisioner';
 import { MultiRepositoryProjectProvisioner } from './multi-repository-project.provisioner';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 import type { SetupProjectDto } from '../../api/dto/setup-project.dto';
 import type {
@@ -140,14 +140,14 @@ export class ProjectProvisioningApplicationService {
           'Invalid project environments: ' + violation.replaceAll('_', ' '),
         );
       }
-      const shape = normalizeRepoShape(dto.repoShape);
+      const shape = repoShapeOf(dto.repoShape);
       if (shape === 'microservices') {
         throw new BadRequestException(
           'Custom project environments are supported for single-repository projects and two-repository (multi-repo) projects. Create a microservices project without an environments list for now.',
         );
       }
       if (
-        shape === 'multi-repo' &&
+        shape === 'multi' &&
         dto.deploymentProvisioning?.targets?.some(
           (target) => target.slot === 'standalone',
         )
@@ -205,7 +205,7 @@ export class ProjectProvisioningApplicationService {
       provisioningOwnerLogin,
     } = await this.support.resolveRepositoryProvisioning(userId, dto);
 
-    const repoShape = normalizeRepoShape(dto.repoShape);
+    const repoShape = repoShapeOf(dto.repoShape);
     if (repoShape === 'microservices') {
       return this.microservices.createMicroservicesProject(
         userId,
@@ -217,7 +217,7 @@ export class ProjectProvisioningApplicationService {
       );
     }
 
-    if (repoShape === 'multi-repo') {
+    if (repoShape === 'multi') {
       const created = await this.multiRepository.createMultiRepoProject(
         userId,
         userLogin,

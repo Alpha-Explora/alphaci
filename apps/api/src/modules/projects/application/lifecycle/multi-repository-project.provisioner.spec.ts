@@ -63,19 +63,19 @@ function fakeSupport() {
 const multiRepoDto = {
   repoName: 'orders',
   visibility: 'private',
-  repoShape: 'multi-repo',
-  projectTypeId: 'nestjs-api',
+  repoShape: 'multi',
+  projectTypeId: 'nestjs',
   workflowRecipeId: 'backend-api-ci',
   serviceName: 'orders-be',
   multiRepoConfig: {
     backend: {
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-be',
       servicePath: '.',
     },
     frontend: {
-      projectTypeId: 'react-app',
+      projectTypeId: 'react',
       workflowRecipeId: 'frontend-ci',
       serviceName: 'orders-fe',
       servicePath: '.',
@@ -98,8 +98,8 @@ describe('MultiRepositoryProjectProvisioner', () => {
         {
           repoName: 'orders',
           visibility: 'private',
-          repoShape: 'multi-repo',
-          projectTypeId: 'nestjs-api',
+          repoShape: 'multi',
+          projectTypeId: 'nestjs',
           workflowRecipeId: 'backend-api-ci',
           serviceName: 'orders-be',
         } as never,
@@ -430,7 +430,7 @@ describe('MultiRepositoryProjectProvisioner', () => {
       projectId: 'proj-be',
       repoFullName: 'org/orders-be',
       metadata: expect.objectContaining({
-        repoShape: 'multi-repo',
+        repoShape: 'multi',
         secondaryRepoFullName: 'org/orders-fe',
       }),
     });

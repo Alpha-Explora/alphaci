@@ -45,7 +45,7 @@ const makeCatalogService = () =>
       recipes: [
         {
           id: 'backend-api-ci',
-          templateByProjectType: { 'nestjs-api': 'be-nestjs' },
+          templateByProjectType: { nestjs: 'be-nestjs' },
         },
       ],
     }),
@@ -697,7 +697,7 @@ jobs:
     await service.createProject('user-1', 'tone', 'oauth-token', {
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
       ownerType: 'organization',
@@ -725,7 +725,7 @@ jobs:
     await service.createProject('user-1', 'tone', null, {
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
       ownerType: 'organization',
@@ -747,7 +747,7 @@ jobs:
       service.createProject('user-1', 'tone', null, {
         repoName: 'orders-api',
         visibility: 'private',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         ownerType: 'organization',
@@ -762,7 +762,7 @@ jobs:
     await service.createProject('user-1', 'tone', 'oauth-token', {
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
       ownerType: 'personal',
@@ -787,7 +787,7 @@ jobs:
     await service.createProject('user-1', 'tone', null, {
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
     });
@@ -851,7 +851,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
       servicePath: '.',
@@ -914,7 +914,7 @@ jobs:
       quotaService.createProject('user-1', 'tone', 'oauth-token', {
         repoName: 'orders-api',
         visibility: 'private',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         servicePath: '.',
@@ -987,7 +987,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
     });
@@ -1005,7 +1005,7 @@ jobs:
         service.createProject('user-1', 'tone', token, {
           repoName: 'orders-api',
           visibility: 'private',
-          projectTypeId: 'nestjs-api',
+          projectTypeId: 'nestjs',
           workflowRecipeId: 'backend-api-ci',
           serviceName: 'orders-api',
         }),
@@ -1053,7 +1053,7 @@ jobs:
           repo_url: null,
           visibility: 'private',
           repo_shape: 'single-app',
-          project_type_id: 'nestjs-api',
+          project_type_id: 'nestjs',
           workflow_recipe_id: 'backend-api-ci',
           project_options: {},
           workspace_id: null,
@@ -1075,7 +1075,7 @@ jobs:
           repo_url: null,
           visibility: 'private',
           repo_shape: 'single-app',
-          project_type_id: 'nestjs-api',
+          project_type_id: 'nestjs',
           workflow_recipe_id: 'backend-api-ci',
           project_options: {},
           workspace_id: null,
@@ -1107,7 +1107,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-ui',
       visibility: 'private',
-      projectTypeId: 'react-app',
+      projectTypeId: 'react',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-ui',
       servicePath: 'apps/web',
@@ -1150,7 +1150,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-ui',
       visibility: 'private',
-      projectTypeId: 'react-app',
+      projectTypeId: 'react',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-ui',
       servicePath: 'apps/web',
@@ -1485,7 +1485,7 @@ jobs:
         installationId: 12345,
         repoName: 'orders-api',
         visibility: 'private',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         deploymentProvisioning: {
@@ -1530,7 +1530,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
     });
@@ -1630,7 +1630,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders-api',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
       deploymentProvisioning: {
@@ -1683,7 +1683,7 @@ jobs:
         installationId: 12345,
         repoName: 'orders-api',
         visibility: 'private',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         deploymentProvisioning: {
@@ -1715,7 +1715,7 @@ jobs:
         installationId: 12345,
         repoName: 'orders-api',
         visibility: 'private',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-api',
         outputFileName: 'ci.yml',
@@ -1736,18 +1736,18 @@ jobs:
         repoName: 'orders',
         visibility: 'private',
         repoShape: 'multi',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'orders-backend',
         multiRepoConfig: {
           backend: {
-            projectTypeId: 'nestjs-api',
+            projectTypeId: 'nestjs',
             workflowRecipeId: 'backend-api-ci',
             serviceName: 'orders-backend',
             servicePath: 'backend/',
           },
           frontend: {
-            projectTypeId: 'nestjs-api',
+            projectTypeId: 'nestjs',
             workflowRecipeId: 'backend-api-ci',
             serviceName: 'orders-frontend',
             servicePath: 'frontend/',
@@ -1796,7 +1796,7 @@ jobs:
       repoName: 'orders',
       visibility: 'private',
       repoShape: 'mono',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-platform',
     });
@@ -1825,7 +1825,7 @@ jobs:
       installationId: 12345,
       repoName: 'orders',
       visibility: 'private',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
     });
@@ -1856,18 +1856,18 @@ jobs:
       repoName: 'orders',
       visibility: 'private',
       repoShape: 'microservices',
-      projectTypeId: 'nestjs-api',
+      projectTypeId: 'nestjs',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-backend',
       microservicesConfig: {
         backend: {
-          projectTypeId: 'nestjs-api',
+          projectTypeId: 'nestjs',
           workflowRecipeId: 'backend-api-ci',
           serviceName: 'orders-backend',
           servicePath: 'backend/',
         },
         frontend: {
-          projectTypeId: 'nestjs-api',
+          projectTypeId: 'nestjs',
           workflowRecipeId: 'backend-api-ci',
           serviceName: 'orders-frontend',
           servicePath: 'frontend/',
@@ -1938,7 +1938,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {
           workflowFiles: [
@@ -2149,7 +2149,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {
           workflowFiles: [
@@ -2259,7 +2259,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {
           servicePath: 'apps/api',
@@ -2325,7 +2325,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {
           workflowFiles: [
@@ -2411,7 +2411,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {},
         created_at: '2026-06-12T00:00:00.000Z',
@@ -2468,7 +2468,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {
           workflowFiles: [
@@ -2617,7 +2617,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {},
         created_at: '2026-06-12T00:00:00.000Z',
@@ -2701,7 +2701,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {},
         created_at: '2026-06-12T00:00:00.000Z',
@@ -2812,7 +2812,7 @@ jobs:
     repo_url: 'https://github.com/tone/orders-api',
     visibility: 'private',
     repo_shape: 'mono',
-    project_type_id: 'nestjs-api',
+    project_type_id: 'nestjs',
     workflow_recipe_id: 'backend-api-ci',
     project_options: {},
     created_at: '2026-06-12T00:00:00.000Z',
@@ -2943,7 +2943,7 @@ jobs:
         repo_url: 'https://github.com/tone/orders-api',
         visibility: 'private',
         repo_shape: 'mono',
-        project_type_id: 'nestjs-api',
+        project_type_id: 'nestjs',
         workflow_recipe_id: 'backend-api-ci',
         project_options: {},
         created_at: '2026-06-12T00:00:00.000Z',

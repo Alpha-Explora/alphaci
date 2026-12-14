@@ -35,7 +35,7 @@ const makeCatalogService = () =>
       recipes: [
         {
           id: 'backend-api-ci',
-          templateByProjectType: { 'nestjs-api': 'be-nestjs' },
+          templateByProjectType: { nestjs: 'be-nestjs' },
         },
       ],
     }),
@@ -177,7 +177,7 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
         repoName: 'repo',
         visibility: 'private',
         repoShape: 'standalone',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'api',
       },

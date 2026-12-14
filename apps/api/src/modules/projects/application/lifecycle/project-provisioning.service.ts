@@ -11,7 +11,7 @@ import {
   type ProvisionedProjectRow,
   type WorkspaceProjectSummaryRow,
 } from '../../infrastructure/projects.repository';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import { CatalogService } from '../catalog/catalog.service';
 
 export interface CreatedProjectReference {
@@ -83,8 +83,8 @@ export function projectRole(
   repoShape: string | null,
   stackKind: 'frontend' | 'backend' | undefined,
 ): WorkspaceProjectRole {
-  const shape = normalizeRepoShape(repoShape);
+  const shape = repoShapeOf(repoShape);
   if (shape === 'microservices') return 'service';
-  if (shape === 'multi-repo' && stackKind) return stackKind;
+  if (shape === 'multi' && stackKind) return stackKind;
   return 'app';
 }

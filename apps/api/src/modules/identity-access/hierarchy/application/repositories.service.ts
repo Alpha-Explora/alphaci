@@ -192,7 +192,7 @@ export class RepositoriesService {
       repoShape:
         dto.repoShape === undefined || dto.repoShape === 'standalone'
           ? 'standalone'
-          : 'monorepo',
+          : 'mono',
       ...(dto.workflowRecipeId !== undefined && {
         workflowRecipeId: dto.workflowRecipeId,
       }),
