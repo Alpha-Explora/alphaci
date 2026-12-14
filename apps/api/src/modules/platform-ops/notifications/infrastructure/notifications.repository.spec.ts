@@ -1,4 +1,5 @@
 import type { DatabaseService } from '#kernel/db/database.service';
+import type { AccessDirectoryPort } from '#kernel/ports/access-directory.port';
 import { NotificationsRepository } from './notifications.repository';
 
 describe('NotificationsRepository.createForUser', () => {
@@ -13,8 +14,7 @@ describe('NotificationsRepository.createForUser', () => {
     read_at: null,
     created_at: '2026-11-09T00:00:00.000Z',
     project_id: projectId,
-    delivery_project_id: null,
-    group_id: null,
+    workspace_id: null,
   });
   const input = {
     userId: 'user-1',
@@ -33,9 +33,12 @@ describe('NotificationsRepository.createForUser', () => {
 
   beforeEach(() => {
     query = jest.fn();
-    repository = new NotificationsRepository({
-      query,
-    } as unknown as DatabaseService);
+    repository = new NotificationsRepository(
+      { query } as unknown as DatabaseService,
+      {
+        findProjectPlacements: jest.fn().mockResolvedValue(new Map()),
+      } as unknown as AccessDirectoryPort,
+    );
   });
 
   it('stores the notification with its Project', async () => {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   GroupActivityItem,
   GroupActivityResponse,
@@ -6,9 +6,10 @@ import type {
 } from '@alphaci/api-contracts';
 
 import {
-  GroupActivityRepository,
+  GROUP_ACTIVITY_LOG,
+  type GroupActivityLogPort,
   type GroupActivityRow,
-} from '../infrastructure/group-activity.repository';
+} from '#kernel/ports/audit.port';
 import { HierarchyAccessService } from './hierarchy-access.service';
 import type { QueryActivityDto } from '../api/dto/query-activity.dto';
 import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
@@ -16,7 +17,8 @@ import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
 @Injectable()
 export class GroupActivityService {
   constructor(
-    private readonly activityRepository: GroupActivityRepository,
+    @Inject(GROUP_ACTIVITY_LOG)
+    private readonly activityLog: GroupActivityLogPort,
     private readonly accessService: HierarchyAccessService,
   ) {}
 
@@ -31,7 +33,7 @@ export class GroupActivityService {
       ['admin', 'delegated_lead'],
     );
 
-    const { rows, nextCursor } = await this.activityRepository.list(
+    const { rows, nextCursor } = await this.activityLog.listGroupActivity(
       groupId,
       query,
     );

@@ -1,15 +1,24 @@
 import type { DatabaseService } from '#kernel/db/database.service';
+import type { AccessDirectoryPort } from '#kernel/ports/access-directory.port';
 import { AuditEventsRepository } from './audit-events.repository';
 
 describe('AuditEventsRepository, GitHub activity', () => {
   let query: jest.Mock;
+  let findUserIdsByLogin: jest.Mock;
   let repository: AuditEventsRepository;
 
   beforeEach(() => {
     query = jest.fn();
-    repository = new AuditEventsRepository({
-      query,
-    } as unknown as DatabaseService);
+    findUserIdsByLogin = jest
+      .fn()
+      .mockResolvedValue(new Map([['dev', 'user-dev']]));
+    repository = new AuditEventsRepository(
+      { query } as unknown as DatabaseService,
+      {
+        findUsers: jest.fn().mockResolvedValue([]),
+        findUserIdsByLogin,
+      } as unknown as AccessDirectoryPort,
+    );
   });
 
   const event = (n: number) => ({
@@ -29,7 +38,6 @@ describe('AuditEventsRepository, GitHub activity', () => {
           workspace_id: 'workspace-1',
           project_id: 'project-1',
           actor_user_id: null,
-          actor_login: null,
           external_id: 'github:42',
           event_code: 'github.push',
           message: 'Pushed 3 commits to dev',
@@ -64,14 +72,15 @@ describe('AuditEventsRepository, GitHub activity', () => {
 
     const [sql, params] = query.mock.calls.at(-1) as [string, unknown[]];
     expect(sql).toContain('ON CONFLICT (external_id) DO NOTHING');
-    expect(sql).toContain('lower(profile.login) = lower(e.actor_login)');
+    expect(sql).not.toContain('identity.');
+    expect(findUserIdsByLogin).toHaveBeenCalledWith(['Dev']);
     expect(params).toEqual([
       'workspace-1',
       'project-1',
       ['github:1', 'github:2', 'github:3'],
       ['github.push', 'github.push', 'github.push'],
       ['Pushed (1)', 'Pushed (2)', 'Pushed (3)'],
-      ['Dev', null, null],
+      ['user-dev', null, null],
       ['{"branch":"dev"}', '{"branch":"dev"}', '{"branch":"dev"}'],
       ['2026-10-02T10:00:01Z', '2026-10-02T10:00:02Z', '2026-10-02T10:00:03Z'],
     ]);

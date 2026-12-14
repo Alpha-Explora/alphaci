@@ -4,6 +4,8 @@ import { basename, join, resolve } from 'node:path';
 import { Client } from 'pg';
 
 import type { DatabaseService } from '../../src/kernel/db/database.service';
+import { AccessDirectoryRepository } from '../../src/modules/identity-access/access-directory/access-directory.repository';
+import { AccessDirectoryService } from '../../src/modules/identity-access/access-directory/access-directory.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
@@ -298,9 +300,13 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
   });
 
   it('lists a repository and its Project events, never another Project, and pages by createdAt', async () => {
-    const repository = new AuditEventsRepository({
+    const queryable = {
       query: (sql: string, params: unknown[]) => client.query(sql, params),
-    } as unknown as DatabaseService);
+    } as unknown as DatabaseService;
+    const repository = new AuditEventsRepository(
+      queryable,
+      new AccessDirectoryService(new AccessDirectoryRepository(queryable)),
+    );
 
     const all = await repository.listForProject({
       projectId,

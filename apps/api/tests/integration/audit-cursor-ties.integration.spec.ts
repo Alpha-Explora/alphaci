@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 
 import type { DatabaseService } from '../../src/kernel/db/database.service';
+import { AccessDirectoryRepository } from '../../src/modules/identity-access/access-directory/access-directory.repository';
+import { AccessDirectoryService } from '../../src/modules/identity-access/access-directory/access-directory.service';
 import { AuditEventsService } from '../../src/modules/platform-ops/audit/application/audit-events.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
@@ -15,7 +17,10 @@ describeDatabase('Audit tab paging with tied timestamps (postgres)', () => {
   } as unknown as DatabaseService;
   const capabilities = { deployment: () => ({ has: () => true }) } as never;
   const service = new AuditEventsService(
-    new AuditEventsRepository(database),
+    new AuditEventsRepository(
+      database,
+      new AccessDirectoryService(new AccessDirectoryRepository(database)),
+    ),
     capabilities,
   );
 

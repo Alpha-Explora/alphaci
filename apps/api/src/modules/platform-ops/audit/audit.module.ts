@@ -6,7 +6,10 @@ import {
   AUDIT_LATEST_EVENT_QUERY_PORT,
   AUDIT_QUERY_PORT,
   AUDIT_SECURITY_PORT,
+  GROUP_ACTIVITY_LOG,
+  USER_ACTIVITY_LOG,
 } from '#kernel/ports/audit.port';
+import { ActivityLogRepository } from './infrastructure/activity-log.repository';
 import { AuditEventsRepository } from './infrastructure/audit-events.repository';
 import { AuditEventsService } from './application/audit-events.service';
 
@@ -22,6 +25,9 @@ import { AuditEventsService } from './application/audit-events.service';
     },
     { provide: AUDIT_SECURITY_PORT, useExisting: AuditEventsService },
     { provide: AUDIT_EXTERNAL_INGEST_PORT, useExisting: AuditEventsService },
+    ActivityLogRepository,
+    { provide: USER_ACTIVITY_LOG, useExisting: ActivityLogRepository },
+    { provide: GROUP_ACTIVITY_LOG, useExisting: ActivityLogRepository },
   ],
   exports: [
     AuditEventsService,
@@ -29,6 +35,8 @@ import { AuditEventsService } from './application/audit-events.service';
     AUDIT_LATEST_EVENT_QUERY_PORT,
     AUDIT_SECURITY_PORT,
     AUDIT_EXTERNAL_INGEST_PORT,
+    USER_ACTIVITY_LOG,
+    GROUP_ACTIVITY_LOG,
   ],
 })
 export class AuditModule {}

@@ -4,6 +4,8 @@ import { basename, join, resolve } from 'node:path';
 import { Client } from 'pg';
 
 import type { DatabaseService } from '../../src/kernel/db/database.service';
+import { AccessDirectoryRepository } from '../../src/modules/identity-access/access-directory/access-directory.repository';
+import { AccessDirectoryService } from '../../src/modules/identity-access/access-directory/access-directory.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
@@ -90,9 +92,13 @@ describeDatabase('audit_github_activity migration', () => {
        VALUES ($1, $2, 'workflow_pr_created', 'Workflow update PR created');`,
       [projectId, owner],
     );
-    repository = new AuditEventsRepository({
+    const queryable = {
       query: (sql: string, params: unknown[]) => client.query(sql, params),
-    } as unknown as DatabaseService);
+    } as unknown as DatabaseService;
+    repository = new AuditEventsRepository(
+      queryable,
+      new AccessDirectoryService(new AccessDirectoryRepository(queryable)),
+    );
   }, 120_000);
 
   afterAll(async () => {
