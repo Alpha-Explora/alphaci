@@ -36,7 +36,7 @@ export function itemFilterKey(
   verdicts: ItemVerdicts,
 ): Exclude<ChecklistFilter, 'all'> {
   const status = verdicts.get(item.id)?.status;
-  if (status === 'failed' || status === 'returned_to_dev') return 'returned';
+  if (status === 'failed') return 'returned';
   return item.progress;
 }
 

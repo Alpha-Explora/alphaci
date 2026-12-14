@@ -32,7 +32,7 @@ import {
 import {
   canSetVerification,
   kindCopy,
-  SHOWN_REQUIREMENT_KINDS,
+  REQUIREMENT_KINDS,
   type RequirementPermissions,
 } from '../../model/requirement-rules';
 import type {
@@ -397,7 +397,6 @@ export function ProjectRequirementsPanel({
   deliveryProjectId,
   appRole,
   enabled = true,
-  kinds = SHOWN_REQUIREMENT_KINDS,
   newFeatureRequest = 0,
   onFeatureCount,
   onOpenHistory,
@@ -407,7 +406,6 @@ export function ProjectRequirementsPanel({
   deliveryProjectId: string;
   appRole: AppRole | null | undefined;
   enabled?: boolean;
-  kinds?: ReadonlyArray<RequirementKind>;
   newFeatureRequest?: number;
   onFeatureCount?: (count: number) => void;
   onOpenHistory?: () => void;
@@ -428,12 +426,9 @@ export function ProjectRequirementsPanel({
   const { filter, setFilter } = useChecklistFilter(filterable);
 
   if (vm.status === 'loading') return <LoadingRows rows={3} />;
-  if (vm.status === 'error' || vm.status === 'unavailable') {
+  if (vm.status === 'error') {
     return (
-      <div
-        className="hier-state"
-        role={vm.status === 'error' ? 'alert' : undefined}
-      >
+      <div className="hier-state" role="alert">
         <h3 className="hier-state-title">Requirements did not load</h3>
         <p className="hier-state-text">{vm.error}</p>
         <button type="button" className="ghost-button" onClick={vm.reload}>
@@ -458,7 +453,7 @@ export function ProjectRequirementsPanel({
       vm={vm}
       dialog={dialog}
       progress={progress}
-      kinds={kinds}
+      kinds={REQUIREMENT_KINDS}
       appRole={appRole}
       verdicts={verdicts}
       filterable={filterable}

@@ -17,7 +17,7 @@ import { QaProjectDeliveryService } from '../../src/modules/projects/application
 import {
   ProjectQaPromotionController,
   DeliveryProjectPromotionController,
-} from '../../src/modules/projects/api/qa-runs.controller';
+} from '../../src/modules/projects/api/qa-promotion.controller';
 import { DeliveryProjectQaRunsController } from '../../src/modules/projects/api/qa-project-runs.controller';
 import { OnpremAgentController } from '../../src/modules/runtime/api/onprem-agent.controller';
 import { OnpremEnrollmentController } from '../../src/modules/runtime/api/onprem-enrollment.controller';
@@ -35,7 +35,7 @@ describe('separated capability boundaries', () => {
         CapabilityGuard,
         {
           provide: CAPABILITY_RESOLVER,
-          useValue: { for: () => new Set(['runtime.env-provisioning']) },
+          useValue: { deployment: () => new Set(['runtime.env-provisioning']) },
         },
         {
           provide: ReleaseRegistryService,
@@ -78,7 +78,7 @@ describe('separated capability boundaries', () => {
         CapabilityGuard,
         {
           provide: CAPABILITY_RESOLVER,
-          useValue: { for: () => new Set(['projects.qa-checklists']) },
+          useValue: { deployment: () => new Set(['projects.qa-checklists']) },
         },
         {
           provide: ProjectIterationsService,
@@ -137,7 +137,10 @@ describe('separated capability boundaries', () => {
       providers: [
         Reflector,
         CapabilityGuard,
-        { provide: CAPABILITY_RESOLVER, useValue: { for: () => allowed } },
+        {
+          provide: CAPABILITY_RESOLVER,
+          useValue: { deployment: () => allowed },
+        },
         {
           provide: ReleaseRegistryService,
           useValue: { hostAssignments, reportHostStatus },

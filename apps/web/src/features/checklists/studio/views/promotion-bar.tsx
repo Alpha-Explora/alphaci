@@ -87,7 +87,7 @@ export function PromotionStatusChip({ vm }: BarProps) {
   const popover = useDisclosurePopover({ triggerRef, rootRef });
   const panelId = useId();
   const headingId = useId();
-  if (vm.status === 'unavailable') return null;
+  if (vm.status === 'idle') return null;
   const chip = promotionChip(vm.status, vm.data);
   return (
     <div

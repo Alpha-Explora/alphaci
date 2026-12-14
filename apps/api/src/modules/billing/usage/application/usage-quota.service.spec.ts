@@ -58,7 +58,7 @@ describe('UsageQuotaService', () => {
     service = new UsageQuotaService(
       makeDatabaseService(query),
       configService as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
     registerManagedQuotas(service);
   });
@@ -276,7 +276,7 @@ describe('UsageQuotaService', () => {
       service = new UsageQuotaService(
         makeDatabaseService(query, false),
         configService as never,
-        capabilityResolver as never,
+        capabilityResolver,
       );
       registerManagedQuotas(service);
 

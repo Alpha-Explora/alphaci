@@ -57,7 +57,7 @@ export function notificationHref(
   >,
   appRole: AppRole | null | undefined,
 ): string | null {
-  const projectId = item.projectId ?? null;
+  const { projectId } = item;
 
   if (isMembershipNotification(item)) {
     return item.groupId ? `/groups/${encodeURIComponent(item.groupId)}` : null;
@@ -69,8 +69,8 @@ export function notificationHref(
   if (item.eventCode === 'project_created') {
     return projectCreatedHref({
       projectId,
-      groupId: item.groupId ?? null,
-      deliveryProjectId: item.deliveryProjectId ?? null,
+      groupId: item.groupId,
+      deliveryProjectId: item.deliveryProjectId,
     });
   }
   if (QA_STUDIO_DEEP_LINK_EVENTS.has(item.eventCode)) {

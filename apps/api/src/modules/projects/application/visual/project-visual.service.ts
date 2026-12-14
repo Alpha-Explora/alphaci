@@ -163,7 +163,7 @@ export class ProjectVisualService {
       approvedByLogin: userLogin,
     });
 
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'visual_baselines_approved',

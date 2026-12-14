@@ -8,7 +8,7 @@ import {
   combineDeploymentProvisioningResults,
   extractDeploymentProvider,
 } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type {
   CreateProjectDto,
   DeploymentProvisioningRequestDto,
@@ -140,6 +140,7 @@ export async function buildMultiRepoBackendBundle(input: {
     nodeVersion: dto.nodeVersion,
     coverageThreshold: dto.coverageThreshold,
     hasTestsDirectory: true,
+    hasApiTestCollection: true,
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
       'backend',
@@ -216,8 +217,7 @@ export async function persistMultiRepoStandaloneRow(input: {
   workflowFiles: StagedWorkflowFile[];
   includeTests: boolean;
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
     support,
@@ -232,8 +232,7 @@ export async function persistMultiRepoStandaloneRow(input: {
     workflowFiles,
     includeTests,
     deliveryProjectId,
-    chainName,
-    enforceUniqueChainName,
+    projectName,
   } = input;
 
   return support.createProjectRow(
@@ -252,7 +251,7 @@ export async function persistMultiRepoStandaloneRow(input: {
       status: 'provisioned',
       repoUrl,
       visibility: dto.visibility,
-      repoShape: normalizeRepoShape(dto.repoShape),
+      repoShape: repoShapeOf(dto.repoShape),
       projectTypeId: slot.projectTypeId,
       workflowRecipeId: slot.workflowRecipeId ?? null,
       ...(dto.environments ? { environments: dto.environments } : {}),
@@ -264,8 +263,7 @@ export async function persistMultiRepoStandaloneRow(input: {
     },
     {
       ...(deliveryProjectId !== undefined && { deliveryProjectId }),
-      ...(chainName !== undefined && { chainName }),
-      ...(enforceUniqueChainName && { enforceUniqueChainName }),
+      ...(projectName !== undefined && { projectName }),
       accessGrant: 'new-repository',
     },
   );
@@ -375,6 +373,7 @@ export async function finishMultiRepoPipeline(input: {
         nodeVersion: dto.nodeVersion,
         coverageThreshold: dto.coverageThreshold,
         hasTestsDirectory: true,
+        hasApiTestCollection: true,
         ...(input.siblingRepoFullName !== undefined && {
           siblingRepoFullName: input.siblingRepoFullName,
         }),
@@ -472,7 +471,7 @@ export async function provisionMultiRepoBackend(input: {
         workflowPath: bundle.workflowPath,
         workflowFiles: bundle.workflowFiles,
         includeTests: true,
-        ...newChainLinkOptions(dto, dto.repoName),
+        ...newChainLinkOptions(dto),
       }));
 
     await installMultiRepoCiSecrets({
@@ -610,7 +609,7 @@ export async function provisionMultiRepoFrontend(input: {
       includeTests: false,
       ...(pairDeliveryProjectId
         ? { deliveryProjectId: pairDeliveryProjectId }
-        : { chainName: dto.projectName?.trim() || dto.repoName }),
+        : newChainLinkOptions(dto)),
     }));
 
     await installMultiRepoCiSecrets({

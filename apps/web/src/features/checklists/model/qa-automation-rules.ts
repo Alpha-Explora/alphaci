@@ -9,24 +9,22 @@ import type { AppRole } from '@/shared/api/contracts';
 
 import type {
   QaAutomatedItemResult,
+  QaAutomatedResultWire,
   QaAutomatedScope,
-  QaAutomatedSource,
   QaAutomatedStatus,
-  QaAutomationDispatch,
   QaAutomationStage,
   QaRunAutomationResult,
+  QaRunAutomationWire,
+  QaStageAutomationWire,
   QaStageResult,
   QaStageRunStatus,
   QaStageTests,
+  QaStageTestsWire,
   QaTestFailure,
+  QaTestFailureWire,
 } from './qa-automation-types';
-import {
-  commitLabel,
-  roleCanStartRun,
-  shortSha,
-  type QaTone,
-} from './qa-run-rules';
-import type { QaRun, QaRunItemStatus } from './qa-run-types';
+import { roleCanStartRun, shortSha, type QaTone } from './qa-run-rules';
+import type { ProjectQaRun } from './project-run-types';
 
 type Loose = Record<string, unknown>;
 
@@ -36,95 +34,40 @@ function record(value: unknown): Loose | null {
     : null;
 }
 
-function oneOf<T extends string>(
-  value: unknown,
-  allowed: ReadonlyArray<T>,
-): T | null {
-  return typeof value === 'string' &&
-    (allowed as ReadonlyArray<string>).includes(value)
-    ? (value as T)
-    : null;
-}
-
 function text(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed || null;
 }
 
-function count(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? Math.trunc(value)
-    : null;
-}
-
-function runNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function httpUrl(value: unknown): string | null {
-  const candidate = text(value);
-  if (!candidate || !/^https?:\/\//i.test(candidate)) return null;
+function httpUrl(value: string | null): string | null {
+  if (!value || !/^https?:\/\//i.test(value)) return null;
   try {
-    return new URL(candidate).toString();
+    return new URL(value).toString();
   } catch {
     return null;
   }
 }
 
-function isoDate(value: unknown): string | null {
-  const candidate = text(value);
-  return candidate && !Number.isNaN(Date.parse(candidate)) ? candidate : null;
-}
-
 const STAGES: ReadonlyArray<QaAutomationStage> = ['verify', 'quality'];
-const STAGE_RUN_STATUSES: ReadonlyArray<QaStageRunStatus> = [
-  'success',
-  'failure',
-  'running',
-  'cancelled',
-];
-const SOURCES: ReadonlyArray<QaAutomatedSource> = [
-  'playwright',
-  'unit_test',
-  'bruno',
-];
-const AUTOMATED_STATUSES: ReadonlyArray<QaAutomatedStatus> = [
-  'passed',
-  'failed',
-  'unknown',
-  'not_run',
-  'unlinked',
-];
-const SCOPES: ReadonlyArray<QaAutomatedScope> = ['spec', 'suite', 'stage'];
 
-export function normalizeFailure(raw: unknown): QaTestFailure | null {
-  const value = record(raw);
-  const name = plainText(value?.name);
-  if (!value || !name) return null;
-  return { name, message: plainText(value.message) ?? '' };
+function plainText(value: string): string {
+  return stripAnsi(value).trim();
 }
 
-function normalizeFailures(raw: unknown): QaTestFailure[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map(normalizeFailure)
-    .filter((failure): failure is QaTestFailure => failure !== null);
+export function normalizeFailure(wire: QaTestFailureWire): QaTestFailure {
+  return { name: plainText(wire.name), message: plainText(wire.message) };
 }
 
-function normalizeTests(raw: unknown): QaStageTests | null {
-  const value = record(raw);
-  if (!value) return null;
+function normalizeTests(wire: QaStageTestsWire): QaStageTests {
   return {
-    total: count(value.total),
-    passed: count(value.passed),
-    failed: count(value.failed),
-    failures: normalizeFailures(value.failures),
-    failuresTruncated: value.failuresTruncated === true,
-    passes: Array.isArray(value.passes)
-      ? value.passes.filter((name): name is string => typeof name === 'string')
-      : null,
-    cases: normalizeTestCases(value.cases),
+    total: wire.total,
+    passed: wire.passed,
+    failed: wire.failed,
+    failures: wire.failures.map(normalizeFailure),
+    failuresTruncated: wire.failuresTruncated,
+    passes: wire.passes ?? null,
+    cases: wire.cases ? normalizeTestCases(wire.cases) : null,
   };
 }
 
@@ -140,55 +83,18 @@ export function stageTestCases(tests: QaStageTests | null): TestCase[] | null {
   return [...failed, ...casesFromPasses(tests.passes)];
 }
 
-function plainText(value: unknown): string | null {
-  return typeof value === 'string' ? text(stripAnsi(value)) : null;
-}
-
-function messageText(message: Loose): string | null {
-  return plainText(message.title) ?? plainText(message.detail);
-}
-
-function leadMessageText(raw: unknown): string | null {
-  if (!Array.isArray(raw)) return null;
-  const messages = raw
-    .map(record)
-    .filter((message): message is Loose => message !== null);
-  const lead =
-    messages.find((message) => message.severity === 'error') ?? messages[0];
-  return lead ? messageText(lead) : null;
-}
-
-function stageReasonOf(value: Loose): string | null {
-  return leadMessageText(value.friendlyMessages) ?? plainText(value.reason);
-}
-
 function normalizeStage(
-  raw: unknown,
-  stage: QaAutomationStage,
+  wire: QaStageAutomationWire | null,
 ): QaStageResult | null {
-  const value = record(raw);
-  if (!value) return null;
-  const reason = stageReasonOf(value);
+  if (!wire) return null;
   return {
-    stage,
-    status: oneOf(value.status, STAGE_RUN_STATUSES),
-    runId: runNumber(value.runId),
-    runUrl: httpUrl(value.runUrl),
-    reportedAt: isoDate(value.reportedAt),
-    tests: normalizeTests(value.tests),
-    ...(reason ? { reason } : {}),
+    stage: wire.stage,
+    status: wire.status,
+    runId: wire.runId,
+    runUrl: httpUrl(wire.runUrl),
+    reportedAt: wire.reportedAt,
+    tests: wire.tests ? normalizeTests(wire.tests) : null,
   };
-}
-
-export function stageNoCountsLine(
-  result: Pick<QaStageResult, 'status' | 'reason'>,
-): {
-  text: string;
-  isReason: boolean;
-} {
-  if (result.status === 'failure' && result.reason)
-    return { text: result.reason, isReason: true };
-  return { text: 'No test counts reported', isReason: false };
 }
 
 export function stageMissingLine(
@@ -198,18 +104,17 @@ export function stageMissingLine(
 ): string {
   const short = shortSha(commitSha);
   const on = short ? ` on ${short}` : '';
-  if (stage === 'verify' && upstream?.status === 'failure') {
-    const why = upstream.reason ? ` (${upstream.reason})` : '';
-    return `Not run: ${stageName('quality')} failed${on} first${why}`;
-  }
+  if (stage === 'verify' && upstream?.status === 'failure')
+    return `Not run: ${stageName('quality')} failed${on} first`;
   return short ? `Not reported for ${short} yet` : 'Not reported yet';
 }
 
-export function normalizeRunAutomation(raw: unknown): QaRunAutomationResult {
-  const value = record(raw);
+export function normalizeRunAutomation(
+  wire: QaRunAutomationWire,
+): QaRunAutomationResult {
   return {
-    verify: normalizeStage(value?.verify, 'verify'),
-    quality: normalizeStage(value?.quality, 'quality'),
+    verify: normalizeStage(wire.verify),
+    quality: normalizeStage(wire.quality),
   };
 }
 
@@ -223,42 +128,20 @@ export function automationStages(
   return STAGES.map((stage) => ({ stage, result: automation[stage] }));
 }
 
-export function stageResultFor(
-  automation: QaRunAutomationResult,
-  stage: QaAutomationStage | null,
-): QaStageResult | null {
-  return stage ? automation[stage] : null;
-}
-
 export function normalizeAutomatedResult(
-  raw: unknown,
-): QaAutomatedItemResult | null {
-  const value = record(raw);
-  if (!value) return null;
+  wire: QaAutomatedResultWire,
+): QaAutomatedItemResult {
   return {
-    source: oneOf(value.source, SOURCES),
-    stage: oneOf(value.stage, STAGES),
-    status: oneOf(value.status, AUTOMATED_STATUSES) ?? 'unknown',
-    scope: oneOf(value.scope, SCOPES),
-    matchedSpec: text(value.matchedSpec),
-    failure: normalizeFailure(value.failure),
-    runId: runNumber(value.runId),
-    runUrl: httpUrl(value.runUrl),
-    reportedAt: isoDate(value.reportedAt),
-    inferred: value.inferred === true,
-  };
-}
-
-export function normalizeDispatch(raw: unknown): QaAutomationDispatch {
-  const value = record(raw);
-  return {
-    workflowFile: text(value?.workflowFile),
-    ref: text(value?.ref),
-    headSha: text(value?.headSha),
-    targetsRunCommit:
-      typeof value?.targetsRunCommit === 'boolean'
-        ? value.targetsRunCommit
-        : null,
+    source: wire.source,
+    stage: wire.stage,
+    status: wire.status,
+    scope: wire.scope,
+    matchedSpec: wire.matchedSpec,
+    failure: wire.failure ? normalizeFailure(wire.failure) : null,
+    runId: wire.runId,
+    runUrl: httpUrl(wire.runUrl),
+    reportedAt: wire.reportedAt,
+    inferred: wire.inferred === true,
   };
 }
 
@@ -282,12 +165,6 @@ const SCOPE_LABELS: Record<QaAutomatedScope, string> = {
   spec: 'This spec',
   suite: 'Whole suite',
   stage: 'Stage result',
-};
-
-const SOURCE_LABELS: Record<QaAutomatedSource, string> = {
-  playwright: 'Playwright E2E',
-  unit_test: 'Unit test',
-  bruno: 'Bruno API',
 };
 
 const STAGE_NAMES: Record<QaAutomationStage, string> = {
@@ -348,20 +225,6 @@ export function automatedScopeLabel(
   return scope ? (SCOPE_LABELS[scope] ?? null) : null;
 }
 
-export function itemScopeLabel(
-  result: Pick<QaAutomatedItemResult, 'status' | 'scope'>,
-): string | null {
-  return result.status === 'unlinked'
-    ? null
-    : automatedScopeLabel(result.scope);
-}
-
-export function automatedSourceLabel(source: QaAutomatedSource | null): string {
-  return source
-    ? (SOURCE_LABELS[source] ?? 'Automated test')
-    : 'Automated test';
-}
-
 export function stageName(stage: QaAutomationStage): string {
   return STAGE_NAMES[stage] ?? stage;
 }
@@ -370,63 +233,12 @@ export function stageCoverage(stage: QaAutomationStage): string {
   return STAGE_COVERAGE[stage] ?? 'tests';
 }
 
-export function stageTitle(stage: QaAutomationStage): string {
-  return `${stageName(stage)} — ${stageCoverage(stage)}`;
-}
-
 export function stageRunLabel(status: QaStageRunStatus | null): string {
   return status ? (STAGE_RUN_LABELS[status] ?? 'Unknown') : 'Unknown';
 }
 
 export function stageRunTone(status: QaStageRunStatus | null): QaTone {
   return status ? (STAGE_RUN_TONES[status] ?? 'neutral') : 'neutral';
-}
-
-export interface AutomatedSentenceContext {
-  commitSha?: string | null;
-  stageResult?: QaStageResult | null;
-}
-
-function stageWord(stage: QaAutomationStage | null): string {
-  return stage ?? 'CI';
-}
-
-function verdictSentence(
-  result: QaAutomatedItemResult,
-  verb: 'passed' | 'failed',
-): string {
-  if (result.scope === 'spec') {
-    return result.matchedSpec
-      ? `Automated: ${verb} in ${result.matchedSpec}`
-      : `Automated: ${verb} (this spec)`;
-  }
-  if (result.scope === 'suite') {
-    return verb === 'passed'
-      ? 'Automated: passed (whole suite green)'
-      : 'Automated: failed (whole suite has failures)';
-  }
-  if (result.scope === 'stage')
-    return `Automated: ${stageWord(result.stage)} stage ${verb}`;
-  return `Automated: ${verb}`;
-}
-
-function unknownSentence(
-  result: QaAutomatedItemResult,
-  stageResult: QaStageResult | null,
-): string {
-  if (stageResult?.status === 'running') {
-    return `Automated: unknown — ${stageWord(result.stage)} is still running`;
-  }
-  if (stageResult?.tests?.failuresTruncated)
-    return 'Automated: unknown — more failures than listed';
-  return 'Automated: unknown — CI could not tell for this item';
-}
-
-function notRunSentence(commitSha: string | null | undefined): string {
-  const short = shortSha(commitSha);
-  return short
-    ? `Automated: not run for ${short} yet`
-    : 'Automated: not run for this commit yet';
 }
 
 function unlinkedTestKind(
@@ -443,23 +255,6 @@ export function unlinkedSentence(
   return `Not linked to ${unlinkedTestKind(result)}. Check this by hand.`;
 }
 
-const STAGE_CONTEXT_VERBS: Record<QaStageRunStatus, string> = {
-  success: 'passed',
-  failure: 'failed',
-  running: 'is still running',
-  cancelled: 'was cancelled',
-};
-
-export function unlinkedStageNote(
-  result: Pick<QaAutomatedItemResult, 'status' | 'stage'>,
-  stageResult: QaStageResult | null,
-): string | null {
-  if (result.status !== 'unlinked' || !result.stage || !stageResult?.status)
-    return null;
-  const verb = STAGE_CONTEXT_VERBS[stageResult.status] ?? stageResult.status;
-  return `For context: the ${stageName(result.stage)} stage ${verb}, but no test in it is linked to this item.`;
-}
-
 export function automatedCellNote(
   result: QaAutomatedItemResult,
 ): string | null {
@@ -468,42 +263,15 @@ export function automatedCellNote(
     : automatedScopeLabel(result.scope);
 }
 
-export function automatedSentence(
-  result: QaAutomatedItemResult,
-  context: AutomatedSentenceContext = {},
-): string {
-  if (result.status === 'unlinked') return unlinkedSentence(result);
-  if (isUnconfirmedPass(result))
-    return `${verdictSentence(result, 'passed')} (not confirmed)`;
-  if (result.status === 'passed' || result.status === 'failed') {
-    return verdictSentence(result, result.status);
-  }
-  if (result.status === 'not_run') return notRunSentence(context.commitSha);
-  return unknownSentence(result, context.stageResult ?? null);
-}
-
-export const AUTOMATED_DIFFERS_HINT =
-  'Automated result differs from the recorded status';
-
-export function automatedDiffers(
-  recorded: QaRunItemStatus,
-  automated: QaAutomatedStatus,
-): boolean {
-  return (
-    (recorded === 'passed' && automated === 'failed') ||
-    (recorded === 'failed' && automated === 'passed')
-  );
-}
-
 export const MAX_LISTED_FAILURES = 20;
 
 export function stageTestsLabel(tests: QaStageTests | null): string | null {
-  if (!tests || tests.passed === null || tests.total === null) return null;
+  if (!tests) return null;
   return `${tests.passed} / ${tests.total} passed`;
 }
 
 export function stagePassShare(tests: QaStageTests | null): number | null {
-  if (!tests || tests.passed === null || !tests.total) return null;
+  if (!tests || !tests.total) return null;
   return Math.min(100, Math.max(0, (tests.passed / tests.total) * 100));
 }
 
@@ -513,11 +281,7 @@ export function listedFailures(tests: QaStageTests | null): QaTestFailure[] {
 
 function unlistedCount(tests: QaStageTests): number {
   const listed = Math.min(tests.failures.length, MAX_LISTED_FAILURES);
-  return Math.max(
-    tests.failures.length - listed,
-    (tests.failed ?? 0) - listed,
-    0,
-  );
+  return Math.max(tests.failures.length - listed, tests.failed - listed, 0);
 }
 
 export function unlistedFailuresNote(
@@ -543,13 +307,6 @@ export function failuresToggleLabel(
   return `${verb} ${listed} ${listed === 1 ? 'failure' : 'failures'}`;
 }
 
-export function noAutomationText(
-  branch: string,
-  commitSha: string | null | undefined,
-): string {
-  return `No automated results for ${commitLabel(branch, commitSha)} yet.`;
-}
-
 export const AUTOMATION_POLL_INTERVAL_MS = 20_000;
 export const AUTOMATION_POLL_WINDOW_MS = 10 * 60_000;
 
@@ -558,7 +315,7 @@ export function roleCanDispatch(role: AppRole | null | undefined): boolean {
 }
 
 export function dispatchBlockedReason(
-  run: Pick<QaRun, 'status'>,
+  run: Pick<ProjectQaRun, 'status'>,
 ): string | null {
   return run.status === 'signed_off'
     ? 'This run is signed off, so Playwright cannot run on it until it is reopened.'
@@ -567,42 +324,6 @@ export function dispatchBlockedReason(
 
 export const REOPEN_TO_RUN_PLAYWRIGHT =
   'This run is signed off. Reopen it to run Playwright.';
-
-export function dispatchConfirmation(
-  dispatch: QaAutomationDispatch,
-  run: Pick<QaRun, 'branch'>,
-): string {
-  return `Playwright started on ${dispatch.ref ?? run.branch}. Results appear here when the run reports.`;
-}
-
-function sameCommit(a: string, b: string): boolean {
-  const left = a.toLowerCase();
-  const right = b.toLowerCase();
-  return left.startsWith(right) || right.startsWith(left);
-}
-
-function branchMoved(
-  dispatch: QaAutomationDispatch,
-  runSha: string | null,
-): boolean {
-  if (dispatch.targetsRunCommit !== null) return !dispatch.targetsRunCommit;
-  return Boolean(
-    dispatch.headSha && runSha && !sameCommit(dispatch.headSha, runSha),
-  );
-}
-
-export function dispatchMovedWarning(
-  dispatch: QaAutomationDispatch,
-  run: Pick<QaRun, 'commitSha'>,
-): string | null {
-  if (!branchMoved(dispatch, run.commitSha ?? null)) return null;
-  const runSha = shortSha(run.commitSha);
-  const head = shortSha(dispatch.headSha);
-  if (!head) {
-    return `The branch has moved since this run started — results will attach to the newer commit, not this run's ${runSha}.`;
-  }
-  return `The branch has moved to ${head} — results will attach to that commit, not this run's ${runSha}.`;
-}
 
 export function verifySettledSince(
   automation: QaRunAutomationResult,

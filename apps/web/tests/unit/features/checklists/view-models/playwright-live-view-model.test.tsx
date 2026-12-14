@@ -317,7 +317,7 @@ describe('usePlaywrightLiveViewModel — after Run Playwright', () => {
 });
 
 describe('usePlaywrightLiveViewModel — fallback and cancelling', () => {
-  it('treats a 404 as an older backend: unsupported, and never asks again', async () => {
+  it('stops asking after a 404: the Project is gone or out of reach', async () => {
     live.getPlaywrightLive.mockRejectedValue(new ApiError('Cannot GET', 404));
     const { vm, rerender } = renderVm();
     await flush();

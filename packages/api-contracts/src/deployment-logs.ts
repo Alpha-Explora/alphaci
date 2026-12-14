@@ -23,6 +23,8 @@ export type DeploymentLogsSource = 'live' | 'unavailable' | 'simulated';
 export interface DeploymentLogsResponse {
   source: DeploymentLogsSource;
   reason?: string;
+  rateLimited?: true;
+  retryAfterMs?: number;
   logs: DeploymentLogLine[];
   hasMore: boolean;
   next: DeploymentLogsWindow | null;
@@ -38,14 +40,4 @@ export type DeploymentLogStreamEvent =
       source: 'live';
       rateLimited: true;
       retryAfterMs: number;
-    };
-
-export type LegacyDeploymentLogStreamEvent =
-  | DeploymentLogsResponse
-  | { source: 'simulated'; reason: string; logs: [] }
-  | {
-      source: 'live';
-      rateLimited: true;
-      retryAfterMs: number;
-      logs: [];
     };

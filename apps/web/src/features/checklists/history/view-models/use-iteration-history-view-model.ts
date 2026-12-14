@@ -7,11 +7,9 @@ import { projectQaRunsRepository } from '../../data/project-qa-runs-repository';
 import { useIterationEpoch } from '../../iteration';
 import type { HistoryIteration } from '../../model/iteration-types';
 import type { ProjectQaRun } from '../../model/project-run-types';
-import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-export type IterationHistoryStatus =
-  'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
+export type IterationHistoryStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type HistoryReport =
   | { status: 'loading' }
@@ -37,7 +35,7 @@ const REPORT_ERROR =
 interface Loaded {
   key: string;
   iterations: HistoryIteration[];
-  status: 'ready' | 'error' | 'unavailable';
+  status: 'ready' | 'error';
 }
 
 function statusOf(
@@ -70,10 +68,9 @@ export function useIterationHistoryViewModel(options: {
       .then((iterations) => {
         if (lease.isCurrent()) setLoaded({ key, iterations, status: 'ready' });
       })
-      .catch((cause: unknown) => {
-        if (!lease.isCurrent()) return;
-        const status = errorStatus(cause) === 404 ? 'unavailable' : 'error';
-        setLoaded({ key, iterations: [], status });
+      .catch(() => {
+        if (lease.isCurrent())
+          setLoaded({ key, iterations: [], status: 'error' });
       });
     return () => lease.cancel();
   }, [active, key, nonce, epoch, requests]);

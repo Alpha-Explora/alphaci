@@ -5,6 +5,7 @@ import type { ProviderReleaserRegistryPort } from '../../src/modules/runtime/app
 Object.assign(process.env, {
   NODE_ENV: 'test',
   SESSION_SECRET: 'test-only-session-secret-that-is-at-least-32-bytes',
+  HIERARCHY_GITHUB_SYNC_MODE: 'stub',
   SESSION_STORE_DRIVER: 'memory',
   SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_ANON_KEY: 'test-anon-key',
@@ -111,8 +112,6 @@ const { ProjectIterationStartService } =
 const { QaRunAttachmentsService } =
   require('../../src/modules/projects/application/qa-runs/qa-run-attachments.service.js') as typeof import('../../src/modules/projects/application/qa-runs/qa-run-attachments.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { QaRunsService } =
-  require('../../src/modules/projects/application/qa-runs/qa-runs.service.js') as typeof import('../../src/modules/projects/application/qa-runs/qa-runs.service.js');
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { APP_ROLE_LOOKUP } =
@@ -346,7 +345,6 @@ describe('HTTP application boot', () => {
   it.each([
     ['QaProjectRunsService', () => QaProjectRunsService, true],
     ['QaRequirementsService', () => QaRequirementsService, true],
-    ['QaChecklistsService', () => QaChecklistsService, false],
     ['ProjectWorkflowsService', () => ProjectWorkflowsService, true],
     ['QaPromotionService', () => QaPromotionService, true],
   ] as const)(
@@ -439,7 +437,6 @@ describe('HTTP application boot', () => {
         QaPromotionService,
         QaRunAttachmentsService,
         QaAutomationDispatchService,
-        QaRunsService,
         ProjectRequirementsReadinessAdapter,
       ]) {
         const resolved: unknown = app.get(service, { strict: false });

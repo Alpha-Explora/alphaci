@@ -186,7 +186,7 @@ function ResultControl({
   testCase: RunTestCase;
   vm: RunTestCasesViewModel;
 }>) {
-  if (!vm.canRecord || testCase.rowVersion === null) {
+  if (!vm.canRecord) {
     return (
       <span
         className="pqa-test__status"
@@ -273,7 +273,7 @@ function NoteButton({ item, testCase, vm }: RowProps) {
     formOf(vm, item, 'note', (open) => open.runTestCaseId === testCase.id) !==
     null;
   const rowVersion = testCase.rowVersion;
-  if (!vm.canRecord || noting || rowVersion === null) return null;
+  if (!vm.canRecord || noting) return null;
   return (
     <button
       type="button"

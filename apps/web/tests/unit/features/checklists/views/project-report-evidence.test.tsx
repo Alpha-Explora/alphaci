@@ -80,8 +80,7 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
 
 function reportWithEvidence() {
   const wire = projectReportWire();
-  const items = (wire.run as { items: Record<string, unknown>[] }).items;
-  items[0].attachments = [
+  wire.run.items[0]!.attachments = [
     {
       id: 'att-1',
       caption: 'Pay button missing',
@@ -90,7 +89,7 @@ function reportWithEvidence() {
     },
     { id: 'att-2', caption: null, kind: 'evidence', contentType: 'image/png' },
   ];
-  return normalizeProjectReport(wire)!;
+  return normalizeProjectReport(wire);
 }
 
 function runList() {
@@ -148,7 +147,7 @@ describe("Project report: each item's own screenshots", () => {
   });
 
   it('reads nothing for a report without per-item screenshots', async () => {
-    repo.report.mockResolvedValue(normalizeProjectReport(projectReportWire())!);
+    repo.report.mockResolvedValue(normalizeProjectReport(projectReportWire()));
     await render(<ProjectQaReportView />);
     expect(attachments.listForRun).not.toHaveBeenCalled();
   });

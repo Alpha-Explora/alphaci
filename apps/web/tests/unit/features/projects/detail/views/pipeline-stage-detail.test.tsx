@@ -14,6 +14,7 @@ import type {
   TestCase,
 } from '../../../../../../src/shared/api/contracts';
 import realCases from '../../../runs/test-report/real-playwright-cases.json';
+import { failureLog, type FailureLogInput } from '../failure-log-fixtures';
 
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-workspace-api',
@@ -80,8 +81,8 @@ describe('StageDetail failure output', () => {
     jest.clearAllMocks();
   });
 
-  async function render(stage: StageReport, log?: RunFailureLogResponse) {
-    if (log) mockedFailureLog.mockResolvedValue(log);
+  async function render(stage: StageReport, log?: FailureLogInput) {
+    if (log) mockedFailureLog.mockResolvedValue(failureLog(log));
     await act(async () => {
       root = createRoot(host);
       root.render(
@@ -171,25 +172,6 @@ describe('StageDetail failure output', () => {
     expect(button.textContent).toBe('Hide full log');
   });
 
-  it('falls back to the single job an older backend describes', async () => {
-    await render(report('failure'), {
-      available: true,
-      jobName: 'sonar / Analysis',
-      stepName: 'Run scan',
-      lines: ['sonar-project.properties files are not understood'],
-      truncated: false,
-      foundErrorMarker: true,
-    });
-
-    expect(host.querySelector('.pipe-log__source')?.textContent).toBe(
-      'sonar / Analysis › Run scan',
-    );
-    expect(host.textContent).toContain(
-      'sonar-project.properties files are not understood',
-    );
-    expect(host.textContent).not.toContain('View full log');
-  });
-
   it.each([
     ['log-expired', EXPIRED],
     ['log-no-access', NO_ACCESS],
@@ -239,10 +221,12 @@ describe('StageDetail figures', () => {
   beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
-    mockedFailureLog.mockResolvedValue({
-      available: false,
-      reason: 'no-failed-job',
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: false,
+        reason: 'no-failed-job',
+      }),
+    );
   });
 
   afterEach(() => {
@@ -343,10 +327,12 @@ describe('StageDetail: browser tests and SonarCloud for developers', () => {
   beforeEach(() => {
     host = document.createElement('div');
     document.body.appendChild(host);
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      failures: [],
-    } as never);
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        failures: [],
+      }) as never,
+    );
   });
 
   afterEach(() => {

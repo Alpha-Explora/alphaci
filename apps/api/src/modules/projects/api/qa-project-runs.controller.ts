@@ -38,7 +38,7 @@ import {
   parseLimit,
   parseReportFormat,
   requireUserId,
-} from './qa-runs.controller';
+} from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
 @Controller('delivery-projects/:deliveryProjectId/qa-runs')

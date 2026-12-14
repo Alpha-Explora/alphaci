@@ -82,7 +82,7 @@ describe('QaRunsRepository concurrency guards', () => {
     query
       .mockResolvedValueOnce({ rows: [{ status: 'open' }] })
       .mockResolvedValueOnce({
-        rows: [{ id: 'item-1', status: 'returned_to_dev' }],
+        rows: [{ id: 'item-1', status: 'failed' }],
       })
       .mockResolvedValueOnce({ rows: [] });
 
@@ -90,7 +90,7 @@ describe('QaRunsRepository concurrency guards', () => {
       'run-1',
       'item-1',
       4,
-      patch({ status: 'returned_to_dev', defectSeverity: 'major' }),
+      patch({ status: 'failed', defectSeverity: 'major' }),
       actor,
       'pending',
     );
@@ -103,7 +103,7 @@ describe('QaRunsRepository concurrency guards', () => {
       'fix_note',
     ]) {
       expect(updateSql).toContain(
-        `${column} = CASE WHEN $4::text IN ('failed', 'returned_to_dev') THEN NULL`,
+        `${column} = CASE WHEN $4::text = 'failed' THEN NULL`,
       );
     }
   });
@@ -222,9 +222,7 @@ describe('QaRunsRepository concurrency guards', () => {
       repository.requestRetest('run-1', 'item-1', actor, 'Fixed'),
     ).resolves.toMatchObject({ status: 'pending' });
 
-    expect(query.mock.calls[2]?.[0]).toContain(
-      "status IN ('failed', 'returned_to_dev')",
-    );
+    expect(query.mock.calls[2]?.[0]).toContain("status = 'failed'");
     expect(query.mock.calls[2]?.[0]).toContain('defect_severity = NULL');
     expect(query.mock.calls[3]?.[1]?.[5]).toBe('failed');
   });

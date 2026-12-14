@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.
 - **QA:** Iterations carry a release version (v1.0.0), and starting the next asks for a patch, minor or major revision. Apply `20261028020000_iteration_versions.sql` then `20261029000000_iteration_version_patch.sql`.
 - **QA:** Product owners and QA import Feature checklists and story test cases from Excel, CSV, TSV or Playwright files, with column mapping and a preview first.
 - **QA:** Paged progress and QA history on checklist items, QA items and Release history; the Dev and QA audit trail downloads as Excel. Apply `20261027000000_qa_progress_history.sql`.
@@ -54,6 +55,28 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 ### Changed
 
 - **Hosting:** A deployment target's Render service type, plan, region, environment and Docker paths move into its provider metadata; the API no longer returns them as separate fields. Apply `20261214010000_deployment_target_provider_settings.sql`, then deploy API and web together.
+- **QA:** Stored "Returned to dev" results become Failed and "In progress" results become Pending, and the database refuses both values. Apply `20261212020000_fold_retired_run_statuses.sql`.
+- **QA:** Requirements, My items and the team overview use the server's permissions and counts as sent. The role-based guesses for a server that left a flag out are gone.
+- **QA:** A sign-off's stored report opens with today's run fields filled in. The QA run, its automated results and the Project report use the server's answer as sent, and the "doesn't report automated results" note is gone.
+- **QA:** Screenshots, Run Playwright and the live Playwright progress use the server's answer as sent. A test status the server never sends no longer shows as "In progress" or "Finished".
+- **Projects:** The repository switch and the QA scope read a Project's repositories in the server's order and with the server's names. A malformed reply is no longer quietly read as "no Project".
+- **Projects:** The Code, Pipeline and Pull requests tabs use the server's reply types, shared with the API. A failed run always lists its failed jobs; the single-job layout for older servers is gone.
+- **Teams:** The Projects explorer reads the server's folder, move and delete replies as sent. With QA checklists off, a Developer is no longer told to wait for a Feature before adding a repository.
+- **Projects:** The Commits tab and the Project to-do list read the server's replies as sent, using the types shared with the API.
+- **Notifications:** The Inbox, its live stream and the preferences use the reply types shared with the API. A live snapshot is no longer checked field by field.
+- **Admin:** The user list, user detail, platform admins, feedback and access log use the reply types shared with the API.
+- **Projects:** Pull-request checks, the audit trail and the browser-tests status read the server's replies as sent. A repository the server marks as not a frontend hides the browser-tests card.
+- **QA:** A delivered QA run and the waiting note always name the version by its number, such as Version 1.2.0. Merge to main stays off after a merge because the server reports the repository is in main.
+- **Home:** Ready for re-test, open defects and Awaiting promotion always show counts. The "Needs a newer backend" notes and the run-state-only production list for older servers are gone.
+- **Hosting:** Deployment logs over a fixed time range show the provider's rate-limit countdown and then a Retry button. The log stream always sends a snapshot followed by new lines; the older full-page stream is gone.
+- **QA:** When a Project is gone or you lost access, its QA testing, requirements, my items, readiness, to-dos, coverage and versions show an error you can retry instead of disappearing.
+- **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.
+- **QA:** Older repository QA runs appear in their Project's QA history once the API restarts. The `/projects/:id/qa-runs`, `qa-my-items` and `qa-returned-items` API routes are removed.
+- **QA:** Team checklists with no Project are archived and read-only; create, edit, share and archive are gone, and requirements are written on a Project. Apply `20261212010000_archive_unassigned_checklists.sql`.
+- **Hosts:** Host-token registration and hand-made on-prem targets are retired. Existing token hosts keep working and are listed under Legacy hosts; assign an enrolled machine to replace one.
+- **Projects:** Project names are unique per team. Team repository creation must name or choose a Project (400 `PROJECT_NAME_REQUIRED`), and `POST /groups/{groupId}/systems` is gone. Apply `20261212000000_unique_project_names.sql`, which renames duplicates to "Name (2)", audited.
+- **Projects:** Repository shapes and project types have one id each, the catalog's (`mono`, `multi`, `nestjs`, `react` …); `monorepo`, `multi-repo` and ids such as `nestjs-api` are no longer accepted. Apply `20261211000000_one_repo_shape_and_stack_vocabulary.sql` to rewrite stored values.
+- **Configuration (breaking):** Rename `SUPABASE_DB_URL` to `DATABASE_URL`, `SUPABASE_DB_CA_CERT` to `DATABASE_CA_CERT`, `GITHUB_APP` to `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` to `GITHUB_APP_PRIVATE_KEY` and (web build) `NEXT_PUBLIC_API_URL` to `NEXT_PUBLIC_API_BASE_URL` before upgrading; the old names are ignored. Self-hosted now honours `DATABASE_CA_CERT`.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

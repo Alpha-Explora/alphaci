@@ -260,7 +260,7 @@ export class GithubSyncService {
         verificationResult: { ...verification },
       });
 
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: repository.groupId,
         actorUserId: actingUserId,
         eventCode: HIERARCHY_EVENT_CODES.assignmentGrantVerified,
@@ -349,7 +349,7 @@ export class GithubSyncService {
         verificationResult: { ...verification },
       });
 
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: repository.groupId,
         actorUserId: actingUserId,
         eventCode: HIERARCHY_EVENT_CODES.assignmentRevokeVerified,
@@ -416,7 +416,7 @@ export class GithubSyncService {
     });
     this.logger.warn(`Grant failed for assignment ${assignmentId}: ${message}`);
     if (groupId && actingUserId) {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: actingUserId,
         eventCode: HIERARCHY_EVENT_CODES.assignmentGrantFailed,
@@ -442,7 +442,7 @@ export class GithubSyncService {
       `Revoke failed for assignment ${assignmentId} (HIGH PRIORITY — access may still be live): ${message}`,
     );
     if (groupId && actingUserId) {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: actingUserId,
         eventCode: HIERARCHY_EVENT_CODES.assignmentRevokeFailed,

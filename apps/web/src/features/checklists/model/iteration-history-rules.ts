@@ -1,27 +1,18 @@
+import type { ProjectIterationListWire } from '@/shared/api/contracts';
+
 import type { HistoryIteration } from './iteration-types';
 import { iterationDateLabel, normalizeIteration } from './iteration-rules';
-import { record, records, text } from './wire-readers';
 
-function login(raw: unknown): string | null {
-  return text(record(raw)?.login);
-}
-
-function historyIterationFrom(value: unknown): HistoryIteration | null {
-  const iteration = normalizeIteration(value);
-  const raw = record(value);
-  if (!iteration || !raw) return null;
-  return {
-    ...iteration,
-    startedAt: text(raw.startedAt),
-    startedByLogin: login(raw.startedBy),
-    signoffRunId: text(raw.signoffRunId),
-  };
-}
-
-export function normalizeIterationHistory(value: unknown): HistoryIteration[] {
-  return records(record(value)?.iterations)
-    .map(historyIterationFrom)
-    .filter((iteration): iteration is HistoryIteration => iteration !== null)
+export function normalizeIterationHistory(
+  wire: ProjectIterationListWire,
+): HistoryIteration[] {
+  return wire.iterations
+    .map((iteration): HistoryIteration => ({
+      ...normalizeIteration(iteration),
+      startedAt: iteration.startedAt,
+      startedByLogin: iteration.startedBy?.login ?? null,
+      signoffRunId: iteration.signoffRunId,
+    }))
     .sort((a, b) => b.number - a.number);
 }
 

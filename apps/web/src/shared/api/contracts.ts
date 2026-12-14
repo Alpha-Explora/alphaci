@@ -37,6 +37,8 @@ export type {
   SubscriptionStatus,
 } from '@alphaci/api-contracts';
 
+export type { LegacyOnpremHost } from '@alphaci/api-contracts';
+
 export type CreatableEnvProvider = 'render' | 'vercel';
 export type DeploymentTargetProvider = CreatableEnvProvider | 'onprem-compose';
 export type EnvEnvironment = RenderEnvironmentName;
@@ -87,17 +89,10 @@ export type ClientCompositionInfo = ApiClientCompositionInfo<
   CapabilityKey,
   CapabilityEdition
 >;
-type ApiCapabilities = ApiCapabilitiesResponse<
+export type CapabilitiesResponse = ApiCapabilitiesResponse<
   CapabilityKey,
   CapabilityEdition
 >;
-type LegacyOptionalCapability =
-  'releaseGovernance' | 'managedHostDelivery' | 'qaChecklists';
-export type CapabilitiesResponse = Omit<
-  ApiCapabilities,
-  LegacyOptionalCapability
-> &
-  Partial<Pick<ApiCapabilities, LegacyOptionalCapability>>;
 
 export type {
   CreateGithubRepoResponse,
@@ -144,7 +139,6 @@ export type {
   DeploymentLogsSource,
   DeploymentLogStreamEvent,
   DeploymentLogsWindow,
-  LegacyDeploymentLogStreamEvent,
   LogDirection,
   LogFilterKey,
   LogLevel,
@@ -335,10 +329,34 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type {
+  BrowserTestsAddResponse,
+  BrowserTestsOwnTests,
+  BrowserTestsStatusResponse,
+  BrowserTestsVisual,
+  AdminAccessLogResponse,
+  AdminUserActivity,
+  AdminUserDetail,
+  AdminUserError,
+  AdminUserErrorsResponse,
+  AdminUserListItem,
+  AdminUserProject,
+  AdminUsersPage,
+  AdminUserWorkflow,
+  FeedbackCategory,
+  FeedbackRecord,
+  FeedbackStatus,
+  PlatformAdminRecord,
   ImportSheet,
   ProjectSemanticCoverage,
+  NotificationItem,
+  NotificationPreferences,
+  NotificationsListResponse,
+  NotificationsResponse,
+  NotificationStreamSnapshot,
   ProjectTodo,
   ProjectTodoList,
+  ProjectTodoStatus,
+  TodoPerson,
   QaHistoryEvent,
   QaHistoryPage,
   QaImportPreviewResponse,
@@ -392,3 +410,119 @@ export interface CreateProjectResult {
   secondaryRepoError?: string;
   deploymentProvisioning?: DeploymentProvisioningResult;
 }
+
+export type {
+  IterationRevisionType,
+  IterationVersion,
+  ProjectIteration as ProjectIterationWire,
+  ProjectIterationCurrent as ProjectIterationCurrentWire,
+  ProjectIterationList as ProjectIterationListWire,
+  QaPromotionMergeAllResult as MergeAllResultWire,
+  QaPromotionMergeResult as QaPromotionMergeWire,
+  QaPromotionStatus as QaPromotionStatusWire,
+  StartedIteration as StartedIterationWire,
+} from '@alphaci/api-contracts';
+
+export type {
+  BacklogPriority,
+  QaChecklistTargetPersona as ChecklistTargetPersona,
+  QaChecklistVerificationType as ChecklistVerificationType,
+  QaOverviewDefectCounts as TeamQaDefectCounts,
+  QaOverviewIteration as TeamQaIteration,
+  QaOverviewLatestRun as TeamQaLatestRun,
+  QaOverviewMembership as TeamQaMembership,
+  QaOverviewProjectCounts as TeamQaProjectCounts,
+  QaOverviewPromotion as TeamQaPromotion,
+  QaProgressCounts as ProgressCounts,
+  QaRequirement as RequirementWire,
+  QaRequirementBatch as RequirementBatchWire,
+  QaRequirementItem as RequirementItemWire,
+  QaRequirementKind as RequirementKind,
+  QaRequirementList as ProjectRequirementsResponseWire,
+  QaRequirementProgressResult as SetProgressResponseWire,
+  QaRequirementsOverview as RequirementsOverviewWire,
+  QaRequirementSummary as TeamQaRequirementSummary,
+  QaRequirementTestCategory as TestCategoryWire,
+  QaStoryTestCases as StoryTestCasesWire,
+  ProjectMyQaItems as ProjectMyQaItemsWire,
+  QaMyItemsFeedItem as MyQaItemsFeedItemWire,
+  ProjectQaCurrentRun as ProjectQaCurrentRunWire,
+  ProjectQaRun as ProjectQaRunWire,
+  ProjectQaRunItem as ProjectQaRunItemWire,
+  ProjectQaRunTestCase as RunTestCaseWire,
+  ProjectQaRunTestCategory as RunTestCategoryWire,
+  PlaywrightLiveFinishedTest as PlaywrightLiveTestWire,
+  ProjectFolderRepositoryRole as FolderRepoRole,
+  ProjectFolderRepositoryView as ProjectFolderRepository,
+  ProjectFolderView as ProjectFolderWire,
+  DeletedProjectRepository,
+  DeliveryProjectDeleteResponse,
+  RepositoryMoveOutcome,
+  TeamFolderProject,
+  TeamFolderRepository,
+  TeamProjectFolder,
+  TeamProjectFoldersResponse,
+  TeamUnfiledProject,
+  PlaywrightLiveResponse as PlaywrightLiveResponseWire,
+  PlaywrightLiveRun as PlaywrightLiveRunWire,
+  PlaywrightLiveRunningTest,
+  PlaywrightLiveStatus,
+  QaAttachment as QaAttachmentWire,
+  QaAttachmentContentTypeName,
+  QaAttachmentKind,
+  QaAttachmentList as QaAttachmentListWire,
+  QaAttachmentSource,
+  QaAutomatedResult as QaAutomatedResultWire,
+  QaAutomationDispatchFailure as ProjectDispatchFailure,
+  QaAutomationDispatchResult as ProjectDispatched,
+  QaProjectDispatchResult as ProjectDispatchResult,
+  QaRunAttachmentsState,
+  QaRunItemAttachmentRef,
+  QaProjectReport as QaProjectReportWire,
+  QaProjectReportDefect,
+  QaProjectReportRepository,
+  QaReportDefect,
+  QaReportDefectStatus,
+  QaReportSignoffHistoryEntry as QaReportSignoffEntry,
+  QaReportSummary,
+  QaHeadStatus as HeadStatusWire,
+  QaAutomationFailure as QaTestFailureWire,
+  QaAutomationTestResults as QaStageTestsWire,
+  QaProgress as RequirementProgress,
+  QaRunAutomation as QaRunAutomationWire,
+  QaStageAutomation as QaStageAutomationWire,
+  QaVerificationStatusCounts as TeamQaVerificationCounts,
+} from '@alphaci/api-contracts';
+
+export type {
+  GitHubBranchSummary as RepoBranch,
+  ProjectBranchesResponse,
+  GitHubContentEntryType as RepoEntryType,
+  GitHubContentEntry as RepoContentEntry,
+  GitHubFileContent as RepoFileContent,
+  GitHubContentListing as RepoContentListing,
+  GitHubWorkflowRunSummary as WorkflowRunSummary,
+  ProjectWorkflowRunsResponse,
+  GitHubRunStep as RunStep,
+  GitHubRunJob as RunJob,
+  ProjectLogUnavailableReason,
+  ProjectJobLogResponse as JobLogResponse,
+  GitHubPullRequestSummary as PullRequestSummary,
+  ProjectPullRequestsResponse,
+  GitHubPullRequestFile as PullRequestFile,
+  GitHubPathCommit as RepoPathCommit,
+  ProjectFileCommitsResponse as RepoFileCommits,
+  ProjectRunFailureEntry,
+  ProjectRunFailureLogResponse as RunFailureLogResponse,
+  GitHubCheckAnnotation as CheckAnnotation,
+  GitHubPullRequestCheck as PullRequestCheck,
+  GitHubPullRequestDetail as PullRequestDetail,
+  ProjectPullRequestDetailResponse as PullRequestDetailResponse,
+  ProjectPullRequestConflicts as PullRequestConflicts,
+  ProjectPullRequestMergeResponse as PullRequestMergeResponse,
+  GitHubComparisonCommit as ComparisonCommit,
+  GitHubBranchComparison as BranchComparison,
+  ProjectBranchComparisonResponse as BranchComparisonResponse,
+  ProjectPullRequestCreateInput as CreatePullRequestInput,
+  ProjectPullRequestCreateResponse as CreatePullRequestResponse,
+} from '@alphaci/api-contracts';

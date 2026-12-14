@@ -83,7 +83,7 @@ import {
   type TestCaseCategory,
 } from './qa-requirements.contracts';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
 const REQUIREMENT_EVENTS = {
@@ -273,9 +273,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
 
     return {
       groups,
-      unassigned: rows
-        .filter((row) => row.delivery_project_id === null)
-        .map((row) => summarize(row, null, null)),
       permissions: { canManage },
     };
   }
@@ -1035,7 +1032,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: row.workspace_id,
       actorUserId,
       eventCode,
@@ -1055,7 +1052,6 @@ function zeroCounts(): QaVerificationStatusCounts {
     passed: 0,
     failed: 0,
     blocked: 0,
-    returned_to_dev: 0,
   };
 }
 

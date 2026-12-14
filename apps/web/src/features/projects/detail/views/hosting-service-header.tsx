@@ -19,7 +19,7 @@ import {
   canManageHosting,
   canReinstallDeploymentSecrets,
   detachButtonLabel,
-  HOSTING_LEAD_ONLY_NOTE,
+  HOSTING_ROLE_NOTE,
   logsToggleLabel,
   reinstallSecretsLabel,
   renderEnvironmentNameOf,
@@ -163,8 +163,8 @@ export function HostingServiceHeader(props: Readonly<ServiceHeaderProps>) {
       <ProviderNotice notice={props.notice} onRetry={props.onRetry} />
       <TargetMessage message={vm.message} signInHref={vm.signInHref} />
       {canManage ? null : (
-        <p className="hosting-quiet" data-testid="hosting-lead-only-note">
-          {HOSTING_LEAD_ONLY_NOTE}
+        <p className="hosting-quiet" data-testid="hosting-role-note">
+          {HOSTING_ROLE_NOTE}
         </p>
       )}
       <DetachConfirm

@@ -1,8 +1,5 @@
 import {
-  checklistErrorMessage,
   checklistOwningProjectId,
-  backendHasProjectRequirements,
-  isStaleConflict,
   projectRequirementsHref,
 } from '../../../../../src/features/checklists/model/checklist-rules';
 import {
@@ -22,28 +19,19 @@ import {
   promotionRunState,
   UNFILED_REASON,
 } from '../../../../../src/features/checklists/model/qa-promotion-rules';
-import {
-  lockLegacyRun,
-  qaActionError,
-} from '../../../../../src/features/checklists/model/qa-run-rules';
+import { qaActionError } from '../../../../../src/features/checklists/model/qa-run-rules';
 import {
   qaScopeFromFolder,
   REPOSITORY_SCOPE,
   withProjectOnPage,
 } from '../../../../../src/features/checklists/model/qa-scope';
-import {
-  apiErrorWith,
-  HEAD_SHA,
-  promotionWire,
-} from '../qa-promotion-fixtures';
-import { qaRun } from '../qa-run-fixtures';
+import { apiErrorWith, promotionWire } from '../qa-promotion-fixtures';
 import { headWire, SHA_BE_NEW } from '../requirement-fixtures';
 
 describe('error codes (product sentences)', () => {
   it.each([
     'QA_NO_REQUIREMENTS',
     'QA_UAT_HEAD_UNREADABLE',
-    'QA_RUN_LEGACY_READONLY',
     'REQUIREMENT_MOVED_TO_PROJECT',
     'QA_PROJECT_REQUIRED',
     'QA_PROGRESS_NOT_DONE',
@@ -97,41 +85,6 @@ describe('error codes (product sentences)', () => {
       stale: true,
     });
   });
-
-  it('uses the sentences on the legacy run and checklist screens too', () => {
-    expect(
-      qaActionError(
-        apiErrorWith(409, { code: 'QA_RUN_LEGACY_READONLY', message: 'raw' }),
-        'x',
-      ),
-    ).toEqual({
-      message: QA_ERROR_MESSAGES.QA_RUN_LEGACY_READONLY,
-      stale: false,
-    });
-    const moved = apiErrorWith(409, { code: 'REQUIREMENT_MOVED_TO_PROJECT' });
-    expect(checklistErrorMessage(moved, 'x')).toBe(
-      QA_ERROR_MESSAGES.REQUIREMENT_MOVED_TO_PROJECT,
-    );
-    expect(isStaleConflict(moved)).toBe(false);
-    expect(
-      isStaleConflict(apiErrorWith(409, { message: 'version mismatch' })),
-    ).toBe(true);
-  });
-});
-
-describe('legacy repository runs', () => {
-  it('drops every permission on a run the server marks legacy', () => {
-    const locked = lockLegacyRun({ ...qaRun(), legacy: true });
-    expect(
-      Object.values(locked.permissions).every((value) => value === false),
-    ).toBe(true);
-    expect(locked.items.every((item) => item.canUpdate === false)).toBe(true);
-  });
-
-  it('leaves a run from an older backend as it is', () => {
-    const run = qaRun();
-    expect(lockLegacyRun(run)).toBe(run);
-  });
 });
 
 describe('checklists owned by a Project', () => {
@@ -142,8 +95,6 @@ describe('checklists owned by a Project', () => {
     expect(checklistOwningProjectId({ deliveryProjectId: null })).toBeNull();
     expect(checklistOwningProjectId({ deliveryProjectId: 3 })).toBeNull();
     expect(checklistOwningProjectId({})).toBeNull();
-    expect(backendHasProjectRequirements({ kind: 'system' })).toBe(true);
-    expect(backendHasProjectRequirements({})).toBe(false);
     expect(projectRequirementsHref('ws 1')).toBe('/workflows?group=ws+1');
     expect(projectRequirementsHref('ws-1', 'dp-1')).toBe(
       '/workflows?group=ws-1&project=dp-1',
@@ -228,15 +179,6 @@ describe('the Project-level merge gate (section 3.2)', () => {
     });
     expect(status.repositories).toHaveLength(1);
     expect(status.requirementsChanged).toBe(true);
-    expect(
-      normalizePromotionStatus(
-        promotionWire({ scope: 'galaxy', run: { verdict: 'APPROVED' } }),
-      ),
-    ).toMatchObject({
-      scope: null,
-      run: null,
-      repositories: [],
-    });
   });
 
   it("explains the Project run's state", () => {
@@ -274,7 +216,7 @@ describe('the Project-level merge gate (section 3.2)', () => {
   it('blocks an unfiled repository with the Project reason', () => {
     const unfiled = projectStatus({ scope: 'unfiled', eligible: false });
     expect(blockingReasons(unfiled)).toEqual([UNFILED_REASON]);
-    expect(mergeDisabledReason(unfiled, null)).toBe(UNFILED_REASON);
+    expect(mergeDisabledReason(unfiled)).toBe(UNFILED_REASON);
     expect(
       blockingReasons(projectStatus({ eligible: false, reasons: [] }))[0],
     ).toMatch(/QA must sign the Project off Approved/);
@@ -286,15 +228,15 @@ describe('the Project-level merge gate (section 3.2)', () => {
         }),
       ),
     ).toEqual(['Project run is stale: "api" moved']);
+    expect(mergeDisabledReason(projectStatus({ eligible: false }))).toMatch(
+      /QA signs the Project off Approved on its current uat build/,
+    );
     expect(
-      mergeDisabledReason(projectStatus({ eligible: false }), null),
-    ).toMatch(/QA signs the Project off Approved on its current uat build/);
-    expect(
-      mergeDisabledReason(projectStatus({ eligible: true }), HEAD_SHA),
+      mergeDisabledReason(
+        projectStatus({ eligible: true, repositoryDelivered: true }),
+      ),
     ).toMatch(/already merged/);
-    expect(
-      mergeDisabledReason(projectStatus({ eligible: true }), null),
-    ).toBeNull();
+    expect(mergeDisabledReason(projectStatus({ eligible: true }))).toBeNull();
     expect(SHA_BE_NEW).toHaveLength(40);
   });
 

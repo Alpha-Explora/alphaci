@@ -111,7 +111,7 @@ export { canManageProjectLifecycle };
 
 export { canManageHosting };
 
-export const HOSTING_LEAD_ONLY_NOTE =
+export const HOSTING_ROLE_NOTE =
   'Developers and admins can change hosting services and custom domains.';
 
 function allTabsExcept(

@@ -1,32 +1,20 @@
-export type FeedbackCategory =
-  'general' | 'bug' | 'feature_request' | 'billing' | 'other';
+import type {
+  FeedbackCategory,
+  FeedbackRecord,
+  FeedbackStatus,
+} from '@alphaci/api-contracts';
+
+export type { FeedbackCategory, FeedbackRecord, FeedbackStatus };
 
 export const FEEDBACK_STATUSES = [
   'open',
   'in_review',
   'resolved',
   'dismissed',
-] as const;
-
-export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number];
+] as const satisfies readonly FeedbackStatus[];
 
 export function isFeedbackStatus(value: string): value is FeedbackStatus {
   return (FEEDBACK_STATUSES as readonly string[]).includes(value);
-}
-
-export interface FeedbackRecord {
-  id: string;
-  userId: string;
-  userLogin: string | null;
-  category: FeedbackCategory;
-  subject: string;
-  body: string;
-  status: FeedbackStatus;
-  adminResponse: string | null;
-  respondedBy: string | null;
-  respondedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface UpdateFeedbackInput {

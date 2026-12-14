@@ -1,3 +1,9 @@
+import type {
+  MergeAllResultWire,
+  ProjectIterationCurrentWire,
+  ProjectIterationListWire,
+  StartedIterationWire,
+} from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
 
 import { normalizeIterationHistory } from '../model/iteration-history-rules';
@@ -21,9 +27,9 @@ function projectPath(deliveryProjectId: string): string {
 }
 
 export const iterationsRepository = {
-  async current(deliveryProjectId: string): Promise<CurrentIteration | null> {
+  async current(deliveryProjectId: string): Promise<CurrentIteration> {
     return normalizeCurrentIteration(
-      await request<unknown>(
+      await request<ProjectIterationCurrentWire>(
         `${projectPath(deliveryProjectId)}/iterations/current`,
       ),
     );
@@ -31,13 +37,15 @@ export const iterationsRepository = {
 
   async list(deliveryProjectId: string): Promise<HistoryIteration[]> {
     return normalizeIterationHistory(
-      await request<unknown>(`${projectPath(deliveryProjectId)}/iterations`),
+      await request<ProjectIterationListWire>(
+        `${projectPath(deliveryProjectId)}/iterations`,
+      ),
     );
   },
 
   async mergeAll(deliveryProjectId: string): Promise<MergeAllResult> {
     return normalizeMergeAll(
-      await request<unknown>(
+      await request<MergeAllResultWire>(
         `${projectPath(deliveryProjectId)}/promotion/merge-all`,
         { method: 'POST' },
       ),
@@ -49,10 +57,13 @@ export const iterationsRepository = {
     input: StartIterationInput,
   ): Promise<StartedIteration> {
     return normalizeStartedIteration(
-      await request<unknown>(`${projectPath(deliveryProjectId)}/iterations`, {
-        method: 'POST',
-        body: JSON.stringify(input),
-      }),
+      await request<StartedIterationWire>(
+        `${projectPath(deliveryProjectId)}/iterations`,
+        {
+          method: 'POST',
+          body: JSON.stringify(input),
+        },
+      ),
     );
   },
 };

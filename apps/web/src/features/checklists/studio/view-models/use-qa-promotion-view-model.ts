@@ -5,7 +5,7 @@ import { useCapabilities } from '@/features/capabilities/current';
 
 import type { AppRole } from '@/shared/api/contracts';
 
-import { qaRunsRepository } from '../../data/qa-runs-repository';
+import { qaPromotionRepository } from '../../data/qa-promotion-repository';
 import { qaSignInHref } from '../../model/qa-automation-rules';
 import {
   overrideOffered,
@@ -27,8 +27,7 @@ import type {
 import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-export type QaPromotionLoadStatus =
-  'loading' | 'ready' | 'error' | 'unavailable';
+export type QaPromotionLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type QaPromotionMergeState = 'idle' | 'confirming' | 'merging';
 
@@ -68,15 +67,15 @@ interface LoadResult {
   nonce: number;
   data: QaPromotionStatus | null;
   error: string | null;
-  unavailable: boolean;
 }
 
 const LOAD_ERROR =
   'Production readiness could not be loaded. Try again in a moment.';
+const MISSING_ERROR =
+  'This Project could not be found, or you are no longer in its team.';
 
 function loadStatus(result: LoadResult | null): QaPromotionLoadStatus {
   if (!result) return 'loading';
-  if (result.unavailable) return 'unavailable';
   return result.data ? 'ready' : 'error';
 }
 
@@ -87,30 +86,24 @@ function failedLoad(
   previous: LoadResult | null,
 ): LoadResult {
   if (errorStatus(cause) === 404)
-    return { key, nonce, data: null, error: null, unavailable: true };
+    return { key, nonce, data: null, error: MISSING_ERROR };
   const kept = previous?.key === key ? previous.data : null;
   return {
     key,
     nonce,
     data: kept,
     error: kept ? null : LOAD_ERROR,
-    unavailable: false,
   };
-}
-
-function mergedHead(outcome: QaPromotionOutcome | null): string | null {
-  return outcome?.kind === 'merged' ? outcome.headSha : null;
 }
 
 function mergeOffer(
   data: QaPromotionStatus | null,
   appRole: AppRole | null | undefined,
-  outcome: QaPromotionOutcome | null,
 ): { offer: boolean; disabledReason: string | null } {
   if (!data) return { offer: false, disabledReason: null };
   return {
     offer: canOfferMerge(data, appRole),
-    disabledReason: mergeDisabledReason(data, mergedHead(outcome)),
+    disabledReason: mergeDisabledReason(data),
   };
 }
 
@@ -146,7 +139,7 @@ export function useQaPromotionViewModel(options: {
   useEffect(() => {
     if (!enabled || !projectId) return;
     const lease = requests.begin();
-    qaRunsRepository
+    qaPromotionRepository
       .promotion(projectId)
       .then((wire) => {
         if (!lease.isCurrent()) return;
@@ -155,7 +148,6 @@ export function useQaPromotionViewModel(options: {
           nonce,
           data: normalizePromotionStatus(wire),
           error: null,
-          unavailable: false,
         });
       })
       .catch((cause: unknown) => {
@@ -170,7 +162,6 @@ export function useQaPromotionViewModel(options: {
   const { offer, disabledReason } = mergeOffer(
     data,
     releaseGovernanceEnabled ? appRole : null,
-    outcome,
   );
   const overrideOffer = overrideOffered(data, releaseGovernanceEnabled);
 
@@ -198,7 +189,10 @@ export function useQaPromotionViewModel(options: {
     setOverrideError(null);
     try {
       const merged = normalizePromotionMerge(
-        await qaRunsRepository.mergePromotion(projectId, overrideReason.trim()),
+        await qaPromotionRepository.mergePromotion(
+          projectId,
+          overrideReason.trim(),
+        ),
       );
       setOverrideState('idle');
       setOverrideReason('');
@@ -221,7 +215,7 @@ export function useQaPromotionViewModel(options: {
     setDialogError(null);
     try {
       const merged = normalizePromotionMerge(
-        await qaRunsRepository.mergePromotion(projectId),
+        await qaPromotionRepository.mergePromotion(projectId),
       );
       settle(
         merged.merged
@@ -241,7 +235,7 @@ export function useQaPromotionViewModel(options: {
   }
 
   return {
-    status: enabled ? loadStatus(current) : 'unavailable',
+    status: enabled ? loadStatus(current) : 'idle',
     data,
     error: current?.error ?? null,
     refreshing: Boolean(current && current.nonce !== nonce),

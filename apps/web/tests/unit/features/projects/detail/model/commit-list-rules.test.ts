@@ -16,11 +16,12 @@ import {
   githubReadFailure,
   needsGithubSignIn,
 } from '../../../../../../src/features/projects/detail/model/github-read-failure';
+import type { ProjectCommit } from '../../../../../../src/shared/api/contracts';
 import { ApiError } from '../../../../../../src/shared/api/request';
 
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 
-function commit(overrides: Record<string, unknown> = {}) {
+function commit(overrides: Partial<ProjectCommit> = {}): ProjectCommit {
   return {
     sha: SHA,
     shortSha: 'a1b2c3d',
@@ -122,47 +123,6 @@ describe('normalizeCommitsPage', () => {
     });
     expect(page.items[0].directPush).toBe(false);
   });
-
-  it('degrades a thin row and drops one without a SHA', () => {
-    const page = normalizeCommitsPage({
-      branch: 'main',
-      items: [
-        { sha: SHA, pullRequestNumber: '12', authorName: 'Ana Dev' },
-        { message: 'no sha' },
-        'junk',
-        null,
-      ],
-    });
-    expect(page.items).toHaveLength(1);
-    expect(page.items[0]).toMatchObject({
-      shortSha: 'a1b2c3d',
-      title: '(no message)',
-      author: 'Ana Dev',
-      authoredAt: '',
-      pullRequestNumber: null,
-      directPush: true,
-    });
-    expect(page.branches).toEqual([]);
-    expect(page.next).toBeNull();
-  });
-
-  it('dedupes branch names and survives junk', () => {
-    expect(
-      normalizeCommitsPage({ branches: ['dev', 'dev', 3, ' '] }).branches,
-    ).toEqual(['dev']);
-    expect(normalizeCommitsPage(null)).toEqual({
-      branch: null,
-      branches: [],
-      items: [],
-      next: null,
-    });
-    expect(normalizeCommitsPage([])).toEqual({
-      branch: null,
-      branches: [],
-      items: [],
-      next: null,
-    });
-  });
 });
 
 describe('appendCommitsPage', () => {
@@ -175,6 +135,7 @@ describe('appendCommitsPage', () => {
     });
     const second = normalizeCommitsPage({
       branch: 'dev',
+      branches: ['dev'],
       items: [commit(), commit({ sha: 'c'.repeat(40) })],
       next: null,
     });
@@ -224,7 +185,7 @@ describe("ALPHACI's GitHub App", () => {
   });
 
   it("labels the setup commit, tags the person's push, links the PR commit, leaves feature branches plain", () => {
-    const rows = (branch: string, items: Record<string, unknown>[]) =>
+    const rows = (branch: string, items: ProjectCommit[]) =>
       normalizeCommitsPage({ branch, branches: [], items, next: null }).items;
     const [setup, person, viaPr, dependabot] = rows('dev', [
       commit({

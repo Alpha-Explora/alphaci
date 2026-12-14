@@ -18,7 +18,6 @@ import {
   PROVISIONED,
   RUNS,
   SHOP,
-  olderOverview,
   overview,
   snapshot,
 } from '../home-persona-fixtures';
@@ -217,14 +216,6 @@ describe('QA Team Home', () => {
     expectOnlyAlphaciLinks(container);
   });
 
-  it('says a newer backend is needed for counts it did not send', () => {
-    const container = render('qa', { overview: olderOverview() });
-    expect(container.textContent).toContain('Needs a newer backend.');
-    expect(container.textContent).toContain(
-      "You haven't been added to a Project as QA yet.",
-    );
-  });
-
   it('waits calmly in an empty team', () => {
     const container = render('qa', {
       folders: snapshot([]),
@@ -264,12 +255,6 @@ describe('Product owner Home', () => {
     expect(container.textContent).toContain(
       'Nothing is signed off and waiting to ship.',
     );
-  });
-
-  it("shows only each run's state from an older backend", () => {
-    const container = render('lead', { overview: olderOverview() });
-    expect(container.textContent).toContain('QA testing signed off');
-    expect(container.textContent).not.toContain('Still in verification');
   });
 
   it('swaps the QA blocks for run-based ones with the capability off', () => {

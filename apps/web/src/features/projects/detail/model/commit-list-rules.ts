@@ -1,4 +1,7 @@
-import type { ProjectCommitsResponse } from '@/shared/api/contracts';
+import type {
+  ProjectCommit,
+  ProjectCommitsResponse,
+} from '@/shared/api/contracts';
 
 export const COMMITS_PAGE_SIZE = 30;
 
@@ -22,20 +25,8 @@ export interface CommitsPage {
   next: string | null;
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
-}
-
-function positiveInteger(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0
-    ? value
-    : null;
 }
 
 export function commitTitle(message: string | null | undefined): string {
@@ -79,46 +70,29 @@ export function isDirectPush(
   );
 }
 
-function rowFrom(value: unknown, branch: string | null): CommitRow | null {
-  const raw = record(value);
-  const sha = text(raw?.sha);
-  if (!raw || !sha) return null;
-  const pullRequestNumber = positiveInteger(raw.pullRequestNumber);
-  const alphaciSetup = isAlphaciBot(
-    text(raw.authorLogin),
-    text(raw.authorName),
-  );
+function rowFrom(commit: ProjectCommit, branch: string): CommitRow {
+  const { pullRequestNumber } = commit;
+  const alphaciSetup = isAlphaciBot(commit.authorLogin, commit.authorName);
   return {
-    sha,
-    shortSha: shortShaOf(sha, text(raw.shortSha)),
-    title: commitTitle(text(raw.message)),
-    author: commitAuthor(text(raw.authorLogin), text(raw.authorName)),
-    authoredAt: text(raw.authoredAt) ?? '',
+    sha: commit.sha,
+    shortSha: commit.shortSha,
+    title: commitTitle(commit.message),
+    author: commitAuthor(commit.authorLogin, commit.authorName),
+    authoredAt: commit.authoredAt,
     pullRequestNumber,
     directPush: isDirectPush(branch, pullRequestNumber, alphaciSetup),
     alphaciSetup: alphaciSetup && pullRequestNumber === null,
   };
 }
 
-function branchNames(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const names = value.map(text).filter((name): name is string => name !== null);
-  return [...new Set(names)];
-}
-
 export function normalizeCommitsPage(
-  value: ProjectCommitsResponse | unknown,
+  response: ProjectCommitsResponse,
 ): CommitsPage {
-  const raw = record(value);
-  const branch = text(raw?.branch);
-  const items = Array.isArray(raw?.items) ? raw.items : [];
   return {
-    branch,
-    branches: branchNames(raw?.branches),
-    items: items
-      .map((item) => rowFrom(item, branch))
-      .filter((row): row is CommitRow => row !== null),
-    next: text(raw?.next),
+    branch: response.branch,
+    branches: response.branches,
+    items: response.items.map((item) => rowFrom(item, response.branch)),
+    next: response.next,
   };
 }
 

@@ -14,7 +14,6 @@ import {
   stageCoverage,
   stageMissingLine,
   stageName,
-  stageNoCountsLine,
   stagePassShare,
   stageRunLabel,
   stageRunTone,
@@ -34,7 +33,7 @@ import {
 } from '../../model/playwright-live-rules';
 import { formatReportDate } from '../../model/qa-report-rules';
 import { agoLabel } from '../../model/qa-run-rules';
-import type { AutomationDispatchControls } from '../view-models/use-qa-automation-view-model';
+import type { AutomationDispatchControls } from '../view-models/use-project-automation-view-model';
 import { useDisclosure } from '../view-models/use-remembered-flag';
 import {
   ChevronDownIcon,
@@ -47,19 +46,8 @@ function StageFigures({ result }: Readonly<{ result: QaStageResult }>) {
   const { tests } = result;
   const label = stageTestsLabel(tests);
   const share = stagePassShare(tests);
-  if (!label) {
-    const line = stageNoCountsLine(result);
-    return (
-      <span
-        className={
-          line.isReason ? 'qa-auto-stage__reason' : 'qa-auto-stage__none'
-        }
-        title={line.text}
-      >
-        {line.text}
-      </span>
-    );
-  }
+  if (!label)
+    return <span className="qa-auto-stage__none">No test counts reported</span>;
   return (
     <span className="qa-auto-stage__figures">
       <span className="qa-auto-stage__count">{label}</span>

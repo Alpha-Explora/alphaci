@@ -3,7 +3,6 @@ import {
   hasRepoSwitch,
   manageProjectHref,
   nextEnabledIndex,
-  normaliseProjectFolder,
   repoShortName,
   repoSwitchOptionDisplay,
   repoSwitchOptions,
@@ -60,97 +59,6 @@ const ALL_TABS: ProjectDetailTab[] = [
   'qa',
   'settings',
 ];
-
-describe('normaliseProjectFolder', () => {
-  it('reads the wire shape', () => {
-    expect(
-      normaliseProjectFolder({
-        deliveryProjectId: 'dp-1',
-        groupId: 'ws-1',
-        name: ' shop ',
-        repositories: [
-          {
-            projectId: 'proj-fe',
-            name: 'shop-frontend',
-            repoFullName: 'Org/shop-fe',
-            role: 'frontend',
-            status: 'provisioned',
-          },
-        ],
-      }),
-    ).toEqual({
-      deliveryProjectId: 'dp-1',
-      groupId: 'ws-1',
-      name: 'shop',
-      repositories: [repo()],
-    });
-  });
-
-  it('returns null for anything that is not a folder', () => {
-    expect(normaliseProjectFolder(null)).toBeNull();
-    expect(normaliseProjectFolder('nope')).toBeNull();
-    expect(normaliseProjectFolder([])).toBeNull();
-    expect(normaliseProjectFolder({ name: 'shop' })).toBeNull();
-  });
-
-  it('keeps role order, frontend first, unknown roles last, stable within a role', () => {
-    const result = normaliseProjectFolder({
-      name: 'shop',
-      repositories: [
-        { projectId: 'a', name: 'app-1', role: 'app' },
-        { projectId: 'b', name: 'mystery', role: 'database' },
-        { projectId: 'c', name: 'svc', role: 'service' },
-        { projectId: 'd', name: 'api', role: 'backend' },
-        { projectId: 'e', name: 'web', role: 'frontend' },
-        { projectId: 'f', name: 'app-2', role: 'app' },
-      ],
-    });
-    expect(result?.repositories.map((entry) => entry.name)).toEqual([
-      'web',
-      'api',
-      'svc',
-      'app-1',
-      'app-2',
-      'mystery',
-    ]);
-    expect(result?.repositories.at(-1)?.role).toBeNull();
-  });
-
-  it('degrades malformed fields to safe defaults and drops unusable rows', () => {
-    const result = normaliseProjectFolder({
-      deliveryProjectId: 7,
-      groupId: '',
-      name: 42,
-      repositories: [
-        null,
-        { name: '' },
-        { repoFullName: 'Org/only-full-name', projectId: '', status: 3 },
-        { name: 'unlinked', projectId: null },
-      ],
-    });
-    expect(result).toEqual({
-      deliveryProjectId: null,
-      groupId: null,
-      name: '',
-      repositories: [
-        {
-          projectId: null,
-          name: 'Org/only-full-name',
-          repoFullName: 'Org/only-full-name',
-          role: null,
-          status: null,
-        },
-        {
-          projectId: null,
-          name: 'unlinked',
-          repoFullName: null,
-          role: null,
-          status: null,
-        },
-      ],
-    });
-  });
-});
 
 describe('roleLabel', () => {
   it('labels every role, and an unknown one as REPO', () => {

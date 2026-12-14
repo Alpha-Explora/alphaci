@@ -78,15 +78,24 @@ export class ProjectIterationsService {
 
   async findRef(iterationId: string): Promise<ProjectIterationRef | null> {
     const row = await this.iterations.findById(iterationId);
-    return row
-      ? { ...this.toRef(row), versionLabel: this.versionOf(row).label }
-      : null;
+    return row ? this.toRef(row) : null;
   }
 
   toRef(
-    row: Pick<ProjectIterationRow, 'id' | 'number' | 'status'>,
+    row: Pick<ProjectIterationRow, 'id' | 'number' | 'status'> &
+      Partial<
+        Pick<
+          ProjectIterationRow,
+          'version_major' | 'version_minor' | 'version_patch'
+        >
+      >,
   ): ProjectIterationRef {
-    return { id: row.id, number: row.number, status: row.status };
+    return {
+      id: row.id,
+      number: row.number,
+      status: row.status,
+      versionLabel: this.versionOf(row).label,
+    };
   }
 
   versionOf(

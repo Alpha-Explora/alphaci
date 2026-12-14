@@ -187,7 +187,7 @@ describe('useProjectFolderViewModel', () => {
     expect(vm().options).toEqual([]);
   });
 
-  it('reads a 404 (an older backend) as unavailable and changes nothing', async () => {
+  it('reads a 404 (the Project is gone or out of reach) as unavailable and changes nothing', async () => {
     folderMock.mockRejectedValue(new ApiError('Not Found', 404));
     await render('proj-fe');
     await waitFor(() => expect(vm().status).toBe('unavailable'));
@@ -195,15 +195,8 @@ describe('useProjectFolderViewModel', () => {
     expect(vm().options).toEqual([]);
   });
 
-  it('reads a malformed body as unavailable', async () => {
-    folderMock.mockResolvedValue(null);
-    await render('proj-fe');
-    await waitFor(() => expect(vm().status).toBe('unavailable'));
-    expect(vm().projectName).toBeNull();
-  });
-
   it("never shows the previous project's folder, and a slow first read cannot win", async () => {
-    const slow = deferred<ProjectFolderSummary | null>();
+    const slow = deferred<ProjectFolderSummary>();
     folderMock
       .mockReturnValueOnce(slow.promise)
       .mockResolvedValueOnce(shop({ name: 'second' }));

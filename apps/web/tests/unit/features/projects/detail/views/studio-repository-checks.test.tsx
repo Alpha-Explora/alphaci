@@ -164,6 +164,8 @@ describe('StudioRepositoryChecks', () => {
       frontend: true,
       canAdd: false,
       reason: null,
+      ownTests: null,
+      visual: { dev: null, uat: null },
     });
   });
 
@@ -226,6 +228,8 @@ describe('StudioRepositoryChecks', () => {
       frontend: true,
       canAdd: true,
       reason: null,
+      ownTests: null,
+      visual: { dev: null, uat: null },
     });
     let container = await render(WEB, ADMIN_TABS);
     expect(
@@ -248,6 +252,8 @@ describe('StudioRepositoryChecks', () => {
       frontend: true,
       canAdd: false,
       reason: null,
+      ownTests: null,
+      visual: { dev: null, uat: null },
     });
     container = await render(WEB, ADMIN_TABS);
     expect(container.querySelector('[data-browser-tests]')).toBeNull();
@@ -265,6 +271,8 @@ describe('StudioRepositoryChecks — visual testing off in the workflow', () => 
     frontend: true,
     canAdd: false,
     reason: null,
+    ownTests: null,
+    visual: { dev: null, uat: null },
   };
   const NOT_CAPTURED: VisualChecksResponse = {
     branch: 'uat',
@@ -325,7 +333,7 @@ describe('StudioRepositoryChecks — visual testing off in the workflow', () => 
     expect(container.innerHTML).not.toMatch(/github\.com/);
   });
 
-  it('keeps not captured yet for an older backend, and when visual is on', async () => {
+  it('keeps not captured yet when visual is unknown, and when it is on', async () => {
     visual.mockResolvedValue(NOT_CAPTURED);
     browserTests.mockResolvedValue(INSTALLED);
     let container = await render(WEB, ADMIN_TABS);

@@ -26,7 +26,7 @@ export function driftRepairActionFor(
   return REPAIRS.get(finding.code) ?? null;
 }
 
-export const DRIFT_REPAIR_LEAD_ONLY_MESSAGE =
+export const DRIFT_REPAIR_ROLE_MESSAGE =
   'A product owner or an admin applies this repair.';
 
 export function canRunDriftRepair(
