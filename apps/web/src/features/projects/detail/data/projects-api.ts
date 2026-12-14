@@ -10,6 +10,7 @@ import type {
   DisconnectProjectResponse,
   ProjectCiRun,
   ProjectCiRunRerunResponse,
+  ProjectFolderWire,
   ProjectCiRunsResponse,
   AddCustomDomainRequest,
   CustomDomain,
@@ -77,8 +78,12 @@ export async function getProjectOverview(
   );
 }
 
-export async function getProjectFolder(projectId: string): Promise<unknown> {
-  return request<unknown>(`/projects/${encodeURIComponent(projectId)}/folder`);
+export async function getProjectFolder(
+  projectId: string,
+): Promise<ProjectFolderWire> {
+  return request<ProjectFolderWire>(
+    `/projects/${encodeURIComponent(projectId)}/folder`,
+  );
 }
 
 export async function syncProjectSnapshot(
