@@ -1,6 +1,5 @@
 export type AppRole = 'admin' | 'lead' | 'qa' | 'member';
 
-/** A role that may not have loaded yet; every rule refuses it. */
 export type MaybeAppRole = AppRole | null | undefined;
 
 export const PIPELINE_BRANCHES: readonly ['dev', 'uat', 'main'];
@@ -28,7 +27,6 @@ export type SpecialAccess = (typeof SPECIAL_ACCESS)[number];
 export const OVERRIDE_REASON_MIN_LENGTH: 15;
 
 export function parseSpecialAccess(raw: unknown): SpecialAccess[];
-/** A loaded role gives a role; one that has not loaded gives undefined. */
 export function actingQaRole<R extends MaybeAppRole>(
   role: R,
   special: readonly SpecialAccess[] | null | undefined,

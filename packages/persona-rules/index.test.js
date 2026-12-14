@@ -10,7 +10,6 @@ const rules = require('./index.js');
 const ROLES = ['admin', 'lead', 'qa', 'member'];
 const NO_ROLE = [null, undefined, '', 'owner'];
 
-/** Role -> expected answer, written out so a change to a list shows as a diff here. */
 const MATRIX = {
   canManageProjectLifecycle: {
     admin: true,

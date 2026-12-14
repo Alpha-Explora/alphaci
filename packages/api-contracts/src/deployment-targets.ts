@@ -8,26 +8,6 @@ import type {
 } from './deployment-provisioning.js';
 import type { DeploymentProvider, DeploymentSlot } from './deployments.js';
 
-/**
- * A project's deployment targets and the actions on one.
- *
- * GET /projects/:projectId/deployment-targets returns DeploymentTarget[], and
- * GET /projects/:projectId/environments/:environmentId/deployment-targets/:slot
- * one DeploymentTarget. POST (create), PATCH and PUT .../environment return
- * the DeploymentTargetSummary, without the links. POST .../sync returns
- * DeploymentTargetSyncResponse, DELETE DetachDeploymentTargetResponse, GET
- * .../actions DeploymentTargetActionsResponse, POST .../reinstall-secrets
- * ReinstallDeploymentSecretsResponse, POST .../rollback
- * RollbackDeploymentTargetResponse and POST .../rollback/resume
- * ResumeDeploymentTargetDeploysResponse. POST takes
- * CreateDeploymentTargetRequest, PATCH UpdateDeploymentTargetRequest and
- * DELETE DetachDeploymentTargetRequest.
- */
-
-/**
- * A deployment target. The project overview lists these; create and update
- * return one.
- */
 export interface DeploymentTargetSummary {
   id: string;
   projectId: string;
@@ -43,7 +23,6 @@ export interface DeploymentTargetSummary {
   rootDirectory: string | null;
   buildCommand: string | null;
   startCommand: string | null;
-  /** Strings: a provider plugin may store its own values here. */
   renderServiceType?: string | null;
   renderRuntime?: string | null;
   renderInstanceType?: string | null;
@@ -60,11 +39,8 @@ export interface DeploymentTargetSummary {
 
 export type DeploymentTargetStatus = DeploymentTargetSummary['status'];
 
-/** A target as the list and the environment lookup return it, with its links. */
 export interface DeploymentTarget extends DeploymentTargetSummary {
-  /** The live service URL, or null when the provider has none yet. */
   publicUrl: string | null;
-  /** The provider's dashboard for this service, or null. */
   dashboardUrl: string | null;
 }
 
@@ -98,7 +74,6 @@ export interface DeploymentTargetActionsResponse {
     };
     reinstallDeploymentSecrets:
       { enabled: true } | { enabled: false; reason: string };
-    /** `resumable` while a Vercel rollback holds new production deploys. */
     rollback: {
       enabled: boolean;
       resumable: boolean;
@@ -115,20 +90,12 @@ export interface DeploymentTargetActionsResponse {
   };
 }
 
-/**
- * A completed secrets reinstall. The records hold the secret and variable
- * NAMES the server wrote, never their values.
- */
 export interface ReinstallDeploymentSecretsResponse {
   reinstalled: true;
   githubSecrets: Record<string, string>;
   githubVariables?: Record<string, string>;
 }
 
-/**
- * A rollback that holds new production deploys (Vercel), kept on the target's
- * `providerMetadata.rollback`.
- */
 export interface DeploymentRollbackHold {
   deployId: string;
   commitSha: string | null;
@@ -136,38 +103,25 @@ export interface DeploymentRollbackHold {
   reason: string;
   rolledBackBy: string;
   rolledBackAt: string;
-  /** Vercel stops moving new production deploys onto the domain until resumed. */
   holdsNewDeploys: boolean;
 }
 
 export interface RollbackDeploymentTargetResponse {
   rolledBack: true;
   targetId: string;
-  /** The deploy now serving: Render's new rollback deploy, or the chosen Vercel deployment. */
   deployId: string;
   status: string;
-  /** Set when the provider now holds new deploys until resumed (Vercel). */
   rollback: DeploymentRollbackHold | null;
 }
 
 export interface ResumeDeploymentTargetDeploysResponse {
   resumed: true;
   targetId: string;
-  /** The deploy that went live again, or null when there was none to promote. */
   deployId: string | null;
 }
 
-/**
- * Body of POST /projects/:projectId/deployment-targets. Which combinations a
- * provider accepts is the provider plugin's to decide; an unknown provider is
- * a 400.
- */
 export interface CreateDeploymentTargetRequest {
   action: 'create' | 'register_existing';
-  /**
-   * The project environment this target deploys: the branch is then that
-   * environment's source branch. Omit it for the legacy branch path.
-   */
   environmentId?: string;
   slot: DeploymentSlot;
   ownershipMode: DeploymentOwnershipMode;
@@ -192,7 +146,6 @@ export interface CreateDeploymentTargetRequest {
   environmentMap?: Record<string, unknown>;
 }
 
-/** Body of PATCH .../deployment-targets/:targetId. A null clears a text field. */
 export interface UpdateDeploymentTargetRequest {
   slot?: DeploymentSlot;
   providerProjectName?: string;
@@ -203,8 +156,6 @@ export interface UpdateDeploymentTargetRequest {
   renderEnvironmentName?: RenderEnvironmentName | null;
 }
 
-/** Body of DELETE .../deployment-targets/:targetId. */
 export interface DetachDeploymentTargetRequest {
-  /** Also delete the live provider resource. */
   deleteProviderResource?: boolean;
 }

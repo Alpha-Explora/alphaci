@@ -1,11 +1,3 @@
-/**
- * Drift findings and their repair.
- *
- * GET /projects/:id/drift and POST /projects/:id/drift/run return
- * DeploymentDriftResponse. POST /projects/:id/drift/:findingId/repair takes
- * `{ action?: ProjectDriftRepairAction }` and returns ProjectDriftRepairResponse.
- */
-
 export type DeploymentDriftSeverity = 'info' | 'warning' | 'error';
 export type DeploymentDriftStatus = 'active' | 'resolved' | 'ignored';
 export type DeploymentDriftSource = 'local_snapshot' | 'github_live';

@@ -1,4 +1,3 @@
-/** One event of a Project's Dev and QA audit trail, newest first. */
 export interface QaHistoryEvent {
   id: string;
   createdAt: string;
@@ -15,7 +14,6 @@ export interface QaHistoryEvent {
   payload: Record<string, unknown>;
 }
 
-/** `GET /delivery-projects/:id/qa-history`: 50 events, and the cursor of the next page or null. */
 export interface QaHistoryPage {
   events: QaHistoryEvent[];
   nextCursor: string | null;

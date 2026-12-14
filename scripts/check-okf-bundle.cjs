@@ -16,9 +16,6 @@ const RESERVED_FILES = new Set(['index.md', 'log.md']);
 const LIFECYCLE_STATUSES = new Set(['draft', 'stable', 'deprecated']);
 const SKIP_DIRECTORIES = new Set(['plans', 'specs', 'node_modules']);
 
-// Frontmatter reads as it did with js-yaml 4: dates become Date objects, `<<`
-// merges keys, complex keys become strings, and frontmatter with no content is
-// null (a "must be a YAML mapping" error) rather than a parse error.
 const FRONTMATTER_SCHEMA = CORE_SCHEMA.withTags(
   timestampTag,
   mergeTag,

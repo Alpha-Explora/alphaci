@@ -5,6 +5,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import comments from "../../scripts/comments/eslint-plugin.mjs";
+
 // Second half of `npm run lint`; Oxlint (.oxlintrc.json) runs first.
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -72,6 +74,10 @@ const eslintConfig = defineConfig([
         })),
       ],
     },
+  },
+  {
+    plugins: { alphaci: comments },
+    rules: { "alphaci/no-comments": "error" },
   },
   // Last: turn off every rule .oxlintrc.json runs (the complexity cap, the
   // `_` unused-binding convention and the React Compiler rules live there now),

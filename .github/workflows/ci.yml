@@ -103,6 +103,9 @@ jobs:
       - name: Dependencies and files are used
         run: npm run check:unused
 
+      - name: No file gains a prose comment (ADR-0026)
+        run: npm run test:comments && npm run check:comments
+
       # docs/ is one bundle for both apps and belongs to neither package, so a
       # docs-only change affects no app job. Check it here, on every event:
       # format, links, naming, and drift in the maps and pack profiles both

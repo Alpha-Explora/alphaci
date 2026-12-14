@@ -1,15 +1,5 @@
 import type { ServiceRuntimeContract } from './deployment-provisioning.js';
 
-/**
- * The project catalog the create-project studio offers.
- *
- * GET /catalog/project-options returns ProjectOptionsResponse, GET
- * /catalog/central-workflow-tags CentralWorkflowTagsResponse, GET
- * /catalog/categories CatalogCategoriesResponse and GET /catalog/templates
- * CatalogTemplatesResponse.
- */
-
-/** A job a workflow can switch on or off. */
 export type ProjectOptionKey =
   'lint' | 'unit' | 'build' | 'coverage' | 'security' | 'docker' | 'e2e';
 
@@ -35,10 +25,6 @@ export interface ProjectTypeOption {
   defaultRecipe: string;
   allowedRecipes: string[];
   defaultOptions: ProjectOptionSet;
-  /**
-   * The container port and health path of the app AlphaCI scaffolds for this
-   * type. Absent for a type with no scaffold.
-   */
   serviceRuntime?: ServiceRuntimeContract;
 }
 
@@ -64,10 +50,6 @@ export interface ProjectOptionsResponse {
   projectTypes: ProjectTypeOption[];
   recipes: WorkflowRecipeOption[];
   nodeVersions: NodeVersionOption[];
-  /**
-   * Login of the GitHub org every repository must belong to: filters the
-   * existing-repo picker and labels repositories outside it as external.
-   */
   enforcedOrg: string;
 }
 
@@ -81,7 +63,6 @@ export interface CategorySummary {
   count: number;
 }
 
-/** The application stack a template builds. */
 export type TemplateStack =
   'nextjs' | 'react' | 'react-native' | 'expo' | 'nestjs' | 'nodejs' | 'dotnet';
 
@@ -93,11 +74,8 @@ export interface CatalogTemplate {
   categories: string[];
   filePatterns: string[];
   stack: TemplateStack;
-  /** Service or site, from the catalog; absent for a template it lacks. */
   kind?: 'frontend' | 'backend';
-  /** Toolchain family the stack runs on: 'node' or 'dotnet'. */
   runtime?: string;
-  /** Default version of that runtime. */
   runtimeVersion?: string;
   propertiesPath: string;
   workflowPath: string;

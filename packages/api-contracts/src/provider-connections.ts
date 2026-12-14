@@ -1,14 +1,5 @@
 import type { DeploymentProvider } from './deployments.js';
 
-/**
- * Hosting provider accounts connected to ALPHACI.
- *
- * GET /provider-connections returns ProviderConnection[], POST one
- * ProviderConnection and DELETE /provider-connections/:id
- * RevokeProviderConnectionResponse. POST takes CreateProviderConnectionRequest;
- * the token is checked with the provider and never returned.
- */
-
 export type ProviderConnectionStatus = 'active' | 'revoked' | 'failed';
 
 export interface ProviderConnection {
