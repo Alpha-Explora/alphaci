@@ -18,7 +18,7 @@ describe('AuditEventsService', () => {
     capabilityResolver.deployment.mockReturnValueOnce(new Set());
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await service.record({
@@ -35,7 +35,7 @@ describe('AuditEventsService', () => {
   it('writes audit rows when audit is enabled', async () => {
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await service.record({
@@ -59,7 +59,7 @@ describe('AuditEventsService', () => {
     repository.create.mockRejectedValueOnce(new Error('database down'));
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await expect(
@@ -76,7 +76,7 @@ describe('AuditEventsService', () => {
     capabilityResolver.deployment.mockReturnValueOnce(new Set());
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await expect(
@@ -97,7 +97,7 @@ describe('AuditEventsService', () => {
       repository.listForProject.mockResolvedValueOnce([]);
       const service = new AuditEventsService(
         repository as never,
-        capabilityResolver as never,
+        capabilityResolver,
       );
 
       await service.listProjectEvents({
@@ -118,7 +118,7 @@ describe('AuditEventsService', () => {
       repository.listForProject.mockResolvedValueOnce([]);
       const service = new AuditEventsService(
         repository as never,
-        capabilityResolver as never,
+        capabilityResolver,
       );
 
       await service.listProjectEvents({ projectId: 'repo-1', limit: 5000 });
@@ -131,7 +131,7 @@ describe('AuditEventsService', () => {
     it('returns a next cursor only when more rows exist', async () => {
       const service = new AuditEventsService(
         repository as never,
-        capabilityResolver as never,
+        capabilityResolver,
       );
 
       repository.listForProject.mockResolvedValueOnce([row(3), row(2), row(1)]);
@@ -172,7 +172,7 @@ describe('AuditEventsService.findLatestProjectEventTimes', () => {
     );
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await expect(
@@ -189,7 +189,7 @@ describe('AuditEventsService.findLatestProjectEventTimes', () => {
     capabilityResolver.deployment.mockReturnValue(new Set());
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await expect(
@@ -201,7 +201,7 @@ describe('AuditEventsService.findLatestProjectEventTimes', () => {
   it('skips the query when there is nothing to look up', async () => {
     const service = new AuditEventsService(
       repository as never,
-      capabilityResolver as never,
+      capabilityResolver,
     );
 
     await expect(

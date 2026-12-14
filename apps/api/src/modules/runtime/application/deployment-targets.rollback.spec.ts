@@ -130,7 +130,7 @@ describe('DeploymentTargetsService rollback', () => {
       audit as never,
       notifications as never,
       { find: () => undefined } as never,
-      capabilityResolver as never,
+      capabilityResolver,
       { get: () => undefined },
       appRoleLookup,
       {

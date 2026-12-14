@@ -57,7 +57,7 @@ Presentation is out of scope. Branding, navigation labels, and theme are not cap
 ## Consequences
 
 - A capability that one client must not reach still ships inside the shared Enterprise artifact. Where physical absence is required, the answer is a client build profile, not a policy.
-- A policy is deployment-scoped. Background services read it through the deployment resolver, and per-tenant policy in a hosted profile requires the subject-scoped source, which remains an unimplemented seam.
+- A policy is deployment-scoped, for requests and background services alike. Per-tenant policy in a hosted profile needs a subject-bound source, resolver and guard; none exists, and the unused subject argument the sources once took was removed (#139).
 - An on-prem operator controls the mounted document, so a policy is a composition input rather than a licence. Licence enforcement stays a separate authorization layer, as subscription entitlement already is.
 - Declaring a client in this repository records a customer name in source. A deployment-supplied document keeps that name outside the product.
 
