@@ -29,7 +29,7 @@ describe('DeploymentTargetsService rollback', () => {
   const configService = { get: jest.fn(), getOrThrow: jest.fn() };
   const capabilityResolver = { deployment: jest.fn() };
   const appRoleLookup = { findAppRole: jest.fn() };
-  const audit = { recordProjectEvent: jest.fn() };
+  const audit = { recordBestEffort: jest.fn() };
   const notifications = { record: jest.fn() };
 
   const renderTarget = {
@@ -131,7 +131,7 @@ describe('DeploymentTargetsService rollback', () => {
       audit as never,
       notifications as never,
       { find: () => undefined } as never,
-      capabilityResolver as never,
+      capabilityResolver,
       { get: () => undefined },
       appRoleLookup,
       {
@@ -169,7 +169,7 @@ describe('DeploymentTargetsService rollback', () => {
       deployId: 'dep-2',
     });
     expect(repository.updateProviderMetadata).not.toHaveBeenCalled();
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         eventCode: 'deployment_target_rolled_back',
@@ -245,7 +245,7 @@ describe('DeploymentTargetsService rollback', () => {
       'target-fe',
       { keep: 1 },
     );
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'deployment_target_rollback_resumed',
       }),

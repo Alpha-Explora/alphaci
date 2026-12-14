@@ -27,7 +27,7 @@ Use this sequence before merging a change that affects source, schemas, provider
 - Use Node.js 26 (the root `.nvmrc`), as configured by CI.
 - Install the exact lockfile from the repository root with `npm ci`.
 - Provide API environment values from `apps/api/.env.example` when a boot or integration check needs them.
-- Provide `NEXT_PUBLIC_API_BASE_URL` when a running web app or authenticated check needs the API. `NEXT_PUBLIC_API_URL` remains a legacy alias.
+- Provide `NEXT_PUBLIC_API_BASE_URL` when a running web app or authenticated check needs the API.
 - Do not store provider tokens in the browser or in web environment files.
 - Do not run database mutation commands against a shared environment without an approved target and rollback plan.
 

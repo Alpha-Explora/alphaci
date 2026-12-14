@@ -1,11 +1,11 @@
 {
-  "routeCount": 285,
+  "routeCount": 284,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "bb3f422c5fc174eddba518ec3a5264ada5003a1dd2db36d2d4d71b8a761abfe3",
+  "referenceSha256": "109dd42f6ad3e25f81a236550b2e050fcc3e76726d4e01ad574ff79a951c809d",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "bb3f422c5fc174eddba518ec3a5264ada5003a1dd2db36d2d4d71b8a761abfe3",
+  "baselineSha256": "109dd42f6ad3e25f81a236550b2e050fcc3e76726d4e01ad574ff79a951c809d",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -376,6 +376,12 @@
       ],
       "removedRoutes": [
         "POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts"
+      ]
+    },
+    {
+      "reason": "Retired the legacy create-system route: it made a Project and a bare repository in one step, and the web no longer calls it. A Project is created empty (POST /groups/{groupId}/projects) or by provisioning, which always names it.",
+      "removedRoutes": [
+        "POST /api/v1/groups/{groupId}/systems"
       ]
     }
   ]

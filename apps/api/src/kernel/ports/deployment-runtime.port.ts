@@ -151,7 +151,7 @@ export interface DeploymentHistoryQuery {
   listDeployments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentHistoryResponse>;
-  listEnvironments?(
+  listEnvironments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]>;
 }
