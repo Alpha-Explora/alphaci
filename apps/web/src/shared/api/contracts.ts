@@ -329,6 +329,19 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type {
+  AdminAccessLogResponse,
+  AdminUserActivity,
+  AdminUserDetail,
+  AdminUserError,
+  AdminUserErrorsResponse,
+  AdminUserListItem,
+  AdminUserProject,
+  AdminUsersPage,
+  AdminUserWorkflow,
+  FeedbackCategory,
+  FeedbackRecord,
+  FeedbackStatus,
+  PlatformAdminRecord,
   ImportSheet,
   ProjectSemanticCoverage,
   NotificationItem,

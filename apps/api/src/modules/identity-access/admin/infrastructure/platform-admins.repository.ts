@@ -1,6 +1,7 @@
 import type {
   AppRole,
   AppRoleSource,
+  PlatformAdminRecord,
   PlatformRole,
 } from '@alphaci/api-contracts';
 import { Injectable } from '@nestjs/common';
@@ -17,14 +18,7 @@ export type {
   PlatformRole,
 } from '@alphaci/api-contracts';
 
-export interface PlatformAdminRecord {
-  userId: string;
-  login: string;
-  displayName: string | null;
-  role: PlatformRole;
-  grantedBy: string | null;
-  grantedAt: string;
-}
+export type { PlatformAdminRecord };
 
 interface PlatformAdminRow {
   user_id: string;
