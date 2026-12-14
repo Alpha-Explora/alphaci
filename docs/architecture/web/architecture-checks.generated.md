@@ -27,7 +27,7 @@ This snapshot is generated from the current source tree. It is descriptive evide
 
 | Area | Source files |
 |---|---:|
-| Feature domains | 771 |
+| Feature domains | 764 |
 | `src/shared` | 25 |
 | `src/app` | 34 |
 

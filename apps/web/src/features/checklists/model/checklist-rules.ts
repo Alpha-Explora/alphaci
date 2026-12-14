@@ -1,12 +1,8 @@
 import type {
-  ChecklistDraft,
-  ChecklistDraftValidation,
-  ChecklistItemDraft,
   ChecklistTargetPersona,
   ChecklistVerificationType,
   QaChecklist,
   QaChecklistItem,
-  QaChecklistItemInput,
 } from './checklist-types';
 import { isStaleCode, qaCodeMessage } from './qa-error-messages';
 
@@ -52,9 +48,6 @@ const TEST_IDENTIFIER_PLACEHOLDERS: Record<ChecklistVerificationType, string> =
 
 export const QA_CHECKLISTS_SECTION = 'qa-checklists';
 
-export const CHECKLIST_NAME_MAX = 120;
-export const CHECKLIST_ITEM_TITLE_MAX = 200;
-
 export function targetPersonaLabel(persona: ChecklistTargetPersona): string {
   return PERSONA_LABELS[persona] ?? persona;
 }
@@ -75,11 +68,6 @@ export function testIdentifierPlaceholder(
 
 export function itemCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'item' : 'items'}`;
-}
-
-export function sharedCountLabel(count: number): string {
-  if (count === 0) return 'Not shared';
-  return `Shared to ${count} ${count === 1 ? 'project' : 'projects'}`;
 }
 
 export function automatedItemCount(
@@ -127,194 +115,6 @@ export function sortChecklists(
   });
 }
 
-export function upsertChecklist(
-  items: ReadonlyArray<QaChecklist>,
-  next: QaChecklist,
-): QaChecklist[] {
-  const exists = items.some((item) => item.id === next.id);
-  if (!exists) return [next, ...items];
-  return items.map((item) => (item.id === next.id ? next : item));
-}
-
-export function blankItemDraft(key: string): ChecklistItemDraft {
-  return {
-    key,
-    title: '',
-    description: '',
-    targetPersona: 'all',
-    verificationType: 'manual',
-    testIdentifier: '',
-  };
-}
-
-function itemToDraft(item: QaChecklistItem): ChecklistItemDraft {
-  return {
-    key: item.id,
-    title: item.title,
-    description: item.description ?? '',
-    targetPersona: item.targetPersona,
-    verificationType: item.verificationType,
-    testIdentifier: item.testIdentifier ?? '',
-  };
-}
-
-export function draftFromChecklist(
-  checklist: QaChecklist | null,
-): ChecklistDraft {
-  if (!checklist) return { name: '', description: '', items: [] };
-  const ordered = [...checklist.items].sort((a, b) => a.position - b.position);
-  return {
-    name: checklist.name,
-    description: checklist.description ?? '',
-    items: ordered.map(itemToDraft),
-  };
-}
-
-export function moveItem<T>(
-  items: ReadonlyArray<T>,
-  index: number,
-  delta: number,
-): T[] {
-  const target = index + delta;
-  if (
-    index < 0 ||
-    index >= items.length ||
-    target < 0 ||
-    target >= items.length
-  ) {
-    return [...items];
-  }
-  const next = [...items];
-  const [moved] = next.splice(index, 1);
-  next.splice(target, 0, moved);
-  return next;
-}
-
-export function removeItemByKey(
-  items: ReadonlyArray<ChecklistItemDraft>,
-  key: string,
-): ChecklistItemDraft[] {
-  return items.filter((item) => item.key !== key);
-}
-
-export function patchItemByKey(
-  items: ReadonlyArray<ChecklistItemDraft>,
-  key: string,
-  patch: Partial<Omit<ChecklistItemDraft, 'key'>>,
-): ChecklistItemDraft[] {
-  return items.map((item) => (item.key === key ? { ...item, ...patch } : item));
-}
-
-function trimmedOrNull(value: string): string | null {
-  return value.trim() || null;
-}
-
-export function toItemInputs(
-  items: ReadonlyArray<ChecklistItemDraft>,
-): QaChecklistItemInput[] {
-  return items.map((item) => ({
-    title: item.title.trim(),
-    description: trimmedOrNull(item.description),
-    targetPersona: item.targetPersona,
-    verificationType: item.verificationType,
-    testIdentifier: needsTestIdentifier(item.verificationType)
-      ? trimmedOrNull(item.testIdentifier)
-      : null,
-  }));
-}
-
-export function toDetailsInput(draft: ChecklistDraft): {
-  name: string;
-  description: string | null;
-} {
-  return {
-    name: draft.name.trim(),
-    description: trimmedOrNull(draft.description),
-  };
-}
-
-function nameError(name: string): string | null {
-  const trimmed = name.trim();
-  if (!trimmed) return 'Give the checklist a name.';
-  if (trimmed.length > CHECKLIST_NAME_MAX) {
-    return `Keep the name under ${CHECKLIST_NAME_MAX} characters.`;
-  }
-  return null;
-}
-
-function itemError(item: ChecklistItemDraft): string | null {
-  const title = item.title.trim();
-  if (!title) return 'Every item needs a title.';
-  if (title.length > CHECKLIST_ITEM_TITLE_MAX) {
-    return `Keep item titles under ${CHECKLIST_ITEM_TITLE_MAX} characters.`;
-  }
-  return null;
-}
-
-export function validateChecklistDraft(
-  draft: ChecklistDraft,
-): ChecklistDraftValidation {
-  const itemErrors: Record<string, string> = {};
-  for (const item of draft.items) {
-    const error = itemError(item);
-    if (error) itemErrors[item.key] = error;
-  }
-  const name = nameError(draft.name);
-  return {
-    valid: name === null && Object.keys(itemErrors).length === 0,
-    nameError: name,
-    itemErrors,
-  };
-}
-
-export function detailsChanged(
-  draft: ChecklistDraft,
-  checklist: QaChecklist,
-): boolean {
-  return (
-    draft.name.trim() !== checklist.name ||
-    trimmedOrNull(draft.description) !== (checklist.description ?? null)
-  );
-}
-
-export function itemsChanged(
-  draft: ChecklistDraft,
-  checklist: QaChecklist,
-): boolean {
-  const saved = toItemInputs(draftFromChecklist(checklist).items);
-  return JSON.stringify(toItemInputs(draft.items)) !== JSON.stringify(saved);
-}
-
-export function isDraftDirty(
-  draft: ChecklistDraft,
-  checklist: QaChecklist | null,
-): boolean {
-  if (!checklist) {
-    return (
-      draft.name.trim() !== '' ||
-      draft.description.trim() !== '' ||
-      draft.items.length > 0
-    );
-  }
-  return detailsChanged(draft, checklist) || itemsChanged(draft, checklist);
-}
-
-export function toggleProjectId(
-  ids: ReadonlyArray<string>,
-  id: string,
-): string[] {
-  return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
-}
-
-export function sameProjectSet(
-  a: ReadonlyArray<string>,
-  b: ReadonlyArray<string>,
-): boolean {
-  if (a.length !== b.length) return false;
-  const set = new Set(a);
-  return b.every((id) => set.has(id));
-}
-
 export function checklistManageHref(
   workspaceId: string,
   checklistId?: string,
@@ -329,12 +129,6 @@ export function checklistOwningProjectId(
 ): string | null {
   const id = checklist.deliveryProjectId;
   return typeof id === 'string' && id.trim() ? id : null;
-}
-
-export function backendHasProjectRequirements(
-  checklist: Pick<QaChecklist, 'kind'>,
-): boolean {
-  return typeof checklist.kind === 'string';
 }
 
 export function projectRequirementsHref(

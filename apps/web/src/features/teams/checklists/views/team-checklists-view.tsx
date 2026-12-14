@@ -16,7 +16,6 @@ export function TeamChecklistsView() {
       loadingLabel="Loading checklists"
       path="/checklists"
       heading={HEADING}
-      loadProjects
     >
       {({ team, vm, deepLink }) => {
         if (vm.qaChecklistsEnabled) {
@@ -28,11 +27,6 @@ export function TeamChecklistsView() {
               <WorkspaceChecklistsSection
                 key={team.id}
                 workspaceId={team.id}
-                projects={vm.projects.map((project) => ({
-                  id: project.id,
-                  name: project.repoFullName,
-                  detail: project.serviceName,
-                }))}
                 initialChecklistId={linkedItemId(
                   deepLink.checklistId,
                   deepLink.workspaceId,

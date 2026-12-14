@@ -329,7 +329,7 @@ export class QaRequirementsRepository {
       `
         SELECT * FROM projects.qa_checklists
         WHERE workspace_id = $1 AND ($2::boolean OR archived_at IS NULL)
-          AND (delivery_project_id IS NULL OR iteration_id = ANY($3::uuid[]))
+          AND iteration_id = ANY($3::uuid[])
         ORDER BY (kind = 'functional') DESC, created_at, id;
       `,
       [workspaceId, includeArchived, iterationIds],

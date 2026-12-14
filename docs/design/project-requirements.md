@@ -39,7 +39,6 @@ Terminology. In QA code, "project" means a `projects.provisioned_projects` row, 
 | Run test case | `projects.qa_run_test_cases` | section 7 |
 | Screenshot evidence | `projects.qa_run_item_attachments`, `projects.qa_attachment_objects` | up to 5 images per run item |
 | Sign-off, events | `projects.qa_run_signoffs`, `projects.qa_run_item_events` | shared with repository-scope runs |
-| Legacy sharing | `projects.qa_checklist_projects` | not read for requirements that have a `delivery_project_id` |
 
 The run, item, event, sign-off, report and row-locking machinery works on `run_id` and does not care whether a run covers one repository or many. Repository-scope runs stay as history with `scope = 'repository'`. Table names keep the `qa_checklist` prefix; the API and docs say "requirement".
 
@@ -64,6 +63,7 @@ All live in `supabase/migrations/projects/`. Each is idempotent: every constrain
 | `20261015010000_project_iterations.sql` | creates `project_iterations`, adds `iteration_id` to requirements and runs, backfills Iteration 1 for every Project, adds presence checks, and swaps both unique keys to per-Iteration (`uq_qa_requirements_iteration_name_active`, `uq_qa_runs_iteration_heads`) |
 | `20261020010000_qa_test_cases.sql` | test case categories, test cases and run test cases |
 | `20261021010000_qa_po_acceptance.sql` | `po_status`, `po_by`, `po_by_login`, `po_at` on run items |
+| `20261212010000_archive_unassigned_checklists.sql` | archives every live checklist with no Project, adds `qa_checklists_live_owner_chk` (a live row needs a `delivery_project_id`), and drops `qa_checklist_projects`. The archive writes no audit event |
 
 Rollbacks are in `supabase/rollbacks/`. They fail closed when the older schema cannot hold the data: `20261001010000_project_requirements_down.sql` while any Project run or `functional` requirement exists, `20261020010000_qa_test_cases_down.sql` while any test case row exists.
 
@@ -103,7 +103,7 @@ interface RequirementItem {            // a "story" when kind = functional
 }
 interface Requirement {
   id: string; kind: RequirementKind;
-  deliveryProjectId: string | null;    // null = unassigned legacy
+  deliveryProjectId: string | null;    // null only on archived legacy rows
   workspaceId: string; name: string; description: string | null;
   version: number; archivedAt: string | null;
   createdBy: string; createdAt: string; updatedAt: string;
@@ -229,7 +229,6 @@ The run is the current Iteration's run for the current heads, else its newest op
              promotion: { mergedRepositories, totalRepositories, lastMergedAt: iso | null } | null,
              iteration: { number, status: 'active'|'delivered', deliveredAt: iso | null } | null,
              viewerMembership: 'developer' | 'qa' | null }],
-  unassigned: RequirementSummary[],
   permissions: { canManage } }
 interface RequirementSummary { id; kind; name; itemCount;
   progressCounts; verification: { pending, passed, failed, blocked, returned_to_dev } | null;
@@ -335,8 +334,7 @@ These remain for the frontend that predates Project requirements. They are depre
 | Endpoint | Behaviour |
 |---|---|
 | `GET /workspaces/:ws/qa-checklists`, `GET /qa-checklists/:id`, `GET /projects/:id/qa-checklists` | responses carry `kind`, `deliveryProjectId`, `legacyChecklistId`, item `acceptanceCriteria` and `progress`; the per-repository list returns the requirements of the repository's Project |
-| `POST /workspaces/:ws/qa-checklists` | creates an unassigned `system` row only |
-| `PATCH`, `PUT :id/items`, `POST :id/archive`, `PUT/PATCH :id/projects` | work on unassigned rows; on rows with a `delivery_project_id`: 409 `REQUIREMENT_MOVED_TO_PROJECT` (the delete-and-reinsert item replace would destroy Progress) |
+| `POST /workspaces/:ws/qa-checklists`, `PATCH :id`, `PUT :id/items`, `POST :id/archive`, `PUT/PATCH :id/projects` | removed; requirements are written on the Project |
 | `GET /projects/:id/qa-runs`, `/current`, `/:runId`, `/:runId/report` | repository-scope runs only, as read-only history; each carries `legacy: true` |
 | `POST /projects/:id/qa-runs`, `PATCH .../items/:itemId`, `signoff`, `reopen`, `automation/dispatch` | 409 `QA_RUN_LEGACY_READONLY`; creating a repository-scope run is refused the same way, with `projectRunsUrl` |
 | `POST .../items/:itemId/request-retest` | on a Project run item: sets the item's Progress to `done` (same effects and notification); on a legacy run: 409 `QA_RUN_LEGACY_READONLY` |
@@ -368,7 +366,7 @@ These remain for the frontend that predates Project requirements. They are depre
 | N GitHub reads per gate evaluation | parallel reads with a per-repository failure reason; display paths reuse a reading up to 15 to 30 seconds old, merge paths read fresh |
 | Silent undefined injection of the optional notification sink | explicit `@Inject(Class)` token and the boot test in `tests/architecture/http-boot.spec.ts` |
 | Undecorated domain classes get no constructor args | rule modules are plain functions |
-| Deleting a Project leaves orphan requirements | `DELIVERY_PROJECT_DATA_CLEANUP` port; unassigned rows are never deleted by it |
+| Deleting a Project leaves orphan requirements | `DELIVERY_PROJECT_DATA_CLEANUP` port; archived rows with no Project are never deleted by it |
 
 ### 6.3 Tests
 

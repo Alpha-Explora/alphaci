@@ -1,11 +1,11 @@
 {
-  "routeCount": 284,
+  "routeCount": 278,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "109dd42f6ad3e25f81a236550b2e050fcc3e76726d4e01ad574ff79a951c809d",
+  "referenceSha256": "aafca40cc19668f9c5851eeb9caec775822da5818e97632e8d40af500c9c3992",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "109dd42f6ad3e25f81a236550b2e050fcc3e76726d4e01ad574ff79a951c809d",
+  "baselineSha256": "aafca40cc19668f9c5851eeb9caec775822da5818e97632e8d40af500c9c3992",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -382,6 +382,17 @@
       "reason": "Retired the legacy create-system route: it made a Project and a bare repository in one step, and the web no longer calls it. A Project is created empty (POST /groups/{groupId}/projects) or by provisioning, which always names it.",
       "removedRoutes": [
         "POST /api/v1/groups/{groupId}/systems"
+      ]
+    },
+    {
+      "reason": "Retired unassigned team QA checklists: every live checklist now belongs to a Project and Iteration and is edited as a Project requirement, so the team-level create, edit, item replace, archive and project-sharing routes have nothing left to act on.",
+      "removedRoutes": [
+        "PATCH /api/v1/qa-checklists/{id}",
+        "PATCH /api/v1/qa-checklists/{id}/projects",
+        "POST /api/v1/qa-checklists/{id}/archive",
+        "POST /api/v1/workspaces/{workspaceId}/qa-checklists",
+        "PUT /api/v1/qa-checklists/{id}/items",
+        "PUT /api/v1/qa-checklists/{id}/projects"
       ]
     }
   ]

@@ -273,9 +273,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
 
     return {
       groups,
-      unassigned: rows
-        .filter((row) => row.delivery_project_id === null)
-        .map((row) => summarize(row, null, null)),
       permissions: { canManage },
     };
   }

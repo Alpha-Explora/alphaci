@@ -35,7 +35,6 @@ export interface QaChecklist {
   createdAt: string;
   updatedAt: string;
   items: QaChecklistItem[];
-  sharedProjectIds: string[];
   kind: 'functional' | 'system';
   deliveryProjectId: string | null;
   legacyChecklistId: string | null;

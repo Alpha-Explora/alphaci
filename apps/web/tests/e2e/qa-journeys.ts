@@ -32,7 +32,6 @@ import type {
   ChecklistTargetPersona,
   ChecklistVerificationType,
   QaChecklist,
-  QaChecklistItemInput,
   QaChecklistListResponse,
 } from '../../src/features/checklists/model/checklist-types';
 import type {
@@ -75,6 +74,14 @@ import type {
   TestCategoryDefinition,
 } from '../../src/features/checklists/model/test-case-types';
 import { json, text } from './support';
+
+interface QaChecklistItemInput {
+  title: string;
+  description?: string | null;
+  targetPersona: ChecklistTargetPersona;
+  verificationType: ChecklistVerificationType;
+  testIdentifier?: string | null;
+}
 
 const MINUTE = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -528,11 +535,6 @@ interface ApiReply {
 
 type Handler = (match: RegExpExecArray, request: ApiRequest) => ApiReply;
 
-interface ChecklistProjectsPatch {
-  add?: string[];
-  remove?: string[];
-}
-
 interface RequirementItemRow {
   id: string;
   position: number;
@@ -642,6 +644,11 @@ class QaMockBackend {
   readonly calls: RecordedCall[] = [];
   readonly refusals: string[] = [];
   readonly checklists: QaChecklist[] = [];
+  private readonly repositoryShares = new Map<string, string[]>();
+
+  private isSharedTo(checklist: QaChecklist, projectId: string): boolean {
+    return (this.repositoryShares.get(checklist.id) ?? []).includes(projectId);
+  }
   readonly runs: RunRow[] = [];
   automation: Required<QaRunAutomationWire> = defaultAutomation();
   readonly folders: FolderRow[] = seedFolders();
@@ -699,9 +706,9 @@ class QaMockBackend {
       createdAt: at,
       updatedAt: at,
       items: this.toChecklistItems(input.items),
-      sharedProjectIds,
     };
     this.checklists.push(checklist);
+    this.repositoryShares.set(checklist.id, sharedProjectIds);
     return checklist;
   }
 
@@ -2031,22 +2038,9 @@ class QaMockBackend {
         (m, req) => ({ body: this.listWorkspaceChecklists(m[1], req.query) }),
       ],
       [
-        'POST',
-        new RegExp(`^/workspaces/${P}/qa-checklists$`),
-        (m, req) => ({
-          status: 201,
-          body: this.createChecklist(m[1], req.body),
-        }),
-      ],
-      [
         'GET',
         new RegExp(`^/qa-checklists/${P}$`),
         (m) => ({ body: this.requireChecklist(m[1]) }),
-      ],
-      [
-        'PUT',
-        new RegExp(`^/qa-checklists/${P}/projects$`),
-        (m, req) => ({ body: this.shareChecklist(m[1], req.body) }),
       ],
       [
         'GET',
@@ -2136,11 +2130,6 @@ class QaMockBackend {
         'POST',
         new RegExp(`^/delivery-projects/${P}/archive$`),
         (m) => ({ body: this.archiveFolder(m[1]) }),
-      ],
-      [
-        'PATCH',
-        new RegExp(`^/qa-checklists/${P}/projects$`),
-        (m, req) => ({ body: this.patchChecklistShares(m[1], req.body) }),
       ],
       ['GET', /^\/catalog\/categories$/, () => ({ body: { categories: [] } })],
       ['GET', /^\/catalog\/templates$/, () => ({ body: { templates: [] } })],
@@ -2870,47 +2859,10 @@ class QaMockBackend {
     return this.deliveryProject(folder);
   }
 
-  private patchChecklistShares(
-    checklistId: string,
-    body: Record<string, unknown>,
-  ): QaChecklist {
-    const checklist = this.requireChecklist(checklistId);
-    this.assertManage();
-    if (checklist.archivedAt) throw nestError(409, 'Checklist is archived');
-    const patch = body as ChecklistProjectsPatch;
-    const add = [...new Set(patch.add ?? [])];
-    const remove = new Set(patch.remove ?? []);
-    const rejected = [...add, ...remove].filter(
-      (id) =>
-        !PROJECTS.some(
-          (p) => p.id === id && p.workspaceId === checklist.workspaceId,
-        ),
-    );
-    if (rejected.length > 0) {
-      throw nestError(
-        400,
-        `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
-      );
-    }
-    const next = checklist.sharedProjectIds.filter((id) => !remove.has(id));
-    for (const id of add) if (!next.includes(id)) next.push(id);
-    checklist.sharedProjectIds = next;
-    return checklist;
-  }
-
   private requireChecklist(checklistId: string): QaChecklist {
     const checklist = this.checklists.find((entry) => entry.id === checklistId);
     if (!checklist) throw nestError(404, 'Checklist not found');
     return checklist;
-  }
-
-  private assertManage() {
-    if (!canManageChecklists(this.role)) {
-      throw nestError(
-        403,
-        'Only a workspace lead or admin can manage QA checklists',
-      );
-    }
   }
 
   private listWorkspaceChecklists(
@@ -2928,78 +2880,13 @@ class QaMockBackend {
     };
   }
 
-  private createChecklist(
-    workspaceId: string,
-    body: Record<string, unknown>,
-  ): QaChecklist {
-    if (workspaceId !== WORKSPACE.id)
-      throw nestError(404, 'Checklist not found');
-    this.assertManage();
-    const name = typeof body.name === 'string' ? body.name.trim() : '';
-    if (!name) throw nestError(400, 'name must not be blank');
-    if (
-      this.checklists.some(
-        (entry) => entry.archivedAt === null && entry.name === name,
-      )
-    ) {
-      throw nestError(
-        409,
-        `A checklist named "${name}" already exists in this workspace.`,
-      );
-    }
-    const now = new Date().toISOString();
-    const items = (body.items as QaChecklistItemInput[] | undefined) ?? [];
-    const checklist: QaChecklist = {
-      id: this.nextId('checklist'),
-      workspaceId,
-      name,
-      description: (body.description as string | null | undefined) ?? null,
-      version: 1,
-      archivedAt: null,
-      createdBy: this.actor.id,
-      createdAt: now,
-      updatedAt: now,
-      items: this.toChecklistItems(items),
-      sharedProjectIds: [],
-    };
-    this.checklists.push(checklist);
-    return checklist;
-  }
-
-  private shareChecklist(
-    checklistId: string,
-    body: Record<string, unknown>,
-  ): QaChecklist {
-    const checklist = this.requireChecklist(checklistId);
-    this.assertManage();
-    if (checklist.archivedAt) throw nestError(409, 'Checklist is archived');
-    const requested = [
-      ...new Set((body.projectIds as string[] | undefined) ?? []),
-    ];
-    const rejected = requested.filter(
-      (id) =>
-        !PROJECTS.some(
-          (p) => p.id === id && p.workspaceId === checklist.workspaceId,
-        ),
-    );
-    if (rejected.length > 0) {
-      throw nestError(
-        400,
-        `These project ids are not in this checklist's workspace: ${rejected.join(', ')}`,
-      );
-    }
-    checklist.sharedProjectIds = requested;
-    return checklist;
-  }
-
   private listProjectChecklists(projectId: string): QaChecklistListResponse {
     const project = this.requireProject(projectId);
     return {
       items: this.checklists
         .filter(
           (entry) =>
-            entry.archivedAt === null &&
-            entry.sharedProjectIds.includes(project.id),
+            entry.archivedAt === null && this.isSharedTo(entry, project.id),
         )
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       canManage: Boolean(project.workspaceId) && canManageChecklists(this.role),
@@ -3103,7 +2990,7 @@ class QaMockBackend {
       (entry) =>
         entry.id === body.checklistId &&
         entry.archivedAt === null &&
-        entry.sharedProjectIds.includes(PROJECT_ID),
+        this.isSharedTo(entry, PROJECT_ID),
     );
     if (!checklist)
       throw nestError(
@@ -3326,8 +3213,7 @@ class QaMockBackend {
     return this.checklists
       .filter(
         (entry) =>
-          entry.archivedAt === null &&
-          entry.sharedProjectIds.includes(projectId),
+          entry.archivedAt === null && this.isSharedTo(entry, projectId),
       )
       .map((checklist) => {
         const run = this.runs.find(
