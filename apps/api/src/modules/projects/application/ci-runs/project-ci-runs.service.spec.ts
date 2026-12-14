@@ -9,8 +9,15 @@ describe('ProjectCiRunsService', () => {
     project_options: {
       workflowFiles: [
         {
+          stage: 'quality',
           name: 'ALPHACI Quality',
           path: '.github/workflows/10-alphaci-quality.yml',
+          gated: true,
+        },
+        {
+          stage: 'retired',
+          name: 'ALPHACI 1 Access',
+          path: '.github/workflows/00-alphaci-access.yml',
         },
       ],
     },
@@ -75,9 +82,38 @@ describe('ProjectCiRunsService', () => {
         {
           name: 'ALPHACI Quality',
           path: '.github/workflows/10-alphaci-quality.yml',
+          stage: 'quality',
+        },
+        {
+          name: 'ALPHACI 1 Access',
+          path: '.github/workflows/00-alphaci-access.yml',
+          stage: 'unknown',
         },
       ],
     });
+  });
+
+  it('marks a project tracked only by its workflow path as an unknown stage', async () => {
+    projectsRepository.findByIdAndUser.mockResolvedValueOnce({
+      id: 'project-1',
+      repo_full_name: 'tone/orders-api',
+      workflow_path: '.github/workflows/alphaci.yml',
+      project_options: {},
+    });
+
+    await createService().listRuns('project-1', 'user-1');
+
+    expect(provider.listRuns).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workflowFiles: [
+          {
+            name: 'ALPHACI Workflow',
+            path: '.github/workflows/alphaci.yml',
+            stage: 'unknown',
+          },
+        ],
+      }),
+    );
   });
 
   it('returns fixture runs from the local provider', async () => {
