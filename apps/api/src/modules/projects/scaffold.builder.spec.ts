@@ -232,7 +232,7 @@ describe('buildProjectScaffold', () => {
   it('ships no API suite for a plain Node package, which serves nothing', () => {
     const files = buildProjectScaffold({
       ...baseOptions,
-      stack: 'node',
+      stack: 'nodejs',
       repoShape: 'standalone',
     });
     expect(files.some((file) => file.path.startsWith('tests/api/'))).toBe(
