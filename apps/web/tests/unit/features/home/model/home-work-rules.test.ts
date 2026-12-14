@@ -136,20 +136,4 @@ describe('needsAttentionRows (Product owner)', () => {
     const rows = needsAttentionRows(FOLDERS, null, false, links);
     expect(rows).toEqual([]);
   });
-
-  it('never flags a Project on a count the server did not send', () => {
-    const noCounts = needsAttentionRows(
-      [
-        folder({
-          deliveryProjectId: 'dp-pay',
-          name: 'Payments',
-          featureCount: null,
-        }),
-      ],
-      overview([]),
-      true,
-      links,
-    );
-    expect(noCounts).toEqual([]);
-  });
 });

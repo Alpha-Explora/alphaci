@@ -122,13 +122,14 @@ export function projectChoiceOptions(
   folders: ReadonlyArray<{
     deliveryProjectId: string;
     name: string;
-    featureCount: number | null;
+    featureCount: number;
   }>,
+  featureRuleOn: boolean,
 ): ProjectChoiceOption[] {
   return folders.map((folder) => ({
     id: folder.deliveryProjectId,
     name: folder.name,
-    featureCount: folder.featureCount,
+    featureCount: featureRuleOn ? folder.featureCount : null,
   }));
 }
 

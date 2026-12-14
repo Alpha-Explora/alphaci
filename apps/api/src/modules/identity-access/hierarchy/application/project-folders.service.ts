@@ -1,9 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type {
+  TeamProjectFolder,
+  TeamProjectFoldersResponse,
+} from '@alphaci/api-contracts';
 
 import {
   PROJECT_LOOKUP,
   type ProjectLookupPort,
-  type WorkspaceProjectRole,
   type WorkspaceProjectSummary,
 } from '#kernel/ports/project-lookup.port';
 import {
@@ -16,52 +19,11 @@ import {
 } from '#kernel/rules/persona-access.rules';
 import type { AppRole } from '#modules/identity-access/admin/index.js';
 import { GROUP_MANAGER_ROLES } from '../domain/hierarchy.types';
-import type { RepositoryStatus } from '../domain/hierarchy.types';
 import {
   ProjectFoldersRepository,
   type ProjectFolderRow,
 } from '../infrastructure/project-folders.repository';
 import { HierarchyAccessService } from './hierarchy-access.service';
-
-export interface ProjectFolderRepository {
-  repositoryId: string;
-  name: string;
-  repoFullName: string | null;
-  status: RepositoryStatus;
-  project: {
-    id: string;
-    role: WorkspaceProjectRole;
-    status: string;
-    repoShape: string | null;
-  } | null;
-}
-
-export interface ProjectFolder {
-  deliveryProjectId: string;
-  systemId: string;
-  name: string;
-  createdAt: string;
-  featureCount: number;
-  repositories: ProjectFolderRepository[];
-}
-
-export interface UnfiledProject {
-  id: string;
-  name: string;
-  repoFullName: string | null;
-  role: WorkspaceProjectRole;
-  status: string;
-  repoShape: string | null;
-}
-
-export interface ProjectFoldersResult {
-  groupId: string;
-  canManage: boolean;
-  canCreateProject: boolean;
-  canCreateRepository: boolean;
-  folders: ProjectFolder[];
-  unfiled: UnfiledProject[];
-}
 
 @Injectable()
 export class ProjectFoldersService {
@@ -77,7 +39,7 @@ export class ProjectFoldersService {
   async listProjectFolders(
     groupId: string,
     userId: string,
-  ): Promise<ProjectFoldersResult> {
+  ): Promise<TeamProjectFoldersResponse> {
     const canManage = await this.resolveCanManage(groupId, userId);
     const role = await this.resolvePersona(userId);
 
@@ -137,8 +99,8 @@ export class ProjectFoldersService {
 export function groupFolders(
   rows: ProjectFolderRow[],
   projectsById: Map<string, WorkspaceProjectSummary>,
-): ProjectFolder[] {
-  const folders = new Map<string, ProjectFolder>();
+): TeamProjectFolder[] {
+  const folders = new Map<string, TeamProjectFolder>();
   for (const row of rows) {
     let folder = folders.get(row.delivery_project_id);
     if (!folder) {

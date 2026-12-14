@@ -53,6 +53,7 @@ describe('projectFoldersRepository', () => {
       body: JSON.stringify({ deliveryProjectId: 'dp-2' }),
     });
     expect(outcome).toEqual({
+      repository: {},
       moved: true,
       sourceDeliveryProjectId: 'dp-1',
       sourceDeliveryProjectEmpty: false,

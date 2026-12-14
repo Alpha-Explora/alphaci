@@ -66,8 +66,8 @@ export function snapshot(
   return {
     groupId: 'ws-1',
     canManage: false,
-    canCreateProject: null,
-    canCreateRepository: null,
+    canCreateProject: true,
+    canCreateRepository: true,
     folders,
     unfiled: [],
     ...flags,

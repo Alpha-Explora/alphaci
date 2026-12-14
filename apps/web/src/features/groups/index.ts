@@ -42,7 +42,6 @@ export {
   canCreateRepositoryInProject,
   canCreateRepositoryWithoutProject,
   creationRefusalMessage,
-  readFeatureCount,
   repositoryBlockedByFeatures,
   repositoryRequiresProject,
   resolveCanCreateProject,

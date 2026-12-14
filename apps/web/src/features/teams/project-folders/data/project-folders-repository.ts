@@ -2,11 +2,6 @@ import { requirementsRepository } from '@/features/checklists/data';
 import { archiveDeliveryProject } from '@/features/groups/data';
 import { request } from '@/shared/api/request';
 
-import {
-  normaliseDeleteOutcome,
-  normaliseMoveOutcome,
-  normaliseProjectFolders,
-} from '../model/project-folder-rules';
 import type {
   CreateProjectFolderRequest,
   DeleteProjectFolderRequest,
@@ -20,10 +15,9 @@ const enc = encodeURIComponent;
 
 export const projectFoldersRepository = {
   async list(groupId: string): Promise<ProjectFoldersSnapshot> {
-    const raw = await request<unknown>(
+    return request<ProjectFoldersSnapshot>(
       `/groups/${enc(groupId)}/project-folders`,
     );
-    return normaliseProjectFolders(raw, groupId);
   },
 
   async create(
@@ -45,14 +39,10 @@ export const projectFoldersRepository = {
       deliveryProjectId,
       ...(confirmAccessChange && { confirmAccessChange: true }),
     };
-    const raw = await request<unknown>(
-      `/repositories/${enc(repositoryId)}/move`,
-      {
-        method: 'POST',
-        body: JSON.stringify(body),
-      },
-    );
-    return normaliseMoveOutcome(raw);
+    return request<MoveOutcome>(`/repositories/${enc(repositoryId)}/move`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
   },
 
   async archive(deliveryProjectId: string): Promise<void> {
@@ -63,14 +53,13 @@ export const projectFoldersRepository = {
     deliveryProjectId: string,
     input: DeleteProjectFolderRequest,
   ): Promise<DeleteProjectOutcome> {
-    const raw = await request<unknown>(
+    return request<DeleteProjectOutcome>(
       `/delivery-projects/${enc(deliveryProjectId)}`,
       {
         method: 'DELETE',
         body: JSON.stringify(input),
       },
     );
-    return normaliseDeleteOutcome(raw, deliveryProjectId);
   },
 
   requirementCounts(groupId: string): Promise<Record<string, number>> {

@@ -23,6 +23,10 @@ import {
 import type { ProjectOptionsResponse } from '../../src/shared/api/contracts';
 import { ApiError } from '../../src/shared/api/request';
 import { disabledCapabilities } from '../../src/features/capabilities/current/data/capabilities-repository';
+import {
+  canCreateProjectFolder,
+  canCreateRepositoryInProject,
+} from '../../src/features/groups/model/creation-role-rules';
 
 jest.mock('framer-motion', () => {
   const React = jest.requireActual('react');
@@ -174,18 +178,26 @@ function folders(names: Array<[string, string] | [string, string, number]>) {
   return {
     groupId: 'workspace-1',
     canManage: false,
-    canCreateProject: null,
-    canCreateRepository: null,
+    canCreateProject: false,
+    canCreateRepository: true,
     folders: names.map(([deliveryProjectId, name, featureCount]) => ({
       deliveryProjectId,
       systemId: 'sys-1',
       name,
-      createdAt: null,
-      featureCount: featureCount ?? null,
+      createdAt: '2026-09-20T00:00:00.000Z',
+      featureCount: featureCount ?? 1,
       repositories: [],
     })),
     unfiled: [],
   };
+}
+
+async function enableQaChecklists() {
+  const current = await mockedGetCapabilities();
+  mockedGetCapabilities.mockResolvedValue({
+    ...current,
+    qaChecklists: { ...current.qaChecklists, enabled: true },
+  });
 }
 
 const mockedListDeploymentProviders = (
@@ -1251,6 +1263,7 @@ describe('WorkflowBuilder project setup', () => {
     });
 
     it('lists a Project with no Feature yet disabled, saying so (Features before repositories)', async () => {
+      await enableQaChecklists();
       mockedListFolders.mockResolvedValue(
         folders([
           ['dp-1', 'testfinals', 2],
@@ -1452,6 +1465,14 @@ describe('WorkflowBuilder project setup', () => {
 
   async function renderHeaderTeam(appRole: 'admin' | 'lead' | 'member' | 'qa') {
     mockAppRole = appRole;
+    mockedListFolders.mockResolvedValue({
+      ...folders([
+        ['dp-1', 'testfinals'],
+        ['dp-2', 'wallet'],
+      ]),
+      canCreateProject: canCreateProjectFolder(appRole),
+      canCreateRepository: canCreateRepositoryInProject(appRole),
+    });
     mockedGetGroups.mockResolvedValue([
       {
         id: 'workspace-1',
@@ -1837,6 +1858,7 @@ describe('WorkflowBuilder project setup', () => {
       });
 
       it("blocks a Developer's link to a Project with no Feature yet, with the same sentence", async () => {
+        await enableQaChecklists();
         mockedListFolders.mockResolvedValue(folders([[DP, 'loyalty', 0]]));
         await openLinkedWizard();
         await clickContinue();

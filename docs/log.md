@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Team Project folders, move and delete replies typed from @alphaci/api-contracts; the Features rule applies only with QA checklists on (#128).
 - **Update**: Share the Code, Pipeline and Pull requests reply types between the API and the web through the package (#128).
 - **Update**: Read a Project's folder (its repositories and QA access) as the API sends it; the folder type moves into the shared package (#128).
 - **Update**: Read QA screenshots, the Playwright dispatch reply and Playwright live progress as the API sends them; their types move into the shared package (#128).

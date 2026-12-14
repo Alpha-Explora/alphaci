@@ -1,3 +1,4 @@
+import type { RepositoryMoveOutcome } from '@alphaci/api-contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { badRequest, conflict } from '#kernel/http/coded-errors';
 import {
@@ -30,11 +31,8 @@ import {
 } from '../api/dto/create-delivery-project-repository.dto';
 import type { UpdateRepositoryDto } from '../api/dto/update-repository.dto';
 
-export interface MoveRepositoryResult {
+export interface MoveRepositoryResult extends RepositoryMoveOutcome {
   repository: RepositoryRecord;
-  moved: boolean;
-  sourceDeliveryProjectId: string;
-  sourceDeliveryProjectEmpty: boolean;
 }
 
 export type CreatedRepositoryResult = RepositoryRecord & {
