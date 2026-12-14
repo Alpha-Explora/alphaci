@@ -586,14 +586,12 @@ describe('story rows', () => {
   });
 
   it('splits a multi-line paste into rows', () => {
-    // Into a blank row: the pasted lines take its place.
     expect(pasteIntoStoryRows(['a', '', 'c'], 1, 'One\r\n\n Two \n')).toEqual([
       'a',
       'One',
       'Two',
       'c',
     ]);
-    // Into a filled row: they land right after it.
     expect(pasteIntoStoryRows(['a', 'c'], 0, 'One\nTwo')).toEqual([
       'a',
       'One',

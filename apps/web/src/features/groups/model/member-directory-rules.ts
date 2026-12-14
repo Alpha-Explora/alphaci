@@ -1,9 +1,3 @@
-/* Wording for the add-member flow. The member list comes from the backend's
- * member directory (GitHub org, or the deployment's accounts), which explains
- * a failure in its own `message`, e.g. that the org could not be read and the
- * lead should sign in again. That explanation is the useful one, so it wins
- * over any generic text here. */
-
 function errorStatus(cause: unknown): number | null {
   return typeof cause === 'object' &&
     cause !== null &&
@@ -13,7 +7,6 @@ function errorStatus(cause: unknown): number | null {
     : null;
 }
 
-/** The server's own `{ message }`, if the error carries one. */
 export function serverErrorMessage(cause: unknown): string | null {
   if (typeof cause !== 'object' || cause === null || !('details' in cause)) {
     return null;
@@ -39,11 +32,6 @@ export function describeDirectoryError(cause: unknown): string {
   );
 }
 
-/**
- * A 404 here is ambiguous: NestJS returns it both when the person is not in
- * the directory AND when the route does not exist (a backend on a stale
- * build). The server's message tells them apart, so it is preferred.
- */
 export function describeAddMemberError(cause: unknown): string {
   const status = errorStatus(cause);
   if (status === 403) {
@@ -56,7 +44,6 @@ export function describeAddMemberError(cause: unknown): string {
     : `The member could not be added (${String(status)}).`;
 }
 
-/** Shown when the directory answered but nobody matched. */
 export function emptyDirectoryMessage(search: string): string {
   const term = search.trim();
   return term

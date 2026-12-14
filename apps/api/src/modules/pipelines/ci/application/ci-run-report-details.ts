@@ -1,19 +1,9 @@
-/**
- * The two detailed sections of the CI run report's Markdown: what SonarCloud
- * said (gate, conditions in words, measures, issues) and every browser test
- * (what it checks, how it ended, its steps and its error). Pure.
- */
-
 import type { CiTestCase } from '#kernel/ports/ci-stage-results.port';
 import type { StageResults } from './ci-run.types';
 import { cell, durationText, EM_DASH, fenced, line } from './markdown-text';
 
 type Sonar = NonNullable<StageResults['sonar']>;
 
-/**
- * SonarCloud's metric keys in words. A key not listed is shown as SonarCloud
- * names it, so a metric added upstream still appears.
- */
 const SONAR_METRICS: Record<string, string> = {
   bugs: 'Bugs',
   vulnerabilities: 'Vulnerabilities',
@@ -36,7 +26,6 @@ const SONAR_METRICS: Record<string, string> = {
   sqale_rating: 'Maintainability rating',
 };
 
-/** Metrics SonarCloud reports as a percentage. */
 const PERCENT_METRICS = new Set([
   'coverage',
   'duplicated_lines_density',
@@ -45,7 +34,6 @@ const PERCENT_METRICS = new Set([
   'new_security_hotspots_reviewed',
 ]);
 
-/** SonarCloud reports ratings as 1.0 to 5.0; people read them as A to E. */
 const RATING_LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
 export function sonarMetricName(metric: string): string {
@@ -64,11 +52,6 @@ export function sonarValueText(metric: string, value: unknown): string {
   return PERCENT_METRICS.has(metric) ? `${roundedPercent(text)}%` : text;
 }
 
-/**
- * SonarCloud sends some percentages unrounded ("96.27659574468085" for
- * coverage on new code). Show one decimal, as SonarCloud does; a value it
- * already rounded ("96.7", "0.0", "80") is kept exactly.
- */
 function roundedPercent(text: string): string {
   const value = Number(text);
   return Number.isFinite(value) && /\.\d{2,}$/.test(text)
@@ -76,7 +59,6 @@ function roundedPercent(text: string): string {
     : text;
 }
 
-/** "Coverage on new code 61.2% (needs 80%)". */
 export function sonarConditionText(
   condition: NonNullable<Sonar['failedConditions']>[number],
 ): string {
@@ -124,7 +106,6 @@ function issueLines(issues: Sonar['issues']): string[] {
   ];
 }
 
-/** The SonarCloud block of a stage: gate, failed conditions in words, measures, issues. */
 export function sonarDetailLines(sonar: Sonar | undefined): string[] {
   if (!sonar) {
     return [];
@@ -142,10 +123,6 @@ export function sonarDetailLines(sonar: Sonar | undefined): string[] {
     ...issueLines(sonar.issues),
   ];
 }
-
-// ---------------------------------------------------------------------------
-// Browser tests
-// ---------------------------------------------------------------------------
 
 const CASE_STATUS_WORDS: Record<CiTestCase['status'], string> = {
   passed: 'Passed',
@@ -198,11 +175,6 @@ function caseDetail(test: CiTestCase): string[] {
   return out;
 }
 
-/**
- * Every test the browser suite reported: a table of all of them, then the
- * detail of each one that did not simply pass (failed, retried, or with
- * notes such as screenshots waiting for approval).
- */
 export function testCaseLines(
   cases: readonly CiTestCase[] | undefined,
   total: number | undefined,

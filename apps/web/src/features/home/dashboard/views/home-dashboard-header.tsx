@@ -39,7 +39,6 @@ function HomeHeaderAvatar({
   );
 }
 
-/* The viewer's role beside the eyebrow: Home is laid out for it, so say which. */
 function HomeHeaderEyebrow({
   roleBadge,
 }: Readonly<{ roleBadge: HomeRoleBadge | null }>) {
@@ -81,8 +80,6 @@ function HomeHeaderIdentity({
   );
 }
 
-/* Refresh only: creating a Project lives on the Projects page (and in the
- * get-started journey), so the header does not repeat it. */
 function HomeHeaderActions({
   guest,
   onRefresh,
@@ -131,7 +128,6 @@ export function HomeDashboardHeader({
   error: string | null;
   logoutMessage: string | null;
   onRefresh: () => void;
-  /** The viewer's role, shown beside the eyebrow; null for none. */
   roleBadge: HomeRoleBadge | null;
 }>) {
   return (

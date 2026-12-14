@@ -29,8 +29,6 @@ describe('resolveStages', () => {
   });
 
   it('calls a stage blocked when an earlier one failed', () => {
-    // The chain stops, so package will never run. Reporting it as pending
-    // implies it still might.
     const result = resolveStages(
       reported({
         access: { status: 'success', updatedAt: minutesAgo(30) },
@@ -44,8 +42,6 @@ describe('resolveStages', () => {
   });
 
   it('calls a stage stalled when the one before it succeeded and nothing came', () => {
-    // This is the case that was invisible: a workflow rejected at startup runs
-    // no jobs, so it cannot report, and the pipeline sat on "pending" forever.
     const result = resolveStages(
       reported({
         access: { status: 'success', updatedAt: minutesAgo(60) },
@@ -58,15 +54,6 @@ describe('resolveStages', () => {
     expect(result.quality.friendlyMessages[0]?.hint).toContain('GitHub');
   });
 
-  /*
-   * The message must not pick a cause.
-   *
-   * It used to state that the workflow "was rejected before any job ran", and
-   * the first real stalled stage checked against it had run nine jobs and
-   * reported in full - the report was filed under another branch, because
-   * workflow_run reads the workflow file from the default branch. A reader
-   * following that text hunted a startup rejection that never happened.
-   */
   it('does not announce a cause it cannot have established', () => {
     const result = resolveStages(
       reported({ access: { status: 'success', updatedAt: minutesAgo(60) } }),
@@ -92,13 +79,10 @@ describe('resolveStages', () => {
 
     expect(text).toMatch(/never ran/i);
     expect(text).toMatch(/another branch/i);
-    // And it still tells the reader how to tell the two apart.
     expect(text).toMatch(/if jobs ran/i);
   });
 
   it('still says pending inside the grace window', () => {
-    // A queued run on a busy runner is legitimately pending. Calling that
-    // broken would replace one wrong answer with another.
     const result = resolveStages(
       reported({
         access: {
@@ -148,9 +132,6 @@ describe('resolveStages', () => {
   });
 
   it('blames one stage, not every stage after it', () => {
-    // access succeeded long ago and nothing followed. Quality is the problem;
-    // package is a consequence. Marking both stalled would report one broken
-    // pipeline as two.
     const result = resolveStages(
       reported({ access: { status: 'success', updatedAt: minutesAgo(60) } }),
       NOW,
@@ -256,7 +237,6 @@ describe('resolveOverallStatus', () => {
   });
 
   it('counts a stalled stage as a failed run', () => {
-    // The pipeline stopped and will not continue on its own.
     const status = resolveOverallStatus([
       { status: 'success', friendlyMessages: [] },
       { status: 'stalled', friendlyMessages: [] },

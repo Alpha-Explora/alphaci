@@ -4,11 +4,6 @@ import {
   toolResultForSection,
 } from '../../src/features/runs/model/tool-results';
 
-/**
- * Each case is the line the tool itself writes, as it writes it. A number we
- * read wrongly is worse than no number — it sends someone to the wrong place —
- * so every extractor is pinned to real output here.
- */
 function section(title: string, output: string, failed = false): JobLogSection {
   return {
     title,
@@ -237,7 +232,6 @@ describe('toolResultForSection — what it refuses to guess', () => {
   });
 
   it('says nothing rather than something wrong when the format is unknown', () => {
-    // A tool we recognise that printed something we do not.
     const result = read('Run npm run lint', 'eslint exited oddly', true);
 
     expect(result.tool).toBe('eslint');
@@ -276,7 +270,6 @@ describe('summarizeJobLog', () => {
   });
 
   it('keeps a set-up step that actually failed', () => {
-    // When checkout is what broke, hiding it is how a run becomes a mystery.
     const rows = summarizeJobLog([
       section('Checkout', 'fatal: reference is not a tree', true),
       section('Run npm test', 'Tests:       1 passed, 1 total'),

@@ -27,14 +27,11 @@ import type {
 } from '../../model/checklist-types';
 
 export interface ChecklistEditorViewModel {
-  /** "loading" while a save is in flight; "error" after one failed. */
   status: ChecklistsStatus;
   error: string | null;
-  /** True when the failure was a version conflict — the view offers a reload. */
   stale: boolean;
   isNew: boolean;
   draft: ChecklistDraft;
-  /** Only populated after the first save attempt, so a blank form is not red. */
   validation: ChecklistDraftValidation;
   dirty: boolean;
   saving: boolean;
@@ -51,7 +48,6 @@ export interface ChecklistEditorViewModel {
 }
 
 const SAVE_ERROR = 'The checklist could not be saved. Try again in a moment.';
-// React keys for items added in the browser; they only need to be unique.
 let nextDraftKey = 0;
 const QUIET_VALIDATION: ChecklistDraftValidation = {
   valid: true,
@@ -59,12 +55,6 @@ const QUIET_VALIDATION: ChecklistDraftValidation = {
   itemErrors: {},
 };
 
-/**
- * Details and items are separate writes on the backend, each version-checked.
- * `onStep` records every write that lands, so a retry after a half-finished
- * save starts from the version the server now holds instead of 409-ing on the
- * one it replaced.
- */
 async function saveExisting(
   base: QaChecklist,
   draft: ChecklistDraft,
@@ -99,13 +89,8 @@ function createChecklist(
   });
 }
 
-/**
- * ViewModel for creating or editing one checklist. The draft is local until
- * Save; nothing is written while a lead reorders or retypes items.
- */
 export function useChecklistEditorViewModel(options: {
   workspaceId: string;
-  /** null to create a new checklist. */
   checklist: QaChecklist | null;
   onSaved: (checklist: QaChecklist) => void;
 }): ChecklistEditorViewModel {
@@ -117,8 +102,6 @@ export function useChecklistEditorViewModel(options: {
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [attempted, setAttempted] = useState(false);
-  // The last version the server confirmed. State, not a ref: `dirty` reads it
-  // during render.
   const [base, setBase] = useState<QaChecklist | null>(checklist);
 
   const fullValidation = useMemo(() => validateChecklistDraft(draft), [draft]);

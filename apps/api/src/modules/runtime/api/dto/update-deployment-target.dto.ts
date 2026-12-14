@@ -6,10 +6,6 @@ import type {
   UpdateDeploymentTargetMetadataInput,
 } from '../../core/deployments.types';
 
-/**
- * Body of PATCH /projects/:projectId/deployment-targets/:targetId. A null
- * clears the optional text fields.
- */
 export class UpdateDeploymentTargetDto implements UpdateDeploymentTargetMetadataInput {
   @IsOptional()
   @IsIn(['backend', 'frontend', 'standalone'])

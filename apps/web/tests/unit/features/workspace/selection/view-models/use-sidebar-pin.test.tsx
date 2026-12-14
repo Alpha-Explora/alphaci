@@ -7,10 +7,6 @@ import {
 } from '../../../../../../src/features/workspace/selection/model/sidebar-pin';
 import { useSidebarPin } from '../../../../../../src/features/workspace/selection/view-models/use-sidebar-pin';
 
-/* The pin's whole contract: the toggle's pressed state, the <html> attribute
- * the stylesheet widens the rail and the page off, and the stored preference,
- * all moving together. A second consumer stands in for a second header. */
-
 function Toggle({ id }: Readonly<{ id: string }>) {
   const [pinned, toggle] = useSidebarPin();
   return (

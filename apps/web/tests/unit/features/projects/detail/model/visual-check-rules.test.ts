@@ -324,7 +324,6 @@ describe('approval errors', () => {
         new ApiError('409', 409, { message: 'Storage is down.' }),
       ).message,
     ).toBe('Storage is down.');
-    // A server error's own text never reaches the user.
     expect(
       visualApproveError(
         new ApiError('500', 500, { message: 'Storage is down.' }),

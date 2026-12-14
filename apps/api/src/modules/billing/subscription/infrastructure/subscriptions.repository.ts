@@ -16,7 +16,6 @@ interface PersistedSubscriptionRow {
   current_period_start: string | null;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
-  /** NUMERIC: node-postgres returns it as a string. */
   amount_php: string | number;
   interval_unit: 'month' | 'year';
 }

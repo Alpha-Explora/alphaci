@@ -12,12 +12,6 @@ import {
   type SessionUserLookup,
 } from '#kernel/auth/session-user-lookup.contract';
 
-/**
- * A session acts as its account only while that account exists and is not
- * archived. The account is read on every request rather than trusted from the
- * session, so deleting an account ends every one of its sessions, not just the
- * one that deleted it, and the session's copy of the user stays current.
- */
 @Injectable()
 export class SessionAuthGuard implements CanActivate {
   constructor(

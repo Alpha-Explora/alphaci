@@ -16,10 +16,6 @@ const compose = loadYaml(
 ) as { services: { migrate: ComposeService } };
 const migrate = compose.services.migrate;
 
-// migrate shares alphaci.env with the api but mounts only the database URL.
-// The runner resolves every allow-listed X_FILE and fails closed on a file it
-// cannot read, so a secret setting alphaci.env gains (alphaci-ctl sonar wrote
-// ALPHACI_SONAR_TOKEN_FILE) stopped migrate, and with it every api start.
 describe('self-hosted compose: migrate', () => {
   const databaseUrls = ['DATABASE_URL', 'SUPABASE_DB_URL'];
 

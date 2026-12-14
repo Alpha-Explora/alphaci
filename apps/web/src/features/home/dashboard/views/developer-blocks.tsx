@@ -26,8 +26,6 @@ import {
   type BlockContext,
 } from './persona-blocks';
 
-/* ── Developer: "What do I fix next?" ───────────────────────────────────── */
-
 const SEVERITIES = ['blocker', 'major', 'minor'] as const;
 
 function DefectChips({
@@ -69,7 +67,6 @@ function ReturnedLink({ row }: Readonly<{ row: ReturnedRow }>) {
   );
 }
 
-/** Items QA sent back, per Project; each opens that Project's "My QA items". */
 export function returnedByQaBlock(ctx: BlockContext): ReactNode {
   const { data, reduced } = ctx;
   return (
@@ -103,7 +100,6 @@ export function returnedByQaBlock(ctx: BlockContext): ReactNode {
   );
 }
 
-/** The runs of the repositories in scope, failures first. */
 export function scopedRunsBlock(ctx: BlockContext): ReactNode {
   const mine = ctx.data.scope.mode === 'mine';
   return (
@@ -181,10 +177,6 @@ function WorkProject({ project }: Readonly<{ project: MyWorkProject }>) {
   );
 }
 
-/**
- * My Projects, each with its repositories and their newest run. With no
- * Project of their own, a Developer sees the team's, and is told why.
- */
 export function myWorkBlock(ctx: BlockContext): ReactNode {
   const { data } = ctx;
   const href = data.addRepositoryHref;

@@ -126,7 +126,6 @@ const VERIFY_API = verifyFailure({
   },
 });
 
-/** A Project run with results for both repositories, two failed items and one inferred pass. */
 function automatedRun(overrides: Record<string, unknown> = {}) {
   return projectRunWire({
     automation: automation(),
@@ -295,7 +294,6 @@ describe('Studio column — one container', () => {
     const order = [...column.children].map(
       (child) => child.getAttribute('role') ?? child.className,
     );
-    // The resize edge comes first: it is drawn against the panel's left side.
     expect(order).toEqual([
       'separator',
       'qa-drawer__head',
@@ -303,7 +301,6 @@ describe('Studio column — one container', () => {
       'tabpanel',
       'tabpanel',
     ]);
-    // No promotion strip: the checklist panel starts right under the header (the live region is empty).
     expect(column.querySelector('.qa-promo')).toBeNull();
     expect(column.querySelector('[role="status"]')?.childElementCount).toBe(0);
     expect(
@@ -467,7 +464,6 @@ describe('Studio column — the Checklist tab', () => {
     const container = await studio('qa', { scope: { kind: 'repository' } });
     const checklistPanel = panel(container, 'checklist');
     expect(checklistPanel.querySelector('.qa-run-item')).not.toBeNull();
-    // Each item keeps its own result; the stage cards moved to Playwright (browser tests only, for QA).
     expect(checklistPanel.querySelector('.qa-auto-badge')).not.toBeNull();
     expect(checklistPanel.querySelector('.qa-auto-stage')).toBeNull();
     expect(
@@ -556,7 +552,6 @@ describe('Studio column — the Playwright tab', () => {
     expect(list.querySelector('.tr-case pre')?.textContent).toContain(
       'label (critical)',
     );
-    // The folded failure list is replaced, not shown twice.
     expect(repo.querySelector('.qa-auto-failures')).toBeNull();
     expect(repo.querySelector('button.qa-auto-stage__failed')).toBeNull();
   });
@@ -625,7 +620,6 @@ describe('Studio column — the Playwright tab', () => {
 
   it.each<[AppRole, boolean]>([
     ['qa', true],
-    // A Team lead has no Playwright tab at all.
     ['lead', false],
     ['admin', true],
     ['member', false],
@@ -871,7 +865,6 @@ const SIGNOFF = {
   signedAt: '2026-10-01T10:00:00Z',
 };
 
-/** A signed-off Project run with results; `canReopen` is the server's flag for this viewer. */
 function signedRun(canReopen: boolean) {
   return automatedRun({
     status: 'signed_off',

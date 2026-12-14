@@ -29,17 +29,6 @@ import {
   VisualSummaryBodyDto,
 } from './dto/visual.dto';
 
-/**
- * The three calls the generated Playwright job makes for ALPHACI-stored visual
- * baselines (opt-in `visual-baselines: true` on playwright-e2e.yml).
- *
- * Authorized exactly like `POST /ci/report`: the ALPHACI_TOKEN bearer must be
- * the active token of a provisioned, entitled project whose repository is the
- * one named in the request (CiService.validateRun). The stage is always
- * `verify`, the stage that runs Playwright. Everything is then stored under the
- * project's canonical repository name that validation returns, never the
- * caller's spelling.
- */
 @Controller('ci')
 export class CiVisualController {
   constructor(
@@ -47,7 +36,6 @@ export class CiVisualController {
     private readonly visualService: VisualRegressionService,
   ) {}
 
-  /** GET /api/v1/ci/visual-baselines?repoFullName=&branch= */
   @Get('visual-baselines')
   async listBaselines(
     @Headers('authorization') authorization: string | undefined,
@@ -63,7 +51,6 @@ export class CiVisualController {
     );
   }
 
-  /** GET /api/v1/ci/visual-baselines/file?repoFullName=&branch=&name= -> image/png */
   @Get('visual-baselines/file')
   async getBaselineFile(
     @Headers('authorization') authorization: string | undefined,
@@ -79,13 +66,10 @@ export class CiVisualController {
       query.branch,
       query.name,
     );
-    // A baseline can be re-approved at any moment; the pipeline reads it once
-    // per run and must never see a cached older one.
     res.setHeader('Cache-Control', 'private, no-store');
     return new StreamableFile(png, { type: 'image/png' });
   }
 
-  /** POST /api/v1/ci/visual-summary */
   @Post('visual-summary')
   @HttpCode(200)
   async ingestSummary(
@@ -96,14 +80,6 @@ export class CiVisualController {
     return this.visualService.ingestSummary(repoFullName, body);
   }
 
-  /**
-   * POST /api/v1/ci/visual-results/file (multipart)
-   *
-   * Guard order matters: the active-token guard runs before the multipart
-   * interceptor, which would otherwise buffer the file for an anonymous caller.
-   * Multer's own limits bound what a token holder can make us buffer (one file,
-   * 3 MB, a handful of short text fields); an oversize file is a 413.
-   */
   @Post('visual-results/file')
   @HttpCode(200)
   @UseGuards(CiActiveTokenGuard)
@@ -130,7 +106,6 @@ export class CiVisualController {
     return this.visualService.ingestFile(repoFullName, fields, file);
   }
 
-  /** Token -> repository binding; returns the project's canonical repo name. */
   private async authorize(
     authorization: string | undefined,
     repoFullName: string,

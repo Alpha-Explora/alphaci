@@ -15,8 +15,6 @@ interface JourneyStep {
   cta?: string;
 }
 
-/* ── Get-started journey — shown when the workspace is effectively empty ────── */
-
 export function CheckMark() {
   return (
     <svg

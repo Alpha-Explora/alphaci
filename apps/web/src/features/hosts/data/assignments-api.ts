@@ -13,7 +13,6 @@ export function getAssignment(projectId: string, environmentId: string) {
     `${path(projectId, environmentId)}/host-assignment`,
   );
 }
-/** The container port and health path per slot an assignment starts from. */
 export function getAssignmentDefaults(
   projectId: string,
   environmentId: string,
@@ -31,7 +30,6 @@ export function assignHost(
   projectId: string,
   environmentId: string,
   input: {
-    /** Omitted: the workspace's only connected machine. */
     machineId?: string;
     expectedAssignmentId: string | null;
     requestId: string;

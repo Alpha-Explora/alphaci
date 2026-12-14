@@ -7,15 +7,8 @@ import {
 } from '../../domain/semantic-coverage.rules';
 import { QaRequirementsService } from './qa-requirements.service';
 
-/** GET /delivery-projects/:id/semantic-coverage, declared in @alphaci/api-contracts. */
 export type { ProjectSemanticCoverage };
 
-/**
- * Semantic test coverage of a Project's active Iteration: every User story's
- * acceptance criteria against its QA test cases (semantic-coverage.rules.ts).
- * Read-only, for anyone who can see the Project; it changes nothing and
- * gates nothing.
- */
 @Injectable()
 export class QaSemanticCoverageService {
   constructor(private readonly requirements: QaRequirementsService) {}

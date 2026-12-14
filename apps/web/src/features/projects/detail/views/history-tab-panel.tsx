@@ -5,13 +5,6 @@ import { IterationHistoryPanel } from '@/features/checklists/history';
 import type { ProvisionedProject } from '@/features/projects';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 
-/**
- * The Release tab: the versions of the Project this repository is filed
- * under, each delivered one read-only, as QA signed it off. Versions belong
- * to a Project, so a repository in no Project (or one whose Project could not
- * be read) says so instead. The history itself is the checklists domain's;
- * this file only adapts the project page's panel contract to it.
- */
 export function HistoryTabPanel({
   vm,
   qaScope = REPOSITORY_SCOPE,

@@ -60,10 +60,6 @@ interface AssignmentRow {
   binding_reported_at: Date | null;
   binding_fresh?: boolean;
 }
-/**
- * A machine assignment as the API presents it: `tunnel` only in tunnel mode,
- * `binding` only in bound mode.
- */
 export type CurrentMachineAssignment = MachineAssignment & {
   tunnel: TunnelReport | null;
   binding: BindingReport | null;
@@ -86,12 +82,9 @@ const assignment = (row: AssignmentRow): MachineAssignment => ({
   config: row.assignment_config,
 });
 
-/** Host ports AlphaCI hands out on a machine, lowest free first. */
 export const ONPREM_PORT_RANGE = { first: 8080, last: 8999 } as const;
-/** A machine is healthy while its supervisor checks in (every 30 seconds). */
 export const HEALTHY_MACHINE = `revoked_at IS NULL AND last_seen_at > NOW() - INTERVAL '90 seconds'`;
 
-/** The part of a config a client chooses: everything except host ports. */
 export const requestedConfig = (
   config: AssignmentConfig | AssignmentRequestConfig,
 ): AssignmentRequestConfig => ({
@@ -103,11 +96,6 @@ export const requestedConfig = (
   ingress: config.ingress,
 });
 
-/**
- * Reserve one host port per slot for a binding on a machine whose row the
- * caller holds FOR UPDATE, so allocations on one machine never race. A slot
- * keeps its preferred port while that is still free there.
- */
 export async function reserveMachinePorts(
   client: PoolClient,
   machineId: string,
@@ -115,10 +103,6 @@ export async function reserveMachinePorts(
   config: AssignmentRequestConfig,
   preferred: ReadonlyMap<string, number> = new Map(),
 ): Promise<AssignmentConfig> {
-  // A host port is never handed out twice, across machines too: one server can
-  // be enrolled in several workspaces (one machine per workspace), and those
-  // machines share its ports. The lock serializes allocations across machines,
-  // which the caller's per-machine FOR UPDATE does not.
   await client.query(
     "SELECT pg_advisory_xact_lock(hashtext('onprem_port_reservations'))",
   );
@@ -164,12 +148,6 @@ export async function reserveMachinePorts(
   return stored;
 }
 
-/**
- * Move every active binding of a retired machine to its replacement, keeping
- * host ports where the replacement has them free. Each move is a new revision
- * of that environment, so agents and history see an ordinary reassignment.
- * The caller holds both machine rows FOR UPDATE.
- */
 export async function moveMachineBindings(
   client: PoolClient,
   fromMachineId: string,
@@ -180,7 +158,6 @@ export async function moveMachineBindings(
     [fromMachineId],
   );
   for (const row of bindings.rows) {
-    // Revoking releases the old machine's port reservations (trigger).
     await client.query(
       'UPDATE env_provisioning.onprem_hosts SET revoked_at=NOW() WHERE id=$1',
       [row.id],
@@ -206,12 +183,6 @@ export async function moveMachineBindings(
   return bindings.rowCount ?? 0;
 }
 
-/**
- * End every active binding of a machine revoked without a replacement, so its
- * environments can take another release after reassignment. The revoked_at
- * trigger releases the reserved host ports. The caller holds the machine row
- * FOR UPDATE.
- */
 export async function endMachineBindings(
   client: PoolClient,
   machineId: string,
@@ -226,7 +197,6 @@ export async function endMachineBindings(
   );
 }
 
-/** Called in the same transaction that ends the assignment without replacing it. */
 async function failInterruptedDeployments(
   client: PoolClient,
   hostIds: string[],
@@ -274,7 +244,6 @@ async function insertBinding(
 @Injectable()
 export class OnpremAssignmentsRepository {
   constructor(private readonly db: DatabaseService) {}
-  /** Healthy machines of a workspace, oldest first. */
   async healthyMachines(workspaceId: string): Promise<string[]> {
     const result = await this.db.query<{ id: string }>(
       `SELECT id FROM env_provisioning.onprem_machines WHERE workspace_id=$1 AND ${HEALTHY_MACHINE} ORDER BY created_at, id`,
@@ -289,7 +258,6 @@ export class OnpremAssignmentsRepository {
     );
     return result.rows[0]?.workspace_id ?? null;
   }
-  /** See OnpremAssignmentPort.environmentAddress. */
   async environmentAddress(
     projectId: string,
     environmentIds: readonly string[],
@@ -360,7 +328,6 @@ export class OnpremAssignmentsRepository {
     environmentId: string;
     workspaceId: string;
     userId: string;
-    /** null: the workspace's only healthy machine. */
     machineId: string | null;
     expectedAssignmentId: string | null;
     requestId: string;
@@ -405,8 +372,6 @@ export class OnpremAssignmentsRepository {
           throw new ConflictException(
             'The host assignment changed. Reload it before replacing it.',
           );
-        // Revoking releases the previous reservations, so a reassignment on
-        // the same machine keeps each slot's host port.
         await client.query(
           'UPDATE env_provisioning.onprem_hosts SET revoked_at=NOW() WHERE environment_id=$1 AND revoked_at IS NULL',
           [input.environmentId],
@@ -416,7 +381,6 @@ export class OnpremAssignmentsRepository {
           ingress.mode === 'bound' &&
           ingress.binding.tls.kind === 'certificate'
         ) {
-          // Held until commit, so the certificate cannot be deleted meanwhile.
           const live = await client.query(
             'SELECT 1 FROM env_provisioning.onprem_certificates WHERE id=$1 AND workspace_id=$2 AND deleted_at IS NULL FOR SHARE',
             [ingress.binding.tls.certificateId, input.workspaceId],
@@ -536,7 +500,6 @@ export class OnpremAssignmentsRepository {
   ) {
     return this.db.withTransaction(async (client) => {
       const auth = await this.authorized(client, hash, kind);
-      // The credential lock is held through binding validation and status commit.
       const result = await client.query<DeploymentRow>(
         `SELECT d.* FROM env_provisioning.environment_deployments d JOIN env_provisioning.onprem_hosts h ON h.environment_id=d.environment_id AND h.project_id=d.project_id
         WHERE d.id=$1 AND d.delivery='host' AND h.id=ANY($2::uuid[]) AND h.revoked_at IS NULL FOR UPDATE OF h,d`,
@@ -604,12 +567,10 @@ export class OnpremAssignmentsRepository {
     return {
       kind,
       machineId,
-      /** What the machine reported in its last heartbeat; null for a legacy host. */
       agentVersion,
       assignmentIds: bindings.rows.map((row) => row.id),
       bindings: bindings.rows.map((row) => ({
         ...machineBinding(row),
-        /** A running tunnel with a fresh address: production may be handed out. */
         tunnelReady: tunnelReady({
           status: row.tunnel_status,
           url: row.tunnel_url,
@@ -620,7 +581,6 @@ export class OnpremAssignmentsRepository {
       })),
     };
   }
-  /** Every active binding on a machine, for deriving service links. */
   async machineBindings(machineId: string): Promise<MachineBinding[]> {
     const result = await this.db.query<AssignmentRow>(
       `SELECT *, tunnel_reported_at > NOW() - INTERVAL '${TUNNEL_REPORT_WINDOW}' AS tunnel_fresh FROM env_provisioning.onprem_hosts WHERE machine_id=$1 AND revoked_at IS NULL ORDER BY id`,
@@ -630,7 +590,6 @@ export class OnpremAssignmentsRepository {
   }
 }
 
-/** A binding on a machine, with the address users reach it at when known. */
 export interface MachineBinding {
   id: string;
   projectId: string;

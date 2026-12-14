@@ -6,19 +6,7 @@ import type {
 } from '#kernel/ports/github.port';
 import type { GithubHttp } from './github-http';
 
-/**
- * The latest commit per path for the Code tab's file list.
- *
- * GitHub's contents API carries no commit at all, and asking the commits API
- * once per entry would cost a directory of 40 files 40 requests. One GraphQL
- * query asks for `history(first: 1, path: …)` per entry under an alias, so
- * a directory costs one request per 50 entries. Paths travel as variables,
- * never spliced into the query text.
- */
-
-/** Entries per GraphQL request. */
 export const PATH_COMMITS_BATCH = 50;
-/** Entries asked about per directory; the rest render without a commit. */
 export const PATH_COMMITS_MAX_ENTRIES = 300;
 
 const COMMIT_FIELDS =
@@ -90,7 +78,6 @@ async function runBatch(
     name: name ?? '',
     ref,
   };
-  // An empty path means the repository root: no path filter at all.
   if (withLatest) variables['dir'] = dirPath || null;
   paths.forEach((path, index) => {
     variables[`p${String(index)}`] = path;
@@ -119,7 +106,6 @@ async function runBatch(
       } | null;
     };
   };
-  // A ref GitHub cannot resolve answers with a null object, not an error.
   return payload.data?.repository?.object ?? null;
 }
 

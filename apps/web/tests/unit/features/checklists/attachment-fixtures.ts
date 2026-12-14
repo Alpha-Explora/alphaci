@@ -1,7 +1,6 @@
 import { normalizeAttachment } from '../../../../src/features/checklists/model/qa-attachment-rules';
 import type { QaAttachment } from '../../../../src/features/checklists/model/qa-attachment-types';
 
-/** One attachment as GET .../attachments sends it. */
 export function attachmentWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {

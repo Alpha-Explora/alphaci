@@ -4,22 +4,11 @@ import { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 interface HelpTipProps {
-  /** The explanatory text announced to screen readers and shown in the popover. */
   text: string;
-  /** Accessible label for the trigger button. Defaults to a generic "More information". */
   label?: string;
   className?: string;
 }
 
-/**
- * Accessible inline contextual-help trigger.
- *
- * Unlike a native `title=` attribute (no keyboard or screen-reader support),
- * this is a real, focusable button: it opens on hover OR focus, closes on
- * Escape/blur/mouseleave, and the popover text is linked via `aria-describedby`
- * so assistive tech announces it as soon as the trigger receives focus —
- * no activation required to *read* it, matching native tooltip semantics.
- */
 export function HelpTip({
   text,
   label = 'More information',

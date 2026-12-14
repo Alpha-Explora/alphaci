@@ -5,7 +5,6 @@ const ANA = { id: 'u-qa', login: 'ana-qa' };
 const LEAD = { id: 'u-lead', login: 'tone-lead' };
 const DEV = { id: 'u-dev', login: 'miguel-dev' };
 
-/** A signed-off (frozen) report: five items, two defects, one superseded sign-off. */
 export function frozenReport(overrides: Partial<QaReport> = {}): QaReport {
   const items = [
     runItem(0, {
@@ -135,7 +134,6 @@ export function frozenReport(overrides: Partial<QaReport> = {}): QaReport {
   };
 }
 
-/** An open run's live report: nothing signed. */
 export function liveReport(): QaReport {
   const base = frozenReport();
   return {

@@ -1,7 +1,3 @@
-/* What a Home run card shows beyond its stage dots: each dot's tone, the one
- * line saying why a failed run failed, and where the card opens.
- * Pure: no React, no fetch. */
-
 import { stripAnsi } from '@/shared/ui/strip-ansi';
 import { RUN_STAGE_LABELS, RUN_STAGE_ORDER } from './home-rules';
 import { projectPageHref } from './home-persona-rules';
@@ -18,7 +14,6 @@ const DOT_TONES: ReadonlySet<StageStatus> = new Set<StageStatus>([
   'stalled',
 ]);
 
-/** The dot class suffix for a stage status; anything unknown reads as pending. */
 export function stageDotTone(
   status: StageStatus | string | null | undefined,
 ): StageStatus {
@@ -32,7 +27,6 @@ export interface RunCardStage {
   status: StageStatus;
 }
 
-/** The run's four stages in pipeline order; a stage the run never reported is pending. */
 export function runCardStages(run: Pick<RunGroup, 'stages'>): RunCardStage[] {
   const byId = new Map(run.stages.map((stage) => [stage.stage, stage]));
   return RUN_STAGE_ORDER.map((id) => ({
@@ -68,11 +62,6 @@ function leadMessage(
   );
 }
 
-/**
- * One line under a failed run: the first failing stage's own words, e.g.
- * "Quality: 3 tests failed". Null when the run did not fail or carries no
- * message for the stage that stopped it.
- */
 export function runCardReason(
   run: Pick<RunGroup, 'overallStatus' | 'stages'>,
 ): string | null {
@@ -83,11 +72,6 @@ export function runCardReason(
   return text ? `${RUN_STAGE_LABELS[stage.stage]}: ${text}` : null;
 }
 
-/**
- * Where a run card opens: its repository's Pipeline tab in ALPHACI when the
- * repository belongs to a known Project (ids keyed by lower-case full name,
- * see repoProjectIds), else the runs page.
- */
 export function runCardHref(
   run: Pick<RunGroup, 'repoFullName'>,
   projectIds: ReadonlyMap<string, string> | null | undefined,

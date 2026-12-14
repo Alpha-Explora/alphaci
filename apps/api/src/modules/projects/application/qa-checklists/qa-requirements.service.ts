@@ -101,18 +101,6 @@ export interface RequirementActorContext {
   userLogin: string;
 }
 
-/**
- * Project requirements: what a Product owner defines and a Developer reports
- * Progress against (docs/design/project-requirements.md, sections 2.2, 2.3,
- * 2.6). A requirement is a `projects.qa_checklists` row owned by a Project;
- * its items are edited by id and never deleted-and-reinserted, so Progress
- * survives every edit.
- *
- * Authorization is the same two layers as the legacy checklists: visibility is
- * "active member of the Project's group" (a non-member gets 404, never a 403
- * that confirms the Project exists), then the allow-list rules in
- * qa-run-access.rules.ts.
- */
 @Injectable()
 export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
   private readonly logger = new Logger(QaRequirementsService.name);
@@ -126,24 +114,15 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     private readonly projectContext: QaProjectContextService,
     private readonly iterations: ProjectIterationsService,
     private readonly testCases: QaTestCasesRepository,
-    // Explicit tokens: the sink aliases are type aliases, which TypeScript
-    // emits as `Object` in design:paramtypes, so Nest cannot resolve them
-    // without @Inject.
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
     private readonly notificationEventsService: NotificationEventSink,
-    // Team to-dos share the Project's lifetime: purged with its requirements.
     private readonly todos: ProjectTodosRepository,
     @Inject(CAPABILITY_OPTIONS)
     private readonly capabilityOptions: CapabilityOptionsPort,
   ) {}
 
-  /**
-   * DeliveryProjectDataCleanupPort: called by the Project delete flow after
-   * its repositories are gone. No authorization here: the caller has already
-   * authorized the delete. Unassigned legacy checklists are never touched.
-   */
   async purgeDeliveryProject(
     deliveryProjectId: string,
   ): Promise<{ removed: number }> {
@@ -152,10 +131,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     const todos = await this.todos.deleteByDeliveryProject(deliveryProjectId);
     return { removed: requirements + todos };
   }
-
-  // ---------------------------------------------------------------------
-  // Reads
-  // ---------------------------------------------------------------------
 
   async listForProject(
     deliveryProjectId: string,
@@ -205,31 +180,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     return this.assembleOne(row, role);
   }
 
-  /**
-   * Team-level, read-only: every Project of the team with its requirements'
-   * progress and verification, plus what the Home dashboard summarizes per
-   * Project (newest run, counts, promotion, the caller's membership).
-   *
-   * Only each Project's CURRENT Iteration is shown (P3).
-   *
-   * The number of database round trips does not depend on how many Projects
-   * the team has: every per-Project read is one batched query over all the
-   * team's Project ids. Four sequential stages, each a parallel batch:
-   *   1. Projects, the caller's manage right;
-   *   2. each Project's current Iteration (created once when missing);
-   *   3. requirements, newest runs + sign-offs, members + repositories;
-   *   4. requirement items, run items of those runs, promotion merges (audit).
-   *
-   * `counts.readyForQa` applies the My QA items rule (bucketMyQaItem) to the
-   * Project's NEWEST run. GET .../qa/my-items instead picks its run from the
-   * live uat heads (the run for the current heads, else the newest OPEN run),
-   * which would cost a GitHub read per repository per Project here. The two
-   * agree when there is no run, when the newest run is open, and when the
-   * heads have not moved since the newest signed-off run. They differ only
-   * when the newest run is signed off AND a uat head has moved since: my-items
-   * then has no run and lists every done item as ready, while this counts only
-   * the done items the signed-off run has not already decided.
-   */
   async overview(
     workspaceId: string,
     userId: string,
@@ -312,8 +262,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
         ...buildProjectOverview({
           run,
           runItems,
-          // The My QA items feed lists active requirements only, even when
-          // the overview was asked to include archived ones.
           items: projectRows
             .filter((row) => row.archived_at === null)
             .flatMap((row) => itemsByRequirement.get(row.id) ?? []),
@@ -331,10 +279,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       permissions: { canManage },
     };
   }
-
-  // ---------------------------------------------------------------------
-  // Requirement writes (lead | admin)
-  // ---------------------------------------------------------------------
 
   async create(
     deliveryProjectId: string,
@@ -403,12 +347,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     }
   }
 
-  /**
-   * Creates 1..QA_REQUIREMENT_BATCH_MAX requirements of one kind, all or
-   * nothing in one transaction. Same permission, visibility and per-field
-   * rules as `create`; every failure names the offending entry by its 0-based
-   * `index` where one applies. Audit once per created requirement.
-   */
   async createBatch(
     deliveryProjectId: string,
     userId: string,
@@ -445,8 +383,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       };
     });
 
-    // The partial unique index is case-insensitive over active names, so the
-    // in-batch check is too. Reports the SECOND occurrence.
     const seen = new Set<string>();
     for (const [index, entry] of prepared.entries()) {
       const key = entry.name.toLowerCase();
@@ -456,8 +392,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       seen.add(key);
     }
 
-    // Up-front check against existing active requirements, so the common
-    // collision answers without opening the write transaction.
     const scope = { iterationId: iteration.id, kind };
     for (const [index, entry] of prepared.entries()) {
       if (
@@ -489,7 +423,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
         })),
       );
     } catch (error) {
-      // A concurrent create won the name between the check and the insert.
       if (error instanceof QaChecklistBatchInsertError) {
         throw requirementNameTaken(
           prepared[error.index]?.name ?? '',
@@ -553,7 +486,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
         id,
         dto.expectedVersion,
         {
-          // exactOptionalPropertyTypes: omit the key rather than set undefined.
           ...(name !== undefined ? { name } : {}),
           ...(dto.description !== undefined
             ? { description: dto.description }
@@ -600,10 +532,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     return this.assembleOne(archived, await this.access.findAppRole(userId));
   }
 
-  // ---------------------------------------------------------------------
-  // Item writes (lead | admin). Edits are by item id; Progress survives.
-  // ---------------------------------------------------------------------
-
   async addItem(
     id: string,
     userId: string,
@@ -634,12 +562,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     return this.toItem(item, await this.access.findAppRole(userId), row);
   }
 
-  /**
-   * A new item joins the Iteration's open QA runs as pending, so QA verifies
-   * it before Approved (the gate needs every item passed). The item is
-   * already saved, so a failure here is logged, not thrown: reopening a run
-   * adds whatever it is missing.
-   */
   private async addToOpenRuns(iterationId: string): Promise<void> {
     try {
       await this.projectRuns.appendMissingItemsToOpenRuns(iterationId);
@@ -667,7 +589,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       itemId,
       dto.expectedRowVersion,
       {
-        // exactOptionalPropertyTypes: omit absent keys.
         ...(dto.title !== undefined
           ? { title: this.requireNonBlank(dto.title, 'title') }
           : {}),
@@ -698,7 +619,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     );
   }
 
-  /** PATCH a story's due date and priority: Product owners and admins, on a writable Iteration. */
   async setItemSchedule(
     id: string,
     itemId: string,
@@ -784,17 +704,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     return this.assembleOne(refreshed, await this.access.findAppRole(userId));
   }
 
-  // ---------------------------------------------------------------------
-  // Progress (member | lead | admin)
-  // ---------------------------------------------------------------------
-
-  /**
-   * Sets one item's Progress. Any transition among todo / in_progress / done
-   * is allowed (a developer can reopen their own mistake). Moving to `done`:
-   *   - flips the item's run item back to `pending` in every OPEN Project run
-   *     where QA had returned it (the old request-retest, now implicit); and
-   *   - tells QA it is ready, even when no run item was returned.
-   */
   async setProgress(
     id: string,
     itemId: string,
@@ -845,7 +754,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     };
   }
 
-  /** The done path: reset returned run items, then notify QA. Returns whether anyone was notified. */
   private async onMarkedDone(
     row: QaChecklistRow,
     item: QaChecklistItemRow,
@@ -922,10 +830,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     );
     return true;
   }
-
-  // ---------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------
 
   private async requireRequirement(
     id: string,
@@ -1040,7 +944,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     );
   }
 
-  /** QA's test cases of each story, keyed by item id; stories without any are absent. */
   async testCategoriesFor(
     itemIds: readonly string[],
   ): Promise<Map<string, TestCaseCategory[]>> {
@@ -1100,7 +1003,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       rowVersion: item.row_version,
       canSetProgress: canSetProgress(role) && !requirement.archived_at,
       testCategories,
-      // Only once the schedule columns exist, so older rows read exactly as before.
       ...(item.due_date !== undefined || item.priority !== undefined
         ? {
             dueDate: toDateOnly(item.due_date),

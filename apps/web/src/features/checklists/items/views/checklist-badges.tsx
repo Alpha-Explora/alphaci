@@ -11,11 +11,6 @@ import {
   verificationTypeLabel,
 } from '../../model/checklist-rules';
 
-/**
- * Who an item is for. Colours follow the role badge in the sidebar — QA Team
- * is teal there and here — so a QA engineer recognises "theirs" without
- * reading the word.
- */
 export function PersonaBadge({
   persona,
 }: Readonly<{ persona: ChecklistTargetPersona }>) {
@@ -26,10 +21,6 @@ export function PersonaBadge({
   );
 }
 
-/**
- * How an item is verified. Quieter than the persona badge on purpose: the
- * persona decides who acts, the verification type only says how.
- */
 export function VerificationBadge({
   type,
 }: Readonly<{ type: ChecklistVerificationType }>) {

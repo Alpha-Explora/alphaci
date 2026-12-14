@@ -11,12 +11,6 @@ describe('buildProjectScaffold', () => {
     includeDocker: false,
   };
 
-  /*
-   * The verify stage runs `npm run test:e2e` against the deployed uat URL,
-   * and playwright-e2e.yml exits 1 when tests/e2e is absent. A frontend
-   * scaffold without a browser suite therefore goes red at its last stage on
-   * the first promotion, for a project whose code is fine.
-   */
   it.each(['react', 'nextjs', 'node'])(
     'marks the %s package private so the licence gate skips the app itself',
     (stack) => {
@@ -33,12 +27,6 @@ describe('buildProjectScaffold', () => {
     },
   );
 
-  /*
-   * A fresh Next.js repository failed its first quality gate three ways:
-   * jest.config.ts could not load without ts-node, Jest 29 pulled a braces
-   * release with a HIGH advisory into the audit, and the visual test's
-   * mask(_page) hook tripped no-unused-vars.
-   */
   it.each(['react', 'nextjs', 'nestjs', 'node'])(
     'gives %s what its own quality gate needs',
     (stack) => {
@@ -102,8 +90,6 @@ describe('buildProjectScaffold', () => {
       expect(pkg.devDependencies['@playwright/test']).toBe('^1.55.0');
       expect(pkg.devDependencies['@axe-core/playwright']).toBe('^4.10.0');
 
-      // The two runners must not collect each other's files: jest ignores the
-      // browser directory, and Playwright only matches the e2e suffix.
       const jestConfig = files.find(
         (file) => file.path === 'jest.config.ts',
       )!.content;
@@ -114,11 +100,6 @@ describe('buildProjectScaffold', () => {
     },
   );
 
-  /*
-   * A browser suite pointed at a dev server instead of the deployment it was
-   * asked about is worse than one that fails, so there is no localhost
-   * fallback: an unset base URL stops the run.
-   */
   it('refuses to run the browser suite without a deployment URL', () => {
     const files = buildProjectScaffold({
       ...baseOptions,
@@ -133,14 +114,6 @@ describe('buildProjectScaffold', () => {
     expect(config).not.toContain('localhost');
   });
 
-  /*
-   * A uat/main preview sits behind Vercel's Standard Protection, which sends
-   * Playwright the same 302-to-SSO every other unauthenticated caller gets.
-   * playwright-e2e.yml only ever sets this env var when a Vercel frontend
-   * target actually installed the bypass secret, so its absence (no Vercel
-   * target, or one provisioned before this existed) must run the suite
-   * exactly as before rather than send an empty header.
-   */
   it('sends the Vercel automation bypass header only when the secret is provided', () => {
     const files = buildProjectScaffold({
       ...baseOptions,
@@ -156,12 +129,6 @@ describe('buildProjectScaffold', () => {
     expect(config).toContain('x-vercel-set-bypass-cookie');
   });
 
-  /*
-   * playwright-e2e.yml downloads approved baselines into
-   * tests/e2e/__visual__/<name>.png, flat. A config with any other template
-   * would store (and look for) screenshots somewhere the workflow never
-   * places them, so every visual check would re-record instead of compare.
-   */
   it('stores screenshots flat, where the verify workflow puts baselines', () => {
     const files = buildProjectScaffold({
       ...baseOptions,
@@ -201,8 +168,6 @@ describe('buildProjectScaffold', () => {
     expect(content('tests/e2e/links.e2e-spec.ts')).toContain(
       'mailto|tel|javascript',
     );
-    // A page with no same-site links must skip, not pass, and a capped run
-    // must say it was capped.
     const links = content('tests/e2e/links.e2e-spec.ts');
     expect(links).toContain('if (targets.length === 0) {');
     expect(links).toContain(
@@ -333,8 +298,6 @@ describe('buildProjectScaffold', () => {
   });
 
   it('lets the deployed frontend call a NestJS API', () => {
-    // Provisioning writes the frontend's address into CORS_ORIGINS; without
-    // enableCors reading it the browser blocked every call from the frontend.
     const main = buildProjectScaffold({
       serviceName: 'orders-api',
       stack: 'nestjs',
@@ -361,9 +324,6 @@ describe('buildProjectScaffold', () => {
     );
   });
 
-  // npm and yarn from the node base image carry HIGH findings that fail the
-  // release scan; the runner needs only node, so it drops them after the
-  // production install.
   it.each(['nextjs', 'nodejs', 'nestjs'])(
     'removes the bundled package managers from the %s runner',
     (stack) => {
@@ -383,8 +343,6 @@ describe('buildProjectScaffold', () => {
     },
   );
 
-  // The Node runner copied dist/, which a Next.js build never writes, so the
-  // first image build of every Next.js project failed at that COPY.
   it('serves Next.js images with next start from .next', () => {
     const files = buildProjectScaffold({
       serviceName: 'storefront',
@@ -433,7 +391,6 @@ describe('buildProjectScaffold', () => {
     expect(pkg.dependencies?.['react-dom']).toBeDefined();
     expect(pkg.devDependencies?.['@types/react']).toBeDefined();
 
-    // jest must pick up the .tsx spec or coverage collapses to zero
     const jestConfig = files.find(
       (file) => file.path === 'jest.config.ts',
     )!.content;
@@ -494,7 +451,6 @@ describe('buildProjectScaffold', () => {
     expect(tsconfig.include).toEqual(['src', 'tests']);
     expect(tsconfig.compilerOptions?.['rootDir']).toBeUndefined();
 
-    // The build config compiles src only so tests never land in dist.
     const buildConfig = JSON.parse(
       files.find((file) => file.path === 'tsconfig.build.json')!.content,
     ) as { include?: string[]; compilerOptions?: Record<string, unknown> };
@@ -541,8 +497,6 @@ describe('buildProjectScaffold', () => {
       { path: 'packages/core/tsconfig.build.json' },
     ]);
 
-    // The package typecheck config must not be composite: composite projects
-    // cannot run with noEmit, which the root typecheck script relies on.
     const packageTsConfig = JSON.parse(
       files.find((file) => file.path === 'packages/core/tsconfig.json')!
         .content,

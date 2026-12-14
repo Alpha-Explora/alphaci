@@ -15,12 +15,6 @@ import {
   useSignOutAndRedirect,
 } from '@/features/auth/session';
 
-/* Level 0 in the skill's progressive depth: the guide has no data of its own,
- * so there is no view-model and no data layer. Sign-out is the one action, and
- * it goes through useAuthSession. */
-
-/* ── Motion ────────────────────────────────────────────────────────────────── */
-
 const EASE_OUT: [number, number, number, number] = [0.25, 0, 0, 1];
 
 const sectionVariants = {
@@ -31,8 +25,6 @@ const sectionVariants = {
     transition: { duration: 0.35, ease: EASE_OUT, delay: i * 0.05 },
   }),
 };
-
-/* ── Content model ─────────────────────────────────────────────────────────── */
 
 interface GuideSection {
   id: string;
@@ -48,8 +40,6 @@ const SECTIONS: GuideSection[] = [
   { id: 'managing-projects', title: 'Managing your projects' },
   { id: 'faq', title: 'FAQ & troubleshooting' },
 ];
-
-/* ── Small presentational helpers ───────────────────────────────────────────── */
 
 function GuideCard({
   id,
@@ -106,8 +96,6 @@ function FaqItem({
     </details>
   );
 }
-
-/* ── Page ──────────────────────────────────────────────────────────────────── */
 
 function PublicGuidePage({ error }: Readonly<{ error: string | null }>) {
   const prefersReducedMotion = useReducedMotion();
@@ -297,14 +285,12 @@ export function GuideOverviewView() {
         behavior: reduced ? 'auto' : 'smooth',
         block: 'start',
       });
-      // Keep the hash in the URL for shareable deep-links without a jump.
       window.history.replaceState(null, '', `#${id}`);
     },
     [reduced],
   );
 
   async function handleLogout() {
-    // Non-fatal on failure: the nav still offers a retry.
     await signOutAndRedirect();
   }
 
@@ -333,7 +319,6 @@ export function GuideOverviewView() {
       />
 
       <div id="guide-main" style={{ padding: 0 }}>
-        {/* Header band */}
         <motion.div
           className="workflow-page-header workflow-page-header--compact"
           initial={reduced ? false : { opacity: 0, y: 8 }}
@@ -352,7 +337,6 @@ export function GuideOverviewView() {
           </div>
         </motion.div>
 
-        {/* Two-column: sticky TOC + content */}
         <div className="guide-layout">
           <nav className="guide-toc" aria-label="Guide contents">
             <p className="guide-toc-label">On this page</p>

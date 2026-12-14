@@ -7,11 +7,6 @@ import {
 import { DeploymentStrategyResolver } from '../domain/deployment-strategy.resolver';
 import { DeploymentTargetsService } from './deployment-targets.service';
 
-/**
- * Roll back from inside ALPHACI: who may, which deploys, what each provider
- * is asked, and what is recorded. Provider clients are mocks; their HTTP calls
- * are covered in provider-rollback.spec.ts.
- */
 describe('DeploymentTargetsService rollback', () => {
   const projectReferenceLookup = {
     findProjectReference: jest.fn(),

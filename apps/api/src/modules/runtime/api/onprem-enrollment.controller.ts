@@ -21,7 +21,6 @@ import { ConsumeEnrollmentDto, HeartbeatDto } from './dto/onprem-host.dto';
 import { OnpremMachineRateLimit } from './onprem-machine-throttler.guard';
 import { CapabilityGuard, RequiresCapability } from '#kernel/composition/index';
 
-/** Short-lived enrollment code or revocable machine credential, never session auth. */
 @Controller('onprem')
 @UseGuards(CapabilityGuard)
 @RequiresCapability('runtime.managed-host-delivery')

@@ -1,20 +1,13 @@
 import type { WorkspaceSummary } from './workspace-types';
 
-/** The one heading over the picker's list of teams. */
 export const OWN_TEAMS_HEADING = 'Your teams';
 
-/** One run of options in the header picker, with its heading. */
 export interface SwitcherOptionGroup {
   key: 'own';
   label: string;
   options: readonly WorkspaceSummary[];
 }
 
-/**
- * The picker's groups: ONE list under "Your teams" holding every team the
- * user can open, their own and (for a platform admin) the others, merged and
- * sorted by name. Empty when there is nothing to list.
- */
 export function switcherOptionGroups(
   own: readonly WorkspaceSummary[],
   other: readonly WorkspaceSummary[],
@@ -31,17 +24,6 @@ export function switcherOptionGroups(
     : [];
 }
 
-/**
- * The team a page that belongs to one (a project's owning team) should put in
- * the header, or null when there is nothing to do.
- *
- * It waits for the header's lists (`members` is null until they load) and
- * only names a team the header actually lists, so a project in a team the
- * viewer cannot open leaves the provider's own fallback in place instead of
- * persisting an id the picker would immediately reset. `appliedFor` is the
- * team already applied for this page: applying it once is what lets the
- * viewer's own pick stand, and a later list refresh not undo it.
- */
 export function pageWorkspaceToSelect(input: {
   pageWorkspaceId: string | null | undefined;
   appliedFor: string | null;
@@ -57,21 +39,12 @@ export function pageWorkspaceToSelect(input: {
   return listed ? pageWorkspaceId : null;
 }
 
-/**
- * The options in keyboard order. The heading is not in it, so the arrow keys
- * never stop on it.
- */
 export function flattenSwitcherOptions(
   groups: readonly SwitcherOptionGroup[],
 ): WorkspaceSummary[] {
   return groups.flatMap((group) => [...group.options]);
 }
 
-/**
- * The index the panel opens on: the current team, so the arrow keys start
- * from where the user is, or the first option when the current one is not
- * listed.
- */
 export function openingSwitcherIndex(
   options: readonly Pick<WorkspaceSummary, 'id'>[],
   currentId: string | null,
@@ -80,10 +53,6 @@ export function openingSwitcherIndex(
   return index >= 0 ? index : 0;
 }
 
-/**
- * Where a key moves the active stop, among `count` teams, or null when the
- * key does not move it. Arrows wrap; Home and End jump to the ends.
- */
 export function nextSwitcherIndex(
   key: string,
   index: number,
@@ -104,13 +73,8 @@ export function nextSwitcherIndex(
   }
 }
 
-/** What Tab does inside the open panel: hop to the "+" button, back to the list, or leave. */
 export type PanelTabAction = 'to-create' | 'to-list' | 'close';
 
-/**
- * Tab goes list -> "+" button (when offered) -> out of the panel, which closes
- * it; Shift+Tab from the "+" button goes back to the list.
- */
 export function panelTabAction(
   shiftKey: boolean,
   onCreateButton: boolean,
@@ -120,12 +84,6 @@ export function panelTabAction(
   return !shiftKey && canCreate ? 'to-create' : 'close';
 }
 
-/**
- * How far (px) to slide the open panel sideways so it stays on screen. It
- * opens under the trigger's left edge; on a phone the trigger sits mid-header
- * and a wide panel would run off the right edge, so it moves left — but never
- * past the left margin. 0 when it already fits.
- */
 export function switcherPanelShift(
   panelLeft: number,
   panelRight: number,

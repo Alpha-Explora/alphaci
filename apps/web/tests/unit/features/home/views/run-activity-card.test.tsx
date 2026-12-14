@@ -67,7 +67,6 @@ function mount(node: React.ReactNode): HTMLElement {
 }
 
 describe('Home run card', () => {
-  /* Package stalled without a message, so the line comes from Verify. */
   it('shows why a failed run failed, without terminal colour codes', () => {
     const container = mount(<RunActivityCard run={FAILED} reduced />);
     const reason = container.querySelector('.run-card-reason');

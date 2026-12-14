@@ -59,9 +59,6 @@ describe('RepositoryDeletedListener', () => {
       expect(audit.recordProjectEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: userId,
-          // The row is already gone and audit_events.project_id references
-          // it, so a non-null id would fail the insert. The id travels in
-          // metadata instead.
           projectId: null,
           eventCode: 'project_deleted_webhook',
           metadata: expect.objectContaining({ deletedProjectId: projectId }),

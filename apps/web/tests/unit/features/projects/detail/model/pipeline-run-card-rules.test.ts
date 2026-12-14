@@ -57,7 +57,6 @@ const warning: FriendlyMessage = {
 
 describe('checkProgress', () => {
   it('takes skipped checks out of the denominator, and still names them', () => {
-    // The screenshot: PACKAGE "1 running, 4 passed, 4 skipped" under "success".
     const progress = checkProgress([
       { conclusion: 'success' },
       { conclusion: 'success' },
@@ -123,7 +122,6 @@ describe('stageVerdict — a success reconciled with its checks and GitHub', () 
   });
 
   it('never stays green when GitHub finished the run as failed', () => {
-    // The promotion job fails after the stage has already reported success.
     const verdict = stageVerdict(pkg, [pkg], {
       status: 'completed',
       conclusion: 'failure',
@@ -131,8 +129,6 @@ describe('stageVerdict — a success reconciled with its checks and GitHub', () 
 
     expect(verdict.state).toBe('failed-after-report');
     expect(verdict.tone).toBe('danger');
-    // Not "still running at report time": the job FAILED, after the report,
-    // and the stage detail loads its error (see loadsFailureLog).
     expect(verdict.reason).toContain(
       'Promote to uat failed after the stage reported success',
     );
@@ -284,7 +280,6 @@ describe('loadsFailureLog', () => {
   });
 
   it('reads the log for a stage whose run failed after it passed', () => {
-    // The promotion's error is in no report, only in the run's log.
     const pkg = stage('package', 'success', {
       runId: 7,
       checks: [['promote-to-uat', 'in_progress']],

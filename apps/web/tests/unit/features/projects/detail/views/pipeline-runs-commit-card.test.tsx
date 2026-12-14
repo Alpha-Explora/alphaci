@@ -19,7 +19,6 @@ jest.mock(
   }),
 );
 
-// Not under test here: the tab reads these once on open.
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-browser-tests-api',
   () => ({
@@ -108,10 +107,6 @@ function stage(
   };
 }
 
-/* The screenshot that prompted the redesign, as data: package reported
- * success with the promotion still running, GitHub then failed the package run,
- * and verify never started. Plus a clean commit and a second commit that shares
- * the first one's inherited run title. */
 function installFixtures() {
   mockedRuns.mockResolvedValue({
     repoFullName: 'org/repo',
@@ -288,15 +283,12 @@ describe('PipelineRunsTab commit card', () => {
         (node) => node.textContent,
       ),
     ).toEqual(['Download PDF', 'Copy PR Markdown', 'Download JSON']);
-    // The other commit's menu is its own, and still closed.
     expect(clean!.querySelector('[role="menu"]')).toBeNull();
   });
 
   it('reads the log only for the stage that failed after passing, never for a clean commit', async () => {
     await render();
 
-    // Package passed, then its run (14) failed: that log is read, once. The
-    // clean commit and the stalled Verify stage ask for nothing.
     expect(mockedFailureLog).toHaveBeenCalledTimes(1);
     expect(mockedFailureLog).toHaveBeenCalledWith('p1', 14);
   });
@@ -425,12 +417,10 @@ describe('PipelineRunsTab commit card', () => {
       card.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
     );
 
-    // One read for the expanded run, however many of its jobs failed.
     expect(mockedFailureLog.mock.calls.length - before).toBe(1);
     const rows = [...card.querySelectorAll<HTMLElement>('.pipe-job')];
     expect(rows).toHaveLength(3);
     expect(rows[0]!.querySelector('.pipe-job__error')).toBeNull();
-    // The tool's line, not the runner's "exit code 1", and above the steps.
     expect(rows[1]!.querySelector('.pipe-job__preview')?.textContent).toBe(
       'GraphQL: missing read:org',
     );
@@ -458,7 +448,6 @@ describe('PipelineRunsTab commit card', () => {
     await act(async () =>
       card.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
     );
-    // The fixture carries htmlUrl, githubRunUrl and actionsUrl; none may surface.
     expect(
       card.querySelector("[data-run-head][aria-expanded='true']"),
     ).not.toBeNull();
@@ -481,9 +470,6 @@ describe('PipelineRunsTab commit card', () => {
   });
 
   it("keeps a graded commit's run list folded when its report arrives after the runs", async () => {
-    // The report is fetched after the run list, so the first render has no
-    // report and shows the runs. Seeding the fold from that render left every
-    // graded commit's run list open once the report landed.
     const graded = await getRuns();
     let release: (value: typeof graded) => void = () => undefined;
     mockedReports.mockReturnValue(

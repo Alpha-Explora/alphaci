@@ -99,9 +99,6 @@ describe('BranchPreviewsView', () => {
     );
   });
 
-  /* The security-relevant assertions. allow-same-origin is granted only
-   * because the fixture is on another origin than jsdom's localhost; the
-   * same-origin case is covered by previewFrameSandbox's own tests. */
   it('sandboxes the frame, with its real origin only because it is cross-origin', () => {
     render(
       <BranchPreviewsView error={null} previews={response()} status="ready" />,
@@ -203,9 +200,6 @@ describe('BranchPreviewsView', () => {
     expect(container.textContent).not.toContain('PR #');
   });
 
-  /* "No branch has been deployed" is a claim about the repository. During a
-   * provider outage we have no basis for it, and making it anyway sends the
-   * reader to push a branch they have already pushed. */
   it('reports the provider failure instead of claiming nothing is deployed', () => {
     render(
       <BranchPreviewsView
@@ -237,12 +231,6 @@ describe('BranchPreviewsView', () => {
     expect(container.querySelectorAll('.branch-preview')).toHaveLength(1);
   });
 
-  /*
-   * An empty list now means the project has no hosting target at all, not
-   * merely nothing deployed: an environment that exists and has never been
-   * released to arrives as a card of its own. Telling the reader to push a
-   * branch here would point at the wrong thing to fix.
-   */
   it('asks for a hosting target when there are no environments at all', () => {
     render(
       <BranchPreviewsView
@@ -255,12 +243,6 @@ describe('BranchPreviewsView', () => {
     expect(container.textContent).toContain('No hosting target yet');
   });
 
-  /*
-   * The state a freshly provisioned project is entirely made of: the
-   * environment exists, has an address, and nothing has been released to it.
-   * Shown rather than hidden, because the panel exists to say where a
-   * deployment lives and that question has an answer before the first deploy.
-   */
   describe('an environment with nothing deployed to it', () => {
     const pending = preview({
       branch: 'uat',
@@ -292,10 +274,6 @@ describe('BranchPreviewsView', () => {
       );
     });
 
-    /*
-     * The address resolves to nothing until the first release, so a link that
-     * 404s would read as a broken deployment rather than an empty one.
-     */
     it('shows the address without linking it', () => {
       render(
         <BranchPreviewsView

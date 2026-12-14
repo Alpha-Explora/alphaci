@@ -17,7 +17,6 @@ import type {
 export type DeploymentStatus =
   'pending' | 'deploying' | 'healthy' | 'failed' | 'rolled_back';
 
-/** Who carries a deployment out: the generated workflow, or the environment's host. */
 export type DeploymentDelivery = 'workflow' | 'host';
 
 export interface ReleaseRecord {
@@ -110,7 +109,6 @@ const DEPLOYMENT_TRANSITIONS: Record<DeploymentStatus, DeploymentStatus[]> = {
   rolled_back: [],
 };
 
-/** Statuses a deployment may move to from where it is now. */
 export function allowedDeploymentTransitions(
   status: DeploymentStatus,
 ): DeploymentStatus[] {
@@ -208,10 +206,6 @@ export class ReleaseRegistryRepository {
     }));
   }
 
-  /**
-   * Register a release with its artifacts and the automatic deployment of the
-   * project's first environment, all or nothing.
-   */
   async registerRelease(input: {
     projectId: string;
     sourceEnvironmentId: string;
@@ -293,7 +287,6 @@ export class ReleaseRegistryRepository {
     return row ? toRelease(row) : null;
   }
 
-  /** Signing and unsigned-deployment cleanup serialize on the release row. */
   async attachManifest(input: {
     releaseId: string;
     manifest: ReleaseManifest;
@@ -329,7 +322,6 @@ export class ReleaseRegistryRepository {
     });
   }
 
-  /** CI may clean up a failed signer, but never take over a signed host release. */
   async failUnsignedHostDeployment(
     releaseId: string,
     detail: string | null,
@@ -353,7 +345,6 @@ export class ReleaseRegistryRepository {
     });
   }
 
-  /** The release an environment currently runs: its latest healthy deployment. */
   async pinnedReleaseId(environmentId: string): Promise<string | null> {
     return readPinnedReleaseId(this.databaseService, environmentId);
   }
@@ -408,11 +399,6 @@ export class ReleaseRegistryRepository {
     }
   }
 
-  /**
-   * Who asked for a deployment and the public address of its environment's
-   * on-prem host (configured, else a running tunnel's): what the verify stage
-   * is started with once the deployment is healthy.
-   */
   async verifyTarget(
     deploymentId: string,
   ): Promise<{ requestedBy: string | null; address: string | null } | null> {
@@ -477,7 +463,6 @@ export class ReleaseRegistryRepository {
     return result.rows.map(toDeployment);
   }
 
-  /** A project's releases, newest first. */
   async listProjectReleases(
     projectId: string,
     limit: number,
@@ -493,7 +478,6 @@ export class ReleaseRegistryRepository {
     return result.rows.map(toRelease);
   }
 
-  /** One environment's deployments, newest first. */
   async listEnvironmentDeployments(
     environmentId: string,
     limit: number,
@@ -508,7 +492,6 @@ export class ReleaseRegistryRepository {
     return result.rows.map(toDeployment);
   }
 
-  /** Move a deployment on only from the status it was read in. */
   async transitionDeployment(input: {
     deploymentId: string;
     from: DeploymentStatus;
@@ -535,8 +518,6 @@ export class ReleaseRegistryRepository {
     createdBy: string;
   }): Promise<OnpremHostRecord> {
     return this.databaseService.withTransaction(async (client) => {
-      // Serialize registrations even when no host exists yet. Keep the lock
-      // in Runtime instead of locking another module's environment table.
       await client.query(
         'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
         ['onprem-host:' + input.environmentId],
@@ -613,7 +594,6 @@ export class ReleaseRegistryRepository {
       : null;
   }
 
-  /** In-flight deployments for one environment whose release has a signed manifest. */
   async listHostAssignments(
     environmentId: string,
     client?: PoolClient,

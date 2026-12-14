@@ -46,7 +46,6 @@ describe('requirement cards', () => {
       { key: 'card-1', name: '', description: '', stories: [''] },
     ]);
     expect(nextCardKey(cards)).toBe('card-2');
-    // Keys keep growing past a removed card: never reused while the dialog is open.
     expect(nextCardKey([card('card-1'), card('card-4')])).toBe('card-5');
     expect(addCard(cards, 'card-2').map((entry) => entry.key)).toEqual([
       'card-1',
@@ -101,7 +100,6 @@ describe('requirement cards', () => {
       'card-3',
     ]);
     expect(sentCardKeys(cards)).toEqual(['card-1', 'card-3']);
-    // All blank: the first is kept so validation can ask for its name.
     expect(
       cardsToSend([card('card-1'), card('card-2')]).map((entry) => entry.key),
     ).toEqual(['card-1']);
@@ -260,9 +258,7 @@ describe('the side list', () => {
     expect(selectedAfterRemove(cards, 'card-2', 'card-2')).toBe('card-3');
     expect(selectedAfterRemove(cards, 'card-3', 'card-3')).toBe('card-2');
     expect(selectedAfterRemove(cards, 'card-1', 'card-1')).toBe('card-2');
-    // Removing another entry keeps the selection where it is.
     expect(selectedAfterRemove(cards, 'card-1', 'card-3')).toBe('card-1');
-    // The only card is never removed, so it stays open.
     expect(selectedAfterRemove([card('card-1')], 'card-1', 'card-1')).toBe(
       'card-1',
     );
@@ -298,7 +294,6 @@ describe('the side list', () => {
     expect(
       cardErrorField({ name: 'Fine', stories: ['ok', '', 'y'.repeat(301)] }),
     ).toEqual({ field: 'story', row: 2 });
-    // A name taken elsewhere: nothing else is wrong, so the name.
     expect(cardErrorField({ name: 'Wallet', stories: ['Pay'] })).toEqual({
       field: 'name',
     });
@@ -322,7 +317,6 @@ describe('requirementBatchError', () => {
   ];
 
   it("puts a taken name on the card the server's index names, and names it by its name", () => {
-    // index 1 is the second card SENT: card-3, the third on screen (card-2 is blank).
     const failure = requirementBatchError(
       apiErrorWith(409, { code: 'REQUIREMENT_NAME_TAKEN', index: 1 }),
       'functional',

@@ -1,13 +1,5 @@
 'use client';
 
-/**
- * The three states every workspace tab shares.
- *
- * Kept together so Code, Pull requests and Pipeline runs cannot drift into
- * three different ways of saying "nothing here" — a tab strip where each panel
- * fails differently reads as three separate products.
- */
-
 import { isFailedConclusion } from '../../model/github-conclusion';
 
 export function WorkspaceLoading({ rows = 4 }: { rows?: number }) {
@@ -38,11 +30,6 @@ export function WorkspaceEmpty({
   );
 }
 
-/**
- * Always offers a retry. Every one of these panels reads GitHub live, and the
- * most common failure is transient — a rate limit or a dropped connection —
- * so a dead end here would be wrong far more often than it was right.
- */
 export function WorkspaceError({
   message,
   onRetry,
@@ -60,7 +47,6 @@ export function WorkspaceError({
   );
 }
 
-/** Status → visual tone, shared by runs, jobs, steps and pull requests. */
 export function statusTone(
   status: string,
   conclusion: string | null,

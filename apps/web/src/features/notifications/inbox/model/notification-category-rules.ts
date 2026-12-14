@@ -1,7 +1,3 @@
-/* Inbox categories: every event code the backend sends, grouped the way
- * people look for it. Pure: no React, no I/O. An unknown code is "Other", so a
- * newer backend's events still show under All. */
-
 import type { NotificationItem } from '../../model/notifications-types';
 
 export type NotificationCategory =
@@ -25,7 +21,6 @@ export function notificationCategoryLabel(
   return LABELS[category];
 }
 
-/** First match wins: merges before QA (qa.promotion.*), deliveries before QA (qa.iteration.*). */
 const RULES: ReadonlyArray<[RegExp, NotificationCategory]> = [
   [
     /^qa\.promotion\.|pull_request|^github\.|branch_created|^repository/,
@@ -52,7 +47,6 @@ export interface CategoryCount {
   count: number;
 }
 
-/** The categories present in `items`, in display order, with how many each holds. */
 export function notificationCategoryCounts(
   items: ReadonlyArray<Pick<NotificationItem, 'eventCode'>>,
 ): CategoryCount[] {

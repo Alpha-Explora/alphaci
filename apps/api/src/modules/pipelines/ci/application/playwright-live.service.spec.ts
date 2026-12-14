@@ -10,11 +10,6 @@ import type {
 import { PlaywrightLiveService } from './playwright-live.service';
 import { PLAYWRIGHT_LIVE_MAX_TESTS_PER_RUN } from './playwright-live.rules';
 
-/**
- * An in-memory stand-in with the real repository's upsert semantics (the SQL
- * itself is covered in the repository spec), so idempotency is tested at the
- * level a resend actually happens: whole batches through the service.
- */
 class FakeRepository {
   run: (PlaywrightLiveRunRow & { repo: string }) | null = null;
   tests = new Map<string, PlaywrightLiveTestRow>();
@@ -296,7 +291,6 @@ describe('PlaywrightLiveService', () => {
 
     expect(after?.done).toBe(before?.done);
     expect(after?.tests).toEqual(before?.tests);
-    // A resent start must not reopen the finished test 'a'.
     expect(after?.running.map((t) => t.id)).toEqual(['b']);
     expect(repo.tests.size).toBe(2);
   });
@@ -348,7 +342,6 @@ describe('PlaywrightLiveService', () => {
         `2026-10-08T10:${String(Math.floor(i / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}.000Z`,
       ),
     );
-    // 4 batches x 200 distinct tests = 800 stored; only 500 returned, the counts cover all 800.
     for (let offset = 0; offset < 4; offset += 1) {
       await service.ingest(
         'o/r',

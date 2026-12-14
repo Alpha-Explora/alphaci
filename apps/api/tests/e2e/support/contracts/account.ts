@@ -7,15 +7,6 @@ import type {
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
 
-/*
- * Runtime schemas for the account responses declared in @alphaci/api-contracts:
- * the session, the caller's plan and its usage, workspaces and workspace
- * members. As in
- * hierarchy.ts, strictObject fails a response that sends an undeclared field,
- * and Matches fails the compile when a schema and its type stop describing the
- * same shape.
- */
-
 type Matches<Schema extends z.ZodType, Contract> =
   z.output<Schema> extends Contract
     ? Contract extends z.output<Schema>

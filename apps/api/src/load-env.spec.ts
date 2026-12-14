@@ -6,8 +6,6 @@ import { loadEnvFiles } from './load-env';
 
 describe('loadEnvFiles', () => {
   const keys = ['LOAD_ENV_SPEC_A', 'LOAD_ENV_SPEC_B', 'LOAD_ENV_SPEC_C'];
-  // The Jest global setup turns env files off for every spec; this one tests
-  // loading them, so it clears the switch and puts it back afterwards.
   const ignoreEnvFile = process.env['ALPHACI_IGNORE_ENV_FILE'];
   let dir: string;
   beforeEach(() => {

@@ -36,28 +36,12 @@ import { QueryString } from '#kernel/http/query-string.decorator';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The global pipe cannot choose between the two request shapes, so the
-// release route validates its body with the same options once it has.
 const bodyPipe = new ValidationPipe({
   whitelist: true,
   forbidNonWhitelisted: true,
   transform: true,
 });
 
-/**
- * The release surface a generated pipeline calls.
- *
- * Authenticated by the project's ALPHACI_TOKEN, the same credential the
- * pipeline already uses to validate a run and report results - not a session,
- * because the caller is a workflow. It therefore carries no capability
- * decoration and is listed with the other CI integration routes in
- * tests/architecture/capability-route-coverage.spec.ts.
- *
- * It lives in Runtime rather than beside the other CI routes because Runtime
- * owns deployment targets and provider credentials, and Runtime already
- * depends on Pipelines. Putting it in Pipelines would point that dependency
- * both ways.
- */
 @Controller('ci')
 export class ReleasesController {
   constructor(
@@ -67,11 +51,6 @@ export class ReleasesController {
     private readonly ciRunValidation: CiRunValidationPort,
   ) {}
 
-  /**
-   * A body naming `sourceEnvironmentId` registers an immutable release for
-   * the project's first environment. Any other body is the legacy request
-   * that releases a branch build to its target.
-   */
   @Post('releases')
   @HttpCode(202)
   async startRelease(
@@ -119,9 +98,6 @@ export class ReleasesController {
     @Param('releaseId') releaseId: string,
     @QueryString('repo') repo: string | undefined,
   ): Promise<ReleaseView | ReleaseRegistryView> {
-    // The repository is required here as well: the token alone says which
-    // project it belongs to, and checking both keeps one validation path for
-    // every call a pipeline makes.
     const projectId = await this.authorize(authorization, repo);
 
     if (UUID.test(releaseId)) {
@@ -130,7 +106,6 @@ export class ReleasesController {
     return this.releasesService.getRelease({ projectId, releaseId });
   }
 
-  /** Attach the manifest CI signed for a registered release. */
   @Put('releases/:releaseId/manifest')
   async attachManifest(
     @Headers('authorization') authorization: string | undefined,
@@ -145,7 +120,6 @@ export class ReleasesController {
     });
   }
 
-  /** Report the first environment's automatic deployment of a release. */
   @Post('releases/:releaseId/deployment-status')
   @HttpCode(200)
   async reportDeployment(
@@ -162,7 +136,6 @@ export class ReleasesController {
     );
   }
 
-  /** Report a promoted deployment the generated promotion workflow is running. */
   @Post('deployments/:deploymentId/status')
   @HttpCode(200)
   async reportPromotion(
@@ -190,9 +163,6 @@ export class ReleasesController {
       );
     }
 
-    // 'package' is the stage that builds and releases; validateRun also
-    // enforces project status and entitlement, exactly as it does for a
-    // report.
     const result = await this.ciRunValidation.validateRun({
       token,
       repoFullName: repoFullName.trim(),

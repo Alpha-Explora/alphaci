@@ -16,7 +16,6 @@ import {
 
 const ROLES: PlatformAppRole[] = ['admin', 'lead', 'qa', 'member'];
 
-/** The allow-list each rule must equal, over the four app roles. */
 const EXPECTED: Array<
   [name: string, rule: (role: PlatformAppRole) => boolean, allowed: string[]]
 > = [
@@ -55,11 +54,6 @@ describe('Progress and Verification are disjoint tracks', () => {
   });
 });
 
-/*
- * Test case authors are a capability option (ADR-0024). The default is the
- * rule every deployment had before the option existed; the other value adds
- * the Product owner and nobody else.
- */
 describe.each([
   ['canManageTestCases', canManageTestCases],
   ['canRecordTestCaseResults', canRecordTestCaseResults],

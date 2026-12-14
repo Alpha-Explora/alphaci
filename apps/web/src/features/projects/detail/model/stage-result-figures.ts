@@ -1,17 +1,3 @@
-/**
- * A stage's own figures, as one compact row: "Tests 48 / 48 passed",
- * "Coverage 87% (min 80%)", "Lint 0 errors · 3 warnings".
- *
- * A failed stage is explained by our grading's sentences; a passed one used
- * to be explained by nothing at all, because sentences are the wrong shape for
- * a pass — its whole value is the numbers. These read the stored `results`
- * the backend now returns, for passes and failures alike.
- *
- * `results` is jsonb written by whichever pipeline version ran, so nothing in
- * it is trusted: a figure whose numbers are not numbers is left out rather
- * than drawn as "NaN%".
- */
-
 import type { StageResults } from '@/shared/api/contracts';
 import { stripAnsi } from '@/shared/ui/strip-ansi';
 
@@ -43,7 +29,6 @@ function testsFigure(tests: StageResults['tests']): ResultFigure | null {
   };
 }
 
-/** One decimal at most: "87.5%", "87%". */
 function percent(value: number): string {
   return `${String(Math.round(value * 10) / 10)}%`;
 }
@@ -103,10 +88,6 @@ const SONAR_GATES: Record<string, { value: string; tone: FigureTone }> = {
   UNKNOWN: { value: 'Gate not read', tone: 'warning' },
 };
 
-/**
- * "Gate passed". An analysis a setting stopped is said as such, and is not a
- * gate result; a gate nobody could read is not a pass either.
- */
 function sonarFigure(sonar: StageResults['sonar']): ResultFigure | null {
   if (!sonar) return null;
   if (sonar.blockedBy)
@@ -126,7 +107,6 @@ function sonarFigure(sonar: StageResults['sonar']): ResultFigure | null {
   };
 }
 
-/** The figures a stage reported, in reading order; empty when it sent none. */
 export function stageResultFigures(
   results: StageResults | undefined,
 ): ResultFigure[] {
@@ -151,7 +131,6 @@ function isNamedFailure(value: unknown): value is TestFailure {
   return typeof name === 'string' && name !== '';
 }
 
-/** Stored Playwright text keeps the runner's colour codes; the page shows plain text. */
 function plainFailure(failure: TestFailure): TestFailure {
   const name = stripAnsi(failure.name);
   return typeof failure.message === 'string'
@@ -159,10 +138,6 @@ function plainFailure(failure: TestFailure): TestFailure {
     : { name };
 }
 
-/**
- * The failing tests by name, for under a failed Tests figure. The reporting
- * workflow caps the list, so `more` counts the failures it left out.
- */
 export function failedTests(results: StageResults | undefined): {
   failures: TestFailure[];
   more: number;

@@ -301,8 +301,6 @@ describe('matchAutomatedResult — playwright, spec matching', () => {
         failuresTruncated: false,
       },
     });
-    // " > " appears before " › " here — the file segment must still be
-    // exactly "e2e/checkout.spec.ts", not "e2e/checkout.spec.ts > Checkout".
     const result = matchAutomatedResult(
       {
         verificationType: 'playwright',

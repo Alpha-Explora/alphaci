@@ -161,7 +161,6 @@ describe('normalizeAuditPage', () => {
       scope: 'repository',
       restored: false,
     });
-    // The message only repeats the label, so it is not shown twice.
     expect(page.items[0].detail).toBeNull();
   });
 

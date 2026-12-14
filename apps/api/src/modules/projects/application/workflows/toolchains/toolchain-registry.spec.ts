@@ -9,14 +9,6 @@ import { buildStagedWorkflowBundle } from '../staged-workflow.builder';
 import type { StagedWorkflowOptions } from '../staged-workflow.builder';
 import type { WorkflowTemplate } from '../../catalog/catalog.service';
 
-/**
- * Every stack the catalog's `inferStack` can return.
- *
- * Kept as a literal list rather than imported, because the point of this test
- * is to fail when the two drift: a stack the catalog can name but no toolchain
- * serves is a project whose quality stage cannot be generated, and the only
- * moment to notice is when the stack is added.
- */
 const CATALOG_STACKS = [
   'nextjs',
   'react',
@@ -47,10 +39,6 @@ describe('toolchain registry', () => {
   });
 
   it('fails loudly for a stack no toolchain serves', () => {
-    // The whole reason this registry throws where the provider registry returns
-    // undefined. A pipeline is allowed to have no deploy target; it is never
-    // allowed to have no quality stage, and emitting one anyway is how an
-    // unsupported stack produced a green run that tested nothing.
     expect(() => defaultToolchainRegistry.build('rust', context)).toThrow(
       /No toolchain registered for stack 'rust'/,
     );
@@ -80,9 +68,6 @@ describe('toolchain registry', () => {
 
   describe('node toolchain', () => {
     it('reports the job that produced coverage, so sonar can wait on it', () => {
-      // Sonar consumes the coverage artifact and the producing job is named
-      // differently per stack, so a wrong answer here is a Sonar run that
-      // uploads nothing rather than a failure.
       expect(defaultToolchainRegistry.build('nestjs', context).testJobId).toBe(
         'backend-tests',
       );
@@ -104,8 +89,6 @@ describe('toolchain registry', () => {
     });
 
     it('passes each test workflow only the inputs it declares', () => {
-      // Actions hard-fails a `uses:` carrying an input the callee does not
-      // define, so the two shapes cannot be merged into one.
       const backend = defaultToolchainRegistry.build('nodejs', context)
         .qualityJobs['backend-tests'] as { with: Record<string, unknown> };
       const frontend = defaultToolchainRegistry.build('react', context)
@@ -137,13 +120,10 @@ describe('toolchain registry', () => {
       expect(jobs['backend-tests']!.needs).toEqual(['policy']);
       expect(jobs['lint']!.needs).toEqual(['policy']);
       expect(jobs['typecheck']!.needs).toEqual(['policy']);
-      // Security is gated on entitlement rather than on branch policy.
       expect(jobs['security']!.needs).toEqual(['gate']);
     });
 
     it('reads the coverage threshold from the policy job it depends on', () => {
-      // The threshold is decided at run time per branch. A fragment that baked
-      // in a number would silently disagree with the policy job above it.
       const job = defaultToolchainRegistry.build('nestjs', context).qualityJobs[
         'backend-tests'
       ] as { with: Record<string, unknown> };
@@ -160,8 +140,6 @@ describe('toolchain registry', () => {
     ] as const)(
       'gives the %s test job the promotion threshold from the policy job',
       (stack, jobId) => {
-        // Warning-only: dev's test job learns the bar uat and main enforce
-        // before a promotion fails on it.
         const job = defaultToolchainRegistry.build(stack, context).qualityJobs[
           jobId
         ] as { with: Record<string, unknown> };
@@ -193,10 +171,6 @@ describe('toolchain registry', () => {
     const dotnetContext = { ...context, runtimeVersion: '10.0.x' };
 
     it('fills the four shared slots, then adds its own', () => {
-      // The reporting job waits on whatever ids the fragment declares, so a
-      // stack may carry more checks than another. What it may NOT do is rename
-      // a shared slot: a stack that called its linter 'dotnet-format' would
-      // drop out of the report rather than fail, which is worse than failing.
       const result = defaultToolchainRegistry.build('dotnet', dotnetContext);
 
       expect(Object.keys(result.qualityJobs)).toEqual([
@@ -212,10 +186,6 @@ describe('toolchain registry', () => {
     });
 
     it('declares every quality job it emits, so none is left unreported', () => {
-      // The reporting job's needs come from qualityJobIds. A job present in
-      // qualityJobs but missing from the id list still runs and still gates
-      // the branch, while its result never reaches the platform — the pipeline
-      // would be stricter than the product could explain.
       const result = defaultToolchainRegistry.build('dotnet', dotnetContext);
 
       expect([...result.qualityJobIds].sort()).toEqual(
@@ -240,13 +210,9 @@ describe('toolchain registry', () => {
     });
 
     it('passes the SDK version, not a Node major', () => {
-      // The generate DTO only carries nodeVersion. Handing that straight to
-      // setup-dotnet would ask for an SDK that does not exist.
       const jobs = defaultToolchainRegistry.build('dotnet', dotnetContext)
         .qualityJobs as Record<string, { with: Record<string, unknown> }>;
 
-      // 'secrets' is excluded by name rather than by loosening the rule,
-      // because it is the one job here that is not about .NET — see below.
       for (const [id, job] of Object.entries(jobs)) {
         if (id === 'secrets') continue;
         expect(job.with['dotnet-version']).toBe('10.0.x');
@@ -255,10 +221,6 @@ describe('toolchain registry', () => {
     });
 
     it('sends the secret scan no .NET inputs, because it declares none', () => {
-      // gitleaks-scan.yml is language-agnostic: a secret in a .cs file and a
-      // secret in a .ts file are the same problem. A reusable workflow REJECTS
-      // an input it does not declare, so passing the .NET set would fail the
-      // call outright — this is a contract, not tidiness.
       const jobs = defaultToolchainRegistry.build('dotnet', dotnetContext)
         .qualityJobs as Record<string, { with: Record<string, unknown> }>;
 
@@ -268,9 +230,6 @@ describe('toolchain registry', () => {
     });
 
     it('ties the new gates to the branch policy, not to a constant', () => {
-      // Report on the working branch, block before uat and main. Hard-coding
-      // true here would block dev on a pre-existing finding, and a gate that
-      // blocks the branch people work on gets switched off rather than fixed.
       const jobs = defaultToolchainRegistry.build('dotnet', dotnetContext)
         .qualityJobs as Record<string, { with: Record<string, unknown> }>;
 
@@ -284,9 +243,6 @@ describe('toolchain registry', () => {
     });
 
     it('builds with the .NET SDK rather than npm', () => {
-      // Every provider deploy job depends on `build`. Before the toolchain
-      // owned it, a .NET pipeline would have run npm ci against a repository
-      // with no package.json.
       const build = defaultToolchainRegistry.build('dotnet', dotnetContext)
         .packageBuildJob as { steps: { uses?: string; run?: string }[] };
 
@@ -314,9 +270,6 @@ describe('toolchain registry', () => {
 });
 
 describe('runtime version precedence', () => {
-  // The create form sends nodeVersion for every stack, Node or not. Reading it
-  // ahead of the catalog generated `dotnet-version: 24` and failed every .NET
-  // job on an SDK that does not exist.
   const template = {
     id: 'dotnet-service-pipeline',
     name: '.NET',
@@ -389,7 +342,6 @@ describe('sonar configuration per stack', () => {
   });
 
   it('sends a .NET stack to the scanner that can actually analyse C#', () => {
-    // The generic sonar-scanner CLI does not support C# at all.
     const sonar = defaultToolchainRegistry.build('dotnet', context).sonar;
 
     expect(sonar.workflow).toBe('sonarcloud-dotnet-scan.yml');
@@ -397,8 +349,6 @@ describe('sonar configuration per stack', () => {
   });
 
   it('never lets sources and tests overlap', () => {
-    // Sonar refuses to index a file as both, and fails the whole scan. This is
-    // what aborted the first real .NET run: sources=src with tests=src,tests.
     for (const stack of CATALOG_STACKS) {
       for (const hasTestsDirectory of [undefined, true] as const) {
         const { sonar } = defaultToolchainRegistry.build(stack, {
@@ -409,8 +359,6 @@ describe('sonar configuration per stack', () => {
         const tests = sonar.testsPath.split(',').map((p) => p.trim());
         const overlap = sources.filter((p) => tests.includes(p));
 
-        // Node is the documented exception: its tests live beside the code and
-        // sonar-project.properties separates them by filename.
         if (stack === 'dotnet') {
           expect(overlap).toEqual([]);
         }

@@ -5,10 +5,6 @@ import {
   BODY_SIZE_LIMIT,
 } from '#kernel/config/security.config';
 
-// ---------------------------------------------------------------------------
-// BODY_SIZE_LIMIT
-// ---------------------------------------------------------------------------
-
 describe('BODY_SIZE_LIMIT', () => {
   it('is defined', () => {
     expect(BODY_SIZE_LIMIT).toBeDefined();
@@ -18,10 +14,6 @@ describe('BODY_SIZE_LIMIT', () => {
     expect(BODY_SIZE_LIMIT).toBe('5mb');
   });
 });
-
-// ---------------------------------------------------------------------------
-// helmetConfig
-// ---------------------------------------------------------------------------
 
 describe('helmetConfig', () => {
   it('is defined', () => {
@@ -77,10 +69,6 @@ describe('helmetConfig', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// helmetConfigSwagger
-// ---------------------------------------------------------------------------
-
 describe('helmetConfigSwagger', () => {
   it('is defined', () => {
     expect(helmetConfigSwagger).toBeDefined();
@@ -112,10 +100,6 @@ describe('helmetConfigSwagger', () => {
     expect(helmetConfigSwagger.noSniff).toBe(true);
   });
 });
-
-// ---------------------------------------------------------------------------
-// corsOptions
-// ---------------------------------------------------------------------------
 
 describe('corsOptions', () => {
   function resolveOrigin(

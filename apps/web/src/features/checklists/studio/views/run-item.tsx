@@ -48,12 +48,10 @@ type ItemProps = Readonly<{
   run: QaRun;
   editor: QaItemEditorViewModel;
   retest: RequestRetestViewModel;
-  /** The run's normalised CI results, for the item badge's "why unknown". */
   automation: QaRunAutomationResult;
   onReload: () => void;
 }>;
 
-/** "Failed by @lee · 2h ago": who last set the status, when the server says. */
 function VerifiedLine({ item }: Readonly<{ item: QaRunItem }>) {
   if (!item.verifiedBy || item.status === 'pending') return null;
   const ago = agoLabel(item.verifiedAt);
@@ -82,7 +80,6 @@ function TextBlock({
   );
 }
 
-/** What was recorded against the item: severity, notes and how to reproduce it. */
 function RecordedFacts({ item }: Readonly<{ item: QaRunItem }>) {
   const defect = statusShowsDefect(item.status);
   const hasFacts =
@@ -103,7 +100,6 @@ function RecordedFacts({ item }: Readonly<{ item: QaRunItem }>) {
   );
 }
 
-/** A developer's "fixed, please re-test", with their note. */
 function FixRequestNote({ item }: Readonly<{ item: QaRunItem }>) {
   if (!item.fixRequest) return null;
   const ago = agoLabel(item.fixRequest.requestedAt);
@@ -129,7 +125,6 @@ function StatusSelect({
   const allowed = allowedItemStatuses(item, run);
   const draft = editor.openItemId === item.id ? editor.draft : null;
   const value = draft?.status ?? item.status;
-  // The current status stays visible even when this viewer could not set it.
   const options = allowed.includes(value) ? allowed : [value, ...allowed];
   return (
     <label className="qa-status-select">
@@ -353,7 +348,6 @@ function ItemControls({
   );
 }
 
-/** The item's automated result with what the badge needs to explain it, or null for a manual item. */
 function automationContext(
   item: QaRunItem,
   run: QaRun,
@@ -363,11 +357,6 @@ function automationContext(
   return result ? { result, automation, commitSha: run.commitSha } : null;
 }
 
-/**
- * Title, the recorded status and — when CI reported on the item — the
- * Automated badge, whose details open right below. Information only: the
- * recorded status is never changed by what CI says.
- */
 function ItemHead({
   item,
   run,
@@ -409,11 +398,6 @@ function ItemHead({
   );
 }
 
-/**
- * One item on the run: what to check, who checks it and how, what was found,
- * and — for those allowed — the control to record the result. Everything the
- * viewer cannot change is still shown, just without a control.
- */
 export function RunItem(props: ItemProps) {
   const { item, index, run, editor } = props;
   const previous = previousResultLabel(item);

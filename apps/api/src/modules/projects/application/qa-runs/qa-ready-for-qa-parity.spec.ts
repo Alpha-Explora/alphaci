@@ -27,13 +27,6 @@ import { QaProjectRunsService } from './qa-project-runs.service';
 import type { QaRunItemStatus, QaRunStatus } from './qa-runs.contracts';
 import type { QaUatHeadsService } from './qa-uat-heads.service';
 
-/**
- * The team overview's `counts.readyForQa` must equal the size of the
- * `readyForQa` bucket of GET /delivery-projects/:id/qa/my-items. Both services
- * are built here over ONE set of items and run items, so a change to either
- * side's reading of "ready for QA" fails this file.
- */
-
 const DP = 'dp-1';
 const SHA = 'a'.repeat(40);
 const API = { projectId: 'p-api', name: 'api', repoFullName: 'acme/api' };
@@ -45,7 +38,6 @@ const project: QaProjectContext = {
   repositories: [API],
 };
 
-/** [requirement item id, Progress, status of its run item or null for none]. */
 const ITEMS: Array<[string, QaProgress, QaRunItemStatus | null]> = [
   ['a', 'done', null],
   ['b', 'done', 'pending'],
@@ -58,9 +50,7 @@ const ITEMS: Array<[string, QaProgress, QaRunItemStatus | null]> = [
   ['i', 'in_progress', 'returned_to_dev'],
   ['j', 'done', 'pending'],
 ];
-/** a, b and j: done and not yet decided by QA, with the run in force. */
 const READY_WITH_RUN = 3;
-/** Every done item, when no run is in force: a, b, c, d, e, f and j. */
 const READY_WITHOUT_RUN = 7;
 
 const runRow = (status: QaRunStatus): QaProjectRunRow => ({
@@ -123,10 +113,6 @@ const coverage: QaRunRepositoryRow[] = [
   },
 ];
 
-/**
- * @param run     the Project's newest run, or null for none
- * @param moved   a uat head has moved since that run (my-items reads the live heads)
- */
 async function bothCounts(run: QaRunStatus | null, moved: boolean) {
   const rows = [{ id: 'req-1', name: 'Checkout', kind: 'functional' }];
   const requirementItems = new Map([
@@ -151,14 +137,12 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     listItemsByChecklistIds: jest.fn().mockResolvedValue(requirementItems),
   } as unknown as jest.Mocked<QaChecklistsRepository>;
 
-  // ---- GET /delivery-projects/:id/qa/my-items ----
   const runs = {
     listItemsByRunId: jest.fn().mockResolvedValue(runItems),
     findActiveSignoff: jest.fn().mockResolvedValue(null),
     findPriorItemSummaries: jest.fn().mockResolvedValue(new Map()),
   } as unknown as jest.Mocked<QaRunsRepository>;
   const feedProjectRuns = {
-    // The heads still match the newest run only when nothing moved.
     findRunByFingerprint: jest
       .fn()
       .mockResolvedValue(run && !moved ? runRow(run) : null),
@@ -243,7 +227,6 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     oauthToken: 'tok',
   });
 
-  // ---- GET /workspaces/:id/qa-requirements/overview ----
   const headline: QaProjectRunHeadline | null = run
     ? {
         deliveryProjectId: DP,
@@ -336,14 +319,6 @@ describe('overview counts.readyForQa vs my-items readyForQa', () => {
     expect(overview).toBe(feed.length);
   });
 
-  /*
-   * The one documented gap. The overview cannot read the live uat heads (no
-   * GitHub call per Project), so it reads the newest run. After a head moves
-   * past a SIGNED-OFF run, my-items has no run in force and lists every done
-   * item, while the overview still counts only what that run left undecided.
-   * If this starts failing because the two now agree, update the note on
-   * QaRequirementsService.overview and the contract.
-   */
   it('differ only for a signed-off run after a head moved', async () => {
     const { feed, overview } = await bothCounts('signed_off', true);
 

@@ -29,10 +29,8 @@ const RENDER_PRESENTATION: DeploymentProviderPresentation = {
       : null,
 };
 
-/** Runtime composition token for the Render provider descriptor. */
 export const RENDER_DEPLOYMENT_PROVIDER = Symbol('RenderDeploymentProvider');
 
-/** Compatibility descriptor for Render's existing runtime adapter. */
 @Injectable()
 export class RenderDeploymentProvider implements DeploymentProvider {
   readonly id = 'render';
@@ -55,8 +53,6 @@ export class RenderDeploymentProvider implements DeploymentProvider {
     this.capabilities = {
       ...LEGACY_PROVIDER_CAPABILITIES,
       previewDeployments: config.previewDeployments ?? false,
-      // Render's /v1/logs accepts all four filters server-side (see
-      // render-env.mapping.ts's buildRenderLogsQueryParams).
       logFilters: ['level', 'type', 'text', 'instance'] as const,
     };
     this.policy = policy;

@@ -59,13 +59,11 @@ function setup({
   role?: PlatformAppRole;
   filed?: boolean;
   heads?: HeadMap;
-  /** The GitHub App installation token; null = no installation resolves. */
   installationToken?: string | null;
   requirementCount?: number;
   verdict?: 'APPROVED' | 'REJECTED' | 'CONDITIONAL' | null;
   covered?: Array<{ project_id: string; head_sha: string }>;
   pullRequest?: { number: number; htmlUrl: string; headSha: string } | null;
-  /** What GitHub says for compare/{uatHead}...main, per repository. Default: main is behind (not contained). */
   mainRelation?: Record<
     string,
     'ahead' | 'behind' | 'diverged' | 'identical' | null
@@ -283,7 +281,6 @@ describe('QaPromotionService.getStatus (per-Project gate)', () => {
       run: { id: 'run-1', verdict: 'APPROVED', stale: false },
     });
     expect(status.repositories).toHaveLength(2);
-    // Deprecated per-requirement entries carry the Project-level result.
     expect(status.checklists).toEqual([
       expect.objectContaining({ name: 'Requirement 0', approvedForHead: true }),
       expect.objectContaining({ name: 'Requirement 1', approvedForHead: true }),
@@ -509,7 +506,6 @@ describe('QaPromotionService.merge', () => {
     )?.body;
     expect(body).toContain('Project run run-1 covered:');
     expect(body).toContain('`acme/web` @ bbbbbbb');
-    // The App installation token, never the lead's own (read-only) token.
     expect(github.openPullRequest).toHaveBeenCalledWith(
       'app-token',
       'acme/api',
@@ -624,7 +620,6 @@ describe('QaPromotionService.merge', () => {
 
 describe('end to end: two repositories, one Project', () => {
   it('approve, merge A, B moves, A is blocked; after a new approval both are eligible', async () => {
-    // Merging A leaves uat untouched, so B stays eligible while nothing moved.
     const approved = setup();
     expect((await approved.service.getStatus('p-api', actor)).eligible).toBe(
       true,
@@ -634,13 +629,11 @@ describe('end to end: two repositories, one Project', () => {
       true,
     );
 
-    // B's uat moves: A is blocked too.
     const moved = setup({ heads: { 'acme/api': SHA_API, 'acme/web': MOVED } });
     expect((await moved.service.getStatus('p-api', actor)).eligible).toBe(
       false,
     );
 
-    // A new run on the new heads, approved: both eligible again.
     const reapproved = setup({
       heads: { 'acme/api': SHA_API, 'acme/web': MOVED },
       covered: [
@@ -662,8 +655,6 @@ describe('Merge to main: delivery of the Iteration', () => {
 
     await service.merge('p-api', actor);
 
-    // GitHub reports the status of the HEAD (main) relative to the BASE (the
-    // uat sha): "ahead" or "identical" means main contains the sha.
     expect(github.getBranchRelation).toHaveBeenCalledWith(
       'app-token',
       'acme/api',
@@ -721,7 +712,6 @@ describe('Merge to main: delivery of the Iteration', () => {
         }),
       ],
     });
-    // One of two repositories: not delivered, no iteration event yet.
     expect(iterationState.row.status).toBe('active');
     expect(audit.recordProjectEvent).not.toHaveBeenCalled();
   });
@@ -750,7 +740,6 @@ describe('Merge to main: delivery of the Iteration', () => {
       iteration: { number: 1, status: 'active', deliveredAt: null },
       reasonCodes: [],
     });
-    // The other repository is not.
     expect(await setup().service.getStatus('p-api', actor)).toMatchObject({
       repositoryDelivered: false,
     });
@@ -1101,7 +1090,6 @@ describe('QaPromotionService.mergeAll', () => {
         message: 'Required status check missing',
       },
     ]);
-    // api is stored already, web is not.
     expect(iterationState.row.delivery_json).toEqual({
       repositories: [expect.objectContaining({ projectId: 'p-api' })],
     });
@@ -1131,7 +1119,6 @@ describe('QaPromotionService.mergeAll', () => {
         how: 'merged',
       }),
     ]);
-    // api was merged exactly once across both calls.
     expect(
       github.mergePullRequest.mock.calls.filter(
         (call) => call[1] === 'acme/api',
@@ -1168,7 +1155,6 @@ describe('QaPromotionService.mergeAll', () => {
 
     expect(a.delivered).toBe(true);
     expect(b.delivered).toBe(true);
-    // Both reached the transition; only one UPDATE changed the row.
     const results = await Promise.all(
       iterationRepository.markDelivered.mock.results.map(
         (r) => r.value as Promise<unknown>,

@@ -10,7 +10,6 @@ import { CAPABILITY_RESOLVER } from '#kernel/composition/capability-resolver.por
 import { CLIENT_POLICY_SOURCE } from '#kernel/composition/client-policy.port';
 import { CapabilitiesController } from './capabilities.controller';
 
-/** No client policy: a deployment that is not composed for one client. */
 const noClientPolicy = {
   provide: CLIENT_POLICY_SOURCE,
   useValue: { deployment: () => null, for: () => null },
@@ -113,13 +112,6 @@ const providerCatalog = () => ({
 });
 
 describe('CapabilitiesController', () => {
-  /*
-   * Regression guard. projects.qa-checklists declared apiField "qaChecklists"
-   * in the catalog but the response never carried it, so the frontend read
-   * the flag as off and hid every QA screen while the capability was active.
-   * Every catalog capability that declares an apiField must appear here, and
-   * follow its capability.
-   */
   it('reports every catalog apiField, following its capability', async () => {
     const { capabilities: catalog } = JSON.parse(
       readFileSync(
@@ -171,16 +163,10 @@ describe('CapabilitiesController', () => {
         off: false,
       });
     }
-    // The capability that was missing: on when active, off when not.
     expect(allOn.qaChecklists).toEqual({ enabled: true });
     expect(allOff.qaChecklists).toEqual({ enabled: false });
   });
 
-  /*
-   * Capability options (ADR-0024) ride on their capability's block, and only
-   * while it is enabled. With none declared the response is unchanged, which
-   * the regression guard above already pins.
-   */
   it("reports a capability's options only while it is enabled", async () => {
     const build = async (keys: string[]) => {
       const module = await Test.createTestingModule({
@@ -208,7 +194,6 @@ describe('CapabilitiesController', () => {
       options: { reviewMode: 'strict' },
       enabled: true,
     });
-    // A capability that declares no option keeps its block as it was.
     expect(on.workspaces).toEqual({ enabled: true });
 
     const off = await build([]);

@@ -33,7 +33,6 @@ export class RepoConfigBrokerService {
     @Inject(GITHUB_SECRETS_BROKER)
     private readonly secretsProvider: GithubSecretsBroker,
     private readonly auditEventsService: AuditEventPublisher,
-    // Required (not @Optional): the write gate must never silently vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
@@ -107,11 +106,6 @@ export class RepoConfigBrokerService {
     const { groupId, repository } = await this.assertWriteAccess(
       repositoryId,
       userId,
-      // Delete has no request-body environmentScope; production repository
-      // config is hard-blocked at write-time already, so a delete here only
-      // ever targets a previously-written non_production entry. Passing
-      // 'non_production' keeps the same access rule (lead/admin app_role, no
-      // assignment shortcut) without re-deriving scope from history.
       'non_production',
     );
 
@@ -144,7 +138,6 @@ export class RepoConfigBrokerService {
           ? HIERARCHY_EVENT_CODES.configurationVariableDeleted
           : HIERARCHY_EVENT_CODES.configurationSecretDeleted,
       message: `Repository ${configurationType} "${name}" deleted`,
-      // Never include the value — this event only records the name.
       metadata: { repositoryId, configurationType, variableName: name },
     });
 
@@ -214,8 +207,6 @@ export class RepoConfigBrokerService {
           ? HIERARCHY_EVENT_CODES.configurationVariableWritten
           : HIERARCHY_EVENT_CODES.configurationSecretWritten,
       message: `Repository ${input.configurationType} "${input.name}" written`,
-      // Value never recorded — name/metadata only (security contract "secret values
-      // must never be recorded, displayed, or made exportable").
       metadata: {
         repositoryId,
         configurationType: input.configurationType,
@@ -227,12 +218,6 @@ export class RepoConfigBrokerService {
     return { written: true };
   }
 
-  /**
-   * Production is hard-blocked this session regardless of role (configuration safety rule) —
-   * checked AFTER confirming the caller can see the repository at all, so an
-   * unrelated caller still gets 404 (existence-hiding, resource visibility rule) rather than
-   * a 403 that would confirm the repository exists.
-   */
   private async assertWriteAccess(
     repositoryId: string,
     userId: string,
@@ -245,10 +230,6 @@ export class RepoConfigBrokerService {
     const { repository, viaManager } =
       await this.accessService.assertRepositoryVisible(repositoryId, userId);
 
-    // Repository-level GitHub Actions secrets/variables are written with an
-    // installation token, so the authority is the global app_role allow-list
-    // (admin | member), not manager/assignee derivation. Visibility (404)
-    // came first above; an unresolved role is refused (fail closed).
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageEnvVars(role)) {
       throw forbidden(

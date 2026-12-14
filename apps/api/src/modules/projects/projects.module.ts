@@ -67,10 +67,10 @@ import { ProjectVisibilityModule } from './project-visibility.module';
   imports: [
     DatabaseModule,
     EventsModule,
-    GithubModule, // GithubService
-    CiModule, // CiService
-    RuntimeModule, // ProjectDeploymentProvisioningService
-    SubscriptionModule, // SubscriptionService (needed by SubscriptionGuard)
+    GithubModule,
+    CiModule,
+    RuntimeModule,
+    SubscriptionModule,
     UsageModule,
     AuditModule,
     WorkspacesModule,

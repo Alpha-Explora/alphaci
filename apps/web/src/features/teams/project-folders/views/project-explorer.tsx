@@ -90,15 +90,6 @@ function MoveNoticeBanner({
   );
 }
 
-/**
- * A team's Projects: the list, or one Project opened in place.
- *
- * It draws no head of its own: the Projects page's heading carries the count
- * and the create actions (Create project for a Product owner or admin, and an
- * admin's "⋯" Add repository), fed by ProjectExplorerHost. `create` is the
- * New Project dialog, owned by the host so the heading's Create project and
- * the empty state's "Create the first Project" open the same one.
- */
 export function ProjectExplorer({
   vm,
   create,
@@ -146,40 +137,18 @@ export function ProjectExplorer({
   );
 }
 
-/** The create actions the page heading offers, already filtered by role. */
 export interface ProjectExplorerActions {
-  /**
-   * Opens the New Project dialog (an empty Project: name and description);
-   * null unless the caller is a Product owner or admin.
-   */
   createEmptyProject: (() => void) | null;
-  /**
-   * The create-repository wizard for this team with no Project chosen; admin
-   * only. A Developer adds repositories from a Project's card or detail.
-   */
   addRepositoryHref: string | null;
 }
 
 export interface ProjectExplorerSlot {
-  /** Projects in the team, or null while loading — the heading's count. */
   count: number | null;
-  /**
-   * A Project is open in place. The page then hides its list heading (the
-   * count, Show guide and Create project): the Project's own title and
-   * actions head the screen.
-   */
   folderOpen: boolean;
-  /** The explorer itself: the Project cards, or one Project opened in place. */
   panel: ReactNode;
   actions: ProjectExplorerActions;
 }
 
-/**
- * Loads a team's Projects once and hands the caller the count, the create
- * actions and the explorer panel. A render prop, so the Projects page can put
- * the count and the actions in its own heading without wiring the view-models
- * by hand.
- */
 export function ProjectExplorerHost({
   groupId,
   groupName,
@@ -191,9 +160,7 @@ export function ProjectExplorerHost({
   groupId: string;
   groupName: string;
   qaChecklistsEnabled: boolean;
-  /** Open this Project's detail on arrival (a `/workflows?project=` link). */
   initialFolderId?: string | null;
-  /** Open the New Project dialog on arrival (a `/workflows?new=project` link). */
   openNewProjectOnArrival?: boolean;
   children: (explorer: ProjectExplorerSlot) => ReactNode;
 }>) {

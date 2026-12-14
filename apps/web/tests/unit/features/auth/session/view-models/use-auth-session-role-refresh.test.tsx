@@ -4,8 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useAuthSession } from '@/features/auth/session';
 import type { AuthMeResponse } from '@/shared/api/contracts';
 
-/* ── Mocks ───────────────────────────────────────────────────────────────── */
-
 const mockGetAuthSession = jest.fn();
 
 class MockApiError extends Error {
@@ -22,8 +20,6 @@ jest.mock('../../../../../../src/features/auth/session/data/auth-api', () => ({
     }
   },
 }));
-
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
 
 function makeSession(appRole: 'admin' | 'lead' | 'member'): AuthMeResponse {
   return {
@@ -58,9 +54,6 @@ function renderHook(): {
 } {
   const harness: Harness = { latest: null };
 
-  // The hook result is published through an effect rather than assigned during
-  // render: react-hooks/immutability forbids mutating outer scope in a render
-  // body, and an effect is also the only point where the value is committed.
   function Probe() {
     const session = useAuthSession();
     useEffect(() => {
@@ -85,15 +78,12 @@ async function flush() {
   });
 }
 
-/* ── Tests ───────────────────────────────────────────────────────────────── */
-
 describe('useAuthSession — role refresh on focus', () => {
   beforeEach(() => {
     mockGetAuthSession.mockReset();
   });
 
   it('picks up a role change when the tab regains focus', async () => {
-    // A developer promoted to team-lead in GitHub while this tab sat open.
     mockGetAuthSession
       .mockResolvedValueOnce(makeSession('member'))
       .mockResolvedValueOnce(makeSession('lead'));
@@ -109,8 +99,6 @@ describe('useAuthSession — role refresh on focus', () => {
     await flush();
 
     expect(harness.latest?.session?.appRole).toBe('lead');
-    // The whole point of the background refresh: it must NOT bounce the UI
-    // through a loading state on every tab switch.
     expect(harness.latest?.status).toBe('signed-in');
 
     act(() => root.unmount());
@@ -131,8 +119,6 @@ describe('useAuthSession — role refresh on focus', () => {
     });
     await flush();
 
-    // A transient failure must never sign the user out or surface an error —
-    // the next real request will handle a genuinely dead session.
     expect(harness.latest?.status).toBe('signed-in');
     expect(harness.latest?.session?.appRole).toBe('lead');
     expect(harness.latest?.error).toBeNull();

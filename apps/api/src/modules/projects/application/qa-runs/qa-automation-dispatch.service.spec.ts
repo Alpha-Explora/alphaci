@@ -66,7 +66,6 @@ function setup({
   iteration?: ProjectIterationRow;
   run?: QaProjectRunRow | null;
   branchHeads?: Record<string, string>;
-  /** The GitHub App installation token; null = no installation resolves. */
   installationToken?: string | null;
   dispatchResult?:
     | { dispatched: true }
@@ -101,7 +100,6 @@ function setup({
       Promise.resolve([`env-${projectId}`]),
     ),
   } as unknown as jest.Mocked<QaProjectRunsRepository>;
-  // The web app runs on an on-prem host; the API has no host address.
   const onprem = {
     environmentAddress: jest.fn(
       (_projectId: string, environmentIds: readonly string[]) =>
@@ -174,7 +172,6 @@ describe('QaAutomationDispatchService (Project runs)', () => {
       'uat',
       undefined,
     );
-    // An environment on a host is tested at its address, passed as inputs.
     expect(github.dispatchWorkflow).toHaveBeenCalledWith(
       'app-token',
       'acme/web',

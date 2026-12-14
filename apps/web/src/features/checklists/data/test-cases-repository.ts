@@ -7,12 +7,6 @@ import type {
 } from '../model/test-case-types';
 import { record } from '../model/wire-readers';
 
-/* The only place in the checklists domain that writes QA's test cases: the
- * categories and test cases under a User story (ADR-0014, amendment 10).
- * Only the QA Team and admins may; the server refuses everyone else with
- * TEST_CASE_MANAGE_FORBIDDEN. Every write answers the story's whole set,
- * normalised here. Edits carry the row version read. */
-
 const enc = encodeURIComponent;
 
 function storyPath(requirementId: string, itemId: string): string {
@@ -62,7 +56,6 @@ export const testCasesRepository = {
     );
   },
 
-  /** Deletes the category with its test cases. */
   deleteCategory(
     requirementId: string,
     itemId: string,

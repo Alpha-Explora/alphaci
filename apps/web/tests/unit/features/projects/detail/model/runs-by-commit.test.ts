@@ -40,8 +40,6 @@ function report(commitSha: string, stages: StageReport[]): RunGroup {
 
 describe('groupRunsByCommit', () => {
   it('gathers the chained workflows of one commit into one execution', () => {
-    // The backend is explicit that the stages of one execution share only the
-    // commit SHA, because each chained workflow gets its own run_id.
     const commits = groupRunsByCommit(
       [
         run('abc', '2026-09-10T10:00:00Z'),
@@ -54,7 +52,6 @@ describe('groupRunsByCommit', () => {
 
     expect(commits).toHaveLength(1);
     expect(commits[0]!.runs).toHaveLength(3);
-    // Newest hoisted, so the row header describes the latest attempt.
     expect(commits[0]!.latest.createdAt).toBe('2026-09-10T10:02:00Z');
   });
 
@@ -70,8 +67,6 @@ describe('groupRunsByCommit', () => {
   });
 
   it('leaves the report null when GitHub ran something we never graded', () => {
-    // The case the stage resolver exists for: a workflow rejected at startup
-    // executes nothing, so it cannot report, and null is the honest answer.
     const commits = groupRunsByCommit(
       [run('ungraded', '2026-09-10T10:00:00Z')],
       [report('other', [stage('access', 'success')])],
@@ -118,8 +113,6 @@ describe('commitHeadline', () => {
   });
 
   it('takes the headline from the report, not the newest run', () => {
-    // The screenshot bug: the package workflow went green, so the newest run
-    // said success while the pipeline as a whole had a failed quality stage.
     const [commit] = groupRunsByCommit(
       [ghRun('success')],
       [
@@ -151,7 +144,6 @@ describe('commitHeadline', () => {
     expect(commitHeadline(commit!).tone).toBe('running');
   });
 
-  /* GitHub refused to start the workflow: nothing passed, so it is red. */
   it('reads a run GitHub refused to start as a failure', () => {
     const [commit] = groupRunsByCommit([ghRun('startup_failure')], [], 'dev');
 
@@ -174,21 +166,6 @@ describe('commitHeadline', () => {
 });
 
 describe('groupRunsByCommit — the report must match the branch, not just the sha', () => {
-  /*
-   * Taken from real data: Alphaexplora-Sandbox/testapp1234 commit a98cf82
-   * exists on dev, uat and main, because a promotion fast-forwards the same
-   * commit onto the next tier. Each branch ran its own pipeline and has its own
-   * report:
-   *
-   *   dev   access success, quality failure          (no package row at all)
-   *   main  access success, quality failure, package success
-   *
-   * Keying the join on the sha alone attached whichever report came first, and
-   * the product showed `dev` with PACKAGE success — reading main's report for
-   * dev's commit. Dev's package should read blocked, since dev's quality
-   * failed. Reporting a stage as passing when it never ran on that branch is
-   * the worst direction for this to be wrong in.
-   */
   const devReport = {
     runId: 1,
     repoFullName: 'o/r',
@@ -221,7 +198,6 @@ describe('groupRunsByCommit — the report must match the branch, not just the s
   };
 
   it("does not read another branch's report for the same commit", () => {
-    // main is listed first, so a sha-only join would take it.
     const commits = groupRunsByCommit([ghRun], [mainReport, devReport], 'dev');
 
     expect(commits[0]!.report!.branch).toBe('dev');

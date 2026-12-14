@@ -15,27 +15,16 @@ import type {
   DeploymentProvisioningResult,
 } from '#kernel/ports/deployment-runtime.port';
 
-/**
- * Hosting request for one repository. The shape and validation are the ones
- * POST /projects uses (CreateProjectRequest.deploymentProvisioning); the class
- * is declared here only because identity-access cannot import a Projects DTO.
- * The nested object is passed through untouched and validated against
- * Projects' own DeploymentProvisioningRequestDto (whitelist + forbidNonWhitelisted)
- * by the provisioning adapter, before any GitHub call.
- */
 export class CreateDeliveryProjectRepositoryDto {
-  /** GitHub repository name. */
   @IsString()
   @MinLength(1)
   @MaxLength(100)
   name: string = '';
 
-  /** Private by default; public is allowed exactly as in the wizard. */
   @IsOptional()
   @IsIn(['private', 'public'])
   visibility?: 'private' | 'public';
 
-  /** Stack from GET /catalog/project-options (frontend or backend type). */
   @IsString()
   @MinLength(1)
   projectTypeId: string = '';
@@ -44,7 +33,6 @@ export class CreateDeliveryProjectRepositoryDto {
   @IsString()
   workflowRecipeId?: string;
 
-  /** Display/service name. Defaults to `name`. */
   @IsOptional()
   @IsString()
   @MinLength(2)
@@ -79,20 +67,13 @@ export class CreateDeliveryProjectRepositoryDto {
   @MaxLength(200)
   outputFileName?: string;
 
-  /**
-   * Same shape as CreateProjectRequest.deploymentProvisioning. Omitted: the
-   * managed defaults apply (frontend to Vercel, backend to Render).
-   */
   @IsOptional()
   @IsObject()
   deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
-/** What the hosting step did, for the UI to show without parsing targets. */
 export interface RepositoryHostingSummary {
-  /** `skipped` = no hosting was requested or configured. */
   outcome: 'provisioned' | 'partial' | 'failed' | 'skipped';
-  /** One entry per hosting target (or env var) that did not succeed. */
   failures: Array<{
     slot: string;
     provider: string;

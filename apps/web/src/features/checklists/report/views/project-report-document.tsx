@@ -96,16 +96,10 @@ function MetaGrid({ report }: Readonly<{ report: QaProjectReport }>) {
   );
 }
 
-/**
- * What the host draws for one repository's screenshots. The Project page owns
- * the screenshots (their storage, their images), so the report asks it rather
- * than reaching into it.
- */
 export type RenderVisualEvidence = (
   repository: QaProjectReportRepository,
 ) => ReactNode;
 
-/** An appendix: the screenshots are the branch's latest run, so they come after the signed record. */
 function VisualEvidenceSection({
   report,
   render,
@@ -124,7 +118,6 @@ function VisualEvidenceSection({
   );
 }
 
-/** The fixed Project report template. Pure rendering of a server-built `qa-report/v2`. */
 export function ProjectQaReportDocument({
   report,
   renderVisualEvidence,
@@ -132,7 +125,6 @@ export function ProjectQaReportDocument({
 }: Readonly<{
   report: QaProjectReport;
   renderVisualEvidence?: RenderVisualEvidence;
-  /** Each item's own screenshots, under it in the checklist. The appendix above is separate. */
   renderItemEvidence?: RenderItemEvidence;
 }>) {
   return (

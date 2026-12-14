@@ -84,7 +84,6 @@ const webAutomation: QaRunAutomation = {
   quality: null,
 };
 
-/** An older pipeline: failures only, no cases. */
 const apiAutomation: QaRunAutomation = {
   verify: null,
   quality: {
@@ -348,7 +347,6 @@ describe('QA report workbook', () => {
       'Checkout',
     ]);
     const notes = workbook.getWorksheet('Checklist');
-    // A note that looks like a formula stays text.
     expect(notes?.getRow(2).values).toContain('=SUM(A1)');
   });
 });

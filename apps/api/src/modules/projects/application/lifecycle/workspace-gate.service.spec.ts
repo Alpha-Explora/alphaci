@@ -108,7 +108,6 @@ describe('WorkspaceGateService Feature-before-repository gate', () => {
       deliveryProjectId: 'dp-1',
     });
     expect(readiness.countActiveFeatures).toHaveBeenCalledWith(['dp-1']);
-    // Refused up front: nothing after the gate ran.
     expect(projectsRepository.canCreateInWorkspace).toHaveBeenCalledWith(
       'user-1',
       'ws-1',

@@ -1,50 +1,24 @@
-/**
- * What each tool in a job actually said, in one line per tool.
- *
- * A step tells you `Run npm run lint` failed. The number that makes it
- * actionable — three errors, or coverage at 78% against a 90% gate — is in the
- * step's output, in a format only that tool writes. This reads it out.
- *
- * Table-driven on purpose: a tool is an id, a label, how to recognise it and
- * how to read its result. Adding one is an entry, not a branch in a function,
- * and a tool nobody taught us still gets the generic count below.
- *
- * Every extractor is deliberately narrow. A number we are not sure of is worse
- * than no number, because a wrong count sends someone looking in the wrong
- * place — so an unrecognised format returns null and the row falls back to the
- * outcome alone.
- *
- * Pure: no React, no fetch.
- */
-
 import type { JobLogSection } from './job-log-sections';
 
 export type ToolOutcome = 'passed' | 'failed' | 'unknown';
 
 export interface ToolResult {
-  /** Stable id, for keys and tests. */
   tool: string;
-  /** How the tool is named in the product's vocabulary. */
   label: string;
   outcome: ToolOutcome;
-  /** The actionable part: "3 errors, 12 warnings". Null when unreadable. */
   summary: string | null;
 }
 
 interface ToolReader {
   tool: string;
   label: string;
-  /** Recognises the step that runs this tool. */
   matches: RegExp;
-  /** Reads the tool's own result line out of its output. */
   read: (text: string) => string | null;
 }
 
-/** `many` is given where adding an s is wrong: advisory → advisories. */
 const plural = (count: number, noun: string, many = `${noun}s`) =>
   `${String(count)} ${count === 1 ? noun : many}`;
 
-/** Coverage is reported by the test step, in whichever tool's dialect. */
 function coverageClause(text: string): string | null {
   const istanbul = /All files\s*\|\s*([\d.]+)/.exec(text);
   if (istanbul) return `coverage ${istanbul[1]}%`;
@@ -85,8 +59,6 @@ const READERS: ToolReader[] = [
   {
     tool: 'jest',
     label: 'Unit tests (Jest)',
-    // `(?!:)` keeps `npm run test:e2e` for Playwright: a matcher that claims a
-    // step it cannot read leaves the row with no numbers at all.
     matches: /jest|(?:npm |run )test\b(?!:)/i,
     read: (text) => {
       const tests =
@@ -266,7 +238,6 @@ function sectionText(section: JobLogSection): string {
   return section.lines.map((line) => line.text).join('\n');
 }
 
-/** The step's own name, when no known tool claims it. */
 function generic(section: JobLogSection): ToolResult {
   const errors = section.lines.filter(
     (line) => line.severity === 'error',
@@ -280,12 +251,6 @@ function generic(section: JobLogSection): ToolResult {
   };
 }
 
-/**
- * What one step's tool concluded.
- *
- * Matched on the command the step ran rather than on its output, so a step
- * that failed before producing any is still attributed to the right tool.
- */
 export function toolResultForSection(section: JobLogSection): ToolResult {
   const haystack = `${section.title} ${section.command ?? ''}`;
   const reader = READERS.find((candidate) => candidate.matches.test(haystack));
@@ -299,13 +264,6 @@ export function toolResultForSection(section: JobLogSection): ToolResult {
   };
 }
 
-/**
- * One line per step that ran a tool.
- *
- * The runner's own set-up steps are dropped: nobody debugging a pipeline needs
- * "Checkout" and "Set up job" restated, and leaving them in buries the four
- * rows that carry the answer among a dozen that never vary.
- */
 const RUNNER_NOISE =
   /^(Job start|Set up job|Checkout|Post |Complete job|Set up runner|Runner Image)/i;
 

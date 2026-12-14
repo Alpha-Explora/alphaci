@@ -100,9 +100,6 @@ const reportFixture = (overrides: Partial<QaReport> = {}): QaReport => ({
   ...overrides,
 });
 
-// The controller always constructs StreamableFile from a Buffer, so the
-// stream only ever yields Buffer chunks; the explicit cast (rather than
-// `Buffer.from(chunk)` on an implicit `any`) keeps this typesafe.
 async function readStreamable(file: StreamableFile): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of file.getStream()) {

@@ -1,11 +1,3 @@
-/* Pure rules for the Overview's "My QA items" card: reading the response,
- * folding a write's result back in, and what a developer may set on an item
- * from outside QA Studio. No React, no fetch.
- *
- * Both lists are read through a normaliser: an older backend sends only
- * `items` from qa-returned-items, a newer one may add fields, and a partial
- * row must degrade to "read-only", never to a control the server refuses. */
-
 import type {
   ChecklistTargetPersona,
   ChecklistVerificationType,
@@ -30,8 +22,6 @@ const PERSONAS: ReadonlyArray<ChecklistTargetPersona> =
 const VERIFICATION_TYPES: ReadonlyArray<ChecklistVerificationType> =
   VERIFICATION_TYPE_OPTIONS.map((option) => option.value);
 
-/* ── Reading the response ────────────────────────────────────────────────── */
-
 function actorFrom(value: unknown): QaActor | null {
   const raw = record(value);
   const id = text(raw?.id);
@@ -47,7 +37,6 @@ function fixRequestFrom(value: unknown): QaFixRequest | null {
   return { requestedAt, requestedBy, note: text(raw?.note) };
 }
 
-/** A row version the server can compare, or null (then the item is read-only). */
 function rowVersionFrom(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
     ? value
@@ -58,7 +47,6 @@ function positionFrom(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
-/** What was recorded against the item. */
 function recordedFrom(raw: Loose) {
   return {
     notes: text(raw.notes),
@@ -89,7 +77,6 @@ function itemFrom(raw: Loose, runId: string): QaRunItem | null {
     status,
     ...recordedFrom(raw),
     rowVersion: rowVersion ?? 0,
-    // No row version, no write: the server would refuse it as stale.
     canUpdate: raw.canUpdate === true && rowVersion !== null,
     previous: null,
   };
@@ -116,7 +103,6 @@ function entriesFrom(value: unknown): QaReturnedItem[] {
     .filter((entry): entry is QaReturnedItem => entry !== null);
 }
 
-/** Any input to the card's two lists. Absent lists are empty; broken rows are dropped. */
 export function normalizeMyQaItems(value: unknown): QaMyItemsResponse {
   const raw = record(value) ?? {};
   return {
@@ -125,7 +111,6 @@ export function normalizeMyQaItems(value: unknown): QaMyItemsResponse {
   };
 }
 
-/** The older qa-returned-items reply, in the same shape (no developer items). */
 export function myItemsFromReturned(value: unknown): QaMyItemsResponse {
   return { returned: entriesFrom(record(value)?.items), developerItems: [] };
 }
@@ -133,8 +118,6 @@ export function myItemsFromReturned(value: unknown): QaMyItemsResponse {
 export function myItemsCount(data: QaMyItemsResponse): number {
   return data.returned.length + data.developerItems.length;
 }
-
-/* ── After a write ───────────────────────────────────────────────────────── */
 
 function patchEntries(entries: QaReturnedItem[], run: QaRun): QaReturnedItem[] {
   return entries.map((entry) => {
@@ -144,10 +127,6 @@ function patchEntries(entries: QaReturnedItem[], run: QaRun): QaReturnedItem[] {
   });
 }
 
-/**
- * Fold the run a PATCH returned into both lists, so the row shows the
- * server's state (status, new rowVersion) at once, without a reload.
- */
 export function applyRunToMyItems(
   data: QaMyItemsResponse,
   run: QaRun,
@@ -158,14 +137,6 @@ export function applyRunToMyItems(
   };
 }
 
-/* ── What a developer may do from the Overview ───────────────────────────── */
-
-/**
- * The run context `allowedItemStatuses` and `canEditItem` expect, for an item
- * listed outside its run. Only the item's own `canUpdate` grants anything, and
- * "Returned to dev" is never offered here: returning is QA's call, made in QA
- * Studio.
- */
 export function developerItemRun(
   entry: Pick<QaReturnedItem, 'item'>,
 ): Pick<QaRun, 'status' | 'permissions'> {
@@ -189,12 +160,10 @@ export function myItemKey(
 
 export interface MyItemsCommitGroup {
   key: string;
-  /** "uat @ 9f8e7d6". */
   label: string;
   entries: QaReturnedItem[];
 }
 
-/** Developer items grouped by the commit they are checked on, in first-seen order. */
 export function groupByCommit(
   entries: ReadonlyArray<QaReturnedItem>,
 ): MyItemsCommitGroup[] {

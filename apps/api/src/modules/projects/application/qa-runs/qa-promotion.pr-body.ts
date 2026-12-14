@@ -1,23 +1,13 @@
 import type { QaPromotionChecklist } from './qa-promotion.contracts';
 
-/** The Project run behind a promotion, for the pull request body. */
 export interface QaPromotionRunSummary {
   runId: string;
   repositories: ReadonlyArray<{
     repoFullName: string;
-    /** The uat head the run captured; null when this repository joined after it. */
     runSha: string | null;
   }>;
 }
 
-/**
- * The body of the "Promote uat to main" pull request this feature opens,
- * listing each requirement the approving Project run covered and the
- * repositories (with the heads) it captured. Only ever called once the gate has
- * already confirmed the Project's latest signed-off run is Approved and
- * current -- runId/verdict fall back to "unknown" defensively rather than
- * throwing, since the type itself still allows null.
- */
 export function buildQaPromotionPullRequestBody(
   checklists: QaPromotionChecklist[],
   headSha: string,

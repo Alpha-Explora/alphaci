@@ -1,7 +1,3 @@
-/* CI run report rules — reading the server's `ci-run-report/v1`, naming its
- * files, linking to its print page and wording its states. Pure: no React, no
- * fetch. */
-
 import type {
   RunOverallStatus,
   StageId,
@@ -64,7 +60,6 @@ function summaryOf(raw: unknown): CiRunReportSummary {
   };
 }
 
-/** The execution a report names, or null when any part is missing. */
 function refOf(raw: Record<string, unknown> | null): CiRunReportRef | null {
   const repoFullName = text(raw?.repoFullName);
   const branch = text(raw?.branch);
@@ -87,10 +82,6 @@ function stagesOf(value: unknown): CiRunReportStage[] {
     .filter((stage): stage is CiRunReportStage => stage !== null);
 }
 
-/**
- * The report as the server sent it. Null when it names no execution, so the
- * page says so instead of drawing an empty sheet.
- */
 export function normalizeCiRunReport(value: unknown): CiRunReport | null {
   const raw = record(value);
   const ref = refOf(raw);
@@ -107,7 +98,6 @@ export function normalizeCiRunReport(value: unknown): CiRunReport | null {
   };
 }
 
-/** "CI-Results-orders-api-uat-a1b2c3d" — no extension. The backend names its download the same way. */
 export function ciRunReportBaseName(ref: CiRunReportRef): string {
   const repo = sanitizeFilenamePart(
     ref.repoFullName.split('/').pop() ?? ref.repoFullName,
@@ -124,7 +114,6 @@ export function ciRunReportFilename(
   return `${ciRunReportBaseName(ref)}.${extension}`;
 }
 
-/** The query the report endpoint and the print page both take. */
 export function ciRunReportQuery(
   ref: CiRunReportRef,
   extra: Record<string, string> = {},
@@ -138,7 +127,6 @@ export function ciRunReportQuery(
   return params.toString();
 }
 
-/** The printable report page. `print` asks it to open the print dialog once. */
 export function ciRunReportPageHref(
   ref: CiRunReportRef,
   options: { print?: boolean } = {},
@@ -146,7 +134,6 @@ export function ciRunReportPageHref(
   return `/runs/report?${ciRunReportQuery(ref, options.print ? { print: '1' } : {})}`;
 }
 
-/** The execution a page's query names, or null when any part is missing. */
 export function ciRunReportRefFromQuery(
   params: { get(name: string): string | null } | null,
 ): CiRunReportRef | null {
@@ -157,8 +144,6 @@ export function ciRunReportRefFromQuery(
     ? { repoFullName, branch, commitSha }
     : null;
 }
-
-/* ── Wording ────────────────────────────────────────────────────────────── */
 
 const STAGE_TITLES: Record<StageId, string> = {
   access: 'Access',
@@ -215,7 +200,6 @@ export function ciStageTone(status: StageStatus): CiTone {
   return 'neutral';
 }
 
-/** "1 of 4 stages passed, 1 failed, 2 not run". */
 export function ciSummaryLine(summary: CiRunReportSummary): string {
   const parts = [`${summary.passed} of ${summary.stages} stages passed`];
   if (summary.failed > 0) parts.push(`${summary.failed} failed`);

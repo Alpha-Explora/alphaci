@@ -8,17 +8,9 @@ export interface DirectoryAccount {
   name: string | null;
   email: string | null;
   avatarUrl: string | null;
-  /** Already an active member of the workspace passed in, if any. */
   isActiveMember: boolean;
 }
 
-/**
- * AlphaCI accounts, as the member directory sees them. An account counts
- * once it is not archived. Whether its owner belongs in the directory is the
- * source's decision, never a column here: the old `is_internal = true` filter
- * is only ever set on a deployment with GITHUB_INTERNAL_ORG, so every other
- * deployment had an empty directory.
- */
 @Injectable()
 export class DirectoryAccountsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -80,7 +72,6 @@ export class DirectoryAccountsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** Every active account, as directory people: the `accounts` source. */
   async listActivePeople(): Promise<
     Array<{ login: string; avatarUrl: string | null }>
   > {

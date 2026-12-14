@@ -230,7 +230,6 @@ function RepositoryDetail({
   );
 }
 
-/** Public view for the repository detail route. */
 export function RepositoryDetailView() {
   const { groupId, repositoryId } = useGroupRepositoryRouteViewModel();
   return (

@@ -1,27 +1,11 @@
-/**
- * create-project-tour.ts
- *
- * Builds and returns a configured driver.js instance that guides a new user
- * step-by-step through the Create Project (Setup) form.
- *
- * Client-only module — must never be imported in a Server Component.
- */
-
 import { driver, type DriveStep, type Driver } from 'driver.js';
 
 export interface TourCallbacks {
-  /** Called once when the tour finishes (completed all steps or user skipped). */
   onFinished: () => void;
 }
 
-/**
- * The selector for the final Create-button step. This step is always kept
- * in the filtered set regardless of DOM presence — the button is guaranteed
- * to exist whenever the Setup form is rendered.
- */
 const CREATE_BUTTON_SELECTOR = "[data-testid='setup-project-button']";
 
-/** Ordered tour steps anchored to the Setup form. */
 function buildSteps(): DriveStep[] {
   return [
     {
@@ -107,34 +91,15 @@ function buildSteps(): DriveStep[] {
   ];
 }
 
-/**
- * Filters steps so that only those whose anchor element currently exists in
- * the DOM are included. The Create-button step is always retained because
- * the button is guaranteed to be present whenever the Setup form is rendered.
- *
- * This prevents driver.js from erroring or jumping when fields that are
- * conditionally rendered (e.g. #node-version only appears for a stack that
- * runs on Node) are absent from the DOM at tour-start time.
- */
 export function filterStepsForDom(steps: DriveStep[]): DriveStep[] {
   return steps.filter((step) => {
     const selector = step.element as string | undefined;
     if (!selector) return true;
-    // Always keep the create-button step.
     if (selector === CREATE_BUTTON_SELECTOR) return true;
     return document.querySelector(selector) !== null;
   });
 }
 
-/**
- * Creates a configured driver.js instance.
- * Steps are filtered to those present in the DOM at call time, so conditional
- * form fields that are not rendered for the current repo shape are skipped.
- *
- * Caller is responsible for calling `.drive()` to start the tour.
- * The `onFinished` callback fires exactly once when the tour ends
- * (whether the user completes all steps or dismisses early).
- */
 export function createProjectTour(callbacks: TourCallbacks): Driver {
   let finished = false;
 
@@ -156,7 +121,6 @@ export function createProjectTour(callbacks: TourCallbacks): Driver {
   });
 }
 
-/** Returns the ordered step definitions — useful for unit tests. */
 export function getProjectTourSteps(): DriveStep[] {
   return buildSteps();
 }

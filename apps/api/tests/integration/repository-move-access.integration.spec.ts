@@ -6,13 +6,6 @@ import type { OutboxRepository } from '../../src/kernel/events/outbox.repository
 import { AssignmentsRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/assignments.repository';
 import { RepositoriesRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/repositories.repository';
 
-/**
- * The two queries behind "moving a repository follows Project membership":
- * who is assigned to it, and the move itself inside a transaction. Seeds one
- * team with two Projects inside a transaction that is rolled back, with
- * foreign-key triggers off so no systems or workspaces are needed. Runs only
- * against the disposable Postgres of the integration runner (SUPABASE_DB_URL).
- */
 const dbUrl = process.env['SUPABASE_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -97,7 +90,6 @@ describeDatabase(
         name: 'Ada Lovelace',
         assignmentId: expect.any(String),
       });
-      // A person with no display name shows by their GitHub login.
       expect(people[1]?.name).toMatch(/^bob-/);
       expect(people[1]?.login).toBe(people[1]?.name);
     });

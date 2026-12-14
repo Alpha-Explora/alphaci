@@ -10,27 +10,13 @@ import {
 } from 'framer-motion';
 import { useTheme } from '@/shared/layout/theme-context';
 
-/* FlowBackground
-   ──────────────
-   - Dark mode  : aurora orbs animated via pure CSS keyframes (compositor thread,
-                  no JS frame budget), wrapped in a single motion layer so they
-                  gain scroll parallax like everything else.
-   - Light mode : framer-motion animated orbs tuned for a light palette, each with
-                  a continuous idle drift PLUS a scroll-linked parallax offset.
-   - Reduced motion: a static aurora gradient for both themes. */
-
-/* ── Scroll parallax depths ──────────────────────────────────────────────────
-   These numbers are the "feel" of the scroll effect: how far (in px) each orb
-   travels over a full-page scroll. Negative = drifts up, positive = drifts down.
-   Larger magnitude = the orb feels "closer" to the viewer (moves more). Tune
-   freely — these are the main knobs for how dramatic the scroll motion is. */
 const PARALLAX = {
-  upSlow: -130, // far background orb, drifts up gently
-  downFast: 210, // foreground orb, rushes down (opposite direction = depth)
+  upSlow: -130,
+  downFast: 210,
   upMed: -80,
   downMed: 120,
-  darkLayer: -100, // whole dark-mode orb field, subtle upward parallax
-  swellTo: 1.22, // scale orbs grow to as you scroll (1 → 1.22)
+  darkLayer: -100,
+  swellTo: 1.22,
 } as const;
 
 interface OrbProps {
@@ -45,7 +31,6 @@ interface OrbProps {
   opacity?: number;
 }
 
-/* A single light-mode orb: outer layer = scroll parallax, inner = idle drift. */
 function LightOrb({
   scrollY,
   scrollScale,
@@ -119,8 +104,6 @@ export function FlowBackground({
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
-  // Scroll progress drives every parallax transform below. Hooks must run
-  // unconditionally, so we build them before any early return.
   const { scrollYProgress } = useScroll();
   const driftUpSlow = useTransform(
     scrollYProgress,
@@ -161,7 +144,6 @@ export function FlowBackground({
     );
   }
 
-  // Reduced motion → static gradient, no animation, no scroll coupling.
   if (reduced) {
     return (
       <div
@@ -182,13 +164,11 @@ export function FlowBackground({
 
   if (isLight) {
     return (
-      // opacity:1 inline overrides `[data-theme="light"] .flow-bg { opacity:.18 }`
       <div
         className="flow-bg"
         aria-hidden="true"
         style={{ ...ROOT_STYLE, opacity: 1 }}
       >
-        {/* Sky — top-right, drifts up slowly + swells on scroll */}
         <LightOrb
           scrollY={driftUpSlow}
           scrollScale={swellScale}
@@ -203,7 +183,6 @@ export function FlowBackground({
           duration={22}
           opacity={0.4}
         />
-        {/* Violet — top-left, rushes down (opposite direction reads as depth) */}
         <LightOrb
           scrollY={driftDownFast}
           scrollScale={swellScale}
@@ -218,7 +197,6 @@ export function FlowBackground({
           duration={26}
           opacity={0.38}
         />
-        {/* Emerald — bottom-left */}
         <LightOrb
           scrollY={driftUpMed}
           scrollScale={swellScale}
@@ -233,7 +211,6 @@ export function FlowBackground({
           duration={30}
           opacity={0.34}
         />
-        {/* Warm rose/amber — bottom-right accent */}
         <LightOrb
           scrollY={driftDownMed}
           scrollScale={swellScale}
@@ -249,7 +226,6 @@ export function FlowBackground({
           blur={56}
           opacity={0.3}
         />
-        {/* Dot-grid texture — dark dots read well on the light base */}
         <div
           style={{
             position: 'absolute',
@@ -263,8 +239,6 @@ export function FlowBackground({
     );
   }
 
-  // Dark mode — keep the CSS-keyframe orbs, wrapped in one motion layer that
-  // shifts with scroll. CSS keyframes stay on the compositor thread.
   return (
     <div className="flow-bg" aria-hidden="true" style={ROOT_STYLE}>
       <motion.div
@@ -275,7 +249,6 @@ export function FlowBackground({
           willChange: 'transform',
         }}
       >
-        {/* Orb 1 — blue, top-right */}
         <div
           style={{
             position: 'absolute',
@@ -292,7 +265,6 @@ export function FlowBackground({
           }}
         />
 
-        {/* Orb 2 — violet, top-left */}
         <div
           style={{
             position: 'absolute',
@@ -309,7 +281,6 @@ export function FlowBackground({
           }}
         />
 
-        {/* Orb 3 — cyan, bottom-center-left */}
         <div
           style={{
             position: 'absolute',
@@ -326,7 +297,6 @@ export function FlowBackground({
           }}
         />
 
-        {/* Orb 4 — emerald, bottom-right */}
         <div
           style={{
             position: 'absolute',
@@ -343,7 +313,6 @@ export function FlowBackground({
           }}
         />
 
-        {/* Orb 5 — deep indigo, center-bottom anchor */}
         <div
           style={{
             position: 'absolute',
@@ -361,7 +330,6 @@ export function FlowBackground({
           }}
         />
 
-        {/* Dot-grid texture overlay */}
         <div
           style={{
             position: 'absolute',

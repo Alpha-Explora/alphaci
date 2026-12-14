@@ -103,8 +103,6 @@ describe('schema ownership gate', () => {
     expect(schemaGate.resolveKnownUnqualifiedTable('billing_profiles')).toBe(
       'billing',
     );
-    // app_users intentionally existed in both the legacy public schema and
-    // identity, so the gate refuses to guess which search_path is active.
     expect(schemaGate.resolveKnownUnqualifiedTable('app_users')).toBeNull();
   });
 });

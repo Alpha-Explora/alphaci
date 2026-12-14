@@ -117,7 +117,6 @@ describe('useProjectRequirementsViewModel', () => {
     expect(vm.current().status).toBe('ready');
     expect(vm.current().functional.map((entry) => entry.id)).toEqual(['req-1']);
     expect(vm.current().system.map((entry) => entry.id)).toEqual(['req-sys']);
-    // The server's "no" wins over the Product owner's role.
     expect(vm.current().permissions).toEqual({
       canManage: false,
       canSetProgress: true,
@@ -224,13 +223,11 @@ describe('useRequirementDialogViewModel', () => {
     });
     expect(repo.createBatch).not.toHaveBeenCalled();
 
-    // Card 1: a name and its stories, built row by row as the dialog does.
     act(() => vm.current().updateCard('card-1', { name: 'Wallet' }));
     act(() => vm.current().editCardStory('card-1', 0, 'Save a card'));
     act(() => vm.current().addCardStory('card-1', 0));
     act(() => vm.current().editCardStory('card-1', 1, 'Pay with it'));
     act(() => vm.current().addCardStory('card-1'));
-    // A multi-line paste is split into rows, and the input does not take it.
     let handled = false;
     act(() => {
       handled = vm
@@ -247,13 +244,11 @@ describe('useRequirementDialogViewModel', () => {
     act(() => vm.current().removeCardStory('card-1', 2));
     expect(vm.current().cardErrors).toEqual({});
 
-    // Card 2 named; card 3 left blank and ignored.
     let second: string | null = null;
     act(() => {
       second = vm.current().addCard();
     });
     expect(second).toBe('card-2');
-    // The new one opens in the editor.
     expect(vm.current().selectedKey).toBe('card-2');
     act(() => vm.current().updateCard('card-2', { name: 'Refunds' }));
     act(() => {
@@ -309,7 +304,6 @@ describe('useRequirementDialogViewModel', () => {
     act(() => vm.current().editCardStory('card-2', 0, 'Pay later'));
     expect(vm.current().selectedKey).toBe('card-2');
     await act(async () => vm.current().submit());
-    // Card 1 comes first: its long story, row 0.
     expect(vm.current().selectedKey).toBe('card-1');
     expect(vm.current().cardFocus).toEqual({
       key: 'card-1',
@@ -347,14 +341,12 @@ describe('useRequirementDialogViewModel', () => {
     expect(vm.current().selectedKey).toBe('card-3');
     act(() => vm.current().removeCard('card-3'));
     expect(vm.current().selectedKey).toBe('card-1');
-    // Removing one that is not open keeps the selection.
     act(() => {
       vm.current().addCard();
     });
     act(() => vm.current().selectCard('card-1'));
     act(() => vm.current().removeCard('card-4'));
     expect(vm.current().selectedKey).toBe('card-1');
-    // A fresh dialog opens on its one card.
     act(() => vm.current().close());
     act(() => vm.current().openCreate('functional'));
     expect(vm.current().selectedKey).toBe('card-1');
@@ -391,7 +383,6 @@ describe('useRequirementDialogViewModel', () => {
     });
     expect(vm.current().selectedKey).toBe('card-2');
 
-    // Renaming that card retires the server's complaint.
     act(() => vm.current().updateCard('card-2', { name: 'Checkout' }));
     expect(vm.current().cardErrors).toEqual({});
   });

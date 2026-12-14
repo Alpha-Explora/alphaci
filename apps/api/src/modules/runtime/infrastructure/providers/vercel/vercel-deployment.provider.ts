@@ -21,16 +21,6 @@ import {
 } from '../core/legacy-provider.shared';
 
 const VERCEL_PRESENTATION: DeploymentProviderPresentation = {
-  /*
-   * Same derivation as VercelDeploymentPolicy.provisioning.resolvePublicUrl
-   * (and the deploy job and verify stage behind it): production is the
-   * project's own host, every other lane is the CLI-published branch alias
-   * `<branch>-<project>.vercel.app`.
-   *
-   * This used to build `<project>-git-<branch>-<team>`, an address Vercel only
-   * assigns to builds from its own Git integration. The pipeline deploys with
-   * the CLI, so that host answered 404 DEPLOYMENT_NOT_FOUND in the studios.
-   */
   publicUrl: (target, lane = 'production') => {
     if (!target.providerProjectName) return null;
     const aliasHost = vercelAliasHost(target.providerProjectName);
@@ -51,10 +41,8 @@ const VERCEL_PRESENTATION: DeploymentProviderPresentation = {
   },
 };
 
-/** Runtime composition token for the Vercel provider descriptor. */
 export const VERCEL_DEPLOYMENT_PROVIDER = Symbol('VercelDeploymentProvider');
 
-/** Compatibility descriptor for Vercel's existing runtime adapter. */
 @Injectable()
 export class VercelDeploymentProvider implements DeploymentProvider {
   readonly id = 'vercel';
@@ -77,9 +65,6 @@ export class VercelDeploymentProvider implements DeploymentProvider {
     this.capabilities = {
       ...LEGACY_PROVIDER_CAPABILITIES,
       previewDeployments: config.previewDeployments ?? false,
-      // Vercel has no `instance` concept in the runtime-logs/build-events
-      // APIs this client uses, and filters level/text client-side rather
-      // than server-side (see vercel-env.mapping.ts's filterVercelLogLines).
       logFilters: ['level', 'type', 'text'] as const,
     };
     this.policy = policy;

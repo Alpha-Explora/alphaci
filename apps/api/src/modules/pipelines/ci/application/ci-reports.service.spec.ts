@@ -20,7 +20,6 @@ const makeRunReportsRepository = () =>
     findByProjectBranchSha: jest.fn(),
   }) as unknown as CiRunReportsRepository;
 
-/** Defaults to visible so tests that never exercise assertOwnership are unaffected. */
 const makeProjectVisibility = (
   listVisibleReportProjects: jest.Mock = jest
     .fn()
@@ -76,7 +75,6 @@ describe('CiReportsService.getRuns grouping', () => {
     expect(runs).toHaveLength(1);
     const [run] = runs;
     expect(run!.commitSha).toBe('sha-1');
-    // The pipeline is represented by its furthest-progressed stage's run_id.
     expect(run!.runId).toBe(300);
     expect(run!.overallStatus).toBe('failure');
 
@@ -84,8 +82,6 @@ describe('CiReportsService.getRuns grouping', () => {
     expect(byStage.get('access')?.status).toBe('success');
     expect(byStage.get('quality')?.status).toBe('success');
     expect(byStage.get('package')?.status).toBe('failure');
-    // No stage should be left as a permanent "pending" ghost when its real
-    // report exists under a different run_id.
     expect(byStage.get('access')?.githubRunUrl).toContain('/runs/100');
     expect(byStage.get('quality')?.githubRunUrl).toContain('/runs/200');
     expect(byStage.get('package')?.githubRunUrl).toContain('/runs/300');
@@ -100,7 +96,6 @@ describe('CiReportsService.getRuns grouping', () => {
         run_id: '400',
         commit_sha: 'sha-2',
         status: 'success',
-        // Reported moments ago: quality may simply not have started yet.
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       }),
@@ -119,8 +114,6 @@ describe('CiReportsService.getRuns grouping', () => {
   });
 
   it('calls a long-silent stage stalled rather than leaving it pending forever', async () => {
-    // A workflow rejected at startup runs no jobs, so it never reports. The
-    // run sat on "pending" indefinitely and the pipeline looked merely slow.
     (
       runReportsRepository.findRecentByProjects as jest.Mock
     ).mockResolvedValueOnce([
@@ -137,14 +130,11 @@ describe('CiReportsService.getRuns grouping', () => {
     const byStage = new Map(runs[0]!.stages.map((s) => [s.stage, s]));
     expect(byStage.get('quality')?.status).toBe('stalled');
     expect(byStage.get('quality')?.friendlyMessages[0]?.severity).toBe('error');
-    // Package is a consequence, not a second problem: naming both would report
-    // one broken pipeline as two.
     expect(byStage.get('package')?.status).toBe('blocked');
     expect(runs[0]!.overallStatus).toBe('failure');
   });
 
   it('ignores a stale re-run row for a stage that already has a more recent report', async () => {
-    // Rows arrive ordered run_id DESC (as the repository query guarantees).
     (
       runReportsRepository.findRecentByProjects as jest.Mock
     ).mockResolvedValueOnce([
@@ -160,14 +150,6 @@ describe('CiReportsService.getRuns grouping', () => {
   });
 });
 
-/*
- * The per-tool list has to survive the round trip.
- *
- * It is stored inside `results`, which is jsonb typed `Record<string, unknown>`,
- * and `results` was never returned to the client at all — so the data existed in
- * the database and one bar still stood in for seven tools. These cover the
- * reading half: what comes back out, and what is refused.
- */
 describe('CiReportsService.getRuns per-tool checks', () => {
   let databaseService: DatabaseService;
   let runReportsRepository: CiRunReportsRepository;
@@ -213,11 +195,6 @@ describe('CiReportsService.getRuns per-tool checks', () => {
     );
   });
 
-  /*
-   * The distinction that matters: a stage can be green while a tool inside it
-   * is not. That is the whole point of the list, and it is the normal state on
-   * dev, where the gates are advisory.
-   */
   it('reports a failed tool inside a stage that passed', async () => {
     const stage = await stageOf({
       checks: [
@@ -251,8 +228,6 @@ describe('CiReportsService.getRuns per-tool checks', () => {
       startedAt: '2026-09-11T00:00:00Z',
       completedAt: '2026-09-11T00:01:00Z',
     });
-    // Absent rather than present-and-undefined, so the client can tell the
-    // difference between "not sent" and "sent as null".
     expect(stage.checks[1]).toEqual({ name: 'sbom', conclusion: 'success' });
   });
 
@@ -262,12 +237,6 @@ describe('CiReportsService.getRuns per-tool checks', () => {
     expect(stage.checks).toEqual([]);
   });
 
-  /*
-   * `results` is jsonb: the shape is whatever was written, including by a
-   * pipeline newer than this build. Malformed entries are dropped rather than
-   * rendered, because a check with an undefined name reaches the UI as a blank
-   * row that reads like a tool nobody can identify.
-   */
   it('drops entries it cannot trust rather than rendering them', async () => {
     const stage = await stageOf({
       checks: [
@@ -289,17 +258,6 @@ describe('CiReportsService.getRuns per-tool checks', () => {
   });
 });
 
-/*
- * A promoted commit keeps its SHA, so the same commit runs a full pipeline on
- * dev, again on uat, and again on main. Those are three separate executions
- * with three separate results.
- *
- * Keyed on the SHA alone they collapsed into one group: the first branch seen
- * won, the stage guard discarded the others as duplicates of a stage already
- * filled, and two thirds of the work vanished from the product. Measured on a
- * real repository, commit d2d3dbe carried six reports across dev, uat and main
- * and rendered as one run on one branch.
- */
 describe('CiReportsService.getRuns, one commit promoted across branches', () => {
   let service: CiReportsService;
   let runReportsRepository: CiRunReportsRepository;
@@ -363,15 +321,12 @@ describe('CiReportsService.getRuns, one commit promoted across branches', () => 
       'main',
       'uat',
     ]);
-    // Every one of them is the same commit; that is the point.
     expect(new Set(runs.map((run) => run.commitSha))).toEqual(
       new Set(['sha-1']),
     );
   });
 
   it('does not let one branch result mask another', async () => {
-    // The uat run failed while dev and main passed. Collapsed into one group,
-    // a reader saw a single status and could not tell which branch broke.
     (
       runReportsRepository.findRecentByProjects as jest.Mock
     ).mockResolvedValueOnce([
@@ -400,9 +355,6 @@ describe('CiReportsService.getRuns, one commit promoted across branches', () => 
 
     const { runs } = await service.getRuns('user-1');
 
-    // Asserted per branch on the stage that actually reported. Overall status
-    // also folds in stages that never reported, which is a separate rule; what
-    // matters here is that uat's failure stays on uat.
     const qualityOf = (branch: string) =>
       runs
         .find((run) => run.branch === branch)
@@ -414,15 +366,6 @@ describe('CiReportsService.getRuns, one commit promoted across branches', () => 
   });
 });
 
-/**
- * assertOwnership used to be `pp.user_id = caller` only, so a workspace
- * member or QA tester who can see the project everywhere else in the
- * product got a 403 here. It now defers to PROJECT_VISIBILITY_LOOKUP (the
- * same role-aware rule projects.repository.ts's projectVisibilitySql
- * applies), reached through a port rather than a query in this file — see
- * project-visibility.port.ts's doc comment for why a plain cross-module
- * import would cycle.
- */
 describe('CiReportsService.getRuns, repository-scoped visibility', () => {
   let runReportsRepository: CiRunReportsRepository;
   let projectVisibility: ProjectVisibilityLookup;
@@ -469,12 +412,6 @@ describe('CiReportsService.getRuns, repository-scoped visibility', () => {
   });
 });
 
-/**
- * The unscoped list used to be `WHERE user_id = caller` (the project OWNER at
- * ingest): it showed an owner every run of every team and showed QA /
- * developers (who own nothing) nothing. It now resolves the caller's VISIBLE
- * repos through the port and optionally narrows to one workspace.
- */
 describe('CiReportsService.getRuns, visibility + workspace scoping', () => {
   let runReportsRepository: CiRunReportsRepository;
   let projectVisibility: ProjectVisibilityLookup;
@@ -593,7 +530,6 @@ describe('CiReportsService.getRuns structured results', () => {
       findings: { secrets: 0, sbomComponents: 118 },
       sonar: { gate: 'OK', measures: { bugs: '0' } },
     });
-    // The per-tool list keeps its own field and is not duplicated in results.
     expect(stage.results).not.toHaveProperty('checks');
     expect(stage.checks).toHaveLength(1);
   });
@@ -621,7 +557,6 @@ describe('CiReportsService.getRuns structured results', () => {
   });
 
   it('leaves results out for a stage that never reported', async () => {
-    // Only access reported; quality is inferred, so it has no figures.
     const stage = await stageOf(
       { results: { tests: { total: 1, passed: 1, failed: 0 } } },
       'quality',

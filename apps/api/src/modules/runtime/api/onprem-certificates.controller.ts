@@ -22,7 +22,6 @@ import {
 } from '../application/onprem/onprem-certificates.service';
 import { UploadCertificateDto } from './dto/onprem-host.dto';
 
-/** A workspace's certificates for bound addresses (the IIS certificate store). */
 @Controller('workspaces/:workspaceId/onprem-certificates')
 @RequiresCapability('runtime.managed-host-delivery')
 @UseGuards(SessionAuthGuard, CapabilityGuard, SubscriptionGuard)
@@ -62,7 +61,6 @@ export class OnpremCertificatesController {
   }
 }
 
-/** Exactly one form: a .pfx with its password, or a PEM chain and key. */
 export function uploadInput(
   body: UploadCertificateDto,
 ): CertificateUploadInput {

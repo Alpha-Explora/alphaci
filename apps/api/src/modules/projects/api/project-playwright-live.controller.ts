@@ -18,11 +18,6 @@ import { QueryString } from '#kernel/http/query-string.decorator';
 
 const BRANCHES: readonly PlaywrightLiveBranch[] = ['uat', 'main'];
 
-/**
- * The studio Playwright tab's live read: stage, each test as it finishes,
- * what is running now. Safe to poll every few seconds (GitHub reads are
- * cached server side). Access (project visibility) lives in the service.
- */
 @Controller('projects/:projectId/workspace/playwright-live')
 @UseGuards(SessionAuthGuard)
 export class ProjectPlaywrightLiveController {

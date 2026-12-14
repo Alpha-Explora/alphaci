@@ -688,7 +688,6 @@ describe('renderQaReportMarkdown / sign-off', () => {
         signedBy: { id: 'qa-1', login: 'qa-alice' },
         signedAt: '2026-09-22T00:00:00.000Z',
         supersededAt: '2026-09-23T00:00:00.000Z',
-        // Pre-migration row: superseded_by was stored, its login was not.
         supersededBy: { id: 'lead-2', login: null },
       },
     ];
@@ -701,7 +700,6 @@ describe('renderQaReportMarkdown / sign-off', () => {
     expect(md).toContain(
       '- REJECTED by @qa-alice on 2026-09-22 00:00:00 UTC — superseded 2026-09-23 00:00:00 UTC by user lead-2',
     );
-    // Oldest first: the 09-20 entry's line appears before the 09-22 one.
     expect(md.indexOf('2026-09-20 00:00:00 UTC —')).toBeLessThan(
       md.indexOf('2026-09-22 00:00:00 UTC —'),
     );

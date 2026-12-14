@@ -50,27 +50,17 @@ const PLACEHOLDERS: Record<
   },
 };
 
-/** Ctrl+Enter (Cmd+Enter on a Mac): add another requirement. */
 function isAddCardShortcut(event: KeyboardEvent<HTMLElement>): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
 }
-
-/* ── Story rows ─────────────────────────────────────────────────────────── */
 
 interface StoryRowsHandlers {
   edit: (index: number, value: string) => void;
   add: (afterIndex: number) => void;
   remove: (index: number) => void;
-  /** True when a multi-line paste was split into rows. */
   paste: (index: number, pasted: string) => boolean;
 }
 
-/**
- * A requirement's first stories (or items), one input per row. Enter adds
- * the next row, Backspace on an empty row removes it, and pasting several
- * lines adds one row per line. Ctrl+Enter is left to the dialog (another
- * requirement). `invalidRow` is the row the open error is about.
- */
 function StoryRowsField({
   kind,
   rows,
@@ -86,7 +76,6 @@ function StoryRowsField({
 }>) {
   const copy = kindCopy(kind);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
-  /* Which row to focus once the next render has it (after add or remove). */
   const pendingFocus = useRef<number | null>(null);
 
   useEffect(() => {
@@ -109,7 +98,6 @@ function StoryRowsField({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number) {
     if (isAddCardShortcut(event)) return;
     if (event.key === 'Enter') {
-      // The dialog is a form: Enter here means "next row", not "create".
       event.preventDefault();
       addAfter(index);
     } else if (
@@ -133,7 +121,6 @@ function StoryRowsField({
       <legend className="hier-field-label">{copy.items} (optional)</legend>
       <ol className="rq-story-rows__list">
         {rows.map((row, index) => (
-          // Rows are plain strings; the index is their identity while the dialog is open.
           <li className="rq-story-row" key={index}>
             <span className="rq-story-row__number" aria-hidden="true">
               {index + 1}
@@ -175,8 +162,6 @@ function StoryRowsField({
   );
 }
 
-/* ── The side list: one tab per requirement ─────────────────────────────── */
-
 function storyHandlers(
   vm: RequirementDialogViewModel,
   key: string,
@@ -189,7 +174,6 @@ function storyHandlers(
   };
 }
 
-/** A boolean as a data attribute: present ("true") or absent, for CSS. */
 function dataFlag(on: boolean): 'true' | undefined {
   return on ? 'true' : undefined;
 }
@@ -198,11 +182,6 @@ function tabDomId(baseId: string, key: string): string {
   return `${baseId}-tab-${key}`;
 }
 
-/**
- * One entry of the side list, like a browser's vertical tab: the name as
- * typed (or "Untitled feature"), its story count, an error marker, and a
- * close button of its own beside the tab (never on the only entry).
- */
 function RequirementTab({
   kind,
   card,
@@ -218,7 +197,6 @@ function RequirementTab({
 }: Readonly<{
   kind: RequirementKind;
   card: RequirementCardDraft;
-  /** 1-based. */
   position: number;
   selected: boolean;
   invalid: boolean;
@@ -290,7 +268,6 @@ function RequirementTab({
   );
 }
 
-/** The add button pinned at the foot of the side list (the end of the strip on narrow screens). */
 function AddRequirementButton({
   kind,
   canAdd,
@@ -327,8 +304,6 @@ function AddRequirementButton({
   );
 }
 
-/* ── The editor pane: the selected requirement ──────────────────────────── */
-
 function RequirementPane({
   vm,
   kind,
@@ -340,7 +315,6 @@ function RequirementPane({
   vm: RequirementDialogViewModel;
   kind: RequirementKind;
   card: RequirementCardDraft;
-  /** 0-based. */
   index: number;
   errorId: string;
   nameRef: (element: HTMLInputElement | null) => void;
@@ -401,18 +375,8 @@ function RequirementPane({
   );
 }
 
-/* ── Create: several at once ────────────────────────────────────────────── */
-
-/** After the next render: focus the open requirement's Name, or the selected tab. */
 type PendingFocus = 'name' | 'tab' | null;
 
-/**
- * Master-detail: the side list of requirements on the left (a vertical
- * tablist, its add button pinned at the foot), the selected one's editor on
- * the right. Each side scrolls on its own. Adding opens the new one and
- * focuses its Name; a failed Create opens the one it names and focuses the
- * field at fault.
- */
 function CreateRequirementsBody({
   vm,
   kind,
@@ -431,8 +395,6 @@ function CreateRequirementsBody({
   );
   const selected = vm.cards[selectedIndex];
 
-  /* A newly opened requirement starts at the top of the pane, and its tab is
-     brought into view in the list (a long list scrolls on its own). */
   useEffect(() => {
     if (pane.current) pane.current.scrollTop = 0;
     tabs.current
@@ -535,7 +497,6 @@ function CreateRequirementsBody({
         aria-labelledby={tabDomId(baseId, selected.key)}
       >
         <RequirementPane
-          // A new pane per requirement: its story rows start fresh, and it fades in.
           key={selected.key}
           vm={vm}
           kind={kind}
@@ -575,8 +536,6 @@ function CreateRequirementsDialog({
     </FormDialog>
   );
 }
-
-/* ── Edit: one requirement ──────────────────────────────────────────────── */
 
 function EditRequirementDialog({
   vm,
@@ -630,11 +589,6 @@ function EditRequirementDialog({
   );
 }
 
-/**
- * New Feature (or New System requirement): several at once, a side list of
- * them beside one editor, sent together. Edit keeps the single-requirement
- * form. Product owners and admins only.
- */
 export function RequirementDialog({
   vm,
 }: Readonly<{ vm: RequirementDialogViewModel }>) {
@@ -646,7 +600,6 @@ export function RequirementDialog({
   return <EditRequirementDialog vm={vm} mode={mode} />;
 }
 
-/** "Archive this requirement?" — it leaves the Project and the next QA run. */
 export function ArchiveRequirementDialog({
   vm,
 }: Readonly<{ vm: RequirementDialogViewModel }>) {

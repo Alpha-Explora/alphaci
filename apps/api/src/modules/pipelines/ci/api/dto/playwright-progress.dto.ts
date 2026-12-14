@@ -24,14 +24,6 @@ import {
   PLAYWRIGHT_LIVE_TEST_STATUSES,
 } from '../../application/playwright-live.rules';
 
-/**
- * Wire shape of POST /ci/playwright-progress. As with every CI DTO the global
- * ValidationPipe runs with forbidNonWhitelisted, so an undeclared field on the
- * envelope, an event, a test or the summary rejects the whole batch (400).
- * The event union is discriminated on `type`; an unknown type falls back to
- * the base class, whose `type` check fails.
- */
-
 const REPO_PATTERN = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
 const BRANCH_PATTERN = /^[A-Za-z0-9._/-]+$/;
 const SHA_PATTERN = /^[0-9a-fA-F]{7,64}$/;
@@ -45,7 +37,6 @@ export class PlaywrightEventBaseDto {
 }
 
 export class PlaywrightRunStartedEventDto extends PlaywrightEventBaseDto {
-  // Narrows the base class's union so the event union discriminates on `type`.
   declare type: 'run_started';
 
   @IsInt()
@@ -87,7 +78,6 @@ export class PlaywrightFinishedTestDto extends PlaywrightTestIdentityDto {
   @Max(86_400_000)
   durationMs!: number;
 
-  /** Optional and nullable: a passing test has no error. */
   @IsOptional()
   @IsString()
   @MaxLength(1000)
@@ -95,7 +85,6 @@ export class PlaywrightFinishedTestDto extends PlaywrightTestIdentityDto {
 }
 
 export class PlaywrightTestStartedEventDto extends PlaywrightEventBaseDto {
-  // Narrows the base class's union so the event union discriminates on `type`.
   declare type: 'test_started';
 
   @IsDefined()
@@ -105,7 +94,6 @@ export class PlaywrightTestStartedEventDto extends PlaywrightEventBaseDto {
 }
 
 export class PlaywrightTestFinishedEventDto extends PlaywrightEventBaseDto {
-  // Narrows the base class's union so the event union discriminates on `type`.
   declare type: 'test_finished';
 
   @IsDefined()
@@ -137,7 +125,6 @@ export class PlaywrightRunSummaryDto {
 }
 
 export class PlaywrightRunFinishedEventDto extends PlaywrightEventBaseDto {
-  // Narrows the base class's union so the event union discriminates on `type`.
   declare type: 'run_finished';
 
   @IsIn(PLAYWRIGHT_LIVE_RUN_FINISH_STATUSES)

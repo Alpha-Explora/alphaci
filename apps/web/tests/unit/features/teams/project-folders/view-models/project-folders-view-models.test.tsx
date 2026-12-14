@@ -90,7 +90,6 @@ describe('useProjectFoldersViewModel', () => {
     expect(vm().count).toBe(2);
     expect(vm().unfiled).toHaveLength(1);
     expect(vm().canManage).toBe(true);
-    // A Product owner creates Projects; Developers fill them.
     expect(vm().canCreateProject).toBe(true);
     expect(vm().canCreateRepository).toBe(false);
     expect(vm().canCreateUnfiledRepository).toBe(false);
@@ -117,7 +116,6 @@ describe('useProjectFoldersViewModel', () => {
         initialFolderId: 'dp-1',
       }),
     );
-    // Nothing to open until the team's Projects arrive.
     expect(vm().selected).toBeNull();
     await flush();
     expect(vm().selected?.deliveryProjectId).toBe('dp-1');
@@ -153,7 +151,6 @@ describe('useProjectFoldersViewModel', () => {
     act(() => latest!.openFolder('dp-1'));
     expect(latest!.selected?.deliveryProjectId).toBe('dp-1');
 
-    // The other team happens to hold a Project with the same id.
     repo.list.mockResolvedValue(foldersSnapshot({ groupId: 'ws-2' }));
     act(() => root!.render(<Probe groupId="ws-2" onRender={capture} />));
     await flush();
@@ -231,7 +228,6 @@ describe('useProjectFoldersViewModel', () => {
           qaChecklistsEnabled: false,
         }),
       );
-      // Before the list arrives, too: the header's Create project needs no round trip.
       expect(vm()).toMatchObject(expected);
       await flush();
       expect(vm()).toMatchObject(expected);
@@ -335,7 +331,7 @@ describe('useMoveRepositoryViewModel', () => {
     act(() => vm().openFor(repository, source));
     expect(vm().repository?.repositoryId).toBe('repo-fe');
     await act(async () => vm().submit(folders));
-    expect(repo.moveRepository).not.toHaveBeenCalled(); // no target picked yet
+    expect(repo.moveRepository).not.toHaveBeenCalled();
 
     act(() => vm().setTargetId('dp-2'));
     await act(async () => vm().submit(folders));
@@ -489,7 +485,7 @@ describe('useMoveRepositoryViewModel', () => {
 });
 
 describe('useDeleteProjectViewModel', () => {
-  const folder = foldersSnapshot().folders[0]; // testfinals: repo-fe + repo-be, both linked
+  const folder = foldersSnapshot().folders[0];
 
   it('requires an exact name match before it will call the server', async () => {
     const onDeleted = jest.fn();
@@ -626,8 +622,6 @@ describe('useDeleteProjectViewModel', () => {
     act(() => vm().openFor(folder));
     act(() => vm().setConfirmName('testfinals'));
 
-    // Two submits fired before either resolves — a stale `active` flag alone
-    // would let whichever resolves last win, in either order.
     act(() => {
       void vm().submit();
       void vm().submit();
@@ -656,7 +650,6 @@ describe('useDeleteProjectViewModel', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    // The stale first response must not fire a second notice or re-open anything.
     expect(onDeleted).toHaveBeenCalledTimes(1);
     expect(vm().notice).toBe('Deleted testfinals and 0 repositories.');
   });
@@ -697,12 +690,10 @@ describe('useCreateProjectFolderViewModel', () => {
         canCreate: allowed.value,
       }),
     );
-    // The session is still loading: nothing opens yet.
     expect(vm().open).toBe(false);
     allowed.value = true;
-    act(() => vm().setName('a')); // any re-render, as the session arriving would cause
+    act(() => vm().setName('a'));
     expect(vm().open).toBe(true);
-    // Once: closing it does not bring it back.
     act(() => vm().closeDialog());
     act(() => vm().setName('b'));
     expect(vm().open).toBe(false);

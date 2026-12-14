@@ -16,7 +16,6 @@ import type {
   CreateProjectEnvironmentRequest,
 } from '@alphaci/api-contracts';
 class InitialHostAssignmentDto {
-  /** Omitted when the workspace has a single healthy machine. */
   @IsOptional() @IsUUID() machineId?: string;
   @IsUUID() requestId!: string;
   @IsObject() config!: AssignmentRequestConfig;
@@ -42,7 +41,6 @@ export class AddProjectEnvironmentDto implements AddProjectEnvironmentRequest {
   role!: 'production' | 'non_production';
 }
 
-/** An environment defined during project creation, which may also pick its host. */
 export class CreateProjectEnvironmentDto
   extends AddProjectEnvironmentDto
   implements CreateProjectEnvironmentRequest

@@ -29,29 +29,17 @@ import type { ProjectMembersViewModel } from '../view-models/use-project-members
 
 type PanelProps = Readonly<{ vm: ProjectMembersViewModel }>;
 
-/**
- * `page`: a section of the Project page, under its own heading, opened by a
- * `#members` link. `section`: one block of the Project screen on /workflows,
- * labelled like its neighbours, with a one-line empty state.
- */
 export type ProjectMembersLayout = 'page' | 'section';
 
 const NO_MEMBERS_MESSAGE =
   "Add Developers and QA Team from this Project's team.";
 const NO_MEMBERS_LINE = `No members yet. ${NO_MEMBERS_MESSAGE}`;
 
-/**
- * The Project's members: Developers (GitHub Write on the repositories created
- * here) and QA Team (no GitHub write). Leads and admins only — the caller
- * renders nothing for anyone else.
- */
 export function ProjectMembersPanel({
   vm,
   layout = 'page',
 }: Readonly<{ vm: ProjectMembersViewModel; layout?: ProjectMembersLayout }>) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  // Any settled list counts: an empty one ("No members yet") is where a lead
-  // most often arrives to add the first member.
   useScrollIntoViewWhenLinked(
     sectionRef,
     layout === 'page' && vm.visible && vm.status !== 'loading',
@@ -78,16 +66,9 @@ export function ProjectMembersPanel({
   );
 }
 
-/** The reader's own scrolling ends the follow-up. */
 const READER_INPUT = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 const FOLLOW_MS = 3000;
 
-/**
- * Scroll the section to the top now, and again while the page around it
- * still grows (Requirements and QA load after the members, and until they
- * do the page is too short to scroll that far). Stops after a few seconds
- * or as soon as the reader scrolls. Returns the cleanup.
- */
 function followIntoView(section: HTMLElement): () => void {
   const scroll = () => section.scrollIntoView?.({ block: 'start' });
   scroll();
@@ -106,12 +87,6 @@ function followIntoView(section: HTMLElement): () => void {
   return stop;
 }
 
-/**
- * Opened through a `#members` link (the Members action on a Project in the
- * explorer): bring the panel into view once its list has loaded. It renders
- * after the page's own data, so the browser's jump to the anchor finds
- * nothing. Once per mount, so a reload after an add does not scroll again.
- */
 function useScrollIntoViewWhenLinked(
   ref: RefObject<HTMLElement | null>,
   ready: boolean,

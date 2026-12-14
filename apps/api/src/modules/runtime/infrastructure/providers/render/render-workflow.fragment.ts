@@ -29,8 +29,6 @@ function buildDockerJob(
   context: WorkflowFragmentContext,
 ): Record<string, unknown> {
   return {
-    // docker-build.yml's nested vulnerability-scan job requires
-    // security-events: write to upload its Trivy SARIF report.
     permissions: {
       contents: 'read',
       packages: 'write',
@@ -47,12 +45,6 @@ function buildDockerJob(
       'push-image': true,
       'scan-vulnerabilities': true,
       'fail-on-vulnerabilities': true,
-      /*
-       * Both from the context job, never from the event. This stage runs on a
-       * workflow_run, where the git context is the DEFAULT branch: without
-       * these, a uat run built main's code and tagged the image `main` and
-       * `latest`, so no tag ever named the uat build.
-       */
       'checkout-ref': HEAD_SHA_EXPR,
       'pipeline-branch': branch,
     },
@@ -74,21 +66,9 @@ function buildReleaseJob(
       slot: target.slot,
       branch,
       'commit-sha': HEAD_SHA_EXPR,
-      /*
-       * The exact build, not the branch tag. Both are pushed, but a second run
-       * on the same branch moves the branch tag - so a deploy that asked for
-       * `:uat` could ship a build that had not passed this run's gates.
-       */
       artifact: `\${{ needs.${dockerJobId}.outputs.image-repo }}:sha-${HEAD_SHA_EXPR}`,
       'healthcheck-path': '/health',
     },
-    /*
-     * The only credentials a deploy job now carries: the project's own AlphaCI
-     * token and the address to send it to. The hosting credential stays with
-     * the platform, which is the point of releasing through it - a Render API
-     * key is account-wide, so one in every customer repository would give
-     * anyone who can push a workflow the run of the whole Render account.
-     */
     secrets: {
       ALPHACI_TOKEN: '${{ secrets.ALPHACI_TOKEN }}',
       ALPHACI_API_URL: '${{ secrets.ALPHACI_API_URL }}',
@@ -113,10 +93,6 @@ function buildRenderFragment(
       [jobId]: buildReleaseJob(target, branch, context, dockerJobId),
     },
     jobIds: [dockerJobId, jobId],
-    // Every branch that promotes onward, not just uat. Listing only uat meant
-    // promote-to-uat waited on nothing but the compile, so a dev deployment
-    // could fail and the code was promoted anyway. main never promotes, so it
-    // contributes nothing here.
     promotionNeeds: branch === 'main' ? [] : [dockerJobId, jobId],
   };
 }
@@ -156,15 +132,6 @@ function expandRenderTargets(
   target: WorkflowTargetExpansionInput,
   context: WorkflowTargetExpansionContext,
 ): readonly WorkflowFragmentTarget[] {
-  /*
-   * Deliberately no instance-type or service-type check.
-   *
-   * RenderCostPolicyService already refuses anything but a free web service
-   * when it creates the target, and it does so from configuration. Repeating
-   * the rule here made the workflow generator a second, silent gate: a
-   * deployment that allowed a paid plan got its services created and no deploy
-   * jobs at all, with nothing said. One rule, in the half that owns it.
-   */
   if (
     target.slot !== 'backend' ||
     resolveRenderDeploymentStrategy(target) !== 'render_image_pushed'
@@ -201,7 +168,6 @@ function providerDataString(
   return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Render's provider-owned workflow contribution. */
 export const renderWorkflowFragment: WorkflowFragment = {
   provider: 'render',
   deploysBuiltImage: true,
@@ -212,12 +178,6 @@ export const renderWorkflowFragment: WorkflowFragment = {
     renderEnvironmentDeployJob(input, context),
 };
 
-/**
- * A Render service the platform provisioned is released by the platform
- * (RenderReleaseService), the same rule the API applies. Render only offers a
- * deploy hook from its dashboard, so there is none to give a workflow for such
- * a service; render-deploy.yml in targeted mode needs one.
- */
 function isPlatformReleased(input: EnvironmentDeployInput): boolean {
   return (
     input.target?.ownershipMode === 'flowci_managed' &&
@@ -225,13 +185,6 @@ function isPlatformReleased(input: EnvironmentDeployInput): boolean {
   );
 }
 
-/**
- * Release one environment's managed Render target through AlphaCI: the image
- * digest built for this release, named by environment and target ID. The
- * release workflow asks the platform to release exactly that target, and the
- * only credentials the job carries are the project's AlphaCI token and the
- * address to send it to.
- */
 function renderPlatformReleaseJob(
   input: EnvironmentDeployInput,
   context: WorkflowFragmentContext,
@@ -258,11 +211,6 @@ function renderPlatformReleaseJob(
   };
 }
 
-/**
- * Deploy one environment's Render target: the digest built for this release,
- * named by environment, GitHub Environment, and target ID. Nothing is read
- * from the branch.
- */
 function renderEnvironmentDeployJob(
   input: EnvironmentDeployInput,
   context: WorkflowFragmentContext,

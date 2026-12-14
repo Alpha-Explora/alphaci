@@ -1,17 +1,6 @@
 import type { DeploymentProvider } from '../../../core/deployment-provider-runtime.contract';
 import type { RuntimeEnvProviderClient } from '../../../application/ports/runtime-env-provider.client';
 
-/**
- * Shared structural AND behavioral assertions for provider adapters.
- *
- * Structural checks confirm the adapter exposes the full provider-neutral
- * surface. Behavioral checks confirm the adapter honors the shared contract
- * semantics (correct return shapes, lane handling, error normalization) that
- * every consumer of a provider depends on, without making network calls.
- *
- * Provider-specific payload/error tests stay in each adapter's own spec; this
- * suite covers only what must be true for EVERY adapter.
- */
 export function assertDeploymentProviderContract(
   provider: DeploymentProvider,
 ): void {
@@ -42,7 +31,6 @@ function assertStructuralContract(provider: RuntimeEnvProviderClient): void {
     }
   }
 
-  // Optional operations, when present, must still be functions.
   const optionalOperations = [
     'getDeployHistory',
     'getLogs',

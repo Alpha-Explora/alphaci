@@ -10,12 +10,6 @@ import { QaHistoryRepository } from '../../src/modules/projects/infrastructure/q
 import { QaRequirementsRepository } from '../../src/modules/projects/infrastructure/qa-requirements.repository';
 import { QaTestCasesRepository } from '../../src/modules/projects/infrastructure/qa-test-cases.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database, then exercises atomic imports, preserved QA rounds and transactional progress history through the real repositories. The optional embedded engine uses the QA migration subset and minimal parent fixtures.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database
- * (same rule as project-requirements.migration.integration.spec.ts).
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const embeddedModule = process.env['QA_HISTORY_PGLITE_MODULE'];
 const describeDatabase = dbUrl || embeddedModule ? describe : describe.skip;
@@ -440,11 +434,6 @@ describeDatabase('QA import and history transactions', () => {
   });
 });
 
-/** Optional in-process PostgreSQL/WASM adapter for machines without a Docker
- * engine. Runs the real QA migrations against minimal parent-context fixtures;
- * it does not claim a full migration-tree replay or multi-session lock testing.
- * Resolve an externally installed @electric-sql/pglite with QA_HISTORY_PGLITE_MODULE.
- */
 function embeddedClient(modulePath: string): Client {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { PGlite } = require(modulePath) as {

@@ -176,7 +176,6 @@ describe('UsageQuotaService', () => {
   });
 
   it('exempts internal users from quota enforcement even when over the limit', async () => {
-    // is_internal=true short-circuits before any plan/count lookup.
     query.mockResolvedValueOnce({ rows: [{ is_internal: true }] });
 
     await expect(

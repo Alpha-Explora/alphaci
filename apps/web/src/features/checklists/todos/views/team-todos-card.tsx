@@ -184,12 +184,6 @@ function TodoList({
   );
 }
 
-/**
- * Team to-dos: action items that are not stories, with an assignee, a due
- * date and a priority. Everyone on the team adds and ticks them; the creator,
- * a Product owner or an admin reassigns and deletes. Nothing on a backend
- * without to-dos.
- */
 export function TeamTodosCard({
   deliveryProjectId,
   enabled = true,

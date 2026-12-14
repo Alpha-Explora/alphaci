@@ -1,11 +1,3 @@
-/* Visual evidence for a printed report — which screenshots to draw, and how to
- * word what the reader is looking at. Pure: no React, no fetch.
- *
- * A sign-off record needs the screenshots that changed or are new, side by side
- * with their reference; the ones that matched need no picture, only a count.
- * The screenshots are the branch's LATEST Verify run, which is not necessarily
- * the commit the report covers, so the section says whose they are. */
-
 import {
   groupSnapshots,
   visualCounts,
@@ -18,19 +10,13 @@ import type {
 
 const SHA_LENGTH = 7;
 
-/** How long to wait for the images before printing without them. */
 export const EVIDENCE_IMAGE_WAIT_MS = 8_000;
 
 export interface VisualEvidence {
-  /** "Visual checks · 1 changed · 2 unchanged". */
   header: string;
-  /** Changed first, then new: the ones worth looking at. */
   shown: VisualSnapshot[];
-  /** Names that matched their reference, listed without a picture. */
   matched: string[];
-  /** Whose screenshots these are, and whether they are the report's commit. */
   provenance: string;
-  /** How many images the section will ask the browser for. */
   imageCount: number;
 }
 
@@ -40,7 +26,6 @@ function imagesOf(snapshot: VisualSnapshot): number {
   ).length;
 }
 
-/** Whether the screenshots were taken on the head the report captured. Null when either is unknown. */
 export function evidenceMatchesHead(
   commitSha: string,
   headSha: string | null,
@@ -63,10 +48,6 @@ function provenanceOf(
   return base + '.';
 }
 
-/**
- * What the section draws for one repository, or null when its latest run
- * reported no screenshots at all.
- */
 export function visualEvidenceOf(
   response: VisualChecksResponse,
   headSha: string | null,

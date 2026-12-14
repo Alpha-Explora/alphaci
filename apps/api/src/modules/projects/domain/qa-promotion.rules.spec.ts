@@ -430,8 +430,6 @@ describe('evaluateProjectPromotionGate', () => {
   });
 
   it('judges the NEWEST signed-off run: a Rejected sign-off on newer heads blocks an older Approved one', () => {
-    // The repository supplies the latest signed-off run; the older Approved run
-    // is simply not the input. Rejected on current heads must block.
     const result = evaluateProjectPromotionGate(
       input({ latestSignedOffRun: run({ id: 'run-2', verdict: 'REJECTED' }) }),
     );

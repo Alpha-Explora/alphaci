@@ -6,18 +6,7 @@ import { join, resolve } from 'node:path';
 import { canonicalJson } from '../../../src/modules/runtime/domain/release-manifest';
 
 const image = 'alphaci-agent-e2e:2';
-// Ubuntu, the agent's target OS: GNU coreutils buffer differently from Alpine's
-// busybox, and the tunnel path depends on that.
 
-/**
- * Runs a container command, then gives the mounted work directory back the
- * owner of its mount point. The scripts run as container root with umask 077,
- * so the files they create are root-owned and unreadable to the host user on
- * Linux. The trap runs on any exit, including `exit` or a failing command in
- * the script, and it works with rootless Docker or Podman because it names
- * the mount point's owner rather than a host uid. Failure is ignored: some
- * Windows bind mounts cannot change ownership, and there the tests never needed it.
- */
 export function restoreWorkOwnership(command: string): string {
   return `trap 'chown -R --reference=/work /work 2>/dev/null || true' EXIT; ${command}`;
 }
@@ -113,11 +102,6 @@ case "$url" in
 esac
 `,
   );
-  // Stand-in for cloudflared. It reports its version (/work/cloudflared-old makes
-  // it old), records each quick-tunnel start and stop, and ends on TERM. Its
-  // output is the banner: NUL bytes around the address when /work/tunnel-nul
-  // exists, nothing when /work/tunnel-silent exists. /work/tunnel-banner replaces
-  // the address, and /work/tunnel-per-start gives every start its own address.
   writeFileSync(
     join(work, 'bin/cloudflared'),
     `#!/bin/bash
@@ -142,9 +126,6 @@ fi
 while :; do sleep 1; done
 `,
   );
-  // A stand-in for systemd's unit control: alphaci-tunnel@<id>.service starts
-  // tunnel-run in the background with the unit's EnvironmentFile, and stop ends
-  // it. Every call is recorded in systemctl.log.
   writeFileSync(
     join(work, 'bin/systemctl'),
     `#!/bin/bash

@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-// Read once when the module loads, not on every render: render must be pure.
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {

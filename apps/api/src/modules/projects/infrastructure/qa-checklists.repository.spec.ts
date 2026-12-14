@@ -141,9 +141,9 @@ describe('QaChecklistsRepository', () => {
     expect(query).toHaveBeenCalledWith(expect.any(String), [
       'checklist-1',
       1,
-      null, // name left unchanged
-      true, // description WAS provided (explicit null)
-      null, // ...and it clears to null
+      null,
+      true,
+      null,
       'user-2',
     ]);
   });
@@ -162,7 +162,7 @@ describe('QaChecklistsRepository', () => {
   });
 
   it('replaceItems returns null without touching items when the version bump affects no row', async () => {
-    query.mockResolvedValueOnce({ rows: [] }); // the UPDATE ... RETURNING *
+    query.mockResolvedValueOnce({ rows: [] });
 
     const result = await repository.replaceItems(
       'checklist-1',
@@ -178,7 +178,7 @@ describe('QaChecklistsRepository', () => {
     );
 
     expect(result).toBeNull();
-    expect(query).toHaveBeenCalledTimes(1); // no DELETE, no INSERT followed
+    expect(query).toHaveBeenCalledTimes(1);
   });
 
   it('archive is idempotent (COALESCE keeps the original archived_at)', async () => {
@@ -208,8 +208,8 @@ describe('QaChecklistsRepository', () => {
 
   it('replaceSharedProjects deletes the old set then inserts only workspace-matching projects', async () => {
     query
-      .mockResolvedValueOnce({ rows: [] }) // DELETE
-      .mockResolvedValueOnce({ rows: [{ project_id: 'project-1' }] }); // INSERT ... SELECT
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ project_id: 'project-1' }] });
 
     const result = await repository.replaceSharedProjects(
       'checklist-1',
@@ -231,7 +231,7 @@ describe('QaChecklistsRepository', () => {
   });
 
   it('replaceSharedProjects short-circuits the INSERT when the new set is empty', async () => {
-    query.mockResolvedValueOnce({ rows: [] }); // DELETE only
+    query.mockResolvedValueOnce({ rows: [] });
 
     const result = await repository.replaceSharedProjects(
       'checklist-1',

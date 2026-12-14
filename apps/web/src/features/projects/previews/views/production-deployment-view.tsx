@@ -13,7 +13,6 @@ import {
 import { EnvironmentSwitcher, environmentTabId } from './environment-switcher';
 import { ProductionDeploymentCard } from './production-deployment-card';
 
-/** Rows before the rest are left to the Hosting tab, which lists them all. */
 const ACTIVE_BRANCH_ROWS = 5;
 const BRANCHES_WITH_PRODUCTION = new Set(['main', 'uat']);
 
@@ -21,23 +20,11 @@ export type ProductionDeploymentViewProps = Pick<
   BranchPreviewsViewProps,
   'previews' | 'status' | 'error'
 > & {
-  /** The project the previews belong to; a backend card's logs need it. */
   projectId?: string;
-  /** Opens the Hosting tab's full logs for a backend card's target. */
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
-  /**
-   * Opens a branch's pull request in the Pull requests tab. Left out for a role
-   * without that tab, whose "#N" then reads as plain text.
-   */
   onOpenPullRequest?: (pullRequestNumber: number) => void;
 };
 
-/**
- * One environment at a time: Production and the backend's other
- * environments (uat) as tabs over a single card, so the Overview stays one
- * card tall and only one log tail polls. A project with no such environment
- * keeps its Production card(s) as they were.
- */
 function EnvironmentCards({
   cards,
   projectId,
@@ -69,7 +56,6 @@ function EnvironmentCards({
         id={panelId}
         role="tabpanel"
       >
-        {/* Keyed, so switching environment starts that target's own log tail. */}
         <ProductionDeploymentCard
           key={shownKey}
           onOpenFullLogs={onOpenFullLogs}
@@ -81,16 +67,6 @@ function EnvironmentCards({
   );
 }
 
-/**
- * The Overview's deployment summary: the production environment as a card,
- * and active branches underneath. Once a production deploy is live, keep only
- * main and uat in that shorter list; Hosting still has every preview.
- *
- * Anything short of a loaded production environment falls back to the branch
- * list. It already words every "not yet" case - loading, switched off, no
- * provider, no hosting target - and a second copy of those rules here would
- * drift from the first.
- */
 export function ProductionDeploymentView({
   previews,
   status,

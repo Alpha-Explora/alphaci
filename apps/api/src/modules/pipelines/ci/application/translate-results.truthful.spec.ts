@@ -212,7 +212,6 @@ describe('translateResults: high-severity vulnerabilities', () => {
 
     const high = messages.find((m) => m.title.includes('high-severity'));
     expect(high?.severity).toBe('error');
-    // It explains the failure, so the audit job is not listed a second time.
     expect(messages.some((m) => m.title.includes('other'))).toBe(false);
   });
 
@@ -274,7 +273,6 @@ describe('translateResults: no null line numbers', () => {
   });
 
   it('omits a null lint line and a null secret line', () => {
-    // The wire carries `null`, which the declared types do not admit.
     const results = {
       lint: {
         errors: 1,

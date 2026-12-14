@@ -1,10 +1,3 @@
-/**
- * Pure QaReport -> GitHub-flavoured Markdown renderer for the export slice
- * (Slice 4). Deterministic given the report: no `new Date()`, no I/O, so it
- * is unit-testable on its own -- see qa-runs.controller.ts for where the
- * output is actually streamed back.
- */
-
 import {
   escapeMarkdownHtml,
   markdownTableCell,
@@ -34,11 +27,6 @@ import type {
 
 const EM_DASH = '—';
 
-// ---------------------------------------------------------------------
-// Escaping / formatting primitives
-// ---------------------------------------------------------------------
-
-/** For text embedded in a heading: newlines collapsed to a space (a literal newline would start a new block). */
 function escapeInline(value: string): string {
   return escapeMarkdownHtml(value)
     .replace(/\r\n|\r|\n/g, ' ')
@@ -46,14 +34,12 @@ function escapeInline(value: string): string {
     .trim();
 }
 
-/** For prose outside a table (Notes/Summary/Conditions/fix-request note): newlines collapsed to `<br>`, no pipe escaping needed. */
 function collapseNewlines(value: string): string {
   return escapeMarkdownHtml(value)
     .replace(/\r\n|\r|\n/g, '<br>')
     .trim();
 }
 
-/** Notes column rule: escape as a table cell; empty (or originally null) becomes an em dash. */
 function renderNotesCell(value: string | null): string {
   if (value === null) {
     return EM_DASH;
@@ -62,7 +48,6 @@ function renderNotesCell(value: string | null): string {
   return escaped.length > 0 ? escaped : EM_DASH;
 }
 
-/** A backtick fence longer than any backtick run already in `content`, so a reproduction-steps value can never prematurely close its own fence. */
 function codeFence(content: string): string {
   const runs = content.match(/`+/g) ?? [];
   const longestRun = runs.reduce((max, run) => Math.max(max, run.length), 0);
@@ -70,7 +55,6 @@ function codeFence(content: string): string {
   return `${fence}\n${content}\n${fence}`;
 }
 
-/** `iso` -> `YYYY-MM-DD HH:mm:ss UTC`. Falls back to the raw string if it does not parse (should not happen -- every input is a stored timestamptz). */
 function formatUtcDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
@@ -90,10 +74,6 @@ function renderTable(
   const bodyRows = rows.map((row) => `| ${row.join(' | ')} |`);
   return [headerRow, dividerRow, ...bodyRows].join('\n');
 }
-
-// ---------------------------------------------------------------------
-// Label vocabularies
-// ---------------------------------------------------------------------
 
 const PERSONA_LABELS: Record<QaChecklistTargetPersona, string> = {
   developer: 'Developer',
@@ -155,10 +135,6 @@ function runStatusLabel(status: QaRunStatus): string {
   return status === 'open' ? 'Open' : 'Signed off';
 }
 
-// ---------------------------------------------------------------------
-// Sections
-// ---------------------------------------------------------------------
-
 function renderHeader(report: QaReport): string {
   const heading = `# QA report — ${escapeInline(report.project.repoFullName)}`;
   const run = report.run;
@@ -185,8 +161,6 @@ function renderHeader(report: QaReport): string {
 }
 
 function renderExecutiveSummary(summary: QaReportSummary): string {
-  // completionRate is already rounded to 4 decimals by the mapper; an
-  // integer percent, floored, per the task spec.
   const percent = Math.floor(summary.completionRate * 100);
   const lines = [
     `- Completion: ${summary.passed} / ${summary.totalItems} passed (${percent}%)`,
@@ -196,7 +170,6 @@ function renderExecutiveSummary(summary: QaReportSummary): string {
   return `## Executive summary\n\n${lines.join('\n')}`;
 }
 
-/** "Passed (auto: passed)" — the checklist table's only automation-related change. */
 function statusCellWithAutomation(item: QaRunItem): string {
   const status = STATUS_LABELS[item.status];
   if (!item.automated) {
@@ -206,12 +179,8 @@ function statusCellWithAutomation(item: QaRunItem): string {
 }
 
 function renderChecklist(items: readonly QaRunItem[]): string {
-  // Defensive re-sort: the renderer must be deterministic on its own, not
-  // merely trust that its caller already ordered `run.items` by position.
   const sorted = [...items].sort((a, b) => a.position - b.position);
   const rows = sorted.map((item) => [
-    // 1-based for a human-facing report; qa_run_items.position itself is
-    // 0-based (CHECK ("position" >= 0)).
     String(item.position + 1),
     markdownTableCell(item.title),
     PERSONA_LABELS[item.targetPersona],
@@ -352,10 +321,6 @@ function renderSignoff(report: QaReport): string {
 
   return blocks.join('\n\n');
 }
-
-// ---------------------------------------------------------------------
-// Entry point
-// ---------------------------------------------------------------------
 
 export function renderQaReportMarkdown(report: QaReport): string {
   const sections = [

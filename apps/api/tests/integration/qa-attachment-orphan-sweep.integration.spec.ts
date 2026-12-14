@@ -7,17 +7,6 @@ import { Client, Pool, type PoolClient } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { PostgresQaAttachmentOrphanSweep } from '../../src/modules/projects/infrastructure/qa-attachment-orphan-sweep.postgres';
 
-/**
- * The orphaned-bytes sweep against real Postgres: which rows it deletes, the
- * batch cap, and the advisory lock that keeps two api replicas from sweeping at
- * once. Replays the whole migration tree first, so the SQL and the index it
- * relies on are the ones production applies.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway database whose
- * role may SET session_replication_role (the local fixture's superuser). The
- * attachment rows are seeded with foreign-key triggers off so they do not need
- * whole run trees; every CHECK and NOT NULL still applies.
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -91,7 +80,6 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
   }, 180_000);
 
   beforeEach(async () => {
-    // Throwaway database: start every case from an empty pair of tables.
     await admin.query(
       `SET session_replication_role = replica;
        DELETE FROM projects.qa_run_item_attachments;
@@ -105,7 +93,6 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     await admin.end();
   });
 
-  /** An object whose created_at is `ageSeconds` in the past. Returns its path. */
   async function seedObject(name: string, ageSeconds: number): Promise<string> {
     const path = `${prefix}${name}`;
     await admin.query(
@@ -117,7 +104,6 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     return path;
   }
 
-  /** A metadata row that references the object at `path`. */
   async function seedAttachment(path: string): Promise<void> {
     await admin.query('SET session_replication_role = replica');
     try {
@@ -134,7 +120,6 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     }
   }
 
-  /** The object paths this case owns that are still stored. */
   async function remaining(): Promise<string[]> {
     const result = await admin.query<{ storage_path: string }>(
       `SELECT storage_path FROM projects.qa_attachment_objects

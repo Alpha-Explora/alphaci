@@ -99,10 +99,6 @@ it('still rejects unknown ingress modes and non-HTTPS production configured URLs
   ).toThrow(/HTTPS address/);
 });
 
-/**
- * On-prem releases switched on, and no ONPREM_APPS_DOMAIN, so the automatic
- * HTTPS address stays the machine's tunnel.
- */
 function releasesConfig(enabled = 'true') {
   return {
     get: (key: string) =>

@@ -17,10 +17,6 @@ import type { StageResults, TestCase } from '@/shared/api/contracts';
 
 import { Meta } from './qa-report-document';
 
-/* The printable CI report's two detailed blocks: every browser test, and what
- * SonarCloud said. Same wording as the Pipeline runs card, laid out with the
- * report's own print styles so they read on paper. */
-
 function CaseDetail({ test }: Readonly<{ test: TestCase }>) {
   const meta = testCaseMeta(test);
   return (
@@ -68,11 +64,6 @@ function CaseDetail({ test }: Readonly<{ test: TestCase }>) {
   );
 }
 
-/**
- * Every browser test in a table, then the detail of each one worth reading:
- * a failure, a retry, or one that wrote a note. Null when the run carried no
- * per-test records, so the caller keeps its plain failure list.
- */
 export function PrintTestCases({
   results,
 }: Readonly<{ results: StageResults | null }>) {
@@ -132,7 +123,6 @@ export function PrintTestCases({
   );
 }
 
-/** The gate, failed conditions in words, measures and issues on new code. */
 export function PrintSonar({
   sonar,
 }: Readonly<{ sonar: SonarResult | undefined }>) {

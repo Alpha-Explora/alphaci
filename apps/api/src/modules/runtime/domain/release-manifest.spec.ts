@@ -7,14 +7,6 @@ import {
   type RegisteredReleaseFacts,
 } from './release-manifest';
 
-/*
- * Failure modes the E2E suite cannot reach cheaply, because they are about the
- * exact bytes a host verifies:
- * - two equal manifests with different key order hash differently;
- * - array order is lost, or a value JSON cannot represent is silently encoded;
- * - a floating tag, a tag beside a digest, or a short digest is accepted;
- * - a manifest that restates the release with any field changed is accepted.
- */
 const digest = 'sha256:' + 'a'.repeat(64);
 const release: RegisteredReleaseFacts = {
   releaseId: '11111111-1111-4111-8111-111111111111',

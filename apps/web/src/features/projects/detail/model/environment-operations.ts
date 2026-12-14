@@ -2,15 +2,6 @@ import type { DeploymentTarget } from '@/shared/api/contracts';
 import type { AppRole } from '@/shared/api/contracts';
 import { providerDisplayName, providerPublicUrl } from './provider-urls';
 
-/**
- * What each project environment runs and what it may receive next, derived
- * from the backend's environments, releases, targets, and provider catalog.
- *
- * The backend decides every promotion. This only says which release the
- * previous environment runs, so the Promote action offers the one release
- * the backend would accept, and says why there is none when there is none.
- */
-
 export type EnvironmentRole = 'production' | 'non_production';
 
 export interface ProjectEnvironment {
@@ -86,7 +77,6 @@ export type PromotionOffer =
 export interface EnvironmentRow {
   environment: ProjectEnvironment;
   targets: EnvironmentTargetRow[];
-  /** True when the environment's host pulls its releases (on-prem). */
   hostDelivered: boolean;
   current: EnvironmentDeploymentEntry | null;
   inFlight: EnvironmentDeploymentEntry | null;
@@ -100,7 +90,6 @@ const IN_FLIGHT: ReadonlySet<EnvironmentDeploymentStatus> = new Set([
   'deploying',
 ]);
 
-/** Roles allowed to promote environment releases under the backend policy. */
 export function canPromoteEnvironment(
   appRole: AppRole | null | undefined,
   production: boolean,
@@ -128,7 +117,6 @@ export function buildEnvironmentRows(input: {
   }));
 }
 
-/** Whether this deployment lets users register on-prem hosts. */
 export function onpremHostsEnabled(
   providers: readonly DeploymentProviderSummary[],
 ): boolean {
@@ -160,7 +148,6 @@ export function deploymentStatusLabel(
   return STATUS_LABELS[status];
 }
 
-/** Every deployment with its release, newest change first. */
 function deploymentEntries(
   releases: readonly ProjectRelease[],
 ): EnvironmentDeploymentEntry[] {
@@ -199,8 +186,6 @@ function environmentState(
         providerSummary(provider, input.providers)?.capabilities
           .connectivity === 'indirect',
     ),
-    // The release an environment runs is its latest healthy deployment, as
-    // the backend pins it.
     current:
       own.find(({ deployment }) => deployment.status === 'healthy') ?? null,
     inFlight:

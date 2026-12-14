@@ -50,14 +50,10 @@ export class GithubController {
 
   constructor(
     private readonly githubService: GithubService,
-    // Required (not @Optional): the creator gate must never silently vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
 
-  // ─── GitHub App endpoints ───────────────────────────────────────────────
-
-  /** GET /github/app/install-url — returns the GitHub App installation URL */
   @Get('app/install-url')
   getAppInstallUrl(): GithubAppInstallUrlResponse {
     return {
@@ -66,16 +62,12 @@ export class GithubController {
     };
   }
 
-  /** POST /github/installations — link a GitHub App installation to the current user */
   @Post('installations')
   async linkInstallation(
     @Req() req: Request,
     @Body() body: LinkInstallationDto,
   ): Promise<LinkGithubInstallationResponse> {
-    // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
-    // The caller's own OAuth token must be able to see the installation;
-    // the App's credentials alone would accept any installation id.
     return this.githubService.linkInstallationForUser(
       userId,
       body.installationId,
@@ -83,23 +75,19 @@ export class GithubController {
     );
   }
 
-  /** GET /github/installations/repos — list repos linked via GitHub App */
   @Get('installations/repos')
   async listLinkedRepos(
     @Req() req: Request,
   ): Promise<LinkedGitHubReposResponse> {
-    // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
     const repos = await this.githubService.listLinkedRepos(userId);
     return { repos };
   }
 
-  /** GET /github/installations/accounts — list GitHub App installation accounts */
   @Get('installations/accounts')
   async listInstallationAccounts(
     @Req() req: Request,
   ): Promise<GithubInstallationAccountsResponse> {
-    // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user!.id;
     const installations =
       await this.githubService.listInstallationAccounts(userId);
@@ -113,9 +101,6 @@ export class GithubController {
     return { accounts };
   }
 
-  // ─── Token diagnostics ─────────────────────────────────────────────────
-
-  /** GET /github/token-scopes — returns the scopes on the current OAuth token */
   @Get('token-scopes')
   async tokenScopes(@Req() req: Request) {
     const accessToken = req.session.githubAccessToken;
@@ -146,8 +131,6 @@ export class GithubController {
     };
   }
 
-  // ─── OAuth repos (existing) ─────────────────────────────────────────────
-
   @Get('repos')
   async repos(@Req() req: Request): Promise<GitHubReposResponse> {
     const accessToken = req.session.githubAccessToken;
@@ -159,16 +142,11 @@ export class GithubController {
     return { repos };
   }
 
-  /** POST /github/repos — create a new GitHub repository with branch structure */
   @Post('repos')
   async createRepo(
     @Req() req: Request,
     @Body() body: CreateRepoDto,
   ): Promise<CreateGithubRepoResponse> {
-    // Creating a bare repository has no Project to file it under, so only an
-    // admin may do it; Developers create repositories inside a Project and
-    // Product owners create Projects. Unresolved role -> 'qa' (least
-    // privileged): refused, fail closed.
     const role =
       (await this.appRoleLookup.findAppRole(req.session.user!.id)) ?? 'qa';
     if (!canCreateRepository(role)) {
@@ -189,9 +167,6 @@ export class GithubController {
     const { repoUrl, cloneUrl, ownerLogin, repoName } =
       await this.githubService.createRepo(accessToken, body);
 
-    // Every tier requires a pull request; nobody pushes to dev, uat or main.
-    // Both lists come from the branch model so they cannot drift from the
-    // triggers the generated workflows carry.
     const branchesCreated: string[] = [DEFAULT_BRANCH];
     for (const branch of BRANCHES_CREATED_ON_PROVISION) {
       await this.githubService.createBranch(

@@ -90,7 +90,6 @@ const ITEMS = [
   }),
 ];
 
-/** ITEMS with no failure open, so Sign off can be opened. */
 const ITEMS_NO_DEFECT = ITEMS.map((item) =>
   item.status === 'returned_to_dev'
     ? { ...item, status: 'pending' as const, defectSeverity: null, notes: null }
@@ -182,7 +181,6 @@ function radio(container: HTMLElement, name: string): HTMLButtonElement {
   ].find((button) => button.getAttribute('aria-label') === name)!;
 }
 
-/** Rotate is an icon: its name says where it turns ("Rotate to landscape"). */
 function rotateButton(container: HTMLElement): HTMLButtonElement | null {
   return container.querySelector<HTMLButtonElement>(
     'button[aria-label^="Rotate to "]',
@@ -296,7 +294,6 @@ describe('QaStudioPanel', () => {
       'Open in new tab',
       'Full screen',
     ]);
-    // The actions close the row: nothing follows them.
     expect(row.lastElementChild).toBe(
       row.querySelector('.qa-toolbar__actions'),
     );
@@ -440,7 +437,6 @@ describe('QaStudioPanel', () => {
     expect(caption()).toBe('Desktop · 3000 × 900');
     expect(container.querySelector('iframe')).toBe(frame);
 
-    // Back to a preset: the typed fields go away.
     await chooseOption(resolutionSelect(container), '1280x720');
     expect(container.querySelector('.qa-resolution__custom')).toBeNull();
     expect(caption()).toBe('Desktop · 1280 × 720');
@@ -679,10 +675,6 @@ describe('QaStudioPanel', () => {
 
 describe('QA Studio tab', () => {
   it('appears in Delivery only when the capability is on', async () => {
-    // An Admin, not "qa": this test is about the strip's ORDER (QA Studio
-    // directly follows Hosting, which holds the old Environment tab's
-    // variables, for a viewer who gets both). QA's own tab set is covered separately in
-    // project-detail-tab-visibility.test.ts.
     const on = await render(
       <ProjectDetailTopTabs
         groups={projectDetailTabGroups(
@@ -727,7 +719,6 @@ describe('QA Studio — uat only', () => {
       ],
     });
     const container = await studio('qa');
-    // Neither a chip nor a label: the studio previews uat only, so there is nothing to name or pick.
     expect(container.querySelector('.qa-toolbar__env')).toBeNull();
     expect(
       container.querySelector('.qa-toolbar .qa-toolbar__label'),
@@ -813,7 +804,6 @@ describe('QA Studio — device viewports and full screen', () => {
     ).toBe('false');
     await click(radioNamed(container, 'Desktop'));
 
-    // The same element instances throughout: the site under test was never reloaded.
     expect(container.querySelector('iframe')).toBe(frame);
     expect(container.querySelector('.qa-device')).toBe(device);
     expect(container.querySelectorAll('iframe')).toHaveLength(1);
@@ -825,11 +815,9 @@ describe('QA Studio — device viewports and full screen', () => {
     const device = container.querySelector<HTMLElement>('.qa-device')!;
     expect(device.style.getPropertyValue('--qa-screen-w')).toBe('1440');
     expect(device.style.getPropertyValue('--qa-screen-h')).toBe('900');
-    // The page itself, edge to edge: no mock browser bar or caption around it.
     expect(
       container.querySelector('.qa-device__bar, .qa-preview__caption'),
     ).toBeNull();
-    // Desktop does not turn, so it has no Rotate at all rather than a disabled one.
     expect(rotateButton(container)).toBeNull();
     await click(radioNamed(container, 'Tablet'));
     await click(rotateButton(container));
@@ -847,13 +835,11 @@ describe('QA Studio — device viewports and full screen', () => {
     const rail = container.querySelector<HTMLElement>('.qa-rail')!;
     const column = container.querySelector('.qa-studio__run');
     const card = container.querySelector('.qa-run-card');
-    // Unpinned on a first visit, like the app's left rail: CSS opens it on hover.
     expect(studioRoot.getAttribute('data-rail')).toBe('collapsed');
     expect(rail.getAttribute('data-pinned')).toBe('false');
     expect(container.querySelector('.qa-studio__panes')?.contains(rail)).toBe(
       true,
     );
-    // The strip comes first, then the panel: a labelled region with its header.
     expect(rail.firstElementChild?.className).toBe('qa-rail__strip');
     expect(rail.lastElementChild).toBe(column);
     expect(column?.getAttribute('role')).toBe('region');
@@ -861,7 +847,6 @@ describe('QA Studio — device viewports and full screen', () => {
       'QA checklist',
     );
 
-    // The closed strip says what it holds: the pin, then Checklist and Playwright, each with its progress.
     const pin = container.querySelector<HTMLButtonElement>('.qa-rail__pin')!;
     expect(pin.getAttribute('aria-label')).toBe('Keep QA checklist open');
     expect(pin.getAttribute('aria-pressed')).toBe('false');
@@ -880,14 +865,12 @@ describe('QA Studio — device viewports and full screen', () => {
         '.qa-rail__strip .qa-coltab[data-tab="playwright"]',
       ),
     ).not.toBeNull();
-    // Progress sits on the column's first row, not in a card of its own.
     expect(
       container.querySelector('.qa-run-card__head .qa-summary--inline')
         ?.textContent,
     ).toContain('/3 passed');
     expect(container.querySelectorAll('.qa-summary')).toHaveLength(1);
 
-    // Pin: open, the page moves aside; the same column and card stay mounted.
     await click(pin);
     expect(studioRoot.getAttribute('data-rail')).toBe('pinned');
     expect(pin.getAttribute('aria-pressed')).toBe('true');
@@ -897,12 +880,10 @@ describe('QA Studio — device viewports and full screen', () => {
     expect(container.querySelectorAll('.qa-run-card')).toHaveLength(1);
     expect(container.querySelectorAll('.qa-run__head')).toHaveLength(1);
 
-    // Full screen keeps the rail as it is, the same column.
     await click(fullScreenButton(container));
     expect(document.body.style.overflow).toBe('hidden');
     expect(studioRoot.getAttribute('data-rail')).toBe('pinned');
     expect(container.querySelector('.qa-studio__run')).toBe(column);
-    // No drawer controls any more: the pin is the rail's one control.
     expect(
       container.querySelector('button[aria-label="Dock beside the page"]'),
     ).toBeNull();
@@ -913,12 +894,10 @@ describe('QA Studio — device viewports and full screen', () => {
     await click(fullScreenButton(container));
     expect(studioRoot.getAttribute('data-full-screen')).toBe('false');
 
-    // Unpin under the pointer: it folds now, not when the pointer leaves.
     await click(pin);
     expect(studioRoot.getAttribute('data-rail')).toBe('collapsed');
     expect(rail.getAttribute('data-hover-suppressed')).toBe('true');
     await act(async () => {
-      // React derives onPointerLeave from pointerout towards something outside.
       rail.dispatchEvent(
         new MouseEvent('pointerout', {
           bubbles: true,
@@ -963,7 +942,6 @@ describe('QA Studio — device viewports and full screen', () => {
   });
 });
 
-/** jsdom has no ResizeObserver: a stand-in that records what it watches and can report a new size. */
 class FakeResizeObserver {
   static instances: FakeResizeObserver[] = [];
   readonly observed: Element[] = [];
@@ -1005,7 +983,6 @@ describe('QA Studio — the run panel', () => {
     expect(
       container.querySelector('.qa-studio')?.hasAttribute('data-layout'),
     ).toBe(false);
-    // The rail sits in the preview's box, so it starts under the tab row and runs its height.
     const panes = container.querySelector('.qa-studio__panes')!;
     expect(panes.contains(container.querySelector('.qa-studio__preview'))).toBe(
       true,
@@ -1047,14 +1024,12 @@ describe('QA Studio — the run panel', () => {
     )!;
     expect(observer).toBeDefined();
 
-    // Docked: a 1000px stage draws the 1440px desktop at (1000 - 0) / 1440.
     await act(async () => observer.resize(1000, 800));
     expect(Number(device.style.getPropertyValue('--qa-scale'))).toBeCloseTo(
       1000 / 1440,
       5,
     );
 
-    // Full screen widens the stage; CSS resizes it and the observer reports it.
     await click(fullScreenButton(container));
     expect(observer.disconnected).toBe(false);
     expect(container.querySelector('.qa-stage')).toBe(stage);
@@ -1063,7 +1038,6 @@ describe('QA Studio — the run panel', () => {
       1300 / 1440,
       5,
     );
-    // The toolbar says how far the page is shrunk, and names the viewport it lays out at.
     const scale = container.querySelector('.qa-scale')!;
     expect(scale.querySelector('[aria-hidden="true"]')?.textContent).toBe(
       '90%',
@@ -1143,7 +1117,6 @@ describe('QA Studio — compact controls', () => {
   });
 });
 
-/** A stand-in for the project page's tab row: the element the studio portals its toolbar into. */
 function tabRowSlot(): HTMLElement {
   const slot = document.createElement('div');
   slot.className = 'project-studio-controls';
@@ -1182,7 +1155,6 @@ describe('QA Studio — controls in the tab row', () => {
     expect(container.querySelector('.qa-preview__device')?.textContent).toBe(
       'Tablet · 1180 × 820 · Landscape',
     );
-    // No layout switch in the row: the page always has the whole width.
     expect(slot.querySelector('.qa-layout-switch')).toBeNull();
     expect(container.querySelector('iframe')).toBe(frame);
   });
@@ -1203,13 +1175,11 @@ describe('QA Studio — controls in the tab row', () => {
     const bar = studioRoot.querySelector('.qa-toolbar');
     expect(bar?.getAttribute('data-placement')).toBe('studio');
     expect(studioRoot.firstElementChild).toBe(bar);
-    // The pressed toggle went with the tab row; its twin in the bar has focus.
     expect(document.activeElement).toBe(fullScreenButton(container));
     expect(fullScreenButton(container).getAttribute('aria-pressed')).toBe(
       'true',
     );
 
-    // The device chosen in the tab row is still the device here: one ViewModel.
     await click(radio(container, 'Mobile'));
     await click(fullScreenButton(container));
     expect(studioRoot.getAttribute('data-full-screen')).toBe('false');

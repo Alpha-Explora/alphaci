@@ -26,30 +26,12 @@ import {
 const keyOf = (test: PlaywrightLiveTestKey): string =>
   `${test.testKey}\u0000${test.project}\u0000${String(test.retry)}`;
 
-/**
- * Live Playwright progress: what the generated verify workflow's reporter
- * posts while a run is in flight, and what the studio's Playwright tab reads
- * (through PLAYWRIGHT_LIVE_PORT).
- *
- * Callers pass the CANONICAL repository name (the one stored on the project,
- * returned by token validation), never the caller's spelling of it.
- */
 @Injectable()
 export class PlaywrightLiveService implements PlaywrightLivePort {
   private readonly logger = new Logger(PlaywrightLiveService.name);
 
   constructor(private readonly repository: PlaywrightLiveRepository) {}
 
-  // ─── Called by the pipeline (bearer-token authenticated) ─────────────────
-
-  /**
-   * Apply one batch. Idempotent: a resent batch changes nothing, because
-   * every write is an upsert on (run, test, project, retry) and a start never
-   * reopens a finished test. Events are applied in a fixed order (run start,
-   * test starts, test finishes, run finish) so a batch that mixes them is
-   * order-independent; within a type the first start / last finish of a key
-   * wins.
-   */
   async ingest(
     repoFullName: string,
     body: PlaywrightProgressBodyDto,
@@ -144,13 +126,6 @@ export class PlaywrightLiveService implements PlaywrightLivePort {
     return { accepted: body.events.length };
   }
 
-  /**
-   * Returns a predicate saying whether a test key may be written. Only when
-   * this batch could push the run past the per-run test cap do we read the
-   * existing keys; then keys already stored are always allowed (so a resend of
-   * a stored test still updates it) and new keys are allowed only while room
-   * remains. Anything refused is logged once.
-   */
   private async applyTestCap(
     runPk: string,
     repoFullName: string,
@@ -188,8 +163,6 @@ export class PlaywrightLiveService implements PlaywrightLivePort {
     }
     return (key) => permitted.has(key);
   }
-
-  // ─── PlaywrightLivePort (called by Projects after its own access checks) ──
 
   async getLatestRun(
     repoFullName: string,
@@ -231,11 +204,6 @@ export class PlaywrightLiveService implements PlaywrightLivePort {
     };
   }
 
-  /**
-   * One state per (test, project): the row with the highest retry, because a
-   * retried test is the same test and counts once. Finished tests are ordered
-   * by completion time, newest last.
-   */
   private currentStates(rows: PlaywrightLiveTestRow[]): {
     running: PlaywrightLiveRunningTest[];
     finished: PlaywrightLiveFinishedTest[];

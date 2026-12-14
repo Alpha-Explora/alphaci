@@ -16,22 +16,13 @@ export type QaRunViewStatus =
   'idle' | 'loading' | 'error' | 'ready' | 'starting';
 
 export interface QaRunViewModel {
-  /**
-   * `idle` until there is a branch and a checklist to look up; `starting`
-   * while a new run is being created. One field, so "loading and failed at
-   * once" cannot be represented.
-   */
   status: QaRunViewStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** The commit the branch resolves to now. Null when the server found none. */
   commitSha: string | null;
   commitSource: QaCommitSource | null;
   run: QaRun | null;
-  /** Why the last attempt to start a run failed, e.g. no commit found. */
   startError: QaActionError | null;
   start: () => Promise<void>;
-  /** Adopt the run a write returned, so every pane shows the server's state. */
   applyRun: (run: QaRun) => void;
   reload: () => void;
 }
@@ -57,7 +48,6 @@ function viewStatus(
   return current.error ? 'error' : 'ready';
 }
 
-/** The commit under test: what the branch resolves to, else the run's own. */
 function loadedCommit(data: QaCurrentRunResponse | null): {
   commitSha: string | null;
   commitSource: QaCommitSource | null;
@@ -69,25 +59,15 @@ function loadedCommit(data: QaCurrentRunResponse | null): {
   };
 }
 
-/** What the loaded lookup says, flattened for the view. */
 function loadedView(current: LoadResult | null) {
   const data = current?.data ?? null;
   return {
     error: current?.error ?? null,
     ...loadedCommit(data),
-    // A legacy repository run is read-only history once Project runs exist.
     run: data?.run ? lockLegacyRun(data.run) : null,
   };
 }
 
-/**
- * ViewModel for the run under test: the current run for one checklist on one
- * branch, and starting one when there is none.
- *
- * The server decides which commit "current" means (the deployed one, or the
- * branch head when nothing is deployed), so the client asks for the branch and
- * never names a sha — not when reading, not when starting.
- */
 export function useQaRunViewModel(options: {
   projectId: string;
   branch: string | null;

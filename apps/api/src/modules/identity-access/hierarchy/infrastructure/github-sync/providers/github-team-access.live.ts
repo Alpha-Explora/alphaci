@@ -17,30 +17,14 @@ import {
 
 const GITHUB_API = 'https://api.github.com';
 const USER_AGENT = 'cicd-workflow-product';
-/** Well under the one-hour installation token lifetime. */
 const TOKEN_CACHE_MS = 5 * 60 * 1000;
 
 const WRITE_OR_ABOVE = new Set(['write', 'maintain', 'admin']);
-/** Roles that already exceed Write; never a verification failure. */
 const ABOVE_WRITE = new Set(['maintain', 'admin']);
 
-/**
- * Real Octokit-equivalent calls (plain fetch, matching this codebase's
- * existing GithubService style — no Octokit SDK dependency here). NOT
- * exercised by default: HIERARCHY_GITHUB_SYNC_MODE defaults to 'stub' in
- * every environment (explicit GitHub sync configuration); this class only runs once an operator
- * explicitly opts an environment into 'live'.
- *
- * Credential: the ALPHACI GitHub App's ORGANIZATION installation token,
- * resolved app-to-org through GithubOrganizationPort
- * .getOrganizationProvisioningContextByLogin. It is independent of any one
- * user (production has no per-user installation rows), so a grant never
- * depends on who clicked.
- */
 @Injectable()
 export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
   private readonly logger = new Logger(GithubTeamAccessLiveProvider.name);
-  /** Installation tokens live an hour; a job makes several calls, mint once. */
   private readonly tokenCache = new Map<
     string,
     { token: string; expiresAt: number }
@@ -79,7 +63,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
       }),
     });
 
-    // 422 = team already exists (name collision) — fetch it instead of failing.
     if (!createRes.ok && createRes.status !== 422) {
       throw new BadGatewayException(
         `GitHub team creation failed (${String(createRes.status)}): ${await createRes.text()}`,
@@ -157,8 +140,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
       );
     }
 
-    // A direct collaborator grant is never approved by the hierarchy model.
-    // Remove it as part of revocation as well as the repository-scoped team.
     const collaboratorRes = await fetch(
       `${GITHUB_API}/repos/${input.repoFullName}/collaborators/${input.githubLogin}`,
       { method: 'DELETE', headers: this.headers(token) },
@@ -170,17 +151,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
     }
   }
 
-  /**
-   * Grant intent: the user must hold Write (or more: maintain/admin, e.g. a
-   * repository creator or an org owner, which the team grant cannot and need
-   * not lower) and nothing unapproved beyond the repository team.
-   *
-   * Revoke intent: the org base permission is `read`, so "no access" cannot
-   * mean `permission === 'none'`. Access is gone when the person is no longer
-   * in the repository team, is not a direct collaborator, and holds no
-   * Write-or-above through another team. A remaining `admin` that comes from
-   * org ownership is not ours to remove and does not fail the revoke.
-   */
   async verifyEffectivePermission(input: {
     repoFullName: string;
     githubLogin: string;
@@ -204,7 +174,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
         permission?: string;
         role_name?: string;
       };
-      // role_name distinguishes maintain/triage, which `permission` collapses.
       role = (payload.role_name ?? payload.permission ?? 'none').toLowerCase();
     } else if (permissionRes.status !== 404) {
       throw new BadGatewayException(
@@ -221,7 +190,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
       return { hasAccess: false, permission: role };
     }
     const elevated = ABOVE_WRITE.has(role);
-    // Org owners hold admin everywhere by ownership; nothing to report.
     if (
       elevated &&
       (await this.isOrgOwner(input.repoFullName, input.githubLogin, token))
@@ -236,9 +204,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
       }),
       token,
     });
-    // Elevated access is NOT exempt from drift detection. The one expected
-    // elevated grant is the direct admin collaborator entry GitHub adds for
-    // the creator of a repository ALPHACI created, for that repo and person.
     const expectedCreatorGrant = elevated && input.isRepositoryCreator === true;
     const unexplainedElevation =
       elevated && !expectedCreatorGrant && !grants.direct && !grants.otherTeam;
@@ -361,12 +326,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
     return { direct: isDirect, otherTeam: false };
   }
 
-  /**
-   * The existing team named `teamName`. GitHub derives a team's slug from its
-   * name (special characters become hyphens: `web.app-developers` is
-   * `web-app-developers`), so the name is not always a valid slug. Tries the
-   * name as a slug first, then searches the org's teams by name.
-   */
   private async findTeamByName(
     orgLogin: string,
     teamName: string,
@@ -416,11 +375,6 @@ export class GithubTeamAccessLiveProvider extends GithubTeamAccessProvider {
     );
   }
 
-  /**
-   * The org installation token for the repository's owner. `actingUserId` is
-   * kept in the provider contract for audit symmetry but is deliberately not
-   * used to pick a credential.
-   */
   private async requireToken(
     _actingUserId: string,
     repoFullName: string,

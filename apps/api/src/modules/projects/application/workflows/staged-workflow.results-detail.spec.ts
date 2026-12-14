@@ -7,12 +7,6 @@ import { vercelWorkflowFragment } from '#modules/runtime/infrastructure/provider
 import type { WorkflowTemplate } from '../catalog/catalog.service';
 import { buildStagedWorkflowBundle } from './staged-workflow.builder';
 
-/*
- * The per-test detail of the browser suite and the SonarCloud issues reach
- * the report the same way as every other result: by env reference, validated
- * fail-soft in the script, and left out when absent or malformed.
- */
-
 interface Step {
   env?: Record<string, string>;
   run?: string;

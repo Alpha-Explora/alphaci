@@ -24,10 +24,6 @@ const TAIL_LABEL: Record<LogTailState, string> = {
   closed: 'Fixed range',
 };
 
-/**
- * What the lines are. A simulated line is never labelled live, whatever the
- * connection is doing: the source decides first, the tail second.
- */
 function badgeFor(
   tail: LogTailState,
   source: LogSource | null,
@@ -54,10 +50,6 @@ export function LogSourceBadge({
   );
 }
 
-/**
- * "Errors (N)". A toggle when the provider can filter by level server-side,
- * otherwise only the count, so the control never promises a filter it lacks.
- */
 export function ErrorsChip({
   vm,
 }: Readonly<{
@@ -89,7 +81,6 @@ export function ErrorsChip({
   );
 }
 
-/** The viewer's own timezone, next to the times it applies to. */
 export function TimeZoneLabel({ at }: Readonly<{ at: string | null }>) {
   if (!at) return null;
   const zone = timeZoneAbbreviation(new Date(at));
@@ -97,10 +88,6 @@ export function TimeZoneLabel({ at }: Readonly<{ at: string | null }>) {
   return <span className="deploy-logs__zone">Times in {zone}</span>;
 }
 
-/**
- * The provider asked for fewer reads. Quiet on purpose (no danger tone, no
- * alert role): the lines above are still true and the tail resumes on its own.
- */
 function RateLimitNotice({
   until,
   providerLabel,
@@ -113,11 +100,6 @@ function RateLimitNotice({
   );
 }
 
-/**
- * Why the lines are not (or no longer) coming. An older backend reports a 429
- * as an outage with the provider's raw JSON as the reason; that is shown as the
- * friendly cooldown text, with the same Retry.
- */
 function ProviderNotices({
   vm,
   providerLabel,
@@ -229,11 +211,6 @@ function LogBodyState({ vm }: Readonly<{ vm: DeploymentLogsViewModel }>) {
   );
 }
 
-/**
- * Notices, then the lines, or the state standing in for them. An unavailable
- * provider shows its reason and no lines unless real lines already arrived
- * before it stopped answering: those stay, since they are still true.
- */
 export function LogBody({
   vm,
   providerLabel,

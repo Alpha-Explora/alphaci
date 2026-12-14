@@ -15,12 +15,6 @@ import {
 } from '../view-models/use-start-iteration-view-model';
 import { IterationStatusPill } from './iteration-status';
 
-/* "Start iteration N+1" with its dialog (a goal; the new iteration starts
- * with an empty checklist), and the sentence everyone else reads while the
- * Product owner has not started it yet (P15). Each renders nothing unless the
- * server said enough: an older backend's screens are exactly as before. */
-
-/** An hourglass, decorative: it always sits beside the sentence it marks. */
 function WaitGlyph() {
   return (
     <svg
@@ -41,7 +35,6 @@ function WaitGlyph() {
   );
 }
 
-/** "Iteration 3 was delivered on 14 Oct 2026. Waiting for the Product owner to start iteration 4." */
 export function IterationWaitingNotice({ text }: Readonly<{ text: string }>) {
   return (
     <div className="iteration-waiting" role="status">
@@ -80,7 +73,6 @@ function GoalField({ vm }: Readonly<{ vm: StartIterationViewModel }>) {
   );
 }
 
-/** Minor or major revision, each naming the version it leads to. Nothing on a backend without versions. */
 function RevisionField({ vm }: Readonly<{ vm: StartIterationViewModel }>) {
   const name = useId();
   if (vm.revisionOptions.length === 0) return null;
@@ -107,7 +99,6 @@ function RevisionField({ vm }: Readonly<{ vm: StartIterationViewModel }>) {
   );
 }
 
-/** The dialog: an optional goal and, with release versions, patch, minor or major. The new iteration starts with an empty checklist. */
 export function StartIterationDialog({
   vm,
 }: Readonly<{ vm: StartIterationViewModel }>) {
@@ -133,7 +124,6 @@ export function StartIterationDialog({
   );
 }
 
-/** "Start iteration 4", and its dialog. Nothing unless this viewer is offered it. */
 export function StartIterationAction({
   vm,
 }: Readonly<{ vm: StartIterationViewModel }>) {
@@ -153,12 +143,6 @@ export function StartIterationAction({
   );
 }
 
-/**
- * Once the iteration is delivered: the waiting sentence for those who wait,
- * the delivered line with Start for a Product owner or admin, nothing
- * otherwise. For screens that carry the next step in their body (the QA run,
- * My QA items).
- */
 export function IterationNextStepView({
   vm,
 }: Readonly<{ vm: StartIterationViewModel }>) {
@@ -173,7 +157,6 @@ export function IterationNextStepView({
   );
 }
 
-/** The next step for a screen that does not read the iteration itself. */
 export function IterationNextStep({
   deliveryProjectId,
   enabled,
@@ -187,11 +170,6 @@ export function IterationNextStep({
   return <IterationNextStepView vm={vm} />;
 }
 
-/**
- * The Project page's header: "Iteration 3 · Delivered 14 Oct" and, for a
- * Product owner or admin once it is delivered, Start iteration 4. One read
- * for both; nothing at all on a backend without iterations.
- */
 export function IterationHeader({
   deliveryProjectId,
   enabled,

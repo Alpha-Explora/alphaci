@@ -21,8 +21,6 @@ import type { QaReopenViewModel } from '../view-models/use-qa-reopen-view-model'
 import type { QaSignoffViewModel } from '../view-models/use-qa-signoff-view-model';
 import { SealIcon } from './studio-icons';
 
-/* ── Summary ─────────────────────────────────────────────────────────────── */
-
 function segmentsLabel(run: Pick<QaRun, 'summary'>): string {
   return statusSegments(run)
     .map(
@@ -32,11 +30,6 @@ function segmentsLabel(run: Pick<QaRun, 'summary'>): string {
     .join(', ');
 }
 
-/** Passed out of total, the run's mix as one bar, and what is still open. */
-/**
- * The open defects and blockers under the bar. Inline, only those there are
- * (none at all when both are zero); in a card, both always.
- */
 function SummaryFacts({
   summary,
   inline,
@@ -66,12 +59,6 @@ function SummaryFacts({
   );
 }
 
-/**
- * The run's progress: passed of total, a bar of every status, and the open
- * defects and blockers. `card` is its own box in the run; `inline` sits at
- * the end of the column's first row (QA Studio), so its facts appear only
- * once there is something to flag.
- */
 export function RunSummary({
   run,
   variant = 'card',
@@ -79,7 +66,6 @@ export function RunSummary({
 }: Readonly<{
   run: Pick<QaRun, 'summary'>;
   variant?: 'card' | 'inline' | 'compact';
-  /** A closing line inside the box, such as who started the run. */
   children?: ReactNode;
 }>) {
   const segments = statusSegments(run);
@@ -115,15 +101,12 @@ export function RunSummary({
   );
 }
 
-/* ── Signed-off banner ───────────────────────────────────────────────────── */
-
 export function SignoffBanner({
   run,
   subject,
   reopen,
 }: Readonly<{
   run: Pick<QaRun, 'status' | 'signoff'>;
-  /** What was signed off: "uat @ 9f8e7d6", or the Project's repositories. */
   subject: string;
   reopen: QaReopenViewModel;
 }>) {
@@ -169,9 +152,6 @@ export function SignoffBanner({
   );
 }
 
-/* ── Reopen ──────────────────────────────────────────────────────────────── */
-
-/** "Reopen run", for viewers the server lets reopen: opens the confirmation. */
 export function ReopenButton({
   reopen,
   className,
@@ -189,11 +169,6 @@ export function ReopenButton({
   );
 }
 
-/**
- * The confirmation every "Reopen run" goes through: reopening removes the
- * sign-off, so Merge to main is blocked until QA signs off again. A refusal
- * is shown here, to retry or cancel.
- */
 export function ReopenDialog({
   reopen,
 }: Readonly<{ reopen: QaReopenViewModel }>) {
@@ -214,8 +189,6 @@ export function ReopenDialog({
   );
 }
 
-/* ── Signoff footer + dialog ─────────────────────────────────────────────── */
-
 const VERDICT_HINTS: Record<QaVerdict, string> = {
   APPROVED: 'Every item passed. Ship it.',
   CONDITIONAL: 'Ship, provided the conditions below are met.',
@@ -235,7 +208,6 @@ function readinessText(vm: QaSignoffViewModel): string | null {
 export function SignoffFooter({ vm }: Readonly<{ vm: QaSignoffViewModel }>) {
   const reasonId = useId();
   const text = readinessText(vm);
-  // Shown, not hidden, while a failure is open: the reader sees what to do.
   const blocked = vm.blockedReason !== null;
   return (
     <div className="qa-run-card__foot">
@@ -299,7 +271,7 @@ export function SignoffDialog({
   description,
 }: Readonly<{
   vm: QaSignoffViewModel;
-  /** What is being signed off, e.g. "Release smoke test on uat @ 9f8e7d6". */ description: string;
+  description: string;
 }>) {
   const busy = vm.status === 'submitting';
   const allowed = vm.eligibility.some(
@@ -309,7 +281,6 @@ export function SignoffDialog({
     <FormDialog
       open={vm.status !== 'closed'}
       onClose={vm.closeDialog}
-      // In <body>: inside the QA checklist panel the card was cut to the panel's width.
       portal
       title="Sign off this run"
       description={`${description}. Signing off locks the run.`}

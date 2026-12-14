@@ -22,13 +22,9 @@ type TypeChoice = '' | NonNullable<LogQueryFilters['type']>;
 export interface DeploymentLogsConsoleProps {
   projectId: string;
   targetId: string;
-  /** The service's name at the host, for the heading. */
   targetName: string;
-  /** The host's display name. */
   providerLabel: string;
-  /** The current deploy's window, when known; enables "This deploy". */
   deployWindow?: LogWindow | null;
-  /** Scroll the console into view on mount (opened from the Overview card). */
   focusOnMount?: boolean;
 }
 
@@ -75,7 +71,6 @@ function RangeSelect({
   );
 }
 
-/** Server-side filters, rendered only for the ones this provider supports. */
 function ConsoleFilters({
   vm,
   type,
@@ -114,10 +109,6 @@ function ConsoleFilters({
   );
 }
 
-/**
- * The Hosting tab's full log console for one target: build and app lines,
- * errors only, a server-side search, time ranges, and older pages on request.
- */
 export function DeploymentLogsConsole({
   projectId,
   targetId,

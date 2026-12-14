@@ -40,11 +40,9 @@ export interface InsertQaAttachmentInput {
   source: QaAttachmentSource;
   createdBy: string;
   createdByLogin: string;
-  /** At most this many human (non-automated) attachments per item, checked under the item lock. */
   maxHumanPerItem: number;
 }
 
-/** The item already holds its maximum number of human attachments. Raised inside the insert transaction. */
 export class QaAttachmentLimitReachedError extends Error {
   constructor(public readonly max: number) {
     super(`QA run item already holds ${max} human attachments`);
@@ -52,7 +50,6 @@ export class QaAttachmentLimitReachedError extends Error {
   }
 }
 
-/** The run item vanished (its run was deleted) between the service's read and the write. */
 export class QaAttachmentItemGoneError extends Error {
   constructor(itemId: string) {
     super(`QA run item ${itemId} no longer exists`);
@@ -64,21 +61,10 @@ const COLUMNS = `id, run_id, run_item_id, kind, storage_path, content_type,
   byte_size, width, height, caption, source, test_title, created_by,
   created_by_login, created_at`;
 
-/**
- * projects.qa_run_item_attachments. Writes follow the run-lock discipline of
- * item writes: run row FOR SHARE first (a sign-off holds it FOR UPDATE, so the
- * two serialize and a signed-off run accepts nothing), then the item row.
- */
 @Injectable()
 export class QaRunAttachmentsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Inserts one attachment. Throws QaRunNotOpenError when the run is signed off
-   * and QaAttachmentLimitReachedError when the item is full; the count is taken
-   * under a lock on the run item row, so two concurrent uploads cannot both
-   * squeeze past the limit.
-   */
   async insert(
     input: InsertQaAttachmentInput,
   ): Promise<QaRunItemAttachmentRow> {
@@ -135,11 +121,6 @@ export class QaRunAttachmentsRepository {
     });
   }
 
-  /**
-   * Deletes one attachment of the run under the run lock. Throws
-   * QaRunNotOpenError when the run is signed off; returns the deleted row, or
-   * null when it was already gone.
-   */
   async deleteById(
     runId: string,
     attachmentId: string,
@@ -169,7 +150,6 @@ export class QaRunAttachmentsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** Newest first. */
   async listByItem(
     runId: string,
     runItemId: string,
@@ -186,7 +166,6 @@ export class QaRunAttachmentsRepository {
     return result.rows;
   }
 
-  /** Newest first, every item of the run. */
   async listByRun(runId: string): Promise<QaRunItemAttachmentRow[]> {
     const result = await this.databaseService.query<QaRunItemAttachmentRow>(
       `
@@ -200,7 +179,6 @@ export class QaRunAttachmentsRepository {
     return result.rows;
   }
 
-  /** run item id -> number of attachments, for the run payload. */
   async countsByItem(runId: string): Promise<Map<string, number>> {
     const result = await this.databaseService.query<{
       run_item_id: string;

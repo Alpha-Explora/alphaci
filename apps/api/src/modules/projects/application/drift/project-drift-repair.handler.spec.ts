@@ -263,10 +263,8 @@ describe('ProjectDriftRepairService', () => {
       resolvedAt: null,
     };
     let previousBase: string | undefined;
-    /** The repair branch's head; null while the branch does not exist. */
     let repairHead: string | null;
 
-    /** The base branch carries one workflow; `stale` decides whether it names the old base. */
     function baseWorkflow(stale: boolean) {
       github.listRepoContents.mockResolvedValue({
         path: '.github/workflows',

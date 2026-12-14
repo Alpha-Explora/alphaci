@@ -46,10 +46,6 @@ function preview(
   });
 }
 
-/* These three decided what the project header showed and what a failed load
- * said, from inside a 550-line route where the only way to assert them was to
- * render the page. */
-
 describe('projectStatusVariant', () => {
   it('maps the settled states', () => {
     expect(projectStatusVariant('provisioned')).toBe('provisioned');
@@ -142,9 +138,6 @@ describe('previewStatusLabel', () => {
   });
 });
 
-/* The framing decision is the whole safety story for the preview: a browser
- * fires no error event when X-Frame-Options refuses an embed, so anything less
- * than a confirmed verdict has to fall back rather than render a blank box. */
 describe('canFramePreview', () => {
   it('frames a live, confirmed-embeddable deployment', () => {
     expect(canFramePreview(preview())).toBe(true);
@@ -224,8 +217,6 @@ describe('previewFrameSandbox', () => {
     );
   });
 
-  /* allow-scripts plus allow-same-origin on our own origin could reach into
-   * the dashboard and strip the sandbox. */
   it("keeps the strict sandbox for a page on the dashboard's own origin", () => {
     expect(
       previewFrameSandbox('https://alphaci.example.com/projects', dashboard),
@@ -271,9 +262,6 @@ describe('shortCommitSha', () => {
   });
 });
 
-/* verified and misconfigured answer different questions — "do you own it" and
- * "does DNS point here". A domain can be verified and still serve nothing, so
- * collapsing them into one badge would call that ready. */
 describe('domainStatus', () => {
   const base = {
     verified: true,
@@ -411,9 +399,6 @@ describe('splitOverviewPreviews', () => {
     ).toBe('Staging Deployment');
   });
 
-  /* Vercel labels any deployment made with the production target as
-   * production, and the platform deploys every branch that way, so one
-   * target could offer two. The first keeps the card; the second is a row. */
   it('demotes a second production-labelled branch of the same target to a row', () => {
     const main = preview({
       isProduction: true,

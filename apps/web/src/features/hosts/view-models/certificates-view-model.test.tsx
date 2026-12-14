@@ -30,7 +30,6 @@ async function settle() {
     for (let tick = 0; tick < 5; tick++) await Promise.resolve();
   });
 }
-/** A browser file with only what the view-model reads. */
 function file(name: string, contents: { bytes?: number[]; text?: string }) {
   return {
     name,

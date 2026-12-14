@@ -35,7 +35,6 @@ describe('QaProjectRunsRepository.findLatestRunHeadlines', () => {
       },
     ]);
 
-    // The Iteration ids (each Project's current one), not the Project ids.
     const headlines = await repository.findLatestRunHeadlines([
       'it-1',
       'it-2',
@@ -48,11 +47,9 @@ describe('QaProjectRunsRepository.findLatestRunHeadlines', () => {
     expect(sql).toContain('r.iteration_id = ANY($1::uuid[])');
     expect(sql).not.toContain('r.delivery_project_id = ANY');
     expect(sql).toContain("r.scope = 'project'");
-    // Same tie-break as findNewestProjectRun.
     expect(sql).toContain(
       'ORDER BY r.delivery_project_id, r.created_at DESC, r.id DESC',
     );
-    // Only the ACTIVE sign-off: a reopened run's old verdict must not show.
     expect(sql).toContain('s.superseded_at IS NULL');
     expect(params).toEqual([['it-1', 'it-2', 'it-3']]);
 
@@ -238,8 +235,8 @@ describe('QaProjectRunsRepository.createRun (P1: the key is (Iteration, heads))'
     const run = { id: 'run-new', iteration_id: 'it-2' };
     const query = jest
       .fn()
-      .mockResolvedValueOnce({ rows: [run] }) // INSERT ... RETURNING
-      .mockResolvedValue({ rows: [] }); // prior-run lookup
+      .mockResolvedValueOnce({ rows: [run] })
+      .mockResolvedValue({ rows: [] });
     const repository = new QaProjectRunsRepository({
       withTransaction: (fn: (c: { query: jest.Mock }) => unknown) =>
         fn({ query }),
@@ -254,7 +251,6 @@ describe('QaProjectRunsRepository.createRun (P1: the key is (Iteration, heads))'
       "ON CONFLICT (iteration_id, heads_fingerprint) WHERE scope = 'project'",
     );
     expect(params).toContain('it-2');
-    // The previous run to link items to is the Iteration's, not the Project's.
     const [priorSql, priorParams] = query.mock.calls[1] as [string, unknown[]];
     expect(priorSql).toContain('iteration_id = $1');
     expect(priorParams).toEqual(['it-2', 'run-new']);
@@ -264,9 +260,9 @@ describe('QaProjectRunsRepository.createRun (P1: the key is (Iteration, heads))'
     const existing = { id: 'run-old', iteration_id: 'it-2' };
     const query = jest
       .fn()
-      .mockResolvedValueOnce({ rows: [] }) // INSERT conflicted
-      .mockResolvedValueOnce({ rows: [existing] }) // SELECT existing
-      .mockResolvedValue({ rows: [] }); // items, coverage
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [existing] })
+      .mockResolvedValue({ rows: [] });
     const repository = new QaProjectRunsRepository({
       withTransaction: (fn: (c: { query: jest.Mock }) => unknown) =>
         fn({ query }),
@@ -317,7 +313,6 @@ describe('QaProjectRunsRepository.appendMissingItemsToOpenRuns', () => {
     for (const rowCount of rowCounts) {
       clientQuery.mockResolvedValueOnce({ rows: [], rowCount });
     }
-    // The test case sync's own run lock (it re-reads the open runs).
     clientQuery.mockResolvedValueOnce({ rows: [] });
     const withTransaction = jest.fn(
       (work: (client: { query: typeof clientQuery }) => Promise<unknown>) =>
@@ -358,7 +353,6 @@ describe('QaProjectRunsRepository.appendMissingItemsToOpenRuns', () => {
       'run-2',
       'it-3',
     ]);
-    // Then the stories' test cases follow them, in the same transaction.
     const [syncSql, syncParams] = clientQuery.mock.calls[3] as [
       string,
       unknown[],

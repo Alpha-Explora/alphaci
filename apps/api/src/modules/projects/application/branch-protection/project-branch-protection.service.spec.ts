@@ -64,8 +64,6 @@ describe('ProjectBranchProtectionService', () => {
         'user-1',
         'oauth',
       );
-      // Retrofit: nothing is seeded, so a repository without the env-guard
-      // workflow is not given a check that never reports.
       expect(github.ensurePullRequestProtection).toHaveBeenCalledWith(
         'install-tok',
         'Acme',
@@ -264,8 +262,6 @@ describe('ProjectBranchProtectionService', () => {
         'Orders',
         { branches: ['dev', 'uat', 'main'], bypassAppId: 99 },
       );
-      // Protected branches refuse direct pushes: CODEOWNERS arrives with the
-      // workflow update pull request instead.
       expect(owners.putFileContent).not.toHaveBeenCalled();
       expect(audit.recordProjectEvent).toHaveBeenCalledWith(
         expect.objectContaining({

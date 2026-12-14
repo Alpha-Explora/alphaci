@@ -1,7 +1,3 @@
-/* The Projects view of /workflows: which team it shows, which Project a link
- * opens, and which team the create view preselects. Pure. */
-
-/** Shape-only id check; membership is decided against real data later. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
 function safeId(value: string | null | undefined): string | null {
@@ -9,11 +5,6 @@ function safeId(value: string | null | undefined): string | null {
   return SAFE_ID.test(trimmed) ? trimmed : null;
 }
 
-/**
- * The team the Projects view shows: always the header's selection. Falls back
- * to the first team only when there is no selection. A selected team missing
- * from a cached list must never show another team's projects.
- */
 export function headerTeam<T extends { id: string }>(
   teams: readonly T[],
   headerWorkspaceId: string | null | undefined,
@@ -23,21 +14,10 @@ export function headerTeam<T extends { id: string }>(
   return teams[0] ?? null;
 }
 
-/** What a `/workflows?group=…&project=…` link asks the Projects view for. */
 export interface ProjectsDeepLink {
-  /** A team to select in the header on arrival. */
   groupId: string | null;
-  /** A Project (hierarchy delivery project) to open in the explorer. */
   projectId: string | null;
-  /**
-   * `?tab=setup`: the link is for the Create Project wizard, which reads
-   * `?group=` and `?project=` as where to create — not what to open.
-   */
   opensSetup: boolean;
-  /**
-   * `?new=project`: open the New Project dialog on arrival (Home's and the
-   * group page's "Create project" for a Product owner or admin).
-   */
   opensNewProject: boolean;
 }
 
@@ -52,12 +32,10 @@ export function readProjectsDeepLink(params: {
   };
 }
 
-/** The Projects page on one team: the `?group=` link selects it in the header. */
 export function teamProjectsHref(groupId: string): string {
   return `/workflows?${new URLSearchParams({ group: groupId }).toString()}`;
 }
 
-/** The Projects page link that opens the New Project dialog, on a team when one is named. */
 export function newProjectHref(groupId?: string | null): string {
   const params = new URLSearchParams();
   if (groupId) params.set('group', groupId);
@@ -65,12 +43,6 @@ export function newProjectHref(groupId?: string | null): string {
   return `/workflows?${params.toString()}`;
 }
 
-/**
- * Which team a `?new=project` arrival opens the New Project dialog on, as
- * the page's team resolves: `undefined` while waiting for the first team,
- * then that team's id, then null for good once the page moves to another
- * team — so coming back to it later does not reopen the dialog.
- */
 export function nextNewProjectTeam(
   current: string | null | undefined,
   teamId: string | null,
@@ -80,14 +52,6 @@ export function nextNewProjectTeam(
   return current === teamId ? current : null;
 }
 
-/**
- * The Project to open on arrival, on this team, or null.
- *
- * This is where the project page's "Manage project" and a forwarded
- * `/teams?section=projects&project=…` land. A link that names another team
- * must not open a same-id Project here, and a wizard link's `?project=` is a
- * create target, never something to open.
- */
 export function linkedProjectFolderId(
   link: ProjectsDeepLink,
   teamId: string,
@@ -97,11 +61,6 @@ export function linkedProjectFolderId(
   return link.projectId;
 }
 
-/**
- * Where focus moves inside the "⋯" create menu for a key, or null when the
- * key is not a menu movement. Up/Down wrap, as the WAI-ARIA menu pattern
- * expects; Home/End jump to the ends.
- */
 export function nextMenuIndex(
   key: string,
   current: number,

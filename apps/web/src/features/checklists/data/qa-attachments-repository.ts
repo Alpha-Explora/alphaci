@@ -9,14 +9,6 @@ import type {
   QaAttachment,
 } from '../model/qa-attachment-types';
 
-/* The only place in the checklists domain that talks to the QA evidence
- * endpoints (QA_ATTACHMENTS_PLAN.md §5 A1). Images live in a private bucket;
- * every read returns five-minute signed URLs, so a list is read again rather
- * than cached once one expires. Replies are normalised here.
- *
- * Its own module (not part of projectQaRunsRepository) so the run panel's
- * existing tests, which mock that repository whole, keep their shape. */
-
 const enc = encodeURIComponent;
 
 function runPath(deliveryProjectId: string, runId: string): string {
@@ -31,10 +23,6 @@ function itemAttachmentsPath(
   return `${runPath(deliveryProjectId, runId)}/items/${enc(itemId)}/attachments`;
 }
 
-/**
- * The multipart body. The browser sets Content-Type (with its boundary) for
- * a FormData body, so none is set here; the shared transport leaves it alone.
- */
 export function evidenceFormData(input: EvidenceUploadInput): FormData {
   const form = new FormData();
   form.append('file', input.file, input.fileName);
@@ -45,7 +33,6 @@ export function evidenceFormData(input: EvidenceUploadInput): FormData {
 }
 
 export const qaAttachmentsRepository = {
-  /** One item's screenshots, oldest first. */
   async listForItem(
     deliveryProjectId: string,
     runId: string,
@@ -58,7 +45,6 @@ export const qaAttachmentsRepository = {
     );
   },
 
-  /** Every screenshot in the run, for the Evidence sections and the report. */
   async listForRun(
     deliveryProjectId: string,
     runId: string,
@@ -70,7 +56,6 @@ export const qaAttachmentsRepository = {
     );
   },
 
-  /** Attach one image as QA evidence. 201 replies with the attachment. */
   async upload(
     deliveryProjectId: string,
     runId: string,
@@ -90,7 +75,6 @@ export const qaAttachmentsRepository = {
     return attachment;
   },
 
-  /** Remove one screenshot. 204. */
   async remove(
     deliveryProjectId: string,
     runId: string,

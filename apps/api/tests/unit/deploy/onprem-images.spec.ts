@@ -14,9 +14,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadYaml } from '../../../src/modules/projects/application/workflows/yaml';
 
-// The self-enrolling images: cloud-init user-data for a VM, and the WSL overlay and
-// first-boot unit. The renderer and overlay mode run anywhere Node runs; the shell
-// pieces need a POSIX shell, so they run on Linux runners.
 const renderer = resolve('scripts/render-onprem-user-data.mjs');
 const builder = resolve('scripts/build-onprem-wsl-distro.sh');
 const firstBoot = resolve(
@@ -131,7 +128,6 @@ posixOnly('WSL distro overlay and first boot', () => {
   let archiveSha: string;
   beforeAll(() => {
     directory = workdir();
-    // A stand-in installer archive: its install.sh records how it was called.
     const source = join(directory, 'source', 'agent');
     mkdirSync(source, { recursive: true });
     writeFileSync(
@@ -145,7 +141,6 @@ posixOnly('WSL distro overlay and first boot', () => {
         '',
       ].join('\n'),
     );
-    // The builder refuses archives older than 0.2.0, so the stand-in carries a manifest too.
     writeFileSync(
       join(source, 'release-manifest.json'),
       JSON.stringify({ version: '0.2.0' }),
@@ -262,7 +257,6 @@ posixOnly('WSL distro overlay and first boot', () => {
     expect(existsSync(join(overlay, 'etc/alphaci'))).toBe(false);
   });
 
-  // Runs the first-boot unit's script against a fake /etc/alphaci and a fake systemctl.
   function runFirstBoot({
     code = true,
     sha = archiveSha,
@@ -297,7 +291,6 @@ posixOnly('WSL distro overlay and first boot', () => {
       `#!/bin/bash\necho "$*" >> "${record}/systemctl"\n`,
       { mode: 0o755 },
     );
-    // The API probe: the first FAIL_TIMES attempts fail to connect (exit 6), then it answers.
     writeFileSync(
       join(bin, 'curl'),
       [

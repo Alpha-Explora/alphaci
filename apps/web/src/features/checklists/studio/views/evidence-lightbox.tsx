@@ -11,7 +11,6 @@ import { ChevronLeftIcon, ChevronRightIcon, CrossIcon } from './studio-icons';
 const FOCUSABLE =
   'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-/** Keep Tab inside the dialog: from the last control back to the first, and the other way. */
 function trapTab(event: KeyboardEvent<HTMLDivElement>) {
   const nodes = [
     ...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE),
@@ -29,7 +28,6 @@ function trapTab(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-/** Escape closes, the arrows step between images, Tab stays inside. */
 function keyHandler(
   onClose: () => void,
   onStep: (delta: number) => void,
@@ -37,7 +35,6 @@ function keyHandler(
 ) {
   return (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
-      // Handled here: full screen must not also take this Escape.
       event.preventDefault();
       onClose();
     } else if (
@@ -69,13 +66,6 @@ function Byline({ attachment }: Readonly<{ attachment: QaAttachment }>) {
   );
 }
 
-/**
- * One screenshot at full size, over the page. A modal dialog drawn on
- * <body> (a full-screen studio's drawer would otherwise be its containing
- * block): focus moves to Close on open, stays inside while open (Tab wraps)
- * and returns to the thumbnail on close. Escape closes; the arrow keys step
- * between the item's screenshots.
- */
 export function EvidenceLightbox({
   attachments,
   index,
@@ -153,7 +143,6 @@ export function EvidenceLightbox({
               </button>
             ) : null}
             {attachment.url ? (
-              // A signed, short-lived URL from the backend: next/image cannot optimise it.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 className="qa-lightbox__image"

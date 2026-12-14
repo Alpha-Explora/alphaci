@@ -1,12 +1,3 @@
-/**
- * Branches a deployment fragment can target, in promotion order.
- *
- * `dev` is where work lands, `uat` is the QA tier that must pass before
- * promotion, and `main` is production. Fragments were previously typed to only
- * the last two, which is why the third environment that render-deploy.yml has
- * always supported was unreachable: the workflow could deploy it, the secrets
- * existed for it, and no caller could ask for it.
- */
 export type WorkflowFragmentBranch = 'dev' | 'uat' | 'main';
 
 export interface WorkflowFragmentTarget {
@@ -48,17 +39,6 @@ export interface WorkflowFragmentResult {
   readonly jobIds: string[];
   readonly promotionNeeds: string[];
 }
-/**
- * The repository secrets that hold one Vercel target's credentials. The
- * installer writes them and the generated deploy job reads them, both through
- * this function, so a name cannot be installed under one spelling and read
- * under another.
- *
- * A target on the legacy branch path is named by its slot alone. An
- * environment's target is named by slot and environment, because each
- * environment has its own Vercel project: sharing one name per slot let the
- * last environment provisioned overwrite the others' project IDs.
- */
 export function vercelCiSecretNames(
   slot: string,
   environmentSlug?: string | null,
@@ -72,7 +52,6 @@ export function vercelCiSecretNames(
   };
 }
 
-/** One environment target, named by IDs, for an environments-mode pipeline. */
 export interface EnvironmentDeployInput {
   readonly environment: {
     readonly id: string;
@@ -81,11 +60,6 @@ export interface EnvironmentDeployInput {
     readonly role: 'production' | 'non_production';
   };
   readonly targetId: string;
-  /**
-   * What the pipeline knows about the target besides its ID: which slot it
-   * deploys, and how it is owned and deployed. A provider that releases some
-   * targets itself and has a workflow deploy the rest chooses by these.
-   */
   readonly target?: {
     readonly slot: string;
     readonly ownershipMode?: string | undefined;
@@ -93,16 +67,10 @@ export interface EnvironmentDeployInput {
   };
   readonly needs: string[];
   readonly if: string;
-  /** Full commit SHA expression to deploy. */
   readonly commitSha: string;
-  /** image@sha256 reference expression, for providers that deploy a built image. */
   readonly artifact: string | undefined;
 }
 
-/**
- * The legacy `environment` input the reusable deploy workflows still require.
- * Environment and target identity travel in environment-id and target-id.
- */
 export function legacyEnvironmentLabel(
   role: EnvironmentDeployInput['environment']['role'],
 ): 'production' | 'uat' {
@@ -111,13 +79,7 @@ export function legacyEnvironmentLabel(
 
 export interface WorkflowFragment {
   readonly provider: string;
-  /** True when this provider deploys a container image the pipeline builds. */
   readonly deploysBuiltImage?: boolean;
-  /**
-   * True when a host pulls its own assignments, as an on-prem host does. The
-   * pipeline builds and registers the release; it has no deploy job to run
-   * and never reports the deployment.
-   */
   readonly deliveredByHost?: boolean;
   expandTargets?(
     target: WorkflowTargetExpansionInput,
@@ -128,7 +90,6 @@ export interface WorkflowFragment {
     branch: WorkflowFragmentBranch,
     context: WorkflowFragmentContext,
   ): WorkflowFragmentResult | undefined;
-  /** The deploy job for one environment target in an environments-mode pipeline. */
   environmentDeployJob?(
     input: EnvironmentDeployInput,
     context: WorkflowFragmentContext,
@@ -216,61 +177,16 @@ export class WorkflowFragmentRegistry {
   }
 }
 
-/**
- * Repository VARIABLE holding the project's Vercel production hostname, from
- * which every branch's alias is derived.
- *
- * One variable rather than one per branch, and installed by provisioning
- * rather than by hand: the platform already knows the Vercel project name, so
- * asking someone to paste three hostnames was asking them to re-enter a value
- * the system had. It is a variable and not a secret because a `workflow_run`
- * stage can be handed a variable and never a secret, and because a hostname is
- * public by construction.
- *
- * A derived name carries one risk worth recording: `<branch>-<project>` has to
- * be free across all of Vercel, and `vercel alias set` only warns when it is
- * not. That warning is the signal to give this project an explicit hostname —
- * the variable is still a variable, so overriding it needs no code change.
- */
 export const VERCEL_ALIAS_VARIABLE = 'VERCEL_ALIAS';
 
-/**
- * The value written into {@link VERCEL_ALIAS_VARIABLE}.
- *
- * `<project>.vercel.app` is the domain Vercel assigns a project when it is
- * created, so it is already proven unique and already what `--prod` lands on.
- */
 export function vercelAliasHost(projectName: string): string {
   return `${projectName.trim()}.vercel.app`;
 }
 
-/**
- * The hostname a given branch answers on.
- *
- * `main` needs no alias at all: a production deploy already lands on the base
- * host. Every other branch gets it as a prefix. Taking the stem as an argument
- * is what lets the deploy job, the verify stage and the provisioning writer
- * share one derivation while spelling the stem three different ways — an
- * Actions expression, a shell variable, and a literal hostname.
- */
 export function vercelBranchAlias(branch: string, aliasStem: string): string {
   return branch === 'main' ? aliasStem : `${branch}-${aliasStem}`;
 }
 
-/**
- * Repository secret carrying a Vercel "Protection Bypass for Automation" key
- * for one deployment slot.
- *
- * Named through the same helper the workflow generator reads, mirroring
- * {@link VERCEL_ALIAS_VARIABLE} above: the verify stage's browser suite runs
- * Playwright against a uat/main preview sitting behind Vercel's Standard
- * Protection, which answers every request - including Playwright's - with a
- * 302 to its SSO wall. This is the value that goes in the
- * `x-vercel-protection-bypass` header Vercel documents as the CI-facing way
- * past that wall. One secret per slot, not per branch: Vercel scopes the
- * bypass secret to the PROJECT, and one Vercel project already serves every
- * branch this pipeline deploys.
- */
 export function vercelAutomationBypassSecretName(slot: string): string {
   return `VERCEL_${slot.toUpperCase()}_AUTOMATION_BYPASS_SECRET`;
 }

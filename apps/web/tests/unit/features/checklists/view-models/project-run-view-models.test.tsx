@@ -333,7 +333,6 @@ describe('useProjectVerificationViewModel', () => {
         defectSeverity: 'major',
       },
     );
-    // The reply carried no run: read it again.
     expect(onReload).toHaveBeenCalled();
     expect(vm.current().openItemId).toBeNull();
   });
@@ -551,7 +550,6 @@ describe('useStudioRunsViewModel', () => {
     expect(vm.current().projectMode).toBe(true);
     expect(vm.current().status).toBe('ready');
     expect(legacy.current).not.toHaveBeenCalled();
-    // The tab bar's Merge to main needs the Project's delivery.
     expect(iterations.current).toHaveBeenCalledWith('dp-1');
   });
 

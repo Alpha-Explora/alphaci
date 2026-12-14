@@ -120,7 +120,6 @@ describe('DeliveryProjectIterationsController', () => {
       userLogin: 'tone',
       oauthToken: 'gho',
     });
-    // The literal segment is not captured as an id.
     expect(fixture.iterations.listForProject).not.toHaveBeenCalled();
   });
 

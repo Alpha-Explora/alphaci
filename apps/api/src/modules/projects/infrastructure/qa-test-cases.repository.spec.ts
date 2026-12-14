@@ -56,7 +56,6 @@ describe('syncOpenRunTestCases', () => {
     expect(sql[3]).toMatch(
       /ON CONFLICT \(run_item_id, source_test_case_id\) DO UPDATE/,
     );
-    // An unchanged copy keeps its result and is not rewritten.
     expect(sql[3]).toContain('IS DISTINCT FROM');
     expect(sql[3]).toMatch(/status = CASE WHEN/);
     expect(sql[4]).toContain("po_status = 'pending'");

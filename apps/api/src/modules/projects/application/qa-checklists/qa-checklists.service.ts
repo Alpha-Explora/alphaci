@@ -55,18 +55,10 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     @Inject(PROJECT_LINK_PORT)
     private readonly projectLink: ProjectLinkPort,
     private readonly iterations: ProjectIterationsService,
-    // Explicit token: AuditEventSink is a type alias, which TypeScript emits
-    // as `Object` in design:paramtypes, so Nest cannot resolve it without
-    // @Inject.
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
   ) {}
 
-  /**
-   * WorkspaceDataCleanupPort: called by the workspace deletion flow. No
-   * authorization here: the caller has already authorized and performed the
-   * workspace delete, and this only removes data that is now unreachable.
-   */
   async purgeWorkspace(workspaceId: string): Promise<{ removed: number }> {
     return { removed: await this.repository.deleteByWorkspace(workspaceId) };
   }
@@ -181,10 +173,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
         id,
         dto.expectedVersion,
         {
-          // exactOptionalPropertyTypes: omit the key entirely rather than
-          // set it to `undefined` — UpdateQaChecklistMetaPatch's `name?`
-          // means "if present, a string", and `description` distinguishes
-          // "not provided" (key absent) from "explicit null" (clear it).
           ...(name !== undefined ? { name } : {}),
           ...(dto.description !== undefined
             ? { description: dto.description }
@@ -311,11 +299,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     );
   }
 
-  /**
-   * Attaches and detaches projects without replacing the rest of the share
-   * set. Added ids must belong to the checklist's workspace (400 otherwise);
-   * removing a project that is not shared is a no-op.
-   */
   async updateSharedProjects(
     id: string,
     userId: string,
@@ -395,9 +378,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
         (await this.access.canManage(userId))
       : false;
 
-    // A repository's requirements are its Project's. A repository filed under
-    // no Project falls back to what was shared to it before requirements
-    // belonged to Projects.
     const folder = await this.projectLink.getProjectFolder(projectId);
     if (
       folder &&
@@ -430,11 +410,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     return checklist;
   }
 
-  /**
-   * False means "not a member of this workspace" (or the workspace does not
-   * exist) — reported as 404, never 403, so a non-member learns nothing about
-   * whether the workspace or its checklists exist.
-   */
   private async assertWorkspaceAccess(
     userId: string,
     workspaceId: string,
@@ -467,11 +442,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     }
   }
 
-  /**
-   * A checklist that belongs to a Project is edited through the Project's
-   * requirements. The legacy item replace deletes and reinserts every item,
-   * which would destroy their Progress.
-   */
   private assertNotMovedToProject(checklist: QaChecklistRow): void {
     if (checklist.delivery_project_id) {
       throw requirementMovedToProject(checklist.delivery_project_id);
@@ -517,7 +487,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
     );
   }
 
-  /** Re-reads the row to tell an already-archived race apart from a plain version race. */
   private async conflictReasonFor(id: string): Promise<string> {
     const current = await this.repository.findById(id);
     if (current?.archived_at) {
@@ -618,7 +587,6 @@ export class QaChecklistsService implements WorkspaceDataCleanupPort {
       message: `QA checklist "${checklist.name}" ${eventCode.split('.').pop()}`,
       metadata: {
         checklistId: checklist.id,
-        // Lets the Project's repositories show the event on their Audit tab.
         ...(checklist.delivery_project_id
           ? { deliveryProjectId: checklist.delivery_project_id }
           : {}),

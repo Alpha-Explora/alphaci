@@ -6,9 +6,7 @@ import {
 } from '#kernel/ports/github.port';
 import { ProjectGithubTokenResolver } from '../github-activity/project-github-token.resolver';
 
-/** How far back a branch is read: comfortably more than its recent deploys. */
 const COMMITS_READ = 50;
-/** Long enough to share between viewers of one Overview, short enough to see a new push. */
 const CACHE_TTL_MS = 60_000;
 
 interface CachedMessages {
@@ -16,15 +14,6 @@ interface CachedMessages {
   messages: Promise<Map<string, string>>;
 }
 
-/**
- * First lines of commit messages for deploys whose provider did not send one.
- *
- * A Render image deploy knows its commit only from the image tag, so the
- * Overview would show a bare SHA. One read of the branch's recent commits
- * names them all; it uses the repository's installation token (the Overview is
- * not the caller's personal view of the code) and is cached per branch. A
- * failed read leaves the messages out, never the deploys.
- */
 @Injectable()
 export class DeployCommitMessages {
   private readonly logger = new Logger(DeployCommitMessages.name);
@@ -83,7 +72,6 @@ export class DeployCommitMessages {
   }
 }
 
-/** The message for a full or abbreviated SHA, when the branch read has it. */
 export function messageFor(
   messages: Map<string, string>,
   sha: string | null,

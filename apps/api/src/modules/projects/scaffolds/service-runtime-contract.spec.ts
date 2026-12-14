@@ -6,13 +6,6 @@ import {
   type CanonicalStack,
 } from './service-runtime-contract';
 
-/*
- * On-prem assigns each scaffolded app the port and health path declared in
- * SCAFFOLD_RUNTIME_CONTRACTS. These tests build every scaffold and read what it
- * actually serves, so a Dockerfile, listen port or health route that drifts
- * from the declaration fails here instead of at a customer's health check.
- */
-
 const STACKS = Object.keys(SCAFFOLD_RUNTIME_CONTRACTS) as CanonicalStack[];
 
 function file(files: ScaffoldFile[], path: string | RegExp): string {
@@ -23,14 +16,12 @@ function file(files: ScaffoldFile[], path: string | RegExp): string {
   return found.content;
 }
 
-/** Every port a Dockerfile exposes. */
 function exposed(dockerfile: string): number[] {
   return [...dockerfile.matchAll(/^EXPOSE\s+(\d+)/gm)].map((match) =>
     Number(match[1]),
   );
 }
 
-/** The port the image tells the app to listen on. */
 function listenPort(dockerfile: string): number | null {
   const match =
     /^ENV PORT=(\d+)$/m.exec(dockerfile) ??
@@ -38,7 +29,6 @@ function listenPort(dockerfile: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** What each stack serves, read from the files its scaffold writes. */
 function served(stack: CanonicalStack, files: ScaffoldFile[], dir = '') {
   const dockerfile = file(files, `${dir}Dockerfile`);
   switch (stack) {
@@ -48,7 +38,6 @@ function served(stack: CanonicalStack, files: ScaffoldFile[], dir = '') {
       return {
         exposed: exposed(dockerfile),
         listen: listenPort(dockerfile),
-        // `app.listen(process.env.PORT ?? N)`: the local default agrees too.
         fallbackListen: Number(/process\.env\.PORT \?\? (\d+)/.exec(main)?.[1]),
         health: `/${/@Controller\('([^']*)'\)/.exec(controller)?.[1]}`,
       };
@@ -70,7 +59,6 @@ function served(stack: CanonicalStack, files: ScaffoldFile[], dir = '') {
       return {
         exposed: exposed(dockerfile),
         listen: listenPort(dockerfile),
-        // The App Router page at src/app/page.tsx is what answers `/`.
         health: files.some((item) => item.path === `${dir}src/app/page.tsx`)
           ? '/'
           : null,
@@ -154,7 +142,6 @@ describe('scaffold runtime contracts', () => {
         repoShape: 'microservices',
       });
       expect(served(backend, files, 'backend/')).toEqual(expected(backend));
-      // The Next.js frontend of this shape ships no Dockerfile of its own.
       if (frontend === 'react')
         expect(served(frontend, files, 'frontend/')).toEqual(
           expected(frontend),
@@ -212,8 +199,6 @@ describe('normalizeProjectStack', () => {
     expect(normalizeProjectStack('nodejs-api')).toBe('nodejs');
   });
 
-  // A project with no recorded stack predates the catalog; nodejs is the right
-  // answer for it and existing repositories rely on that.
   it('falls back to nodejs when no stack was recorded', () => {
     expect(normalizeProjectStack(undefined)).toBe('nodejs');
     expect(normalizeProjectStack(null)).toBe('nodejs');
@@ -221,11 +206,6 @@ describe('normalizeProjectStack', () => {
     expect(normalizeProjectStack('   ')).toBe('nodejs');
   });
 
-  // A stack that was explicitly asked for and is not supported is a different
-  // case, and it used to share the fallback above. That is how a request for a
-  // stack we cannot scaffold produced a Node repository instead — the caller got
-  // a plausible result rather than an error, and only found out when the
-  // generated pipeline ran `npm ci` against a project with no lockfile.
   it('rejects a stack that was asked for but cannot be scaffolded', () => {
     expect(() => normalizeProjectStack('python')).toThrow(
       /Unsupported project stack/,

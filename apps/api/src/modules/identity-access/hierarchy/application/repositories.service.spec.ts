@@ -97,7 +97,6 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
   };
   const membersService = {
     grantForNewRepositoryBestEffort: jest.fn().mockResolvedValue(undefined),
-    // Nobody loses access by default; the tests below set who does.
     listAccessLostOnMove: jest.fn().mockResolvedValue([]),
     moveRepositoryRevokingAccess: jest.fn().mockResolvedValue(true),
   };
@@ -645,7 +644,6 @@ describe('RepositoriesService.moveRepository access', () => {
         { userId: 'dev-b', login: 'dev-b', name: null },
       ],
     });
-    // Nothing moved, nothing revoked, nobody granted.
     expect(repositoriesRepository.moveToDeliveryProject).not.toHaveBeenCalled();
     expect(membersService.moveRepositoryRevokingAccess).not.toHaveBeenCalled();
     expect(

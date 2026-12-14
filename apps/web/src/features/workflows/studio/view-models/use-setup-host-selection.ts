@@ -3,11 +3,6 @@ import { useEffect, useState } from 'react';
 import { type MachineSummary } from '@/features/hosts';
 import { listHosts } from '@/features/hosts/data';
 import { useWorkspaceSelection } from '@/features/workspace/selection';
-/**
- * The machines the Delivery step's on-prem rows choose from. Nothing is
- * requested unless `enabled`, so a wizard that is not on-prem makes no host
- * request at all.
- */
 export function useSetupHostSelection({ enabled }: { enabled: boolean }) {
   const { selectedWorkspaceId } = useWorkspaceSelection();
   const [loaded, setLoaded] = useState<{

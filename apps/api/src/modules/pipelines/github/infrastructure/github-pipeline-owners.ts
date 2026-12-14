@@ -6,24 +6,8 @@ import {
   PIPELINE_OWNERS_RULESET_NAME,
   PIPELINE_OWNERS_TEAM_SLUG,
 } from '#kernel/ports/github.port';
+import { jsonMessage } from '#kernel/text/json';
 import { githubTransportMessage, type GithubHttp } from './github-http';
-
-/**
- * Pipeline owners: the people who must approve a change to a repository's
- * workflows, and the rule that makes GitHub ask them.
- *
- * - A per-organization team, `alphaci-pipeline-owners`, holds the ALPHACI
- *   admins who belong to that organization and has Write on the repository.
- *   CODEOWNERS can only name a team that has explicit Write, so the grant is
- *   part of ensuring the team.
- * - A repository ruleset on dev, uat and main requires a pull request with
- *   zero approvals and a code owner's review. A pull request that does not
- *   touch an owned path merges as before; one that touches the workflows
- *   waits for a pipeline owner. Only the ALPHACI GitHub App may bypass it,
- *   so organization owners are held to it too.
- *
- * Both are best effort and never throw: the outcome says what happened.
- */
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -84,7 +68,6 @@ export function buildPipelineOwnersRuleset(
   };
 }
 
-/** Whether the ruleset GitHub holds already says what we would write. */
 export function rulesetMatches(
   existing: RulesetDetail,
   branches: readonly string[],
@@ -117,19 +100,9 @@ export function rulesetMatches(
 
 async function errorDetail(response: Response): Promise<string> {
   const body = await response.text();
-  try {
-    const parsed = JSON.parse(body) as { message?: string };
-    if (parsed.message) return parsed.message.slice(0, 200);
-  } catch {
-    // Not JSON: keep the raw excerpt.
-  }
-  return body.slice(0, 200);
+  return (jsonMessage(body) || body).slice(0, 200);
 }
 
-/**
- * GitHub's answer when the plan has no rulesets for this repository: a
- * private repository on GitHub Free. It is a plan limit, not a fault.
- */
 function isPlanLimit(status: number, detail: string): boolean {
   return (
     (status === 403 || status === 404) &&
@@ -230,7 +203,6 @@ async function accountType(
   return { type: type ?? null };
 }
 
-/** Whether `login` is a GitHub organization; false when GitHub cannot say. */
 export async function isOrganizationAccount(
   http: GithubHttp,
   accessToken: string,
@@ -245,12 +217,6 @@ export async function isOrganizationAccount(
   }
 }
 
-/**
- * Moves `branch` to `sha` only when that is a fast-forward (`force: false`).
- * Provisioning commits the CODEOWNERS file once on main and moves dev and uat
- * with it, so the three branches keep one history. False when GitHub refuses,
- * which is what a branch that has moved on gets.
- */
 export async function fastForwardBranch(
   http: GithubHttp,
   accessToken: string,
@@ -312,7 +278,6 @@ export async function ensurePipelineOwnersTeam(
         }),
       },
     );
-    // 422: the team already exists.
     if (!created.ok && created.status !== 422) {
       return {
         status: 'failed',
@@ -327,8 +292,6 @@ export async function ensurePipelineOwnersTeam(
         `${GITHUB_API}/orgs/${org}/members/${login}`,
         { headers },
       );
-      // 204 is a member. Anyone else would be invited into the organization,
-      // which is a decision for a person, so they are reported instead.
       if (membership.status !== 204) {
         notOrgMembers.push(login);
         continue;

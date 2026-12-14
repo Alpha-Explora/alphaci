@@ -56,12 +56,6 @@ export class CiService implements CiProjectPort {
     return { token, tokenPrefix };
   }
 
-  /**
-   * Cheap pre-check for routes that receive a large body (a multipart upload):
-   * the bearer must at least be an ACTIVE project token. The repository-bound
-   * check, validateRun, still runs once the body fields are parsed; this only
-   * keeps anonymous callers from making the server buffer a file.
-   */
   async assertActiveToken(token: string): Promise<void> {
     const trimmed = token.trim();
     if (!trimmed) {
@@ -111,15 +105,6 @@ export class CiService implements CiProjectPort {
     };
   }
 
-  /**
-   * Entitlement for a pipeline run, mirroring SubscriptionService.getForUser.
-   *
-   * Pipelines are the product's core function, so this deliberately matches the
-   * app-side rule rather than reading billing directly: when the gate is off
-   * the deployment is contract-billed and every provisioned project may build,
-   * and internal users are entitled without a billing row. Only when the gate
-   * is on AND the owner is external does an active subscription matter.
-   */
   private isEntitled(context: CiValidationContextRow): boolean {
     if (this.config.subscription.gateEnabled === false) return true;
     if (context.is_internal === true) return true;

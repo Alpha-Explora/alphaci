@@ -35,7 +35,7 @@ The code base held about 11,900 prose comment blocks, about 7.4% of its source l
 
 ## Consequences
 
-- Deleting every remaining prose comment (11,591 blocks in 1,804 files when this ADR was accepted) sheds about 36,000 lines after Prettier; `node scripts/comments/comment-inventory.mjs` prints the current figure. Fourteen API `catch` blocks hold only a comment; deleting it trips `no-empty`, so each is an excuse that needs an issue and real handling.
+- The baseline is empty: no file holds a prose comment, so any new one fails `check:comments` and ESLint. Removing them shed about 36,000 lines, 7.4% of the source lines. An empty `catch` is not left behind: the code says what the failure means (a fallback value, a log line, a rethrow).
 - A rename keeps its comments out of the baseline: the moved file starts at zero, so a file is renamed after its comments are swept, or the baseline entry moves with it.
 - Domain rules that a reader used to find next to the code are found here or in the owning ADR.
 
@@ -81,3 +81,52 @@ Decisions moved out of code that no other ADR owns. Each is stated as it holds t
 - `check:dependabot` exists because Dependabot gives an update to the most specific matching group and ranks `dependency-type` above a wildcard pattern: a wildcard the catch-all groups do not exclude never reaches its named group. Exact names need no exclusion.
 - `check:documentation` runs at the root on every CI event, because a docs-only change affects neither app; each app's own check covers files inside it. Dated plans and specs are not current-state concepts and are skipped. Every `npm run <script>` a document names must exist in a workspace manifest. The product has one changelog because both images ship from one release tag; an entry is one line, at most 40 words, of what changed for the people who run and use AlphaCI, and the pull request holds the detail.
 - `check:versions` keeps one version range per dependency across workspaces, so the root `node_modules` holds a single copy. A deliberate difference goes in `ALLOWED_DIFFERENCES` with its reason, and an entry whose ranges agree again fails the check.
+
+### Security and access (API)
+
+- Every role gate is an allow-list on the global `app_role`, and an unresolved role is refused. Visibility comes first: a project the caller cannot see answers 404 before any role check, and that check sits outside every `try`/`catch`, so a failure cannot be swallowed into "allowed". A missing membership row never means "allowed".
+- A gate's lookup is a required constructor dependency, never `@Optional`, so a missing provider fails the boot instead of turning the gate into a no-op. `tests/architecture/http-boot.spec.ts` proves each gate receives its real provider.
+- Promoting a user to Admin or demoting one from it, and granting or removing `deployment_override`, are super-admin only; any admin may change the Lead and Member tiers and grant `qa_release`. Admin Console access rests on `identity.platform_admins`, not on `app_role`.
+- Admin views have no field for a secret: the admin queries never select secret-bearing columns, and the view types cannot carry one.
+- The repository configuration broker is write-only. Secret values are sealed with libsodium before they leave the process and are never read back, and `hierarchy.repository_configuration_changes` has no value column. The web panel never holds a value after sending it, and production scope is refused.
+- Helmet and CORS settings live in `security.config.ts`, which holds no application logic. The OAuth `returnTo` allow-list uses the same exact origins and `ALLOWED_ORIGIN_PATTERNS` as CORS; a pattern matches HTTPS origins only, and an invalid pattern is skipped by both.
+- Local Quick login needs the development flag, a development process and a loopback request together, and signs in one fixed identity that a request cannot change.
+- `SESSION_SECRET` (with a minimum length) and the GitHub OAuth credentials are required in every environment, so a misconfigured process fails at startup. A secret may come from `X_FILE` only for an explicit list of names, and a file-supplied value wins over any `.env` file.
+- There is no default GitHub organization: repositories are created only in `GITHUB_ENFORCED_ORG`, and creation fails, naming the variable, when it is unset.
+- A first-login role is seeded once; a later login never rewrites it. A role set in the Admin Console is pinned (`app_role_source = 'manual'`) until reset. Only membership changes in the configured role teams re-derive a role, and a removal is applied as promptly as an addition; the web re-reads the session when a tab regains focus for the same reason.
+- GitHub access is granted through one dedicated team per repository, never through organization base permissions or a team shared between repositories. A failed revoke stays `revoking` until GitHub confirms it.
+- Writes to a repository on a person's behalf use that person's token, so GitHub records them as the author; there is no installation-token fallback for writes. An installation token used for a repair is narrowed to the permissions the repair needs.
+- A provider's error text is logged, not shown: it can hold a URL or a token fragment. Users see which providers failed, and the rate-limit error carries no response body.
+
+### Provisioning
+
+- A new repository's row, CI token and Actions secrets exist before any workflow file is pushed, because the access-gate workflow runs the moment a workflow file lands. Branch protection comes after the last initial commit (ADR-0015).
+- Files are committed as blobs, tree, commit, then ref. The ref is created last, so a failure leaves the repository unchanged.
+- An existing repository is onboarded on its own default branch. Its own SonarCloud secrets are kept, and a failed onboarding removes only the secrets AlphaCI wrote; the repository is never deleted.
+- Provider variables are written before the GitHub secrets, and a refused variable is recorded rather than thrown, so the later steps still run. A target that could not be provisioned is recorded on the same channel as one that was.
+- SonarCloud Automatic Analysis is turned off when a SonarCloud project is created, because SonarCloud refuses CI scans while it is on.
+- A Vercel automation bypass secret is reused, preferring the one AlphaCI generated, rather than minted again on every reinstall.
+- Generated Dockerfiles upgrade the base image's packages at build time: base tags lag security fixes, and the release scan blocks fixable HIGH and CRITICAL findings.
+
+### Generated pipelines
+
+- `dev` has no hosted tier; only the promotion branches get a service, a deploy job and an address.
+- Verify runs only when there is both an API suite and a deployment to test. Contract tests, which send malformed payloads, run on `uat` only; production runs the read-only smoke requests.
+- A stage that leaves its work out on purpose reports success with `results.skipped.reason` and is read back as not run, never as a pass.
+- The chained stages carry no `concurrency` block. The env-guard workflow is emitted once per repository and serializes its runs per ref.
+- One coverage threshold applies on every branch; strictness (`fail-on-warning`) is the only per-branch signal.
+- gitleaks scans the working tree, not history. A licence that could not be read is reported apart from forbidden licences.
+- Reusable workflows receive secrets by name through `secrets:`, never `inherit`, and deployment addresses through `vars` republished as job outputs, because `secrets` is not allowed inside `with:`.
+
+### Concurrency and idempotency
+
+- The outbox relay claims one row at a time under a lease, and the claim commits before any handler runs (ADR-0005).
+- A create that two requests can race is `INSERT … ON CONFLICT DO NOTHING` followed by `SELECT`, so both converge on one row; a unique violation from a concurrent start becomes a 409.
+- `provider_metadata` is merged in SQL, never read, modified and written whole. On-prem host ports are allocated under a `FOR UPDATE` lock on the machine row, and two machines are always locked in the same order.
+- The "keep at least one manager" rule and the attachment limit are checked under a row lock.
+
+### Web
+
+- The site opens in dark mode every time; the light theme lasts for the session.
+- `/healthz` does not call the backend, so a backend outage does not mark the web container unhealthy.
+- Screenshots served by the API are plain `<img>` elements: `next/image` would fetch them without the session cookie and resample diff evidence.

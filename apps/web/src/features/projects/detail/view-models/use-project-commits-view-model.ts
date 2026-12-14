@@ -21,17 +21,11 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 
 export interface ProjectCommitsViewModel {
   status: ProjectStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
-  /** Set when GitHub needs the viewer to sign in again: where the link goes. */
   signInHref: string | null;
-  /** The branch the shown commits are on (the server's default until one is picked). */
   branch: string | null;
-  /** The selector's options: dev, uat, main as the repository has them. */
   branchOptions: string[];
-  /** Newest first, every page loaded so far. */
   rows: CommitRow[];
-  /** When the shown rows were read: the base for their "5m ago". */
   readAt: number;
   hasMore: boolean;
   loadingMore: boolean;
@@ -41,7 +35,6 @@ export interface ProjectCommitsViewModel {
   retry: () => void;
 }
 
-/** Results are keyed by what was asked for; a mismatched key reads as loading. */
 interface LoadedState {
   key: string;
   projectId: string;
@@ -73,7 +66,6 @@ function readFailure(cause: unknown, projectId: string): GithubReadFailure {
 
 const LOAD_MORE_ERROR = 'Unable to load older commits. Try again in a moment.';
 
-/** The page of commits before `before`, stamped with when it was read. */
 async function readOlderCommits(
   projectId: string,
   branch: string | null,
@@ -110,12 +102,10 @@ interface DerivedCommits {
   page: CommitsPage;
   failure: GithubReadFailure | null;
   branch: string | null;
-  /** The last branch list read for this project, even while another branch loads. */
   knownBranches: string[];
   readAt: number;
 }
 
-/** What the current key reads as, from the keyed results. */
 function deriveCommits(input: {
   key: string;
   projectId: string;
@@ -137,19 +127,8 @@ function deriveCommits(input: {
   };
 }
 
-/**
- * ViewModel for the Commits tab: the branch the tab was opened on (else the
- * server's default) on first open, a picked branch afterwards, older pages on "Load more" with the
- * cursor passed back unchanged.
- *
- * The effect only starts a request; results land keyed by the branch they
- * were asked for, so picking another branch reads as loading on the same
- * render without a synchronous reset, and a slow answer for the previous
- * branch cannot overwrite the new one (the request counter).
- */
 export function useProjectCommitsViewModel(options: {
   projectId: string;
-  /** The branch to open on (a deep link); without one, the server's default. */
   initialBranch?: string | null;
 }): ProjectCommitsViewModel {
   const { projectId } = options;
@@ -236,8 +215,6 @@ export function useProjectCommitsViewModel(options: {
     error: failure ? failure.message : null,
     signInHref: failure ? failure.signInHref : null,
     branch,
-    // The last branch list read, even while another branch loads, so the
-    // selector does not collapse under the pointer that just used it.
     branchOptions: branchOptions(knownBranches, branch),
     rows: page.items,
     readAt,

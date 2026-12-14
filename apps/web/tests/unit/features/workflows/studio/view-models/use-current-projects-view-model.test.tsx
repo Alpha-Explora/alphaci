@@ -56,7 +56,6 @@ afterEach(() => {
 async function renderVm(loadingProjects = false): Promise<() => Vm> {
   let snapshot: Vm | null = null;
   function Probe() {
-    // A probe hands the hook's value back to the test; the write IS the read.
     // eslint-disable-next-line react-hooks/globals
     snapshot = useCurrentProjectsViewModel({ loadingProjects });
     return null;
@@ -151,8 +150,6 @@ describe('useCurrentProjectsViewModel', () => {
     expect(get().team?.id).toBe('g-new');
   });
 
-  /* ?group= no longer overrides: it seeds the HEADER (WorkflowStudioView),
-   * and the page follows the header. The page never writes a selection. */
   it('follows the header, not ?group=, and never writes either', async () => {
     mockedGetGroups.mockResolvedValue(GROUPS);
     mockHeader.selectedWorkspaceId = 'g-old';

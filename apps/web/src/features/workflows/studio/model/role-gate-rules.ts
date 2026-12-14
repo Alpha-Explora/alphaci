@@ -1,14 +1,3 @@
-/**
- * Who may create repositories or onboard existing ones, and what to say when
- * the backend refuses.
- *
- * Developers create repositories, inside a Project; admins too (a Project
- * optional). Product owners create the Projects instead, and QA Team neither.
- * Allow-lists, so a role added later — or a session that has not loaded —
- * gets nothing until it is named. A guest is let through so the signup nudge
- * still works.
- */
-
 import {
   REPOSITORY_CREATE_FORBIDDEN_MESSAGE,
   canCreateProjectFolder,
@@ -21,16 +10,9 @@ import { ApiError } from '@/shared/api/request';
 
 import { formatApiError } from './workflow-studio-rules';
 
-/** What the studio offers the caller, by app role (a guest is sent to sign up). */
 export interface StudioCreateGates {
-  /** The create wizard: Developer, admin, or a guest. */
   canCreateRepositories: boolean;
-  /** Create project (an empty Project): Product owner or admin, never a guest. */
   canCreateProjects: boolean;
-  /**
-   * "Existing repository": onboarding names a NEW Project, which a Developer
-   * may not create, so only callers free of the Project requirement get it.
-   */
   existingRepoAllowed: boolean;
 }
 
@@ -52,7 +34,6 @@ export function canCreateRepositories(
   return guest || canCreateRepositoryInProject(appRole);
 }
 
-/** Shown in place of the create / onboard controls (Product owner, QA Team). */
 export const REPOSITORY_CREATE_ROLE_NOTE = REPOSITORY_CREATE_FORBIDDEN_MESSAGE;
 
 const ROLE_GATE_MESSAGES: Readonly<Record<string, string>> = {
@@ -79,12 +60,6 @@ function errorCode(error: unknown): string {
   return typeof code === 'string' ? code.toLowerCase() : '';
 }
 
-/**
- * Display text for the role-gate refusals on repository create / onboarding
- * and GitHub installation linking, by the backend's code (or status for 401 /
- * 502). Anything else falls through to {@link formatApiError}, so an
- * unrecognised failure still shows the server's own reason.
- */
 export function roleGateErrorMessage(error: unknown, fallback: string): string {
   const known =
     creationRefusalMessage(error) ?? ROLE_GATE_MESSAGES[errorCode(error)];

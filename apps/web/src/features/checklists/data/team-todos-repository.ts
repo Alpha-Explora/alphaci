@@ -12,8 +12,6 @@ import type {
   UpdateTeamTodoInput,
 } from '../model/team-todo-types';
 
-/* The only place that talks to the Project's team to-do endpoints. */
-
 function path(deliveryProjectId: string, todoId?: string): string {
   const base = `/delivery-projects/${encodeURIComponent(deliveryProjectId)}/todos`;
   return todoId ? `${base}/${encodeURIComponent(todoId)}` : base;

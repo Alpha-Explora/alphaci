@@ -163,9 +163,6 @@ describe('WorkspaceSwitcher', () => {
     );
   });
 
-  // Deliberately a picker even with ONE entry. Falling back to plain text
-  // meant a lead with a single team learned the app had no switcher and never
-  // looked again after joining a second.
   it('still renders a switcher when only one workspace is available', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -201,9 +198,7 @@ describe('WorkspaceSwitcher', () => {
     const action = createAction(container);
     expect(action).toBeDefined();
     expect(action!.getAttribute('title')).toBe('Create workspace');
-    // Icon only: no visible text, a name for assistive tech.
     expect(action!.textContent).toBe('');
-    // A button in the heading row beside the listbox, not a fake option inside it.
     expect(listbox(container)!.contains(action!)).toBe(false);
     const row = container.querySelector('.team-switcher-heading-row')!;
     expect(row.firstElementChild?.textContent).toBe('Your teams');
@@ -212,7 +207,6 @@ describe('WorkspaceSwitcher', () => {
       'Design team',
       'Team workspace',
     ]);
-    // The old divider and "Create workspace" row are gone.
     expect(container.querySelector('[role="separator"]')).toBeNull();
     expect(container.textContent).not.toContain('Create workspace');
   });
@@ -227,7 +221,6 @@ describe('WorkspaceSwitcher', () => {
     expect(listbox(container)).toBeNull();
     const dialog = container.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('Create workspace');
-    // Workspace name and Description only: no Business unit.
     expect(dialog?.textContent).toContain('Workspace name');
     expect(dialog?.textContent).toContain('Description');
     expect(dialog?.textContent).not.toContain('Business unit');
@@ -242,7 +235,6 @@ describe('WorkspaceSwitcher', () => {
 
     expect(createAction(container)).toBeUndefined();
     expect(container.querySelector('[role="separator"]')).toBeNull();
-    // Still the one heading over the list.
     expect(headingText(container)).toBe('Your teams');
   });
 
@@ -254,10 +246,6 @@ describe('WorkspaceSwitcher', () => {
     expect(trigger(container)).toBeNull();
   });
 
-  /* A Lead signing in for the first time belongs to no workspace. The action
-   * that resolves that has to be a button: a picker whose only entry is an
-   * action is not a picker, and reads as an empty control rather than
-   * something to press. */
   it('offers a create BUTTON, not a picker, to a lead with no workspace', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -271,10 +259,8 @@ describe('WorkspaceSwitcher', () => {
     );
     expect(button).not.toBeNull();
     expect(button?.textContent).toContain('Create workspace');
-    // The picker's compact trigger, not the oversized primary button.
     expect(button?.classList.contains('team-switcher-trigger')).toBe(true);
     expect(button?.classList.contains('primary-button')).toBe(false);
-    // No empty picker alongside it.
     expect(trigger(container)).toBeNull();
   });
 
@@ -292,8 +278,6 @@ describe('WorkspaceSwitcher', () => {
     expect(trigger(container)).not.toBeNull();
   });
 
-  /* A Developer cannot create one, so there is no button to offer — but the
-   * slot still says where they stand instead of disappearing. */
   it('tells a developer with no workspace, rather than vanishing', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -307,13 +291,9 @@ describe('WorkspaceSwitcher', () => {
     ).toBeNull();
     expect(trigger(container)).toBeNull();
     expect(container.textContent).toContain('No team yet');
-    /* The role it thinks you have is the whole point of this state: it is what
-     * separates "you really have no team" from "your role was misjudged". */
     expect(container.textContent).toContain('Developer');
   });
 
-  /* QA Team members verify work; they never create workspaces. The notice
-   * names their role so a misjudged tester is as visible as a misjudged lead. */
   it('never offers create-workspace to QA Team, and names the role', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -329,9 +309,6 @@ describe('WorkspaceSwitcher', () => {
     expect(container.textContent).toContain('Signed in as QA Team');
   });
 
-  /* The reason this state exists at all. A Lead who is misidentified as a
-   * Developer lands here instead of on the create button, and the two are
-   * indistinguishable unless the notice says which role it acted on. */
   it('names the role it acted on, so a misjudged lead is visible', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -344,9 +321,6 @@ describe('WorkspaceSwitcher', () => {
     expect(container.textContent).toContain('Signed in as Developer');
   });
 
-  /* An admin adding you to a team is the common exit from this state, and it
-   * happens on someone else's screen. Re-reading the list in place beats
-   * telling the user to reload a page they have no reason to suspect. */
   it('offers a re-check that re-reads the team list', () => {
     const onRetry = jest.fn();
     const container = renderSwitcher(
@@ -365,7 +339,6 @@ describe('WorkspaceSwitcher', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  /* A Lead must still get the button, never this notice. */
   it('never shows the no-team notice to a lead', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -381,8 +354,6 @@ describe('WorkspaceSwitcher', () => {
     ).not.toBeNull();
   });
 
-  /* A failed request used to render exactly like a disabled feature: nothing
-   * at all. */
   it('reports a failed load in place, with a retry', () => {
     const onRetry = jest.fn();
     const container = renderSwitcher(
@@ -403,7 +374,6 @@ describe('WorkspaceSwitcher', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  /* Switched off by configuration is the one case that SHOULD render nothing. */
   it('renders nothing when workspaces are disabled by configuration', () => {
     const container = renderSwitcher(
       <WorkspaceSwitcher
@@ -430,8 +400,6 @@ describe('WorkspaceSwitcher', () => {
     expect(trigger(container)!.textContent).toContain('Team workspace');
   });
 
-  /* Opt-in for a page scoped to one team (a project): the pick is saved
-   * first, then reported so the page can leave for the picked team. */
   it('reports a pick of a different team to onSwitch, after saving it', () => {
     const onSwitch = jest.fn(() => {
       expect(window.localStorage.getItem('flowci.workspaceId')).toBe(
@@ -571,8 +539,6 @@ describe('WorkspaceSwitcher', () => {
         const plus = createAction(container)!;
         expect(document.activeElement).toBe(plus);
 
-        // A native button turns Enter/Space into a click; the panel must not
-        // swallow it by picking a team instead.
         key(plus, name);
         click(plus);
         expect(window.localStorage.getItem('flowci.workspaceId')).not.toBe(
@@ -617,7 +583,6 @@ describe('WorkspaceSwitcher', () => {
       expect(listbox(container)).toBeNull();
       expect(document.activeElement).toBe(trigger(container));
       expect(trigger(container)!.getAttribute('aria-expanded')).toBe('false');
-      // Nothing was picked.
       expect(window.localStorage.getItem('flowci.workspaceId')).not.toBe(
         'workspace-2',
       );
@@ -657,8 +622,6 @@ describe('WorkspaceSwitcher', () => {
     expect(listbox(container)).toBeNull();
   });
 
-  /* A platform admin sees every team through /groups, but /workspaces/me only
-   * lists the ones they belong to. The header is the only way to reach the rest. */
   describe("a platform admin's other teams", () => {
     const otherTeams = [
       {

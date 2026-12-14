@@ -31,52 +31,26 @@ import {
 } from '../view-models/use-selected-team-view-model';
 import { TeamsEmptyState } from './teams-empty-state';
 
-/** What a team page gets to draw with, once its team has resolved. */
 export interface TeamPageContext {
   session: AuthSession | null;
   team: Team;
   vm: SelectedTeamViewModel;
-  /** What the link asked to open, read once on arrival. */
   deepLink: TeamsDeepLink;
 }
 
-/**
- * The page's one h1, for screen readers and the document outline. It is not
- * drawn: each page opens straight onto its content card, whose own heading
- * (Members, Checklist templates, Activity & audit) is what a sighted user
- * reads, and the team's name is already in the header's picker.
- */
 export interface TeamPageHeading {
-  /** e.g. "Members · Checkout squad"; `team` is null until it loads. */
   title: (team: Team | null) => string;
 }
 
 export interface TeamPageShellProps {
-  /** The PipelineLoader label and the route to return to after sign-in. */
   loadingLabel: string;
   path: string;
   heading: TeamPageHeading;
-  /** Load the team's repositories too (see useSelectedTeamViewModel). */
   loadProjects?: boolean;
-  /** Forward an old link elsewhere before drawing anything (/teams only). */
   redirect?: (deepLink: TeamsDeepLink) => string | null;
   children: (context: TeamPageContext) => ReactNode;
 }
 
-/**
- * The chrome every team page shares: session guards, the header's team, the
- * page's (visually hidden) h1, and the loading / error / no-team states.
- *
- * There is no hero card above the content any more: its breadcrumb, title,
- * team chip and lede repeated what the header picker and the content card
- * already say, and pushed the page's actual content below the fold on a phone.
- *
- * The deep link (`?workspace=…`, plus whatever the page reads) comes from
- * useSearchParams, whose Suspense boundary this owns so the routes stay
- * static. Reading `window.location.search` in a state initialiser only works
- * on a full page load: after a client-side navigation the new page renders
- * before the address bar changes and sees the previous page's URL.
- */
 export function TeamPageShell(props: Readonly<TeamPageShellProps>) {
   return (
     <Suspense fallback={<PipelineLoader label={props.loadingLabel} />}>
@@ -103,7 +77,6 @@ function TeamPageRoute({
     signOut,
     isSigningOut,
   } = useAuthSession();
-  // Read once on arrival: the link says what to open first, not what stays open.
   const [deepLink] = useState(() =>
     parseTeamsDeepLink(search?.toString() ?? ''),
   );
@@ -216,8 +189,6 @@ function TeamPageContent({
       <TeamsEmptyState
         canCreate={canCreateWorkspace(session?.appRole)}
         onCreated={(workspaceId) => {
-          // Select it and reload, so the page fills in with the new team
-          // instead of continuing to say the caller has none.
           setSelectedWorkspaceId(workspaceId);
           vm.reload();
         }}

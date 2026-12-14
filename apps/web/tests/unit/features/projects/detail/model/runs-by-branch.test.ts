@@ -1,7 +1,6 @@
 import { groupRunsByPipelineBranch } from '@/features/projects/detail/model/runs-by-branch';
 import { PIPELINE_BRANCHES } from '@/shared/api/pipeline-branches';
 
-/** A GitHub run. `sha` defaults per-call so each run is its own commit. */
 let nextRunId = 1;
 function run(headBranch: string, createdAt: string, headSha = createdAt) {
   return { id: nextRunId++, headBranch, headSha, createdAt };
@@ -9,8 +8,6 @@ function run(headBranch: string, createdAt: string, headSha = createdAt) {
 
 describe('groupRunsByPipelineBranch', () => {
   it('keeps every declared branch even when nothing ran on it', () => {
-    // The behaviour that separates this from a groupBy. An empty uat means
-    // nothing has been promoted, and a vanished section cannot say that.
     const sections = groupRunsByPipelineBranch([
       run('dev', '2026-09-10T10:00:00Z'),
     ]);
@@ -31,8 +28,6 @@ describe('groupRunsByPipelineBranch', () => {
   });
 
   it('leaves out runs on branches outside the flow', () => {
-    // Every pull request added its merge ref and its head branch to the
-    // picker, which buried the three tiers the tab exists to navigate.
     const sections = groupRunsByPipelineBranch([
       run('7/merge', '2026-09-10T13:00:00Z'),
       run('fix/sonar-quality-fixes', '2026-09-10T12:00:00Z'),
@@ -44,8 +39,6 @@ describe('groupRunsByPipelineBranch', () => {
   });
 
   it('never invents an empty section for an undeclared branch', () => {
-    // Declared branches earn a placeholder because their emptiness is a fact.
-    // An arbitrary branch with no runs is not a fact about anything.
     const sections = groupRunsByPipelineBranch([]);
 
     expect(sections).toHaveLength(PIPELINE_BRANCHES.length);
@@ -53,8 +46,6 @@ describe('groupRunsByPipelineBranch', () => {
   });
 
   it('collapses the workflows of one commit into a single entry', () => {
-    // access, quality and package are three runs of ONE execution. Listed flat
-    // they repeated the commit three times, which is what made the tab noisy.
     const sections = groupRunsByPipelineBranch([
       run('dev', '2026-09-10T10:00:00Z', 'abc1234'),
       run('dev', '2026-09-10T10:01:00Z', 'abc1234'),
@@ -81,7 +72,6 @@ describe('groupRunsByPipelineBranch', () => {
   });
 
   it('renders rather than throws when a timestamp is unusable', () => {
-    // Losing one row's position beats a run list that will not render.
     const sections = groupRunsByPipelineBranch([
       run('dev', 'not-a-date', 'broken'),
       run('dev', '2026-09-10T10:00:00Z', 'fine'),

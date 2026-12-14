@@ -7,7 +7,6 @@ import type { QaHistoryPage } from '../../model/qa-history-types';
 const LOAD_ERROR = 'History could not be loaded. Try again.';
 const EMPTY_PAGE: QaHistoryPage = { events: [], nextCursor: null };
 
-/** The pages read for one filter (and reload), tagged with it so a stale answer is ignored. */
 interface HistoryResult {
   key: string;
   page: QaHistoryPage;
@@ -24,7 +23,6 @@ function historyFilters(
   };
 }
 
-/** What the panel shows for the current filter: the answer for this key only. */
 function historyView(
   result: HistoryResult | null,
   key: string,
@@ -64,7 +62,6 @@ export function useQaHistoryViewModel(
   const moreRef = useRef<AbortController | null>(null);
   const key = JSON.stringify([projectId, itemId, iterationId, nonce]);
 
-  // The first page: state is set only in the callbacks (react/set-state-in-effect).
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -129,7 +126,6 @@ export function useQaHistoryViewModel(
     loadMore: () => void loadMore(),
     exporting,
     exportError,
-    /** Downloads the whole audit trail (Project or Iteration) as .xlsx. */
     exportWorkbook: async () => {
       if (exporting) return;
       setExporting(true);

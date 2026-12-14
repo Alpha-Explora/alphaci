@@ -53,18 +53,12 @@ export class CiController {
     return this.ciService.validateRun(input);
   }
 
-  /**
-   * POST /api/v1/ci/report
-   * Ingests a CI stage run report from the generated workflow.
-   * Authenticated via ALPHACI_TOKEN bearer — same mechanism as /ci/validate.
-   */
   @Post('report')
   @HttpCode(200)
   async ingestReport(
     @Headers('authorization') authorization: string | undefined,
     @Body() body: CiReportBodyDto,
   ) {
-    // Verify the ALPHACI_TOKEN is valid for this repo before accepting the report
     const token = extractBearerToken(authorization);
     const identity = await this.ciService.validateRun({
       token,
@@ -78,15 +72,9 @@ export class CiController {
     );
   }
 
-  /**
-   * GET /api/v1/ci/runs?repoFullName=owner/repo
-   * Returns the last ~50 grouped run reports for a repository.
-   * Authenticated via session — ownership is verified inside the service.
-   */
   @Get('runs')
   @UseGuards(SessionAuthGuard)
   async getRuns(@Req() req: Request, @Query() query: GetRunsQueryDto) {
-    // SessionAuthGuard guarantees req.session.user is populated before this runs.
     const userId = req.session.user?.id ?? req.session.userId;
     if (!userId) {
       throw new UnauthorizedException('Authentication required');
@@ -101,13 +89,6 @@ export class CiController {
     );
   }
 
-  /**
-   * GET /api/v1/ci/runs/report?repoFullName=&branch=&commitSha=&format=json|md
-   * One pipeline execution as a downloadable report, failures first. Declared
-   * as a literal beside `runs`; same session auth and project visibility.
-   * StreamableFile's `type`/`disposition` set Content-Type and
-   * Content-Disposition verbatim, as the QA report export does.
-   */
   @Get('runs/report')
   @UseGuards(SessionAuthGuard)
   async getRunReport(

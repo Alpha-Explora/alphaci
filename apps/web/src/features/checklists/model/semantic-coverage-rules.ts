@@ -1,6 +1,3 @@
-/* Semantic test coverage: reading the server's assessment and saying it in
- * product words. Pure: no React, no fetch. */
-
 import type {
   CoverageSummary,
   CriterionCoverage,
@@ -91,7 +88,6 @@ const STORY_ORDER: Readonly<Record<StoryCoverageStatus, number>> = {
   covered: 3,
 };
 
-/** Stories with something to do first: gaps, then untested, then no criteria, then covered. */
 export function normalizeSemanticCoverage(value: unknown): SemanticCoverage {
   const raw = record(value) ?? {};
   const stories = records(raw.features).flatMap((feature) => {
@@ -112,7 +108,6 @@ function plural(value: number, word: string): string {
   return `${String(value)} ${word}${value === 1 ? '' : 's'}`;
 }
 
-/** "7 of 10 acceptance outcomes have a matching test case (70%)." */
 export function coverageHeadline(summary: CoverageSummary): string {
   if (summary.criteria === 0)
     return 'No story has acceptance criteria to check yet.';
@@ -123,7 +118,6 @@ export function coverageHeadline(summary: CoverageSummary): string {
   return `${String(summary.criteriaCovered)} of ${plural(summary.criteria, 'acceptance outcome')} have a matching test case${percent}.`;
 }
 
-/** "2 weak, 1 uncovered · 1 story without test cases · 2 without criteria", or null when nothing is open. */
 export function coverageDetail(summary: CoverageSummary): string | null {
   const parts = [
     summary.criteriaWeak || summary.criteriaUncovered
@@ -160,7 +154,6 @@ export function criterionLabel(status: CriterionStatus): string {
   return CRITERION_LABELS[status];
 }
 
-/** Under an outcome: what matched it best, and the words no test case says yet. */
 export function criterionHint(criterion: CriterionCoverage): string | null {
   if (criterion.status === 'covered') {
     return criterion.matchedTestCaseTitle

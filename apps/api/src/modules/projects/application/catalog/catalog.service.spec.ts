@@ -72,11 +72,6 @@ describe('CatalogService', () => {
   });
 
   describe('onModuleInit', () => {
-    // The check used to assert only that the templates directory existed. The
-    // templates live in a subdirectory, so a workflowDir naming the parent
-    // pointed at a real, template-free folder: boot succeeded, every lookup
-    // returned nothing, and project creation failed with `Template not found`
-    // for every stack. Existing but empty is the case that matters.
     it('fails when the templates directory exists but holds no templates', async () => {
       mockFs.access.mockResolvedValue(undefined);
       mockReaddir([makeEntry('README.md')]);
@@ -227,7 +222,6 @@ describe('CatalogService', () => {
         'react',
         'nodejs',
       ]);
-      // react is a frontend stack: mono is offered; nodejs is backend: no mono
       expect(
         result.projectTypes.find((pt) => pt.id === 'react')?.repoShapes,
       ).toContain('mono');
@@ -248,7 +242,6 @@ describe('CatalogService', () => {
             'Alpha-Explora/alphaci-workflow/.github/workflows/service-node.yml@v1',
         }),
       );
-      // The wizard pre-fills on-prem hosting from the scaffold's contract.
       expect(
         result.projectTypes.map(({ id, serviceRuntime }) => [
           id,
@@ -269,7 +262,6 @@ describe('CatalogService', () => {
       });
 
       const result = service.getProjectOptions();
-      // A type with no scaffold has no contract to offer.
       expect(
         result.projectTypes.find((type) => type.id === 'expo')?.serviceRuntime,
       ).toBeUndefined();
@@ -359,8 +351,8 @@ describe('CatalogService', () => {
 
     it('skips templates whose workflow file does not exist', async () => {
       mockFs.access
-        .mockResolvedValueOnce(undefined) // root folder
-        .mockRejectedValueOnce(new Error('ENOENT')); // workflow file missing
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('ENOENT'));
       mockReaddir([makeEntry('nestjs-be.properties.json')]);
 
       const result = await service.listTemplates();

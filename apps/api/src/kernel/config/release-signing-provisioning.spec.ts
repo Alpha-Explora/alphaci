@@ -51,7 +51,6 @@ describe('release signing provisioning with the backend as signer', () => {
     const message = await run(github, {
       ALPHACI_RELEASE_SIGNER: 'file',
       ALPHACI_RELEASE_SIGNING_KEY_FILE: labKeyPath,
-      // A lab key path set alongside must not be pushed either.
       ONPREM_LAB_SIGNING_KEY_PATH: labKeyPath,
     });
     expect(message).toBeUndefined();

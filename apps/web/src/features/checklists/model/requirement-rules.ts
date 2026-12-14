@@ -1,11 +1,3 @@
-/* Pure Project requirement rules: reading the wire, who may do what, labels,
- * drafts and error copy. No React, no fetch.
- *
- * Who may do what is an allow-list per action (never "anyone but…"), and the
- * server's own flags win: a role rule here only stands in when the server
- * sent no flag, and it can never grant more than the backend's rule
- * (docs/design/project-requirements.md, section 4.1). */
-
 import { canManageRequirements } from '@alphaci/persona-rules';
 import type { AppRole } from '@/shared/api/contracts';
 
@@ -49,12 +41,6 @@ export const REQUIREMENT_KINDS: ReadonlyArray<RequirementKind> = [
   'system',
 ];
 
-/**
- * The sections a Project's Requirements tab shows, in order. System
- * requirements are hidden for now; add "system" back to show them again.
- * Only the section is hidden: existing System requirements still reach QA
- * runs and My QA items, so they can still be progressed and verified.
- */
 export const SHOWN_REQUIREMENT_KINDS: ReadonlyArray<RequirementKind> = [
   'functional',
 ];
@@ -63,15 +49,12 @@ export const PROGRESS_VALUES: ReadonlyArray<RequirementProgress> = [
   'in_progress',
   'done',
 ];
-/** The backend's limits (CreateRequirementDto, RequirementItemDto). */
 export const REQUIREMENT_NAME_MAX = 200;
 export const REQUIREMENT_ITEM_TITLE_MAX = 300;
 export const ACCEPTANCE_CRITERIA_MAX = 4000;
 
 const VERIFICATION_TYPES: ReadonlyArray<ChecklistVerificationType> =
   VERIFICATION_TYPE_OPTIONS.map((option) => option.value);
-
-/* ── Who may do what (allow-lists) ──────────────────────────────────────── */
 
 const PROGRESS_SETTERS: ReadonlyArray<AppRole> = ['member', 'lead', 'admin'];
 const VERIFIERS: ReadonlyArray<AppRole> = ['qa', 'lead', 'admin'];
@@ -81,25 +64,20 @@ function named(list: ReadonlyArray<AppRole>, role: Role): boolean {
   return role !== null && role !== undefined && list.includes(role);
 }
 
-/** Create, edit, archive and reorder requirements: Product owner or admin. */
 export { canManageRequirements };
 
-/** Move an item's Progress: Developer, Product owner or admin. Never QA. */
 export function canSetProgress(role: Role): boolean {
   return named(PROGRESS_SETTERS, role);
 }
 
-/** Record Verification, start a Project run, sign it off: QA Team, Product owner or admin. */
 export function canSetVerification(role: Role): boolean {
   return named(VERIFIERS, role);
 }
 
-/** Reopen a signed-off Project run: Product owner or admin. */
 export function canReopenProjectRun(role: Role): boolean {
   return named(RUN_REOPENERS, role);
 }
 
-/** The server's exact boolean when it sent one, else the app-role rule. Never "yes" by default. */
 export function resolveFlag(serverFlag: unknown, fallback: boolean): boolean {
   return typeof serverFlag === 'boolean' ? serverFlag : fallback;
 }
@@ -131,11 +109,6 @@ export function isRequirementArchived(
   return requirement.archivedAt !== null;
 }
 
-/**
- * Whether this viewer may move this item's Progress: the list's answer, AND
- * the item's own answer when the server sent one, on a live requirement, with
- * a row version to send back.
- */
 export function itemProgressEditable(
   item: Pick<RequirementItem, 'canSetProgress' | 'rowVersion'>,
   canSetProgressHere: boolean,
@@ -144,8 +117,6 @@ export function itemProgressEditable(
   if (archived || item.rowVersion === null || !canSetProgressHere) return false;
   return item.canSetProgress !== false;
 }
-
-/* ── Labels ─────────────────────────────────────────────────────────────── */
 
 const PROGRESS_LABELS: Record<RequirementProgress, string> = {
   todo: 'To do',
@@ -210,20 +181,16 @@ export function kindCopy(kind: RequirementKind): KindCopy {
   return KIND_COPY[kind];
 }
 
-/** "3 of 5 done". */
 export function progressSummaryLabel(counts: ProgressCounts): string {
   const total = counts.todo + counts.in_progress + counts.done;
   if (total === 0) return 'No items yet';
   return `${counts.done} of ${total} done`;
 }
 
-/** Done's share of every item, 0–100, for the meter. */
 export function donePercent(counts: ProgressCounts): number {
   const total = counts.todo + counts.in_progress + counts.done;
   return total === 0 ? 0 : Math.round((counts.done / total) * 100);
 }
-
-/* ── Reading the wire ───────────────────────────────────────────────────── */
 
 function actorFrom(value: unknown): QaActor | null {
   const raw = record(value);
@@ -263,7 +230,6 @@ function itemDefinitionFrom(raw: Loose) {
   };
 }
 
-/** One item, or null when it has no id or title (a broken row is dropped). */
 export function normalizeRequirementItem(
   value: unknown,
   requirementId: string,
@@ -313,7 +279,6 @@ function datesFrom(raw: Loose) {
   };
 }
 
-/** One requirement, or null without an id. An unknown kind reads as `system`. */
 export function normalizeRequirement(value: unknown): Requirement | null {
   const raw = record(value);
   const id = text(raw?.id);
@@ -351,7 +316,6 @@ function deliveryProjectFrom(
   };
 }
 
-/** The Project's requirements. Absent lists are empty; absent flags are "unknown". */
 export function normalizeProjectRequirements(
   value: unknown,
 ): ProjectRequirements {
@@ -369,7 +333,6 @@ export function normalizeProjectRequirements(
   };
 }
 
-/** The Progress reply; a reply without an item keeps the caller's own copy. */
 export function normalizeProgressResult(
   value: unknown,
   previous: RequirementItem,
@@ -382,11 +345,6 @@ export function normalizeProgressResult(
   };
 }
 
-/**
- * GET /workspaces/:ws/qa-requirements/overview, reduced to what a Project card
- * shows: how many live requirements each Project has. A Project the server
- * lists with none counts 0; a broken group is skipped.
- */
 export function requirementCountsByProject(
   value: unknown,
 ): Record<string, number> {
@@ -401,20 +359,16 @@ export function requirementCountsByProject(
   return counts;
 }
 
-/** "2 requirements" / "1 requirement" / "No requirements". */
 export function requirementCountLabel(count: number): string {
   if (count === 0) return 'No requirements';
   return `${count} ${count === 1 ? 'requirement' : 'requirements'}`;
 }
-
-/* ── Arranging ──────────────────────────────────────────────────────────── */
 
 function byCreation(a: Requirement, b: Requirement): number {
   const at = (a.createdAt ?? '').localeCompare(b.createdAt ?? '');
   return at !== 0 ? at : a.name.localeCompare(b.name);
 }
 
-/** Live requirements of one kind, oldest first (the order a Project run snapshots). */
 export function requirementsOfKind(
   requirements: ReadonlyArray<Requirement>,
   kind: RequirementKind,
@@ -427,7 +381,6 @@ export function requirementsOfKind(
     .sort(byCreation);
 }
 
-/** Put a saved requirement into the list: replaced in place, or added. */
 export function upsertRequirement(
   list: ReadonlyArray<Requirement>,
   saved: Requirement,
@@ -450,7 +403,6 @@ function withItems(
   };
 }
 
-/** Put a saved item into its requirement (replaced, or appended), recounting Progress. */
 export function upsertRequirementItem(
   list: ReadonlyArray<Requirement>,
   requirementId: string,
@@ -481,10 +433,6 @@ export function removeRequirementItem(
   );
 }
 
-/**
- * The full id list after moving one item by `delta` (−1 up, +1 down), or null
- * when it cannot move (already at that end, or not in the list).
- */
 export function reorderedItemIds(
   items: ReadonlyArray<Pick<RequirementItem, 'id'>>,
   itemId: string,
@@ -498,7 +446,6 @@ export function reorderedItemIds(
   return ids;
 }
 
-/** The requirement with its items in `itemIds` order, positions rewritten 0..n−1. */
 export function withItemOrder(
   requirement: Requirement,
   itemIds: ReadonlyArray<string>,
@@ -510,8 +457,6 @@ export function withItemOrder(
     .map((item, position) => ({ ...item, position }));
   return { ...requirement, items, progressCounts: countProgress(items) };
 }
-
-/* ── Requirement drafts ─────────────────────────────────────────────────── */
 
 function trimmedOrNull(value: string): string | null {
   return value.trim() || null;
@@ -531,11 +476,6 @@ export function requirementDraftFrom(
   };
 }
 
-/* ── Story rows ─────────────────────────────────────────────────────────────
- * The dialog lists its first stories (or items) one input each. The list is
- * never empty, so there is always a row to type into. */
-
-/** The rows that say something, trimmed, as items. Blank rows are skipped. */
 export function storiesFromRows(
   rows: ReadonlyArray<string>,
 ): RequirementItemInput[] {
@@ -545,7 +485,6 @@ export function storiesFromRows(
     .map((title) => ({ title }));
 }
 
-/** Row `index` set to `value`. */
 export function editStoryRow(
   rows: ReadonlyArray<string>,
   index: number,
@@ -554,7 +493,6 @@ export function editStoryRow(
   return rows.map((row, at) => (at === index ? value : row));
 }
 
-/** A blank row inserted after `afterIndex` (the end by default). */
 export function addStoryRow(
   rows: ReadonlyArray<string>,
   afterIndex = rows.length - 1,
@@ -563,7 +501,6 @@ export function addStoryRow(
   return [...rows.slice(0, at), '', ...rows.slice(at)];
 }
 
-/** Row `index` removed; the last row left is cleared instead of removed. */
 export function removeStoryRow(
   rows: ReadonlyArray<string>,
   index: number,
@@ -572,11 +509,6 @@ export function removeStoryRow(
   return rest.length > 0 ? rest : [''];
 }
 
-/**
- * A pasted block of several lines becomes one row per line: it fills row
- * `index` when that row is blank, else lands right after it. Blank lines are
- * dropped. Null for a single line, which the input takes as typed text.
- */
 export function pasteIntoStoryRows(
   rows: ReadonlyArray<string>,
   index: number,
@@ -592,7 +524,6 @@ export function pasteIntoStoryRows(
   return [...rows.slice(0, at), ...lines, ...rows.slice(index + 1)];
 }
 
-/** Why the draft cannot be sent yet, or null. */
 export function requirementDraftError(
   draft: RequirementDraft,
   kind: RequirementKind,
@@ -622,7 +553,6 @@ export function createRequirementPayload(
   return body;
 }
 
-/** The PATCH body: the version read plus only what changed; null when nothing did. */
 export function updateRequirementPayload(
   requirement: Pick<Requirement, 'name' | 'description' | 'version'>,
   draft: RequirementDraft,
@@ -636,8 +566,6 @@ export function updateRequirementPayload(
     body.description = description;
   return Object.keys(body).length > 1 ? body : null;
 }
-
-/* ── Item drafts ────────────────────────────────────────────────────────── */
 
 export function blankItemDraft(): RequirementItemDraft {
   return {
@@ -674,7 +602,6 @@ export function requirementItemDraftError(
   return null;
 }
 
-/** A manual check never sends a test identifier. */
 function testIdentifierOf(draft: RequirementItemDraft): string | null {
   return needsTestIdentifier(draft.verificationType)
     ? trimmedOrNull(draft.testIdentifier)
@@ -692,7 +619,6 @@ export function createItemPayload(
   };
 }
 
-/** The PATCH body for an item: the row version read plus what changed; null when nothing did. */
 export function updateItemPayload(
   item: RequirementItem,
   draft: RequirementItemDraft,
@@ -712,11 +638,8 @@ export function updateItemPayload(
   return Object.keys(body).length > 1 ? body : null;
 }
 
-/* ── Errors ─────────────────────────────────────────────────────────────── */
-
 export interface RequirementError {
   message: string;
-  /** True when a reload fixes it: someone else wrote first. */
   stale: boolean;
 }
 
@@ -727,7 +650,6 @@ function statusFallback(status: number | null, fallback: string): string {
   return fallback;
 }
 
-/** Any thrown error to a sentence a person can act on. Never an API object. */
 export function requirementError(
   cause: unknown,
   fallback: string,

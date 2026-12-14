@@ -25,11 +25,9 @@ export type ProjectEnvProvisioning = ReturnType<
   typeof useProjectEnvProvisioning
 >;
 
-/** One environment's variables: a target, and its production lane or one preview branch. */
 export interface EnvVariablesScope {
   targetId: string;
   lane: EnvLane;
-  /** The preview branch; null for the production lane. */
   branch: string | null;
 }
 
@@ -42,7 +40,6 @@ export interface EnvVariablesEditor {
   setPreviewBranch: (value: string) => void;
   rows: EnvRow[];
   setRows: (rows: EnvRow[]) => void;
-  /** The last outcome, as a display string. */
   message: string | null;
   setMessage: (message: string | null) => void;
   bulkEnvText: string;
@@ -66,10 +63,6 @@ export interface EnvVariablesEditor {
   deleteMetadata: (item: EnvVarMetadata) => Promise<void>;
   cancelDelete: () => void;
   startReProvision: (item: EnvVarMetadata) => void;
-  /**
-   * Open the add form on one environment's scope: empty, prefilled with keys
-   * (values left empty), or with the paste-a-.env dialog open.
-   */
   openScoped: (
     scope: EnvVariablesScope,
     options?: { keys?: string[]; bulk?: boolean },
@@ -82,13 +75,6 @@ function rowsForKeys(keys: string[] | undefined): EnvRow[] {
   return keys?.length ? keys.map((key) => ({ key, value: '' })) : EMPTY_ROWS;
 }
 
-/**
- * The environment-variable form's state and handlers: add, paste a .env file,
- * re-provision, and delete with a confirmation step. Shared by the env panel
- * and the Hosting tab's Variables card, so both write variables the same way.
- * Values never outlive a submit: rows are cleared after provisioning and the
- * pasted text after validation.
- */
 export function useEnvVariablesEditor(
   env: ProjectEnvProvisioning,
 ): EnvVariablesEditor {

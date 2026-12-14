@@ -86,7 +86,6 @@ describe('useStudioFullScreen', () => {
   it('ignores Escape while a dialog is open, checked when the key is pressed', () => {
     const vm = renderHook(() => useStudioFullScreen());
     act(() => vm().enterFullScreen());
-    // The dialog opens AFTER full screen began: the listener must look at key time.
     const dialog = document.createElement('div');
     dialog.setAttribute('role', 'dialog');
     document.body.appendChild(dialog);
@@ -135,7 +134,6 @@ describe('useStudioFullScreen', () => {
     expect(document.body.style.overflow).toBe('hidden');
     unmount();
     expect(document.body.style.overflow).toBe('');
-    // And its Escape listener is gone with it.
     pressEscape();
   });
 });
@@ -147,7 +145,6 @@ describe('useStudioPanel', () => {
     expect(vm().railHoverSuppressed).toBe(false);
     act(() => vm().toggleRailPinned());
     expect(vm().isRailPinned).toBe(true);
-    // Pinning never suppresses the hover: the rail is open anyway.
     expect(vm().railHoverSuppressed).toBe(false);
     act(() => vm().toggleRailPinned());
     expect(vm().isRailPinned).toBe(false);
@@ -171,7 +168,6 @@ describe('useStudioPanel', () => {
     unmount();
     expect(renderHook(() => useStudioPanel('qa'))().isRailPinned).toBe(true);
     unmount();
-    // PO Studio's rail is its own choice.
     expect(renderHook(() => useStudioPanel('po'))().isRailPinned).toBe(false);
   });
 
@@ -344,7 +340,6 @@ describe('useStudioViewportViewModel', () => {
       orientation: 'landscape',
     });
 
-    // Each class keeps its own size.
     act(() => vm().setDevice('desktop'));
     expect(vm().dimensions).toEqual({
       width: 1920,
@@ -391,7 +386,6 @@ describe('useStudioViewportViewModel', () => {
       height: 900,
       orientation: 'landscape',
     });
-    // Back to a preset leaves Custom.
     act(() => vm().setResolution('1366x768'));
     expect(vm().resolution.preset).not.toBeNull();
   });
@@ -572,7 +566,6 @@ describe('the run rail on the viewport ViewModel', () => {
     act(() => po().toggleRailPinned());
     expect(po().isRailPinned).toBe(false);
     unmount();
-    // QA Studio (the default) was never pinned.
     const qa = renderHook(() =>
       useStudioViewportViewModel({ projectId: 'p1', enabled: true }),
     );

@@ -15,12 +15,9 @@ import type {
 export type ItemProgressStatus = 'idle' | 'saving';
 
 export interface ItemProgressViewModel {
-  /** `saving` while one item's Progress write is in flight. */
   status: ItemProgressStatus;
   savingItemId: string | null;
-  /** The last failed write, on the item it failed on. */
   error: (RequirementError & { itemId: string }) | null;
-  /** The item whose Done just told QA it is ready (the server said it notified). */
   notifiedItemId: string | null;
   setProgress: (
     item: RequirementItem,
@@ -31,14 +28,6 @@ export interface ItemProgressViewModel {
 
 const SAVE_ERROR = 'Progress could not be saved. Try again in a moment.';
 
-/**
- * ViewModel for moving an item's Progress (To do, In progress, Done) — the
- * one thing a Developer changes on a requirement. Any move is allowed, so a
- * Developer can reopen their own mistake. The write carries the row version
- * read; a stale one comes back flagged so the view can offer a reload.
- * Marking Done tells QA the item is ready; `notifiedItemId` says when the
- * server confirmed it did.
- */
 export function useItemProgressViewModel(options: {
   onSaved: (item: RequirementItem) => void;
 }): ItemProgressViewModel {

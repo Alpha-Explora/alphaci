@@ -76,7 +76,6 @@ describe('file-mode release signing on registration', () => {
     verifiedAt: string | null;
   }
 
-  /** A registry over in-memory releases; the first environment has one backend target. */
   function harness(options: {
     signer?: ReleaseSigner;
     connectivity?: 'direct' | 'indirect';
@@ -310,12 +309,6 @@ describe('file-mode release signing on registration', () => {
     expect(releases.registerRelease).not.toHaveBeenCalled();
   });
 
-  /*
-   * The backend signs and verifies in the same request that registers, so a
-   * malformed trust-keys setting used to fail after the release was written.
-   * That row held the workflow run's unique slot: re-running the job once the
-   * setting was fixed got "already registered", and the release stayed unsigned.
-   */
   it.each([
     ['not valid JSON', '{not json'],
     ['a JSON array', '[]'],

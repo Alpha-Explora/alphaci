@@ -2,22 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { ModulesContainer, NestFactory } from '@nestjs/core';
 import 'reflect-metadata';
 
-/** Library classes, whose @Optional() use is not ours to change. */
 const LIBRARY_CLASSES = new Set<unknown>([ConfigService]);
-
-/*
- * @Optional() is for a token that no module provides in some deployment, such
- * as an options object a test may pass. It was also used to let unit tests
- * build a class with fewer collaborators, which hid two kinds of bug: a
- * dependency that was never bound in production went unnoticed (the default
- * hosting targets were never applied), and guards for the absent case were
- * the only code the tests exercised.
- *
- * Booted like production, a provided token must reach a required parameter.
- * The edition probe that removed those uses found no token that is provided
- * in one edition and absent in another; if one appears, list it here with
- * the editions that lack it.
- */
 
 Object.assign(process.env, {
   NODE_ENV: 'test',
@@ -84,7 +69,6 @@ describe('@Optional() dependencies', () => {
     }
     await app.close();
 
-    // Guards against the walk silently finding nothing.
     expect(optionalCount).toBeGreaterThan(0);
     expect([...new Set(bound)].sort()).toEqual([]);
   }, 60_000);

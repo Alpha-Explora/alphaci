@@ -9,9 +9,6 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// alphaci-app-routes writes one Caddy site per app address it finds in the
-// agent's assignments. It needs bash and jq, so it runs on Linux runners.
-// The appliance bundle sits at the monorepo root.
 const script = resolve(
   __dirname,
   '../../../../../deploy/selfhost/alphaci-app-routes',
@@ -38,7 +35,6 @@ function routes(settings: string, hosts: string[]): string {
       JSON.stringify([{ assignment: { machine: { config } } }]),
     );
   });
-  // The reload goes to the install's Caddy; here it only has to succeed.
   writeFileSync(join(bin, 'docker'), '#!/bin/sh\nexit 0\n');
   chmodSync(join(bin, 'docker'), 0o755);
   const run = spawnSync('bash', [script], {
@@ -95,8 +91,6 @@ posixOnly('alphaci-app-routes', () => {
 });
 
 posixOnly('alphaci-app-routes with bound addresses', () => {
-  // Reloads Caddy when the agent's bound-address files change, even without
-  // an apps domain, and not otherwise.
   it('reloads once per change of a site or certificate', () => {
     const root = mkdtempSync(join(tmpdir(), 'alphaci-bindings-'));
     const install = join(root, 'install');

@@ -35,7 +35,6 @@ export interface UpdateFeedbackInput {
   respondedBy: string;
 }
 
-/** Admin-facing feedback capability exposed without leaking the service class. */
 export interface FeedbackPort {
   listAll(status?: FeedbackStatus): Promise<FeedbackRecord[]>;
   triage(id: string, input: UpdateFeedbackInput): Promise<FeedbackRecord>;

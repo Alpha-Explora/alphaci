@@ -338,7 +338,6 @@ describe('signoff eligibility', () => {
 });
 
 describe('errors', () => {
-  // The exact 409 bodies the backend sends ({ code, message }); keyed on code.
   it.each([
     [
       'QA_ITEM_STALE',

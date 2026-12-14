@@ -77,9 +77,6 @@ export type {
   WorkflowUpdatePullRequestResponse,
 } from '@alphaci/api-contracts';
 
-/**
- * Owns workflow settings reads, previews and pull-request orchestration.
- */
 @Injectable()
 export class ProjectWorkflowsService {
   constructor(
@@ -91,9 +88,6 @@ export class ProjectWorkflowsService {
     private readonly workflowUpdateRequestsRepository: ProjectWorkflowUpdateRequestsRepository,
     @Inject(USAGE_QUOTA)
     private readonly usageQuotaService: UsageQuotaPort,
-    // Explicit token: AuditEventSink is a type alias, which TypeScript emits
-    // as `Object` in design:paramtypes, so Nest cannot resolve it without
-    // @Inject.
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
@@ -187,8 +181,6 @@ export class ProjectWorkflowsService {
         'Workflow update pull requests are disabled',
       );
     }
-    // Visibility first (404), then the persona rule, then quota: a caller
-    // who may not open this PR must not spend quota or reach GitHub.
     const row = await this.loadOwnedProject(projectId, userId);
     const role = await this.projectsRepository.findAppRole(userId);
     const branchName = `alphaci/workflow-update-${this.timestampForBranch()}`;
@@ -212,8 +204,6 @@ export class ProjectWorkflowsService {
       );
     }
 
-    // Never the repository default branch (main is production): dev, else
-    // uat, else refuse. The role rule is re-applied to the resolved base.
     const baseBranch = await this.resolvePullRequestBase(token, owner, repo);
     this.assertMayOpenPullRequest(role, baseBranch, branchName);
     await this.githubService.createBranch(
@@ -235,10 +225,6 @@ export class ProjectWorkflowsService {
         'ci: update ALPHACI workflow configuration',
       );
     }
-    // An existing repository gets its CODEOWNERS file here: its branches
-    // refuse direct pushes, so the file arrives through this reviewed pull
-    // request and then travels to uat and main with the workflows. Only an
-    // organization has the pipeline-owners team it names.
     const withCodeowners = await this.githubService.isOrganizationAccount(
       token,
       owner,
@@ -331,16 +317,11 @@ export class ProjectWorkflowsService {
     };
   }
 
-  // --- Private helpers -------------------------------------------------------
-
   private assertMayOpenPullRequest(
     role: Parameters<typeof canCreatePullRequest>[0],
     base: string,
     head: string,
   ): void {
-    // An unresolved role is not in any allow-list, so it is refused. A
-    // Developer passes only for base dev (generated head into dev), so a repo
-    // with only uat refuses them here, before any branch is created.
     if (!canCreatePullRequest(role, base, head)) {
       throw forbidden(
         'PROJECT_ROLE_FORBIDDEN',
@@ -420,7 +401,6 @@ export class ProjectWorkflowsService {
         message: `Environment "${invalid.displayName}" has an invalid source branch.`,
       });
     }
-    // A regenerated environment pipeline keeps the signer identity its sign job needs.
     const releaseSigner = environments.length
       ? releaseSignerFor((key) => this.configService.get<string>(key))
       : undefined;
@@ -464,24 +444,6 @@ export class ProjectWorkflowsService {
     await this.usageQuotaService.assertWithinLimit(userId, 'workflow_prs', 1);
   }
 
-  /**
-   * A token for operating on a repository that already exists.
-   *
-   * The INSTALLATION token comes first here, which is the opposite of
-   * `ProvisioningTokenService.resolveProvisioningToken`. That order exists
-   * because creating a repository needs a user token — `POST /user/repos` is
-   * not available to an installation. Nothing on this path creates anything:
-   * it reads the repo, branches, commits files and opens a pull request, all
-   * of which an installation can do.
-   *
-   * Preferring OAuth here made a stale session fatal. A session's OAuth token
-   * expires, and this method returned it unconditionally, so the request died
-   * on `GitHub repo lookup failed (401): Bad credentials` while a working
-   * credential sat unused. An installation token is minted per call and so
-   * cannot be stale, which is exactly why it belongs first for existing-repo
-   * work. OAuth remains the fallback for a project whose repository is outside
-   * the app installation.
-   */
   private async resolveProvisioningToken(
     userId: string,
     oauthAccessToken: string | null | undefined,

@@ -4,19 +4,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useOnboardingTour } from '../../src/features/workflows/studio/view-models/use-onboarding-tour';
 import type { AuthSession } from '../../src/features/auth/session';
 
-/* ── Mocks ───────────────────────────────────────────────────────────────── */
-
-// Prevent the auth API from making real network calls.
 jest.mock('../../src/features/auth/session/data/auth-api', () => ({
   completeOnboarding: jest
     .fn()
     .mockResolvedValue({ ok: true, onboardingCompleted: true }),
 }));
 
-// Mock driver.js CSS import (jsdom cannot process it).
 jest.mock('driver.js/dist/driver.css', () => ({}), { virtual: true });
 
-// Mock the tour builder so tests are not blocked on DOM element lookups.
 const mockDrive = jest.fn();
 const mockDestroy = jest.fn();
 let capturedOnDestroyed: (() => void) | undefined;
@@ -25,7 +20,6 @@ jest.mock(
   '../../src/features/workflows/studio/views/tours/create-project-tour',
   () => ({
     createProjectTour: jest.fn((callbacks: { onFinished: () => void }) => {
-      // Capture the onDestroyed callback so tests can fire it manually.
       capturedOnDestroyed = callbacks.onFinished;
       return { drive: mockDrive, destroy: mockDestroy };
     }),
@@ -33,16 +27,12 @@ jest.mock(
   }),
 );
 
-// Mock next/navigation so the hook's useSearchParams() resolves in jsdom.
-// `mockTourParam` is mutated per-test to simulate the ?tour=1 replay deep-link.
 let mockTourParam: string | null = null;
 jest.mock('next/navigation', () => ({
   useSearchParams: () => ({
     get: (key: string) => (key === 'tour' ? mockTourParam : null),
   }),
 }));
-
-/* ── Helpers ─────────────────────────────────────────────────────────────── */
 
 function makeSession(onboardingCompleted: boolean): AuthSession {
   return {
@@ -104,8 +94,6 @@ async function waitForCondition(condition: () => boolean, attempts = 30) {
   throw new Error('Condition not met');
 }
 
-/* ── Tests ───────────────────────────────────────────────────────────────── */
-
 describe('useOnboardingTour', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -117,9 +105,6 @@ describe('useOnboardingTour', () => {
     mockDrive.mockClear();
     mockDestroy.mockClear();
 
-    // The hook schedules tour launch inside requestAnimationFrame. jsdom's rAF
-    // fires on a macrotask timer that microtask-flushing won't advance, so run
-    // it synchronously for deterministic assertions.
     jest
       .spyOn(globalThis, 'requestAnimationFrame')
       .mockImplementation((cb: FrameRequestCallback): number => {
@@ -226,7 +211,6 @@ describe('useOnboardingTour', () => {
       await flushMicrotasks(5);
     });
 
-    // Simulate driver completing/dismissing the tour.
     await act(async () => {
       capturedOnDestroyed?.();
     });

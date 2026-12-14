@@ -157,7 +157,6 @@ describe('DatabaseService', () => {
   it('uses a configured pool for queries, clients, and shutdown', async () => {
     mockPoolQuery.mockResolvedValueOnce({ rows: [{ value: 1 }] });
     const release = jest.fn();
-    // withClient probes the connection with SELECT 1 before handing it over.
     const client = {
       release,
       query: jest.fn().mockResolvedValue({ rows: [] }),
@@ -182,13 +181,6 @@ describe('DatabaseService', () => {
     await expect(service.close()).resolves.toBeUndefined();
     expect(mockPoolEnd).toHaveBeenCalled();
   });
-
-  /* ── withClient and stale pooled connections ──────────────────────────────
-     pool.connect() will hand back a client the Supabase pooler has already
-     reaped. query() survives that by retrying the statement, but a transaction
-     cannot be retried — a connection error at COMMIT is ambiguous. So
-     withClient probes the connection first and only then runs the callback,
-     which must therefore never run twice. */
 
   const staleError = Object.assign(
     new Error('Connection terminated unexpectedly'),
@@ -215,9 +207,7 @@ describe('DatabaseService', () => {
 
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith(live);
-    // Never handed the corpse to the callback.
     expect(callback).not.toHaveBeenCalledWith(dead);
-    // Destroyed, not returned to the pool for the next caller to trip over.
     expect(dead.release).toHaveBeenCalledWith(true);
     expect(live.release).toHaveBeenCalled();
   });
@@ -304,10 +294,7 @@ describe('DatabaseService', () => {
     );
 
     expect(service.isEnabled()).toBe(true);
-    // Idle-client error handler is wired so a dropped connection never crashes
-    // the process.
     expect(mockPoolOn).toHaveBeenCalledWith('error', expect.any(Function));
-    // The handler itself only logs (must not throw).
     const handler = mockPoolOn.mock.calls.find(
       (call) => call[0] === 'error',
     )?.[1] as (err: Error) => void;
@@ -363,8 +350,6 @@ describe('DatabaseService', () => {
       makeConfigService('postgres://user:pass@db.example.com:5432/db'),
     );
 
-    // A transport failure that survives the single retry is infrastructure,
-    // not an application bug — it becomes a retryable 503, not an opaque 500.
     await expect(service.query('SELECT 1')).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
@@ -372,9 +357,6 @@ describe('DatabaseService', () => {
   });
 
   it('maps a credential rejection (28P01) to a 503, not a 500', async () => {
-    // The exact failure seen on /auth/github/start: the DB rejecting our
-    // password. This is a credential/connection problem, so the service must
-    // not retry (a bad password never recovers) and must surface a 503.
     const authError = Object.assign(
       new Error('password authentication failed for user "postgres"'),
       { code: '28P01' },
@@ -388,7 +370,6 @@ describe('DatabaseService', () => {
     await expect(service.query('INSERT ...')).rejects.toBeInstanceOf(
       ServiceUnavailableException,
     );
-    // No retry: a rejected credential will be rejected again.
     expect(mockPoolQuery).toHaveBeenCalledTimes(1);
   });
 });

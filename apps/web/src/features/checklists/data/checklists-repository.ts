@@ -8,11 +8,6 @@ import type {
   UpdateQaChecklistInput,
 } from '../model/checklist-types';
 
-/* The only place in the checklists domain that performs I/O. View-models call
- * this; views never do. Every write that edits a checklist carries the version
- * the caller read, so two leads editing at once get a 409 instead of silently
- * overwriting each other. */
-
 function id(value: string): string {
   return encodeURIComponent(value);
 }
@@ -89,11 +84,6 @@ export const checklistsRepository = {
     });
   },
 
-  /**
-   * Add or remove individual project shares. Unlike `share` (a full replace),
-   * this never touches a project it does not name, so a view scoped to a few
-   * projects (a team Project's repositories) cannot un-share the rest.
-   */
   updateShares(
     checklistId: string,
     change: { add?: string[]; remove?: string[] },

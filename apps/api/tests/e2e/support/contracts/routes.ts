@@ -27,18 +27,6 @@ import {
   SpecialAccessResponseSchema,
 } from './qa-tracker';
 
-/*
- * The routes whose response is declared in @alphaci/api-contracts, each with the
- * schema its real response is checked against (tests/e2e/hierarchy-contracts,
- * tests/e2e/qa-tracker-contracts, tests/e2e/account-contracts,
- * tests/e2e/ci-runs-contracts).
- * Keys use the route inventory form (`METHOD /api/v1/path/{param}`).
- *
- * tests/architecture/route-contracts.spec.ts requires every route to be here or
- * in route-contracts.baseline.txt, so a new route either declares its contract
- * or shows up in a reviewed diff as one that does not. Each e2e spec checks
- * that it exercised every route of its own group.
- */
 export const HIERARCHY_CONTRACTS = {
   'POST /api/v1/groups': GroupSchema,
   'GET /api/v1/groups': z.array(GroupSchema),

@@ -151,8 +151,6 @@ export class OnpremMachinesRepository {
       );
       if (!lookup.rows[0])
         throw new UnauthorizedException('Enrollment code is invalid.');
-      // Same lock order as revocation and enrollment creation: workspace, then
-      // machine, then enrollment, then bindings. Expiry is read after the locks.
       await this.lockWorkspace(client, lookup.rows[0].workspace_id);
       const replacedId = lookup.rows[0].replaces_machine_id;
       const replaced = replacedId
@@ -195,7 +193,6 @@ export class OnpremMachinesRepository {
         ],
       );
       const row = created.rows[0]!;
-      // The replacement takes over the retired machine's environments.
       if (enrollment.replaces_machine_id)
         await moveMachineBindings(
           client,
@@ -210,10 +207,6 @@ export class OnpremMachinesRepository {
     });
   }
 
-  /**
-   * Records a check-in. Returns the host ports reserved on the machine and the
-   * tunnel-mode assignments it must keep a tunnel open for.
-   */
   async heartbeat(
     hash: string,
     input: MachineHeartbeat,
@@ -233,8 +226,6 @@ export class OnpremMachinesRepository {
         [machineId, input.agentVersion, JSON.stringify(input.checks)],
       );
       if (input.tunnels) {
-        // The reports are a snapshot: a binding the machine stopped reporting
-        // loses its address, and each reported tunnel-mode binding takes its own.
         await client.query(
           `UPDATE env_provisioning.onprem_hosts SET tunnel_status=NULL,tunnel_url=NULL,tunnel_message=NULL,tunnel_reported_at=NULL
             WHERE machine_id=$1 AND revoked_at IS NULL AND NOT (id=ANY($2::uuid[]))`,
@@ -254,7 +245,6 @@ export class OnpremMachinesRepository {
           );
       }
       if (input.bindings) {
-        // A snapshot too: a bound address the machine stopped reporting loses its state.
         await client.query(
           `UPDATE env_provisioning.onprem_hosts SET binding_status=NULL,binding_message=NULL,binding_reported_at=NULL
             WHERE machine_id=$1 AND revoked_at IS NULL AND NOT (id=ANY($2::uuid[]))`,
@@ -317,11 +307,6 @@ export class OnpremMachinesRepository {
     });
   }
 
-  /**
-   * Retire a machine. With a replacement, its active environments move there
-   * first, keeping host ports where they are free on the replacement. Without
-   * one, its bindings end, so the environments are free to assign again.
-   */
   async revoke(
     workspaceId: string,
     id: string,
@@ -330,9 +315,7 @@ export class OnpremMachinesRepository {
     return this.db.withTransaction(async (client) => {
       if (replacementId === id)
         throw new ConflictException('A machine cannot replace itself.');
-      // Same order as every path: workspace, machines, enrollments, then bindings.
       await this.lockWorkspace(client, workspaceId);
-      // Lock both machines in a fixed order so concurrent revocations cannot deadlock.
       const locked = await client.query<{
         id: string;
         revoked_at: Date | null;
@@ -353,10 +336,6 @@ export class OnpremMachinesRepository {
           );
         moved = await moveMachineBindings(client, id, replacementId);
       } else {
-        // Revoking is the emergency stop for a compromised credential, so it always
-        // succeeds. A pending replacement enrollment for this machine can no longer
-        // be used, and the machine row lock above serializes this with enrollment
-        // creation.
         await client.query(
           `UPDATE env_provisioning.onprem_enrollments SET expires_at=LEAST(expires_at,NOW()) WHERE replaces_machine_id=$1 AND consumed_at IS NULL`,
           [id],
@@ -371,7 +350,6 @@ export class OnpremMachinesRepository {
     });
   }
 
-  /** The active machine holding this credential hash; null when unknown or revoked. */
   async activeMachineId(hash: string): Promise<string | null> {
     const result = await this.db.query<{ id: string }>(
       `SELECT id FROM env_provisioning.onprem_machines WHERE token_sha256=$1 AND revoked_at IS NULL`,
@@ -386,7 +364,6 @@ export class OnpremMachinesRepository {
         `INSERT INTO env_provisioning.onprem_workspace_lifecycle(workspace_id,deleted_at) VALUES($1,NOW()) ON CONFLICT(workspace_id) DO UPDATE SET deleted_at=NOW()`,
         [workspaceId],
       );
-      // Same order as every path: machines, then enrollments, then bindings.
       const result = await client.query(
         `UPDATE env_provisioning.onprem_machines SET revoked_at=NOW() WHERE workspace_id=$1 AND revoked_at IS NULL`,
         [workspaceId],
@@ -421,10 +398,6 @@ export class OnpremMachinesRepository {
   }
 }
 
-/**
- * The bound address a machine must serve for one binding, or nothing when it
- * cannot: no host port, or an uploaded certificate that is gone.
- */
 export function addressBindingOrder(
   row: {
     id: string;

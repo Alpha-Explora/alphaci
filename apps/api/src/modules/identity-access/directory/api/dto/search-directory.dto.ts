@@ -9,7 +9,6 @@ import {
 } from 'class-validator';
 
 export class SearchDirectoryDto {
-  /** Matches login, display name, or email, case-insensitively. */
   @IsOptional()
   @IsString()
   @MaxLength(100)

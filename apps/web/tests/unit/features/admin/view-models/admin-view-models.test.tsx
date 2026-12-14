@@ -30,7 +30,6 @@ afterEach(() => {
   jest.resetAllMocks();
 });
 
-/** Render a hook and hand back a getter for its latest value. */
 function renderHook<T>(useHook: () => T): () => T {
   let latest: T | undefined;
   function Probe() {
@@ -44,7 +43,6 @@ function renderHook<T>(useHook: () => T): () => T {
   return () => latest as T;
 }
 
-/** A response the test settles by hand, so it can arrive out of order. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;

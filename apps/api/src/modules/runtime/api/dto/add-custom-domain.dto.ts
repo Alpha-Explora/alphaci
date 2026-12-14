@@ -7,7 +7,6 @@ import {
   MaxLength,
 } from 'class-validator';
 
-/** Body of POST /projects/:projectId/domains. The hostname is checked by the service. */
 export class AddCustomDomainDto implements AddCustomDomainRequest {
   @IsUUID()
   deploymentTargetId!: string;
@@ -17,7 +16,6 @@ export class AddCustomDomainDto implements AddCustomDomainRequest {
   @MaxLength(253)
   hostname!: string;
 
-  /** Pins the hostname to one branch. Omitted means the production domain. */
   @IsOptional()
   @IsString()
   @MaxLength(255)

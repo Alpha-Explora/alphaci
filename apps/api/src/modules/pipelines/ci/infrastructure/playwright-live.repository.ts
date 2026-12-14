@@ -3,15 +3,6 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '#kernel/db/database.service';
 import { PLAYWRIGHT_LIVE_RUN_RETENTION } from '../application/playwright-live.rules';
 
-/**
- * Persistence for live Playwright progress (workflow.playwright_live_runs and
- * workflow.playwright_live_tests; see
- * supabase/migrations/pipelines/20261008010000_playwright_live_progress.sql).
- *
- * Every write is an upsert on a natural key so a resent batch changes nothing.
- * Every read names a repository: these tables hold other customers' runs.
- */
-
 type Timestamp = Date | string;
 
 export interface PlaywrightLiveRunKey {
@@ -81,7 +72,6 @@ function isoOrNull(value: Timestamp | null): string | null {
 export class PlaywrightLiveRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** Create the run row on first contact; later calls just touch updated_at. */
   async upsertRun(key: PlaywrightLiveRunKey): Promise<string> {
     const result = await this.databaseService.query<{ id: string }>(
       `
@@ -158,11 +148,6 @@ export class PlaywrightLiveRepository {
     }));
   }
 
-  /**
-   * Record starts. A start that arrives after the finish of the same test
-   * (batches are not strictly ordered across resends) never reopens it: the
-   * status column is left alone on conflict.
-   */
   async upsertTestStarts(
     runPk: string,
     rows: PlaywrightLiveTestStartRow[],
@@ -239,10 +224,6 @@ export class PlaywrightLiveRepository {
     );
   }
 
-  /**
-   * Retention: keep the latest `keep` runs (by run id, then attempt) per
-   * repository and branch. Tests go with their run (ON DELETE CASCADE).
-   */
   async pruneRuns(
     repoFullName: string,
     branch: string,
@@ -294,7 +275,6 @@ export class PlaywrightLiveRepository {
     return {
       pk: row.id,
       branch: row.branch,
-      // bigint comes back as a string from pg; GitHub run ids fit a double.
       runId: Number(row.run_id),
       runAttempt: row.run_attempt,
       commitSha: row.commit_sha,

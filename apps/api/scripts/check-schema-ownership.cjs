@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Enforces schema ownership for both migrations and repository inline SQL.
- *
- * Existing cross-context references are transition debt, so they are recorded
- * as exact schema.table pairs per file. A new table reference fails the gate;
- * adding a broad filename exemption is intentionally not supported.
- */
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -35,9 +28,7 @@ function pairs(entries) {
   return new Set(entries);
 }
 
-/** Exact cross-schema allowances for replayable history and reviewed migration transitions. */
 const LEGACY_MIGRATION_REFERENCES = new Map([
-  // Platform notifications retain a workspace target with deletion-safe ownership.
   ['platform-ops/20261019110735_workspace_member_live_notifications.sql', pairs(['orgs.workspaces'])],
   [
     'projects/20260925050000_project_environments.sql',
@@ -126,7 +117,6 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
     pairs(['identity.app_users']),
   ],
   [
-    // The one-time report ownership backfill matches the original connection lifetime.
     'pipelines/20261120020000_scope_ci_reports_to_projects.sql',
     pairs(['projects.provisioned_projects']),
   ],
@@ -139,8 +129,6 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
     ]),
   ],
   [
-    // Backfill reads the outbox (platform-ops) and must null a project or
-    // workspace id that was deleted since, or the audit FKs reject the row.
     'platform-ops/20261002010000_backfill_dropped_audit_events.sql',
     pairs(['projects.provisioned_projects', 'orgs.workspaces']),
   ],
@@ -188,21 +176,14 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
     pairs(['env_provisioning.project_deployment_targets']),
   ],
   [
-    // One-time backfill of Project-owned requirements from the legacy share
-    // table; the runtime path reads hierarchy.* through ProjectLinkPort.
     'projects/20261001010000_project_requirements.sql',
     pairs(['hierarchy.repositories', 'hierarchy.delivery_projects']),
   ],
   [
-    // Creates the private `qa-attachments` Storage bucket next to the table
-    // that indexes its objects. storage.buckets is Supabase-owned; this is the
-    // only write to it.
     'projects/20261014010000_qa_run_item_attachments.sql',
     pairs(['storage.buckets']),
   ],
   [
-    // One-time backfill of Iteration 1 per Project; the runtime path never reads
-    // hierarchy.* (the Project is resolved through ProjectLinkPort).
     'projects/20261015010000_project_iterations.sql',
     pairs(['hierarchy.delivery_projects']),
   ],
@@ -221,7 +202,6 @@ const LEGACY_MIGRATION_REFERENCES = new Map([
   ],
 ]);
 
-/** Current source-level transition seams, recorded per file and table. */
 const TRANSITIONAL_SOURCE_REFERENCES = new Map([
   ['src/kernel/events/outbox.repository.ts', pairs(['platform.outbox_events'])],
   [
@@ -274,12 +254,10 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
   ],
   [
     'src/modules/platform-ops/audit/infrastructure/audit-events.repository.ts',
-    // Actor login for the Audit tab (same read-time join as feedback).
     pairs(['identity.app_users']),
   ],
   [
     'src/modules/platform-ops/notifications/infrastructure/notifications.repository.ts',
-    // Read-time deep-link join (spec 8.6): notification -> project -> folder.
     pairs(['hierarchy.repositories']),
   ],
   [
@@ -352,9 +330,6 @@ function stripSqlComments(text) {
         comment.replace(/[^\r\n]/g, ' '),
       )
       .replace(/--[^\r\n]*/g, (comment) => comment.replace(/[^\r\n]/g, ' '))
-      // Inline SQL is embedded in TypeScript as well as SQL files. Remove its
-      // line comments so prose such as "build from tsconfig" is not parsed as a
-      // table reference. This intentionally preserves newlines for line output.
       .replace(/\/\/[^\r\n]*/g, (comment) => comment.replace(/[^\r\n]/g, ' '))
   );
 }
@@ -365,15 +340,6 @@ function collectQualifiedReferences(text) {
     .map(({ reference, line }) => ({ reference, line }));
 }
 
-/**
- * Collect both qualified and unqualified table references from SQL.
- *
- * Qualified references are authoritative. An unqualified reference can only
- * be resolved when the migration tree contains exactly one table with that
- * name; ambiguous legacy names (for example app_users, which existed in both
- * public and identity during the transition) are deliberately left alone
- * rather than guessed from a search_path that differs by deployment.
- */
 function collectSqlReferences(text) {
   const sanitized = stripSqlComments(text);
   const references = [];
@@ -394,10 +360,6 @@ function collectSqlReferences(text) {
   };
 
   collect(SQL_REFERENCE_RE);
-  // CREATE INDEX/POLICY statements attach ownership to their ON target, but
-  // a generic `ON schema.table` matcher would also mistake JOIN predicates for
-  // table references. Keep this list limited to DDL forms whose ON clause is
-  // unambiguously a table target.
   collect(SQL_DDL_TARGET_RE);
   return references
     .sort((left, right) => left.offset - right.offset)

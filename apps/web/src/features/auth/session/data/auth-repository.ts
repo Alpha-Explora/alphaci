@@ -43,7 +43,6 @@ function mapPendingAccount(dto: PendingAccountResponse): PendingAccount {
   };
 }
 
-/** The signed-in session. Without one the API answers 401 (see authErrorStatus). */
 export async function getCurrentSession(): Promise<AuthSession> {
   return mapSession(await fetchAuthSession());
 }

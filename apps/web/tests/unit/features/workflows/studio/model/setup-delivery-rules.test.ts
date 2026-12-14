@@ -12,17 +12,9 @@ import {
 import { RENDER_VARIABLES_MISSING_MESSAGE } from '../../../../../../src/features/workflows/studio/model/create-target-rules';
 import type { UsageLimitItem } from '../../../../../../src/shared/api/contracts';
 
-/**
- * What holds the Delivery step, and the Create blocker the Review step shows:
- * - an on-prem host problem holds Delivery only under on-prem hosting, and only
- *   while machine rows are on screen to fix it;
- * - each blocker that holds Create names itself, in a fixed order.
- */
-
 const PRODUCTION =
   'Add an HTTPS URL or choose the automatic HTTPS address for Production, or choose Assign later.';
 
-/** The fixed path with Production on a machine that has no HTTPS URL. */
 function productionWithoutHttps(): EnvironmentDraft[] {
   const [dev, uat, main] = ENVIRONMENT_TEMPLATE;
   return [
@@ -63,7 +55,6 @@ describe('deliveryHostProblems', () => {
   });
 
   it('checks every environment as on-prem, though the form holds no Runs on under on-prem', () => {
-    // As the Delivery step keeps them: the create request sets "Runs on" itself.
     const [dev, uat, main] = ENVIRONMENT_TEMPLATE;
     const held = productionWithoutHttps()[2]!;
     expect(
@@ -80,8 +71,6 @@ describe('deliveryHostProblems', () => {
   });
 
   it('does not check environments under Vercel / Render or CI-only hosting', () => {
-    // A machine left on an environment after the user switched hosting: no
-    // screen shows it, so it must not hold the step.
     for (const choice of ['hosted', 'none'] as const) {
       expect(
         deliveryHostProblems({

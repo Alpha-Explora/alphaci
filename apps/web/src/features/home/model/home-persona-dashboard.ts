@@ -1,7 +1,3 @@
-/* A role's Home, derived in one place from what Home read. Pure: no React,
- * no fetch. The view-model calls buildPersonaDashboard; the views render
- * what it returns. */
-
 import { createRepositoryHref } from '@/features/teams/project-folders';
 
 import {
@@ -58,9 +54,6 @@ import { myWorkProjects, needsAttentionRows } from './home-work-rules';
 const PROJECTS_HREF = '/workflows?tab=current';
 const RUNS_HREF = '/runs';
 
-/* ── Metrics ────────────────────────────────────────────────────────────── */
-
-/** What the metric rail reads, already narrowed to the role's scope. */
 export interface HomeFacts {
   scope: HomeScope;
   scopedFolders: ReadonlyArray<ProjectFolder>;
@@ -84,7 +77,6 @@ function metric(
   return { label, value, suffix, href };
 }
 
-/** A sum over the scoped Projects of the overview; null when it was not read. */
 function qaSum(
   facts: HomeFacts,
   pick: (project: TeamQaProject) => number,
@@ -142,13 +134,6 @@ export function homeMetrics(
   return ids.map((id) => ({ id, ...METRICS[id](facts) }));
 }
 
-/* ── Actions on blocks ──────────────────────────────────────────────────── */
-
-/**
- * "Add repository" on My work: the wizard scoped to the team, and to the one
- * Project when there is exactly one in scope. Hidden when the server says the
- * caller may not create a repository.
- */
 export function addRepositoryHref(
   snapshot: ProjectFoldersSnapshot | null,
   scope: HomeScope,
@@ -159,7 +144,6 @@ export function addRepositoryHref(
   return createRepositoryHref(groupId, only);
 }
 
-/** "Create project" on Projects needing attention, unless the server says no. */
 export function createProjectHref(
   snapshot: ProjectFoldersSnapshot | null,
   groupId: string | null,
@@ -168,15 +152,11 @@ export function createProjectHref(
   return newProjectHref(groupId);
 }
 
-/* ── The builder ────────────────────────────────────────────────────────── */
-
 export interface PersonaDashboardInput {
   layout: HomeLayout;
   groupId: string | null;
-  /** Null until read, or when it could not be. */
   folders: ProjectFoldersSnapshot | null;
   overview: TeamQaOverview | null;
-  /** The team's runs, as the server ordered them (newest first). */
   teamRuns: ReadonlyArray<RunGroup>;
   projects: ReadonlyArray<ProvisionedProject>;
 }

@@ -9,9 +9,7 @@ import { PACK_MANIFESTS } from './manifests.js';
 export type { BuildProfile } from './capability-types.js';
 
 export interface PackArtifactInventory {
-  /** Source roots reserved for pack-owned implementation code. */
   readonly sourceRoots: readonly string[];
-  /** Compiled artifact symbols emitted by pack-owned implementation code. */
   readonly symbols: readonly string[];
 }
 
@@ -19,11 +17,6 @@ export type PackArtifactInventoryMap = Readonly<
   Record<Edition, PackArtifactInventory>
 >;
 
-/**
- * Pack-owned source roots and real implementation symbols used by the
- * compiled-output conformance gate. Shared kernel policy ports and generic
- * narrowing are intentionally outside this inventory.
- */
 export const PACK_ARTIFACT_INVENTORY = {
   saas: {
     sourceRoots: ['src/packs/saas'],

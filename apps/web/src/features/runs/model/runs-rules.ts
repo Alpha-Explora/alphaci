@@ -1,8 +1,3 @@
-/* Pure rules for the runs domain.
- *
- * No React, no Next, no fetch — everything here is directly callable from a
- * test. These assertions were previously reachable only by rendering the route
- * and reading the DOM. */
 import {
   PIPELINE_BRANCHES,
   isPipelineBranch,
@@ -38,11 +33,6 @@ function startedAtMs(run: RunGroup): number {
   return new Date(run.startedAt).getTime();
 }
 
-/**
- * Group runs inside their repository rather than as one flat cross-project
- * stream: one section per repo, newest project first, that project's runs
- * newest first inside it.
- */
 export function groupRunsByProject(runs: RunGroup[]): ProjectRunGroup[] {
   const byRepo = new Map<string, RunGroup[]>();
   for (const run of runs) {
@@ -67,19 +57,6 @@ export function groupRunsByProject(runs: RunGroup[]): ProjectRunGroup[] {
     );
 }
 
-/**
- * Group one project's runs by the branch they ran on.
- *
- * A flat list of runs is hard to read because the branches interleave: a push
- * to dev, a promotion PR into uat and a main deploy all land next to each other
- * with nothing but a label to tell them apart. Grouped by branch, each column
- * reads as its own history.
- *
- * Ordered by the promotion flow rather than alphabetically, so the view runs in
- * the direction the pipeline does. A branch outside the flow — a leftover, or a
- * repository someone connected with its own conventions — sorts after the known
- * ones rather than being dropped.
- */
 export function groupRunsByBranch(runs: RunGroup[]): BranchRunGroup[] {
   const byBranch = new Map<string, RunGroup[]>();
   for (const run of runs) {
@@ -105,18 +82,6 @@ export function groupRunsByBranch(runs: RunGroup[]): BranchRunGroup[] {
     },
   );
 
-  /*
-   * Declared branches that recorded nothing still get a section.
-   *
-   * An empty `uat` is a fact - nothing has been promoted yet - and a section
-   * that silently vanishes cannot state it. Added after the map so a branch
-   * with runs is never duplicated by its own placeholder, and only for the
-   * branches the product actually provisions: inventing empty sections for
-   * branches nobody declared would be noise, where an absent `uat` is not.
-   *
-   * The same rule the projects feature applies to one project's GitHub runs,
-   * so the two views answer "what is on uat" the same way.
-   */
   for (const branch of PIPELINE_BRANCHES) {
     if (!byBranch.has(branch)) {
       groups.push({
@@ -133,8 +98,6 @@ export function groupRunsByBranch(runs: RunGroup[]): BranchRunGroup[] {
     const rightOrder = pipelineBranchRank(right.branch);
     if (leftOrder !== rightOrder) return leftOrder - rightOrder;
 
-    // Two unknown branches: newest activity first. A declared branch with no
-    // runs has no timestamp to compare, and holds its place in the flow.
     const leftLatest = left.latestRun;
     const rightLatest = right.latestRun;
     if (!leftLatest || !rightLatest) return 0;
@@ -142,7 +105,6 @@ export function groupRunsByBranch(runs: RunGroup[]): BranchRunGroup[] {
   });
 }
 
-/** Headline counts for the summary strip. */
 export function summarizeRuns(runs: RunGroup[]): RunsSummary {
   const counts = runs.reduce(
     (acc, run) => {
@@ -174,12 +136,6 @@ export function summarizeRuns(runs: RunGroup[]): RunsSummary {
 const GENERIC_LOAD_ERROR =
   'Could not load pipeline runs. Check your connection and try again.';
 
-/**
- * Map a thrown value to a message that is safe to render.
- *
- * Views receive this string, never the error object — so an API detail cannot
- * reach the screen by accident.
- */
 export function toUserError(err: unknown): string {
   if (!(err instanceof ApiError)) return GENERIC_LOAD_ERROR;
 

@@ -37,7 +37,6 @@ export interface EnvironmentMessage {
 export interface EnvironmentOperationsViewModel {
   status: ProjectStatus;
   loadError: string | null;
-  /** Why release history is missing, when environments loaded without it. */
   releasesNote: string | null;
   rows: EnvironmentRow[];
   hostsEnabled: boolean;
@@ -123,10 +122,6 @@ export function useEnvironmentOperationsViewModel(options: {
       });
   }, [projectId, reloads, requests]);
 
-  // Deployments finish on their own time (a push's first environment takes
-  // minutes), so a page loaded before they did kept "Nothing to promote yet"
-  // and never offered the Promote button. Re-read while the page is visible,
-  // and as soon as the viewer comes back to it.
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === 'visible') setReloads((n) => n + 1);
@@ -153,7 +148,6 @@ export function useEnvironmentOperationsViewModel(options: {
   async function promote(row: EnvironmentRow) {
     if (row.promotion.kind !== 'available') return;
     const environmentId = row.environment.id;
-    // Production asks once more; the second click is the confirmation.
     if (
       row.environment.role === 'production' &&
       confirmingEnvironmentId !== environmentId

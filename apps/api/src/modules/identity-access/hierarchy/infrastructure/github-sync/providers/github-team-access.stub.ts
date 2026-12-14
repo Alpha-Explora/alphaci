@@ -6,13 +6,6 @@ import {
   type VerifyPermissionResult,
 } from '../../../application/github-team-access.provider';
 
-/**
- * Always-succeeds mock used when HIERARCHY_GITHUB_SYNC_MODE=stub (default in
- * every environment, explicit GitHub sync configuration). Runs the full state-machine and outbox
- * lifecycle against a no-op GitHub client — lets the PM/developer UI and
- * audit trail be built, reviewed, and tested before real GitHub Team API
- * calls are turned on.
- */
 @Injectable()
 export class GithubTeamAccessStubProvider extends GithubTeamAccessProvider {
   private readonly logger = new Logger(GithubTeamAccessStubProvider.name);

@@ -36,7 +36,6 @@ describe('ProjectIterationsService.ensureActiveIteration', () => {
     repository.findCurrent
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(iterationRow({ id: 'it-winner' }));
-    // insertFirstIfNone is ON CONFLICT DO NOTHING: it resolves either way.
 
     await expect(service.ensureActiveIteration(DP)).resolves.toMatchObject({
       id: 'it-winner',
@@ -278,7 +277,6 @@ describe('ProjectIterationsService API reads', () => {
       },
     ];
 
-    // The stored shape is { repositories: [...] }; the phase 1 bare list still reads.
     for (const json of [{ repositories: stored }, stored]) {
       const delivered = fakeIterations(
         deliveredIterationRow({ delivery_json: json }),
@@ -289,7 +287,6 @@ describe('ProjectIterationsService API reads', () => {
       ).toEqual(expected);
     }
 
-    // While still active, the incremental state is visible too (P9).
     const active = fakeIterations(
       iterationRow({ delivery_json: { repositories: stored } }),
     );

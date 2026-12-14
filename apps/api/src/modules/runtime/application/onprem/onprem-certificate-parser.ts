@@ -7,7 +7,6 @@ import {
 import { BadRequestException } from '@nestjs/common';
 import forge from 'node-forge';
 
-/** What an upload becomes: a PEM chain (leaf first) and a PKCS#8 PEM key. */
 export interface ParsedCertificate {
   certificatePem: string;
   privateKeyPem: string;
@@ -15,7 +14,6 @@ export interface ParsedCertificate {
   issuer: string;
   notBefore: Date;
   notAfter: Date;
-  /** SHA-256 (hex) of `certificatePem` as stored and delivered. */
   sha256: string;
 }
 
@@ -23,19 +21,12 @@ export type CertificateUpload =
   | { pfxBase64: string; password: string }
   | { certificatePem: string; privateKeyPem: string };
 
-/** IIS exports are a few kilobytes; this leaves room for long chains. */
 const MAX_UPLOAD_BYTES = 64 * 1024;
 const PEM_BEGIN = '-----BEGIN CERTIFICATE-----';
 const PEM_END = '-----END CERTIFICATE-----';
 
 const invalid = (message: string) => new BadRequestException(message);
 
-/**
- * Read an uploaded certificate: a .pfx/.p12 file with its password, as IIS
- * exports it, or a PEM certificate chain and private key. node-forge only
- * unwraps the PKCS#12 container; every certificate and key check uses Node's
- * own X.509 support, which handles RSA and ECDSA alike.
- */
 export function parseCertificateUpload(
   upload: CertificateUpload,
   now: Date = new Date(),
@@ -101,7 +92,6 @@ function fromPfx(upload: { pfxBase64: string; password: string }) {
   const keys: KeyObject[] = [];
   for (const type of [SHROUDED_KEY_BAG, KEY_BAG])
     for (const bag of bagsOf(p12, type)) {
-      // RSA keys come back parsed; other key types (ECDSA) as PrivateKeyInfo.
       const info = bag.key
         ? forge.pki.wrapRsaPrivateKey(forge.pki.privateKeyToAsn1(bag.key))
         : bag.asn1;
@@ -153,10 +143,6 @@ function fromPem(upload: { certificatePem: string; privateKeyPem: string }) {
   return { certificates, key };
 }
 
-/**
- * Each BEGIN/END CERTIFICATE block in the text, in order. A plain scan rather
- * than a lazy regular expression, so a crafted upload cannot make it slow.
- */
 function pemCertificates(text: string): string[] {
   const blocks: string[] = [];
   let from = 0;
@@ -170,7 +156,6 @@ function pemCertificates(text: string): string[] {
   }
 }
 
-/** The leaf, then each issuer found in the upload, so the proxy sends a full chain. */
 function orderChain(
   leaf: X509Certificate,
   certificates: readonly X509Certificate[],
@@ -190,7 +175,6 @@ function orderChain(
   }
 }
 
-/** The DNS names of a certificate's subject alternative names, lowercase. */
 function dnsNames(certificate: X509Certificate): string[] {
   return [
     ...new Set(
@@ -203,7 +187,6 @@ function dnsNames(certificate: X509Certificate): string[] {
   ].slice(0, 100);
 }
 
-/** PKCS#12 bag types (RFC 7292). */
 const CERT_BAG = '1.2.840.113549.1.12.10.1.3';
 const KEY_BAG = '1.2.840.113549.1.12.10.1.1';
 const SHROUDED_KEY_BAG = '1.2.840.113549.1.12.10.1.2';

@@ -1,11 +1,3 @@
-/**
- * The glyphs the deployment card uses, inline rather than from an icon
- * package: the app has none installed, and a handful of paths do not justify one.
- *
- * Paths are GitHub's Octicons (MIT), 16px grid. Decorative only — every use
- * sits beside text or inside a control that carries its own label.
- */
-
 function Octicon({ path }: Readonly<{ path: string }>) {
   return (
     <svg

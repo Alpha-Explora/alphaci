@@ -1,10 +1,6 @@
 import { CorrelationIdMiddleware } from '#kernel/http/middleware/correlation-id.middleware';
 import type { Request, Response } from 'express';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function makeReq(
   headers: Record<string, string | string[] | undefined> = {},
 ): Request & { correlationId?: string } {
@@ -24,10 +20,6 @@ function makeRes(): Response & { _headers: Record<string, string> } {
   };
   return res as unknown as Response & { _headers: Record<string, string> };
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('CorrelationIdMiddleware', () => {
   let middleware: CorrelationIdMiddleware;
@@ -129,10 +121,8 @@ describe('CorrelationIdMiddleware', () => {
 
       middleware.use(req, res, next);
 
-      // Should be a non-empty string (UUID format)
       expect(typeof req.correlationId).toBe('string');
       expect(req.correlationId!.length).toBeGreaterThan(0);
-      // All special chars stripped means sanitized is '' → UUID fallback
       expect(req.correlationId).not.toBe('');
     });
 
@@ -147,7 +137,6 @@ describe('CorrelationIdMiddleware', () => {
     });
 
     it('handles an array-valued header by falling back to a new UUID', () => {
-      // Express normalises multi-value headers to arrays in some scenarios
       const req = makeReq({
         'x-correlation-id': ['id-a', 'id-b'] as unknown as string,
       });
@@ -155,7 +144,6 @@ describe('CorrelationIdMiddleware', () => {
 
       middleware.use(req, res, next);
 
-      // The header is not a string, so sanitized falls back to UUID
       expect(typeof req.correlationId).toBe('string');
       expect(req.correlationId!.length).toBeGreaterThan(0);
     });

@@ -12,12 +12,9 @@ import { useRememberedChoice } from './use-remembered-flag';
 
 export interface StudioColumnTabViewModel {
   tab: StudioColumnTab;
-  /** True once the Playwright tab has been shown: its extra reads wait for it. */
   playwrightOpened: boolean;
   select: (tab: StudioColumnTab) => void;
-  /** Up / Down (the rail's tabs are stacked), or Left / Right, move between the tabs (and focus), wrapping; Home / End jump. */
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
-  /** Where each tab button registers, so arrow keys can focus it. */
   tabRef: (tab: StudioColumnTab) => (node: HTMLButtonElement | null) => void;
 }
 
@@ -42,12 +39,6 @@ function keyTarget(
   ];
 }
 
-/**
- * The studio column's Checklist | Playwright tabs: which one shows,
- * remembered per viewer and per studio in this browser (storage is a
- * convenience — unreadable storage opens the Checklist), and the tablist's
- * arrow-key movement. Selection follows focus, as in the Project QA workspace.
- */
 export function useStudioColumnTab(
   studio: 'qa' | 'po',
 ): StudioColumnTabViewModel {

@@ -14,7 +14,6 @@ interface FeatureGroup {
   stories: ProjectQaRunItem[];
 }
 
-/** The Feature user stories QA may write test cases for, grouped under their Feature in run order. */
 function featureGroups(
   items: ProjectQaRunItem[],
   vm: RunTestCasesViewModel,
@@ -45,7 +44,6 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-/** The left rail: each Feature, and under it the user stories to pick from. */
 function SuiteRail({
   groups,
   selectedId,
@@ -107,7 +105,6 @@ function SuiteRail({
   );
 }
 
-/** The right pane: the selected story and its categories and test cases. */
 function SuitePane({
   story,
   vm,
@@ -141,7 +138,6 @@ function SuitePane({
   );
 }
 
-/** "Are you sure?" over the sheet, before the editor closes. Escape keeps editing. */
 function DoneConfirm({
   unsaved,
   onCancel,
@@ -157,7 +153,6 @@ function DoneConfirm({
   }, []);
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Escape') return;
-    // Keeps the sheet's own Escape handler from also firing.
     event.stopPropagation();
     onCancel();
   }
@@ -196,13 +191,6 @@ function DoneConfirm({
   );
 }
 
-/**
- * Edit test suite: the QA Team writes the test case categories and test
- * cases under each Feature's user stories. Features and their stories sit in
- * the left rail; the selected story's suite is edited on the right. Every
- * change saves at once and reloads the run, so the sidebar checklist shows it
- * straight away. Done (and Escape or the backdrop) asks before closing.
- */
 export function TestCaseEditorDialog({
   items,
   vm,

@@ -2,16 +2,6 @@ import { Logger } from '@nestjs/common';
 
 import { ProjectProvisioningSupport } from './project-provisioning.support';
 
-/*
- * The workflow files and the provider resources are produced by two different
- * steps from one request, and only the first has to succeed for a project to be
- * reported as provisioned. A React project came out of that with three Vercel
- * deploy jobs committed and zero deployment targets stored - and said nothing.
- *
- * The warning is the whole fix, so it is the thing worth a test: without it the
- * mismatch is discovered much later, in another repository, as a credential
- * error that names none of this.
- */
 describe('ProjectProvisioningSupport, deploy jobs with no target', () => {
   const request = {
     enabled: true,
@@ -80,8 +70,6 @@ describe('ProjectProvisioningSupport, deploy jobs with no target', () => {
     expect(message).toContain('vercel/frontend');
     expect(message).toContain('Vercel token is empty');
     expect(message).toContain('acme/storefront');
-    // The consequence, not just the fact. "provisioning failed" sends nobody
-    // to the repository that now carries unusable deploy jobs.
     expect(message).toContain('deploy jobs');
   });
 
@@ -93,8 +81,6 @@ describe('ProjectProvisioningSupport, deploy jobs with no target', () => {
     const result = await invoke(support);
 
     expect(result.status).toBe('failed');
-    // Two warnings: the caught error, then the stranded deploy jobs. The second
-    // is the one that says what it means for the repository.
     const messages = warn.mock.calls.map((call) => String(call[0]));
     expect(messages.some((message) => message.includes('deploy jobs'))).toBe(
       true,
@@ -241,7 +227,6 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
 });
 
 describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
-  /** A personal account by default: no team, so no CODEOWNERS and no ruleset. */
   const personalAccountOwners = () => ({
     ensurePipelineOwnersTeam: jest.fn().mockResolvedValue({
       status: 'unavailable',
@@ -420,7 +405,6 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
 
       await make(ensure, publisher, owners).protectPipelineBranches(input);
 
-      // CODEOWNERS is committed once on main; dev and uat move to that commit.
       expect(order).toEqual([
         'team',
         'codeowners:main',

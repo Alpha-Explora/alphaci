@@ -19,9 +19,7 @@ import {
 } from './github-workspace.mapping';
 import type { GithubHttp } from './github-http';
 
-/** GitHub's largest page for the branch list. */
 const LIST_BRANCHES_PAGE_SIZE = 100;
-/** 3,000 branches. Past it the list is cut short, not an error. */
 const LIST_BRANCHES_MAX_PAGES = 30;
 
 interface GitHubContentResponse {
@@ -35,14 +33,9 @@ interface GitHubContentsWriteResponse {
   commit?: { sha?: string; html_url?: string };
 }
 
-/**
- * One repository's branches and files: existence, protection, creation,
- * listings, contents, comparisons and commit authors.
- */
 export class GithubBranchesClient {
   constructor(private readonly http: GithubHttp) {}
 
-  /** True when `branch` exists on the repository. */
   async branchExists(
     accessToken: string,
     owner: string,
@@ -56,17 +49,6 @@ export class GithubBranchesClient {
     return response.ok;
   }
 
-  /**
-   * Whether direct pushes to a branch are blocked by protection rules.
-   *
-   * Onboarding commits the workflow files straight to the default branch, so a
-   * rule requiring pull requests turns the whole attempt into a failure AFTER
-   * secrets have been written. Knowing in advance lets the UI say so first.
-   *
-   * A token that cannot read protection returns `null` — "unknown", never
-   * "unprotected". Reporting a guess as a fact is how a preflight becomes worse
-   * than no preflight.
-   */
   async requiresPullRequestToPush(
     accessToken: string,
     owner: string,
@@ -79,7 +61,6 @@ export class GithubBranchesClient {
         { headers: this.http.workspaceHeaders(accessToken) },
       );
 
-      // 404 is the documented answer for "this branch has no protection".
       if (response.status === 404) return false;
       if (!response.ok) return null;
 
@@ -104,8 +85,6 @@ export class GithubBranchesClient {
         { headers: this.http.workspaceHeaders(accessToken) },
       );
 
-      // 404 is GitHub's documented answer for "no protection on this branch",
-      // where force pushes and deletions are allowed by default.
       if (response.status === 404) {
         return {
           protected: false,
@@ -227,26 +206,6 @@ export class GithubBranchesClient {
     return Buffer.from(payload.content, 'base64').toString('utf8');
   }
 
-  // ─── Workspace reads ──────────────────────────────────────────────────────
-  //
-  // Everything below is READ-ONLY and exists to render a project's Code, Pull
-  // requests and Pipeline runs tabs. They share one discipline, because they
-  // run against an installation token whose rate limit is shared by the whole
-  // organisation:
-  //
-  //   * the run LIST is the only thing a screen may poll;
-  //   * a run's jobs load when someone opens that run, never inside the poll;
-  //   * a job's log loads when someone opens that job, and is never polled.
-  //
-  // Breaking that ordering is how a handful of open tabs exhausts the org's
-  // hourly budget and every other GitHub call in the product starts failing.
-
-  /**
-   * Every branch of the repository. GitHub lists them 100 at a time, sorted
-   * by name, so a lookup that reads only the first page misses any branch
-   * that sorts after the hundredth: `uat` and `main` are near the end of the
-   * alphabet. A repository under 100 branches still costs one request.
-   */
   async listBranches(
     accessToken: string,
     repoFullName: string,
@@ -427,13 +386,6 @@ export class GithubBranchesClient {
     };
   }
 
-  /**
-   * What a pull request from `head` into `base` would contain.
-   *
-   * One read answers the compose screen: ahead/behind, the commits, and the
-   * per-file diffs. A missing ref is GitHub's 404, which comes back as null so
-   * the caller can say which branch is gone instead of reporting a 502.
-   */
   async compareBranches(
     accessToken: string,
     repoFullName: string,
@@ -449,11 +401,6 @@ export class GithubBranchesClient {
     return payload ? toBranchComparison(payload) : null;
   }
 
-  /**
-   * Just the status of `compare/{base}...{head}`: `per_page=1` keeps the
-   * payload to one commit, and the file list is never read. Used where only
-   * "does A contain B" matters (Iteration delivery), not the diff itself.
-   */
   async getBranchRelation(
     accessToken: string,
     repoFullName: string,
@@ -474,18 +421,6 @@ export class GithubBranchesClient {
       : null;
   }
 
-  /**
-   * Who GitHub attributes a single commit to, for best-effort notification
-   * attribution (never a full commit view — see GitHubCommitAuthor).
-   *
-   * `author.login` is only present when the commit is linked to a GitHub
-   * account; an unlinked email (a bot, a squash-merge service account)
-   * comes back as `author: null` from GitHub itself, which this passes
-   * through as `login: null` rather than falling back to the free-text git
-   * author name the way toComparisonCommit does for the branch-comparison
-   * UI — attribution needs a real account to map to an ALPHACI user, and a
-   * display name that cannot be mapped is not a fallback worth guessing at.
-   */
   async getCommitAuthor(
     accessToken: string,
     repoFullName: string,

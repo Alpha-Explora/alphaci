@@ -8,13 +8,6 @@ import {
   resolveOutboxRelayIntervalMs,
 } from './outbox-relay.worker';
 
-/*
- * For about four weeks nothing drained the outbox. The relay existed, only a
- * manual script called it, and nothing ran the script - so every audit event
- * and notification sat in platform.outbox_events as `pending`, including two
- * GitHub repository deletions GitHub had refused and nobody was told about.
- */
-
 const makeService = (processPending = jest.fn().mockResolvedValue(0)) => {
   const service = new OutboxRelayService(
     { processPending } as never,
@@ -26,12 +19,6 @@ const makeService = (processPending = jest.fn().mockResolvedValue(0)) => {
 };
 
 describe('OutboxRelayService.processPlatformEventsOnce', () => {
-  /*
-   * The timer must never claim hierarchy grant/revoke. Their handlers add and
-   * remove people from GitHub teams, which is why the manual script refuses to
-   * run until HIERARCHY_GITHUB_SYNC_MODE is set. Firing those every fifteen
-   * seconds would be a far worse bug than the one this fixes.
-   */
   it('claims only the audit and notification topics', async () => {
     const { service, processPending } = makeService();
 
@@ -74,8 +61,6 @@ describe('OutboxRelayService.processPlatformEventsOnce', () => {
       { recordProjectEvent: jest.fn() } as never,
       notifications as never,
     );
-    // Deliberately NOT calling onModuleInit: nothing is registered with the
-    // dispatcher, so a pass that went through it would throw.
 
     await expect(service.processPlatformEventsOnce()).resolves.toBe(1);
     expect(handlers).toEqual(['notification']);
@@ -152,7 +137,6 @@ describe('OutboxRelayService.processHierarchyEventsOnce', () => {
       {} as never,
     );
     await service.processHierarchyEventsOnce();
-    // The cron path (processPendingOnce) goes through the same claim primitive.
     await service.processPendingOnce();
     expect(processPending).toHaveBeenCalledTimes(2);
     expect(processPending.mock.calls[0]?.[3]).toEqual(
@@ -317,7 +301,6 @@ describe('OutboxRelayWorker', () => {
       relay.processHierarchyEventsOnce.mockRejectedValue(new Error('github'));
       await expect(worker.deliver()).rejects.toThrow('github');
       expect(relay.processPlatformEventsOnce).toHaveBeenCalledTimes(1);
-      // The guard is released, so the next tick can run again.
       relay.processHierarchyEventsOnce.mockResolvedValue(0);
       await expect(worker.deliver()).resolves.toBe(1);
     });
@@ -360,10 +343,6 @@ describe('resolveOutboxRelayIntervalMs', () => {
     expect(resolveOutboxRelayIntervalMs('0')).toBe(0);
   });
 
-  /*
-   * A typo must not quietly switch off audit logs and notifications - that is
-   * exactly the silent failure this worker exists to end.
-   */
   it('falls back to the default rather than disabling on a bad value', () => {
     expect(resolveOutboxRelayIntervalMs('fifteen')).toBe(
       DEFAULT_OUTBOX_RELAY_INTERVAL_MS,

@@ -40,7 +40,6 @@ function RenderVariablesNotice({ missing }: Readonly<{ missing: boolean }>) {
   );
 }
 
-/** Says why Continue is off; the problem itself sits by its environment's machine. */
 function HostProblemNotice({ problem }: Readonly<{ problem: string | null }>) {
   if (!problem) {
     return null;
@@ -81,12 +80,6 @@ function HostingRadio({
   );
 }
 
-/**
- * One project-wide Hosting choice: a native radio group (arrow keys move
- * between options, a screen reader announces the group by its legend), drawn
- * as segmented pills. An option the deployment cannot offer stays visible,
- * disabled, with the reason beside the group.
- */
 function HostingChoiceField({
   hosting,
 }: Readonly<{ hosting: HostingChoiceState }>) {
@@ -124,7 +117,6 @@ function HostingChoiceField({
   );
 }
 
-/** Vercel / Render on a deployment that does not offer provisioning: the backend's default. */
 function DefaultHostingNote() {
   return (
     <p className="wizard-notice" role="status">
@@ -163,11 +155,6 @@ function HostedTargets({
   );
 }
 
-/**
- * The Delivery step: where the project runs (one choice for the whole
- * project), the fixed dev, uat, main path, and for Vercel / Render the
- * hosting targets and their variables.
- */
 export function SetupWizardDelivery({
   deploymentOwnershipMode,
   deploymentProvisioning,

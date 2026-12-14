@@ -216,12 +216,6 @@ describe('VercelCiSecretsService', () => {
     });
   });
 
-  /*
-   * Not every Vercel account can grant Protection Bypass for Automation (plan,
-   * or a token without permission over it) — that must not cost the target
-   * the rest of its Vercel secrets, which is why this is a best-effort step
-   * and not a fourth setActionsSecretStrict call the caller must also mock.
-   */
   it('installs the rest of the Vercel secrets when the bypass secret cannot be granted', async () => {
     vercelEnvClient.ensureAutomationBypassSecret.mockRejectedValue(
       new Error('Vercel refused to generate a Protection Bypass secret (403)'),
@@ -260,7 +254,6 @@ describe('VercelCiSecretsService', () => {
       projectId: 'VERCEL_FRONTEND_PROJECT_ID',
     });
     expect(result.githubSecrets.automationBypassSecret).toBeUndefined();
-    // The other three secrets and the alias variable still installed.
     expect(githubService.setActionsSecretStrict).toHaveBeenCalledTimes(3);
     expect(githubService.setActionsVariableStrict).toHaveBeenCalledTimes(1);
   });
@@ -306,18 +299,6 @@ describe('VercelCiSecretsService', () => {
     });
   });
 
-  /*
-   * The alias stem, installed rather than asked for.
-   *
-   * A CI-pushed deploy has no predictable address: `vercel deploy` returns a
-   * per-deployment hostname, and Vercel assigns the stable
-   * `<project>-git-<branch>-<scope>` name only to deployments its own Git
-   * integration created. The deploy job therefore aliases each preview to a
-   * hostname derived from this one variable, and the platform already knows
-   * the project name — so nobody should be pasting it back in by hand.
-   *
-   * One variable, not one per branch: the branch is a prefix on the stem.
-   */
   it('publishes one alias variable derived from the Vercel project name', async () => {
     const service = makeService();
 

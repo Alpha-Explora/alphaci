@@ -13,7 +13,6 @@ export interface VercelProviderPackInput {
   ciSecretsInstaller?: ProviderCiSecretsInstaller | undefined;
 }
 
-/** Assemble Vercel's complete Runtime contribution at its ownership boundary. */
 export function createVercelProviderPack(
   input: VercelProviderPackInput,
 ): RuntimeProviderPack {

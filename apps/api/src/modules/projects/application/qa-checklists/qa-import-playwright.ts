@@ -1,11 +1,3 @@
-/**
- * Playwright tests as an import sheet: each `describe` path becomes a QA test
- * case Category and each `test` a test case. Reads the JSON reporter's output
- * (`npx playwright test --list --reporter=json`) or a spec file's source.
- * Pure: the source is scanned, never executed or imported.
- */
-
-/** The import preview's sheet shape (`ImportSheet` in qa-import-file.ts). */
 export interface PlaywrightImportSheet {
   name: string;
   headers: string[];
@@ -27,7 +19,6 @@ interface FoundTest {
   title: string;
 }
 
-/** True for the files this parser reads instead of a spreadsheet. */
 export function isPlaywrightFile(fileName: string): boolean {
   return /\.(json|[cm]?[jt]sx?)$/i.test(fileName);
 }
@@ -56,15 +47,10 @@ export function playwrightSheet(
   };
 }
 
-/** "tests/e2e/login.spec.ts" -> "login". */
 function fileCategory(fileName: string): string {
   const base = fileName.split(/[\\/]/).at(-1) ?? fileName;
   return base.replace(/(\.(spec|test))?\.[a-z]+$/i, '') || 'Playwright';
 }
-
-// ---------------------------------------------------------------------------
-// JSON report
-// ---------------------------------------------------------------------------
 
 interface ReportSuite {
   title?: unknown;
@@ -93,7 +79,6 @@ function testsFromReport(content: string): FoundTest[] {
     throw new Error('Include a Playwright JSON report with suites');
   }
   const tests: FoundTest[] = [];
-  // Top-level suites are files; their titles are paths, not describes.
   for (const file of asArray(suites)) collectSuite(file, [], tests, 0);
   return tests;
 }
@@ -120,10 +105,6 @@ function collectSuite(
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Spec source
-// ---------------------------------------------------------------------------
 
 type Token =
   | { kind: 'name'; value: string }
@@ -187,7 +168,6 @@ function testsFromSource(source: string): FoundTest[] {
   return tests;
 }
 
-/** A describe's callback body opens after `=>` or `function (…)`, not at an options object. */
 function opensBody(previous: Token | undefined): boolean {
   return (
     previous?.kind === 'punct' &&
@@ -199,7 +179,6 @@ function isMember(previous: Token | undefined): boolean {
   return previous?.kind === 'punct' && previous.value === '.';
 }
 
-/** `test.describe.only('Title'` or `test.skip('Title'`: what it declares, its title and last token. */
 function readCall(
   tokens: Token[],
   start: number,
@@ -244,7 +223,6 @@ function classify(names: string[]): 'describe' | 'test' | null {
   return null;
 }
 
-/** Names, string literals and punctuation; comments, regexes and whitespace are dropped. */
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
@@ -309,7 +287,6 @@ function regexEnd(source: string, start: number): number {
 
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r' };
 
-/** A quoted or template literal's text; a template keeps its `${…}` as written. */
 function readString(source: string, start: number): [string, number] {
   const quote = source[start];
   let value = '';

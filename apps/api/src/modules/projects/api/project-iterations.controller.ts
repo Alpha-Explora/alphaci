@@ -25,13 +25,6 @@ import { ProjectIterationStartService } from '../application/qa-runs/project-ite
 import { QaProjectDeliveryService } from '../application/qa-runs/qa-project-delivery.service';
 import { actorContext, requireUserId } from './qa-runs.controller';
 
-/**
- * A Project's Iterations (ITERATIONS_PLAN.md section 5). Visibility is the
- * same as every other Project QA route: an active member of the Project's
- * group; a non-member gets 404. Starting the next Iteration is lead/admin only; the
- * Merge to main routes that deliver an Iteration live with the promotion
- * controllers.
- */
 @Controller('delivery-projects/:deliveryProjectId/iterations')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -42,11 +35,6 @@ export class DeliveryProjectIterationsController {
     private readonly starter: ProjectIterationStartService,
   ) {}
 
-  /**
-   * Starts the next Iteration (lead/admin), empty: nothing is carried over.
-   * 409 ITERATION_ACTIVE while one is active or on a lost race; 400
-   * ITERATION_CARRY_INVALID when items are named to carry over.
-   */
   @Post()
   @RequiresCapability('projects.release-governance')
   start(
@@ -57,7 +45,6 @@ export class DeliveryProjectIterationsController {
     return this.starter.start(deliveryProjectId, actorContext(req), body);
   }
 
-  /** The Project's Iterations, newest first. */
   @Get()
   list(
     @Req() req: Request,
@@ -69,11 +56,6 @@ export class DeliveryProjectIterationsController {
     );
   }
 
-  /**
-   * The active Iteration, or the last delivered one when none is active, with
-   * its stored per-repository delivery state, the repositories the signed-off
-   * run covers, and whether the caller may Merge all repositories.
-   */
   @Get('current')
   current(
     @Req() req: Request,

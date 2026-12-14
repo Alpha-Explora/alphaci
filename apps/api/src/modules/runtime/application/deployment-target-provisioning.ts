@@ -43,11 +43,6 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-/**
- * Creating a deployment target and attaching one to an environment: quota,
- * ownership and delivery checks, the provider resource, the GitHub
- * environment, release signing and the on-prem host assignment.
- */
 export class DeploymentTargetProvisioning {
   private readonly capabilityResolver: DeploymentTargetDeps['capabilityResolver'];
   private readonly clientRegistry: DeploymentTargetDeps['clientRegistry'];
@@ -76,12 +71,6 @@ export class DeploymentTargetProvisioning {
     this.usageQuotaService = deps.usageQuotaService;
   }
 
-  /**
-   * Adds a target to a project. A user adding an on-prem target passes
-   * `signing`, and the repository's release signing is configured first. The
-   * provisioning path passes nothing: it configures signing once for the whole
-   * project before its targets are created.
-   */
   async createDeploymentTarget(
     projectId: string,
     userId: string,
@@ -92,8 +81,6 @@ export class DeploymentTargetProvisioning {
       projectId,
       userId,
     );
-    // Environment checks run before quota, provider, and GitHub calls, so a
-    // rejected request leaves nothing behind.
     const environment =
       requested.environmentId !== undefined
         ? await this.availableEnvironment(
@@ -114,9 +101,6 @@ export class DeploymentTargetProvisioning {
         availability.reason ?? definition.label + ' is not available here.',
       );
     }
-    // A host-delivered provider is the customer's own machine: it sits outside
-    // the managed-or-own-account choice, needs no connection, and is only a
-    // record here. The host pulls its environment's releases.
     const hostDelivered = this.support.deliveredByHost(dto.provider);
     if (
       hostDelivered &&
@@ -162,9 +146,6 @@ export class DeploymentTargetProvisioning {
         providerPolicy.managedQuota.quotaCode,
       );
     }
-    // Platform-wide capacity guard: managed targets share provider accounts, so
-    // cap the aggregate across all users. The provider id is data here; quota
-    // policy stays inside the provider plugin.
     if (
       dto.ownershipMode === 'flowci_managed' &&
       providerPolicy?.managedQuota
@@ -187,18 +168,6 @@ export class DeploymentTargetProvisioning {
       action: dto.action,
       renderDeployMethod: dto.renderDeployMethod,
     });
-    /*
-     * A provider with a policy never answers `provider_native`; the resolver
-     * only falls back to it when the policy was not reached. That fallback
-     * used to be accepted, and it cost every managed target its pipeline
-     * secrets: the installers act only on the provider's own strategies, so
-     * all 13 Render and Vercel targets were created, reported as provisioned,
-     * and left with deploy jobs reading secrets nothing ever wrote.
-     *
-     * Checked here, before anything is created at the provider, so a wiring
-     * fault stops the target outright instead of leaving a live service with
-     * no way to deploy to it.
-     */
     if (providerPolicy && deploymentStrategy === 'provider_native') {
       throw new InternalServerErrorException(
         `The deployment strategy for ${dto.provider} could not be resolved, so no target was created. This is a server configuration fault, not a problem with the project.`,
@@ -306,11 +275,6 @@ export class DeploymentTargetProvisioning {
     return created;
   }
 
-  /**
-   * An on-prem target joining an environment needs a machine and host ports.
-   * With one healthy machine in the workspace that needs no choice, so the
-   * environment is (re)assigned now; otherwise Hosting asks later.
-   */
   private async assignHostAutomatically(
     target: { provider: string; environmentId?: string | null },
     projectId: string,
@@ -325,11 +289,6 @@ export class DeploymentTargetProvisioning {
     );
   }
 
-  /**
-   * Operator mapping for a legacy target: attach it to an environment whose
-   * source branch it already deploys. The target ID is kept, so its env-var
-   * metadata and custom domains stay attached.
-   */
   async attachEnvironment(
     projectId: string,
     targetId: string,
@@ -402,7 +361,6 @@ export class DeploymentTargetProvisioning {
     return attached;
   }
 
-  /** The environment a new target may use: this project's, on its branch, and free for the slot. */
   private async availableEnvironment(
     projectId: string,
     environmentId: unknown,
@@ -468,14 +426,6 @@ export class DeploymentTargetProvisioning {
     }
   }
 
-  /**
-   * Enforce the single ownership mode this deployment offers (see
-   * capabilities.controller and ENV_PROVISIONING_OWNERSHIP_MODE):
-   *  - 'flowci_managed' (internal): deployments are centralized on the
-   *    organization's Render/Vercel; bring-your-own is not available.
-   *  - 'byo' (external/sold): managed hosting is archived; users connect their
-   *    own provider accounts.
-   */
   private assertOwnershipModeAllowed(dto: CreateDeploymentTargetDto): void {
     const configuredMode =
       this.configService.getOrThrow<AppConfig>('app').envProvisioning
@@ -497,13 +447,6 @@ export class DeploymentTargetProvisioning {
     }
   }
 
-  /**
-   * A host verifies the releases its environment consumes, so an on-prem target
-   * is refused until the repository can sign them. The refusal names the step to
-   * take. No target is created when it is raised. The repository is written only
-   * after the trust check passes, so a refused target leaves no key material
-   * behind.
-   */
   private async configureSigningForHostTarget(
     repoFullName: string,
     provider: string,
@@ -528,11 +471,6 @@ export class DeploymentTargetProvisioning {
     if (problem) throw new UnprocessableEntityException(problem);
   }
 
-  /**
-   * An environment is delivered one way: all its targets by the workflow, or
-   * all by its host. A promotion creates one deployment for the environment,
-   * reported by one party.
-   */
   private async assertEnvironmentDelivery(
     projectId: string,
     environment: DeploymentProjectEnvironment,

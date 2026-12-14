@@ -35,10 +35,6 @@ function ChoiceStatus({ choice }: Readonly<{ choice: ProjectChoice }>) {
   return null;
 }
 
-/**
- * Why the repository cannot go into the chosen (or linked) Project yet: it
- * has no Feature. Announced, and it keeps the Repository step from going on.
- */
 export function ProjectBlockerNote({
   blocker,
 }: Readonly<{ blocker: string | null | undefined }>) {
@@ -54,11 +50,6 @@ export function ProjectBlockerNote({
   );
 }
 
-/**
- * A Developer's Project select, in place of the free "Project name": every
- * repository a Developer creates belongs to one of the team's Projects, which
- * a Product owner created first, and which has its first Feature.
- */
 export function ProjectChoiceField({
   choice,
 }: Readonly<{ choice: ProjectChoice }>) {

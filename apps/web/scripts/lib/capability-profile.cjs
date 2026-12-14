@@ -3,7 +3,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Resolved through the npm workspace, so it follows packages/capability-catalog.
 const PACKAGE_DIR = path.dirname(require.resolve('@alphaci/capability-catalog'));
 const PROFILE_PACKS = Object.freeze({
   hosted: Object.freeze(['saas', 'edu']),
@@ -143,9 +142,6 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// artifactSymbols are implementation names that the profile scanner proves absent.
-// Fail-closed aliases expose only a default notFound entry so they cannot satisfy
-// an implementation-symbol scan accidentally.
 function stubSource(barrel) {
   const name = barrel.split('/').pop() || 'excludedFeature';
   const identifier = name.replace(/[^A-Za-z0-9_$]/g, '_');

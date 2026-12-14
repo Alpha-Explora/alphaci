@@ -83,7 +83,6 @@ describe('file release signer', () => {
     const signature = fileSigner().sign(canonical);
     expect(signature.algorithm).toBe('ecdsa-p256-sha256');
     expect(signature.keyId).toBe(labSigningKeyId(pair.privateKey));
-    // DER ECDSA over P-256 starts with a SEQUENCE tag, not the raw r||s form.
     const der = Buffer.from(signature.value, 'base64');
     expect(der[0]).toBe(0x30);
     expect(
@@ -114,7 +113,6 @@ describe('file release signer', () => {
   it('produces a signature that the host agent accepts with openssl dgst -verify', () => {
     const openssl = spawnSync('openssl', ['version']);
     if (openssl.status !== 0) {
-      // Skipped on machines without openssl on PATH; the node verify above still runs.
       return;
     }
     const manifest: ReleaseManifest = manifestFromRelease(release);
@@ -124,7 +122,6 @@ describe('file release signer', () => {
     const signaturePath = join(dir, 'signature.der');
     const publicPath = join(dir, 'trust.pub.pem');
     writeFileSync(canonicalPath, canonical);
-    // The host agent base64-decodes envelope.signature.value to a DER file.
     writeFileSync(signaturePath, Buffer.from(signature.value, 'base64'));
     writeFileSync(publicPath, pair.publicKey);
 
@@ -140,7 +137,6 @@ describe('file release signer', () => {
     expect(result.status).toBe(0);
     expect(result.stdout.toString()).toContain('Verified OK');
 
-    // The same signature must not verify a manifest that changed by one byte.
     writeFileSync(canonicalPath, canonical.replace('dev', 'qa'));
     const tampered = spawnSync('openssl', [
       'dgst',

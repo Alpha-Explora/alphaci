@@ -31,7 +31,6 @@ interface ReportState {
 
 const LOADING: ReportState = { status: 'loading', report: null, error: null };
 
-/** The tab title doubles as the browser's "Save as PDF" file name. */
 function useDocumentTitle(ref: CiRunReportRef | null, ready: boolean) {
   useEffect(() => {
     if (!ref || !ready) return;
@@ -43,12 +42,6 @@ function useDocumentTitle(ref: CiRunReportRef | null, ready: boolean) {
   }, [ref, ready]);
 }
 
-/**
- * ViewModel for the printable CI run report: fetches the server-built
- * `ci-run-report/v1` once per execution and, when opened by "Download PDF",
- * prints it once it is on screen. A page opened without a full reference has
- * nothing to fetch and says so.
- */
 export function useCiRunReportViewModel(options: {
   run: CiRunReportRef | null;
   autoPrint: boolean;

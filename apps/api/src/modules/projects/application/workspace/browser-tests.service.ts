@@ -39,10 +39,8 @@ const PACKAGE_JSON = 'package.json';
 const LOCKFILES = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml'] as const;
 const BRANCH_BASE = 'alphaci/browser-tests';
 const PR_TITLE = 'Add ALPHACI browser tests';
-/** Branch names tried (alphaci/browser-tests, -2, -3 ...) before giving up. */
 const MAX_BRANCH_ATTEMPTS = 10;
 
-/** GET workspace/browser-tests */
 export interface BrowserTestsStatusResponse {
   installed: boolean;
   branch: string;
@@ -50,44 +48,24 @@ export interface BrowserTestsStatusResponse {
   presentFiles: string[];
   hasLockfile: boolean;
   playwrightVersion: string | null;
-  /**
-   * Whether package.json has a Next.js or React dependency. Explicit so the
-   * screen never infers it from `reason`'s wording, which also reports the
-   * role or a missing dev branch first.
-   */
   frontend: boolean;
-  /**
-   * The repository's own Playwright tests on dev (any name, not the starter
-   * pack's): they run in the verify stage already. `paths` holds the first
-   * few; null when there is no dev branch to read.
-   */
   ownTests: { count: number; paths: string[] } | null;
   canAdd: boolean;
   reason: string | null;
-  /**
-   * Whether this repo's verify workflow turns visual testing on, per branch.
-   * null = file missing or unreadable.
-   */
   visual: { dev: boolean | null; uat: boolean | null };
 }
 
-/** POST workspace/browser-tests */
 export interface BrowserTestsAddResponse {
   pullRequestNumber: number;
   branch: string;
-  /** Files created by the pull request. */
   filesAdded: string[];
-  /** Existing files edited (package.json only, and only without a lockfile). */
   filesUpdated: string[];
-  /** Files that already existed (or were left alone) and were NOT touched. */
   filesSkipped: string[];
-  /** Plain sentences about what was left alone and why. */
   notes: string[];
 }
 
 interface RepoInspection {
   devBranchFound: boolean;
-  /** Every file on dev; null without a dev branch. */
   paths: string[] | null;
   presentFiles: string[];
   missingFiles: string[];
@@ -100,7 +78,6 @@ const STARTER_PATHS = [
   ...BROWSER_TEST_REQUIRED_PATHS,
 ] as const;
 
-/** The repository's own browser tests, from the dev tree; null without a dev branch. */
 function ownTestsOf(
   found: RepoInspection,
 ): BrowserTestsStatusResponse['ownTests'] {
@@ -119,15 +96,6 @@ function reauth(): ConflictException {
   return conflict('GITHUB_REAUTH', 'Sign in to GitHub again, then retry.');
 }
 
-/**
- * "Add browser tests" for a project that already exists: reports whether the
- * starter pack is on its dev branch, and opens a pull request adding what is
- * missing.
- *
- * Reads go through the same credential order as every other workspace read.
- * The write is the signed-in person's own GitHub token and nothing else, so
- * the pull request is theirs and GitHub judges whether they may open it.
- */
 @Injectable()
 export class BrowserTestsService {
   constructor(
@@ -160,7 +128,6 @@ export class BrowserTestsService {
     }
 
     const found = await this.inspect(token, repoFullName, { listPaths: true });
-    // No dev branch means a repository still being set up: nothing to read.
     const visual = found.devBranchFound
       ? await this.readVisualFlags(token, repoFullName, project.workflow_path)
       : { dev: null, uat: null };
@@ -208,14 +175,11 @@ export class BrowserTestsService {
       );
     }
 
-    // No installation-token fallback: the pull request must be the person's.
     if (!oauthToken) {
       throw reauth();
     }
     const token = oauthToken;
 
-    // Idempotency: an open ALPHACI browser-tests pull request is returned
-    // (409 with its number) rather than duplicated.
     const open = await this.github.listPullRequests(
       token,
       repoFullName,
@@ -248,7 +212,6 @@ export class BrowserTestsService {
       );
     }
 
-    // Plan: only what is MISSING is written; nothing existing is overwritten.
     const filesAdded: string[] = [];
     const filesUpdated: string[] = [];
     const filesSkipped: string[] = [];
@@ -303,8 +266,6 @@ export class BrowserTestsService {
       notes,
     });
 
-    // Branch name: alphaci/browser-tests, then -2, -3 ... A lost race on the
-    // ref (branch_exists) moves on to the next name as well.
     let branch: string | null = null;
     for (let attempt = 1; attempt <= MAX_BRANCH_ATTEMPTS; attempt += 1) {
       const candidate =
@@ -398,12 +359,6 @@ export class BrowserTestsService {
     return row;
   }
 
-  /**
-   * Whether the verify workflow on dev and uat turns visual testing on.
-   *
-   * Informational only, so a failed read of one branch (no file, a 401, a
-   * transport error) reports null for that branch and never fails the status.
-   */
   private async readVisualFlags(
     token: string,
     repoFullName: string,
@@ -434,12 +389,6 @@ export class BrowserTestsService {
     return { dev, uat };
   }
 
-  /** What the working branch already has, in one parallel read. */
-  /**
-   * What dev holds: the starter files, package.json and lockfiles, and — for
-   * the status only (`listPaths`) — every path, to find the repository's own
-   * browser tests. The add flow does not need the tree, so it is not read.
-   */
   private async inspect(
     token: string,
     repoFullName: string,
@@ -484,7 +433,6 @@ export class BrowserTestsService {
   }
 }
 
-/** The pull request description: what, why, and what was left alone. */
 function buildPullRequestBody(input: {
   filesAdded: string[];
   filesUpdated: string[];

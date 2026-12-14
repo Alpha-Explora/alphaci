@@ -24,10 +24,6 @@ interface GitHubRepoResponse {
   updated_at: string;
 }
 
-/**
- * Repositories: listing, reading, creating them in the enforced organization,
- * deleting them, and what the caller may do on one.
- */
 export class GithubRepositoriesClient {
   constructor(
     private readonly http: GithubHttp,
@@ -35,14 +31,6 @@ export class GithubRepositoriesClient {
     private readonly settings: () => GithubAppSettings,
   ) {}
 
-  /**
-   * Returns true if the repository exists and the token has access to it.
-   * Returns false only on 404 (deleted or never existed).
-   * Throws on 401/403 and other unexpected statuses (5xx, network errors) —
-   * those don't confirm the repo is gone, they mean the check itself is
-   * unreliable (bad/revoked token, secondary rate limit, transient outage).
-   * Callers must not treat a thrown error as "not found".
-   */
   async repoExists(
     accessToken: string,
     repoFullName: string,
@@ -60,13 +48,6 @@ export class GithubRepositoriesClient {
     );
 
     if (response.status === 200) return true;
-    // 404 alone confirms GitHub does not have this repo. 401/403 are
-    // ambiguous — they can mean the token was revoked, the repo's visibility
-    // changed, or GitHub's secondary rate limit kicked in — none of which
-    // mean the repo is actually gone. Treating them as "not found" would
-    // mass-orphan every project checked with the same bad token in one sync
-    // pass, so they fall through to the throw below instead, which callers
-    // (syncProjects) already treat as a skippable, non-conclusive check.
     if (response.status === 404) return false;
 
     const body = await response.text();
@@ -145,11 +126,6 @@ export class GithubRepositoriesClient {
     ownerLogin: string;
     repoName: string;
   }> {
-    // Repositories are ALWAYS created inside a GitHub organization. The personal
-    // `POST /user/repos` path has been removed entirely so a repository can never
-    // be provisioned into a user's own account — not through a missing owner, and
-    // not through configuration. `getEnforcedOrg()` is empty when no
-    // GITHUB_ENFORCED_ORG is set, and the guard below is how that surfaces.
     const targetOwner = ownerLogin || this.settings().enforcedOrg;
     if (!targetOwner) {
       throw new ForbiddenException(
@@ -195,12 +171,6 @@ export class GithubRepositoriesClient {
     if (!response.ok) {
       const body = await response.text();
       if (response.status === 401 || response.status === 403) {
-        // GitHub says exactly why here — "OAuth App access restrictions",
-        // "Resource not accessible by integration", "must be a member" — and
-        // dropping it left only generic advice that sent people to check
-        // things that were already correct. The 422 and 5xx branches below
-        // always included the body; this one is why a 403 took an
-        // investigation to read.
         throw new ForbiddenException(
           `GitHub denied repository creation in organization ${orgLogin} (${String(response.status)}): ${body}`,
         );
@@ -235,13 +205,6 @@ export class GithubRepositoriesClient {
     };
   }
 
-  /**
-   * Best-effort repository deletion, used to compensate a provisioning failure
-   * so a half-created repo is not left orphaned (which would 422 on retry).
-   * Never throws: deletion requires the `delete_repo` OAuth scope, which may be
-   * absent — failures are logged and swallowed so they cannot mask the original
-   * provisioning error. Returns true only when GitHub confirmed the deletion.
-   */
   async deleteRepo(
     accessToken: string,
     owner: string,
@@ -276,16 +239,6 @@ export class GithubRepositoriesClient {
     }
   }
 
-  /**
-   * User-initiated repository deletion (project delete's opt-in "also delete
-   * the GitHub repo" path). Unlike deleteRepo() above — a silent best-effort
-   * compensating action that other call sites depend on staying silent —
-   * this throws a typed GithubRepoDeleteError on any non-success response so
-   * the caller can show the user *why* it failed, most importantly
-   * distinguishing a missing `delete_repo` OAuth scope (session token was
-   * issued before that scope was added; user must reconnect GitHub) from a
-   * repo that's already gone or some other API error.
-   */
   async deleteRepoForUser(
     accessToken: string,
     owner: string,
@@ -333,23 +286,6 @@ export class GithubRepositoriesClient {
     );
   }
 
-  /**
-   * Why GitHub answered 403 to a repository delete, as far as it said.
-   *
-   * This used to be one canned sentence blaming a missing `delete_repo` scope.
-   * Two real deletions got it while the login requested that scope and the
-   * user was an organisation admin, so the advice - reconnect your account -
-   * could not have helped. The response carries better evidence, and it is
-   * read in order of how directly it answers:
-   *
-   *   1. GitHub's own words. An organisation with OAuth app access
-   *      restrictions names them in the body. It is matched, never echoed:
-   *      the message that reaches the user is still written here.
-   *   2. The token's granted scopes. GitHub returns X-OAuth-Scopes for OAuth
-   *      tokens, so a missing `delete_repo` is a fact, not an inference.
-   *   3. Neither. Then the cause is not established, and the message lists
-   *      what it usually is instead of choosing one.
-   */
   private async explainRepoDeleteRefusal(
     response: Response,
     owner: string,
@@ -363,8 +299,6 @@ export class GithubRepositoriesClient {
       );
     }
 
-    // Absent for GitHub App and fine-grained tokens, and in some test doubles,
-    // so a missing header means "unknown", never "no delete_repo".
     const grantedScopes = response.headers?.get('x-oauth-scopes') ?? null;
     if (grantedScopes !== null) {
       const scopes = grantedScopes
@@ -389,11 +323,6 @@ export class GithubRepositoriesClient {
     );
   }
 
-  /**
-   * What the caller may do on the repository, read with their own token. A
-   * sign-in GitHub no longer accepts is `unauthorized`; any other answer that
-   * does not show the repository is `unreadable`. Neither guesses at access.
-   */
   async getRepoPermissions(
     accessToken: string,
     repoFullName: string,

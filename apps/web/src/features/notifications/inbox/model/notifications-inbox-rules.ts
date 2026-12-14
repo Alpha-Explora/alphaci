@@ -4,11 +4,6 @@ import type {
   NotificationsInboxRow,
 } from './notifications-inbox-types';
 
-/* Pure inbox rules — no React, no I/O, no JSX.
- *
- * Everything here is directly unit-testable; the assertions used to require
- * rendering the whole route and inspecting the DOM. */
-
 export function groupNotificationsByDay(
   items: NotificationItem[],
 ): NotificationsInboxGroup[] {

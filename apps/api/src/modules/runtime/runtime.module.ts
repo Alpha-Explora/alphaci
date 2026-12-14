@@ -135,8 +135,6 @@ import {
     SubscriptionModule,
     UsageModule,
     WorkspacesModule,
-    // PROJECT_LINK_PORT: the delivery project that pairs a backend and a
-    // frontend repository, for on-prem service links.
     HierarchyProjectLinkModule,
     CiModule,
     LegacyDeploymentProvidersModule,
@@ -182,8 +180,6 @@ import {
       useExisting: DeploymentTargetsRepository,
     },
     ProviderConnectionsService,
-    // Plain class with no constructor deps: one shared instance is the point
-    // (it owns the log pollers and the per-credential rate-limit cooldowns).
     DeploymentLogsHubService,
     DeploymentTargetsService,
     ReleaseRegistryRepository,
@@ -208,10 +204,6 @@ import {
       useExisting: DeploymentTargetsService,
     },
     {
-      // A factory, not a plain provider: the resolver is undecorated domain
-      // code, so Nest cannot see its constructor and would build it with no
-      // registry - which resolves every target to provider_native and silently
-      // skips installing its CI secrets. See tests/architecture/http-boot.spec.ts.
       provide: DeploymentStrategyResolver,
       useFactory: (
         providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
@@ -219,9 +211,6 @@ import {
       inject: [DeploymentProviderRegistry],
     },
     {
-      // Discoverable always; usable only where ONPREM_RELEASES_ENABLED turns
-      // on-prem hosts on, so existing on-prem targets keep generating valid
-      // pipelines even while the flag is off.
       provide: OnpremComposeDeploymentProvider,
       inject: [ConfigService, DeploymentProviderRegistry],
       useFactory: (
@@ -423,9 +412,6 @@ import {
   exports: [
     ONPREM_ASSIGNMENT,
     DEPLOYMENT_PROVISIONING_FACADE,
-    // Projects adds a default hosting target to a project created without
-    // the wizard's hosting step. Unexported, it resolved to undefined there
-    // and no default was ever added.
     DEPLOYMENT_PROVISIONING_DEFAULTS,
     DEPLOYMENT_HISTORY_QUERY,
     DEPLOYMENT_DRIFT_QUERY,
@@ -438,13 +424,6 @@ import {
     PROVIDER_CLIENT_REGISTRY,
     PROVIDER_CI_SECRETS_INSTALLER_REGISTRY,
     WorkflowFragmentRegistry,
-    // Nest can only re-export a bare token when it was also provided in this
-    // module; DEPLOYMENT_PROVIDER_CATALOG is only ever provided inside
-    // RuntimeCoreModule, so the whole module has to be re-exported instead.
-    // This is what lets Projects read provider capability data (e.g. whether
-    // a provider offers logs) through the RuntimeModule import it already
-    // uses for deployment history, instead of importing RuntimeCoreModule a
-    // second time.
     RuntimeCoreModule,
   ],
 })

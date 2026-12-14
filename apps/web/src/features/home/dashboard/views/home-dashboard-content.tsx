@@ -35,14 +35,6 @@ import {
   HomeDashboardHeader,
 } from './home-dashboard-header';
 
-/**
- * The home dashboard itself.
- *
- * Reads its data through useHomeDashboardViewModel. The local names below are
- * deliberate aliases onto that view-model: the JSX under them is the markup
- * that was in the route, moved without edits, so a reviewer can diff it rather
- * than re-read it. They collapse as this surface is next touched.
- */
 export function HomeDashboardContent({
   session,
   onLogout,
@@ -57,9 +49,7 @@ export function HomeDashboardContent({
   isLoggingOut: boolean;
   prefersReducedMotion: boolean | null;
   enabled: boolean;
-  /** Session-verification error from useAuthSession, already user-safe. */
   sessionError: string | null;
-  /** Set when a sign-out attempt failed, so the header can say so. */
   logoutMessage: string | null;
 }>) {
   const appRole = session?.appRole;
@@ -67,8 +57,6 @@ export function HomeDashboardContent({
   const { selectedWorkspace, selectedWorkspaceId } = useWorkspaceSelection();
 
   const guest = isGuest(session);
-  /* The Activity page is a Product owner / admin surface (same rule as the
-   * sidebar); anyone else gets no link and no teaser. */
   const canOpenActivity = canOpenTeamActivity({
     guest,
     appRole,
@@ -175,7 +163,6 @@ export function HomeDashboardContent({
   );
 }
 
-/** A role's Home, from the view-model's derived dashboard. */
 function RoleHomeOverview({
   vm,
   reduced,
@@ -193,7 +180,6 @@ function RoleHomeOverview({
   );
 }
 
-/** The role's keyboard shortcuts (N, W, R; the QA Team has no N), off while typing. */
 function useDashboardShortcuts(
   shortcuts: ReadonlyArray<HomeShortcutId>,
   groupId: string | null,

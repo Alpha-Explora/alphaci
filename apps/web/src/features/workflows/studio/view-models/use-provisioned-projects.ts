@@ -15,19 +15,11 @@ export function useProvisionedProjects(
   setStatusMessage: (message: string) => void,
 ) {
   const [projects, setProjects] = useState<ProvisionedProject[]>([]);
-  // The mount effect starts the first read, so the list is loading from the first render.
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [projectsError, setProjectsError] = useState<string | null>(null);
 
-  /**
-   * Reads the list; a loud read also ends the loading state it was started
-   * under. State is only written from the answer, never before the request.
-   */
   const readProjects = useCallback(
     (silent: boolean): Promise<void> =>
-      // Current Projects is group-centric: it needs every project the user can
-      // see so the selected group's count and repository list remain correct.
-      // The API enforces group/assignment visibility for this unfiltered query.
       getProjects(100)
         .then(
           (response) => {
@@ -120,9 +112,7 @@ export function useProvisionedProjects(
   return {
     loadProjects,
     loadingProjects,
-    /** Uniform status field per the VM contract. */
     status: loadingProjects ? ('loading' as const) : ('ready' as const),
-    /** User-safe load error. */
     error: projectsError,
     prependCreateResult,
     prependSetupResult,

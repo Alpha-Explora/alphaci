@@ -13,12 +13,6 @@ import {
 import type { RequirementItem } from '../../model/requirement-types';
 import type { ItemProgressViewModel } from '../view-models/use-item-progress-view-model';
 
-/**
- * An item's Progress: a three-way segmented control (To do, In progress,
- * Done) for whoever may move it — Developers, Product owners, admins — and a
- * read-only pill for everyone else. Native radios, so arrow keys move between
- * the options and a screen reader announces the group.
- */
 export function ProgressControl({
   item,
   editable,
@@ -28,7 +22,6 @@ export function ProgressControl({
   item: RequirementItem;
   editable: boolean;
   vm: ItemProgressViewModel;
-  /** Offered when a write failed because someone else changed the item first. */
   onReload?: () => void;
 }>) {
   const name = useId();

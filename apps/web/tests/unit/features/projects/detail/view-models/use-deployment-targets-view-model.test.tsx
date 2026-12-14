@@ -104,12 +104,6 @@ async function flush() {
   });
 }
 
-/**
- * Reinstall is the one target action gated by both a server-computed
- * descriptor (`GET .../actions`) AND the viewer's role. These tests cover the
- * fetch gating (only a Developer/admin ever asks) and the 401/403/400 mapping the
- * VM applies to a failed reinstall.
- */
 describe('useDeploymentTargetsViewModel — reinstall deployment secrets', () => {
   let container: HTMLDivElement;
   let root: Root;

@@ -36,12 +36,6 @@ import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.s
 import { actorContext, requireUserId } from './qa-runs.controller';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
-/**
- * A Project's requirements: Features with User stories (functional) and
- * system checklists (system). Any member of the Project's group reads; lead and
- * admin write (QaRequirementsService answers 403 REQUIREMENT_MANAGE_FORBIDDEN
- * to everyone else, and 404 to a non-member).
- */
 @Controller('delivery-projects/:deliveryProjectId/requirements')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -75,7 +69,6 @@ export class DeliveryProjectRequirementsController {
     );
   }
 
-  /** Up to 20 requirements of one kind, all or nothing (201 `{ requirements }`, request order). */
   @Post('batch')
   createBatch(
     @Req() req: Request,
@@ -90,7 +83,6 @@ export class DeliveryProjectRequirementsController {
   }
 }
 
-/** Requirement-id-scoped routes: read, edit, archive, items, Progress, and test cases. */
 @Controller('requirements')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -145,7 +137,6 @@ export class RequirementsController {
     return this.requirementsService.addItem(id, requireUserId(req), body);
   }
 
-  // Declared before ':itemId' routes so the literal 'order' segment is matched first.
   @Put(':id/items/order')
   reorderItems(
     @Req() req: Request,
@@ -180,7 +171,6 @@ export class RequirementsController {
     await this.requirementsService.deleteItem(id, itemId, requireUserId(req));
   }
 
-  /** The developer track: todo / in_progress / done. QA verifies instead. */
   @Patch(':id/items/:itemId/progress')
   setProgress(
     @Req() req: Request,
@@ -197,7 +187,6 @@ export class RequirementsController {
     );
   }
 
-  /** Due date and priority of a story: Product owners and admins. */
   @Patch(':id/items/:itemId/schedule')
   setItemSchedule(
     @Req() req: Request,
@@ -212,9 +201,6 @@ export class RequirementsController {
       body,
     );
   }
-
-  // Test cases under a User story: QA and admins write; every write answers
-  // the story's whole set ({ itemId, testCategories }).
 
   @Post(':id/items/:itemId/test-categories')
   createTestCategory(
@@ -248,7 +234,6 @@ export class RequirementsController {
     );
   }
 
-  /** Deletes the category with its test cases. */
   @Delete(':id/items/:itemId/test-categories/:categoryId')
   deleteTestCategory(
     @Req() req: Request,
@@ -314,7 +299,6 @@ export class RequirementsController {
   }
 }
 
-/** Team-level, read-only overview of every Project's requirements. */
 @Controller('workspaces/:workspaceId/qa-requirements')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

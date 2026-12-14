@@ -8,7 +8,6 @@ export const CI_REF: CiRunReportRef = {
   commitSha: CI_SHA,
 };
 
-/** A server-built `ci-run-report/v1`: quality failed, package was blocked, verify never ran. */
 export function ciRunReportWire(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {

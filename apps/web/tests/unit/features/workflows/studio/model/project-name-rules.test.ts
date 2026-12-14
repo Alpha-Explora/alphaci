@@ -60,7 +60,6 @@ describe('validateProjectName', () => {
     });
     expect(validateProjectName('a')).toEqual({ ok: true, name: 'a' });
     expect(validateProjectName('x'.repeat(80)).ok).toBe(true);
-    // Length is judged after trimming.
     expect(validateProjectName(` ${'x'.repeat(80)} `).ok).toBe(true);
   });
 
@@ -124,7 +123,6 @@ describe('step readiness', () => {
       true,
     );
     expect(isRepositoryStepReady({ ...base, projectName: null })).toBe(true);
-    // Both shapes of the step ask for it.
     expect(
       isRepositoryStepReady({
         ...base,

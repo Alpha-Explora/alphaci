@@ -30,10 +30,6 @@ describe('advanceAppendCursor', () => {
       time: '2026-07-12T00:00:01.000Z',
       idsAtTime: new Set(['b']),
     });
-    // Every line differs from a null cursor, so all of them come back as
-    // "appended" here — the snapshot call site (deployment-targets.controller
-    // ts) discards this and keeps only `cursor`, since the snapshot event
-    // already carried these lines.
     expect(appended).toEqual(logs);
   });
 
@@ -65,8 +61,6 @@ describe('advanceAppendCursor', () => {
       time: '2026-07-12T00:00:01.000Z',
       idsAtTime: new Set(['b']),
     };
-    // A forward query starting at the cursor's own timestamp re-includes the
-    // line already sent at that timestamp — this must not be re-appended.
     const logs = [
       makeLine({ id: 'b', timestamp: '2026-07-12T00:00:01.000Z' }),
       makeLine({ id: 'c', timestamp: '2026-07-12T00:00:02.000Z' }),
@@ -86,8 +80,6 @@ describe('advanceAppendCursor', () => {
       time: '2026-07-12T00:00:01.000Z',
       idsAtTime: new Set(['b']),
     };
-    // Two distinct lines land on the same millisecond as the cursor — both
-    // are genuinely new and neither collides with the other's id.
     const logs = [
       makeLine({ id: 'b', timestamp: '2026-07-12T00:00:01.000Z' }),
       makeLine({ id: 'b2', timestamp: '2026-07-12T00:00:01.000Z' }),

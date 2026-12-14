@@ -1,7 +1,5 @@
 import request from 'supertest';
 
-// Type-only: erased at compile time, so it cannot be hoisted above the
-// environment fixture the way a value import would be.
 import type { ProviderReleaserRegistryPort } from '../../src/modules/runtime/application/ports/provider-releaser.port';
 
 Object.assign(process.env, {
@@ -19,9 +17,6 @@ Object.assign(process.env, {
   ENV_PROVISIONING_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'),
 });
 
-// Keep the environment setup above the application import. `app.module.ts`
-// validates required configuration at module evaluation time, so a static
-// ESM import would be hoisted before the architecture fixture is installed.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createHttpApplication } =
   require('../../src/main.js') as typeof import('../../src/main.js');
@@ -183,10 +178,6 @@ describe('HTTP application boot', () => {
           }),
         );
       } else {
-        // The architecture environment intentionally has no database URL.
-        // Health correctly returns 503 in that case, through the global
-        // exception filter, so assert the real error envelope rather than
-        // weakening production health semantics just for this smoke test.
         expect(response.body).toEqual(
           expect.objectContaining({
             statusCode: 503,
@@ -200,17 +191,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * Proven against the booted application, not a hand-built instance.
-   *
-   * The resolver's unit tests pass a registry to its constructor directly, so
-   * they passed the whole time Nest was building it with none: the resolver is
-   * undecorated domain code, so as a plain provider it got no constructor
-   * arguments. Every managed Render and Vercel target resolved to
-   * `provider_native`, and no repository ever received a pipeline secret.
-   * RuntimeModule now builds it with a factory; only the real composition root
-   * can show that the wiring holds.
-   */
   it('resolves managed hosting to the strategies the secrets installers act on', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -235,12 +215,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * A provider pack that forgets its releaser is invisible until a deploy
-   * silently never happens - the same shape as the resolver above, whose
-   * missing registry cost every managed target its secrets. The registry is
-   * built from the packs, so this asserts the composition, not a constant.
-   */
   it('composes a releaser for the provider that needs one', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -252,18 +226,12 @@ describe('HTTP application boot', () => {
       );
 
       expect(releasers.get('render')).toBeDefined();
-      // Vercel deploys from the pipeline itself, so it contributes none.
       expect(releasers.get('vercel')).toBeUndefined();
     } finally {
       await app.close();
     }
   }, 60_000);
 
-  /*
-   * The directory source is chosen by a factory, the wiring that once cost
-   * every managed target its secrets. Only the booted app shows the service
-   * actually received a source, and that the default is the GitHub org.
-   */
   it('composes the member directory with the GitHub org source by default', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -279,17 +247,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * QA automation (Slice 5) crosses the Pipelines/Projects boundary two
-   * ways: CI_STAGE_RESULTS_LOOKUP (Pipelines -> Projects, the ordinary
-   * direction ProjectsModule already imports CiModule for) and
-   * PROJECT_VISIBILITY_LOOKUP (Projects -> Pipelines, the reverse direction,
-   * which would cycle as a plain module import -- see
-   * project-visibility.port.ts). Both ports only prove out at the real
-   * composition root; a unit test that hands CiReportsService or
-   * QaAutomationService a hand-built fake never exercises the module wiring
-   * at all.
-   */
   it('resolves CI_STAGE_RESULTS_LOOKUP to the real CI reports repository', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -316,21 +273,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * QaAutomationDispatchService's audit-event dependency is `@Optional()`
-   * with NO explicit `@Inject()` token, injected by its concrete class type.
-   * That pattern is only safe because the type IS the class: the sibling
-   * pattern seen elsewhere in this codebase (`@Optional() dep?:
-   * Pick<AuditEventPublisher, 'recordProjectEvent'>`, no `@Inject()`) was
-   * verified during this slice to silently resolve to `undefined` even
-   * though a real provider exists — TypeScript's decorator metadata erases
-   * a type alias/mapped type to `Object`, which nothing provides, and
-   * `@Optional()` swallows the failure instead of throwing. A passing boot
-   * only proves the DI graph did not throw, not that each optional
-   * dependency actually resolved — this reads the private field back out
-   * (TS privacy is compile-time only) to prove it is the REAL provider,
-   * not silently undefined.
-   */
   it('gives QaAutomationDispatchService a real AuditEventPublisher, not a silently-undefined optional', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -354,14 +296,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * Run Playwright and Merge to main write to GitHub as the ALPHACI App via
-   * QaUatHeadsService.resolveWriteCredential. Both services hold it as a
-   * plain constructor dependency; this proves each received the real
-   * provider (a hand-built unit test fake cannot), so a regression to an
-   * undefined resolver fails here rather than silently falling back to the
-   * caller's read-only OAuth token.
-   */
   it('gives the QA write paths the real QaUatHeadsService write-credential resolver', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -380,18 +314,11 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * Phase 2 notification fan-out depends on two things that unit tests build
-   * by hand and a passing boot cannot prove: the commit-author lookup needs
-   * the global platform-admin port, and project_created needs the real
-   * NotificationEventPublisher inside the provisioning support object.
-   */
   it('wires the returned-to-dev author lookup and the project_created fan-out', async () => {
     const app = await createHttpApplication();
     await app.init();
 
     try {
-      // Private fields are compile-time only; read them through `unknown`.
       const resolved: unknown = app.get(QaCommitResolutionService, {
         strict: false,
       });
@@ -416,13 +343,6 @@ describe('HTTP application boot', () => {
       await app.close();
     }
   }, 60_000);
-  /*
-   * The same silently-undefined optional, in services that already shipped:
-   * their audit/notification sinks were typed with a Pick<> alias and no
-   * @Inject token, so QA notifications (returned to dev, blocker, re-test,
-   * signed off) and QA/workflow audit events never fired. Each is now
-   * injected by an explicit token; this proves the REAL publishers arrive.
-   */
   it.each([
     ['QaProjectRunsService', () => QaProjectRunsService, true],
     ['QaRequirementsService', () => QaRequirementsService, true],
@@ -436,7 +356,6 @@ describe('HTTP application boot', () => {
       await app.init();
 
       try {
-        // Private fields are compile-time only; read them through `unknown`.
         const resolved: unknown = app.get(service(), { strict: false });
         const instance = resolved as {
           auditEventsService?: unknown;
@@ -457,20 +376,6 @@ describe('HTTP application boot', () => {
     60_000,
   );
 
-  /*
-   * Project requirements cross three boundaries that only prove out at the
-   * composition root: PROJECT_LINK_PORT (a Project's repositories, owned by
-   * identity-access) and DEPLOYMENT_TARGETS_QUERY (which repository is the
-   * frontend, owned by runtime) feed QaProjectContextService, and
-   * DELIVERY_PROJECT_DATA_CLEANUP (bound by projects, consumed by
-   * identity-access when a Project is deleted) must resolve to the real
-   * requirements service rather than arrive undefined.
-   */
-  /**
-   * The Feature-before-repository rule: identity-access (hierarchy create,
-   * project-folders) and the projects provisioning gate must resolve the REAL
-   * readiness adapter, not an undefined from an @Optional dependency.
-   */
   it('wires the Project requirements readiness port to its real implementation', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -510,13 +415,6 @@ describe('HTTP application boot', () => {
     }
   });
 
-  /*
-   * Every Project-scoped QA reader and writer resolves its Iteration through
-   * ProjectIterationsService, and the P8 guard lives there. All of them take it
-   * as a plain required constructor parameter (a concrete class, no
-   * @Optional()), so a missing provider fails boot; this proves they all got
-   * the ONE real instance, built over the real repository and Project context.
-   */
   it('wires ProjectIterationsService into every Project-scoped QA service', async () => {
     const app = await createHttpApplication();
     await app.init();
@@ -544,7 +442,6 @@ describe('HTTP application boot', () => {
         QaRunsService,
         ProjectRequirementsReadinessAdapter,
       ]) {
-        // Private fields are compile-time only; read them through `unknown`.
         const resolved: unknown = app.get(service, { strict: false });
         expect((resolved as { iterations?: unknown }).iterations).toBe(
           iterations,
@@ -566,7 +463,6 @@ describe('HTTP application boot', () => {
         'access',
         'projectContext',
         'iterations',
-        // @Optional() without @Inject injects undefined: assert they are real.
         'auditEventsService',
         'notificationEventsService',
       ]) {
@@ -598,7 +494,6 @@ describe('HTTP application boot', () => {
         'heads',
         'iterations',
         'githubService',
-        // @Optional() without @Inject injects undefined: assert they are real.
         'auditEventsService',
         'notificationEventsService',
       ]) {
@@ -698,13 +593,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * Phase 5 role gates. Each of these reads the caller's global app_role
-   * through APP_ROLE_LOOKUP (and custom domains also checks project
-   * visibility through DEPLOYMENT_PROJECT_REFERENCE_LOOKUP). A gate whose
-   * lookup silently arrived as undefined would be a no-op or a permanent
-   * refusal that unit tests, which hand-build the service, cannot see.
-   */
   it.each([
     ['CustomDomainsService', () => CustomDomainsService],
     ['DeploymentTargetsService', () => DeploymentTargetsService],
@@ -723,8 +611,6 @@ describe('HTTP application boot', () => {
         const lookup = app.get(APP_ROLE_LOOKUP, { strict: false });
         expect(lookup).toBeInstanceOf(ProjectsRepository);
         const resolved: unknown = app.get(target(), { strict: false });
-        // DeploymentTargetsService hands what it injects to collaborators;
-        // its shared `support` holds the lookup.
         const instance = resolved as {
           appRoleLookup?: unknown;
           support?: { appRoleLookup?: unknown };
@@ -761,13 +647,6 @@ describe('HTTP application boot', () => {
     }
   }, 60_000);
 
-  /*
-   * GitHub activity in the Audit trail: the ingest port is optional in the
-   * services that use it (so a unit test can omit it), which means a missed
-   * binding would not fail the boot - the Audit tab would just never show any
-   * GitHub activity. Reads the private fields back to prove each optional
-   * dependency is the real provider and not a silent undefined.
-   */
   it('wires the GitHub activity sync, the audit ingest port and branch protection auditing', async () => {
     const app = await createHttpApplication();
     await app.init();

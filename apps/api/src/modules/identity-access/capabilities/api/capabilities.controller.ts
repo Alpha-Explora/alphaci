@@ -38,8 +38,6 @@ export class CapabilitiesController {
     const config = this.configService.getOrThrow<AppConfig>('app');
     const capabilityKeys = this.capabilityResolver.deployment();
     const has = (key: CapabilityKey): boolean => capabilityKeys.has(key);
-    // Capability options (ADR-0024) ride on their capability's block, and only
-    // while it is enabled: an option of an absent capability describes nothing.
     const optionsOf = (
       key: CapabilityKey,
     ): { options?: Readonly<Record<string, string>> } => {
@@ -93,9 +91,6 @@ export class CapabilitiesController {
         enabled,
         providers: enabled ? providers : [],
         environments: enabled ? ['test', 'uat', 'production'] : [],
-        // Advertise the single ownership mode this deployment supports. BYO is
-        // archived — deployments always centralize on the platform's own
-        // Render/Vercel/SonarCloud credentials ('flowci_managed').
         modes: enabled ? [config.envProvisioning.ownershipMode] : [],
       },
       managedHostDelivery: { enabled: has('runtime.managed-host-delivery') },
@@ -149,11 +144,7 @@ export class CapabilitiesController {
       },
       previewDeployments: {
         ...optionsOf('runtime.preview-deployments'),
-        // Previews read the provider history, so the flag alone is not enough
-        // — without deployment history there is nothing to group by branch.
         enabled: has('runtime.preview-deployments'),
-        // Per-branch previews come from the provider's own preview lane, which
-        // only Vercel reports today.
         providers: previewProviders,
       },
       driftDetection: {

@@ -1,6 +1,5 @@
 import { IsBoolean, IsOptional } from 'class-validator';
 
-/** Body of PATCH /notifications/preferences. */
 export class UpdateNotificationPreferencesDto {
   @IsOptional()
   @IsBoolean()

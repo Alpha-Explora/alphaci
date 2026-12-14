@@ -17,7 +17,6 @@ import type {
 import type { DeploymentProvisioningTarget } from '../../../core/deployment-provisioning.contract';
 import type { DeploymentStrategy } from '../../../core/deployments.types';
 
-/** Vercel owns team scope and its CI-pushed deployment strategy. */
 @Injectable()
 export class VercelDeploymentPolicy implements DeploymentProviderPolicy {
   readonly providerId = 'vercel';
@@ -30,20 +29,6 @@ export class VercelDeploymentPolicy implements DeploymentProviderPolicy {
   };
   readonly provisioning: DeploymentProviderProvisioningPolicy = {
     resolveDefaultTargetRole: () => 'frontend',
-    /**
-     * Product default for a frontend project that asked for no hosting.
-     *
-     * Mirrors Render's backend default. Without it a React project was created
-     * with no deployment target: `vercel` was named as the default frontend
-     * provider but nothing ever read that, so the wizard's hosting step was the
-     * only way to get a deploy job, and skipping it produced a pipeline that
-     * built and tested and then deployed nowhere.
-     *
-     * No branchName: Vercel deploys every promotion branch, so the target is
-     * branch-neutral and `expandTargets` leaves branch selection to the
-     * pipeline. Render's default pins uat because a Render service is
-     * per-branch.
-     */
     resolveDefaultCreateTarget: ({ serviceName, repoName, servicePath }) => {
       const base = (serviceName || repoName || 'frontend')
         .trim()
@@ -61,18 +46,6 @@ export class VercelDeploymentPolicy implements DeploymentProviderPolicy {
       };
     },
     resolveCrossLinkLane: () => null,
-    /*
-     * The address each branch is actually served on, which is what a backend
-     * has to allow in CORS_ORIGINS.
-     *
-     * This built the `<project>-git-<branch>-<team>` form, which Vercel only
-     * assigns to builds from its own Git integration. The pipeline deploys with
-     * the CLI and aliases each preview to `<branch>-<project>.vercel.app`, so
-     * the uat backend was told to allow an origin its frontend never used, and
-     * no origin at all once a project was created without the Git link.
-     * vercelBranchAlias is the derivation the deploy job and the verify stage
-     * use, so the three cannot disagree.
-     */
     resolvePublicUrl: ({ providerProjectName, branchName, lane }) => {
       if (!providerProjectName) return null;
       const aliasHost = vercelAliasHost(providerProjectName);

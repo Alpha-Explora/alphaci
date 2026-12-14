@@ -43,53 +43,34 @@ import {
 import type { QaRunActorContext } from './qa-runs.contracts';
 import { QaUatHeadsService } from './qa-uat-heads.service';
 
-/** The audit event (and notification code) recorded once, when an Iteration is delivered. */
 export const QA_ITERATION_DELIVERED_EVENT = 'qa.iteration.delivered';
 
 const NOTIFICATION_BODY_TRUNCATE_LENGTH = 300;
-/** `iterations/current` is a display path: reuse a head reading this young. */
 const DISPLAY_HEADS_MAX_AGE_MS = 30_000;
 
-/** The Merge to main gate for a whole Project, with what it was computed from. */
 export interface ProjectGateEvaluation {
   iteration: ProjectIterationRow;
-  /** The Iteration's active requirements (id and name are what the promotion PR lists). */
   requirements: Array<{ id: string; name: string }>;
   latest: QaProjectLatestSignoff | null;
   gate: QaProjectGateResult;
-  /** The repositories the signed-off run covered that are still in the Project; [] without a run. */
   covered: RunCoverageRepository[];
 }
 
 export interface DeliverySettleInput {
   project: QaProjectContext;
-  /** The ACTIVE Iteration the gate was evaluated for. */
   iteration: ProjectIterationRow;
   runId: string;
   covered: readonly RunCoverageRepository[];
   actor: QaRunActorContext;
-  /** The repository this call just delivered, if any. */
   entry: DeliveredRepository | null;
-  /** Also check whether the OTHER covered repositories already have the head in main. */
   probeOthers: boolean;
 }
 
 export interface DeliverySettleResult {
-  /** The Iteration as stored after this call. */
   iteration: ProjectIterationRow;
-  /** True only for the one caller whose UPDATE made the Iteration Delivered. */
   deliveredNow: boolean;
 }
 
-/**
- * Delivery of a Project's Iteration (ITERATIONS_PLAN.md P4-P7, D1): the Merge
- * to main gate for the whole Project, the incremental per-repository state and
- * the atomic Delivered transition.
- *
- * The transition is a single `UPDATE ... WHERE status = 'active'`; only the
- * caller whose UPDATE returns the row records the audit event and notifies, so
- * a double click or two merges finishing together deliver and announce once.
- */
 @Injectable()
 export class QaProjectDeliveryService {
   private readonly logger = new Logger(QaProjectDeliveryService.name);
@@ -109,16 +90,6 @@ export class QaProjectDeliveryService {
     private readonly notificationEventsService: NotificationEventPublisher,
   ) {}
 
-  // ---------------------------------------------------------------------
-  // The gate
-  // ---------------------------------------------------------------------
-
-  /**
-   * evaluateProjectPromotionGate for the Project's current Iteration: its
-   * requirements, its latest signed-off run and every repository's uat head.
-   * `maxAgeMs` lets a display path reuse a recent head reading; the merge
-   * paths always read fresh.
-   */
   async evaluateGate(
     deliveryProjectId: string,
     repositories: readonly QaProjectRepository[],
@@ -195,10 +166,6 @@ export class QaProjectDeliveryService {
     };
   }
 
-  // ---------------------------------------------------------------------
-  // GET /delivery-projects/:id/iterations/current
-  // ---------------------------------------------------------------------
-
   async current(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -212,7 +179,6 @@ export class QaProjectDeliveryService {
     const base = await this.iterations.describeCurrent(iteration, actor.userId);
     const entries = this.iterations.toDeliveredRepositories(iteration);
 
-    // A delivered Iteration is a frozen record: what it covered is what it stored.
     if (iteration.status === 'delivered') {
       return {
         ...base,
@@ -240,8 +206,6 @@ export class QaProjectDeliveryService {
     );
     const coveredRepositories = describeCovered(covered, entries, 'active');
 
-    // The gate reads every uat head on GitHub: only worth it for a caller who
-    // could act on it, and from the short-lived display cache.
     let canMergeAll = false;
     if (
       covered.length > 0 &&
@@ -258,23 +222,12 @@ export class QaProjectDeliveryService {
     return { ...base, coveredRepositories, canMergeAll };
   }
 
-  // ---------------------------------------------------------------------
-  // GitHub: is the head already in main?
-  // ---------------------------------------------------------------------
-
-  /**
-   * Does `main` already contain the signed-off uat head? Anything GitHub cannot
-   * answer (a missing ref, an error) reads as "no": delivery is then decided
-   * by an actual merge instead of a guess.
-   */
   async mainContainsHead(
     token: string,
     repoFullName: string,
     headSha: string,
   ): Promise<boolean> {
     try {
-      // base = the uat head, head = main: `ahead` or `identical` means main
-      // has everything the uat head has (see mainContainsHead in the rules).
       return mainContainsHead(
         await this.githubService.getBranchRelation(
           token,
@@ -291,15 +244,6 @@ export class QaProjectDeliveryService {
     }
   }
 
-  // ---------------------------------------------------------------------
-  // Record + deliver
-  // ---------------------------------------------------------------------
-
-  /**
-   * Records this call's delivered repository, optionally discovers the other
-   * repositories whose main already holds the head, and delivers the
-   * Iteration when every covered repository is in. Safe to call twice.
-   */
   async settle(input: DeliverySettleInput): Promise<DeliverySettleResult> {
     let row = input.iteration;
     if (input.entry) {
@@ -358,7 +302,6 @@ export class QaProjectDeliveryService {
         at: new Date().toISOString(),
       });
       if (!updated) {
-        // Delivered by a concurrent caller in the meantime.
         return (await this.iterations.findRow(row.id)) ?? row;
       }
       row = updated;
@@ -386,7 +329,6 @@ export class QaProjectDeliveryService {
       repositories,
     });
     if (!won) {
-      // Another caller delivered it first: it records and notifies, not us.
       return {
         iteration: (await this.iterations.findRow(row.id)) ?? row,
         deliveredNow: false,
@@ -396,18 +338,12 @@ export class QaProjectDeliveryService {
     return { iteration: won, deliveredNow: true };
   }
 
-  // ---------------------------------------------------------------------
-  // Audit + notifications (winner of the transition only)
-  // ---------------------------------------------------------------------
-
   private async announce(
     project: QaProjectContext,
     iteration: ProjectIterationRow,
     repositories: readonly DeliveredRepository[],
     actor: QaRunActorContext,
   ): Promise<void> {
-    // The Iteration is already Delivered; a failure here must not turn that
-    // committed change into an error for the caller.
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
       const version = this.iterations.versionOf(iteration).label;

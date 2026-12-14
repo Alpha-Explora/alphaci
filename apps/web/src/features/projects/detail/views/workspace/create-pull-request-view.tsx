@@ -17,13 +17,6 @@ import {
   type PullRequestSummary,
 } from '../../view-models/use-create-pull-request-view-model';
 
-/**
- * Propose merging one branch into another, without leaving the product.
- *
- * The comparison is shown before anything is written, so the person sees
- * exactly what the pull request will contain — and is told why not, when
- * GitHub would refuse it — before they spend time on a description.
- */
 export function CreatePullRequestView({
   projectId,
   appRole,
@@ -33,18 +26,12 @@ export function CreatePullRequestView({
   onViewExisting,
 }: Readonly<{
   projectId: string;
-  /** The viewer's app role. QA does not open pull requests. */
   appRole?: AppRole;
-  /** The viewer's GitHub login, to find their own branches for the presets. */
   viewerLogin?: string | null;
   onCancel: () => void;
   onCreated: (pullRequest: PullRequestSummary) => void;
-  /** Leave compose for a pull request that is already open for this pair. */
   onViewExisting: (pullNumber: number) => void;
 }>) {
-  // Called unconditionally regardless of role — QA reaches this component
-  // only through a stale UI state or a direct link, and skipping the hook
-  // for that case would break the rules of hooks for one defensive path.
   const vm = useCreatePullRequestViewModel({
     projectId,
     appRole,
@@ -80,11 +67,6 @@ export function CreatePullRequestView({
   );
 }
 
-/**
- * The common pull requests as one choice, above the free pickers. Native
- * radios in a named group, so arrow keys and screen readers behave as they
- * should; an unavailable preset is disabled and says why in text.
- */
 function PresetPicker({ vm }: Readonly<{ vm: CreatePullRequestViewModel }>) {
   const groupId = useId();
   if (vm.presets.length === 0) return null;
@@ -129,17 +111,11 @@ function BranchPickers({
   appRole,
 }: Readonly<{ vm: CreatePullRequestViewModel; appRole?: AppRole }>) {
   const busy = vm.status === 'submitting';
-  // A preset fixes the base; Feature → Dev leaves the head to the person, and
-  // Dev → UAT fixes both. Only Custom (or no presets at all, e.g. QA) is free.
   const presetOn = vm.presets.length > 0 && vm.preset !== 'custom';
   const baseLocked = presetOn;
   const headLocked = presetOn && vm.preset === 'dev-to-uat';
-  // `main` is never a selectable base: Hop 3 is locked to the promotion
-  // engine and QA Studio, not this composer, for every role.
   const baseOptions = selectableBaseBranches(vm.branches, appRole);
-  // A Developer only picks a feature branch (into dev) or dev (into uat).
   const headOptions = selectableHeadBranches(vm.branches, appRole, vm.base);
-  // Swapping only does something in Custom: a preset fixes the pair.
   const canSwap = !presetOn && appRole !== 'member';
 
   return (
@@ -160,7 +136,6 @@ function BranchPickers({
         </select>
       </label>
 
-      {/* Reads as the merge does: the From branch flows into the base. */}
       <span className="ws-compose__direction" aria-hidden="true">
         ←
       </span>

@@ -5,7 +5,6 @@ import { ConfigService } from '@nestjs/config';
 import { HealthService } from './health.service.js';
 import { DatabaseService } from '#kernel/db/database.service.js';
 
-/** A DatabaseService whose SELECT 1 resolves (true) or rejects (false). */
 const makeDatabaseMock = (reachable: boolean): Partial<DatabaseService> => ({
   query: reachable
     ? jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] })
@@ -69,8 +68,6 @@ describe('HealthService', () => {
   });
 
   it('returns error without a pool when DATABASE_URL is not configured', async () => {
-    // DatabaseService throws synchronously-wrapped ServiceUnavailable from
-    // query() when the pool is null; the probe must read that as unhealthy.
     const service = await createService({
       query: jest.fn().mockImplementation(() => {
         throw new ServiceUnavailableException('Database is not configured');
@@ -99,14 +96,6 @@ describe('HealthService', () => {
   });
 });
 
-/*
- * Whether hosting is configured on the RUNNING process.
- *
- * This exists because answering it once cost a source dive: a React project
- * was created with three Vercel deploy jobs and no Vercel project behind them,
- * and establishing whether the token was even set meant reading the
- * provisioning code and inferring from what it had not done.
- */
 describe('HealthService, provider configuration', () => {
   const serviceWith = async (
     managed: Record<string, unknown>,
@@ -146,9 +135,6 @@ describe('HealthService, provider configuration', () => {
   });
 
   it('treats whitespace as unconfigured', async () => {
-    // An env var set to an empty string is the shape this is actually for:
-    // present as a name, carrying nothing. Truthiness alone would call it
-    // configured and send the reader looking in the wrong place.
     const service = await serviceWith({
       renderToken: '   ',
       vercelToken: '\n',
@@ -175,12 +161,6 @@ describe('HealthService, provider configuration', () => {
     });
   });
 
-  /*
-   * The shape that produced the outage: a Vercel token was set, so every
-   * configuration signal read as healthy, but managed provisioning needs a
-   * team id too and rejected every create. "Configured" and "able to create a
-   * target" are different questions and the endpoint now answers both.
-   */
   it('separates having a Vercel token from being able to use it', async () => {
     const service = await serviceWith({
       vercelToken: 'vercel_live_value',
@@ -215,8 +195,6 @@ describe('HealthService, provider configuration', () => {
   });
 
   it('never puts a token in the response', async () => {
-    // The endpoint is unauthenticated. One bit per provider is the whole
-    // contract; a prefix or a length would still be more than it needs.
     const service = await serviceWith({
       renderToken: 'rnd_super_secret',
       vercelToken: 'vercel_super_secret',

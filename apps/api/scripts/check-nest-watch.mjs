@@ -9,7 +9,6 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = path.join(root, 'dist');
-// Resolved through Node's lookup so it works wherever npm workspaces put it.
 const nestCli = path.join(
   path.dirname(createRequire(import.meta.url).resolve('@nestjs/cli/package.json')),
   'bin',

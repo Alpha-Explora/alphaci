@@ -141,7 +141,6 @@ describe('ProjectDriftService', () => {
       allowForcePushes: true,
       allowDeletions: true,
     };
-    // No workflow files: the CI URL probe reads nothing and adds no finding.
     const github = {
       getBranchProtectionSummary: jest.fn(),
       listRepoContents: jest.fn().mockResolvedValue({ entries: [] }),
@@ -318,10 +317,6 @@ describe('ProjectDriftService', () => {
       getFileContent: jest.fn(),
     };
     const projects = { listProjectEnvironments: jest.fn() };
-    /**
-     * branch -> workflow file -> content. A branch given as {} exists with no
-     * workflows; a branch absent from the map cannot be read.
-     */
     function repoFiles(byBranch: Record<string, Record<string, string>>) {
       github.listRepoContents.mockImplementation(
         (_t: string, _r: string, _p: string, branch: string) => {
@@ -384,7 +379,6 @@ describe('ProjectDriftService', () => {
       (await detect(token)).findings.filter(
         (finding) => finding.code === 'ci_api_url_stale',
       );
-    /** The codes the store was told it may resolve: CI is listed when its scan did not run. */
     const uncheckedOnLastWrite = (): unknown =>
       (
         findingsRepository.replaceActiveFindings.mock.calls.at(-1) as
@@ -438,7 +432,6 @@ describe('ProjectDriftService', () => {
     it('keeps existing CI findings when a branch GitHub will not read, and still reports the others', async () => {
       repoFiles({
         dev: { 'ci.yml': localhost },
-        // uat is absent: its read rejects, and that must not hide dev.
         main: { 'ci.yml': current },
       });
 

@@ -41,7 +41,6 @@ import {
   type IterationHistoryViewModel,
 } from '../view-models/use-iteration-history-view-model';
 
-/** A chevron, decorative: the card's toggle says open or closed in words (aria-expanded). */
 function Chevron() {
   return (
     <svg
@@ -62,10 +61,6 @@ function Chevron() {
   );
 }
 
-/**
- * "Delivered" or "Active", in the iteration pill's tones. The card title
- * already names the iteration, so the pill says only its state.
- */
 function StateTag({
   status,
 }: Readonly<{ status: HistoryIteration['status'] }>) {
@@ -79,7 +74,6 @@ function StateTag({
   );
 }
 
-/** One requirement and its items, as QA left them. */
 function HistoryGroup({ group }: Readonly<{ group: ProjectRunGroup }>) {
   return (
     <li className="ihist-group">
@@ -113,7 +107,6 @@ function HistoryGroup({ group }: Readonly<{ group: ProjectRunGroup }>) {
   );
 }
 
-/** The frozen report: who signed it off, the score, the heads it verified, every item. */
 function FrozenReport({
   run,
   showRepositories,
@@ -179,7 +172,6 @@ function ReportBody({
   return <FrozenReport run={report.run} showRepositories={showRepositories} />;
 }
 
-/** One iteration: its title as the toggle, and — opened — its frozen checklist. */
 function HistoryCard({
   iteration,
   vm,
@@ -273,12 +265,6 @@ function HistoryBody({
   );
 }
 
-/**
- * The Project's History: every iteration, newest first. A delivered one opens
- * like a dropdown onto its checklist and QA results exactly as QA signed them
- * off; the active one points to the Checklists tab, where it is worked in.
- * Read-only for every role.
- */
 export function IterationHistoryPanel({
   deliveryProjectId,
   projectName,
@@ -288,7 +274,6 @@ export function IterationHistoryPanel({
   deliveryProjectId: string;
   projectName: string;
   enabled: boolean;
-  /** Product owners and the QA Team see the Project only: no commits per repository. */
   appRole?: AppRole | null;
 }>) {
   const vm = useIterationHistoryViewModel({ deliveryProjectId, enabled });

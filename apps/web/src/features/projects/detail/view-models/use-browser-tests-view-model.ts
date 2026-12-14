@@ -18,29 +18,15 @@ import {
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface BrowserTestsViewModel {
-  /** The status read. "error" leaves the card hidden: it is an offer, not a report. */
   status: ProjectStatus;
   browserTests: BrowserTestsStatus | null;
-  /**
-   * Whether the verify workflow takes screenshots, per branch. Null while
-   * loading, after a failed read, and from an older backend that does not say.
-   */
   visual: BrowserTestsVisual | null;
-  /** True while the pull request is being opened. */
   adding: boolean;
   added: BrowserTestsAdded | null;
   addError: BrowserTestsError | null;
   add: () => void;
 }
 
-/**
- * The project's "Add browser tests" card: read once when the Pipeline runs
- * tab opens, never polled — the pack changes only when someone merges it.
- *
- * The add is a handler, so it owns its own pending flag; the read's `status`
- * is the one status here. A role refused by the server keeps its refusal on
- * screen and loses the button, rather than offering it again.
- */
 export function useBrowserTestsViewModel(options: {
   projectId: string;
 }): BrowserTestsViewModel {

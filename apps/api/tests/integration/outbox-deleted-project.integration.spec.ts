@@ -10,18 +10,6 @@ import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infr
 import { NotificationEventsService } from '../../src/modules/platform-ops/notifications/application/notification-events.service';
 import { NotificationsRepository } from '../../src/modules/platform-ops/notifications/infrastructure/notifications.repository';
 
-/**
- * Deleting a Project together with its GitHub repository queues a "repository
- * deleted" audit event and notification, then deletes the Project row. The
- * relay delivers after that, when the Project the events name is gone, so both
- * inserts hit their project_id foreign key. They must still be stored, without
- * the Project link, as ON DELETE SET NULL would have left them: the audit
- * entry used to be dropped silently and the notification quarantined.
- *
- * A random UUID stands in for the deleted Project: the foreign key sees the
- * same thing. Runs only against the disposable Postgres of the integration
- * runner (SUPABASE_DB_URL).
- */
 const dbUrl = process.env['SUPABASE_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -93,7 +81,6 @@ describeDatabase('outbox relay for a Project deleted before delivery', () => {
       },
     });
 
-    // One attempt each: the old behavior quarantined the notification here.
     process.env['OUTBOX_MAX_ATTEMPTS'] = '1';
     try {
       await relay.processPlatformEventsOnce();

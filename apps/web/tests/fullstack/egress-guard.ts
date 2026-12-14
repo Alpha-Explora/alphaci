@@ -1,18 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-/**
- * A forward proxy that refuses every request and records where it was going.
- *
- * The API and the web server are started with `env`, which turns on Node's
- * NODE_USE_ENV_PROXY: every HTTP(S) request they make through `http`, `https`
- * or `fetch` to a host other than loopback goes to this proxy instead, fails at
- * once, and is listed in `attempts`. A run with any attempt fails, so a
- * provider call that the test configuration did not switch off is caught rather
- * than reaching GitHub, Vercel, Render or GCP.
- *
- * Raw TCP clients (`pg`) bypass it; the only database is the loopback fixture.
- */
 export interface EgressGuard {
   readonly attempts: string[];
   readonly env: Readonly<Record<string, string>>;

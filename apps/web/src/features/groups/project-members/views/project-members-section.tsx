@@ -8,11 +8,6 @@ import {
   type ProjectMembersLayout,
 } from './project-members-panel';
 
-/**
- * A Project's members, with their own view-model: the Project page's panel,
- * or a block of the Project screen on /workflows (`layout="section"`).
- * Leads and admins only; it renders nothing for anyone else.
- */
 export function ProjectMembersSection({
   groupId,
   deliveryProjectId,

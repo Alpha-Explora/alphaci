@@ -7,11 +7,6 @@ import { join } from 'node:path';
 
 import { CiReportSonarDto, CiReportTestResultsDto } from './ci-report-body.dto';
 
-/**
- * Real per-test records: the Playwright starter pack run against the
- * logistics2cicd-frontend uat site on 2026-10-09, summarised by the central
- * workflow's own script. One accessibility failure with its full error.
- */
 const REAL_CASES = JSON.parse(
   readFileSync(
     join(

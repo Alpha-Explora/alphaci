@@ -1,11 +1,6 @@
 import type { NotFoundException } from '@nestjs/common';
 import { notFound } from '#kernel/http/coded-errors';
 
-/**
- * The "no such row" answers of the hierarchy. Each is a distinct code so the
- * web app can tell a missing Group from a missing Project without reading the
- * sentence.
- */
 export const groupNotFound = (): NotFoundException =>
   notFound('GROUP_NOT_FOUND', 'Group not found');
 

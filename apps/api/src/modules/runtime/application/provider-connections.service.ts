@@ -28,7 +28,6 @@ export class ProviderConnectionsService {
     private readonly encryptionService: EnvTokenEncryptionService,
     @Inject(PROVIDER_CLIENT_REGISTRY)
     private readonly clientRegistry: ProviderClientRegistryPort,
-    // Required (not @Optional): the role check must never silently vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
     private readonly providerRegistry: DeploymentProviderRegistry<DeploymentProvider>,
@@ -83,11 +82,6 @@ export class ProviderConnectionsService {
     return { revoked: true };
   }
 
-  /**
-   * Provider credentials are account-level, so the authority is the global
-   * app_role allow-list (admin | lead), not a workspace membership row. An
-   * unresolvable role falls back to 'member', which is refused (fail closed).
-   */
   private async assertCanManageProviderConnections(
     userId: string,
   ): Promise<void> {

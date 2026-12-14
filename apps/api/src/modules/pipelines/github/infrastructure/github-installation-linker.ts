@@ -93,22 +93,6 @@ export class GithubInstallationLinker {
     return { reposLinked, repositorySelection };
   }
 
-  /**
-   * Proves the SIGNED-IN USER is entitled to `installationId`, using only what
-   * an OAuth App token can do (GET /user/installations rejects OAuth App
-   * tokens). The App JWT reads the installation's account; then:
-   *   - account.type 'User': the caller's login (GET /user) must equal
-   *     account.login, case-insensitively;
-   *   - account.type 'Organization': GET /user/memberships/orgs/{login} must
-   *     return state 'active' (needs read:org).
-   * The App-level calls in linkInstallation succeed for ANY installation id,
-   * so without this a caller could link another tenant's installation by id.
-   *
-   * 401: no token, or GitHub rejects it. 502: GitHub 5xx. 403
-   * INSTALLATION_NOT_ACCESSIBLE: everything else, including unreadable
-   * metadata or an unknown account/type (fail closed). Nothing is linked by
-   * this method either way.
-   */
   async assertInstallationAccessibleToUser(
     installationId: number,
     githubAccessToken: string | null | undefined,
@@ -173,7 +157,6 @@ export class GithubInstallationLinker {
     });
   }
 
-  /** 401 -> sign in again; 5xx -> gateway error. Other failures are the caller's to map. */
   private throwIfGithubFailure(status: number | undefined): void {
     if (status === 401) {
       throw new UnauthorizedException(

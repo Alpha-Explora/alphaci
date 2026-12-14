@@ -53,11 +53,6 @@ export class QaHistoryService {
     };
   }
 
-  /**
-   * The whole audit trail (one Iteration when `iterationId` is given) as an
-   * .xlsx file, for anyone who can see the Project. Pages through the same
-   * query the timeline reads, newest first, up to QA_HISTORY_EXPORT_MAX_EVENTS.
-   */
   async exportWorkbook(
     projectId: string,
     userId: string,

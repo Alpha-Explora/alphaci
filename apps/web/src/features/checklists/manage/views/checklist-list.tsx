@@ -21,7 +21,6 @@ import { ChecklistGlyph, ChevronRightIcon } from './checklist-icons';
 
 const EASE_OUT: [number, number, number, number] = [0.25, 0, 0, 1];
 
-/** Empty, loading and error states, drawn with the team page's own state card. */
 function ListState({
   status,
   error,
@@ -35,7 +34,6 @@ function ListState({
   canManage: boolean;
   showArchived: boolean;
   onRetry: () => void;
-  /** Where requirements are written now: the team's Projects. */
   projectsHref: string;
 }>) {
   if (status === 'loading') return <LoadingRows rows={3} />;
@@ -145,10 +143,6 @@ function ChecklistRow({
   );
 }
 
-/**
- * The team's checklists, one row each. The whole row opens the checklist —
- * the same rule the Repositories section follows, where the name is the link.
- */
 export function ChecklistList({
   status,
   error,

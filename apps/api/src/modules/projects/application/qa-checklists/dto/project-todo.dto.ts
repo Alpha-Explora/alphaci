@@ -17,7 +17,6 @@ import {
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** POST /delivery-projects/:id/todos */
 export class CreateProjectTodoDto {
   @IsString()
   @MinLength(1)
@@ -42,7 +41,6 @@ export class CreateProjectTodoDto {
   priority?: BacklogPriority | null;
 }
 
-/** PATCH /delivery-projects/:id/todos/:todoId. Omitted keys are left; null clears. */
 export class UpdateProjectTodoDto {
   @IsInt()
   @Min(1)

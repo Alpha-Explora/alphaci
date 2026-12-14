@@ -105,8 +105,6 @@ describe('GithubController', () => {
       reposLinked: 3,
       repositorySelection: 'selected',
     });
-    // The caller's own OAuth token travels with the request so the service can
-    // prove the installation is theirs.
     expect(service.linkInstallationForUser).toHaveBeenCalledWith(
       'user-1',
       123,

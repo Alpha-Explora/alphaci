@@ -56,7 +56,6 @@ import { FeatureIcon, PlusIcon, SystemIcon } from './requirement-icons';
 
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-/** One line, for the viewer's role: what they do here. */
 function roleLine(
   permissions: RequirementPermissions,
   appRole: AppRole | null | undefined,
@@ -83,10 +82,6 @@ function emptyCopy(kind: RequirementKind, canManage: boolean): string {
   return `${copy.empty} Your Product owner writes them.`;
 }
 
-/**
- * The checklist chips: everything, or only what QA sent back, what is left
- * to do, in progress or Done, each with how many items it holds.
- */
 function FilterChips({
   filter,
   counts,
@@ -96,7 +91,6 @@ function FilterChips({
   counts: Record<ChecklistFilter, number>;
   onChange: (next: ChecklistFilter) => void;
 }>) {
-  // Nothing to narrow yet: the sections say why.
   if (counts.all === 0) return null;
   const active = CHECKLIST_FILTERS.find((entry) => entry.id === filter)!;
   return (
@@ -134,7 +128,6 @@ function FilterChips({
   );
 }
 
-/** The requirements with at least one item a filter keeps; all of them with no filter. */
 function filteredRequirements(
   requirements: Requirement[],
   verdicts: ItemVerdicts,
@@ -146,7 +139,6 @@ function filteredRequirements(
   );
 }
 
-/** The full title: icon, name, count and the lede (the requirements-only screens). */
 function SectionTitle({
   kind,
   copy,
@@ -174,11 +166,6 @@ function SectionTitle({
   );
 }
 
-/**
- * The section's one header row. The checklist (filterable) gets a compact
- * title ("Features 3") with the filter beside it; the author's tools (import,
- * New Feature) sit at the right end in both layouts.
- */
 function SectionHeading({
   kind,
   copy,
@@ -197,9 +184,7 @@ function SectionHeading({
   filterable: boolean;
   canManage: boolean;
   onCreate: () => void;
-  /** The filter menu, beside the compact title. */
   filter?: ReactNode;
-  /** Extra author tools before New Feature (the checklist import). */
   tools?: ReactNode;
 }>) {
   return (
@@ -330,13 +315,6 @@ function KindSection({
   );
 }
 
-/**
- * A delivered iteration's Features are archived: they leave this list and
- * are kept, read-only with QA's results, in the History tab. What is left is
- * the next step — Start iteration N+1 for a Product owner or admin, the
- * waiting sentence for everyone else — and the way to History where the page
- * has one (`onOpenHistory`).
- */
 function DeliveredRequirements({
   iteration,
   deliveryProjectId,
@@ -376,11 +354,6 @@ function DeliveredRequirements({
   );
 }
 
-/**
- * The chips' state. Only a filterable panel (the Project checklist, Product owner and Developer) has
- * one; it opens on "Returned by QA" for Home's #my-qa-items link. Read once
- * at mount: the panel renders client-side, after its Project has loaded.
- */
 function useChecklistFilter(filterable = false) {
   const [filter, setFilter] = useState<ChecklistFilter>(() =>
     filterable && typeof window !== 'undefined'
@@ -403,11 +376,6 @@ function shouldOpenRequested(
   );
 }
 
-/**
- * "Add a Feature" from the Project card or detail opens New Feature once, as
- * soon as the list (and who may write it) is known; and the live Feature
- * count goes back up so the Project's gate and nudge follow it.
- */
 function useFeatureRequest(
   vm: ProjectRequirementsViewModel,
   dialog: RequirementDialogViewModel,
@@ -425,16 +393,6 @@ function useFeatureRequest(
   }, [featureCount, onFeatureCount]);
 }
 
-/**
- * A Project's requirements, one section per shown kind: Functional
- * Requirements (Features, each with its User stories) first, then System
- * requirements when SHOWN_REQUIREMENT_KINDS includes them (hidden for now).
- * Product owners and admins write them; Developers move Progress; the QA
- * Team reads them here and verifies them on the Project QA run.
- *
- * The Project checklist (Product owner and Developer) also passes `verdicts` (QA's word on each item,
- * from the current run) and `filterable` (the chips above the Features).
- */
 export function ProjectRequirementsPanel({
   deliveryProjectId,
   appRole,
@@ -449,17 +407,11 @@ export function ProjectRequirementsPanel({
   deliveryProjectId: string;
   appRole: AppRole | null | undefined;
   enabled?: boolean;
-  /** The sections to show, in order. Defaults to SHOWN_REQUIREMENT_KINDS. */
   kinds?: ReadonlyArray<RequirementKind>;
-  /** Non-zero and new: open New Feature once the list is ready (Product owner, admin). */
   newFeatureRequest?: number;
-  /** Told the live Feature count whenever it is known. */
   onFeatureCount?: (count: number) => void;
-  /** Opens the page's History tab, where a delivered iteration's Features are kept. */
   onOpenHistory?: () => void;
-  /** QA's verdict on each item, by item id (the Project checklist, Product owner and Developer). */
   verdicts?: ItemVerdicts;
-  /** Show the filter chips (the Project checklist, Product owner and Developer). */
   filterable?: boolean;
 }>) {
   const vm = useProjectRequirementsViewModel({
@@ -523,11 +475,6 @@ function kindRequirements(
   return kind === 'functional' ? vm.functional : vm.system;
 }
 
-/**
- * The loaded list: the role line, each shown kind, and the author's dialogs.
- * The filter rides in the first section's header row and the Feature
- * checklist import in the Features header, so neither stands alone.
- */
 function ReadyRequirements({
   deliveryProjectId,
   vm,
@@ -548,7 +495,6 @@ function ReadyRequirements({
   appRole: AppRole | null | undefined;
   verdicts?: ItemVerdicts;
   filterable?: boolean;
-  /** Always "all" unless `filterable` (useChecklistFilter). */
   filter: ChecklistFilter;
   onFilter: (next: ChecklistFilter) => void;
 }>) {

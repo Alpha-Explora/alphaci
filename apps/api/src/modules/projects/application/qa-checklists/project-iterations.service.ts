@@ -30,22 +30,8 @@ import {
 import { QaAccessService } from './qa-access.service';
 import { QaProjectContextService } from './qa-project-context.service';
 
-/** The only fields a write guard needs; run and requirement rows carry the id. */
 type HasIteration = { iteration_id: string | null };
 
-/**
- * Project Iterations (ITERATIONS_PLAN.md). A Project's requirements and
- * Project-scope QA runs belong to one Iteration; at most one is `active`.
- *
- * Every Project-scoped reader and writer resolves the Iteration here, once per
- * call, and passes `iterationId` down to the repositories (P3). There is
- * deliberately no cross-request cache: an Iteration's status can change at any
- * time (delivery, phase 2), and one indexed read is cheaper than a stale guard.
- *
- * Phase 1 creates "Iteration 1" lazily, on first use, because Projects are
- * created in another context (identity-access). The migration already gave
- * every existing Project one.
- */
 @Injectable()
 export class ProjectIterationsService {
   constructor(
@@ -54,17 +40,6 @@ export class ProjectIterationsService {
     private readonly projectContext: QaProjectContextService,
   ) {}
 
-  // ---------------------------------------------------------------------
-  // Resolution (used by every Project-scoped reader and writer)
-  // ---------------------------------------------------------------------
-
-  /**
-   * The Project's current Iteration, created as "Iteration 1" when it has none
-   * (idempotent, race-safe). It is the ACTIVE one; between delivery and the
-   * next start it is the latest DELIVERED one, which reads still show and the
-   * guard still refuses writes against. No authorization: callers have already
-   * resolved the Project through QaProjectContextService.
-   */
   async ensureActiveIteration(
     deliveryProjectId: string,
   ): Promise<ProjectIterationRow> {
@@ -82,7 +57,6 @@ export class ProjectIterationsService {
     return created;
   }
 
-  /** ensureActiveIteration for many Projects, in at most three queries. */
   async ensureForProjects(
     deliveryProjectIds: readonly string[],
   ): Promise<Map<string, ProjectIterationRow>> {
@@ -96,7 +70,6 @@ export class ProjectIterationsService {
     return this.iterations.findCurrentByDeliveryProjects(deliveryProjectIds);
   }
 
-  /** Read-only: a Project that has no Iteration yet is absent (it has no requirements either). */
   findCurrentForProjects(
     deliveryProjectIds: readonly string[],
   ): Promise<Map<string, ProjectIterationRow>> {
@@ -116,7 +89,6 @@ export class ProjectIterationsService {
     return { id: row.id, number: row.number, status: row.status };
   }
 
-  /** The stored version, or the backfill rule (v1.(n-1).0) for a row read before the migration. */
   versionOf(
     row: Pick<ProjectIterationRow, 'number'> &
       Partial<
@@ -134,11 +106,6 @@ export class ProjectIterationsService {
     return { ...version, label: versionLabel(version) };
   }
 
-  // ---------------------------------------------------------------------
-  // The iteration guard (P8)
-  // ---------------------------------------------------------------------
-
-  /** 409 ITERATION_DELIVERED unless the Iteration is active. */
   assertWritable(
     iteration: Pick<ProjectIterationRow, 'number' | 'status'>,
   ): void {
@@ -147,13 +114,6 @@ export class ProjectIterationsService {
     }
   }
 
-  /**
-   * The same guard for a row that carries its own Iteration (a requirement or
-   * a Project run): the row's Iteration decides, not the Project's current one,
-   * so a run of a delivered Iteration stays read-only after the next one
-   * starts. A row with no Iteration (an unassigned legacy checklist) is not
-   * Project-scoped and is never guarded.
-   */
   async assertRowWritable(row: HasIteration): Promise<void> {
     if (row.iteration_id === null) {
       return;
@@ -165,23 +125,16 @@ export class ProjectIterationsService {
     this.assertWritable(iteration);
   }
 
-  // ---------------------------------------------------------------------
-  // API reads
-  // ---------------------------------------------------------------------
-
-  /** GET /delivery-projects/:id/iterations (404 for a non-member). */
   async listForProject(
     deliveryProjectId: string,
     userId: string,
   ): Promise<ProjectIterationList> {
     await this.projectContext.requireProject(deliveryProjectId, userId);
-    // Make sure a Project nobody has touched yet still lists "Iteration 1".
     await this.ensureActiveIteration(deliveryProjectId);
     const rows = await this.iterations.list(deliveryProjectId);
     return { iterations: rows.map((row) => this.toIteration(row)) };
   }
 
-  /** GET /delivery-projects/:id/iterations/current, minus the delivery view (404 for a non-member). */
   async currentForProject(
     deliveryProjectId: string,
     userId: string,
@@ -191,7 +144,6 @@ export class ProjectIterationsService {
     return this.describeCurrent(iteration, userId);
   }
 
-  /** The current Iteration with what only this service knows: start-next and the stored delivery state. */
   async describeCurrent(
     iteration: ProjectIterationRow,
     userId: string,
@@ -205,10 +157,6 @@ export class ProjectIterationsService {
       deliveredRepositories: this.toDeliveredRepositories(iteration),
     };
   }
-
-  // ---------------------------------------------------------------------
-  // Mapping
-  // ---------------------------------------------------------------------
 
   toIteration(row: ProjectIterationRow): ProjectIteration {
     return {
@@ -229,20 +177,10 @@ export class ProjectIterationsService {
     };
   }
 
-  /** The stored per-repository delivery state, during both active and delivered. */
   toDeliveredRepositories(row: ProjectIterationRow): DeliveredRepository[] {
     return parseDeliveryEntries(row.delivery_json);
   }
 
-  // ---------------------------------------------------------------------
-  // Delivery writes (phase 2)
-  // ---------------------------------------------------------------------
-
-  /**
-   * Records one repository as delivered in the still-active Iteration, atomic
-   * against a concurrent record (see the repository). Null when the Iteration
-   * is no longer active.
-   */
   recordRepositoryDelivery(
     iterationId: string,
     entry: DeliveredRepository,
@@ -250,10 +188,6 @@ export class ProjectIterationsService {
     return this.iterations.recordRepositoryDelivery(iterationId, entry);
   }
 
-  /**
-   * The atomic Delivered transition: returns the row ONLY to the caller whose
-   * UPDATE changed it, so only that caller audits and notifies.
-   */
   markDelivered(
     iterationId: string,
     input: {
@@ -271,20 +205,10 @@ export class ProjectIterationsService {
     });
   }
 
-  /** The Iteration as it is stored right now (null when it is gone). */
   findRow(iterationId: string): Promise<ProjectIterationRow | null> {
     return this.iterations.findById(iterationId);
   }
 
-  // ---------------------------------------------------------------------
-  // Start the next Iteration
-  // ---------------------------------------------------------------------
-
-  /**
-   * Creates the next Iteration, empty. The caller has checked access and that
-   * `source` is the latest delivered Iteration. A unique violation (a
-   * concurrent start) becomes 409 ITERATION_ACTIVE.
-   */
   async startNext(input: {
     source: ProjectIterationRow;
     startedBy: string;
@@ -293,7 +217,6 @@ export class ProjectIterationsService {
     revisionType: RevisionType;
   }): Promise<ProjectIterationRow> {
     try {
-      // The delivered Iteration this one follows is the latest: its version is the base.
       const base = this.versionOf(input.source);
       const version = nextIterationVersion(base, input.revisionType);
       return await this.iterations.startNext({
@@ -310,7 +233,6 @@ export class ProjectIterationsService {
         error !== null &&
         (error as { code?: unknown }).code === ITERATION_UNIQUE_VIOLATION
       ) {
-        // Lost the race: the winner's Iteration is the active one now.
         const winner = await this.iterations.findCurrent(
           input.source.delivery_project_id,
         );

@@ -8,14 +8,6 @@ import {
 } from './support/application';
 import { required } from './support/database';
 
-/**
- * Request bodies are validated before a service reads them. Failure modes:
- * bodies typed as interfaces reached services unchecked, so `{"repo":123}` on
- * /ci/validate answered 500, and a workflow preview stored
- * `{"0":"y","1":"e","2":"s"}` for `checks` or put `../../..` in a generated
- * workflow. /ci/validate also answered 500 to the body the catalog's customer
- * templates send (`validate-subscription.yml`: only `repo`).
- */
 describe('Request body validation', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;

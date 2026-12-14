@@ -310,7 +310,6 @@ describe('formatResults', () => {
 const INSTALLER_URL =
   'https://github.com/acme/alphaci-agent/releases/download/onprem-agent-v0.2.0/alphaci-agent-0.2.0.tar.gz';
 
-/** A correctly set up on-prem install: on-prem on, file signer, explicit installer. */
 function onpremEnv(): NodeJS.ProcessEnv {
   return {
     ...goodEnv(),

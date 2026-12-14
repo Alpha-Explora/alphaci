@@ -139,7 +139,6 @@ describe('normalizeCommitsPage', () => {
       title: '(no message)',
       author: 'Ana Dev',
       authoredAt: '',
-      // A non-number PR number is no PR at all, so on main it is a direct push.
       pullRequestNumber: null,
       directPush: true,
     });
@@ -249,7 +248,6 @@ describe("ALPHACI's GitHub App", () => {
       viaPr.directPush,
       viaPr.pullRequestNumber,
     ]).toEqual([false, false, 9]);
-    // Other bots keep today's behaviour.
     expect([dependabot.alphaciSetup, dependabot.directPush]).toEqual([
       false,
       true,

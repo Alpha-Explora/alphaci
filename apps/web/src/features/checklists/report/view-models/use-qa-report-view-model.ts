@@ -29,7 +29,6 @@ interface ReportState {
 
 const LOADING: ReportState = { status: 'loading', report: null, error: null };
 
-/** Drop `?print=1` once the dialog has opened, so a refresh does not reopen it. */
 function forgetPrintFlag() {
   const url = new URL(window.location.href);
   if (!url.searchParams.has('print')) return;
@@ -41,12 +40,6 @@ function forgetPrintFlag() {
   );
 }
 
-/**
- * Opens the print dialog once, after the report has rendered and its web fonts
- * are in — printing before the fonts land would lay the PDF out in the fallback
- * face. The ref is only set when print actually fires, so React's development
- * double-effect (mount, cleanup, mount) still prints exactly once.
- */
 export function useAutoPrint(enabled: boolean) {
   const printed = useRef(false);
   useEffect(() => {
@@ -68,7 +61,6 @@ export function useAutoPrint(enabled: boolean) {
   }, [enabled]);
 }
 
-/** The tab title doubles as the browser's "Save as PDF" file name. */
 function useDocumentTitle(report: QaReport | null) {
   useEffect(() => {
     if (!report) return;
@@ -80,10 +72,6 @@ function useDocumentTitle(report: QaReport | null) {
   }, [report]);
 }
 
-/**
- * ViewModel for the printable QA report: fetches the server-built report once
- * per run, and — when opened by "Download PDF" — prints it once it is on screen.
- */
 export function useQaReportViewModel(options: {
   projectId: string;
   runId: string;

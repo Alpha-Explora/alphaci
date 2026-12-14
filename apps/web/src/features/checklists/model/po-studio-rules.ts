@@ -1,25 +1,9 @@
-/* PO Studio: a Product owner's acceptance of the whole system on uat, and
- * the merge to main that follows. Pure: no React, no fetch, no Next.
- *
- * The gate is the server's: only `eligible: true` on the promotion status (the
- * Project's latest run signed off Approved on every repository's current uat
- * head) unlocks it. These rules only say what the panel shows meanwhile. */
-
 import type { ProjectQaRun } from './project-run-types';
 import type { QaPromotionStatus } from './qa-promotion-types';
 import type { QaScope } from './qa-scope';
 
 export type PoAcceptanceState =
-  /** The repository's Project or the promotion status is still being read. */
-  | 'loading'
-  /** Not filed under a Project: nothing to accept, and main is closed to it. */
-  | 'unfiled'
-  /** QA has not signed the current uat heads off as Approved yet. */
-  | 'waiting'
-  /** Signed off Approved on every repository's current head: ready for main. */
-  | 'ready'
-  /** The Project's iteration reached main: nothing left to accept or merge. */
-  | 'delivered';
+  'loading' | 'unfiled' | 'waiting' | 'ready' | 'delivered';
 
 export function poAcceptanceState(input: {
   scope: QaScope;
@@ -45,10 +29,6 @@ function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
 }
 
-/**
- * QA signed the run off as Approved and it is current: what is left is the
- * Product owner's own check, item by item (ADR-0014, amendment 12).
- */
 export function poChecking(
   run: Pick<ProjectQaRun, 'status' | 'signoff' | 'stale'> | null,
 ): boolean {
@@ -60,18 +40,12 @@ export function poChecking(
   );
 }
 
-/** The status line's title: waiting for QA, or for the Product owner's own check. */
 export function poWaitingTitle(
   run: Pick<ProjectQaRun, 'status' | 'signoff' | 'stale'> | null,
 ): string {
   return poChecking(run) ? PO_CHECK_TITLE : PO_WAITING_TITLE;
 }
 
-/**
- * Why the release candidate is still locked, in terms of the QA run: not
- * started, how far it got, signed off with another verdict, or overtaken by
- * a new uat head.
- */
 export function poWaitingText(
   run: Pick<
     ProjectQaRun,

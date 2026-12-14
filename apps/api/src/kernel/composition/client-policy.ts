@@ -3,7 +3,6 @@ import type { ClientCapabilityPolicy } from './client-policy.types.js';
 
 export const CLIENT_ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
-/** Read `ALPHACI_CLIENT`, returning null when no client is selected. */
 export function parseClientId(value: unknown): string | null {
   const raw = typeof value === 'string' ? value.trim() : '';
   if (raw === '') return null;
@@ -16,13 +15,6 @@ export function parseClientId(value: unknown): string | null {
   return raw;
 }
 
-/**
- * Reject a policy that does not belong to the manifest it would narrow.
- *
- * Running one client's policy against another edition, or removing a key the
- * edition never had, is a configuration error rather than a no-op: it means
- * the operator believes something about this deployment that is not true.
- */
 export function assertPolicyAppliesTo(
   policy: ClientCapabilityPolicy,
   manifest: CapabilityManifest,
@@ -46,7 +38,6 @@ export function assertPolicyAppliesTo(
   }
 }
 
-/** Remove the policy's capabilities from the manifest, preserving registry order. */
 export function applyClientPolicy(
   manifest: CapabilityManifest,
   policy: ClientCapabilityPolicy | null,

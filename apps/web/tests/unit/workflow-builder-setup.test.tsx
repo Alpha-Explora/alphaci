@@ -68,8 +68,6 @@ jest.mock('framer-motion', () => {
   };
 });
 
-// The view-models read the query string (?tab=setup, ?group=) and write the
-// chosen group back with router.replace. `mockSearch` is the page's query.
 let mockSearch = '';
 const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -113,8 +111,6 @@ jest.mock(
     listProviderConnections: jest.fn(),
   }),
 );
-// Which deployment providers exist. Empty by default: an older backend that
-// does not list on-prem, so every test outside "On-prem hosting" sees today's wizard.
 jest.mock(
   '../../src/features/workflows/studio/data/deployment-providers-repository',
   () => ({
@@ -135,16 +131,12 @@ jest.mock('../../src/features/groups/data/hierarchy-api', () => ({
   getDeliveryProject: jest.fn(),
 }));
 
-// The project explorer reads the caller's role from the session itself (the
-// builder gets it as a prop). `mockAppRole` is that session's role.
 let mockAppRole: string | undefined;
 jest.mock('../../src/features/auth/session', () => ({
   ...jest.requireActual('../../src/features/auth/session'),
   useAuthSession: () => ({ session: { appRole: mockAppRole } }),
 }));
 
-// A Developer picks the Project a repository goes into from the team's
-// Projects; a Product owner's Create project opens the New Project dialog.
 jest.mock(
   '../../src/features/teams/project-folders/data/project-folders-repository',
   () => ({
@@ -156,15 +148,10 @@ jest.mock(
   }),
 );
 
-// Every project belongs to a team, so the Setup tab has to name one. Default to
-// a single team: that is the unambiguous case, and it keeps every pre-existing
-// test in this file on the path where nothing has to be chosen.
 jest.mock('../../src/features/workspace/selection/data/workspaces-api', () => ({
   getMyWorkspaces: jest.fn(),
 }));
 
-// The machines the on-prem rows choose from, read through the hosts API so a
-// test can count the requests. Only on-prem hosting asks for them.
 jest.mock('../../src/features/hosts/data/hosts-api', () => ({
   ...jest.requireActual('../../src/features/hosts/data/hosts-api'),
   listHosts: jest.fn(),
@@ -183,8 +170,6 @@ const mockedListFolders = (
   }
 ).projectFoldersRepository.list;
 
-/** The team's Projects, as GET /groups/:id/project-folders normalises them. */
-/** The team's Projects; a third entry is the Project's active Feature count (none: unknown). */
 function folders(names: Array<[string, string] | [string, string, number]>) {
   return {
     groupId: 'workspace-1',
@@ -589,16 +574,6 @@ describe('WorkflowBuilder project setup', () => {
     >;
   }
 
-  /**
-   * The create wizard, arrived at the way every entry point does now: a
-   * `?tab=setup` link (the Projects page's "Create project" is the New Project
-   * dialog). An admin by default — the one role with today's free Project
-   * name; a Developer chooses one of the team's Projects instead.
-   */
-  /**
-   * `initialWorkspaceId` renders under the workspace provider the app gives
-   * the builder, for the tests that read the selected team (the machines).
-   */
   async function renderBuilder(
     appRole: 'admin' | 'lead' | 'qa' | 'member' = 'admin',
     initialWorkspaceId: string | null = null,
@@ -645,7 +620,6 @@ describe('WorkflowBuilder project setup', () => {
     );
   }
 
-  /** The Delivery step's Hosting radio for a choice. */
   function hostingRadio(
     value: 'hosted' | 'onprem' | 'none',
   ): HTMLInputElement | null {
@@ -654,7 +628,6 @@ describe('WorkflowBuilder project setup', () => {
     );
   }
 
-  /** Every value of one Review row: the first, then any detail lines. */
   function reviewRow(label: string): string[] {
     const rows = Array.from(
       container.querySelectorAll('.repo-wizard-review__grid > div'),
@@ -674,14 +647,6 @@ describe('WorkflowBuilder project setup', () => {
     });
   }
 
-  /**
-   * Walks Blueprint -> Repository -> Automation -> Delivery -> Review.
-   *
-   * Setup became a FIVE-STEP WIZARD that renders one step at a time, so the
-   * create button exists only on the last step and each field lives on the step
-   * that owns it. These tests used to render and immediately reach for both,
-   * which is why all five timed out waiting for a button four Continues away.
-   */
   async function advanceToStep(
     stopAt: number,
     values: {
@@ -699,8 +664,6 @@ describe('WorkflowBuilder project setup', () => {
     if (stopAt === 0) return;
     await clickContinue();
 
-    // The Project name is required; a link into an existing Project shows a
-    // read-only line instead, so there is no input to fill then.
     const projectNameInput =
       container.querySelector<HTMLInputElement>('#project-name');
     if (projectNameInput && values.projectName !== null) {
@@ -763,8 +726,6 @@ describe('WorkflowBuilder project setup', () => {
         servicePath: '.',
         outputFileName: 'ci.yml',
         projectName: 'Checkout platform',
-        // Every option on and Docker included, whatever the catalog says
-        // (nextjs-app defaults docker off): the chips are gone.
         tests: {
           lint: true,
           unit: true,
@@ -788,8 +749,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(container.textContent).toContain('3 gated workflow stages');
   });
 
-  /* A project always belongs to a team. With one team there is nothing to
-   * choose, so the create carries it without asking. */
   it("sends the caller's only team with the created project", async () => {
     await renderBuilder();
 
@@ -816,9 +775,6 @@ describe('WorkflowBuilder project setup', () => {
     );
   });
 
-  /* With several teams the choice is the caller's, not a sort order's. Creating
-   * used to send nothing here and let the server take the caller's oldest
-   * workspace — reliably the personal one, invisible to every teammate. */
   it('blocks creation until a team is chosen when the caller has several', async () => {
     mockedGetMyWorkspaces.mockResolvedValue({
       enabled: true,
@@ -874,15 +830,12 @@ describe('WorkflowBuilder project setup', () => {
 
     await renderBuilder();
 
-    // The quota notice sits on the DELIVERY step (3), not on Blueprint where
-    // this used to look for it and not on Review either.
     await advanceToStep(3, {
       projectTypeId: 'nextjs-app',
       repoName: 'demo-next-app',
     });
     expect(container.textContent).toContain('Project quota:');
 
-    // And the create button on Review stays disabled once the limit is hit.
     await clickContinue();
     expect(
       container.querySelector<HTMLButtonElement>(
@@ -972,13 +925,11 @@ describe('WorkflowBuilder project setup', () => {
 
     await renderBuilder();
 
-    // Hosting is configured on the DELIVERY step (3); Review only summarises it.
     await advanceToStep(3, {
       projectTypeId: 'nextjs-app',
       repoName: 'orders-api',
     });
 
-    // One Hosting choice, Vercel / Render by default; no on/off switch.
     expect(
       container.querySelector(
         "input[aria-label='Provision deployment target']",
@@ -993,7 +944,6 @@ describe('WorkflowBuilder project setup', () => {
         "input[aria-label='Provider project name']",
       )?.value,
     ).toBe('orders-api');
-    // The environments are the fixed path, read-only.
     expect(
       container.querySelector("[data-testid='setup-environments']")
         ?.textContent,
@@ -1042,7 +992,6 @@ describe('WorkflowBuilder project setup', () => {
       }),
     );
     expect(sent).not.toHaveProperty('environments');
-    // Back on the projects view, with the create result banner on top.
     expect(container.textContent).toContain('Project Created Successfully');
     expect(container.querySelector('h1')?.textContent).toMatch(/^Projects/);
   });
@@ -1069,7 +1018,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(container.textContent).not.toContain(RENDER_NOTICE);
     expect(findButton('Continue')).not.toBeDisabled();
 
-    // None: nothing to deploy, so the rule does not apply.
     act(() => hostingRadio('none')!.click());
     expect(
       container.querySelector("[data-testid='setup-hosted-targets']"),
@@ -1125,7 +1073,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(findButton('Continue')).not.toBeDisabled();
   });
 
-  /* The Automation step asks only for the runtime and the coverage bar. */
   it('offers no workflow checks or workflow file name on Automation', async () => {
     await renderBuilder();
     await advanceToStep(2, {
@@ -1139,7 +1086,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(container.querySelector("input[type='checkbox']")).toBeNull();
   });
 
-  /* The Repository step asks for neither a service name nor a path. */
   it('names the service after the repository, asking for neither name nor path', async () => {
     await renderBuilder();
     await advanceToStep(1, {
@@ -1151,13 +1097,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(findButton('Continue')).not.toBeDisabled();
   });
 
-  /*
-   * The guard MOVED EARLIER. This used to assert a disabled create button on a
-   * single long form; the wizard now refuses to leave the Repository step
-   * without a name, so the create button is never reached at all. Asserting
-   * Continue is blocked is the same protection one step sooner — and it is a
-   * stronger check, because it fails before anything downstream is filled in.
-   */
   it('will not leave the Repository step while the repo name is empty', async () => {
     await renderBuilder();
 
@@ -1167,13 +1106,11 @@ describe('WorkflowBuilder project setup', () => {
     if (select) changeValue(select, 'nextjs-app');
     await clickContinue();
 
-    // On Repository now, with the name deliberately left blank.
     expect(container.querySelector('#repo-name')).not.toBeNull();
     expect(findButton('Continue')).toBeDisabled();
 
     await clickContinue();
 
-    // Still on Repository — Review was never reached, so nothing was created.
     expect(container.querySelector('#repo-name')).not.toBeNull();
     expect(
       container.querySelector("[data-testid='setup-project-button']"),
@@ -1270,7 +1207,6 @@ describe('WorkflowBuilder project setup', () => {
       await openDeveloperRepositoryStep();
       expect(mockedListFolders).toHaveBeenCalledWith('workspace-1');
       expect(container.querySelector('#project-name')).toBeNull();
-      // Onboarding an existing repository names a new Project: not a Developer's path.
       expect(findButton('Existing repository')).toBeNull();
       expect(container.textContent).toContain(
         'Choose the Project this repository belongs to.',
@@ -1283,7 +1219,6 @@ describe('WorkflowBuilder project setup', () => {
         container.querySelector<HTMLInputElement>('#repo-name')!,
         'demo-next-app',
       );
-      // Nothing moves on until a Project is picked.
       expect(findButton('Continue')).toBeDisabled();
       await act(async () => {
         changeValue(choice()!, 'dp-2');
@@ -1453,9 +1388,6 @@ describe('WorkflowBuilder project setup', () => {
     );
   });
 
-  /* About ten places link to /workflows?tab=setup, some with &group=<id>
-   * (home, the `n` shortcut, /teams, group pages). The tab bar is gone, so
-   * the link is now the only way those arrive on the create view. */
   it('opens the create view from ?tab=setup&group= with that team preselected', async () => {
     mockedGetMyWorkspaces.mockResolvedValue({
       enabled: true,
@@ -1517,10 +1449,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(mockReplace).toHaveBeenCalledWith('/workflows', { scroll: false });
   });
 
-  /* The projects view has no team picker: it shows the HEADER's team, which a
-   * ?group= link seeds (WorkflowStudioView hands it to WorkspaceProvider).
-   * A Product owner's "Create project" is the New Project dialog for that
-   * team; an admin also gets the "⋯" Add repository, pre-scoped to it. */
   async function renderHeaderTeam(appRole: 'admin' | 'lead' | 'member' | 'qa') {
     mockAppRole = appRole;
     mockedGetGroups.mockResolvedValue([
@@ -1606,7 +1534,6 @@ describe('WorkflowBuilder project setup', () => {
     ]);
   });
 
-  /* Home's and the group page's "Create project" link here with ?new=project. */
   it('opens the New Project dialog on arrival from ?new=project, for a Product owner only', async () => {
     mockSearch = 'group=workspace-2&new=project';
     await renderHeaderTeam('lead');
@@ -1652,8 +1579,6 @@ describe('WorkflowBuilder project setup', () => {
       });
     }
 
-    // The suite's framer-motion mock hands out a new component per render, so
-    // the step remounts on every state change: always re-query, never hold a node.
     function projectNameInput(): HTMLInputElement {
       return container.querySelector<HTMLInputElement>('#project-name')!;
     }
@@ -1680,20 +1605,17 @@ describe('WorkflowBuilder project setup', () => {
       expect(container.textContent).toContain(
         'The name your team sees on Teams → Projects. It can differ from the repository names.',
       );
-      // Above the repository name in the document.
       expect(
         projectNameInput().compareDocumentPosition(repoNameInput()) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
-      // Typing a repository name neither fills nor unblocks the Project name.
       changeValue(repoNameInput(), 'demo-next-app');
       expect(projectNameInput().value).toBe('');
       expect(findButton('Continue')).toBeDisabled();
 
       changeValue(projectNameInput(), 'Checkout platform');
       expect(findButton('Continue')).not.toBeDisabled();
-      // ...and editing the repository name later never overwrites it.
       changeValue(repoNameInput(), 'other-repo');
       expect(projectNameInput().value).toBe('Checkout platform');
     });
@@ -1761,14 +1683,12 @@ describe('WorkflowBuilder project setup', () => {
       expect(
         container.querySelector('#project-name')?.getAttribute('aria-invalid'),
       ).toBe('true');
-      // Back on the Repository step, and it cannot be continued with the same name.
       expect(container.querySelector('#repo-name')).not.toBeNull();
       expect(
         container.querySelector("[data-testid='setup-project-button']"),
       ).toBeNull();
       expect(findButton('Continue')).toBeDisabled();
 
-      // Another name clears the refusal and unblocks the step.
       changeValue(projectNameInput(), 'Checkout platform 2');
       expect(
         container.querySelector("[data-testid='setup-project-name-error']"),
@@ -1860,7 +1780,6 @@ describe('WorkflowBuilder project setup', () => {
           groupId: 'workspace-1',
           status: 'active',
         });
-        // A Developer's Add repository link: the Project is fixed, nothing to choose.
         await act(async () => {
           root.render(
             <WorkflowBuilder
@@ -1892,7 +1811,6 @@ describe('WorkflowBuilder project setup', () => {
         expect(
           container.querySelector("[data-testid='setup-project-choice']"),
         ).toBeNull();
-        // The joined Project is named once, by the line above the steps.
         expect(
           container.querySelector("[data-testid='setup-adding-to-project']"),
         ).toBeNull();
@@ -1901,7 +1819,6 @@ describe('WorkflowBuilder project setup', () => {
             ?.textContent,
         ).toContain('loyalty');
 
-        // Only the repository name stands between the user and Continue.
         changeValue(repoNameInput(), 'demo-next-app');
         expect(findButton('Continue')).not.toBeDisabled();
         for (let step = 1; step < 4; step += 1) await clickContinue();
@@ -1932,7 +1849,6 @@ describe('WorkflowBuilder project setup', () => {
             ?.textContent,
         ).toBe('Waiting for your Product owner to add the first Feature.');
         changeValue(repoNameInput(), 'demo-next-app');
-        // Create can never be reached: the Repository step does not go on.
         expect(findButton('Continue')).toBeDisabled();
         expect(mockedCreateProject).not.toHaveBeenCalled();
       });
@@ -1976,7 +1892,6 @@ describe('WorkflowBuilder project setup', () => {
       expect(
         container.querySelector('fieldset.wizard-hosting legend')?.textContent,
       ).toBe('Hosting');
-      // The fixed path, read-only: no checkbox, Add, Remove, rename, reorder or Runs on.
       expect(
         container.querySelector("[data-testid='setup-environments']"),
       ).not.toBeNull();
@@ -2024,7 +1939,6 @@ describe('WorkflowBuilder project setup', () => {
       ]);
       await openDeliveryStep('nestjs-api');
       await waitForCondition(() => hostingRadio('onprem') !== null);
-      // Vercel / Render first: a Render target with no variable holds the step.
       expect(container.textContent).toContain(RENDER_NOTICE);
       expect(findButton('Continue')).toBeDisabled();
 
@@ -2117,7 +2031,6 @@ describe('WorkflowBuilder project setup', () => {
       const PRODUCTION_BLOCKER =
         'Add an HTTPS URL or choose the automatic HTTPS address for Production, or choose Assign later.';
 
-      /** The fieldset of one environment in the machine list, found by its name. */
       function machineFieldset(name: string): HTMLFieldSetElement | null {
         const fieldsets = container.querySelectorAll<HTMLFieldSetElement>(
           "section[aria-label='Choose on-prem machines'] fieldset",
@@ -2130,7 +2043,6 @@ describe('WorkflowBuilder project setup', () => {
         );
       }
 
-      /** The text of the whole machine list, where each problem is shown. */
       function sectionText(): string {
         return (
           container.querySelector(
@@ -2145,7 +2057,6 @@ describe('WorkflowBuilder project setup', () => {
         )!;
       }
 
-      /** Production's "How users reach it" choice: the automatic HTTPS address or an existing proxy. */
       function productionIngress(): HTMLSelectElement {
         return Array.from(
           machineFieldset('Production')!.querySelectorAll('select'),
@@ -2154,7 +2065,6 @@ describe('WorkflowBuilder project setup', () => {
         )!;
       }
 
-      /** Opens Delivery with on-prem hosting chosen: Continue is open until a machine needs a URL. */
       async function openOnpremDelivery() {
         mockedListDeploymentProviders.mockResolvedValue([
           { id: 'onprem-compose', enabled: true },
@@ -2162,7 +2072,6 @@ describe('WorkflowBuilder project setup', () => {
         await openDeliveryStep('nestjs-api');
         await waitForCondition(() => hostingRadio('onprem') !== null);
         act(() => hostingRadio('onprem')!.click());
-        // The machines arrive from the hosts request, after the choice.
         await waitForCondition(() => machineFieldset('Production') !== null);
         expect(findButton('Continue')).not.toBeDisabled();
       }
@@ -2185,7 +2094,6 @@ describe('WorkflowBuilder project setup', () => {
       it('holds Continue for Production through a proxy with no HTTPS URL, and says how to fix it', async () => {
         await openOnpremDelivery();
 
-        // Test is on the machine with its defaults: it has no problem to name.
         changeValue(
           machineFieldset('Test')!.querySelector('select')!,
           'automatic',
@@ -2198,7 +2106,6 @@ describe('WorkflowBuilder project setup', () => {
         );
         changeValue(productionIngress(), 'configured');
         expect(findButton('Continue')).toBeDisabled();
-        // Exactly one message on the page, and it is inside Production.
         expect(sectionText().split(PRODUCTION_BLOCKER).length - 1).toBe(1);
         expect(machineFieldset('Production')?.textContent).toContain(
           PRODUCTION_BLOCKER,
@@ -2210,8 +2117,6 @@ describe('WorkflowBuilder project setup', () => {
           'Continue is off until the host problem above is fixed.',
         );
 
-        // An http address is not HTTPS, so Production stays held. Each change
-        // re-queries the field: the test's framer-motion mock remounts the step.
         changeValue(productionUrl(), 'http://ledger.example.com');
         expect(findButton('Continue')).toBeDisabled();
 
@@ -2261,7 +2166,6 @@ describe('WorkflowBuilder project setup', () => {
     });
 
     it('gives way to a linked Project, whose own team is sent', async () => {
-      // No ?group=: the Project alone names the team.
       mockSearch = `tab=setup&project=${DP}`;
       mockedGetDeliveryProject.mockResolvedValue({
         id: DP,

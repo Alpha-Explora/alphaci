@@ -11,8 +11,6 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
 }));
 
-// "loading" keeps the page on its loader, so these tests see only the routing
-// decision — nothing below the shell renders or fetches.
 jest.mock('../../../../../../src/features/auth/session', () => ({
   useAuthSession: () => ({
     status: 'loading',
@@ -42,8 +40,6 @@ function render(search: string): HTMLElement {
   return container;
 }
 
-/* The /teams rail is gone. Its sections are pages of their own, and a link
- * minted before (bookmark, email, another page's "Manage") must still land. */
 describe('TeamsDetailView old section links', () => {
   it.each([
     [

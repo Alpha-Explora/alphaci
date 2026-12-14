@@ -16,7 +16,6 @@ import {
 } from '#kernel/ports/project-link.port';
 import { QaAccessService } from './qa-access.service';
 
-/** A repository of the Project that is linked to a provisioned (AlphaCI) project. */
 export interface QaProjectRepository {
   projectId: string;
   name: string;
@@ -27,16 +26,9 @@ export interface QaProjectContext {
   deliveryProjectId: string;
   groupId: string;
   name: string;
-  /** Linked repositories only, oldest first: the ones a Project run can cover. */
   repositories: QaProjectRepository[];
 }
 
-/**
- * Resolves a Project (hierarchy delivery project) for the QA slices through
- * PROJECT_LINK_PORT - never inline SQL on hierarchy.* - and applies the one
- * visibility rule: Developers and QA need active membership in the Project.
- * Leads keep their group access, and Admins keep their existing visibility.
- */
 @Injectable()
 export class QaProjectContextService {
   private readonly logger = new Logger(QaProjectContextService.name);
@@ -51,7 +43,6 @@ export class QaProjectContextService {
     private readonly overviewQuery: DeliveryProjectOverviewQuery,
   ) {}
 
-  /** 404 when the Project does not exist or the caller is not in its group. */
   async requireProject(
     deliveryProjectId: string,
     userId: string,
@@ -70,7 +61,6 @@ export class QaProjectContextService {
     return this.toContext(folder);
   }
 
-  /** Same lookup without the caller check, for work that is already authorized (cleanup, notifications). */
   async findProject(
     deliveryProjectId: string,
   ): Promise<QaProjectContext | null> {
@@ -78,7 +68,6 @@ export class QaProjectContextService {
     return folder ? this.toContext(folder) : null;
   }
 
-  /** The Project a repository is filed under, or null when it is unfiled. */
   async findProjectOfRepository(
     projectId: string,
   ): Promise<QaProjectContext | null> {
@@ -86,18 +75,12 @@ export class QaProjectContextService {
     return folder ? this.toContext(folder) : null;
   }
 
-  /** The active Projects of a group, for the team-level overview. */
   listGroupProjects(
     groupId: string,
   ): Promise<Array<{ id: string; name: string }>> {
     return this.projectLink.listDeliveryProjectsForGroup(groupId);
   }
 
-  /**
-   * Members, the viewer's own membership and linked repositories of every
-   * given Project, for the team overview. One batched read through the
-   * hierarchy port, however many Projects there are.
-   */
   listOverviewFacts(
     deliveryProjectIds: readonly string[],
     viewerUserId: string,
@@ -108,12 +91,6 @@ export class QaProjectContextService {
     );
   }
 
-  /**
-   * The repository a Project-level notification or audit event is anchored
-   * to (design doc 6.3 decision 5): the Project's repository with a
-   * `frontend` deployment target, oldest first; with none, its oldest linked
-   * repository. Null only when the Project has no linked repository.
-   */
   async anchorProjectId(project: QaProjectContext): Promise<string | null> {
     if (project.repositories.length === 0) {
       return null;

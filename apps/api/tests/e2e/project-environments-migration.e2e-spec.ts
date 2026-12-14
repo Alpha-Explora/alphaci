@@ -20,11 +20,6 @@ type Environment = {
   auto_deploy: boolean;
 };
 
-/**
- * The project-environments migration against a database holding legacy
- * projects: it backfills only unambiguous projects, reruns safely, and its
- * rollback removes the table without touching projects.
- */
 describe('Project environments migration', () => {
   const adminUrl = process.env['E2E_ADMIN_DATABASE_URL'] ?? '';
   const name = uniqueDatabaseName('migration');

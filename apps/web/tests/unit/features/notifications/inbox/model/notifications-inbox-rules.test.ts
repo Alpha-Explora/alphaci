@@ -4,14 +4,6 @@ import {
 } from '../../../../../../src/features/notifications/inbox/model/notifications-inbox-rules';
 import type { NotificationItem } from '../../../../../../src/features/notifications/model/notifications-types';
 
-/* These assertions were previously only reachable by rendering the whole inbox
- * route and inspecting the DOM. Extracting grouping into a pure module made the
- * behaviour directly testable — no React, no fetch mock, no jsdom. That is the
- * practical payoff of the model/ layer, not just the tidier folder. */
-
-// The fixtures and the rule each read the wall clock. Pin it (local mid-afternoon,
-// built with the local-time constructor so it means the same in every zone) so a
-// run that straddles midnight cannot file "today" under Yesterday.
 beforeAll(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2026, 8, 25, 15, 0, 0));
@@ -92,8 +84,6 @@ describe('flattenGroups', () => {
   });
 
   it('numbers items continuously across group boundaries', () => {
-    // The index drives a capped stagger animation, so it has to keep counting
-    // through a header rather than restarting per group.
     const rows = flattenGroups(
       groupNotificationsByDay([at(0, 'a'), at(1, 'b'), at(3, 'c')]),
     );

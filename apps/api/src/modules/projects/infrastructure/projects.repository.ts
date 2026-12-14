@@ -15,34 +15,6 @@ import type {
   ProjectEnvironmentRecord,
 } from '../domain/project-environment.policy';
 
-/**
- * Role-aware visibility predicate for a provisioned project (table aliased `pp`).
- * `userParam` is a positional placeholder literal (e.g. '$1') — NOT user input,
- * so interpolating it carries no injection risk. A project is visible when the
- * viewer is:
- *   - a GLOBAL admin (app_role 'admin', or any platform_admins row) — sees all;
- *   - the project owner;
- *   - ANY active member of the owning group/workspace; or
- *   - actively assigned to the hierarchy repository linked to the project.
- *
- * THE MEMBERSHIP RULE CHANGED ON 2026-08-18. It previously required the
- * manager tier ('admin' | 'delegated_lead'), so a developer added to a team saw
- * an empty Repositories section until someone assigned them a repository one at
- * a time — which made adding somebody to a team look like it had not worked.
- * Being in a team now means seeing that team's work.
- *
- * WHAT THIS DOES NOT GRANT. Visibility is not authority and it is not GitHub
- * access:
- *   - every destructive and management path takes a separate role array (see
- *     the `restrictToRoles` branch below) and is unchanged;
- *   - push access to the repository still comes from a repository ASSIGNMENT,
- *     which is what drives the GitHub team sync. A member who can see a project
- *     here may still have no rights on GitHub.
- * It does mean an ordinary team member can now read their team's code, pull
- * requests and pipeline logs through the project workspace — which is the point
- * of a shared team workspace, and the reason a personal workspace never has
- * other members in it.
- */
 function projectVisibilitySql(userParam: string): string {
   return `
     EXISTS (SELECT 1 FROM identity.app_users vu
@@ -99,13 +71,6 @@ export interface ProvisionedProjectRow {
   project_options: Record<string, unknown> | null;
   workspace_id?: string | null;
   is_example?: boolean;
-  /**
-   * Viewer-relative: true only when the querying user is the actual row
-   * owner (`pp.user_id = viewer`), not merely able to see the row via
-   * admin/manager visibility. Only populated by queries that compute it
-   * against a specific viewer (currently `listByUser`) — undefined
-   * elsewhere, so callers must not assume it is always present.
-   */
   is_owner?: boolean;
   created_at: string;
   updated_at: string;
@@ -412,22 +377,6 @@ export class ProjectsRepository
     return result.rows;
   }
 
-  /**
-   * `allowedRoles` is a fail-closed SQL-level gate, not just an app-layer
-   * convenience: when provided, a caller whose workspace role isn't in the
-   * list gets no row back at all (indistinguishable from "not found"),
-   * regardless of whether any optional app-layer role-checking service is
-   * wired in. Omitted (the default) preserves the original unrestricted
-   * behavior — any workspace member, any role, can read — so every existing
-   * 2-arg call site is unaffected. Callers that need a *tightened* role set
-   * for a destructive/sensitive read (e.g. before an opt-in GitHub repo
-   * delete) should pass an explicit allowedRoles list.
-   */
-  /**
-   * May this user create a project inside the given workspace/group? True for
-   * an active member of the workspace, or any global admin (app_role 'admin' or
-   * a platform_admins row). Used to validate a group-scoped "Create project".
-   */
   async canCreateInWorkspace(
     userId: string,
     workspaceId: string,
@@ -451,20 +400,6 @@ export class ProjectsRepository
     return result.rows[0]?.allowed ?? false;
   }
 
-  /**
-   * The caller's effective global persona for the QA verification-runs slice:
-   * a platform_admins row always wins (mirrors canCreateInWorkspace's
-   * admin override above), otherwise the user's own
-   * identity.app_users.app_role, defaulting to 'member' for a user row that
-   * does not exist (never happens in practice — a caller always has a
-   * session-backed app_users row — but a query with no match must still
-   * return a value, not throw).
-   */
-  /**
-   * GitHub logins of the ALPHACI admins (app role `admin` or a platform
-   * admin): the pipeline owners who review workflow changes. Archived users
-   * and accounts without a GitHub identity are left out.
-   */
   async listAdminGithubLogins(): Promise<string[]> {
     const result = await this.databaseService.query<{ login: string }>(
       `
@@ -502,7 +437,6 @@ export class ProjectsRepository
     return result.rows[0]?.app_role ?? 'member';
   }
 
-  /** Admin-granted extras on top of the persona (identity.app_users.special_access). */
   async findSpecialAccess(userId: string): Promise<SpecialAccess[]> {
     const result = await this.databaseService.query<{
       special_access: string[] | null;
@@ -512,13 +446,6 @@ export class ProjectsRepository
     return parseSpecialAccess(result.rows[0]?.special_access ?? []);
   }
 
-  /**
-   * Active workspace members whose global persona is 'lead' — the QA
-   * verification-runs notification recipients for "workspace leads". Deliberately
-   * app_role = 'lead' only (not admin too): callers that also want admins
-   * notified add the project owner / actor's own admin-ness separately, so
-   * this stays a precise, single-purpose lookup.
-   */
   async listWorkspaceLeadIds(workspaceId: string): Promise<string[]> {
     const result = await this.databaseService.query<{ id: string }>(
       `
@@ -534,7 +461,6 @@ export class ProjectsRepository
     return result.rows.map((row) => row.id);
   }
 
-  /** Active workspace members whose persona is 'lead' or 'member' (developer). */
   async listWorkspaceLeadAndDeveloperIds(
     workspaceId: string,
   ): Promise<string[]> {
@@ -552,7 +478,6 @@ export class ProjectsRepository
     return result.rows.map((row) => row.id);
   }
 
-  /** Active workspace members with a team persona, ordered by login. */
   async listWorkspaceMembers(
     workspaceId: string,
   ): Promise<
@@ -579,7 +504,6 @@ export class ProjectsRepository
     return result.rows;
   }
 
-  /** The owning user of a provisioned project, or null if it does not exist. */
   async findOwnerId(projectId: string): Promise<string | null> {
     const result = await this.databaseService.query<{ user_id: string }>(
       `SELECT user_id FROM projects.provisioned_projects WHERE id = $1 LIMIT 1;`,
@@ -588,7 +512,6 @@ export class ProjectsRepository
     return result.rows[0]?.user_id ?? null;
   }
 
-  /** The GitHub login recorded for a user, or null if the user is unknown. */
   async findUserLogin(userId: string): Promise<string | null> {
     const result = await this.databaseService.query<{ login: string }>(
       `SELECT login FROM identity.app_users WHERE id = $1 LIMIT 1;`,
@@ -597,11 +520,6 @@ export class ProjectsRepository
     return result.rows[0]?.login ?? null;
   }
 
-  /**
-   * The columns the team project explorer needs for every project a
-   * workspace owns. Capped like the other workspace-wide reads; a team with
-   * more projects than this has outgrown a single explorer page.
-   */
   async listWorkspaceProjectSummaries(workspaceId: string): Promise<
     Array<{
       id: string;
@@ -634,11 +552,6 @@ export class ProjectsRepository
     return result.rows;
   }
 
-  /**
-   * Summary columns for the given projects that `userId` may see, under the
-   * same visibility predicate as findByIdAndUser's default read. Projects the
-   * caller cannot see are simply absent from the result.
-   */
   async listVisibleSummariesByIds(
     ids: string[],
     userId: string,
@@ -713,14 +626,6 @@ export class ProjectsRepository
     return result.rows[0] ?? null;
   }
 
-  /**
-   * Same role-aware visibility predicate as the default branch of
-   * findByIdAndUser above, keyed on repoFullName instead of the project id
-   * -- backs PROJECT_VISIBILITY_LOOKUP (see project-visibility.port.ts) for
-   * callers, like /ci/runs, that only have the repository name. Matches
-   * case-insensitively for the same reason deleteByRepoFullName does: GitHub
-   * repo names are case-insensitive.
-   */
   async listVisibleReportProjects(
     userId: string,
     workspaceId?: string,
@@ -741,11 +646,6 @@ export class ProjectsRepository
     return result.rows.map((r) => r.id);
   }
 
-  /**
-   * Every provisioned (not failed, orphaned or still provisioning) repository
-   * the caller may see, with no page cap. Backs the admin bulk operations that
-   * must reach all of them (list endpoints are capped at 100).
-   */
   async listVisibleProvisioned(
     userId: string,
   ): Promise<
@@ -769,11 +669,6 @@ export class ProjectsRepository
     return result.rows;
   }
 
-  /**
-   * Whether the project row exists at all, regardless of who is asking. Only
-   * for telling "gone" apart from "not yours" after a user-scoped lookup
-   * missed -- never for authorizing anything.
-   */
   async existsById(id: string): Promise<boolean> {
     const result = await this.databaseService.query<{ found: 1 }>(
       `
@@ -809,15 +704,6 @@ export class ProjectsRepository
     );
   }
 
-  /**
-   * Hard-delete a provisioned_projects row by its primary key.
-   * CASCADE takes care of ci.project_ci_tokens automatically.
-   * Scoped to userId to prevent cross-user deletions.
-   * Returns true if a row was deleted, false if not found or wrong user.
-   *
-   * Uses the same visibility rule as findByIdAndUser. The caller checks the
-   * persona before disconnecting a visible project.
-   */
   async deleteByIdAndUser(
     id: string,
     userId: string,
@@ -849,14 +735,9 @@ export class ProjectsRepository
     return (result.rowCount ?? 0) > 0;
   }
 
-  /**
-   * Set status = 'orphaned' for all project IDs in the given set.
-   * Only touches rows owned by userId.
-   */
   async markOrphaned(ids: string[], userId: string): Promise<number> {
     if (ids.length === 0) return 0;
 
-    // Build $2, $3, … placeholders for the id list ($1 = userId)
     const placeholders = ids.map((_, i) => `$${i + 2}`).join(', ');
 
     const result = await this.databaseService.query(
@@ -882,10 +763,6 @@ export class ProjectsRepository
     return result.rowCount ?? 0;
   }
 
-  /**
-   * Reset orphaned status back to provisioned for repos that reappeared
-   * or were re-verified. Scoped to userId.
-   */
   async markReachable(ids: string[], userId: string): Promise<number> {
     if (ids.length === 0) return 0;
 
@@ -914,20 +791,6 @@ export class ProjectsRepository
     return result.rowCount ?? 0;
   }
 
-  /**
-   * Hard-deletes every provisioned project row whose repo_full_name matches
-   * (case-insensitive). Used by two callers that both confirm — via the
-   * GitHub API or a `repository` `deleted` webhook — that the repo is
-   * actually gone, not just unreachable:
-   *   - RepositoryDeletedListener.handle() (live webhook path)
-   *   - ProjectReconciliationService.reconcileDeletedRepos() (scheduled backlog sweep)
-   * GitHub reports both org-wide with no user context, so unlike
-   * deleteByIdAndUser() this is NOT scoped to a userId; it matches purely on
-   * repo_full_name across every owner. CASCADE to ci.project_ci_tokens
-   * applies automatically — same table/FK as deleteByIdAndUser(). Returns
-   * the id + user_id of each row it deleted so the caller can still emit a
-   * per-owner audit/notification event.
-   */
   async deleteByRepoFullName(
     repoFullName: string,
   ): Promise<Array<{ id: string; user_id: string }>> {
@@ -945,21 +808,6 @@ export class ProjectsRepository
     return result.rows;
   }
 
-  /**
-   * Lists every tracked project system-wide (all users, all workspaces) —
-   * just the columns needed to check GitHub and delete confirmed-gone rows.
-   * Backs ProjectReconciliationService.reconcileDeletedRepos(), the scheduled sweep that
-   * catches repos deleted on GitHub before the repository.deleted webhook
-   * path existed.
-   *
-   * Capped at 5,000 rows in a single pass rather than following listByUser's
-   * 100-row cap: this is a full-table reconciliation script run a few times
-   * a day (see src/scripts/reconcile-deleted-repos.ts), not a
-   * user-interactive request, so a higher ceiling is appropriate. 5,000 is
-   * comfortably above current project volume; if the table grows past that,
-   * switch this to batched keyset pagination rather than raising the cap
-   * further.
-   */
   async listAllRepoFullNames(): Promise<
     Array<{ id: string; repo_full_name: string; user_id: string }>
   > {

@@ -58,9 +58,6 @@ describe('WorkspacesRepository', () => {
     expect(query.mock.calls[0][0]).toContain("member_status = 'active'");
   });
 
-  /* Personal workspaces were removed: a workspace IS a team, and the only way
-   * into one is being added as a member. Nothing in the repository may create
-   * a workspace on a caller's behalf. */
   it('exposes no way to create a workspace implicitly', () => {
     expect(
       (repository as unknown as Record<string, unknown>)

@@ -4,10 +4,6 @@ import type { ProjectLinkPort } from '#kernel/ports/project-link.port';
 import type { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectDashboardService } from './project-dashboard.service';
 
-/**
- * The repository Audit tab: visibility is the same predicate as the rest of the
- * app (ProjectsRepository.findByIdAndUser), not "the repository's creator".
- */
 describe('ProjectDashboardService.listProjectAuditEvents', () => {
   const repoRow = { id: 'repo-1', user_id: 'creator' };
   const event = {
@@ -56,7 +52,6 @@ describe('ProjectDashboardService.listProjectAuditEvents', () => {
       {} as never,
       {} as never,
       {} as never,
-      // Audit recording off: no GitHub activity is read before the listing.
       { syncIfDue: jest.fn().mockResolvedValue(null) } as never,
     );
     return { service, findByIdAndUser, listProjectEvents, getProjectFolder };

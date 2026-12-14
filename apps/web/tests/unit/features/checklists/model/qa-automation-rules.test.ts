@@ -176,7 +176,6 @@ describe('normalizeRunAutomation', () => {
           },
         ],
         failuresTruncated: false,
-        // Neither is in this payload: an older pipeline, so the list falls back.
         passes: null,
         cases: null,
       },

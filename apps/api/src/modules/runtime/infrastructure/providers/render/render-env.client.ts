@@ -38,15 +38,9 @@ import {
 
 const RENDER_API_URL = 'https://api.render.com/v1';
 
-/** Render's largest page for the env-var list (it defaults to 20). */
 const RENDER_ENV_VARS_PAGE_SIZE = 100;
-/** A service with more than 5,000 variables is refused, not half-read. */
 const RENDER_ENV_VARS_MAX_PAGES = 50;
 
-/**
- * The commit an image was built from, read from its `sha-<commit>` tag (the
- * tag the ALPHACI pipeline pushes). Null for any other tag or a digest.
- */
 export function commitFromImageRef(ref: string | undefined): string | null {
   const match = /:sha-([0-9a-f]{7,40})$/i.exec(ref?.trim() ?? '');
   return match?.[1]?.toLowerCase() ?? null;
@@ -168,15 +162,6 @@ export class RenderEnvClient implements DeploymentProvider {
     };
   }
 
-  /**
-   * Writes the whole env-var set for the service.
-   *
-   * `lane` and `gitBranch` are deliberately unused: a Render service holds one
-   * set of variables, so there is nothing to scope them to. Per-branch values
-   * on Render would mean one service per branch, which this product does not
-   * provision. Capabilities advertises `perBranchEnvVars: ['vercel']` so the UI
-   * can say so rather than implying an isolation that does not exist.
-   */
   async upsertEnvironmentVariables(
     input: UpsertProviderEnvInput,
   ): Promise<ProviderProvisionResult> {
@@ -212,7 +197,6 @@ export class RenderEnvClient implements DeploymentProvider {
     };
   }
 
-  /** Scope-blind for the same reason as the upsert above: one set per service. */
   async deleteEnvironmentVariable(
     input: DeleteProviderEnvInput,
   ): Promise<{ key: string; status: 'removed' }> {
@@ -308,18 +292,10 @@ export class RenderEnvClient implements DeploymentProvider {
         createdAt: deploy.createdAt ?? new Date().toISOString(),
         startedAt: deploy.startedAt ?? null,
         readyAt: deploy.finishedAt ?? null,
-        // An image-backed service has no commit of its own; the pipeline tags
-        // every image it pushes with the commit it built (`sha-<commit>`).
         commitSha: deploy.commit?.id || commitFromImageRef(deploy.image?.ref),
         commitMessage: deploy.commit?.message ?? null,
-        // Render's deploy payload names the trigger, not a person.
         createdBy: null,
         trigger: deploy.trigger ?? null,
-        // Render serves every deploy of a service from one stable URL, and
-        // its deploy payload carries no lane, PR, or per-deploy console
-        // link. Callers fall back to the target's public URL for the first
-        // of these; the rest have no Render equivalent. Render's own preview
-        // environments are a separate API surface and are not wired up.
         deploymentUrl: null,
         environment: null,
         pullRequestNumber: null,
@@ -328,11 +304,6 @@ export class RenderEnvClient implements DeploymentProvider {
       }));
   }
 
-  /**
-   * Puts an earlier deploy back live: Render redeploys that deploy's build or
-   * image as a new "rollback" deploy, without building anything. Render's
-   * auto-deploy is left as it is, so the next pipeline deploy replaces it.
-   */
   async rollbackDeploy(
     input: ProviderRollbackInput,
   ): Promise<ProviderRollbackResult> {
@@ -359,12 +330,6 @@ export class RenderEnvClient implements DeploymentProvider {
   }
 
   async queryLogs(input: ProviderLogQuery): Promise<ProviderLogPage> {
-    // Render's log API is keyed by workspace owner, not just the service.
-    // Throwing (rather than returning an empty page) matters here: callers
-    // must be able to tell "this target isn't linked yet" apart from
-    // "Render genuinely has zero log lines right now" — collapsing them into
-    // the same empty result would silently misreport an unlinked target as
-    // live-but-quiet.
     if (!input.renderOwnerId?.trim()) {
       throw new Error(
         'Render owner ID is not linked to this target — run Sync to link it, then reopen logs.',
@@ -376,10 +341,6 @@ export class RenderEnvClient implements DeploymentProvider {
       input.targetId,
       input,
     );
-    // Plain fetch, not fetchWithRetry: this is the polled path (every open log
-    // console, via the shared poller), and retrying a 429 here would add
-    // requests while the key is already limited. A final 429 becomes a typed
-    // error so the caller can cool down for as long as Render asks.
     const response = await fetch(
       `${RENDER_API_URL}/logs?${params.toString()}`,
       { headers: this.headers(input.token) },
@@ -388,19 +349,9 @@ export class RenderEnvClient implements DeploymentProvider {
     await this.assertOk(response, 'Render logs could not be loaded');
     const data = (await response.json()) as RenderLogsPayload;
 
-    // mapRenderLogsPage needs the direction actually requested (defaulting
-    // to 'backward', same as buildRenderLogsQueryParams above) to know
-    // whether the payload arrived newest-first and must be reversed before
-    // its stable sort.
     return mapRenderLogsPage(data, input.direction ?? 'backward');
   }
 
-  /**
-   * Thin compatibility wrapper: queryLogs owns the real Render mapping
-   * (including the label -> level/type/instance fix), this just flattens its
-   * richer page shape back to the pre-parity return type for any caller
-   * still on the old operation.
-   */
   async getLogs(input: ProviderLogsInput): Promise<ProviderLogEntry[]> {
     const { type, ...rest } = input;
     const page = await this.queryLogs({
@@ -688,12 +639,6 @@ export class RenderEnvClient implements DeploymentProvider {
     return ownerId || null;
   }
 
-  /**
-   * Every variable of the service. Render lists 20 at a time and its PUT
-   * replaces the whole set, so a write built from one page would delete every
-   * variable past it. When a full page cannot be followed to the next, or the
-   * list never ends, this throws: a write must never follow a partial read.
-   */
   private async listEnvironmentVariables(
     token: string,
     targetId: string,

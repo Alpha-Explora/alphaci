@@ -17,10 +17,6 @@ import type {
 import { roleGateMessage } from '../../model/role-gate-rules';
 import { useApiResource } from '../../view-models/use-hierarchy-resource';
 
-/**
- * A repository's configuration names and metadata. GET never returns a value
- * (write-only broker), so nothing here ever holds one.
- */
 export function useRepositoryConfigurationViewModel(repositoryId: string) {
   return useApiResource<RepositoryConfigurationResponse>(
     () => getRepositoryConfiguration(repositoryId),
@@ -28,11 +24,6 @@ export function useRepositoryConfigurationViewModel(repositoryId: string) {
   );
 }
 
-/**
- * Writing one variable or secret. The value goes straight to the backend
- * (which seals secrets before GitHub) and is never read back. Production
- * scope is blocked, so every write is non-production.
- */
 export function useConfigWriteViewModel({
   repositoryId,
   configurationType,
@@ -101,7 +92,6 @@ export function useConfigWriteViewModel({
   };
 }
 
-/** Deleting one variable or secret by name. */
 export function useConfigDeleteViewModel({
   repositoryId,
   configurationType,

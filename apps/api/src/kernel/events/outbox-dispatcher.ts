@@ -3,14 +3,6 @@ import { Injectable } from '@nestjs/common';
 import type { PendingOutboxEvent } from './outbox.repository';
 import { isRegisteredOutboxTopic } from './outbox-topics';
 
-/**
- * A context-owned consumer of one or more serialisable outbox topics.
- *
- * Handlers register their topic ownership at module initialisation time.  The
- * registry is intentionally transport-neutral so the same contract can later
- * be hosted by a worker or a separately deployed service without moving
- * business code into the outbox repository.
- */
 export interface OutboxTopicHandler {
   readonly topics: readonly string[];
   handle(event: PendingOutboxEvent): Promise<void>;

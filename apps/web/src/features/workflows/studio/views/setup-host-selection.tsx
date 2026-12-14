@@ -15,14 +15,12 @@ import {
 } from '../model/setup-host-assignment-rules';
 import type { useSetupHostSelection } from '../view-models/use-setup-host-selection';
 
-/** Select value for the workspace's only connected machine, chosen by the server. */
 const AUTOMATIC = 'automatic';
 
 type AssignmentConfig = NonNullable<
   EnvironmentDraft['hostAssignment']
 >['config'];
 
-/** A change to one environment's assignment config. */
 type ConfigChange = (
   index: number,
   update: (config: AssignmentConfig) => AssignmentConfig,
@@ -42,18 +40,13 @@ export function SetupHostSelection({
   runtimes,
 }: {
   environments: readonly EnvironmentDraft[];
-  /** Each environment's problem, or null; computed once by the wizard. */
   hostProblems: readonly (string | null)[];
   hostSelection: ReturnType<typeof useSetupHostSelection>;
   onChange: (value: EnvironmentDraft[]) => void;
-  /** The slots each environment's host runs: one, or backend and frontend for two repositories. */
   slots: readonly HostSlot[];
-  /** Each slot's container port and health path, from the backend's catalog. */
   runtimes?: SlotRuntimes;
 }) {
   const workspace = useRef(vm.workspaceId);
-  // A different project type behind a slot brings its own port and health
-  // path to the values that were only pre-filled.
   const pastRuntimes = useRef(runtimes);
   useEffect(() => {
     const previous = pastRuntimes.current;
@@ -178,7 +171,6 @@ function SetupHostRow({
   environment: EnvironmentDraft;
   index: number;
   choices: readonly MachineSummary[];
-  /** Why this environment's assignment cannot be sent yet, or null. */
   problem: string | null;
   select: (index: number, value: string) => void;
   change: ConfigChange;
@@ -189,8 +181,6 @@ function SetupHostRow({
   const binding = environment.hostAssignment;
   const single = choices.length === 1 ? choices[0]! : null;
   const value = binding ? (binding.machineId ?? AUTOMATIC) : '';
-  // The problem is plain text, read with the fields it concerns; the Delivery
-  // step's one live region announces that Continue is held.
   const describedBy = problem ? messageId : undefined;
   return (
     <fieldset className="wizard-machines__row">
@@ -260,11 +250,7 @@ function SetupAssignmentFields({
 > & { problemId?: string }) {
   const binding = environment.hostAssignment;
   if (!binding) return null;
-  // The fields of an assignment that has a problem are marked invalid and read
-  // the problem out with the field.
   const invalid = invalidAttributes(problemId);
-  // One container port and health path per container: with two repositories
-  // the host runs the backend and the frontend, so each field names its own.
   const prefix = (slot: HostSlot) =>
     slots.length > 1 ? `${SLOT_LABELS[slot]} ` : '';
   return (
@@ -324,14 +310,12 @@ function SetupAssignmentFields({
   );
 }
 
-/** The fields of an assignment that has a problem are marked invalid and read the problem out with the field. */
 function invalidAttributes(problemId?: string) {
   return problemId
     ? { 'aria-invalid': true, 'aria-describedby': problemId }
     : {};
 }
 
-/** Production reaches the environment through an existing URL or the automatic tunnel. */
 function ProductionIngressFields({
   binding,
   index,
@@ -353,8 +337,6 @@ function ProductionIngressFields({
           onChange={(event) =>
             change(index, (config) => ({
               ...config,
-              // A tunnel's address is created by the machine, so the mode
-              // switch clears any typed URL.
               ingress:
                 event.target.value === 'tunnel'
                   ? { mode: 'tunnel', publicUrl: null }

@@ -1,14 +1,7 @@
 import { z } from 'zod';
 
-/** Any JSON object: the shape of a metadata, settings or summary column. */
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
 
-/**
- * JSON text from outside this process (a file, an environment variable, a
- * response body, a repository's file), checked against `schema`. Throws a
- * TypeError naming `source` when the text is not JSON or does not match, so a
- * bad value fails where it enters instead of where a field is first read.
- */
 export function parseJson<Schema extends z.ZodType>(
   schema: Schema,
   text: string,
@@ -23,10 +16,6 @@ export function parseJson<Schema extends z.ZodType>(
   return check(schema, value, source);
 }
 
-/**
- * A json/jsonb column. pg returns it parsed, or as JSON text when the query
- * casts it to text, so both arrive here and leave checked against `schema`.
- */
 export function jsonColumn<Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,
@@ -35,6 +24,21 @@ export function jsonColumn<Schema extends z.ZodType>(
   return typeof value === 'string'
     ? parseJson(schema, value, column)
     : check(schema, value, column);
+}
+
+export function parseJsonOrUndefined(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+export function jsonMessage(text: string): string | undefined {
+  const value = parseJsonOrUndefined(text);
+  if (typeof value !== 'object' || value === null) return undefined;
+  const message = (value as Record<string, unknown>)['message'];
+  return typeof message === 'string' ? message : undefined;
 }
 
 function check<Schema extends z.ZodType>(

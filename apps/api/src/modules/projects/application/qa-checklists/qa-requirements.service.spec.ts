@@ -137,7 +137,6 @@ function setup({
   manage?: boolean;
   row?: QaChecklistRow | null;
   iteration?: ProjectIterationRow;
-  /** The deployment's testCaseAuthors option; omitted builds no options port. */
   authors?: 'qa-team' | 'qa-team-and-leads';
 } = {}) {
   const checklists = {
@@ -231,9 +230,7 @@ function setup({
     testCases,
     audit,
     notifications,
-    // No team to-dos in these tests.
     { deleteByDeliveryProject: jest.fn().mockResolvedValue(0) } as never,
-    // 'qa-team' is the catalog default for the option.
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
     }),
@@ -624,7 +621,6 @@ describe('QaRequirementsService reads', () => {
           'run-1',
           [
             runFact({ status: 'passed' }),
-            // A legacy 'in_progress' folds into pending, like the per-run tally.
             runFact({ sourceItemId: 'item-2', status: 'in_progress' }),
           ],
         ],
@@ -686,7 +682,6 @@ describe('QaRequirementsService.createBatch', () => {
       'Search',
       'Profile',
     ]);
-    // The same shape the single create returns.
     expect(result.requirements[0]).toMatchObject({
       kind: 'functional',
       deliveryProjectId: DP,
@@ -791,7 +786,6 @@ describe('QaRequirementsService.createBatch', () => {
     });
     expect(checklists.createManyWithItems).not.toHaveBeenCalled();
 
-    // Exactly 20 is fine.
     await expect(
       service.createBatch(DP, 'lead-1', {
         kind: 'system',
@@ -1096,7 +1090,6 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             runFact({ status: 'failed', defectSeverity: 'minor' }),
             runFact({ status: 'failed', defectSeverity: null }),
             runFact({ status: 'returned_to_dev', defectSeverity: null }),
-            // Not open defects, whatever severity they still carry.
             runFact({ status: 'passed', defectSeverity: 'major' }),
             runFact({ status: 'pending', defectSeverity: 'blocker' }),
           ],
@@ -1127,20 +1120,18 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
         [
           'req-1',
           [
-            done('i-no-run-item'), // ready: no run item
-            done('i-pending'), // ready: run item pending
-            done('i-passed'), // decided
-            done('i-failed'), // decided
-            done('i-blocked'), // decided
-            done('i-returned'), // returned bucket, not ready
-            done('i-legacy'), // legacy in_progress run item is not pending
+            done('i-no-run-item'),
+            done('i-pending'),
+            done('i-passed'),
+            done('i-failed'),
+            done('i-blocked'),
+            done('i-returned'),
+            done('i-legacy'),
             itemRow({ id: 'i-todo', progress: 'todo' }),
             itemRow({ id: 'i-working', progress: 'in_progress' }),
             itemRow({ id: 'i-todo-pending', progress: 'todo' }),
           ],
         ],
-        // The feed lists active requirements only, so an archived one's done
-        // item never counts even when the overview includes archived rows.
         ['req-arch', [done('i-archived', 'req-arch')]],
       ]),
     );
@@ -1159,7 +1150,6 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             runFact({ sourceItemId: 'i-returned', status: 'returned_to_dev' }),
             runFact({ sourceItemId: 'i-legacy', status: 'in_progress' }),
             runFact({ sourceItemId: 'i-todo-pending', status: 'pending' }),
-            // A run item whose source requirement item was deleted.
             runFact({ sourceItemId: null, status: 'pending' }),
           ],
         ],
@@ -1349,7 +1339,6 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
       'viewerMembership',
     ]);
     expect(projectRuns.findLatestRunHeadlines).toHaveBeenCalledTimes(1);
-    // Batched by Iteration: each Project's CURRENT one, in one query each.
     expect(
       iterationRepository.findCurrentByDeliveryProjects,
     ).toHaveBeenCalledWith(ids);

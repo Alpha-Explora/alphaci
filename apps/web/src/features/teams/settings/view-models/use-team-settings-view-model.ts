@@ -15,7 +15,6 @@ import { ApiError } from '@/shared/api/request';
 
 import type { Team } from '../../model/teams-types';
 
-/** One action at a time: the buttons that would start a second are disabled. */
 export type TeamSettingsStatus = 'idle' | 'saving' | 'working' | 'deleting';
 
 export interface TeamSettingsViewModel {
@@ -24,17 +23,14 @@ export interface TeamSettingsViewModel {
   description: string;
   setName: (value: string) => void;
   setDescription: (value: string) => void;
-  /** The details differ from what is saved. */
   dirty: boolean;
   archived: boolean;
-  /** Active members who could take the Lead (never the current Lead). */
   candidates: GroupMember[];
   transferTo: string;
   setTransferTo: (value: string) => void;
   confirmTransfer: boolean;
   askConfirmTransfer: () => void;
   cancelTransfer: () => void;
-  /** Safe to render; never an API object. */
   message: string | null;
   error: string | null;
   save: () => Promise<void>;
@@ -63,17 +59,9 @@ function deleteErrorMessage(cause: unknown): string {
   return 'The team could not be deleted. Please try again.';
 }
 
-/**
- * ViewModel for everything a Lead can change about the team itself: details,
- * the Lead, archive / reopen, and delete. It was the team rail's Settings
- * section, with its writes made from the view; it is the Settings page's Team
- * tab now, and the writes live here.
- */
 export function useTeamSettingsViewModel(options: {
   team: Team;
-  /** The team changed (renamed, archived, Lead moved): re-read it. */
   onChanged?: () => void;
-  /** The team is gone: drop it from the header and the page. */
   onDeleted?: (teamId: string) => void;
 }): TeamSettingsViewModel {
   const { team, onChanged, onDeleted } = options;
@@ -92,8 +80,6 @@ export function useTeamSettingsViewModel(options: {
     [team.id],
   );
 
-  // Ownership can only move to an active member who can manage the team: a
-  // Lead or an Admin (role 'admin' here, derived from the app role).
   const candidates = (members.data ?? []).filter(
     (member) => member.memberStatus === 'active' && member.role === 'admin',
   );

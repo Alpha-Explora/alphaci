@@ -18,7 +18,6 @@ export class ReleaseArtifactDto {
   @IsIn(['backend', 'frontend', 'standalone'])
   slot!: 'backend' | 'frontend' | 'standalone';
 
-  /** image@sha256:<64 hex>; tags are refused. */
   @IsString()
   @MaxLength(512)
   reference!: string;
@@ -39,7 +38,6 @@ export class WorkflowRunDto {
   url!: string;
 }
 
-/** New-mode release registration: the request names its source environment. */
 export class RegisterReleaseDto {
   @Matches(REPO, { message: 'repoFullName must be owner/repo' })
   repoFullName!: string;

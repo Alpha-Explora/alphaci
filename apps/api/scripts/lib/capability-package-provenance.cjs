@@ -10,8 +10,6 @@ const SOURCE_REPOSITORY = 'github.com/Alpha-Explora/alphaci';
 const AUTHORITATIVE_SOURCE = 'apps/api/src/kernel/composition/catalog.source.json';
 const PROVENANCE_FILE = 'provenance.json';
 
-// This ordered set is the digest contract. provenance.json is excluded because
-// including it would make the artifact digest self-referential.
 const CANONICAL_PACKAGE_FILES = Object.freeze([
   'package.json',
   'catalog.json',

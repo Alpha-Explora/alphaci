@@ -24,14 +24,6 @@ import {
 import { CheckIcon, CopyIcon } from '../clone-card';
 import { WorkspaceEmpty, WorkspaceError } from './workspace-states';
 
-/**
- * The Commits tab: the repository's commits on one branch, newest first, the
- * branch chosen with the one selector at the top. Every commit says where it
- * came from: the pull request that brought it in (opened in the Pull requests
- * tab here), an "ALPHACI setup" label for what ALPHACI's own GitHub App wrote,
- * or — on dev, uat and main, when a person pushed it — a "Direct push" tag:
- * it skipped review, which is the thing this list exists to make visible.
- */
 export function CommitsSection({
   projectId,
   initialBranch,
@@ -39,11 +31,8 @@ export function CommitsSection({
   onBrowseCommit,
 }: Readonly<{
   projectId: string;
-  /** The branch to open on (a deep link); without one, the server's default. */
   initialBranch?: string | null;
-  /** Opens the Pull requests tab on this pull request. Without it, titles are plain text. */
   onOpenPullRequest?: (pullRequestNumber: number) => void;
-  /** Opens the Code tab at this commit. Without it, there is no "Browse files". */
   onBrowseCommit?: (commit: BrowseCommit) => void;
 }>) {
   const vm = useProjectCommitsViewModel({ projectId, initialBranch });
@@ -83,7 +72,6 @@ export function CommitsList({
   );
 }
 
-/** The one branch selector: dev, uat, main as the repository has them. */
 function BranchSelect({ vm }: Readonly<{ vm: ProjectCommitsViewModel }>) {
   const selectId = useId();
   if (vm.branchOptions.length === 0) return null;
@@ -211,7 +199,6 @@ function CommitsSkeleton() {
   );
 }
 
-/** A stale GitHub session gets a way forward; anything else, a retry. */
 function CommitsError({ vm }: Readonly<{ vm: ProjectCommitsViewModel }>) {
   if (!vm.signInHref)
     return <WorkspaceError message={vm.error ?? ''} onRetry={vm.retry} />;
@@ -297,7 +284,6 @@ function CommitItem({
   );
 }
 
-/** The "<>" code glyph GitHub uses for browsing a commit's files. */
 function BrowseIcon() {
   return (
     <svg
@@ -348,11 +334,6 @@ function CommitTitle({
   );
 }
 
-/**
- * The short SHA behind a copy icon, as GitHub shows it; a click copies the
- * full SHA and the icon turns to a check. Clipboard refusal is quiet: the SHA
- * is on screen.
- */
 function CopySha({
   sha,
   shortSha,
@@ -373,9 +354,7 @@ function CopySha({
       setCopied(true);
       if (timer.current !== null) window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setCopied(false), 1_600);
-    } catch {
-      // Refused or unavailable: nothing to escalate.
-    }
+    } catch {}
   }
 
   return (

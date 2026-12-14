@@ -68,7 +68,6 @@ jest.mock(
   }),
 );
 
-// The create view reads which deployment providers exist (on-prem or not).
 jest.mock(
   '../../../../../../src/features/workflows/studio/data/deployment-providers-repository',
   () => ({
@@ -104,9 +103,6 @@ describe('useWorkflowStudioViewModel', () => {
   async function renderVm(props?: { guest?: boolean; session?: null }) {
     let snapshot: ReturnType<typeof useWorkflowStudioViewModel> | null = null;
     function Probe() {
-      /* A probe component exists to hand the hook's return value back to the
-       * test — the one shape this rule cannot model, since the write IS the
-       * assertion and there is no effect to move it into. */
       // eslint-disable-next-line react-hooks/globals
       snapshot = useWorkflowStudioViewModel({
         guest: props?.guest ?? false,
@@ -119,8 +115,6 @@ describe('useWorkflowStudioViewModel', () => {
     act(() => {
       root!.render(<Probe />);
     });
-    // Flush the initial data loads (catalog, history, projects) so their state
-    // updates settle inside act before assertions run.
     await act(async () => {
       await Promise.resolve();
     });
@@ -130,7 +124,6 @@ describe('useWorkflowStudioViewModel', () => {
   function renderVmSync(props?: { guest?: boolean; session?: null }) {
     let snapshot: ReturnType<typeof useWorkflowStudioViewModel> | null = null;
     function Probe() {
-      // See renderVm above — same probe pattern, same reason.
       // eslint-disable-next-line react-hooks/globals
       snapshot = useWorkflowStudioViewModel({
         guest: props?.guest ?? false,
@@ -151,7 +144,6 @@ describe('useWorkflowStudioViewModel', () => {
     expect(get()!.activeView).toBe('current');
     act(() => get()!.openIndividualSetup());
     expect(get()!.activeView).toBe('setup');
-    // No Developer here (no session), so there is no Project to choose.
     expect(get()!.projectChoice).toBeNull();
   });
 

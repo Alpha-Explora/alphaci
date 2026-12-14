@@ -17,10 +17,6 @@ import type {
   FeedbackStatus,
 } from '../model/admin-types';
 
-/* The only place in this domain that performs I/O. View-models call these;
- * views never do. */
-
-/** The page size the user list has always requested. */
 const USERS_LIMIT = 50;
 
 export const adminRepository = {
@@ -36,7 +32,6 @@ export const adminRepository = {
     return setUserAppRole(id, role);
   },
 
-  /** Unpins the user so GitHub team membership drives their role again. */
   resetUserRoleToGithub(id: string): Promise<void> {
     return resetUserAppRoleToGithub(id);
   },

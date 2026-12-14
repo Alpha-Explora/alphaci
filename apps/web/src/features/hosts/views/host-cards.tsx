@@ -131,7 +131,6 @@ export function AddHostForm({ vm }: { vm: HostsVm }) {
   );
 }
 
-/** The recommended path: one file that carries the code and cleans up after itself. */
 function DownloadOption({ vm, guide }: { vm: HostsVm; guide: PlatformGuide }) {
   return (
     <div className="hosts-option">
@@ -158,7 +157,6 @@ function DownloadOption({ vm, guide }: { vm: HostsVm; guide: PlatformGuide }) {
   );
 }
 
-/** The manual path: paste a command, then paste the code when it asks. */
 function CommandSteps({
   receipt,
   guide,
@@ -191,7 +189,6 @@ function CommandSteps({
   );
 }
 
-/** The file first when this installer version has one; otherwise the command. */
 function InstallOptions({
   vm,
   receipt,

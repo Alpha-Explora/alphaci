@@ -24,9 +24,6 @@ import {
   sonarValue,
 } from '../../../../../src/features/runs/test-report/model/sonar-rules';
 
-/* `realCases` is a real run: the starter pack against the logistics2cicd
- * frontend's uat site, summarised by the central workflow (2026-10-09). */
-
 describe('normalizeTestCases', () => {
   it('reads every real record, with its description, notes, steps and error', () => {
     const cases = normalizeTestCases(realCases)!;
@@ -148,7 +145,6 @@ describe('SonarCloud wording', () => {
       'cognitive_complexity',
     );
     expect(sonarValue('coverage', '74.1')).toBe('74.1%');
-    // SonarCloud sends coverage on new code unrounded: one decimal, as SonarCloud shows it.
     expect(sonarValue('new_coverage', '96.27659574468085')).toBe('96.3%');
     expect(sonarValue('duplicated_lines_density', '0.0')).toBe('0.0%');
     expect(sonarValue('new_coverage', '80')).toBe('80%');

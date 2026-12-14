@@ -92,12 +92,10 @@ describe('iterationNextStep', () => {
     const older = deliveredWire();
     delete older.canStartNext;
     expect(iterationNextStep(current(older), 'qa')).toEqual({ kind: 'none' });
-    // canStartNext alone is enough: no carry-over list is needed any more.
     expect(
       iterationNextStep(current(deliveredWire({ canStartNext: true })), 'lead')
         .kind,
     ).toBe('start');
-    // A role the client does not know as a starter never sees Start.
     expect(iterationNextStep(current(startableWire()), 'qa')).toEqual({
       kind: 'none',
     });

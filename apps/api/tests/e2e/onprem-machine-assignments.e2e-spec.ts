@@ -63,7 +63,6 @@ describe('Reusable machine assignment authorization', () => {
     requestId: randomUUID(),
     config,
   });
-  /** The tunnel report of the environment's machine assignment. */
   const currentTunnel = async () =>
     (
       (await assignments.current(
@@ -141,7 +140,6 @@ describe('Reusable machine assignment authorization', () => {
     await pool.query('DELETE FROM identity.app_users WHERE id=$1', [userId]);
     await pool.end();
   });
-  /** Enrolls a healthy machine, optionally replacing another; returns its id. */
   const enroll = async (replacesMachineId?: string) => {
     const code = hashMachineSecret(randomUUID());
     await machines.createEnrollment(
@@ -174,7 +172,6 @@ describe('Reusable machine assignment authorization', () => {
     const current = (await assignments.current(projectId, environmentId))!;
     if (result[0]?.status === 'fulfilled')
       expect((await assignments.assign(request)).id).toBe(current.id);
-    // The client's hostPort is ignored: the server picks free ports.
     const first = (current as MachineAssignment).config.ports[0]!.hostPort;
     expect(first).toBeGreaterThanOrEqual(ONPREM_PORT_RANGE.first);
     const other = await assignments.assign({
@@ -338,7 +335,6 @@ describe('Reusable machine assignment authorization', () => {
   });
   it('moves active bindings to a replacement machine with the same ports', async () => {
     const old = await enroll();
-    // Two healthy machines: a person must choose.
     await expect(
       assignments.assign({ ...input(), machineId: null }),
     ).rejects.toThrow(/Choose the machine/);
@@ -360,7 +356,6 @@ describe('Reusable machine assignment authorization', () => {
       [moved.id],
     );
     expect(reserved.rows).toEqual([{ machine_id: replacement }]);
-    // Revoking with a replacement moves them as well.
     await machines.revoke(workspaceId, replacement, machineId);
     const back = (await assignments.current(
       projectId,
@@ -408,13 +403,11 @@ describe('Reusable machine assignment authorization', () => {
       status: 'running',
       publicUrl: address,
     });
-    // An agent that predates tunnels omits the field; its reports stay as they are.
     await machines.heartbeat(hash, { agentVersion: 'test', checks: [] });
     expect(await currentTunnel()).toMatchObject({
       status: 'running',
       publicUrl: address,
     });
-    // A snapshot without this binding means its tunnel is gone.
     await machines.heartbeat(hash, {
       agentVersion: 'test',
       checks: [],
@@ -455,7 +448,6 @@ describe('Reusable machine assignment authorization', () => {
       },
     };
     const bound = await assignments.assign({ ...input(), config: boundConfig });
-    // Another environment cannot take the same name.
     await expect(
       assignments.assign({
         ...input(),
@@ -503,7 +495,6 @@ describe('Reusable machine assignment authorization', () => {
     expect(
       await assignments.environmentAddress(projectId, [environmentId]),
     ).toBe(`https://${hostname}`);
-    // Only a machine serving it receives the key.
     expect(
       await certificates.forMachine(machineId, certificate.id),
     ).toMatchObject({
@@ -519,7 +510,6 @@ describe('Reusable machine assignment authorization', () => {
     expect(await certificates.list(workspaceId)).toEqual([]);
   });
   it('gives the QA verify stage the address of the environment a branch names', async () => {
-    // Projects resolves the branch on its own table; Runtime reads the host.
     const qaRuns = new QaProjectRunsRepository(db);
     expect(await qaRuns.environmentIdsForBranch(projectId, 'dev')).toEqual([
       environmentId,
@@ -536,7 +526,6 @@ describe('Reusable machine assignment authorization', () => {
         ingress: { mode: 'tunnel', publicUrl: null },
       },
     });
-    // No address until the machine reports a running tunnel.
     expect(
       await assignments.environmentAddress(projectId, [environmentId]),
     ).toBeNull();
@@ -555,13 +544,11 @@ describe('Reusable machine assignment authorization', () => {
     expect(
       await assignments.environmentAddress(projectId, [environmentId]),
     ).toBe(address);
-    // Another environment's ids never see this host.
     expect(
       await assignments.environmentAddress(projectId, [secondEnv]),
     ).toBeNull();
     await assignments.unassign(projectId, environmentId, bound.id);
 
-    // A configured public URL is the address, with no tunnel at all.
     const configured = await assignments.assign({
       ...input(),
       config: {
@@ -644,7 +631,6 @@ describe('Reusable machine assignment authorization', () => {
     await machines.revoke(workspaceId, lone);
     expect(await assignments.current(projectId, environmentId)).toBeNull();
     expect((await reserved(lone)).rows).toEqual([]);
-    // A manual assignment needs no Unassign first: the revoked binding already ended.
     const healthy = await enroll();
     const again = await assignments.assign({ ...input(), machineId: null });
     expect(again.machineId).toBe(healthy);
@@ -657,7 +643,6 @@ describe('Reusable machine assignment authorization', () => {
       machineId: stale,
       environmentId: secondEnv,
     });
-    // Written before revocation ended bindings: the machine is revoked, its binding is not.
     await pool.query(
       'UPDATE env_provisioning.onprem_machines SET revoked_at=NOW() WHERE id=$1',
       [stale],
@@ -693,7 +678,6 @@ describe('Reusable machine assignment authorization', () => {
       },
       code,
     );
-    // Emergency revocation always succeeds, and the pending code can no longer be used.
     await machines.revoke(workspaceId, compromised);
     expect(await assignments.current(projectId, environmentId)).toBeNull();
     await expect(
@@ -776,8 +760,6 @@ describe('Reusable machine assignment authorization', () => {
           checks: [],
         }),
       ]);
-      // Revoke always succeeds. The code either wins the race or is refused cleanly;
-      // a deadlock would surface as a server error with a different message.
       expect(revoked.status).toBe('fulfilled');
       if (consumed.status === 'rejected')
         expect((consumed.reason as Error).message).toMatch(

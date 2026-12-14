@@ -1,13 +1,3 @@
-// ─── Scaffold builder ─────────────────────────────────────────────────────────
-//
-// Generates a default project scaffold — an array of { path, content } tuples
-// ready to be pushed to a freshly-created GitHub repository. The scaffold gives
-// developers a working starting point that is compatible with the ALPHACI CI/CD
-// workflows (TypeScript, ESLint, Jest with coverage, SonarQube reporting).
-//
-// Shape-aware: the scaffold structure varies by repoShape (standalone, monorepo,
-// microservices, multi-repo) as well as the technology stack.
-
 import { browserTestDevDependencies } from './application/workflows/browser-test-dependencies';
 import { buildBrowserTestStarterFiles } from './scaffolds/browser-test-starter';
 import { buildDotnetStandaloneScaffold } from './scaffolds/dotnet-scaffold';
@@ -23,30 +13,17 @@ export type { ScaffoldFile } from './scaffolds/scaffold-file';
 
 export interface BuildScaffoldOptions {
   serviceName: string;
-  /** 'nestjs' | 'nodejs' | 'nextjs' | 'react' */
   stack: string;
   includeDocker: boolean;
   nodeVersion?: string;
-  /**
-   * Declared runtime version for stacks that do not run on Node, from the
-   * catalog. `nodeVersion` means nothing to them.
-   */
   runtimeVersion?: string;
-  /**
-   * Per-repository SonarCloud key. Tokens and organization are centralized
-   * through backend-managed GitHub secrets; this is the only repo-specific
-   * Sonar identifier the generated scaffold should carry.
-   */
   sonarProjectKey?: string;
-  /** Canonical or catalog shape ID ('mono'/'multi' accepted) — defaults to 'standalone' */
   repoShape?: string;
-  // Microservices shape only: secondary (frontend) service info
   frontendStack?: string;
   frontendServiceName?: string;
   backendServiceName?: string;
 }
 
-// Convert a human-readable service name to a valid npm package name (kebab-case).
 function toPackageName(name: string): string {
   return (
     name
@@ -55,8 +32,6 @@ function toPackageName(name: string): string {
       .replaceAll(/^-+|-+$/g, '') || 'service'
   );
 }
-
-// ─── Shared file builders (all stacks) ────────────────────────────────────────
 
 function buildGitignore(): string {
   return [
@@ -76,21 +51,13 @@ function buildGitignore(): string {
   ].join('\n');
 }
 
-// Pinned dependency ranges. '*' versions made scaffolds non-reproducible and
-// broke CI the moment a major release changed behaviour (e.g. ESLint 9 dropped
-// --ext and .eslintrc support). Keep these in sync with the lint/test/build
-// commands the generated workflows run.
 const SCAFFOLD_DEV_DEPENDENCIES: Record<string, string> = {
   typescript: '^5.6.3',
   eslint: '^9.17.0',
   'typescript-eslint': '^8.18.0',
-  // Jest 30: 29 pulls a braces release with a HIGH advisory (GHSA-vfj7-8cjw-p6xm),
-  // which fails the generated dependency audit on day one.
   jest: '^30.0.0',
   'ts-jest': '^29.4.0',
   '@types/jest': '^30.0.0',
-  // Every stack ships jest.config.ts, and Jest loads a TypeScript config
-  // through ts-node; without it the unit-test job cannot start.
   'ts-node': '^10.9.2',
   '@types/node': '^22.10.0',
 };
@@ -99,8 +66,6 @@ function buildPackageJson(packageName: string, stack: string): string {
   const isNextJs = stack === 'nextjs';
   const isNestJs = stack === 'nestjs';
 
-  // Tests live in tests/ (type-checked and linted, never compiled), so
-  // compiled stacks build from tsconfig.build.json which includes src only.
   let scripts: Record<string, string>;
   if (isNextJs) {
     scripts = {
@@ -134,7 +99,6 @@ function buildPackageJson(packageName: string, stack: string): string {
   const pkg = {
     name: packageName,
     version: '0.1.0',
-    // Never published: lets the licence gate skip the app itself (--excludePrivatePackages).
     private: true,
     scripts,
     dependencies: {} as Record<string, string>,
@@ -146,8 +110,6 @@ function buildPackageJson(packageName: string, stack: string): string {
     pkg.dependencies['@nestjs/common'] = '^11.0.0';
     pkg.dependencies['@nestjs/core'] = '^11.0.0';
     pkg.dependencies['@nestjs/platform-express'] = '^11.0.0';
-    // Required NestJS peer dependencies — without them tsc cannot resolve
-    // the framework's type imports and the build job fails.
     pkg.dependencies['reflect-metadata'] = '^0.2.2';
     pkg.dependencies['rxjs'] = '^7.8.1';
     pkg.devDependencies['@nestjs/testing'] = '^11.0.0';
@@ -159,9 +121,6 @@ function buildPackageJson(packageName: string, stack: string): string {
     pkg.dependencies['react-dom'] = '^19.0.0';
     pkg.devDependencies['@types/react'] = '^19.0.0';
     pkg.devDependencies['@types/react-dom'] = '^19.0.0';
-    // Next 15 pins postcss 8.4.31, which carries HIGH advisories and fails the
-    // generated audit; npm's only offered fix is a major Next upgrade. The
-    // patched 8.5 line is compatible, and `next build` passes with it.
     pkg.overrides = { postcss: '^8.5.30' };
   }
 
@@ -176,19 +135,6 @@ function buildPackageJson(packageName: string, stack: string): string {
     pkg.devDependencies['vite'] = '8.3.0';
   }
 
-  /*
-   * The browser suite, for the stacks that render in one.
-   *
-   * The generated verify stage runs `npm run test:e2e` against the deployed
-   * uat URL, and playwright-e2e.yml fails when tests/e2e is absent. Shipping
-   * the runner and the script with the scaffold is what keeps that stage
-   * green on a project nobody has written a spec for yet - without them a
-   * fresh repository goes red at its last stage on the first promotion.
-   *
-   * Versions come from the shared browser-test dependency constant: the
-   * visual checks need @playwright/test >= 1.50 and the accessibility check
-   * needs @axe-core/playwright.
-   */
   if (isNextJs || stack === 'react') {
     scripts['test:e2e'] = 'playwright test';
     Object.assign(pkg.devDependencies, browserTestDevDependencies());
@@ -197,9 +143,6 @@ function buildPackageJson(packageName: string, stack: string): string {
   return JSON.stringify(pkg, null, 2);
 }
 
-// Base tsconfig covers src AND tests so `tsc --noEmit` type-checks the test
-// suites. Emit settings (rootDir/outDir) live in tsconfig.build.json so tests
-// are never compiled into dist.
 function buildTsConfig(stack: string): string {
   const isNextJs = stack === 'nextjs';
   const isReact = stack === 'react';
@@ -224,8 +167,6 @@ function buildTsConfig(stack: string): string {
   return JSON.stringify(config, null, 2);
 }
 
-// Build-only tsconfig for compiled stacks (nestjs/nodejs/react): compiles src
-// only so test files never land in dist or the published artifact.
 function buildBuildTsConfig(): string {
   return JSON.stringify(
     {
@@ -305,8 +246,6 @@ function buildEntrySpec(serviceName: string, importPath = './index'): string {
   ].join('\n');
 }
 
-// README committed inside tests/ so the folder ships with every new repo and
-// developers know where each kind of test belongs.
 function buildTestsReadme(): string {
   return [
     '# Tests',
@@ -328,8 +267,6 @@ function buildTestsReadme(): string {
   ].join('\n');
 }
 
-// ESLint 9 flat config — .eslintrc.json and the --ext flag were removed in
-// ESLint 9, so the scaffold ships eslint.config.mjs and lints via `eslint src`.
 function buildEslintConfig(): string {
   return [
     "import tseslint from 'typescript-eslint';",
@@ -352,8 +289,6 @@ function buildEslintConfig(): string {
   ].join('\n');
 }
 
-// Documents the env vars ALPHACI injects into managed hosting (Render and
-// Vercel) at project creation, with sensible local-dev values.
 function buildEnvExample(stack: string): string {
   const isFrontend =
     normalizeProjectStack(stack) === 'nextjs' ||
@@ -381,8 +316,6 @@ function buildEnvExample(stack: string): string {
   ].join('\n');
 }
 
-// ─── NestJS-specific files ────────────────────────────────────────────────────
-
 function buildNestAppModule(): string {
   return [
     "import { Module } from '@nestjs/common';",
@@ -394,15 +327,6 @@ function buildNestAppModule(): string {
   ].join('\n');
 }
 
-/**
- * A health endpoint, because the deployment asks for one.
- *
- * ALPHACI health-checks a service after releasing it, and this starter had no
- * routes at all - so every check answered 404 and a service that had started
- * perfectly well reported as a failed deployment, on a repository whose owner
- * had not written any code yet. The path is the one the generated pipeline
- * probes.
- */
 function buildNestHealthController(): string {
   return [
     "import { Controller, Get } from '@nestjs/common';",
@@ -456,8 +380,6 @@ function buildNestMain(): string {
   ].join('\n');
 }
 
-// ─── Next.js-specific files ───────────────────────────────────────────────────
-
 function buildNextPage(serviceName: string): string {
   return [
     'export default function Home() {',
@@ -470,8 +392,6 @@ function buildNextPage(serviceName: string): string {
   ].join('\n');
 }
 
-// next build fails without a root layout in the App Router — it is not
-// auto-generated in CI the way `next dev` creates one locally.
 function buildNextLayout(serviceName: string): string {
   return [
     "import type { ReactNode } from 'react';",
@@ -498,13 +418,6 @@ function buildNextConfig(): string {
     'export default config;',
   ].join('\n');
 }
-
-// ─── React-specific files (plain React, no framework) ────────────────────────
-//
-// The React starter is intentionally bundler-free: it ships a typed component
-// plus a react-dom/server smoke test so lint/test/build/coverage all pass in
-// CI (jest stays on testEnvironment 'node') without pinning the customer to
-// Vite/CRA. The customer adds their bundler of choice on top.
 
 function buildReactApp(serviceName: string): string {
   return [
@@ -574,13 +487,9 @@ function buildReactAppSpec(serviceName: string, importPath = './App'): string {
   ].join('\n');
 }
 
-// ─── Docker files ─────────────────────────────────────────────────────────────
-
 function buildDockerfile(nodeVersion: string, stack: string): string {
   if (normalizeProjectStack(stack) === 'nextjs')
     return buildNextDockerfile(nodeVersion);
-  // npm ci requires package-lock.json, which the scaffold does not ship (it is
-  // generated by the customer's first npm install) — fall back to npm install.
   const canonical = normalizeProjectStack(stack);
   const entrypoint = canonical === 'nodejs' ? 'dist/index.js' : 'dist/main.js';
   const { containerPort } = SCAFFOLD_RUNTIME_CONTRACTS[canonical];
@@ -601,15 +510,10 @@ function buildDockerfile(nodeVersion: string, stack: string): string {
     'WORKDIR /app',
     'ENV NODE_ENV=production',
     `ENV PORT=${containerPort}`,
-    // Base image tags lag Alpine security fixes; the release scan blocks
-    // fixable HIGH and CRITICAL findings, so take them at build time.
     'RUN apk upgrade --no-cache',
     'RUN addgroup -S nodejs && adduser -S flowci -G nodejs',
     'COPY --from=builder /app/package*.json ./',
     `RUN if [ -f package-lock.json ]; then npm ci --omit=dev --ignore-scripts; else npm install --omit=dev --ignore-scripts ${NPM_INSTALL_COOLDOWN}; fi`,
-    // The app runs on node alone. The npm and yarn bundled in the base image
-    // carry HIGH findings of their own that fail the release scan, so drop them
-    // once the production install is done.
     'RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/lib/node_modules/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg',
     'COPY --from=builder --chown=flowci:nodejs /app/dist ./dist',
     'USER flowci',
@@ -618,8 +522,6 @@ function buildDockerfile(nodeVersion: string, stack: string): string {
   ].join('\n');
 }
 
-// Next.js builds into .next, not dist, and is served by `next start`; the Node
-// runner above copied a dist/ that never exists and failed the image build.
 function buildNextDockerfile(nodeVersion: string): string {
   const { containerPort } = SCAFFOLD_RUNTIME_CONTRACTS.nextjs;
   return [
@@ -633,7 +535,6 @@ function buildNextDockerfile(nodeVersion: string): string {
     'ENV NEXT_TELEMETRY_DISABLED=1',
     'COPY --from=deps /app/node_modules ./node_modules',
     'COPY . .',
-    // public/ is optional in a Next app; make sure the runner can copy it.
     'RUN mkdir -p public && npm run build',
     '',
     `FROM node:${nodeVersion}-alpine AS runner`,
@@ -641,19 +542,12 @@ function buildNextDockerfile(nodeVersion: string): string {
     'ENV NODE_ENV=production',
     'ENV NEXT_TELEMETRY_DISABLED=1',
     `ENV PORT=${containerPort}`,
-    // Base image tags lag Alpine security fixes; the release scan blocks
-    // fixable HIGH and CRITICAL findings, so take them at build time.
     'RUN apk upgrade --no-cache',
     'RUN addgroup -S nodejs && adduser -S flowci -G nodejs',
     'COPY --from=builder /app/package*.json ./',
     `RUN if [ -f package-lock.json ]; then npm ci --omit=dev --ignore-scripts; else npm install --omit=dev --ignore-scripts ${NPM_INSTALL_COOLDOWN}; fi`,
-    // The app runs on node alone. The npm and yarn bundled in the base image
-    // carry HIGH findings of their own that fail the release scan, so drop them
-    // once the production install is done.
     'RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/lib/node_modules/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg',
     'COPY --from=builder /app/next.config.* ./',
-    // `next start` transpiles next.config.ts with TypeScript, a dev dependency
-    // the production install leaves out; without it the server never starts.
     'COPY --from=builder /app/node_modules/typescript ./node_modules/typescript',
     'COPY --from=builder --chown=flowci:nodejs /app/public ./public',
     'COPY --from=builder --chown=flowci:nodejs /app/.next ./.next',
@@ -685,15 +579,12 @@ function buildReactDockerfile(): string {
   return [
     'FROM node:22.22.2-alpine3.23 AS builder',
     'WORKDIR /app',
-    // No lockfile ships with the scaffold: install from one once committed.
     'COPY package*.json ./',
     `RUN if [ -f package-lock.json ]; then npm ci; else npm install ${NPM_INSTALL_COOLDOWN}; fi`,
     'COPY . .',
     'RUN npm run build',
     '',
     'FROM nginxinc/nginx-unprivileged:1.29.4-alpine3.23 AS runner',
-    // Base image tags lag Alpine security fixes; the release scan blocks
-    // fixable HIGH and CRITICAL findings, so take them at build time.
     'USER root',
     'RUN apk upgrade --no-cache',
     'USER 101',
@@ -718,8 +609,6 @@ function buildReactNginxConfig(): string {
     '}',
   ].join('\n');
 }
-
-// ─── Monorepo-specific helpers ────────────────────────────────────────────────
 
 function buildMonorepoRootPackageJson(packageName: string): string {
   return JSON.stringify(
@@ -756,8 +645,6 @@ function buildMonorepoRootTsConfig(): string {
         skipLibCheck: true,
         forceConsistentCasingInFileNames: true,
       },
-      // Reference the build config so `tsc -b` compiles src only; the
-      // package's tsconfig.json (src + tests) is for typecheck and editors.
       references: [{ path: 'packages/core/tsconfig.build.json' }],
       include: [],
     },
@@ -793,10 +680,6 @@ function buildMonorepoSonarProperties(
   ].join('\n');
 }
 
-// Package typecheck/editor config: covers src AND tests, never emits. The
-// root config's composite/declaration flags are switched off here because
-// composite projects cannot run with noEmit; tsconfig.build.json re-enables
-// them for the actual `tsc -b` build.
 function buildPackageTsConfig(): string {
   return JSON.stringify(
     {
@@ -839,7 +722,6 @@ function buildPackagePackageJson(packageName: string, stack: string): string {
   const pkg = {
     name: packageName,
     version: '0.1.0',
-    // Never published: lets the licence gate skip the app itself (--excludePrivatePackages).
     private: true,
     scripts: {
       build: 'tsc -p tsconfig.build.json',
@@ -862,8 +744,6 @@ function buildPackagePackageJson(packageName: string, stack: string): string {
 
   return JSON.stringify(pkg, null, 2);
 }
-
-// ─── Microservices-specific helpers ──────────────────────────────────────────
 
 function buildDockerCompose(
   backendStack: string,
@@ -910,7 +790,6 @@ function buildMicroservicesSonarProperties(
   ].join('\n');
 }
 
-// Build scaffold files for a single service under a subdirectory prefix.
 function buildServiceSubdirFiles(
   dir: string,
   serviceName: string,
@@ -1003,8 +882,6 @@ function buildServiceSubdirFiles(
   return files;
 }
 
-// ─── Shape-specific scaffold builders ─────────────────────────────────────────
-
 function buildStandaloneScaffold(
   options: BuildScaffoldOptions,
 ): ScaffoldFile[] {
@@ -1017,13 +894,7 @@ function buildStandaloneScaffold(
     sonarProjectKey,
   } = options;
 
-  // The list below is the Node one despite being called shared: package.json,
-  // tsconfig, jest and eslint. A stack on another toolchain builds its own tree
-  // rather than adding branches through this function.
   if (stack === 'dotnet') {
-    // No sonarProjectKey: .NET gets its key from sonarcloud-dotnet-scan.yml's
-    // `/k:` argument, and the properties file that used to carry it is exactly
-    // what SonarScanner for .NET refuses to start with.
     return buildDotnetStandaloneScaffold({
       serviceName,
       runtimeVersion: runtimeVersion ?? '10.0.x',
@@ -1044,8 +915,6 @@ function buildStandaloneScaffold(
     { path: 'eslint.config.mjs', content: buildEslintConfig() },
     { path: '.env.example', content: buildEnvExample(stack) },
     { path: 'src/index.ts', content: buildEntryPoint(serviceName) },
-    // Dedicated test folder: starter unit spec plus a README documenting the
-    // convention, so every repo is born with a place to put tests.
     { path: 'tests/README.md', content: buildTestsReadme() },
     {
       path: 'tests/unit/index.spec.ts',
@@ -1053,8 +922,6 @@ function buildStandaloneScaffold(
     },
   ];
 
-  // next build compiles via its own pipeline; only tsc-built stacks need the
-  // src-only build config.
   if (stack !== 'nextjs') {
     sharedFiles.push({
       path: 'tsconfig.build.json',
@@ -1120,7 +987,6 @@ function buildMonorepoScaffold(options: BuildScaffoldOptions): ScaffoldFile[] {
   const corePackageName = `@${rootPackageName}/core`;
 
   return [
-    // Root workspace files
     { path: '.gitignore', content: buildGitignore() },
     {
       path: 'package.json',
@@ -1134,7 +1000,6 @@ function buildMonorepoScaffold(options: BuildScaffoldOptions): ScaffoldFile[] {
     },
     { path: 'eslint.config.mjs', content: buildEslintConfig() },
     { path: '.env.example', content: buildEnvExample(stack) },
-    // packages/core — rename or duplicate to add more packages
     {
       path: 'packages/core/package.json',
       content: buildPackagePackageJson(corePackageName, stack),
@@ -1209,18 +1074,6 @@ function buildMicroservicesScaffold(
   ];
 }
 
-// ─── Public API ───────────────────────────────────────────────────────────────
-
-/**
- * Build a default project scaffold for the given shape and stack.
- *
- * Returns an ordered array of { path, content } objects that can be pushed to
- * a GitHub repository one by one using the Contents API.
- *
- * - standalone / multi-repo: flat structure, stack-specific files at root
- * - monorepo: workspace root + packages/core with TypeScript project references
- * - microservices: backend/ and frontend/ subdirectories, optional docker-compose
- */
 export function buildProjectScaffold(
   options: BuildScaffoldOptions,
 ): ScaffoldFile[] {
@@ -1242,11 +1095,6 @@ export function buildProjectScaffold(
   }
 }
 
-/**
- * Determine whether Docker files should be included in the scaffold based on
- * the project stack. Backend stacks and plain React frontends include a
- * container target by default; Next.js frontends remain CDN/edge oriented.
- */
 export function defaultIncludeDocker(stack: string): boolean {
   const normalizedStack = normalizeProjectStack(stack);
   return (

@@ -111,8 +111,6 @@ describe('ReleasesService', () => {
         commitSha: 'abc1234',
       }),
     );
-    // The id carries the target so a later poll can find it again without a
-    // stored row.
     expect(view.releaseId).toBe('target-uat.dep-9');
     expect(view.status).toBe('in_progress');
     expect(view.serviceUrl).toBe('https://demo-uat.onrender.com');
@@ -124,8 +122,6 @@ describe('ReleasesService', () => {
       environmentId: 'env-qa',
       branchName: 'dev',
     });
-    // Two environments sharing the dev branch: the branch alone cannot tell
-    // them apart, so the first by branch would be the wrong one for qa.
     const dev = target({
       id: 'target-dev',
       environmentId: 'env-dev',
@@ -359,8 +355,6 @@ describe('ReleasesService', () => {
   });
 
   it('does not read a release whose target belongs to another project', async () => {
-    // The project comes from the authenticated token, so a forged id must not
-    // reach another project's target.
     const { service, releaser } = build({});
 
     await expect(

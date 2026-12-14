@@ -1,13 +1,3 @@
-/* Pure promotion rules: reading the promotion status and merge result, what
- * each checklist row says, who is offered "Merge to main", and the copy for
- * every way a merge can end. No React, no fetch.
- *
- * The server decides eligibility (every non-archived shared checklist signed
- * off APPROVED on uat's CURRENT head) and who may merge. Nothing here can make
- * a project look readier than the server says: `eligible` and `canMerge` are
- * true only when the server sent exactly `true`, and the role check below can
- * only hide the button, never show it. */
-
 import { OVERRIDE_REASON_MIN_LENGTH } from '@alphaci/persona-rules';
 import type { AppRole } from '@/shared/api/contracts';
 import { QA_BRANCH } from '@/shared/api/pipeline-branches';
@@ -52,13 +42,10 @@ import {
   type Loose,
 } from './wire-readers';
 
-/** Where a QA-approved uat is promoted to. Mirrors the backend's pipeline. */
 export const PROMOTION_TARGET_BRANCH = 'main';
 
 const RUN_STATUSES: ReadonlyArray<QaRunStatus> = ['open', 'signed_off'];
 const SCOPES: ReadonlyArray<QaPromotionScope> = ['project', 'unfiled'];
-
-/* ── Reading the status ──────────────────────────────────────────────────── */
 
 function checklistFrom(raw: Loose): QaPromotionChecklist | null {
   const id = text(raw.id);
@@ -106,7 +93,6 @@ function promotionIterationFrom(value: unknown): QaPromotionIteration | null {
   return ref ? { ...ref, deliveredAt: text(record(value)?.deliveredAt) } : null;
 }
 
-/** The stored delivery state (Iterations phase 2). All absent on an older backend. */
 function deliveryFrom(raw: Loose) {
   return {
     repositoryDelivered:
@@ -118,7 +104,6 @@ function deliveryFrom(raw: Loose) {
   };
 }
 
-/** The Project-level gate fields (design 3.2). All absent on an older backend. */
 function projectGateFrom(raw: Loose) {
   return {
     scope: oneOf(raw.scope, SCOPES),
@@ -129,12 +114,6 @@ function projectGateFrom(raw: Loose) {
   };
 }
 
-/**
- * Any input to a status the card can render. Absent lists are empty, absent
- * flags are false, and a PR without a number and an https URL is no PR. The
- * deprecated `checklists` list is kept: it is the only gate an older backend
- * describes.
- */
 export function normalizePromotionStatus(value: unknown): QaPromotionStatus {
   const raw = record(value) ?? {};
   return {
@@ -158,7 +137,6 @@ const MERGED_FALLBACK = `Merged into ${PROMOTION_TARGET_BRANCH}.`;
 const REFUSED_FALLBACK =
   'GitHub did not merge the pull request and gave no reason.';
 
-/** The merge reply. `merged` only when the server said exactly `true`. */
 export function normalizePromotionMerge(
   value: unknown,
 ): QaPromotionMergeResult {
@@ -176,24 +154,16 @@ export function normalizePromotionMerge(
   };
 }
 
-/* ── What the card says ──────────────────────────────────────────────────── */
-
 type DeliveryFlags = Partial<
   Pick<QaPromotionStatus, 'iterationDelivered' | 'iteration'>
 >;
 
-/** "Iteration 3 delivered", once the server says the Project's iteration reached main. */
 export function deliveredTitle(status: DeliveryFlags): string {
   return status.iteration
     ? `${iterationVersionName(status.iteration)} delivered`
     : 'Delivered to production';
 }
 
-/**
- * The card's line on a delivered iteration, in place of what blocks the merge:
- * "Iteration 3 delivered on 14 Oct 2026. Every repository's main holds the
- * signed-off uat head." `locale` is for tests.
- */
 export function deliveredNote(
   status: DeliveryFlags & Pick<QaPromotionStatus, 'qaBranch' | 'targetBranch'>,
   locale?: string,
@@ -213,12 +183,6 @@ export function promotionTitle(
   return status.eligible ? 'Ready for production' : 'Not ready for production';
 }
 
-/**
- * The tab bar's status chip: green once the server says uat is eligible,
- * amber while it is not, grey while the answer is loading or could not be
- * read. `label` is the full sentence (the chip's accessible name); `short`
- * is what a narrow column shows.
- */
 export type PromotionChipTone = 'ready' | 'blocked' | 'unknown' | 'delivered';
 
 export interface PromotionChip {
@@ -256,7 +220,6 @@ export function promotionChip(
   };
 }
 
-/** "uat @ 9f8e7d6 → main". */
 export function promotionRoute(
   status: Pick<QaPromotionStatus, 'qaBranch' | 'targetBranch' | 'headSha'>,
 ): string {
@@ -265,7 +228,6 @@ export function promotionRoute(
   return `${from} → ${status.targetBranch}`;
 }
 
-/** Where the Project's latest signed-off run stands, in a few words. */
 export function promotionRunState(
   status: Pick<QaPromotionStatus, 'run'>,
 ): PromotionChecklistState {
@@ -302,7 +264,6 @@ export function promotionRunState(
   };
 }
 
-/** "1 of 2 checklists approved", or that nothing is shared. */
 export function approvedCountLabel(
   status: Pick<QaPromotionStatus, 'checklists'> &
     Partial<Pick<QaPromotionStatus, 'scope' | 'run'>>,
@@ -324,7 +285,6 @@ export interface PromotionChecklistState {
   approved: boolean;
 }
 
-/** Where one checklist stands on uat's current commit, in a few words. */
 export function promotionChecklistState(
   entry: QaPromotionChecklist,
 ): PromotionChecklistState {
@@ -363,18 +323,8 @@ export function promotionChecklistState(
   };
 }
 
-/**
- * What stops the merge, in the server's words. When a server says "not
- * eligible" without saying why, the card still gives the rule.
- */
 export const UNFILED_REASON = QA_ERROR_MESSAGES.QA_PROJECT_REQUIRED;
 
-/**
- * The server's reasons in Project words, for those who never see
- * repositories: a stale run ("…"orders-api" moved from…") and an unreadable
- * head ("Could not read the uat head of "web"") become one Project sentence
- * each; every other reason is already about the Project and is kept.
- */
 export function projectReasons(reasons: ReadonlyArray<string>): string[] {
   const words = reasons.map((reason) => {
     if (/^Project run is stale: ".+"/.test(reason))
@@ -393,7 +343,6 @@ export function blockingReasons(
   > &
     Partial<Pick<QaPromotionStatus, 'scope' | 'iterationDelivered'>>,
 ): string[] {
-  // Delivered is not blocked: there is simply nothing left to merge.
   if (status.eligible || status.iterationDelivered) return [];
   if (status.reasons.length > 0) return status.reasons;
   if (status.scope === 'unfiled') return [UNFILED_REASON];
@@ -409,19 +358,12 @@ export function blockingReasons(
   ];
 }
 
-/* ── Merge to main ───────────────────────────────────────────────────────── */
-
-/** Known team roles may execute a release after the server approval gate passes. */
 export function roleCanMerge(role: AppRole | null | undefined): boolean {
   return (
     role === 'lead' || role === 'admin' || role === 'qa' || role === 'member'
   );
 }
 
-/**
- * Whether to draw the button at all: the server's answer AND the role. A
- * delivered iteration has none: the delivered banner takes its place.
- */
 export function canOfferMerge(
   status: Pick<QaPromotionStatus, 'canMerge'> &
     Partial<Pick<QaPromotionStatus, 'iterationDelivered'>>,
@@ -430,14 +372,8 @@ export function canOfferMerge(
   return status.canMerge && roleCanMerge(role) && !status.iterationDelivered;
 }
 
-/** The shortest written reason the server accepts for an override (shared with the API). */
 export { OVERRIDE_REASON_MIN_LENGTH };
 
-/**
- * Whether to offer "Override gate": only while the gate is closed, for a
- * viewer the server allows, on a Project build QA has signed off. The server
- * checks all of it again.
- */
 export function canOfferOverride(
   status: Pick<QaPromotionStatus, 'canOverride' | 'eligible' | 'headSha'> &
     Partial<
@@ -458,7 +394,6 @@ export function canOfferOverride(
   );
 }
 
-/** canOfferOverride, only where release governance is on (the merge route needs it). */
 export function overrideOffered(
   status: QaPromotionStatus | null,
   releaseGovernanceEnabled: boolean,
@@ -468,7 +403,6 @@ export function overrideOffered(
   );
 }
 
-/** Why the override cannot be sent yet, or null when the reason is long enough. */
 export function overrideReasonProblem(reason: string): string | null {
   const length = reason.trim().length;
   return length >= OVERRIDE_REASON_MIN_LENGTH
@@ -487,11 +421,6 @@ type MergeReasonStatus = Pick<
     >
   >;
 
-/**
- * Whether this repository's main already holds uat's head: the server's
- * stored answer (`repositoryDelivered`) when it sends one, else (an older
- * backend) whether this viewer just merged exactly this head.
- */
 function alreadyInMain(
   status: MergeReasonStatus,
   mergedHead: string | null,
@@ -502,10 +431,6 @@ function alreadyInMain(
   );
 }
 
-/**
- * Why the button is disabled, or null when it can be pressed. `mergedHead` is
- * the uat commit this viewer just merged: merging it again has nothing to do.
- */
 export function mergeDisabledReason(
   status: MergeReasonStatus,
   mergedHead: string | null,
@@ -527,7 +452,6 @@ export function mergeDisabledReason(
   return null;
 }
 
-/** The confirmation's sentence: project, commit and pull request, named. */
 export function mergeConfirmText(
   status: Pick<
     QaPromotionStatus,
@@ -541,7 +465,6 @@ export function mergeConfirmText(
   return `Merge ${projectName} ${status.qaBranch} @ ${shortSha(status.headSha)} into ${status.targetBranch} through ${pr}, with your GitHub account.`;
 }
 
-/** Under GitHub's verbatim refusal: what usually unblocks it. */
 export const MERGE_REFUSED_HINT = `A reviewer must approve the pull request, or ${PROMOTION_TARGET_BRANCH}'s branch rules must allow this merge. Then try again.`;
 
 export function mergedLabel(
@@ -553,8 +476,6 @@ export function mergedLabel(
     ? `${targetBranch} updated · merge commit ${sha}`
     : `${targetBranch} updated`;
 }
-
-/* ── A merge that failed ─────────────────────────────────────────────────── */
 
 const CODE_KINDS: Record<string, QaPromotionMergeErrorKind> = {
   QA_PROMOTION_BLOCKED: 'blocked',
@@ -578,7 +499,6 @@ function kindOf(cause: unknown): QaPromotionMergeErrorKind {
   return (status !== null && STATUS_KINDS[status]) || 'failed';
 }
 
-/** The kinds whose sentence never depends on what the server said. */
 const FIXED_COPY: Partial<Record<QaPromotionMergeErrorKind, string>> = {
   project_required: UNFILED_REASON,
   moved: `${QA_BRANCH} moved after QA signed off, so the commit QA approved is no longer ${QA_BRANCH}'s head. The status is refreshed: QA must verify the new commit before it can be merged.`,
@@ -622,7 +542,6 @@ export function mergeErrorTitle(kind: QaPromotionMergeErrorKind): string {
   return ERROR_TITLES[kind];
 }
 
-/** Any thrown merge error, as the card explains it. */
 export function promotionMergeError(cause: unknown): QaPromotionMergeError {
   const kind = kindOf(cause);
   return {
@@ -633,15 +552,10 @@ export function promotionMergeError(cause: unknown): QaPromotionMergeError {
   };
 }
 
-/**
- * An override failure, in the server's own words when it gave any (who may
- * override, the reason's length, the missing sign-off), else the merge copy.
- */
 export function overrideErrorMessage(cause: unknown): string {
   return errorMessage(cause) ?? promotionMergeError(cause).message;
 }
 
-/** Outcomes the card shows in place (the dialog closes); the rest stay in the dialog to retry. */
 export function mergeErrorClosesDialog(
   error: Pick<QaPromotionMergeError, 'kind'>,
 ): boolean {
@@ -656,7 +570,6 @@ const REFRESHING_KINDS: ReadonlySet<QaPromotionMergeErrorKind> =
     'delivered',
   ]);
 
-/** Outcomes after which the status is stale and must be read again. */
 export function mergeErrorRefreshesStatus(
   error: Pick<QaPromotionMergeError, 'kind'>,
 ): boolean {

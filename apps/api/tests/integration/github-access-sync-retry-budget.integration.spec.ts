@@ -7,15 +7,6 @@ import type { OutboxRepository } from '../../src/kernel/events/outbox.repository
 import { AssignmentsRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/assignments.repository';
 import { GithubAccessSyncRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/github-access-sync.repository';
 
-/**
- * The GitHub grant retry budget against real Postgres. The sync row lives as
- * long as its assignment, so every new grant or revoke request, and every
- * verified result, has to start the count again: GithubSyncService stops
- * requeueing a failed job once the count reaches its limit.
- *
- * Seeds one assignment with foreign-key triggers off, inside a transaction
- * that is rolled back, so it needs no team, Project or user rows.
- */
 const dbUrl = process.env['SUPABASE_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -26,7 +17,6 @@ describeDatabase('GitHub access sync retry budget (postgres)', () => {
       ? postgresSslConfig(dbUrl, process.env['SUPABASE_DB_CA_CERT'])
       : undefined,
   });
-  // Every repository call runs on the one client, inside the test transaction.
   const database = {
     query: (sql: string, params?: unknown[]) => client.query(sql, params),
   } as unknown as DatabaseService;

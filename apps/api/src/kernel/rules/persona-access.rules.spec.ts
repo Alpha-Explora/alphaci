@@ -18,7 +18,6 @@ import {
 
 const ALL_ROLES: readonly PlatformAppRole[] = ['admin', 'lead', 'qa', 'member'];
 
-// [head, base] pairs; 'feature/x' stands for any non-pipeline branch.
 const ROUTES: readonly (readonly [string, string])[] = [
   ['feature/x', 'dev'],
   ['feature/x', 'uat'],
@@ -30,7 +29,6 @@ const ROUTES: readonly (readonly [string, string])[] = [
 ];
 
 const EXPECTED: Record<PlatformAppRole, readonly boolean[]> = {
-  //      f>dev f>uat dev>uat uat>dev dev>main f>main uat>main
   admin: [true, true, true, true, false, false, false],
   lead: [true, true, true, true, false, false, false],
   member: [true, false, true, false, false, false, false],

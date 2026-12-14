@@ -33,12 +33,6 @@ function requireUserId(req: Request): string {
   return userId;
 }
 
-/**
- * Team-lead checklist authoring, at workspace scope. GET is open to any
- * workspace member; the write routes are further restricted to lead/admin
- * inside QaChecklistsService (a non-member gets 404 from either route, never
- * a 403 that would confirm the workspace exists).
- */
 @Controller('workspaces/:workspaceId/qa-checklists')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -72,7 +66,6 @@ export class WorkspaceQaChecklistsController {
   }
 }
 
-/** Checklist-id-scoped routes: read, edit, item replace, archive, and sharing. */
 @Controller('qa-checklists')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -134,7 +127,6 @@ export class QaChecklistsController {
   }
 }
 
-/** Project-scoped read: any checklist the project's workspace has shared to it. */
 @Controller('projects/:projectId/qa-checklists')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

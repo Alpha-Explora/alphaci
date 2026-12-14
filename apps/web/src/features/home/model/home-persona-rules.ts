@@ -1,10 +1,3 @@
-/* Who gets which Home, and whose Projects it covers. Pure: no React, no
- * fetch, no Next.
- *
- * Personas are an allow-list: every role is named. A role added later, or a
- * session with no role, keeps the team dashboard; it never inherits another
- * role's Home by being "not a member". */
-
 import { NO_PROJECT_YET_MESSAGE } from '@/features/groups';
 import { folderLandingProjectId } from '@/features/teams/project-folders';
 import { APP_ROLE_BADGE_LABELS } from '@/shared/api/contracts';
@@ -30,15 +23,9 @@ const ROLE_PERSONAS: ReadonlyMap<string, HomePersona> = new Map<
   ['member', 'developer'],
   ['qa', 'qa'],
   ['lead', 'product-owner'],
-  // An admin holds every Product owner power; the Product owner Home is what they act on.
   ['admin', 'product-owner'],
 ]);
 
-/**
- * The Home a role sees. The QA Team's Home is all QA, so with the QA
- * capability off it falls back to the team dashboard; the other roles keep
- * their Home and lose only its QA blocks (see homeLayoutFor).
- */
 export function homePersonaFor(input: {
   appRole: AppRole | null | undefined;
   qaChecklistsEnabled: boolean;
@@ -52,7 +39,6 @@ const BADGE_ROLES: ReadonlySet<string> = new Set(
   Object.keys(APP_ROLE_BADGE_LABELS),
 );
 
-/** The role badge beside the Home greeting, or null for a session with no known role. */
 export function homeRoleBadge(
   appRole: AppRole | null | undefined,
 ): HomeRoleBadge | null {
@@ -60,9 +46,6 @@ export function homeRoleBadge(
   return { role: appRole, label: APP_ROLE_BADGE_LABELS[appRole] };
 }
 
-/* ── Scope: "my Projects" ───────────────────────────────────────────────── */
-
-/** The Project membership that makes a Project "mine". Product owners see the whole team. */
 const PERSONA_MEMBERSHIP: Readonly<
   Record<HomePersona, 'developer' | 'qa' | null>
 > = {
@@ -79,7 +62,6 @@ const FALLBACK_LINES: Readonly<Record<HomePersona, string | null>> = {
   'product-owner': null,
 };
 
-/** Every Project of the team: the Projects list first, then any only the overview names. */
 export function teamProjectIds(
   folders: ReadonlyArray<ProjectFolder>,
   overview: TeamQaOverview | null,
@@ -91,13 +73,6 @@ export function teamProjectIds(
   return [...new Set([...ids, ...extra])];
 }
 
-/**
- * Whose Projects the role's blocks cover. A Developer's (or QA member's)
- * Projects are those they are a member of in that role, from the overview's
- * `viewerMembership`. Nobody is a member of anything yet, so an empty set
- * falls back to the whole team, and says so. Without the overview the
- * membership is not known, and the blocks cover the team without the line.
- */
 export function homeScopeFor(input: {
   persona: HomePersona;
   folders: ReadonlyArray<ProjectFolder>;
@@ -113,7 +88,6 @@ export function homeScopeFor(input: {
   return { mode: 'fallback', projectIds: team };
 }
 
-/** The line a fallback scope carries, or null. */
 export function scopeFallbackLine(
   persona: HomePersona,
   scope: HomeScope,
@@ -139,8 +113,6 @@ export function qaProjectsInScope(
   );
 }
 
-/* ── Links (ALPHACI pages only) ─────────────────────────────────────────── */
-
 const enc = encodeURIComponent;
 
 export function deliveryProjectHref(
@@ -154,7 +126,6 @@ export function projectPageHref(projectId: string): string {
   return `/projects/${enc(projectId)}`;
 }
 
-/** Where a block's Project rows link: the team, and its Projects by id. */
 export interface HomeLinkContext {
   groupId: string;
   folders: ReadonlyMap<string, ProjectFolder>;
@@ -172,12 +143,6 @@ export function homeLinkContext(
   };
 }
 
-/**
- * A Project's QA Studio (`qa`) or PO Studio (`po`): a tab on the repository
- * page the Project opens on (its frontend, else its first linked repository).
- * A Project with no linked repository has no studio yet, so the row opens the
- * Project page instead.
- */
 export function projectStudioHref(
   links: HomeLinkContext,
   deliveryProjectId: string,
@@ -189,28 +154,15 @@ export function projectStudioHref(
   return deliveryProjectHref(links.groupId, deliveryProjectId);
 }
 
-/* ── An empty team ──────────────────────────────────────────────────────── */
-
 export const WAITING_FOR_FIRST_PROJECT =
   'Waiting for your Product owner to create the first Project.';
 
-/** "No Projects yet" under a Developer's empty My work. */
 export const MY_WORK_EMPTY_LINE = NO_PROJECT_YET_MESSAGE;
 
-/**
- * What an empty team shows: the get-started journey to whoever can start it
- * (a Product owner or admin, and the team dashboard), one calm waiting card
- * to a Developer or the QA Team, who cannot create a Project.
- */
 export function homeEmptyStateFor(persona: HomePersona): 'journey' | 'waiting' {
   return persona === 'developer' || persona === 'qa' ? 'waiting' : 'journey';
 }
 
-/**
- * Whether a role's Home is for an empty team: no repositories and no
- * Projects, once both are read. A Projects list that failed to load says
- * nothing about emptiness, so it never shows the empty state.
- */
 export function isPersonaHomeEmpty(input: {
   states: Pick<HomeSectionStates, 'projects' | 'folders'>;
   projectCount: number;

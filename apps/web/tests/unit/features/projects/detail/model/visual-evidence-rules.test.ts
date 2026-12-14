@@ -21,7 +21,6 @@ describe('visualEvidenceOf', () => {
   });
 
   it('counts the images the section will ask the browser for, so the page knows when they are in', () => {
-    // changed: reference + new + diff, new: new only (no reference), matched: none shown.
     expect(
       visualEvidenceOf(visualResponse(MIXED), EVIDENCE_SHA)?.imageCount,
     ).toBe(4);

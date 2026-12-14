@@ -18,7 +18,6 @@ import {
 
 type PemField = 'certificatePem' | 'privateKeyPem';
 
-/** The workspace's TLS certificates: list, upload (.pfx or PEM), delete. */
 export function useCertificatesViewModel(
   workspaceId: string,
   canManage: boolean,
@@ -33,7 +32,6 @@ export function useCertificatesViewModel(
     [now] = useState(() => Date.now());
   const pending = useRef(false),
     scope = useRef<string | null>(workspaceId);
-  // Only the newest list request lands.
   const reads = useLatestRequestSequence();
   useEffect(() => {
     scope.current = workspaceId;
@@ -107,7 +105,6 @@ export function useCertificatesViewModel(
   function edit(change: (old: CertificateDraft) => CertificateDraft) {
     setDraft((old) => (old ? change(old) : old));
   }
-  /** Reads a .pfx/.p12 in the browser; only its base64 is sent. */
   async function choosePfx(file: File | null) {
     if (!file) return;
     const pfxBase64 = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
@@ -115,7 +112,6 @@ export function useCertificatesViewModel(
       old.format === 'pfx' ? { ...old, pfxBase64, fileName: file.name } : old,
     );
   }
-  /** Fills a PEM field from a .pem/.crt/.key file read in the browser. */
   async function choosePemFile(field: PemField, file: File | null) {
     if (!file) return;
     const text = await file.text();

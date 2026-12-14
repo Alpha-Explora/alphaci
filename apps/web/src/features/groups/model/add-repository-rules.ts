@@ -1,10 +1,3 @@
-/* "Add repository" inside a Project: the request body, the hosting choice,
- * and how the outcome reads. Pure: no React, no fetch.
- *
- * The body is derived from the create wizard's own payload
- * (buildCreateProjectPayload in workflows/studio), so stack, recipe, Node
- * version, tests and workflow file are validated and defaulted exactly as the
- * wizard does it; this file only renames what the endpoint calls differently. */
 import type {
   CreateProjectRequest,
   DeploymentProvisioningRequest,
@@ -20,14 +13,6 @@ import type {
 import { creationRefusalMessage } from './creation-role-rules';
 import { apiErrorCode } from './project-members-rules';
 
-/* ── Hosting ──────────────────────────────────────────────────────────── */
-
-/**
- * `managed`: ALPHACI-managed hosting with the server's defaults (Vercel for a
- * frontend stack, Render for a backend one) — the body sends nothing.
- * `custom`: managed hosting with fields the person changed under Advanced —
- * the body sends the wizard form's request. `off`: no hosting.
- */
 export type HostingChoice =
   | { mode: 'managed' }
   | { mode: 'custom'; request: DeploymentProvisioningRequest }
@@ -68,12 +53,6 @@ function overrideTarget(
   };
 }
 
-/**
- * The hosting choice for the body. Managed hosting with no Advanced edits is
- * left to the server's defaults; with edits, the wizard form's default target
- * (`formPayload`) carries them. A form that has not produced its payload yet
- * also falls back to the server's defaults rather than sending nothing useful.
- */
 export function resolveHostingChoice(input: {
   hostingEnabled: boolean;
   overrides: HostingOverrides;
@@ -107,8 +86,6 @@ export function hostingProviderName(kind: 'frontend' | 'backend'): string {
   return kind === 'frontend' ? 'Vercel' : 'Render';
 }
 
-/* ── Request body ─────────────────────────────────────────────────────── */
-
 function repoShapeField(
   repoShape: string | undefined,
 ): Pick<CreateRepositoryRequest, 'repoShape'> {
@@ -117,11 +94,6 @@ function repoShapeField(
     : { repoShape: 'standalone' };
 }
 
-/**
- * POST /delivery-projects/:id/repositories from the wizard's payload. The
- * wizard's `repoName` is this endpoint's `name`; owner, team, Project and
- * multi-repository fields do not apply to one repository in a Project.
- */
 export function addRepositoryRequest(
   wizard: CreateProjectRequest,
   hosting: HostingChoice,
@@ -146,7 +118,6 @@ export function addRepositoryRequest(
   };
 }
 
-/** Repository shapes "Add repository" can offer: one repository, never a pair. */
 const SINGLE_REPOSITORY_SHAPES: ReadonlySet<string> = new Set([
   'standalone',
   'mono',
@@ -160,17 +131,12 @@ export function singleRepositoryShapes<
   );
 }
 
-/* ── Outcome ──────────────────────────────────────────────────────────── */
-
 export interface RepositoryOutcomeView {
   tone: 'success' | 'warning';
   title: string;
   message: string;
-  /** One line per hosting target or variable that failed. */
   reasons: ReadonlyArray<string>;
-  /** In-app link to the repository's Hosting tab, when there is something to fix. */
   hostingHref: string | null;
-  /** In-app link to the repository's page. */
   repositoryHref: string;
 }
 
@@ -184,7 +150,6 @@ function failureLine(failure: RepositoryHostingFailure): string {
   return `${providerName(failure.provider)}: ${failure.reason}`;
 }
 
-/** How the create went, for the dialog's result step. */
 export function repositoryOutcome(
   created: CreatedRepositoryResponse,
 ): RepositoryOutcomeView {
@@ -221,12 +186,9 @@ export function repositoryOutcome(
   };
 }
 
-/* ── Refusals ─────────────────────────────────────────────────────────── */
-
 export const HOSTING_INVALID_MESSAGE =
   "The hosting settings weren't accepted. Check the Advanced hosting fields, or turn hosting off.";
 
-/** One clear sentence for a failed "Add repository". */
 export function addRepositoryErrorMessage(cause: unknown): string {
   if (apiErrorCode(cause) === 'DEPLOYMENT_PROVISIONING_INVALID')
     return HOSTING_INVALID_MESSAGE;
@@ -241,10 +203,6 @@ export function addRepositoryErrorMessage(cause: unknown): string {
   return 'The repository could not be created. Please try again.';
 }
 
-/**
- * The setup wizard on "Existing repository", filed in this Project: the
- * Project fixes the team, so no ?group= is needed.
- */
 export function attachExistingRepositoryHref(
   deliveryProjectId: string,
 ): string {

@@ -178,7 +178,6 @@ describe('CiRunReportsRepository.latestStageReports: a skipped stage is not a pa
       stages: ['quality', 'verify'],
     });
 
-    // QA automation reads "absent" as "no report yet" and never as passed.
     expect(results.map((result) => result.stage)).toEqual(['quality']);
   });
 });

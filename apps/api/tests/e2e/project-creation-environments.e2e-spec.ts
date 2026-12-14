@@ -8,11 +8,6 @@ import {
 import { required } from './support/database';
 import type { RecordedCall } from './support/recording-port';
 
-/**
- * Every file written to a branch: one per putFileContent (starter files), and
- * each file of a commitFilesToNewBranch (the generated workflows, one commit
- * per branch).
- */
 function filePushes(
   calls: readonly RecordedCall[],
 ): Array<{ path: string; content: string; branch: string }> {
@@ -46,22 +41,6 @@ type Job = {
 };
 type Workflow = { jobs: Record<string, Job> };
 
-/**
- * Creating a single-repository project with its own ordered environments,
- * through the real provisioning path with GitHub, the CI token issuer, and
- * provider clients faked at their ports. Failure modes: environments stored
- * out of order or not at all; a shared branch created twice; the first
- * environment's branch protected or a later one left unprotected; environments
- * sharing a target or GitHub Environment; the pipeline pushed to a branch it
- * does not run on, deploying a later environment on push, or naming a target
- * of another environment. For the mixed example (hosted test and UAT,
- * on-prem production): production given a hosted target or the other
- * environments an on-prem one; an on-prem target calling a provider or
- * GitHub; the image production pulls never being built because test does not
- * need it; a workflow job deploying production; an image job granting less
- * than the central docker-build scan needs, which GitHub refuses at startup;
- * a created target reported as not provisioned.
- */
 describe('Project creation with environments', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
@@ -70,8 +49,6 @@ describe('Project creation with environments', () => {
   const installationToken = () => Promise.resolve('e2e-installation-token');
 
   beforeAll(async () => {
-    // Managed Vercel and on-prem hosts are on for the mixed example; every
-    // provider client is still a fake.
     process.env['ALPHACI_VERCEL_TOKEN'] = 'e2e-vercel-token';
     process.env['ALPHACI_VERCEL_TEAM_ID'] = 'e2e-vercel-team';
     process.env['ONPREM_RELEASES_ENABLED'] = 'true';
@@ -106,7 +83,6 @@ describe('Project creation with environments', () => {
             commitUrl: null,
           });
         },
-        // Generated workflow files land in one commit per branch.
         commitFilesToNewBranch: () => {
           commits += 1;
           return Promise.resolve({
@@ -128,7 +104,6 @@ describe('Project creation with environments', () => {
     });
     const signedIn = await e2e.signIn();
     agent = signedIn.agent;
-    // An admin can create repositories and configure hosting in the same operation.
     await e2e.query(
       "UPDATE identity.app_users SET app_role = 'admin' WHERE id = $1",
       [signedIn.userId],
@@ -500,18 +475,12 @@ describe('Project creation with environments', () => {
         ),
       ).toBe(true);
     }
-    // A managed Render service is released through AlphaCI (release.yml), a
-    // customer-owned one is deployed by render-deploy.yml. Both name their
-    // target by ID.
-    // Anchored on the path: sign-release.yml also ends in release.yml.
     const deployJobs = (workflow: Workflow) =>
       Object.values(workflow.jobs).filter((job) =>
         /\/(render-deploy|release)\.yml@/.test(job.uses ?? ''),
       );
     const deployTargets = (workflow: Workflow) =>
       deployJobs(workflow).map((job) => job.with?.['target-id']);
-    // Every service here is managed, which Render cannot give a deploy hook, so
-    // the platform releases each one through release.yml.
     for (const [file, branch] of [
       ['20-alphaci-package.yml', 'dev'],
       ['30-alphaci-promote.yml', 'dev'],

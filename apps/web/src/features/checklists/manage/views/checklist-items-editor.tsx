@@ -216,11 +216,6 @@ function ItemRow({
   );
 }
 
-/**
- * The ordered item list, editable. Order is meaningful — it is the order
- * people work through the checks — so reordering is explicit up/down rather
- * than drag, which is keyboard-reachable and cannot drop in the wrong place.
- */
 export function ChecklistItemsEditor({
   items,
   itemErrors,

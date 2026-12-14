@@ -1,19 +1,3 @@
-/**
- * CI run report: the export of one pipeline execution (a repository, a branch
- * and a commit), for the developer who has to fix what failed.
- *
- * It is the stored run as the Pipeline runs tab shows it, reshaped failures
- * first. Pure and deterministic: no Nest, no I/O, no `new Date()` - every
- * input, including `generatedAt`, is passed in.
- *
- * Two things are left out on purpose:
- *   - raw logs. They are free text captured from CI and can contain a secret
- *     the scanner did not recognise. The report says whether logs exist
- *     (`hasLogs`) and the in-app run view stays the one place to read them.
- *   - GitHub links. ALPHACI is the only UI; the run id is enough to ask for
- *     the log in-app.
- */
-
 import type {
   RunGroup,
   StageCheck,
@@ -31,9 +15,7 @@ export type CiRunReportFormat = 'json' | 'md';
 export interface CiRunReportStage {
   stage: StageReport['stage'];
   status: StageReport['status'];
-  /** The GitHub run this stage executed in. */
   runId: number;
-  /** Null for a stage that never reported. */
   reportedAt: string | null;
   messages: FriendlyMessage[];
   checks: StageCheck[];
@@ -55,7 +37,6 @@ export interface CiRunReportSummary {
   passed: number;
   failed: number;
   inProgress: number;
-  /** Not run: pending, blocked by an earlier failure, stalled or cancelled. */
   notRun: number;
 }
 
@@ -68,9 +49,7 @@ export interface CiRunReport {
   startedAt: string;
   overallStatus: RunGroup['overallStatus'];
   summary: CiRunReportSummary;
-  /** What to fix, first: the stages that failed, with the reason and the way out. */
   failures: CiRunReportFailure[];
-  /** Every stage in pipeline order, with its figures. */
   stages: CiRunReportStage[];
 }
 
@@ -91,7 +70,6 @@ function summarize(stages: ReadonlyArray<StageReport>): CiRunReportSummary {
   };
 }
 
-/** A failed stage explains itself with its error messages; any message, when it has none. */
 function failuresOf(stage: StageReport): CiRunReportFailure[] {
   if (stage.status !== 'failure') {
     return [];
@@ -139,10 +117,6 @@ export function buildCiRunReport(input: BuildCiRunReportInput): CiRunReport {
   };
 }
 
-// ---------------------------------------------------------------------
-// Filename
-// ---------------------------------------------------------------------
-
 function sanitizeFilenamePart(value: string): string {
   const cleaned = value
     .replace(/[^A-Za-z0-9._-]+/g, '-')
@@ -154,7 +128,6 @@ function sanitizeFilenamePart(value: string): string {
 
 const SHA_LENGTH = 7;
 
-/** `CI-Results-<repo>-<branch>-<sha7>.<json|md>`, every part sanitised to [A-Za-z0-9._-]. */
 export function buildCiRunReportFilename(
   report: Pick<CiRunReport, 'repoFullName' | 'branch' | 'commitSha'>,
   format: CiRunReportFormat,
@@ -166,10 +139,6 @@ export function buildCiRunReportFilename(
   const sha = sanitizeFilenamePart(report.commitSha.slice(0, SHA_LENGTH));
   return `CI-Results-${repo}-${branch}-${sha}.${format}`;
 }
-
-// ---------------------------------------------------------------------
-// Markdown
-// ---------------------------------------------------------------------
 
 const STATUS_LABELS: Record<StageReport['status'], string> = {
   success: 'Passed',

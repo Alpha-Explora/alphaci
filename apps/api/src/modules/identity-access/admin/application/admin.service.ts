@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import type { SpecialAccessResponse } from '@alphaci/api-contracts';
 import { forbidden, notFound } from '#kernel/http/coded-errors';
 import {
@@ -50,6 +50,8 @@ export interface AdminUsersPage {
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
+
   constructor(
     private readonly adminRepository: AdminRepository,
     private readonly platformAdminsRepository: PlatformAdminsRepository,
@@ -195,11 +197,6 @@ export class AdminService {
     );
   }
 
-  /**
-   * Sets a user's GLOBAL hierarchy role (Admin / Lead / Member) — the single
-   * place roles are assigned. An admin cannot strip their own Admin role
-   * (self-lockout guard).
-   */
   async setAppRole(
     actorId: string,
     targetUserId: string,
@@ -213,19 +210,6 @@ export class AdminService {
       throw new NotFoundException('User not found');
     }
 
-    // Admin-tier authorization (product decision 2026-07-14):
-    //  - Promoting someone TO Admin, or demoting someone FROM Admin, is
-    //    reserved for the super-admin. A regular Admin may still shuffle the
-    //    lower Lead/Member tiers but cannot mint or unmake other Admins.
-    //
-    // A super-admin's app_role is NO LONGER frozen at 'admin' (2026-08-18).
-    // That rule existed to stop the last Console holder locking everyone out,
-    // but PlatformAdminGuard checks the platform role FIRST and returns before
-    // it ever reads app_role — so the identity.platform_admins row, not
-    // app_role, is what guarantees access. Freezing app_role therefore bought
-    // no safety and only prevented a super-admin from also being an ordinary
-    // Team lead in the hierarchy. The admin-tier gate below still applies, so
-    // moving a super-admin off 'admin' remains a super-admin-only action.
     const [actorPlatformRole, targetCurrentRole] = await Promise.all([
       this.platformAdminsRepository.findRole(actorId),
       this.platformAdminsRepository.findAppRole(targetUserId),
@@ -238,9 +222,6 @@ export class AdminService {
       );
     }
 
-    // Pins the user to app_role_source='manual' (the repository default), so a
-    // later login or membership webhook cannot silently undo this decision.
-    // Undone by resetAppRoleToGithub below.
     await this.platformAdminsRepository.setAppRole(targetUserId, role);
     await this.audit(actorId, 'admin.app_role.set', 'Admin set global role', {
       targetUserId,
@@ -249,11 +230,6 @@ export class AdminService {
     });
   }
 
-  /**
-   * Replaces a user's special access. Granting or removing
-   * deployment_override (merging past the promotion gate) is reserved for the
-   * super-admin, like Admin-tier roles; qa_release is open to any admin.
-   */
   async setSpecialAccess(
     actorId: string,
     targetUserId: string,
@@ -287,16 +263,6 @@ export class AdminService {
     return { specialAccess: next };
   }
 
-  /**
-   * Unpins a user so GitHub org team membership drives their role again.
-   *
-   * The role itself is left as-is until the next login or membership webhook
-   * re-derives it: this endpoint has no GitHub token of its own, and inventing
-   * one here would duplicate the resolution logic that already lives in
-   * GithubTeamRoleService. Same authorization rules as setAppRole — unpinning
-   * an Admin is an Admin-tier change and is therefore super-admin only, since
-   * it can lead to that Admin being demoted on their next sign-in.
-   */
   async resetAppRoleToGithub(
     actorId: string,
     targetUserId: string,
@@ -378,11 +344,6 @@ export class AdminService {
     return { items };
   }
 
-  /**
-   * Always-on audit write. The application service exposes an explicit seam so
-   * admin access auditing cannot be silently disabled while storage stays
-   * private to Audit.
-   */
   private async audit(
     actorUserId: string,
     eventCode: string,
@@ -396,8 +357,10 @@ export class AdminService {
         message,
         metadata,
       });
-    } catch {
-      // Intentionally non-fatal: never let an audit failure block the read.
+    } catch (error) {
+      this.logger.warn(
+        `Admin audit event ${eventCode} was not recorded: ${String(error)}`,
+      );
     }
   }
 }

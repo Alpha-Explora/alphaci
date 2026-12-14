@@ -35,7 +35,6 @@ import {
   type RepositoryOutcomeView,
 } from '../../model/add-repository-rules';
 
-/** editing -> submitting -> created (the result step), or back to editing on a refusal. */
 export type CreateRepositoryStatus = 'editing' | 'submitting' | 'created';
 
 export interface CreateRepositoryViewModel {
@@ -43,14 +42,11 @@ export interface CreateRepositoryViewModel {
   error: string | null;
   name: string;
   setName: (value: string) => void;
-  /** Stacks from the wizard's catalog; empty until it loads. */
   stacks: ProjectTypeOption[];
   stacksLoading: boolean;
   stacksError: string | null;
-  /** '' until the person picks one: the stack is never chosen for them. */
   stackId: string;
   setStackId: (stackId: string) => void;
-  /** Single-repository shapes the catalog enables; the picker shows only with 2+. */
   shapes: RepoShapeOption[];
   shapeId: string;
   setShapeId: (shapeId: string) => void;
@@ -62,7 +58,6 @@ export interface CreateRepositoryViewModel {
   setNodeVersion: (value: string) => void;
   hostingEnabled: boolean;
   setHostingEnabled: (enabled: boolean) => void;
-  /** "Vercel" or "Render" for the chosen stack; null before a stack is chosen. */
   hostingProvider: string | null;
   overrides: HostingOverrides;
   setOverride: (field: keyof HostingOverrides, value: string) => void;
@@ -71,11 +66,6 @@ export interface CreateRepositoryViewModel {
   outcome: RepositoryOutcomeView | null;
 }
 
-/**
- * "Add repository" inside a Project. The stack, recipe, Node version and
- * hosting come from the create wizard's own hooks, so a repository added here
- * is set up exactly like one created in the wizard.
- */
 export function useCreateRepositoryViewModel(
   deliveryProjectId: string,
   onCreated: (repository: HierarchyRepository) => void,
@@ -102,8 +92,6 @@ export function useCreateRepositoryViewModel(
       selectedProjectTypeId: projectTypeId,
     });
 
-  /* Advanced hosting edits ride on the wizard form's default target for this
-   * stack and name, re-seeded whenever either changes while edits exist. */
   function seedHosting(
     projectTypeId: string,
     serviceName: string,

@@ -18,16 +18,9 @@ import {
   type ScalarStyle,
 } from 'js-yaml';
 
-// The API's YAML (generated workflows, catalog templates, customer workflow
-// files) was read and written with js-yaml 4. js-yaml 5 changed what YAML
-// loads to and how strings are quoted, so all YAML goes through this file,
-// which gives js-yaml 4's results. Each override below names the js-yaml 4
-// behaviour it keeps.
-
 const isNumber = (data: unknown): data is number =>
   Object.prototype.toString.call(data) === '[object Number]';
 
-// js-yaml 4 read `-0` as 0 and accepted a sign on 0x, 0o and 0b integers.
 const intTag = {
   ...intCoreTag,
   resolve: (source: string, _isExplicit: boolean, tagName: string) =>
@@ -36,7 +29,6 @@ const intTag = {
     isNumber(data) && data % 1 === 0 && !Object.is(data, -0),
 };
 
-// js-yaml 4 read `-.5` and `+.5` as strings.
 const JS_YAML_4_FLOAT =
   /^(?:[-+]?[0-9]+(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?|\.[0-9]+(?:[eE][-+]?[0-9]+)?|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$/;
 const floatTag = {
@@ -49,8 +41,6 @@ const floatTag = {
     isNumber(data) && (data % 1 !== 0 || Object.is(data, -0)),
 };
 
-// js-yaml 4 read any date-shaped scalar without range checks, letting
-// Date.UTC roll over (2026-02-30 is 2 March) and map years 0-99 to 1900-1999.
 const DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
 const TIMESTAMP =
   /^([0-9]{4})-([0-9][0-9]?)-([0-9][0-9]?)(?:[Tt]|[ \t]+)([0-9][0-9]?):([0-9]{2}):([0-9]{2})(?:\.([0-9]*))?(?:[ \t]*(Z|([-+])([0-9][0-9]?)(?::([0-9]{2}))?))?$/;
@@ -83,7 +73,6 @@ const dateTag = {
   },
 };
 
-// js-yaml 4 read `!!set` as an object whose values are all null.
 const setTag = {
   ...legacyMapTag,
   tagName: 'tag:yaml.org,2002:set',
@@ -98,8 +87,6 @@ const setTag = {
       : 'cannot resolve a set item',
 };
 
-// js-yaml 4 turned complex keys into strings and wrote any object, including
-// class instances, as a mapping.
 const mapTag = {
   ...legacyMapTag,
   identify: (data: unknown) =>
@@ -118,15 +105,8 @@ const SCHEMA = CORE_SCHEMA.withTags(
   mapTag,
 );
 
-// js-yaml 4 found no document at all in empty input, or in spaces followed by
-// at most one line break.
 const NO_DOCUMENT = /^\uFEFF? *[\n\r]?$/;
 
-/**
- * Parses one YAML document. Empty input gives `undefined`, input with no
- * content (comments or blank lines) gives `null`, and more than one document
- * throws.
- */
 export function loadYaml(source: string): unknown {
   if (NO_DOCUMENT.test(source)) return undefined;
   const documents = loadAll(source, { schema: SCHEMA });
@@ -138,10 +118,6 @@ export function loadYaml(source: string): unknown {
   return documents.length === 0 ? null : documents[0];
 }
 
-/**
- * Writes YAML the way js-yaml 4 did with `lineWidth: -1, noRefs: true`:
- * no folding, and shared objects repeated instead of anchored.
- */
 export function dumpYaml(value: unknown): string {
   const text = dump(value, {
     schema: SCHEMA,
@@ -149,15 +125,9 @@ export function dumpYaml(value: unknown): string {
     noRefs: true,
     scalarStyleRules: [jsYaml4StringStyle],
   });
-  // js-yaml 5 closes the document with `...` when it ends in a block scalar
-  // that keeps trailing blank lines (`|+`). js-yaml 4 did not. Every other
-  // line of such a document is indented, so this suffix is always the marker.
   return text.endsWith('\n...\n') ? text.slice(0, -'...\n'.length) : text;
 }
 
-// js-yaml 4's string style choice (chooseScalarStyle and writeScalar in its
-// dumper.js) for an unlimited line width, single quotes and no forced quotes.
-// Other scalars (numbers, booleans, null, dates) keep their plain style.
 const YAML_1_1_LOOKALIKES = new Set(
   'y Y yes Yes YES on On ON n N no No NO off Off OFF'.split(' '),
 );

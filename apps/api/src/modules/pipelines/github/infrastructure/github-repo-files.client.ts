@@ -20,21 +20,9 @@ interface ContentsRow {
   encoding?: string;
 }
 
-/**
- * Reading a few paths and committing several files at once.
- *
- * Split from GithubService, like the activity client, because the Git Data
- * flow is five requests with their own failure vocabulary and the service is
- * already well past a comfortable size.
- */
 export class GithubRepoFilesClient {
   constructor(private readonly http: GithubHttp) {}
 
-  /**
-   * Probe `paths` at `ref`. A 404 is "not there"; a 401 is reported (the
-   * caller turns it into "sign in again"); anything else is a transport
-   * failure and throws, so a flaky read is never mistaken for an absent file.
-   */
   async readRepoFiles(
     accessToken: string,
     repoFullName: string,
@@ -94,11 +82,6 @@ export class GithubRepoFilesClient {
     return { read: true, files };
   }
 
-  /**
-   * Every file (blob) path at `ref`, from the recursive tree. A 401 is
-   * reported, like readRepoFiles; any other refusal throws, so a failed read
-   * is never mistaken for an empty repository.
-   */
   async listRepoPaths(
     accessToken: string,
     repoFullName: string,
@@ -132,13 +115,6 @@ export class GithubRepoFilesClient {
     return { read: true, paths, truncated: payload.truncated === true };
   }
 
-  /**
-   * blobs -> tree -> commit -> ref, in that order.
-   *
-   * The branch ref is created LAST on purpose. Everything before it only
-   * writes objects nothing points at, so a failure at any step leaves the
-   * repository exactly as it was - no half-built branch to clean up.
-   */
   async commitFilesToNewBranch(
     accessToken: string,
     repoFullName: string,
@@ -169,8 +145,6 @@ export class GithubRepoFilesClient {
         body: JSON.stringify(body),
       });
 
-    // 1. The commit the new branch starts from: the head the caller read when
-    //    it has one, otherwise the branch's head now.
     let baseSha: string;
     if (input.fromSha) {
       baseSha = input.fromSha;
@@ -183,9 +157,6 @@ export class GithubRepoFilesClient {
         { headers: this.http.workspaceHeaders(accessToken) },
       );
       if (baseRes.status === 404) {
-        // 404 is also how GitHub hides a private repository from a token that
-        // cannot see it; the access message is the more useful of the two when
-        // the branch was just listed, but here the caller already read it.
         return {
           committed: false,
           reason: 'base_missing',
@@ -216,7 +187,6 @@ export class GithubRepoFilesClient {
       'base commit lookup',
     );
 
-    // 2. One blob per file. utf-8 keeps the content as written.
     const treeEntries: {
       path: string;
       mode: '100644';
@@ -247,7 +217,6 @@ export class GithubRepoFilesClient {
       });
     }
 
-    // 3. A tree on top of the base tree, so every other file is untouched.
     const treeRes = await post(`${api}/git/trees`, {
       base_tree: baseCommit.tree.sha,
       tree: treeEntries,
@@ -257,7 +226,6 @@ export class GithubRepoFilesClient {
       'tree creation',
     );
 
-    // 4. The commit.
     const newCommitRes = await post(`${api}/git/commits`, {
       message: input.message,
       tree: tree.sha,
@@ -268,8 +236,6 @@ export class GithubRepoFilesClient {
       'commit creation',
     );
 
-    // 5. The branch itself. A recorded head must still be the head: building on
-    //    an old one would revert whatever moved the branch.
     if (input.fromSha) {
       const headNow = await this.readBranchHead(
         accessToken,
@@ -312,7 +278,6 @@ export class GithubRepoFilesClient {
     return { committed: true, commitSha: commit.sha };
   }
 
-  /** The commit a branch points at now; null when the branch does not exist. */
   async readBranchHead(
     accessToken: string,
     repoFullName: string,

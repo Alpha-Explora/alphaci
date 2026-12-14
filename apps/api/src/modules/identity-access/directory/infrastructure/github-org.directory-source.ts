@@ -14,14 +14,8 @@ import type {
   DirectoryRead,
 } from '../domain/directory.types';
 
-/**
- * The picker searches as the lead types, and every search re-reads the
- * roster. A short cache keeps that to one GitHub call per minute per org,
- * while a member added on GitHub still shows up within a minute.
- */
 export const ROSTER_CACHE_TTL_MS = 60_000;
 
-/** The directory is the membership of one GitHub organization. */
 @Injectable()
 export class GithubOrgDirectorySource extends MemberDirectorySource {
   private readonly organization: string;

@@ -15,11 +15,6 @@ export function environmentTabId(idPrefix: string, key: string): string {
   return `${idPrefix}-tab-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`;
 }
 
-/**
- * Production and UAT as WAI-ARIA tabs above the one card that shows: one tab
- * stop (the selected tab), arrow keys, Home and End move between them, and
- * selection follows focus. Each tab says its branch and state under its name.
- */
 export function EnvironmentSwitcher({
   environments,
   selected,

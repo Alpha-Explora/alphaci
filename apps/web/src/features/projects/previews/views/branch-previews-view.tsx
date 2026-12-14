@@ -8,9 +8,7 @@ export interface BranchPreviewsViewProps {
   previews: ProjectPreviewsResponse | null;
   status: 'loading' | 'ready' | 'error';
   error: string | null;
-  /** Caps how many branches render. Used for the Overview summary placement. */
   limit?: number;
-  /** Where the rest of the branches can be found, when `limit` truncates. */
   moreHref?: string;
 }
 
@@ -69,19 +67,10 @@ function previewUnavailableState(
     );
   }
 
-  // Checked before the empty case: "no branch has been deployed" is a claim
-  // about the repository, and it is not one we can make when the provider
-  // never answered.
   if (previews.providerError && previews.branches.length === 0) {
     return <p className="branch-previews__error">{previews.providerError}</p>;
   }
 
-  /*
-   * Reaching here means the project has no hosting target at all, not merely
-   * nothing deployed: an environment that exists but has never been released
-   * to now arrives as a card of its own. Saying "nothing deployed yet" here
-   * would point at the wrong thing to fix.
-   */
   if (previews.branches.length === 0) {
     return (
       <p className="env-empty-state">

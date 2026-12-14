@@ -306,7 +306,6 @@ describe('useQaAutomationViewModel — polling after a dispatch', () => {
     const { vm } = renderVm();
     await dispatch(vm);
     await advance(10 * 60_000);
-    // Ticks at 20 s … 580 s fetch; the 600 s tick closes the window instead.
     expect(repo.get).toHaveBeenCalledTimes(29);
     expect(vm().status).toBe('dispatched');
     await advance(5 * 60_000);

@@ -1,6 +1,3 @@
-/* A role's Projects as lists: a Developer's "My work" and the Product owner's
- * "Projects needing attention". Pure: no React, no fetch. */
-
 import { waitingForNextIterationText } from '@/features/checklists';
 
 import {
@@ -48,12 +45,6 @@ function hasFailure(project: MyWorkProject): boolean {
   );
 }
 
-/**
- * Each Project's waiting sentence, from the team overview's iteration: only a
- * delivered one (none active) waits for the Product owner (Iterations phase
- * 3, P15). A Project the overview does not report, or reports without an
- * iteration (an older backend), has none.
- */
 function waitingByProject(
   overview: TeamQaOverview | null,
 ): Map<string, string> {
@@ -69,11 +60,6 @@ function waitingByProject(
   return waiting;
 }
 
-/**
- * The Projects in scope, each with its repositories and their newest run, and
- * — between a delivered iteration and the next — who the team is waiting for.
- * Projects and repositories with a failing run come first.
- */
 export function myWorkProjects(
   folders: ReadonlyArray<ProjectFolder>,
   latest: ReadonlyMap<string, RunGroup>,
@@ -121,17 +107,11 @@ function attentionReasons(
   qa: boolean,
 ): string[] {
   const reasons: string[] = [];
-  // Feature counts are always 0 with the QA capability off; only count them when it is on.
   if (qa && folder.featureCount === 0) reasons.push(NO_FEATURES_REASON);
   if (developers === 0) reasons.push(NO_DEVELOPERS_REASON);
   return reasons;
 }
 
-/**
- * Projects only a Product owner can unblock: no Features (Developers cannot
- * add a repository) or no Developer members (nobody can work on them).
- * Unknown counts never flag a Project.
- */
 export function needsAttentionRows(
   folders: ReadonlyArray<ProjectFolder>,
   overview: TeamQaOverview | null,

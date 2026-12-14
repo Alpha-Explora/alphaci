@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-// The profile resolver is a CommonJS build helper; load it without making the
-// test module itself depend on a runtime TypeScript import boundary.
 /* eslint-disable @typescript-eslint/no-require-imports */
 const {
   PROFILE_PACKS,

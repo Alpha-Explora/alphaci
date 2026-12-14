@@ -1,10 +1,3 @@
-/* The Project's History: every iteration, newest first, and how a delivered
- * one is described. Pure: no React, no fetch, no Next.
- *
- * A delivered iteration is a frozen record. Its checklist and QA results are
- * the report QA signed off (the run's `signoffRunId`), read as it was; the
- * active iteration is worked in on the Checklists tab, not here. */
-
 import type { HistoryIteration } from './iteration-types';
 import { iterationDateLabel, normalizeIteration } from './iteration-rules';
 import { record, records, text } from './wire-readers';
@@ -25,7 +18,6 @@ function historyIterationFrom(value: unknown): HistoryIteration | null {
   };
 }
 
-/** GET /delivery-projects/:id/iterations, newest first whatever order the server sent. */
 export function normalizeIterationHistory(value: unknown): HistoryIteration[] {
   return records(record(value)?.iterations)
     .map(historyIterationFrom)
@@ -33,10 +25,6 @@ export function normalizeIterationHistory(value: unknown): HistoryIteration[] {
     .sort((a, b) => b.number - a.number);
 }
 
-/**
- * The line under an iteration's title: "Delivered 15 Oct 2026 by @ana ·
- * started 2 Oct 2026", or "In progress · started 2 Oct 2026".
- */
 export function historyMetaLabel(
   iteration: HistoryIteration,
   locale?: string,
@@ -60,7 +48,6 @@ export function historyMetaLabel(
     .join(' · ');
 }
 
-/** What a card says instead of a checklist, when it has none to show. */
 export function historyNoReportText(
   iteration: Pick<HistoryIteration, 'status' | 'signoffRunId'>,
 ): string | null {
@@ -72,7 +59,6 @@ export function historyNoReportText(
   return null;
 }
 
-/** "Signed off Approved by @ana-qa on 15 Oct 2026". */
 export function historySignoffLabel(
   signoff: {
     signedBy: { login: string | null } | null;

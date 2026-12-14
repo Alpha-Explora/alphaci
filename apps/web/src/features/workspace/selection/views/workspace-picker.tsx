@@ -23,13 +23,9 @@ import {
 import type { WorkspaceSummary } from '../model/workspace-types';
 
 export interface WorkspacePickerProps {
-  /** The caller's own teams. */
   items: readonly WorkspaceSummary[];
-  /** A platform admin's non-member teams; empty for everybody else. */
   otherTeams: readonly WorkspaceSummary[];
-  /** The team on screen, or null before one resolves. */
   current: WorkspaceSummary | null;
-  /** Offer the "Create workspace" button in the heading row (Team leads and Admins). */
   canCreate: boolean;
   onSelect: (workspaceId: string) => void;
   onCreate: () => void;
@@ -91,21 +87,6 @@ export function PlusIcon() {
   );
 }
 
-/**
- * The header's team picker: a button that opens a listbox of teams under one
- * "Your teams" heading, with a compact "+" (Create workspace) button at the right
- * end of that heading for the people who may create one.
- *
- * It replaced a native <select>, whose create entry had to ride in as a fake
- * option behind a disabled "──────" divider option — it read as a broken list.
- *
- * Keyboard (WAI-ARIA listbox popup): Enter, Space or ArrowDown on the button
- * open the panel on the current team, ArrowUp on the last one; arrows move
- * between the teams, wrapping (the heading is never a stop); Home/End jump;
- * Enter or Space picks; Tab from the list moves to the "+" button (Enter or
- * Space activates it), and Tab from there closes the panel; Escape closes
- * and hands focus back to the button; a press outside closes it.
- */
 export function WorkspacePicker({
   items,
   otherTeams,
@@ -131,12 +112,10 @@ export function WorkspacePicker({
   const currentId = current?.id ?? null;
   const currentName = current?.name ?? 'Choose a team';
 
-  // Focus follows the active stop while the panel is open.
   useEffect(() => {
     if (open && activeIndex >= 0) stopRefs.current[activeIndex]?.focus();
   }, [open, activeIndex]);
 
-  // A press anywhere outside closes it, without stealing that press's focus.
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
@@ -149,17 +128,12 @@ export function WorkspacePicker({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
-  // Keep the panel on screen: on a phone the trigger sits mid-header and a
-  // wide panel would run off the right edge. Written straight to the element
-  // (a custom property), so measuring never costs a second render.
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!open || !panel) return;
     function place() {
       if (!panel) return;
       panel.style.setProperty('--team-switcher-shift', '0px');
-      // The layout width, not the rect's: the entry animation starts at
-      // scale(0.98), which would under-measure the panel by a few pixels.
       const left = panel.getBoundingClientRect().left;
       const shift = switcherPanelShift(
         left,
@@ -190,8 +164,6 @@ export function WorkspacePicker({
   }
 
   function create() {
-    // Focus goes back to the trigger first, so the dialog hands it back there
-    // when it closes instead of to a menu row that no longer exists.
     close(true);
     onCreate();
   }
@@ -219,7 +191,6 @@ export function WorkspacePicker({
   ) {
     const action = panelTabAction(event.shiftKey, onCreateButton, canCreate);
     if (action === 'close') {
-      // Not prevented: with focus back on the button, Tab moves on from it.
       close(true);
       return;
     }
@@ -243,7 +214,6 @@ export function WorkspacePicker({
       return;
     }
     if (event.key === 'Enter' || event.key === ' ') {
-      // On the "+" button these are its own native click.
       if (!onCreateButton) {
         event.preventDefault();
         if (activeIndex >= 0 && activeIndex < options.length)
@@ -258,7 +228,6 @@ export function WorkspacePicker({
     }
   }
 
-  // Teams never repeat across the merged list, so an id names one stop.
   const optionIndexById = new Map(
     options.map((option, index) => [option.id, index]),
   );

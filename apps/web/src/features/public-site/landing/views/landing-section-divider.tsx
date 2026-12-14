@@ -2,29 +2,12 @@
 
 import { motion } from 'framer-motion';
 
-/* Written out literally at both call sites below rather than hoisted into a
-   const — Tailwind's JIT scans source text for complete class strings, so an
-   interpolated `bg-[${RAIL}]` would never get generated. */
 const EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 
 interface LandingSectionDividerProps {
   reduced?: boolean;
 }
 
-/* Draw-in divider. Six of these mount on the landing page.
-   ────────────────────────────────────────────────────────
-   Previously each ran `useScroll({ target, offset })` + `useSpring` + three
-   `useTransform`s, re-resolving its offsets against the element box on every
-   scroll event. Like MorphReveal, the animation only ever plays forward once,
-   so an IntersectionObserver (`whileInView`) does the same job with no
-   per-frame work.
-
-   The glow dot also used to animate `left`, which is a layout property. It now
-   rides a full-width track translated by `x` instead — a percentage `x` on a
-   full-width element covers the same distance as the old percentage `left`
-   (percentages on transforms resolve against the element's own box, so the
-   track has to be full-width for the maths to match), but stays on the
-   compositor. */
 export function LandingSectionDivider({
   reduced = false,
 }: Readonly<LandingSectionDividerProps>) {

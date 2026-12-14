@@ -180,7 +180,6 @@ function SystemDetail({
   );
 }
 
-/** Public view for the system detail route. */
 export function SystemDetailView() {
   const { groupId, systemId } = useGroupSystemRouteViewModel();
   return (

@@ -18,34 +18,19 @@ import type {
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface RunsListViewModel {
-  /** Repository filter taken from ?repoFullName, or undefined for all. */
   repoFullName: string | undefined;
-  /** Just the repo name, for headings. */
   visibleRepoName: string | undefined;
   runs: RunGroup[];
   grouped: ProjectRunGroup[];
   summary: RunsSummary;
   status: RunsStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   isCollapsed: (repoFullName: string) => boolean;
   toggleRepo: (repoFullName: string) => void;
   reload: () => void;
 }
 
-/**
- * ViewModel for the runs list.
- *
- * Owns the fetch, the repository filter, and the per-project collapse state,
- * and exposes `status` plus a user-safe `error` as the skill requires of any
- * interactive view-model.
- *
- * Calls useSearchParams, so it must only run inside a Suspense boundary —
- * RunsListContent is rendered inside the one RunsListView provides. Hoisting
- * this above that boundary opts the whole route into dynamic rendering.
- */
 export function useRunsListViewModel(options: {
-  /** Guests see the sign-in gate instead of a fetch. */
   guest: boolean;
 }): RunsListViewModel {
   const { guest } = options;
@@ -56,17 +41,10 @@ export function useRunsListViewModel(options: {
   const [fetchStatus, setFetchStatus] = useState<RunsStatus>('loading');
   const [error, setError] = useState<string | null>(null);
 
-  // Expanded, not collapsed — an empty set means every repository starts
-  // closed, which is the intended first view. Tracking the inverse would need
-  // an effect to seed the set once runs arrive, and until that effect ran the
-  // list would paint fully expanded and then snap shut.
   const [expandedRepos, setExpandedRepos] = useState<ReadonlySet<string>>(
     new Set(),
   );
 
-  // Bumped on every load so a resolution from a superseded request cannot
-  // overwrite a newer one. The route had no such guard: switching repository
-  // filters quickly could land stale runs in state.
   const requests = useLatestRequestSequence();
   const [reloadNonce, setReloadNonce] = useState(0);
 
@@ -74,7 +52,6 @@ export function useRunsListViewModel(options: {
   const summary = useMemo(() => summarizeRuns(runs), [runs]);
 
   useEffect(() => {
-    // Guests never fetch; `status` is derived as "idle" for them below.
     if (guest) return;
 
     const lease = requests.begin();

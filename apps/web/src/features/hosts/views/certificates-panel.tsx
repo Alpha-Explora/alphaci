@@ -9,7 +9,6 @@ import { useCertificatesViewModel } from '../view-models/use-certificates-view-m
 
 type CertificatesVm = ReturnType<typeof useCertificatesViewModel>;
 
-/** The workspace's TLS certificates, for environments served on their own address. */
 export function CertificatesPanel({
   workspaceId,
   canManage,

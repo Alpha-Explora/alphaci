@@ -22,7 +22,6 @@ jest.mock('../../../../../../src/features/auth/session', () => ({
   isGuest: () => false,
 }));
 
-// The header and sidebar have tests of their own; here they are inert.
 jest.mock('../../../../../../src/features/workspace/selection', () => ({
   AppNav: () => null,
   WorkspaceProvider: ({ children }: { children: ReactNode }) => children,
@@ -96,8 +95,6 @@ function render(node: ReactNode): HTMLElement {
   return container;
 }
 
-/* The team pages used to open on a hero card — breadcrumb, the team's name,
- * a chip and a lede — that repeated the header picker and the content card. */
 describe('TeamPageShell', () => {
   it('opens /teams straight onto the Members card, with one hidden h1', () => {
     const container = render(<TeamsDetailView />);
@@ -112,7 +109,6 @@ describe('TeamPageShell', () => {
     expect(h1s[0].textContent).toBe('Members · Team Go');
     expect(h1s[0].className).toBe('sr-only');
 
-    // The first thing drawn after the hidden h1 is the content card.
     const visible = [...main.children].filter(
       (child) => child.tagName !== 'H1',
     );

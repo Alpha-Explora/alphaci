@@ -13,7 +13,6 @@ function json(body: unknown, status = 200): Response {
 
 const notFound = () => new Response('{}', { status: 404 });
 
-/** Installs a fetch double driven by an ordered list of route matchers. */
 function mockFetch(...routes: Route[]) {
   const calls: Array<{ url: string; method: string; auth: string | null }> = [];
   const fetchMock = jest.fn((url: string, init?: RequestInit) => {
@@ -62,11 +61,6 @@ describe('GithubTeamAccessLiveProvider credential', () => {
     global.fetch = originalFetch;
   });
 
-  /*
-   * Production has zero per-user installation rows, so the old
-   * getInstallationAccessTokenForUserRepo lookup returned null and every grant
-   * failed with "No GitHub App installation token available".
-   */
   it('uses the organization installation token, never the acting user installation', async () => {
     const { provider, githubService } = setup();
     const { calls } = mockFetch(
@@ -171,12 +165,6 @@ describe('GithubTeamAccessLiveProvider grant verification', () => {
     });
   });
 
-  /*
-   * Elevated access is NOT exempt from drift detection: an out-of-band
-   * admin/maintain grant must still be reported. The only exemptions are org
-   * owners, and the direct admin entry GitHub adds for the ALPHACI-recorded
-   * creator of a repository ALPHACI created (that repo and person only).
-   */
   const orgMembership = (role: 'admin' | 'member' | null) => (url: string) =>
     url.endsWith('/orgs/Alphaexplora-Sandbox/memberships/dev-one')
       ? role === null
@@ -356,10 +344,6 @@ describe('GithubTeamAccessLiveProvider revoke verification (org base permission 
   const onlyOwnTeam = (url: string) =>
     url.endsWith('/teams?per_page=100') ? json([{ slug: TEAM }]) : undefined;
 
-  /*
-   * The old check was `permission !== 'none'`, which can never pass: the org
-   * base permission is read, so a fully revoked person still reports 'read'.
-   */
   it('is verified when the person is out of the team and only holds the base read', async () => {
     const { provider } = setup();
     mockFetch(permission('read'), memberOfTeam(false), noDirect, onlyOwnTeam);
@@ -429,7 +413,6 @@ describe('GithubTeamAccessLiveProvider ensureTeam when the team already exists',
 
   const DOTTED_REPO = 'Alphaexplora-Sandbox/web.app';
   const DOTTED_TEAM_NAME = 'web.app-developers';
-  // GitHub derives the slug from the name; a dot becomes a hyphen.
   const DOTTED_TEAM_SLUG = 'web-app-developers';
 
   const alreadyExists = (url: string, init?: RequestInit) =>
@@ -460,11 +443,6 @@ describe('GithubTeamAccessLiveProvider ensureTeam when the team already exists',
       actingUserId: 'lead-1',
     });
 
-  /*
-   * The first grant on a repository creates its team; every later grant gets
-   * 422. The lookup used the name as the slug, so for `web.app` it was a 404
-   * and every member after the creator failed on every retry.
-   */
   it('finds the team by name when the name is not its slug', async () => {
     const { provider } = setup();
     const { calls } = mockFetch(

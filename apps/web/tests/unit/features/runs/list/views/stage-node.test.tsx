@@ -11,12 +11,6 @@ import type {
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-/*
- * Every status a stage can report has to draw an icon. blocked and stalled were
- * added so a pipeline that never started stops looking merely slow, but the
- * icon selector's switch did not handle them, so exactly those stages
- * rendered with nothing in the icon slot.
- */
 const STATUSES: readonly StageStatus[] = [
   'success',
   'failure',
@@ -68,7 +62,6 @@ describe('StageNode icon', () => {
   it.each(STATUSES)('draws an icon for a %s stage', async (status) => {
     await render(status);
 
-    // An svg, or the running spinner (a styled span): never an empty slot.
     const slot = container.querySelector('.runs-stage-icon');
     expect(slot?.firstElementChild).not.toBeNull();
   });

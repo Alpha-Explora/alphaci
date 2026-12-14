@@ -160,7 +160,7 @@ describe('pull-request-only branch protection', () => {
 
     it('creates the rule on an unprotected branch with a single PUT', async () => {
       fetchMock
-        .mockResolvedValueOnce(json(200)) // branch exists
+        .mockResolvedValueOnce(json(200))
         .mockResolvedValueOnce(json(404, { message: 'Branch not protected' }))
         .mockResolvedValueOnce(json(200));
 

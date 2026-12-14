@@ -127,7 +127,6 @@ describe('useQaReportViewModel', () => {
     expect(print).toHaveBeenCalledTimes(1);
     expect(window.location.search).toBe('');
 
-    // Re-renders do not print again.
     act(() => vm().print());
     expect(print).toHaveBeenCalledTimes(2);
     await flush();
@@ -247,7 +246,6 @@ describe('useQaExportViewModel', () => {
     const [filename, blob] = download.mock.calls[0];
     expect(filename).toBe('QA-Report-orders-api-feat-checkout-a1b2c3d.json');
     expect(blob.type).toBe('application/json');
-    // jsdom's Blob has no .text(); FileReader reads it the old way.
     const body = await new Promise<string>((done) => {
       const reader = new FileReader();
       reader.onload = () => done(String(reader.result));

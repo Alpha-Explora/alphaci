@@ -760,7 +760,6 @@ describe('QaChecklistsService - checklists that belong to a Project', () => {
 
     const result = await service.listForProject('project-1', 'lead-1');
 
-    // The requirements of the Project's CURRENT Iteration, not of every one.
     expect(repository.listByIteration).toHaveBeenCalledWith('it-1', {
       includeArchived: false,
     });

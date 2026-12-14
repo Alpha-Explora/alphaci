@@ -18,7 +18,6 @@ const mockedJobLog = getProjectJobLog as jest.MockedFunction<
   typeof getProjectJobLog
 >;
 
-/** A job row's log, the way pipeline-workflow-runs wires it. */
 function Row({ jobStatus }: Readonly<{ jobStatus: string }>) {
   const view = useJobLogViewModel({
     projectId: 'p1',

@@ -1,34 +1,8 @@
-/**
- * A plain-English explanation for failures whose log text is recognisable.
- *
- * The excerpt shows what a tool printed, which is exactly right for someone who
- * reads CI logs and not enough for someone who does not. "The 'login' field
- * requires one of the following scopes: ['read:org']" is a complete diagnosis
- * to an engineer and noise to everybody else. This turns the handful of
- * signatures that account for most real failures into one sentence saying what
- * is wrong and what to do about it.
- *
- * Pure and IO-free. It only READS the excerpt the caller already has, so it is
- * table-driven and testable against captured log lines. Unknown failures get
- * `null`, never a guess: a wrong hint is worse than none, because it sends
- * someone looking in the wrong place with the authority of the product behind
- * it.
- *
- * ORDER MATTERS, first match wins. Root causes (a missing scope, a type error,
- * a failing test) come before the generic wrappers that surround them: a failed
- * Docker build prints the compiler error that caused it, and a failed
- * `npm test` ends in `npm ERR!` lines, so matching the wrapper first would
- * explain the envelope and hide the letter.
- */
-
 export interface FailureHintRule {
-  /** For tests and logs; never shown. */
   id: string;
-  /** Returns the hint, or null when this rule does not recognise the text. */
   match: (lines: readonly string[], text: string) => string | null;
 }
 
-/** `requires one of the following scopes: ['read:org']` -> ['read:org']. */
 const SCOPE_LIST = /following scopes?:?\s*\[([^\]]*)\]/i;
 
 function parseScopes(text: string): string[] {
@@ -140,7 +114,6 @@ export const FAILURE_HINT_RULES: readonly FailureHintRule[] = [
   {
     id: 'eslint-errors',
     match: (_lines, text) => {
-      // `✖ 12 problems (9 errors, 3 warnings)`: a warnings-only run is not a failure.
       const summary = /\b(\d+) problems? \((\d+) error/.exec(text);
       const problems = Number(summary?.[1] ?? 0);
       const errors = Number(summary?.[2] ?? 0);
@@ -152,7 +125,6 @@ export const FAILURE_HINT_RULES: readonly FailureHintRule[] = [
   {
     id: 'test-failures',
     match: (_lines, text) => {
-      // Jest prints `Tests:       2 failed, 10 passed`, Vitest `Tests  2 failed`.
       const failed = firstCount(text, /\bTests:?\s+(\d+) failed/i);
       if (failed === null || failed === 0) return null;
       return `${String(failed)} ${plural(failed, 'test', 'tests')} failed. The failing ${plural(failed, 'test and its assertion are', 'tests and their assertions are')} listed above; fix ${plural(failed, 'it', 'them')} and re-run.`;
@@ -176,11 +148,6 @@ export const FAILURE_HINT_RULES: readonly FailureHintRule[] = [
   },
 ];
 
-/**
- * A one-sentence explanation of a failure, or null when nothing is recognised.
- *
- * `lines` are the cleaned excerpt lines (see `extractFailureExcerpt`).
- */
 export function classifyFailureHint(lines: readonly string[]): string | null {
   if (lines.length === 0) return null;
   const text = lines.join('\n');

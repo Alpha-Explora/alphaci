@@ -173,8 +173,6 @@ describe('ProjectDetailTabs header', () => {
   });
 });
 
-/* The QA Team and Product owners judge the Project as one product: no
- * repository switch, and their five tabs in the title row. */
 describe('ProjectDetailTabs header, product view', () => {
   it("puts the sections in a Project's title row and drops the switch", () => {
     for (const appRole of ['lead', 'qa'] as const) {
@@ -193,7 +191,6 @@ describe('ProjectDetailTabs header, product view', () => {
       ).toBeNull();
       expect(container.querySelector('[role="radiogroup"]')).toBeNull();
       expect(container.querySelector('h1')?.textContent).toBe('shop');
-      // Their Checklists tab carries the Project's QA: nothing links away.
       expect(container.textContent).not.toContain('Manage project');
       unmount();
     }
@@ -205,7 +202,6 @@ describe('ProjectDetailTabs header, product view', () => {
       '.project-detail-header--tabs .project-detail-header__aside',
     );
     expect(aside?.querySelector('[role="tablist"]')).not.toBeNull();
-    // The status is the identity's, so it goes with it off Overview.
     expect(
       container.querySelector(
         '.project-detail-header__identity .project-status-badge',
@@ -241,9 +237,6 @@ describe('ProjectDetailTabs header, product view', () => {
   });
 });
 
-/* The repository switch ends the tab row: after the tabs, right-aligned, and a
- * sibling of the tablist (a tablist holds only tabs, and the switch must not
- * scroll away with them). */
 describe('ProjectDetailTabs tab row', () => {
   it('puts the switch after the tabs, outside the tablist and its scroller', () => {
     for (const appRole of ['member', 'admin'] as const) {
@@ -264,7 +257,6 @@ describe('ProjectDetailTabs tab row', () => {
       expect(trailing?.contains(group ?? null)).toBe(true);
       expect(tablist?.contains(group ?? null)).toBe(false);
       expect(strip?.contains(group ?? null)).toBe(false);
-      // The tablist holds only tabs (groups are presentational wrappers).
       const owned = [...(tablist?.querySelectorAll('button') ?? [])];
       expect(owned.length).toBeGreaterThan(0);
       expect(
@@ -319,9 +311,6 @@ describe('ProjectDetailTabs tab row', () => {
   });
 });
 
-/* Overview puts the identity and Clone side by side under the aside, for
- * every role, so Production Deployment is the panel's first row. Every other
- * tab shows the aside alone; the title stays the h1 for screen readers. */
 describe('ProjectDetailTabs header, Overview summary', () => {
   it('puts the identity and Clone under the aside, for every role and header', () => {
     for (const appRole of ['qa', 'lead', 'member', 'admin'] as const) {

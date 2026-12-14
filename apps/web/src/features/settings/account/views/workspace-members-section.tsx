@@ -8,13 +8,6 @@ import type { WorkspaceSummary } from '@/features/workspace/selection';
 
 import { useWorkspaceMembersViewModel } from '../view-models/use-workspace-members-view-model';
 
-/**
- * A workspace's members, read-only.
- *
- * This used to add, re-role and remove members through /workspaces/:id/members
- * — a second roster editor beside the team's own on /teams, with its own
- * rules. The roster is edited in one place now; this lists it and links there.
- */
 export function WorkspaceMembersSection({
   workspace,
 }: Readonly<{ workspace: WorkspaceSummary }>) {

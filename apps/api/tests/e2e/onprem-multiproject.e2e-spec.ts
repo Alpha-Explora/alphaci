@@ -1,4 +1,4 @@
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -9,8 +9,6 @@ import {
   shellFixture,
 } from './support/onprem-shell-fixture';
 
-// Docker and HTTP health are real. The API recorder and host-network adapters
-// below replace only the fixture's control server and container namespace.
 describe('Two projects on one real Docker daemon', () => {
   const f = shellFixture(),
     suffix = randomUUID().slice(0, 8),
@@ -84,11 +82,7 @@ describe('Two projects on one real Docker daemon', () => {
       if (networks) docker(['network', 'rm', ...networks.split(/\s+/)]);
     }
     for (const network of linkNetworks)
-      try {
-        execFileSync('docker', ['network', 'rm', network], { stdio: 'ignore' });
-      } catch {
-        // Already gone.
-      }
+      spawnSync('docker', ['network', 'rm', network], { stdio: 'ignore' });
     docker(['rm', '-f', registry]);
   });
   function image(status: number) {
@@ -228,7 +222,6 @@ describe('Two projects on one real Docker daemon', () => {
     }
     const network = `alphaci-${suffix}0000-dev`;
     linkNetworks.push(network);
-    // The backend ran before the frontend was assigned: no link yet.
     await run(backend, 'backend.json');
     (frontend.assignment as Record<string, unknown>)['link'] = {
       network,
@@ -252,7 +245,6 @@ describe('Two projects on one real Docker daemon', () => {
     expect(
       docker(['exec', frontendId, 'wget', '-qO-', 'http://backend:3000/']),
     ).toBe('app-200');
-    // The backend's own linked deployment keeps it on the network by its alias.
     const relinked = JSON.parse(JSON.stringify(backend)) as typeof backend;
     relinked.deploymentId = randomUUID();
     (relinked.assignment as Record<string, unknown>)['link'] = {

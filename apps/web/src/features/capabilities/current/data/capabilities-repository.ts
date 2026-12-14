@@ -5,7 +5,6 @@ export async function getCapabilities(): Promise<CapabilitiesResponse> {
   return requestCapabilities();
 }
 
-/** Safe fallback: optional capability UI stays hidden when the probe fails. */
 export function disabledCapabilities(): CapabilitiesResponse {
   return {
     edition: 'enterprise',

@@ -191,8 +191,6 @@ describe('ProjectTodosService (phase 4: team to-dos)', () => {
   });
 
   it('lets someone who is not the creator tick it through the validation pipe', async () => {
-    // The global ValidationPipe hands the service a class instance, whose
-    // optional fields exist as undefined keys; a tick must still be a tick.
     const { service, todos } = setup('qa');
     const dto = plainToInstance(UpdateProjectTodoDto, {
       expectedRowVersion: 1,

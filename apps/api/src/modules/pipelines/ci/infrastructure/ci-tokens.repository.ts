@@ -15,12 +15,6 @@ export interface CiValidationContextRow {
   project_status: 'provisioning' | 'provisioned' | 'failed';
   token_status: 'active' | 'revoked';
   subscription_status: 'inactive' | 'active' | 'canceled' | null;
-  /**
-   * Mirrors identity.app_users.is_internal. Internal users are fully entitled
-   * without a billing row, exactly as SubscriptionService.getForUser treats
-   * them — this column is what lets CI validation honour that same rule.
-   * Null when the project's owner row is missing.
-   */
   is_internal: boolean | null;
 }
 
@@ -100,12 +94,6 @@ export class CiTokensRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * Whether this hash belongs to ANY active project token. Not an
-   * authorization (that needs the repository too: see findValidationContext);
-   * it exists so an upload route can turn away anonymous callers before the
-   * request body is buffered.
-   */
   async hasActiveToken(tokenHash: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `

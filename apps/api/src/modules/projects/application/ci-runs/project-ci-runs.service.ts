@@ -27,7 +27,6 @@ import {
   type ProvisionedProjectRow,
 } from '../../infrastructure/projects.repository';
 
-/* Defined once in @alphaci/api-contracts, which the web app imports too. */
 export type {
   ProjectCiRunRerunResponse,
   ProjectCiRunsResponse,

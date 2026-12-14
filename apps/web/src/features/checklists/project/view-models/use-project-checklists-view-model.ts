@@ -16,7 +16,6 @@ import type {
 
 export interface ProjectChecklistsViewModel {
   status: ChecklistsStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   checklists: QaChecklist[];
   canManage: boolean;
@@ -37,12 +36,10 @@ function loadStatus(result: LoadResult | null): ChecklistsStatus {
   return result.error ? 'error' : 'ready';
 }
 
-/** The loaded list, sorted like the team page so the two read in the same order. */
 function loadedChecklists(result: LoadResult | null): QaChecklist[] {
   return sortChecklists(result?.data?.items ?? []);
 }
 
-/** ViewModel for a project's Checklists tab: the checklists shared to it, read-only. */
 export function useProjectChecklistsViewModel(options: {
   projectId: string;
   enabled: boolean;

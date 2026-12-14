@@ -11,16 +11,6 @@ import {
   type EnvironmentDraft,
 } from '../../../../../../src/features/workflows/studio/model/project-environments-rules';
 
-/**
- * Failure modes of creating a project with its own environments:
- * - a list the backend refuses is sent after the user filled in the form;
- * - editing leaves no production, or two;
- * - an added environment lands after production or reuses an ID;
- * - the branch preview lists a shared branch twice;
- * - environments leak into shapes the backend rejects them for, or are sent
- *   when the user never turned them on.
- */
-
 const template = (): EnvironmentDraft[] => [...ENVIRONMENT_TEMPLATE];
 
 const payloadInput = {

@@ -19,25 +19,12 @@ const KEY_STEPS: Readonly<Record<string, 1 | -1>> = {
   ArrowUp: -1,
 };
 
-/** The option that holds the group's single tab stop. */
 function tabStopIndex(options: ReadonlyArray<RepoSwitchOption>): number {
   const current = options.findIndex((option) => option.current);
   if (current >= 0) return current;
   return options.findIndex((option) => !option.disabled);
 }
 
-/**
- * The segmented switch between a Project's repositories.
- *
- * A radio group — one repository is the page on screen — with a roving tab
- * stop and arrow-key movement. Arrows move focus only; Enter, Space or a click
- * opens the repository. Following the radio pattern to the letter (arrows also
- * select) would load a page per keystroke while the viewer is still reading
- * the options.
- *
- * Opening keeps the viewer's tab: Hosting on the frontend opens Hosting on the
- * backend, or Overview when the target does not show that tab.
- */
 export function ProjectRepoSwitch({
   options,
   projectName,
@@ -93,7 +80,6 @@ export function ProjectRepoSwitch({
           const display = repoSwitchOptionDisplay(option, pendingId);
           return [
             display.pairHeading === null ? null : (
-              // Names the pair once; read as part of each half's label instead.
               <span
                 key={`${option.key}:pair`}
                 className="repo-switch__pair"
@@ -132,7 +118,6 @@ export function ProjectRepoSwitch({
           ];
         })}
       </div>
-      {/* Hidden, yet still read as the disabled options' description. */}
       {anyDisabled ? (
         <span id={hintId} hidden>
           {UNLINKED_REPO_HINT}

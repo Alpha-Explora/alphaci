@@ -43,7 +43,6 @@ if (allowedStatusCodes.length === 0) {
 
 const statusLabel = allowedStatusCodes.join('|');
 
-// Keep k6 built-in failure metric aligned with status expectations.
 http.setResponseCallback(http.expectedStatuses(...allowedStatusCodes));
 
 type SmokeResponse = {

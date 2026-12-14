@@ -5,22 +5,11 @@ import {
   generateKeyPairSync,
 } from 'node:crypto';
 
-/**
- * The release signing key the backend signs manifests with (file mode). Pure
- * crypto with no I/O, so the CLI and its tests share one definition of "usable"
- * and of the key ID.
- */
-
-/** A new P-256 private key as PKCS#8 PEM, the form the backend reads. */
 export function generateP256PrivateKeyPem(): string {
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   return privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
 }
 
-/**
- * Why a PEM is not a usable P-256 private key, or undefined when it is. Never
- * includes the key material in the message.
- */
 export function p256KeyProblem(
   pem: string,
   setting: string,
@@ -40,12 +29,6 @@ export function p256KeyProblem(
   return undefined;
 }
 
-/**
- * The key ID the signed manifests carry: `sha256:` and the SHA-256 of the public
- * key's DER SubjectPublicKeyInfo. The same derivation the on-prem host agent
- * trusts, so a customer can compare it with a trust entry. Throws when the PEM
- * is not a private key.
- */
 export function releaseKeyId(pem: string): string {
   const der = createPublicKey(createPrivateKey(pem)).export({
     type: 'spki',

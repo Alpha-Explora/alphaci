@@ -62,19 +62,15 @@ import type {
 import { normaliseProjectFolder } from '../detail/model/project-folder-rules';
 import type { ProjectFolderSummary } from '../detail/model/project-folder-types';
 
-/* The only place in this domain that performs I/O. View-models call these;
- * views never do. */
 export const projectsRepository = {
   overview(projectId: string): Promise<ProjectOverviewResponse> {
     return getProjectOverview(projectId);
   },
 
-  /** The Project this repository is in, normalised; null for a malformed body. */
   async folder(projectId: string): Promise<ProjectFolderSummary | null> {
     return normaliseProjectFolder(await getProjectFolder(projectId));
   },
 
-  /** One entry per branch, newest deployment each. */
   previews(projectId: string): Promise<ProjectPreviewsResponse> {
     return getProjectPreviews(projectId);
   },
@@ -90,7 +86,6 @@ export const projectsRepository = {
     return addProjectDomain(projectId, body);
   },
 
-  /** Re-asks the provider whether the hostname is ready. */
   verifyDomain(projectId: string, domainId: string): Promise<CustomDomain> {
     return verifyProjectDomain(projectId, domainId);
   },
@@ -102,18 +97,10 @@ export const projectsRepository = {
     return removeProjectDomain(projectId, domainId);
   },
 
-  /** The org every new repository is provisioned into, for the External badge. */
   async enforcedOrg(): Promise<string | undefined> {
     return (await getProjectOptions()).enforcedOrg;
   },
 
-  /**
-   * Disconnects the project, optionally deleting the GitHub repository, the
-   * live Render/Vercel resources and the SonarCloud project too.
-   *
-   * The repo name is echoed back as confirmation, which is what makes the
-   * destructive GitHub branch deliberate rather than a checkbox away.
-   */
   disconnect(
     projectId: string,
     options: {
@@ -187,12 +174,10 @@ export const projectsRepository = {
     return getProjectAuditEvents(projectId, page);
   },
 
-  /** Reads GitHub activity into the audit trail now; re-read the first page after. */
   syncAudit(projectId: string): Promise<unknown> {
     return syncProjectAuditEvents(projectId);
   },
 
-  /** A branch's commits, newest first; no branch asks for the server's default. */
   commits(
     projectId: string,
     page?: ProjectCommitsPageRequest,
@@ -229,7 +214,6 @@ export const projectsRepository = {
     });
   },
 
-  /** Which management actions a target currently offers, and why not otherwise. */
   targetActions(
     projectId: string,
     targetId: string,
@@ -237,7 +221,6 @@ export const projectsRepository = {
     return getDeploymentTargetActions(projectId, targetId);
   },
 
-  /** Rewrites a target's GitHub Actions secrets from the provider's current state. */
   reinstallDeploymentSecrets(
     projectId: string,
     targetId: string,
@@ -245,7 +228,6 @@ export const projectsRepository = {
     return requestReinstallDeploymentSecrets(projectId, targetId);
   },
 
-  /** Puts an earlier deploy of a target back live, with the reason recorded in the Audit trail. */
   rollbackDeploymentTarget(
     projectId: string,
     targetId: string,
@@ -254,7 +236,6 @@ export const projectsRepository = {
     return requestRollbackDeploymentTarget(projectId, targetId, body);
   },
 
-  /** Ends a Vercel rollback hold: the newest production deploy goes live again. */
   resumeDeploymentTargetDeploys(
     projectId: string,
     targetId: string,

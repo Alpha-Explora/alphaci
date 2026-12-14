@@ -64,7 +64,6 @@ describe('selectableWorkspaces', () => {
     expect(selectableWorkspaces(null, [])).toEqual([]);
   });
 
-  /* An admin who belongs to no team still gets a picker, not "No team yet". */
   it('counts the other teams when choosing the header slot', () => {
     const others = adminOtherTeams([], [{ id: 't-5', name: 'Johns Kitchen' }]);
     const workspaces = { enabled: true, items: [] };
@@ -79,8 +78,6 @@ describe('selectableWorkspaces', () => {
 });
 
 describe('sidebarMainItems', () => {
-  /* Requirements live on each Project now; the team Checklists page left the
-   * sidebar. The team Activity feed is hidden too (not deleted). */
   it('leaves Checklists and Activity out of the sidebar by default', () => {
     expect(SIDEBAR_SHOWS_CHECKLISTS).toBe(false);
     expect(SIDEBAR_SHOWS_ACTIVITY).toBe(false);
@@ -117,7 +114,6 @@ describe('sidebarMainItems', () => {
     ).toEqual(['home', 'projects', 'teams', 'activity', 'inbox']);
   });
 
-  /* A QA Team member used to get the link, then "You don't have access". */
   it('hides Activity from someone who cannot open it, even when shown', () => {
     expect(
       sidebarMainItems({
@@ -141,12 +137,7 @@ describe('sidebarMainItems', () => {
   });
 });
 
-/* Mirrors GET /groups/:id/activity: assertGroupManagerOrPlatformAdmin with
- * ['admin', 'delegated_lead'] — a platform admin, or the team's Lead or
- * Delegated lead. */
 describe('canOpenTeamActivity', () => {
-  /* The backend derives the team role from the global app role, so a Team lead
-   * on any team they belong to gets in, whatever their stored team role. */
   it('opens it to a Team lead on a team they belong to, whatever the stored team role', () => {
     for (const teamRole of [
       'admin',
@@ -203,7 +194,6 @@ describe('canOpenTeamActivity', () => {
     expect(canOpenTeamActivity({ guest: false, appRole: 'qa' })).toBe(false);
   });
 
-  /* An allow-list: an unknown platform role or team role opens nothing. */
   it('ignores roles it does not know', () => {
     expect(
       canOpenTeamActivity({

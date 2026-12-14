@@ -27,10 +27,6 @@ function resolveBuildEdition(value: string | undefined): BuildEdition {
   return BUILD_EDITIONS.unknown;
 }
 
-/**
- * The profile is injected by next.config.ts for browser code. The backend
- * profile variable remains the source when the Next config itself loads.
- */
 export const BUILD_PROFILE = resolveBuildProfile(
   process.env.NEXT_PUBLIC_ALPHACI_BUILD_PROFILE ??
     process.env.ALPHACI_BUILD_PROFILE,

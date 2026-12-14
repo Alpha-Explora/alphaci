@@ -16,10 +16,6 @@ export type CreateProjectPayloadResult =
   { ok: true; payload: CreateProjectRequest } | { ok: false; message: string };
 
 export interface CreateProjectPayloadInput {
-  /**
-   * The Project name to send, or null when the repository joins an existing
-   * Project (a deliveryProjectId is sent instead and the name is not asked for).
-   */
   projectName: string | null;
   repoName: string;
   visibility: CreateProjectRequest['visibility'];
@@ -43,22 +39,10 @@ export interface CreateProjectPayloadInput {
   ownerType?: 'personal' | 'organization';
   installationId?: number;
   deploymentProvisioning?: CreateProjectRequest['deploymentProvisioning'];
-  /** Set only when the project is created with its own environments (on-prem hosting). */
   environments?: readonly EnvironmentDraft[];
-  /**
-   * The project's deployable slots, set only when the deployment offers
-   * on-prem hosting. Without it every environment's "Runs on" is ignored and
-   * the request is exactly what it was before on-prem existed.
-   */
   onpremSlots?: readonly EnvTargetSlot[];
 }
 
-/**
- * Every workflow option on, Docker included, whatever the catalog defaults
- * say. The create wizard no longer offers the options: only Docker changes
- * the scaffold (it adds the ./Dockerfile that managed Render and on-prem
- * deploys build), and the other four have no effect on the generated pipeline.
- */
 export const ALWAYS_ON_TESTS: Readonly<Record<MvpProjectOptionKey, boolean>> = {
   lint: true,
   unit: true,
@@ -82,11 +66,6 @@ export function normalizeRepoName(value: string): string {
 
 export { sanitizeRepoNameInput };
 
-/**
- * The two repositories a two-repository project creates, as the backend names
- * them (`deriveMultiRepoNames`): `<name>-be` and `<name>-fe`, without doubling
- * a `-be` the name already ends with.
- */
 export function multiRepoRepositoryNames(repoName: string): {
   backend: string;
   frontend: string;
@@ -241,11 +220,6 @@ function dualSlotConfig(
   };
 }
 
-/**
- * Two services. Two repositories may carry their own environments (on-prem
- * hosting, a target per environment for both slots); two services in one
- * repository never do, so any environments are ignored there, as before.
- */
 function dualShapePayload(
   input: CreateProjectPayloadInput,
   kind: 'microservices' | 'multiRepo',
@@ -303,7 +277,6 @@ function environmentsField(
     : {};
 }
 
-/** Hosted targets, plus on-prem targets for the environments that run on-prem. */
 function provisioningWithOnprem(
   input: CreateProjectPayloadInput,
 ): CreateProjectRequest['deploymentProvisioning'] {
@@ -344,9 +317,6 @@ function standalonePayload(
       ),
       projectTypeId: input.projectTypeId,
       workflowRecipeId: input.workflowRecipeId,
-      // Always the repository's slug at the repository root: nothing needs a
-      // different name, and another path points the pipeline at a folder the
-      // scaffold never creates.
       serviceName: toSlug(normalizedRepoName),
       servicePath: '.',
       ...environmentsField(input.environments),

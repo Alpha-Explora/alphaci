@@ -8,7 +8,6 @@ import { PromotionCard } from './promotion-card';
 import { PromotionBarFoot, StudioMergeAction } from './promotion-bar';
 import { MergeAllDialog, MergeAllOutcome } from './po-delivery';
 
-/** Developer release controls reuse the studios' server-checked promotion flow. */
 export function ProductionReadinessCard({
   projectId,
   enabled,

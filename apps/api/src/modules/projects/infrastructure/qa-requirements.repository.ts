@@ -15,7 +15,6 @@ import type {
   QaChecklistRow,
 } from './qa-checklists.repository';
 
-/** Patch for one requirement item's definition. `undefined` = leave unchanged; `null` clears a nullable field. */
 export interface UpdateRequirementItemPatch {
   title?: string;
   acceptanceCriteria?: string | null;
@@ -23,7 +22,6 @@ export interface UpdateRequirementItemPatch {
   testIdentifier?: string | null;
 }
 
-/** A story's schedule. `undefined` = leave unchanged; `null` clears it. */
 export interface RequirementItemSchedulePatch {
   dueDate?: string | null;
   priority?: BacklogPriority | null;
@@ -34,17 +32,6 @@ export interface RequirementProgressActor {
   login: string;
 }
 
-/**
- * Item-level and Project-scope persistence for requirements. The checklist
- * rows themselves (create, meta update, archive, listing) live in
- * QaChecklistsRepository, which this sits beside: same tables, but this class
- * owns everything that must NOT delete-and-reinsert items, because Progress
- * lives on the item row and has to survive edits.
- *
- * Every definition change (add, edit, delete, reorder) touches the owning
- * checklist's updated_at; that is what "requirements changed since sign-off"
- * is computed from. A Progress write deliberately does not.
- */
 @Injectable()
 export class QaRequirementsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -60,7 +47,6 @@ export class QaRequirementsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** Appends one item after the current last position and touches the requirement. */
   async appendItem(
     checklistId: string,
     input: RequirementItemInput,
@@ -95,10 +81,6 @@ export class QaRequirementsRepository {
     });
   }
 
-  /**
-   * Edits an item's definition in place (never delete-and-reinsert, so
-   * Progress survives). Null = the row_version had moved or the item is gone.
-   */
   async updateItemDefinition(
     checklistId: string,
     itemId: string,
@@ -180,10 +162,6 @@ export class QaRequirementsRepository {
     }
   }
 
-  /**
-   * Historical runs keep their snapshots, but open Project runs still need the
-   * source item for progress and verification.
-   */
   async deleteItem(
     checklistId: string,
     itemId: string,
@@ -213,12 +191,6 @@ export class QaRequirementsRepository {
     });
   }
 
-  /**
-   * Rewrites positions 0..n-1 in the given order, in one transaction (the
-   * unique (checklist_id, position) constraint is deferrable). Returns false,
-   * writing nothing, unless `itemIds` is exactly the requirement's current set
-   * of items.
-   */
   async reorderItems(checklistId: string, itemIds: string[]): Promise<boolean> {
     return this.databaseService.withTransaction(async (client) => {
       const current = await client.query<{ id: string }>(
@@ -244,11 +216,6 @@ export class QaRequirementsRepository {
     });
   }
 
-  /**
-   * Due date and priority. Not a definition change: row_version is left as
-   * is, so a Developer's progress write in flight never goes stale over it,
-   * and the checklist is not touched.
-   */
   async setItemSchedule(
     checklistId: string,
     itemId: string,
@@ -276,11 +243,6 @@ export class QaRequirementsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * Conditional UPDATE on (id, checklist_id, row_version): null = the version
-   * had moved or the item is gone. Touches only the item, never the
-   * checklist - Progress is not a requirements change.
-   */
   async setProgress(
     checklistId: string,
     itemId: string,
@@ -313,7 +275,6 @@ export class QaRequirementsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** The item rows (current Progress) behind a set of ids; used to decorate run items. */
   async listItemsByIds(
     ids: string[],
   ): Promise<Map<string, QaChecklistItemRow>> {
@@ -331,11 +292,6 @@ export class QaRequirementsRepository {
     return map;
   }
 
-  /**
-   * True when any requirement of the Iteration was created, edited, archived,
-   * had an item added/edited/deleted, or was reordered after `since`.
-   * Progress writes touch only items, so they never count.
-   */
   async requirementsChangedSince(
     iterationId: string,
     since: string,
@@ -352,7 +308,6 @@ export class QaRequirementsRepository {
     return result.rows[0]?.changed ?? false;
   }
 
-  /** Active requirement rows of an Iteration, with their kind, for run snapshots and the gate. */
   async listActiveByIteration(iterationId: string): Promise<QaChecklistRow[]> {
     const result = await this.databaseService.query<QaChecklistRow>(
       `
@@ -365,11 +320,6 @@ export class QaRequirementsRepository {
     return result.rows;
   }
 
-  /**
-   * Requirements for a workspace's team-level overview: the unassigned legacy
-   * checklists, plus those of the given Iterations (each Project's current
-   * one). Requirements of any other Iteration are not part of the overview.
-   */
   async listByWorkspace(
     workspaceId: string,
     includeArchived: boolean,

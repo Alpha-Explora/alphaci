@@ -13,10 +13,6 @@ import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { SubmitFeedbackDto } from './dto/submit-feedback.dto';
 import { FeedbackService } from '../application/feedback.service';
 
-/**
- * Customer-facing feedback endpoints. Admin triage lives in the admin module —
- * this controller only lets a signed-in user submit and view THEIR OWN feedback.
- */
 @Controller('feedback')
 @UseGuards(SessionAuthGuard)
 export class FeedbackController {

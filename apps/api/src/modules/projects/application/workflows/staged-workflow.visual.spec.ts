@@ -76,7 +76,6 @@ describe('verify stage: visual baselines and confirmed passes', () => {
         'visual-branch': branch,
         'ensure-test-deps': BROWSER_TEST_DEPENDENCIES,
       });
-      // The token travels as a reusable-call secret, never inside `with:`.
       expect(job?.secrets?.['ALPHACI_TOKEN']).toBe(
         '${{ secrets.ALPHACI_TOKEN }}',
       );
@@ -112,7 +111,6 @@ describe('verify stage: visual baselines and confirmed passes', () => {
     expect(run).toContain('{passes:$passes}');
   });
 
-  // Run the generated shell fragment's passes handling for real (needs jq).
   const hasJq = (() => {
     try {
       execFileSync('jq', ['--version']);
@@ -137,7 +135,6 @@ describe('verify stage: visual baselines and confirmed passes', () => {
       'else e2e_passes=; fi',
       'printf "%s" "${e2e_passes:-null}"',
     ].join('\n');
-    // Guard that the generated script really contains these exact lines.
     const run = reportStep()?.run ?? '';
     expect(run).toContain(
       `jq -e 'type == "array" and all(.[]; type == "string")'`,

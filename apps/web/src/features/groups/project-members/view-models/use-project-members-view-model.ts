@@ -38,19 +38,12 @@ function memberListStatus(state: ResourceState, count: number): ResourceState {
 }
 
 export interface ProjectMembersViewModel {
-  /**
-   * Leads and admins only: the list endpoint is theirs alone. A refusal from
-   * the server (they don't manage this team) hides the panel too.
-   */
   visible: boolean;
   status: ResourceState;
   reload: () => void;
   members: DeliveryProjectMember[];
-  /** GitHub grants are real only in live sync mode. */
   syncLive: boolean;
-  /** One sentence about the last change (what GitHub is doing about it). */
   notice: string | null;
-  /** The last failed change, as one sentence. */
   error: string | null;
   busy: Busy;
 
@@ -77,7 +70,6 @@ interface Feedback {
   error: string | null;
 }
 
-/** Add each person through the existing permission and GitHub grant path. */
 async function addSelectedMembers(
   projectId: string,
   pending: GroupMember[],
@@ -107,7 +99,6 @@ async function addSelectedMembers(
   return { notices, errors, failedIds, teamChanged };
 }
 
-/** Team members who could join, read when the picker opens. */
 function useCandidates(groupId: string) {
   const [teamMembers, setTeamMembers] = useState<GroupMember[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
@@ -128,11 +119,6 @@ function useCandidates(groupId: string) {
   return { teamMembers, status, load };
 }
 
-/**
- * ViewModel for a Project's members panel: the list, adding team members,
- * removing one (after a confirmation), and re-running the Developers'
- * GitHub grants. Nothing loads for anyone but a lead or admin.
- */
 export function useProjectMembersViewModel(input: {
   groupId: string;
   deliveryProjectId: string;

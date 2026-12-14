@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * FE boundary check for Next.js feature progressive MVVM.
- *
- *   node check-boundaries.mjs [--cwd <app>] [--src src|auto|.] [--strict-warn]
- *     [--paths features/orders/create,src/app/orders]
- *     [--since origin/main]
- */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -183,7 +176,6 @@ for (const file of files) {
     );
     if (!target) continue;
     const [, tDomain, tAction] = target;
-    // allow same-domain model/data shared folders: features/orders/model
     if (featureFrom) {
       const [, fDomain, fAction] = featureFrom;
       if (fDomain === tDomain && (tAction === "model" || tAction === "data")) continue;
@@ -200,7 +192,6 @@ for (const file of files) {
     }
   }
 
-  // domain-level model/data are OK to import from same domain actions
   for (const spec of specs) {
     const cross = spec.match(/features\/([^/]+)\/([^/]+)\/(views|view-models)\//);
     if (!cross || !featureFrom) continue;

@@ -57,7 +57,6 @@ interface GitHubNormalizedUser {
   email?: string;
 }
 
-/** Discriminated union returned by resolveAccountState. */
 type AccountState =
   | { kind: 'active' | 'new'; user: SessionUser; accessToken: string }
   | {
@@ -67,18 +66,6 @@ type AccountState =
       isInternal: boolean | null;
     }
   | {
-      // The internal deployment (GITHUB_INTERNAL_ORG set) rejects sign-ins from
-      // users who are not members of the company org. No session is created.
-      //  - 'not_member': GitHub confirmed (404) the user is not an active
-      //    member of the org.
-      //  - 'invitation_pending': GitHub confirmed the user has been INVITED to
-      //    the org but has not accepted the invitation yet. Denied, but the
-      //    remedy is on the user (accept the invite), not the administrator —
-      //    telling them to "ask to be added" would send them in a circle.
-      //  - 'verification_failed': GitHub membership could not be confirmed
-      //    (403, 5xx, network error) — denied fail-closed, but this is NOT the
-      //    same as a confirmed non-member and should not tell the user to ask
-      //    to be added to the org.
       kind: 'unauthorized';
       login: string;
       reason: UnauthorizedAuthReason;
@@ -112,12 +99,6 @@ export class AuthService {
       this.config.frontendUrl,
       this.configService.get<string>('ALLOWED_ORIGINS'),
     );
-    // The OAuth returnTo allow-list must mirror the CORS allow-list
-    // (security.config.ts). CORS honors ALLOWED_ORIGIN_PATTERNS so that Vercel
-    // preview deployments (e.g. https://cicd-workflow-<hash>.vercel.app) can
-    // call the API; the post-login redirect must honor the SAME patterns or it
-    // silently falls back to FRONTEND_URL and strands the user on the wrong
-    // (often stale) frontend deployment.
     this.returnToOriginPatterns = this.buildReturnToOriginPatterns(
       this.configService.get<string>('ALLOWED_ORIGIN_PATTERNS'),
     );
@@ -133,15 +114,8 @@ export class AuthService {
     try {
       const state = randomUUID();
 
-      // Store OAuth state in DB — eliminates the session cookie dependency for
-      // state verification. The cookie race condition on cold starts is moot
-      // because state lives in Supabase, not the session store.
       await this.oauthStateRepository.save(state, safeReturnTo, 'github');
 
-      // Probabilistic cleanup: prune expired rows on ~5% of login starts.
-      // This keeps the table lean without adding a cron dependency. The prune
-      // is fire-and-forget (errors are caught inside pruneExpired) so it never
-      // blocks or fails the login flow.
       if (randomInt(100) < 5) {
         void this.oauthStateRepository.pruneExpired();
       }
@@ -164,13 +138,6 @@ export class AuthService {
     return this.handleOAuthProviderCallback(request, code, state);
   }
 
-  /**
-   * Establish a normal authenticated session for local development.
-   *
-   * The HTTP guard owns the request-origin boundary; this application-level
-   * check is defense in depth so a future caller cannot turn this into an
-   * authentication bypass by invoking the service without that guard.
-   */
   async devQuickLogin(request: Request): Promise<void> {
     this.assertDevQuickLoginEnabled();
 
@@ -179,9 +146,6 @@ export class AuthService {
         DEV_QUICK_LOGIN_FIXTURE.githubUserId,
       );
 
-    // A local developer may have archived the fixture while exercising the
-    // account lifecycle. Restore only this fixed fixture identity; arbitrary
-    // account restoration is not part of this endpoint.
     const user =
       existing !== null && existing.archivedAt !== null
         ? await this.usersRepository.restoreByGithubUserId(
@@ -199,24 +163,14 @@ export class AuthService {
     await this.saveSession(request);
   }
 
-  /**
-   * Archive the authenticated user's account (soft-delete). All child data is
-   * preserved via ON DELETE CASCADE being irrelevant here — FK children remain.
-   * The session is destroyed after archiving so the user cannot continue using
-   * a now-archived account.
-   */
   async deleteAccount(request: Request): Promise<void> {
     const userId = request.session.userId ?? request.session.user?.id;
     if (!userId) {
       return;
     }
 
-    // Soft-delete: set archived_at so the row is hidden but recoverable.
-    // All child FK rows (projects, subscriptions, etc.) are preserved.
     await this.usersRepository.archiveById(userId);
 
-    // Destroy session after archiving so we don't leave a dangling session
-    // pointing at a now-archived user.
     await new Promise<void>((resolve, reject) => {
       request.session.destroy((error) => {
         if (error) {
@@ -266,22 +220,12 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required');
     }
     await this.usersRepository.markOnboardingComplete(user.id);
-    // Keep the live session object in sync so a subsequent /auth/me call
-    // (which may read from request.session.user without a DB round-trip)
-    // immediately reflects the completed state.
     if (request.session.user) {
       request.session.user.onboardingCompleted = true;
     }
     await this.saveSession(request);
   }
 
-  /**
-   * GET /auth/account/pending
-   *
-   * Returns information about the archived account that triggered the
-   * archived_choice redirect, so the FE can display restore/start-fresh UI.
-   * No authentication required — the user is not logged in at this point.
-   */
   async getPendingArchivedAccount(
     request: Request,
   ): Promise<PendingAccountInfo | { pending: false }> {
@@ -294,8 +238,6 @@ export class AuthService {
       pending.githubUserId,
     );
 
-    // The row must still be archived (user might have used another tab to
-    // restore already). Fall back gracefully.
     const archivedAt = row?.archivedAt ?? null;
     if (!archivedAt) {
       return { pending: false };
@@ -315,12 +257,6 @@ export class AuthService {
     };
   }
 
-  /**
-   * POST /auth/account/restore
-   *
-   * Clears archived_at on the pending user's row and establishes a full
-   * authenticated session. The pendingArchived payload is cleared afterwards.
-   */
   async restoreArchivedAccount(request: Request): Promise<void> {
     const pending = request.session.pendingArchived;
     if (!pending) {
@@ -341,14 +277,6 @@ export class AuthService {
     await this.saveSession(request);
   }
 
-  /**
-   * POST /auth/account/start-fresh
-   *
-   * Hard-deletes the old archived row (cascade removes children), then inserts
-   * a brand-new active row via upsertGitHubUser (no conflict possible since
-   * the old row is gone). Sets up a default free subscription and establishes
-   * the session as if the user were signing up for the first time.
-   */
   async startFreshAccount(request: Request): Promise<void> {
     const pending = request.session.pendingArchived;
     if (!pending) {
@@ -357,12 +285,8 @@ export class AuthService {
       );
     }
 
-    // Permanently remove the archived row; ON DELETE CASCADE handles children.
     await this.usersRepository.hardDeleteByGithubUserId(pending.githubUserId);
 
-    // Insert a fresh row — no conflict because the old row is gone.
-    // onboarding_completed_at is NULL by default so the new account will
-    // correctly be directed through the onboarding flow again.
     const newUser = await this.usersRepository.upsertGitHubUser({
       githubUserId: pending.githubUserId,
       login: pending.login,
@@ -387,8 +311,6 @@ export class AuthService {
     code?: string,
     state?: string,
   ): Promise<string> {
-    // Safe fallback used if the DB state lookup itself fails (e.g. transient
-    // connection error). Must be defined before the try so the catch can use it.
     const fallbackReturnTo = `${this.config.frontendUrl}/auth/callback`;
 
     try {
@@ -407,10 +329,6 @@ export class AuthService {
     }
   }
 
-  /**
-   * Look up OAuth state, resolve AccountState, then dispatch. Kept inside the
-   * outer try so a transient DB error produces auth=failed instead of a 500.
-   */
   private async completeOAuthCallback(
     request: Request,
     code: string | undefined,
@@ -422,9 +340,6 @@ export class AuthService {
         ? await this.oauthStateRepository.findAndDelete(state)
         : null;
 
-    // When the state record is missing/expired we have no stored returnTo. Default
-    // to the callback page (not the site root) so the FE renders the invalid_state
-    // error instead of silently dropping the user on the marketing homepage.
     const returnTo = oauthRecord?.returnTo ?? fallbackReturnTo;
 
     if (!code || !state || oauthRecord?.provider !== 'github') {
@@ -452,12 +367,6 @@ export class AuthService {
     accountState: Extract<AccountState, { kind: 'unauthorized' }>,
     returnTo: string,
   ): string {
-    // Internal deployment gate rejected this sign-in. No session, no DB write.
-    // Distinct auth= codes so the FE can tell a confirmed non-member, a pending
-    // invitation, and an unverifiable membership check apart (see AccountState's
-    // 'unauthorized' comment). Mapping is fail-closed in unauthorizedAuthRedirect:
-    // not_member → not_authorized, invitation_pending → org_invite_pending (+ org=),
-    // verification_failed → org_verification_failed.
     this.logger.warn(
       `Blocked sign-in for "${accountState.login}" (GITHUB_INTERNAL_ORG gate, reason: ${accountState.reason}).`,
     );
@@ -474,9 +383,6 @@ export class AuthService {
     accountState: Extract<AccountState, { kind: 'archived' }>,
     returnTo: string,
   ): Promise<string> {
-    // User previously archived their account. Stash a pending-choice payload
-    // in the session so the FE can present restore/start-fresh. Do NOT set
-    // userId or session.user — the user is NOT authenticated.
     const { profile, accessToken, isInternal } = accountState;
     request.session.pendingArchived = {
       githubUserId: profile.githubUserId,
@@ -506,22 +412,11 @@ export class AuthService {
     );
     await this.establishSession(request, persistedUser);
     request.session.githubAccessToken = accessToken;
-    // Persist the access token to the store. `session.regenerate()` inside
-    // `establishSession` saves userId + user, but subsequent writes to
-    // `request.session` after the regenerate promise resolves are NOT
-    // automatically flushed with `resave: false`. An explicit save is
-    // required to guarantee the token reaches the session store before we
-    // redirect the browser.
     await this.saveSession(request);
 
     return this.withQuery(returnTo, 'auth', 'success');
   }
 
-  /**
-   * Promisified `request.session.save()`. express-session uses a node-style
-   * callback; this wraps it so callers can `await` and so the error-normalizing
-   * boilerplate lives in exactly one place.
-   */
   private saveSession(request: Request): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       request.session.save((err) => {
@@ -534,34 +429,16 @@ export class AuthService {
     });
   }
 
-  /**
-   * Exchange the OAuth code for a GitHub token, fetch the user profile, then
-   * determine whether this is an active user, a new user, or an archived user.
-   *
-   * Returns a discriminated union so handleOAuthProviderCallback can branch
-   * cleanly without duplicating token-exchange or profile-fetch logic.
-   */
   private async resolveAccountState(code: string): Promise<AccountState> {
     const accessToken = await this.exchangeCodeForGitHubToken(code);
     const profile = await this.fetchGitHubUser(accessToken);
 
-    // Internal-org membership handling:
-    //  - Internal deployment (GITHUB_INTERNAL_ORG set): verify membership and
-    //    authoritatively persist the boolean (self-heals on join/leave).
-    //  - Sold deployment (unset): pass null so the persisted flag is preserved
-    //    for existing users (an employee's internal status is not clobbered by
-    //    logging into the customer product) and defaults to false for new rows.
     const membership = await this.checkInternalOrgMembership(accessToken);
     const membershipGate = resolveInternalMembershipGate({
       internalOrg: this.config.github.internalOrg,
       membership,
       login: profile.login,
     });
-    // Hard-block: non-members (confirmed or unverifiable) may not sign in on
-    // the internal deployment. Rejected before any session is established
-    // and before any DB write. Both failure modes deny access, but they are
-    // NOT the same situation — see AccountState's 'unauthorized' comment —
-    // so the reason is threaded through to produce an accurate message.
     if (membershipGate.kind === 'unauthorized') {
       return membershipGate;
     }
@@ -573,16 +450,9 @@ export class AuthService {
       );
 
     if (existing && existing.archivedAt !== null) {
-      // Archived — do not upsert; return enough info to build pendingArchived.
       return { kind: 'archived', profile, accessToken, isInternal };
     }
 
-    // Seed the GLOBAL hierarchy role (identity.app_users.app_role) for brand-new
-    // users only — a returning user's role is settled below, either by the team
-    // sync (GITHUB_TEAM_ROLE_SYNC='enforce') or not at all.
-    //
-    // Org ownership is resolved first because it outranks team membership in
-    // both modes: an owner is always 'admin'.
     const isOrgOwner = existing
       ? false
       : (await this.resolveSeedAppRoleFromOrgOwnership(accessToken)) ===
@@ -594,26 +464,14 @@ export class AuthService {
           profile.login,
           accessToken,
           isOrgOwner,
-        )) ??
-        // Sync off, or GitHub unreadable — fall back to the legacy
-        // ownership-only seed so behaviour is unchanged when the feature is
-        // disabled.
-        (isOrgOwner ? 'admin' : 'member'));
+        )) ?? (isOrgOwner ? 'admin' : 'member'));
 
-    // Active or new — upsertGitHubUser handles both paths:
-    // - no existing row: INSERT (new user, seeded app_role applied).
-    // - existing active row: UPDATE last_login_at + profile fields (app_role kept).
     const user = await this.usersRepository.upsertGitHubUser({
       ...profile,
       isInternal,
       seedAppRole,
     });
 
-    // Returning users: re-derive app_role from GitHub team membership so a
-    // promotion to `team-lead` (or removal from it) takes effect on next
-    // sign-in. No-ops unless GITHUB_TEAM_ROLE_SYNC='enforce', and skips users
-    // pinned to app_role_source='manual'. Failures here must never block a
-    // login — the user keeps whatever role they already had.
     if (existing) {
       try {
         await this.githubTeamRoleService.syncRoleForUser({
@@ -635,19 +493,6 @@ export class AuthService {
     return { kind, user, accessToken };
   }
 
-  /**
-   * Determines the first-login GLOBAL role from the user's membership role in
-   * the enforced org (Alpha-Explora), via GET /user/memberships/orgs/{org}.
-   * GitHub reports an ORG OWNER as role 'admin' and any other member as 'member'
-   * (this `role` is distinct from the `state` field the internal-org gate reads).
-   *
-   *   org owner (role 'admin')  → 'admin'  (full system access)
-   *   anything else / unverifiable → 'member'  (fail-safe default)
-   *
-   * Fail-safe on purpose: a missing read:org scope, an OAuth-App-restricted org,
-   * a non-owner, or any network/HTTP error all resolve to 'member' so we never
-   * grant admin without a positive confirmation of ownership.
-   */
   private async resolveSeedAppRoleFromOrgOwnership(
     accessToken: string,
   ): Promise<'admin' | 'member'> {
@@ -679,9 +524,6 @@ export class AuthService {
         state?: string;
         role?: string;
       };
-      // Only an ACTIVE owner is elevated. A 'pending' invite or a plain member
-      // is a 'member' at seed time; ownership granted later can be reflected via
-      // the Admin Console (the seed is first-login only, by design).
       if (payload.state === 'active' && payload.role === 'admin') {
         this.logger.log(
           `New user is an owner of "${org}"; seeding global role 'admin'.`,
@@ -697,21 +539,6 @@ export class AuthService {
     }
   }
 
-  /**
-   * Checks whether the OAuth-authenticated user is an active member of the
-   * configured internal org (GITHUB_INTERNAL_ORG), using the user's own token
-   * against GET /user/memberships/orgs/{org}. Returns a multi-state result
-   * rather than a boolean because "not a member", "invited but not accepted",
-   * and "could not verify" are different situations that call for different
-   * operator/user messaging, even though all deny access (fail-closed):
-   *   - 200 + state 'active'  → 'member'
-   *   - 200 + state 'pending' → 'invitation_pending' (invited, must accept
-   *                             the invitation on GitHub before signing in)
-   *   - 404                   → 'not_member' (confirmed non-member)
-   *   - anything else (403/5xx) or a network error → 'verification_failed'
-   *     (e.g. missing read:org scope, or the org has OAuth App access
-   *     restrictions and has not approved this app)
-   */
   private async checkInternalOrgMembership(
     accessToken: string,
   ): Promise<OrgMembershipCheck> {
@@ -751,10 +578,6 @@ export class AuthService {
       if (payload.state === 'active') {
         return 'member';
       }
-      // GET /user/memberships/orgs/{org} returns 200 with state 'pending' for
-      // a user who was invited but has not accepted the invitation yet. This
-      // is the most common "I was added but can't log in" situation, so it is
-      // surfaced distinctly instead of being folded into 'not_member'.
       if (payload.state === 'pending') {
         this.logger.log(
           `Org membership check: "${org}" invitation is pending acceptance.`,
@@ -875,20 +698,11 @@ export class AuthService {
   }
 
   private withQuery(url: string, key: string, value: string): string {
-    // This runs on the OAuth *failure* path (e.g. the DB rejected our
-    // credentials), so it must never throw — otherwise a handled error becomes
-    // an unhandled 500. `url` derives from FRONTEND_URL, which can be
-    // misconfigured per environment (e.g. missing the scheme), making
-    // `new URL()` throw. Fall back to the configured frontend, then to a bare
-    // relative path, so the user always lands on a real error page.
     for (const candidate of [url, this.config.frontendUrl]) {
-      try {
-        const parsed = new URL(candidate);
-        parsed.searchParams.set(key, value);
-        return parsed.toString();
-      } catch {
-        // try the next candidate
-      }
+      if (!URL.canParse(candidate)) continue;
+      const parsed = new URL(candidate);
+      parsed.searchParams.set(key, value);
+      return parsed.toString();
     }
 
     this.logger.error(
@@ -919,12 +733,6 @@ export class AuthService {
     return this.config.frontendUrl;
   }
 
-  /**
-   * Mirror of the CORS allow-list logic (security.config.ts): an origin is
-   * allowed if it is an exact match OR — for HTTPS origins only — matches one of
-   * the configured ALLOWED_ORIGIN_PATTERNS. Plain-HTTP origins can never match a
-   * pattern, so preview-URL patterns cannot be abused to redirect to http://.
-   */
   private isAllowedReturnToOrigin(origin: string): boolean {
     if (this.returnToOrigins.has(origin)) {
       return true;
@@ -951,12 +759,6 @@ export class AuthService {
     return origins;
   }
 
-  /**
-   * Compile ALLOWED_ORIGIN_PATTERNS into anchored RegExps. Invalid patterns are
-   * silently skipped (env validation owns operator feedback), matching the
-   * behavior of corsOptions() in security.config.ts so the two allow-lists stay
-   * byte-for-byte consistent.
-   */
   private buildReturnToOriginPatterns(allowedPatterns?: string): RegExp[] {
     return (allowedPatterns ?? '')
       .split(',')
@@ -977,11 +779,7 @@ export class AuthService {
       return;
     }
 
-    try {
-      origins.add(new URL(trimmed).origin);
-    } catch {
-      // Ignore malformed origins; env validation owns operator feedback.
-    }
+    if (URL.canParse(trimmed)) origins.add(new URL(trimmed).origin);
   }
 
   private async establishSession(

@@ -29,7 +29,6 @@ export const iterationRow = (
   ...overrides,
 });
 
-/** A delivered Iteration, the shape phase 2 will write. */
 export const deliveredIterationRow = (
   overrides: Partial<ProjectIterationRow> = {},
 ): ProjectIterationRow =>
@@ -40,17 +39,10 @@ export const deliveredIterationRow = (
     ...overrides,
   });
 
-/**
- * The REAL ProjectIterationsService over a fake repository, so a spec
- * exercises the actual guard and resolution rather than a stub of them. Pass a
- * delivered row to see every write refused.
- */
 export function fakeIterations(
   iteration: ProjectIterationRow = iterationRow(),
   options: { canManage?: boolean } = {},
 ) {
-  // The delivery writes behave like their SQL (one row, `active` guard), so a
-  // spec can race two deliveries and see exactly one transition.
   const state = { row: iteration };
   const repository = {
     findById: jest.fn().mockImplementation(() => Promise.resolve(state.row)),

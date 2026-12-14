@@ -10,7 +10,6 @@ import {
   testCaseLines,
 } from './ci-run-report-details';
 
-/** The real per-test records from the logistics2cicd-frontend uat run. */
 const REAL_CASES = JSON.parse(
   readFileSync(
     join(__dirname, '__fixtures__/real-playwright-cases.json'),
@@ -29,7 +28,6 @@ describe('SonarCloud in words', () => {
 
   it('adds the unit, and reads ratings as letters', () => {
     expect(sonarValueText('coverage', '74.1')).toBe('74.1%');
-    // SonarCloud sends coverage on new code unrounded: one decimal, as SonarCloud shows it.
     expect(sonarValueText('new_coverage', '96.27659574468085')).toBe('96.3%');
     expect(sonarValueText('duplicated_lines_density', '0.0')).toBe('0.0%');
     expect(sonarValueText('new_coverage', '80')).toBe('80%');
@@ -123,7 +121,6 @@ describe('browser tests from a real run', () => {
     expect(markdown).toContain(
       '- result: 0 same-site links found, 0 checked, 0 broken',
     );
-    // The repository's own test declares no description, steps or notes.
     expect(markdown).not.toContain('##### home.e2e-spec.ts');
   });
 

@@ -4,7 +4,6 @@ import { loadClientPolicyPack } from '../kernel/composition/client-policy-pack-l
 import { explainCapabilities } from '../kernel/composition/capability-resolver';
 import { PACK_MANIFESTS } from '../kernel/composition/manifests';
 
-/** Reads local composition only; never opens a database or calls a provider. */
 export async function compositionReport(env: NodeJS.ProcessEnv) {
   const config = buildAppConfig(env);
   const editionManifest = PACK_MANIFESTS[config.composition.edition];

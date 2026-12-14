@@ -77,11 +77,6 @@ export async function getProjectOverview(
   );
 }
 
-/**
- * The Project (hierarchy delivery project) this repository sits in, with its
- * sibling repositories. Returned raw: the repository normalises it. A 404
- * means the caller cannot see the project — or a backend older than the route.
- */
 export async function getProjectFolder(projectId: string): Promise<unknown> {
   return request<unknown>(`/projects/${encodeURIComponent(projectId)}/folder`);
 }
@@ -260,7 +255,6 @@ export async function getProjectAuditEvents(
   );
 }
 
-/** Asks the server to read GitHub activity into the trail now. The body is not read. */
 export async function syncProjectAuditEvents(
   projectId: string,
 ): Promise<unknown> {
@@ -272,7 +266,6 @@ export async function syncProjectAuditEvents(
   );
 }
 
-/** One page of a branch's commits, newest first. No `branch`: the server's default. */
 export async function getProjectCommits(
   projectId: string,
   page: ProjectCommitsPageRequest = {},
@@ -336,11 +329,6 @@ export async function getDeploymentTargetActions(
   );
 }
 
-/**
- * Rewrites this target's GitHub Actions secrets (and, where applicable,
- * variables) from the provider's current state. No body. Only offered when
- * `getDeploymentTargetActions` reports `reinstallDeploymentSecrets.enabled`.
- */
 export async function reinstallDeploymentSecrets(
   projectId: string,
   targetId: string,
@@ -353,7 +341,6 @@ export async function reinstallDeploymentSecrets(
   );
 }
 
-/** Puts an earlier deploy of this target back live. Offered when `actions.rollback.enabled`. */
 export async function rollbackDeploymentTarget(
   projectId: string,
   targetId: string,
@@ -365,7 +352,6 @@ export async function rollbackDeploymentTarget(
   );
 }
 
-/** Ends a rollback that holds new deploys: the newest production deploy goes live again. */
 export async function resumeDeploymentTargetDeploys(
   projectId: string,
   targetId: string,

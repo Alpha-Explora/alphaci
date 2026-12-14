@@ -1,5 +1,3 @@
-/* Wire fixtures for GET /projects/:projectId/workspace/playwright-live. */
-
 export function liveTest(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -15,7 +13,6 @@ export function liveTest(
   };
 }
 
-/** Running: 4 of 12 done (3 passed, 1 failed), one test running now. */
 export function liveRun(
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {

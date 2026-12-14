@@ -23,22 +23,15 @@ import { EASE_OUT, sectionVariants } from './motion';
 import { RunActivityCard } from './pipeline-activity';
 import { DashboardMetric } from './workspace-overview';
 
-/* ── Shared pieces of a role's Home ──────────────────────────────────────── */
-
-/** What every block renders from. */
 export interface BlockContext {
   data: PersonaDashboard;
   states: HomeSectionStates;
   reduced: boolean | null;
-  /** The team's provisioned projects (the team dashboard's project list). */
   projects: ProvisionedProject[];
-  /** Entrance order, for the section stagger. */
   order: number;
-  /** A side block's slot class; empty in the main column. */
   slotClass: string;
 }
 
-/** The run-status dot tone, on the team dashboard's dot classes. */
 export const RUN_TONE_DOT: Readonly<Record<RepoRunTone, ProjectTone>> = {
   success: 'ok',
   failure: 'danger',
@@ -85,7 +78,6 @@ function BlockSkeleton() {
   );
 }
 
-/** Loading, a user-safe error, or the block's own content. */
 export function BlockBody({
   state,
   children,
@@ -116,10 +108,6 @@ export function InlineLink({
   );
 }
 
-/**
- * A main-column block: a kicker, a title, an optional action, and a body that
- * scrolls inside the block so Home itself never scrolls.
- */
 export function HomeBlock({
   id,
   kicker,
@@ -165,7 +153,6 @@ export function HomeBlock({
   );
 }
 
-/** A side-column block on the slim rail: kicker, optional action, a list that scrolls. */
 export function HomeSideBlock({
   id,
   kicker,
@@ -180,7 +167,6 @@ export function HomeSideBlock({
   action?: ReactNode;
   note?: string | null;
   state: HomeBlockState;
-  /** side-rail-block--grow for the first slot, side-rail-block--divided for the second. */
   slotClass: string;
   children: ReactNode;
 }>) {
@@ -213,7 +199,6 @@ const rowVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE_OUT } },
 };
 
-/** A list whose rows stagger in (once, and not at all with reduced motion). */
 export function HomeRowList({
   label,
   reduced,
@@ -242,8 +227,6 @@ export function HomeRow({
     </motion.li>
   );
 }
-
-/* ── Metrics ────────────────────────────────────────────────────────────── */
 
 export function PersonaMetricsRail({
   metrics,
@@ -278,16 +261,12 @@ export function PersonaMetricsRail({
   );
 }
 
-/* ── Segmented bar ──────────────────────────────────────────────────────── */
-
 export interface BarSegment {
   key: string;
   value: number;
-  /** A home-seg-part--<tone> class. */
   tone: string;
 }
 
-/** Proportional parts of one whole; each part grows in from the left. */
 export function SegmentBar({
   segments,
   label,
@@ -315,11 +294,8 @@ export function SegmentBar({
   );
 }
 
-/* ── Runs ───────────────────────────────────────────────────────────────── */
-
 const RUNS_SHOWN = 8;
 
-/** The run cards of the team dashboard, for the runs a role's Home covers. */
 export function RunsBlock({
   id,
   kicker,
@@ -341,7 +317,6 @@ export function RunsBlock({
   state: HomeBlockState;
   reduced: boolean | null;
   order: number;
-  /** Repository → ALPHACI project id, so each card opens its Pipeline tab. */
   projectIds: ReadonlyMap<string, string>;
 }>) {
   const action = (
@@ -384,8 +359,6 @@ export function RunsBlock({
   );
 }
 
-/* ── Branch health ──────────────────────────────────────────────────────── */
-
 function RepoCell({ row }: Readonly<{ row: BranchHealthRow }>) {
   const name = shortRepoName(row.repoFullName);
   if (!row.href) return <span className="home-branch-repo">{name}</span>;
@@ -396,7 +369,6 @@ function RepoCell({ row }: Readonly<{ row: BranchHealthRow }>) {
   );
 }
 
-/** Repository by dev / uat / main: the newest run on each, and any failure streak. */
 export function BranchHealthBlock({
   data,
   state,

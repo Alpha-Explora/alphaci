@@ -14,17 +14,6 @@ import { useAuthSession } from '@/features/auth/session';
 import type { AuthSession } from '@/features/auth/session';
 import { isGuest } from '@/features/auth/session';
 
-/* ── Page shell ───────────────────────────────────────────────────────────────
- * Encapsulates the auth guard + AppNav + dashboard chrome used by every existing
- * page, so the nine hierarchy routes don't each repeat 60 lines of boilerplate.
- * Renders children as a function of the authenticated session.
- *
- * This lives apart from primitives.tsx on purpose. A page shell needs AppNav,
- * AppNav needs the workspace switcher, and the switcher needs the create-group
- * dialog — which is built from a primitive. Keeping the shell in the same
- * module as the primitives closed that loop, so neither end could be moved or
- * read on its own. A shell is not a primitive; the split says so.
- */
 export function HierarchyPageShell({
   children,
 }: {

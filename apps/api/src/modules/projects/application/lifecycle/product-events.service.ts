@@ -6,10 +6,6 @@ import { NotificationEventPublisher } from '#kernel/events/platform-event-publis
 type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
-/**
- * Fan-out for project lifecycle events: every notable action is recorded
- * once in the audit log and once in the notification stream.
- */
 @Injectable()
 export class ProductEventsService {
   constructor(

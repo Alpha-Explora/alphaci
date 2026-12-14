@@ -25,9 +25,6 @@ export interface RenderCiSecretNames {
 export class RenderCiSecretsService implements ProviderCiSecretsInstaller {
   readonly provider = 'render';
 
-  // Only the GitHub port remains: with no credential to resolve, the Render
-  // connection repository, the token decryptor and the configuration this used
-  // to read are no longer anything this class needs.
   constructor(
     @Inject(GITHUB_ACTIONS_SECRETS)
     private readonly githubService: GithubActionsSecretsPort,
@@ -60,17 +57,6 @@ export class RenderCiSecretsService implements ProviderCiSecretsInstaller {
       input.target.branchName,
     );
 
-    /*
-     * Only the service address, never a credential.
-     *
-     * This used to install the platform's Render API key, plus the service and
-     * owner ids, into every customer repository. A Render key is issued on an
-     * account and cannot be scoped to one service, so anyone able to push a
-     * workflow to any generated repository could manage - or delete - every
-     * service on the account, including this platform's own. Nothing read them
-     * either: the deploy job never used them, and now the platform performs
-     * the release itself, so there is nothing they could be for.
-     */
     const healthcheckUrl = this.resolveRenderHealthcheckUrl(input.target);
     if (healthcheckUrl) {
       await this.githubService.setActionsSecretStrict(
@@ -80,21 +66,6 @@ export class RenderCiSecretsService implements ProviderCiSecretsInstaller {
         secretNames.healthcheckUrl,
         healthcheckUrl,
       );
-      /*
-       * The same address again, as a variable this time.
-       *
-       * Not a duplicate: the two are read by different stages through
-       * channels that cannot substitute for each other. render-deploy.yml
-       * receives it through `secrets:` to poll health after releasing, while
-       * the verify stage is triggered by `workflow_run` and can only be
-       * handed a variable — GitHub rejects a workflow file that names a
-       * secret inside a reusable-workflow `with:` block, and redacts one
-       * passed through a job output.
-       *
-       * Installing only the secret is what left every post-deploy API test
-       * failing with "Repository variable RENDER_HEALTHCHECK_URL_UAT is not
-       * set" on a repository where that name demonstrably existed.
-       */
       await this.githubService.setActionsVariableStrict(
         input.githubAccessToken,
         owner,
@@ -111,9 +82,6 @@ export class RenderCiSecretsService implements ProviderCiSecretsInstaller {
     slot: EnvTargetSlot,
     branchName: string | null | undefined = RENDER_SERVICE_BRANCHES[0],
   ): RenderCiSecretNames {
-    // Shared with the workflow generator: the names written here and the names
-    // the generated jobs read are the same function, so a branch cannot be
-    // installed under one spelling and read under another.
     const branch = renderBranchFor(branchName);
     return {
       healthcheckUrl: `RENDER_HEALTHCHECK_URL_${branch.toUpperCase()}`,

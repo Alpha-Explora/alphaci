@@ -41,11 +41,6 @@ import {
 } from './sonar-cloud-setup.service';
 import { conflict, forbidden } from '#kernel/http/coded-errors';
 
-/**
- * The provisioning use cases the lifecycle slice re-exposes, implemented by
- * ProjectProvisioningApplicationService. Lifecycle depends on this port, not
- * on that class.
- */
 export interface ProjectProvisioningPort {
   createProject(
     userId: string,
@@ -62,12 +57,6 @@ export interface ProjectProvisioningPort {
 
 export const PROJECT_PROVISIONING_PORT = Symbol('ProjectProvisioningPort');
 
-/**
- * Project lifecycle application use cases.
- *
- * Disconnect and repository-sync behavior is owned here. Provisioning is
- * reached through ProjectProvisioningPort.
- */
 @Injectable()
 export class ProjectLifecycleService {
   private readonly logger = new Logger(ProjectLifecycleService.name);
@@ -107,33 +96,6 @@ export class ProjectLifecycleService {
     return this.provisioningPort.setupProject(userId, accessToken, dto);
   }
 
-  /**
-   * Disconnect a project — every variant, including the plain, non-
-   * destructive default.
-   *
-   * app_role is the sole authority here now (see persona-access.rules.ts):
-   * admin/lead only, for every variant. This replaces the previous stored
-   * per-workspace-role check (WorkspaceAccessPort.assertProjectRole), which
-   * (a) let a stored 'member' role disconnect non-destructively — a global
-   * app_role of 'member' or 'qa' no longer can, regardless of their stored
-   * workspace role — and (b) silently PASSED when the caller had no
-   * membership row at all, rather than refusing. Visibility is checked
-   * first and separately, with the codebase's usual role-aware predicate
-   * (global admin / owner / any active workspace member / assigned
-   * repository) — a project this user cannot see answers 404, never
-   * confirming it exists; a visible project the caller's persona may not
-   * touch answers 403. Both fail closed: no visible row and no resolvable
-   * role are treated as "not allowed", never as "allowed by default".
-   *
-   * The resolved project row is reused for everything below rather than
-   * re-queried with a stored-role-restricted predicate — that predicate
-   * encoded a DIFFERENT authority (orgs.workspace_members.role) than the one
-   * now guarding this method, and re-deriving it here would reintroduce
-   * exactly the app_role/workspace_role mismatch this replaces (see
-   * qa-access.service.ts's own doc comment on the same distinction). The
-   * destructive opt-ins (deleteGithubRepo + confirmRepoName,
-   * deleteProviderResources, deleteSonarProject) are unchanged.
-   */
   async disconnectProject(
     projectId: string,
     userId: string,
@@ -174,26 +136,6 @@ export class ProjectLifecycleService {
         project,
       );
 
-    /*
-     * GitHub refused, so the project stays.
-     *
-     * This used to disconnect locally anyway and tuck the refusal into the
-     * response, which the page never read. Two deletions went that way: the
-     * repositories are still on GitHub, the projects were gone from ALPHACI,
-     * and with them the only screen that could have retried. The user had
-     * asked for both to go and got half, told neither.
-     *
-     * Keeping the project keeps the retry. Someone who only wants to
-     * disconnect - including when the repository was already deleted by hand
-     * - unticks "also delete on GitHub" and the local delete goes through.
-     *
-     * 409 rather than a 200 carrying an error: nothing was changed, and a
-     * success status is what let the old failure pass as a success.
-     *
-     * GitHub goes first, before Render/Vercel/SonarCloud: it is the half most
-     * often refused, and it is where confirmRepoName is checked, so a refusal
-     * or a mistyped name leaves every other resource untouched.
-     */
     if (githubRepoDeleteError) {
       throw conflict(
         githubRepoDeleteError.code,
@@ -250,13 +192,6 @@ export class ProjectLifecycleService {
     };
   }
 
-  /**
-   * Repair for projects provisioned before Automatic Analysis was switched off
-   * at creation: turns it off on the project's SonarCloud project so CI scans
-   * are accepted again. Idempotent; admin/lead only (403 PROJECT_ROLE_FORBIDDEN),
-   * an invisible project answers 404. A SonarCloud refusal is reported in the
-   * body (`disabled: false` + message), not thrown, so the caller can show it.
-   */
   async disableSonarAutomaticAnalysis(
     projectId: string,
     userId: string,
@@ -306,7 +241,6 @@ export class ProjectLifecycleService {
     return result;
   }
 
-  /** Deletes the live Render/Vercel resources; 409 if any is left. */
   private async deleteProviderResourcesOrThrow(
     projectId: string,
     userId: string,
@@ -332,7 +266,6 @@ export class ProjectLifecycleService {
     return result.deleted.length;
   }
 
-  /** Deletes the SonarCloud project; true if one existed. 409 on failure. */
   private async deleteSonarProjectOrThrow(
     projectId: string,
     userId: string,
@@ -378,7 +311,6 @@ export class ProjectLifecycleService {
     return result.status === 'deleted';
   }
 
-  /** Checks tracked projects without treating inconclusive GitHub failures as missing repos. */
   async syncProjects(
     userId: string,
     accessToken: string,
@@ -396,11 +328,6 @@ export class ProjectLifecycleService {
       return { orphaned: 0, reachable: 0, total: 0 };
     }
 
-    // The caller's OAuth token says nothing about what OTHER people's
-    // projects look like: it may simply not see a private repository. So a
-    // row is only ever checked, and marked, when the caller owns it or holds
-    // a lead/admin app_role (allow-list). Never inferred from workspace
-    // membership. An unresolved role falls back to 'member' (owned only).
     const role =
       (await this.projectsRepository.findAppRole(userId)) ?? 'member';
     const mayManageOthers = canManageProjectLifecycle(role);

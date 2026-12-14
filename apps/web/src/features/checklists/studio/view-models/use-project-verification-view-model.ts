@@ -25,15 +25,11 @@ import type { QaActionError, QaItemDraft } from '../../model/qa-run-types';
 export type ProjectVerificationStatus = 'idle' | 'saving';
 
 export interface ProjectVerificationViewModel {
-  /** `saving` while one item's write is in flight. */
   status: ProjectVerificationStatus;
   savingItemId: string | null;
-  /** The item whose details are open, with what is typed into it. */
   openItemId: string | null;
   draft: QaItemDraft | null;
-  /** Why the open draft cannot be saved yet. Shown once Save was tried. */
   draftError: string | null;
-  /** The last failed write, on the item it failed on. */
   error: (QaActionError & { itemId: string }) | null;
   allowedStatuses: (item: ProjectQaRunItem) => VerificationStatus[];
   chooseStatus: (item: ProjectQaRunItem, status: VerificationStatus) => void;
@@ -47,21 +43,11 @@ export interface ProjectVerificationViewModel {
 const SAVE_ERROR =
   'The Verification could not be saved. Try again in a moment.';
 
-/**
- * ViewModel for recording Verification on a Project run's items.
- *
- * Pending, Passed and Blocked save the moment they are picked; Failed and
- * Returned to dev open the item's details first, because the server refuses
- * them without a severity. Passed is only offered once a Developer marked the
- * item Done. Every write carries the row version read; a 409 comes back
- * flagged stale so the view can offer "Reload run".
- */
 export function useProjectVerificationViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;
   permissions: ProjectQaRunPermissions;
   onRun: (run: ProjectQaRun) => void;
-  /** The write succeeded but returned no run: read it again. */
   onReload: () => void;
 }): ProjectVerificationViewModel {
   const { deliveryProjectId, run, permissions, onRun, onReload } = options;
@@ -118,7 +104,6 @@ export function useProjectVerificationViewModel(options: {
   }
 
   function chooseStatus(item: ProjectQaRunItem, status: VerificationStatus) {
-    // Never send a status this viewer cannot set, whatever the control offered.
     if (
       savingItemId ||
       status === item.status ||

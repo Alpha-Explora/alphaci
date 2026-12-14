@@ -47,19 +47,12 @@ export interface DeleteDeliveryProjectResult {
   deletedRepositories: DeleteDeliveryProjectRepositoryResult[];
 }
 
-/** Strips disconnectProject's own "kept so you can try again" clause so the
- * outer 409 message can restate it one level up, about the Project (folder)
- * rather than the individual AlphaCI project. */
 const KEPT_CLAUSE_RE = /the project was kept so you can try again\.?$/i;
 
 function stripKeptClause(message: string): string {
   return message.replace(KEPT_CLAUSE_RE, '').trim();
 }
 
-/** Best-effort `{ code, message }` extraction from a failure raised partway
- * through a delivery-project delete, so the 409 response can surface the
- * underlying reason (e.g. disconnectProject's 'missing_scope',
- * 'provider_delete_failed', 'sonar_delete_failed') instead of a generic one. */
 function describeFailure(error: unknown): { code: string; message: string } {
   if (error instanceof HttpException) {
     const response = error.getResponse();
@@ -102,11 +95,6 @@ export class DeliveryProjectsService {
     private readonly deliveryProjectDataCleanup: DeliveryProjectDataCleanupPort,
   ) {}
 
-  /**
-   * Creates a Project under an existing System (POST
-   * /systems/:id/delivery-projects). Same unique-name rule as every other
-   * caller-named Project: 409 PROJECT_NAME_TAKEN.
-   */
   async createDeliveryProject(
     systemId: string,
     userId: string,
@@ -136,11 +124,6 @@ export class DeliveryProjectsService {
     return deliveryProject;
   }
 
-  /**
-   * Creates a System and its Project, both named `name`, in one transaction
-   * under the team's unique-name rule, so a taken name leaves no orphan
-   * System. The caller has already checked who may create here.
-   */
   async createWithSystem(
     groupId: string,
     userId: string,
@@ -240,8 +223,6 @@ export class DeliveryProjectsService {
       deliveryProjectId,
       userId,
     );
-    // A rename keeps the team's unique-name rule; a description-only edit
-    // needs no lock.
     const deliveryProject =
       dto.name === undefined
         ? await this.deliveryProjectsRepository.update(deliveryProjectId, dto)
@@ -332,22 +313,6 @@ export class DeliveryProjectsService {
     return project;
   }
 
-  /**
-   * Deletes a Project (delivery project / "folder") together with every
-   * repository inside it. Each repository is handled sequentially:
-   *   - linked (provisionedProjectId set): its AlphaCI project is
-   *     disconnected via PROJECT_LIFECYCLE_PORT (reuses disconnectProject's
-   *     GitHub/Render/Vercel/Sonar teardown — not reimplemented here). An
-   *     already-gone project (NotFoundException) is treated as success.
-   *   - ghost (provisionedProjectId null): only the hierarchy row is
-   *     removed.
-   * The first repository that fails to go stops the whole operation: the
-   * delivery project (and every repository not yet processed) is kept, and
-   * the failure is reported as 409 alongside what was already deleted, so a
-   * retry does not repeat completed work. Only once every repository is
-   * gone are the delivery project row, and then its system if now empty,
-   * removed.
-   */
   async deleteDeliveryProject(
     deliveryProjectId: string,
     userId: string,
@@ -454,9 +419,6 @@ export class DeliveryProjectsService {
       }
     }
 
-    // The Project's QA requirements go with it. Before the row is deleted, so a
-    // failure here keeps the Project and the delete can be retried; QA runs
-    // stay as history because each carries its own snapshot.
     await this.deliveryProjectDataCleanup.purgeDeliveryProject(
       deliveryProjectId,
     );

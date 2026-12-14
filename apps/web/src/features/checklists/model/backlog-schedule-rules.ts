@@ -1,7 +1,3 @@
-/* A story's place on the backlog's calendar: its due date, priority and how
- * close the date is. Pure: no React, no fetch. Dates are "YYYY-MM-DD" days in
- * the viewer's calendar, never instants. */
-
 import { errorStatus, oneOf, text, type Loose } from './wire-readers';
 import { qaCodeMessage } from './qa-error-messages';
 import type {
@@ -28,7 +24,6 @@ export function priorityLabel(priority: BacklogPriority): string {
   return PRIORITY_LABELS[priority];
 }
 
-/** The schedule fields, only when the server sent them: an older backend's stories read as before. */
 export function scheduleFrom(
   raw: Loose,
 ): Pick<RequirementItem, 'dueDate' | 'priority'> {
@@ -40,12 +35,10 @@ export function scheduleFrom(
   };
 }
 
-/** True once the server reads and writes schedules (it sent the fields). */
 export function canSchedule(item: Pick<RequirementItem, 'dueDate'>): boolean {
   return item.dueDate !== undefined;
 }
 
-/** Today in the viewer's calendar, as "YYYY-MM-DD". */
 export function todayDateOnly(now: Date = new Date()): string {
   const pad = (part: number) => String(part).padStart(2, '0');
   return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
@@ -58,7 +51,6 @@ function dayNumber(date: string): number {
 
 export type DueState = 'overdue' | 'due_today' | 'due_soon' | 'scheduled';
 
-/** Within three days counts as soon. A Done story is never overdue. Null without a date. */
 export function dueState(
   item: { dueDate?: string | null; progress: RequirementProgress },
   today: string,
@@ -74,7 +66,6 @@ function plural(count: number, word: string): string {
   return `${String(count)} ${word}${count === 1 ? '' : 's'}`;
 }
 
-/** "Overdue by 2 days", "Due today", "Due tomorrow", "Due 14 Nov" (with the year when it is not this year). */
 export function dueLabel(
   dueDate: string,
   today: string,
@@ -95,9 +86,7 @@ export function dueLabel(
 }
 
 export interface ScheduleDraft {
-  /** "" for none. */
   dueDate: string;
-  /** "" for none. */
   priority: BacklogPriority | '';
 }
 
@@ -112,7 +101,6 @@ export interface SetScheduleInput {
   priority?: BacklogPriority | null;
 }
 
-/** Only what changed; null when nothing did (Save then just closes). */
 export function scheduleInput(
   draft: ScheduleDraft,
   item: Pick<RequirementItem, 'dueDate' | 'priority'>,
@@ -126,7 +114,6 @@ export function scheduleInput(
   return Object.keys(input).length > 0 ? input : null;
 }
 
-/** A refused schedule, in product words. */
 export function scheduleErrorMessage(cause: unknown): string {
   const byCode = qaCodeMessage(cause);
   if (byCode) return byCode;

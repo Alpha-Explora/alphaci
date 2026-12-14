@@ -2,7 +2,6 @@ import type { CapabilityRecord } from './capability-record.types.js';
 import { capabilityOptionsFrom } from './capability-options.port.js';
 import { parseCapabilityOptions } from './capability-options.js';
 
-/** A registry fixture: options are the point here, not the shipped catalog. */
 const registry: readonly CapabilityRecord[] = [
   {
     key: 'projects.qa-checklists',
@@ -72,8 +71,6 @@ describe('capabilityOptionsFrom', () => {
   const options = capabilityOptionsFrom({
     'projects.qa-checklists': { reviewMode: 'strict' },
   });
-  // The shipped registry declares no option yet, so the typed accessor is
-  // exercised through a widened view of the same port.
   const value = options.value as (capability: string, option: string) => string;
 
   it('returns the resolved value', () => {

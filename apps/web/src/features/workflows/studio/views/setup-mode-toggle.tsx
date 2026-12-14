@@ -29,7 +29,6 @@ export function SetupModeToggle({
   onChangeSetupMode,
   setupMode,
 }: Readonly<{
-  /** False for a caller who may only create a new repository (a Developer). */
   allowed?: boolean;
   onChangeSetupMode: (value: 'new' | 'existing') => void;
   setupMode: 'new' | 'existing';

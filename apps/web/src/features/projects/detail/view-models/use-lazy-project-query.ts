@@ -20,17 +20,9 @@ export interface LazyProjectQuery<T> {
   fail: (message: string) => void;
   clearError: () => void;
   setData: Dispatch<SetStateAction<T | null>>;
-  /** Read again, keeping what is shown until the new answer arrives. */
   reload: () => void;
 }
 
-/**
- * Lazy per-project read. Skips while `enabled` is false and does not refetch
- * after a successful load for the same project id (tab switches keep the cache).
- *
- * State updates happen in promise callbacks or handlers — never synchronously
- * inside the effect body.
- */
 export function useLazyProjectQuery<T>(options: {
   projectId: string;
   enabled: boolean;

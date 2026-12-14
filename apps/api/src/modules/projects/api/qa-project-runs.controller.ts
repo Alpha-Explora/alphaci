@@ -41,12 +41,6 @@ import {
 } from './qa-runs.controller';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
-/**
- * Project QA runs: QA verifies once per Project, against the uat head of every
- * repository captured when the run starts. Visibility is "active member of the
- * Project's group" (a non-member gets 404); the persona gates live in
- * QaProjectRunsService.
- */
 @Controller('delivery-projects/:deliveryProjectId/qa-runs')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
@@ -73,7 +67,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  // Declared before ':runId' so the literal segment matches first.
   @Get('current')
   current(
     @Req() req: Request,
@@ -85,7 +78,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  /** No body: the server resolves every repository's uat head. 201 when created, 200 when that set of heads already had a run. */
   @Post()
   async create(
     @Req() req: Request,
@@ -113,7 +105,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  /** qa-report/v2, JSON, Markdown or Excel, downloaded as an attachment. */
   @Get(':runId/report')
   async report(
     @Req() req: Request,
@@ -164,7 +155,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  /** QA's result on one test case of a story (pending, passed, failed, blocked, not_applicable). */
   @Patch(':runId/items/:itemId/test-cases/:testCaseId')
   updateTestCase(
     @Req() req: Request,
@@ -184,11 +174,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  /**
-   * The Product owner passes or fails one item of a signed-off run
-   * (ADR-0014, amendment 12). Failing reopens the run and returns the story
-   * to the Developers.
-   */
   @Patch(':runId/items/:itemId/acceptance')
   @RequiresCapability('projects.release-governance')
   acceptItem(
@@ -235,11 +220,6 @@ export class DeliveryProjectQaRunsController {
     );
   }
 
-  /**
-   * "Run Playwright": re-dispatches the generated verify workflow in every
-   * repository the run covers (or just `projectId`), using the signed-in
-   * user's own OAuth token so the run is attributed to them.
-   */
   @Post(':runId/automation/dispatch')
   @HttpCode(202)
   dispatchAutomation(
@@ -257,10 +237,6 @@ export class DeliveryProjectQaRunsController {
   }
 }
 
-/**
- * Project-wide "My QA items": every developer's items, not filtered by user.
- * Any group member may read it; the UI shows it to developers and QA.
- */
 @Controller('delivery-projects/:deliveryProjectId/qa/my-items')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

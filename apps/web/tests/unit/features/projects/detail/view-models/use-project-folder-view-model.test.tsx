@@ -87,7 +87,6 @@ async function render(projectId: string, enabled = true) {
   });
 }
 
-/** Polls until `check` stops throwing. */
 async function waitFor(check: () => void, timeoutMs = 2000) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {

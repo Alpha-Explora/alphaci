@@ -24,18 +24,12 @@ import type {
 export type QaItemEditorStatus = 'idle' | 'saving';
 
 export interface QaItemEditorViewModel {
-  /** `saving` while one item's write is in flight. */
   status: QaItemEditorStatus;
-  /** The item being written, so only its row shows "Saving…". */
   savingItemId: string | null;
-  /** The item whose details are open, with what is typed into it. */
   openItemId: string | null;
   draft: QaItemDraft | null;
-  /** Why the open draft cannot be saved yet. Shown once Save was tried. */
   draftError: string | null;
-  /** The last failed write, on the item it failed on. */
   error: (QaActionError & { itemId: string }) | null;
-  /** Pick a status from the item's control. */
   chooseStatus: (item: QaRunItem, status: QaRunItemStatus) => void;
   openDetails: (item: QaRunItem) => void;
   closeDetails: () => void;
@@ -46,7 +40,6 @@ export interface QaItemEditorViewModel {
 
 const SAVE_ERROR = 'The change could not be saved. Try again in a moment.';
 
-/** An unchanged status is always saveable with the item; a new one must be allowed. */
 function canSaveStatus(
   item: QaRunItem,
   run: QaRun,
@@ -58,16 +51,6 @@ function canSaveStatus(
   );
 }
 
-/**
- * ViewModel for changing items on a run.
- *
- * A status that needs no explanation (Passed, In progress…) is saved the
- * moment it is picked, because that is most of a tester's clicks. Failed and
- * Returned to dev open the item's details instead: the server refuses them
- * without a severity, so the UI asks for one before anything is sent. Every
- * write carries the rowVersion read; a 409 comes back flagged stale so the
- * view can offer "Reload run".
- */
 export function useQaItemEditorViewModel(options: {
   projectId: string;
   run: QaRun;
@@ -115,7 +98,6 @@ export function useQaItemEditorViewModel(options: {
   }
 
   function chooseStatus(item: QaRunItem, status: QaRunItemStatus) {
-    // Never send a status this viewer cannot set, whatever the control offered.
     if (savingItemId || !allowedItemStatuses(item, run).includes(status))
       return;
     if (status === item.status) return;

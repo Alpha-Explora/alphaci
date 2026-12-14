@@ -1,6 +1,3 @@
-/* Team to-dos: reading the wire, the add form, labels and error copy.
- * Pure: no React, no fetch. */
-
 import {
   BACKLOG_PRIORITIES,
   dueLabel,
@@ -81,7 +78,6 @@ export function normalizeTeamTodoList(value: unknown): TeamTodoList {
   };
 }
 
-/** A too-long title, as the viewer types; an empty one just disables Add. */
 export function todoTitleProblem(title: string): string | null {
   return title.trim().length > TEAM_TODO_TITLE_MAX
     ? `A to-do is at most ${String(TEAM_TODO_TITLE_MAX)} characters.`
@@ -94,7 +90,6 @@ export function canAddTodo(draft: TeamTodoDraft): boolean {
   );
 }
 
-/** The request body: only what was filled in. */
 export function createTodoInput(draft: TeamTodoDraft): CreateTeamTodoInput {
   return {
     title: draft.title.trim(),
@@ -109,7 +104,6 @@ export function personLabel(person: TodoPerson | null): string {
   return person.login ? `@${person.login}` : 'Someone';
 }
 
-/** The chips beside an open to-do: priority, then how close its date is. */
 export function todoChips(
   todo: Pick<TeamTodo, 'priority' | 'dueDate' | 'status'>,
   today: string,
@@ -161,7 +155,6 @@ export function todoErrorMessage(cause: unknown): string {
   return 'The to-do could not be saved. Try again in a moment.';
 }
 
-/** Stale or gone: read the list again so the screen matches the server. */
 export function todoErrorRefreshes(cause: unknown): boolean {
   const code = errorCode(cause);
   return code === 'PROJECT_TODO_STALE' || code === 'PROJECT_TODO_NOT_FOUND';

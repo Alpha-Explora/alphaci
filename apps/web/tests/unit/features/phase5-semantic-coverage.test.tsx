@@ -11,8 +11,6 @@ import {
   storiesToShow,
 } from '@/features/checklists/model/semantic-coverage-rules';
 
-/* Phase 5, item 7: semantic test coverage of acceptance criteria. */
-
 jest.mock('@/features/checklists/data/semantic-coverage-repository', () => ({
   semanticCoverageRepository: { forProject: jest.fn() },
 }));

@@ -50,7 +50,6 @@ function SkeletonCard() {
         gap: '1rem',
       }}
     >
-      {/* Header */}
       <div
         style={{
           display: 'flex',
@@ -66,7 +65,6 @@ function SkeletonCard() {
         <SkeletonBlock width="5rem" height="1.5rem" radius="999px" />
       </div>
 
-      {/* Pipeline row skeleton */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <SkeletonNode />
         <SkeletonBlock height="2px" radius="1px" />

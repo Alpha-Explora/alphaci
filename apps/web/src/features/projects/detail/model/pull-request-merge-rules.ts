@@ -1,13 +1,3 @@
-/**
- * What GitHub's `mergeable_state` means for the person deciding, in words.
- *
- * Pure so every state is testable. The old inline version fell through to
- * "GitHub reports this as 'unstable'" for the most common state of a pull
- * request with a red check, and told every author that a second reviewer was
- * needed even on a branch that requires no review at all — which read as
- * "you cannot merge this" when they could.
- */
-
 import type { AppRole } from '@/shared/api/contracts';
 import { PRODUCTION_BRANCH } from '@/shared/api/pipeline-branches';
 
@@ -31,8 +21,6 @@ export function explainMergeState(
     case 'clean':
       return { tone: 'ok', message: 'Ready to merge.' };
     case 'unstable':
-      // Mergeable, with checks that failed or are still running. Nothing on
-      // the base branch requires them, or the state would be `blocked`.
       return {
         tone: 'caution',
         message:
@@ -82,7 +70,6 @@ export function explainMergeState(
   }
 }
 
-/** The merge button's label, in GitHub's own words for each method. */
 export function mergeButtonLabel(
   method: 'merge' | 'squash' | 'rebase',
 ): string {
@@ -91,22 +78,6 @@ export function mergeButtonLabel(
   return 'Merge';
 }
 
-/* ── Phase 1 security gates: who may merge here at all ──────────────────── */
-
-/**
- * Why the generic workspace merge button is not offered, mirroring the
- * backend's two 403 codes for `POST .../pull-requests/:number/merge`
- * (docs/design/persona-workflow.md §5, §8.1):
- *
- *   - `qa-role`             — QA never merges here (`PR_ROLE_FORBIDDEN`),
- *     regardless of the base branch. QA's sign-off happens in QA Studio.
- *   - `main-via-qa-studio`  — every role is refused when the base is `main`
- *     (`MAIN_MERGE_VIA_QA_STUDIO`): production release is a QA Studio
- *     "Ready for production" action, not a workspace merge, even for a Team
- *     Lead or Admin who is otherwise allowed to merge anything else.
- *   - `route-restricted`    — a Developer merges feature -> dev and dev -> uat
- *     only (`PR_ROUTE_RESTRICTED`); any other route is a Team Lead's call.
- */
 export type WorkspaceMergeGate =
   | { allowed: true }
   | {
@@ -129,7 +100,6 @@ export function workspaceMergeGate(
   return { allowed: true };
 }
 
-/** Whether the workspace's own Merge control should be offered at all. */
 export function canMergeViaWorkspace(
   role: AppRole | null | undefined,
   base: string,

@@ -78,7 +78,7 @@ export class OnpremHostsService {
       throw new BadRequestException(
         'Host name must contain 1 to 80 characters.',
       );
-    this.trustKeys(); // Fail before producing a code that cannot configure a verifier.
+    this.trustKeys();
     const apiUrl = this.publicApiUrl();
     const installer = await this.installerRelease();
     const code = randomBytes(32).toString('base64url');
@@ -92,7 +92,6 @@ export class OnpremHostsService {
       ...receipt,
       apiUrl,
       code,
-      // The installer must be told to retire the credential already on disk.
       replacesMachineId: input.replacesMachineId ?? null,
       installer,
     };
@@ -121,10 +120,6 @@ export class OnpremHostsService {
       trustKeys,
     };
   }
-  /**
-   * The supervisor forwards and opens exactly the returned host ports, and
-   * keeps a tunnel open for each returned tunnel binding.
-   */
   async heartbeat(
     credential: string,
     input: MachineHeartbeatInput,
@@ -132,8 +127,6 @@ export class OnpremHostsService {
     this.enabled();
     if (!credential.startsWith(MACHINE_TOKEN_PREFIX))
       throw new UnauthorizedException('Machine credential is invalid.');
-    // An unacceptable tunnel entry is recorded as a failed tunnel with its reason;
-    // it never fails the check-in, so the machine keeps its place and ports.
     const tunnels = input.tunnels?.flatMap((entry) => {
       const report = parseTunnelReport(entry);
       return report ? [report] : [];
@@ -149,7 +142,6 @@ export class OnpremHostsService {
       ...(bindings ? { bindings } : {}),
     });
   }
-  /** The active machine a credential belongs to; null for any other credential. */
   async machineIdForCredential(
     credential: string | null,
   ): Promise<string | null> {
@@ -181,12 +173,6 @@ export class OnpremHostsService {
     if (this.config.get('ONPREM_RELEASES_ENABLED') !== 'true')
       throw new ForbiddenException('On-prem delivery is disabled.');
   }
-  /**
-   * A complete explicit URL and SHA-256 win. Without an explicit URL,
-   * ONPREM_INSTALLER_RELEASE_REPO supplies the archive, and a configured
-   * SHA-256 pins its hash. Every other case refuses, so no enrollment code is
-   * issued for an installer that is not verified.
-   */
   private async installerRelease(): Promise<InstallerRelease> {
     const version =
       this.config.get<string>('ONPREM_INSTALLER_VERSION') ||
@@ -241,7 +227,6 @@ export class OnpremHostsService {
   }
   private trustKeys(): Record<string, string> {
     try {
-      // A file-signing backend trusts its own key, so enrollment hands it out too.
       const keys: unknown = JSON.parse(
         trustKeysWithSigner(
           this.config.get<string>('ALPHACI_RELEASE_TRUST_KEYS_JSON'),

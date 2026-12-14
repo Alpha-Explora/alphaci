@@ -7,10 +7,6 @@ export interface LatestRequestLease {
   cancel(): void;
 }
 
-/**
- * Coordinates requests for one resource: starting a new request makes earlier
- * leases stale, and cancelling a lease only invalidates that request.
- */
 export class LatestRequestSequence {
   private generation = 0;
 
@@ -33,7 +29,6 @@ export class LatestRequestSequence {
   }
 }
 
-/** One latest-request channel, invalidated when its owning component unmounts. */
 export function useLatestRequestSequence(): LatestRequestSequence {
   const [sequence] = useState(() => new LatestRequestSequence());
   useEffect(() => () => sequence.invalidate(), [sequence]);

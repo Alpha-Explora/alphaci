@@ -83,8 +83,6 @@ describe('describeComparison', () => {
   });
 
   it('checks for an open pull request before anything else', () => {
-    // Even a pair that is behind reports the open pull request first: it is
-    // the more useful answer, and the only one with somewhere to go.
     expect(describeComparison(compare(0, 3, 12)).action).toEqual({
       kind: 'open-existing',
       number: 12,
@@ -133,10 +131,6 @@ describe('suggestTitle', () => {
   });
 });
 
-/**
- * Phase 1 security gates: what this composer offers as a base
- * (docs/design/persona-workflow.md §5, §8.1).
- */
 describe('selectableBaseBranches', () => {
   it('excludes main, keeping every other branch in order', () => {
     expect(selectableBaseBranches(['main', 'dev', 'uat', 'feature/x'])).toEqual(
@@ -151,8 +145,6 @@ describe('selectableBaseBranches', () => {
 
 describe('defaultComposeBase', () => {
   it("prefers dev over the repository's own default branch", () => {
-    // The bug this fixes: `getProjectBranches().defaultBranch` is `main` on
-    // this product, and the composer used to open on it directly.
     expect(defaultComposeBase(['main', 'dev', 'uat'])).toBe('dev');
   });
 
@@ -172,7 +164,6 @@ describe('defaultComposeBase', () => {
 });
 
 describe('canCreatePullRequest (role x route)', () => {
-  // [head, base, member, leadOrAdmin]
   const ROUTES: ReadonlyArray<readonly [string, string, boolean, boolean]> = [
     ['feature/x', 'dev', true, true],
     ['feature/x', 'uat', false, true],

@@ -130,12 +130,6 @@ function renderLabelValue(
   return labels?.find((label) => label.name === name)?.value;
 }
 
-/**
- * Render has no top-level `level` field on a log line — level, type and
- * instance all arrive as `labels: [{ name, value }]`. Mapping this correctly
- * is the whole fix for the old getLogs() bug, which read `l.level` (always
- * undefined) and silently reported every line as 'info'.
- */
 export function mapRenderLogLine(
   entry: RenderLogEntryPayload,
 ): DeploymentLogLine {
@@ -151,8 +145,6 @@ export function mapRenderLogLine(
     rawType && RENDER_LOG_TYPES.has(rawType) ? (rawType as LogLineType) : null;
 
   return {
-    // Render always sends an id per the documented response shape; the
-    // fallback only guards a malformed/future payload from throwing.
     id: entry.id ?? `${entry.timestamp ?? ''}:${entry.message ?? ''}`,
     timestamp: entry.timestamp ?? new Date().toISOString(),
     message: entry.message ?? '',
@@ -167,16 +159,6 @@ export function mapRenderLogsPage(
   payload: RenderLogsPayload,
   direction: LogDirection = 'backward',
 ): RenderLogsPage {
-  // Render's `direction` flips which end of the requested window it fills
-  // from first, but the product contract is oldest -> newest on screen no
-  // matter which direction was requested. A backward page arrives
-  // newest-first, so it must be reversed into oldest-first BEFORE the sort
-  // below: Array.prototype.sort is stable, and Date.parse only resolves to
-  // millisecond precision, so two-plus lines tied at the same millisecond
-  // (e.g. every line of a stack trace logged in one burst) would otherwise
-  // keep Render's newest-first order and render upside down. The sort that
-  // follows is only a guard against a single genuinely out-of-order line —
-  // reversing first is what establishes correct order among tied lines.
   const ordered =
     direction === 'backward'
       ? [...(payload.logs ?? [])].reverse()
@@ -206,13 +188,6 @@ export interface RenderLogsQueryInput {
   instance?: readonly string[];
 }
 
-/**
- * Builds the query string for `GET /v1/logs`. Array filters (type/level/
- * instance) are sent as repeated params, matching how every other array
- * filter on this API is documented; `resource` is Render's own array field,
- * populated with just this service's id since one deployment target is
- * exactly one Render service.
- */
 export function buildRenderLogsQueryParams(
   ownerId: string,
   resourceId: string,

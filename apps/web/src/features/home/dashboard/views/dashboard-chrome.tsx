@@ -25,7 +25,6 @@ export function QuickActionRunIcon() {
   );
 }
 
-/** The footer legend for the role's keyboard shortcuts (the QA Team has no N). */
 export function KeyboardShortcuts({
   reduced,
   shortcuts,

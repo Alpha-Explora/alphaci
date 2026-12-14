@@ -33,7 +33,6 @@ import {
 } from './requirement-icons';
 import { ItemForm, RequirementItemRow } from './requirement-item-row';
 
-/** Done's share as a quiet meter: the words beside it carry the number. */
 function ProgressMeter({
   requirement,
 }: Readonly<{ requirement: Requirement }>) {
@@ -82,7 +81,6 @@ function CardItems({
       className="rq-items"
       aria-label={`${copy.items} of ${requirement.name}`}
     >
-      {/* A filter hides rows, never renumbers them: 03 stays the third story. */}
       {requirement.items.map((item, index) =>
         itemMatches(item, verdicts, filter) ? (
           <RequirementItemRow
@@ -107,7 +105,6 @@ function CardItems({
   );
 }
 
-/** "Add user story": the button, or the form once pressed. */
 function AddItem({
   items,
   addLabel,
@@ -132,19 +129,6 @@ function AddItem({
   );
 }
 
-/**
- * One requirement: a Feature with its User stories, or a System requirement
- * with its items. Product owners and admins edit, archive and reorder it;
- * Developers move each item's Progress; everyone sees the same card.
- *
- * The card opens like a dropdown: its title, description and progress show,
- * and its items stay hidden until the title is pressed. Hidden, not
- * unmounted, so an item being edited keeps its draft when the card closes.
- *
- * With a `filter` on (the checklist chips) it shows only the items that
- * match, and opens by itself so they are in view; pressing the title still
- * closes it. `verdicts` puts QA's verdict on each item.
- */
 export function RequirementCard({
   requirement,
   permissions,
@@ -181,8 +165,6 @@ export function RequirementCard({
   const canManage = permissions.canManage;
   const titleId = `rq-${requirement.id}`;
   const itemsId = `rq-${requirement.id}-items`;
-  // Closed by default, open while a filter is on. A press holds only for the
-  // filter it was made under: choosing another chip shows its matches again.
   const [pressed, setPressed] = useState<{
     filter: ChecklistFilter;
     open: boolean;

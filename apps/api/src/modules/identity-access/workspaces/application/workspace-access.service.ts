@@ -11,8 +11,6 @@ import {
 } from '../infrastructure/workspaces.repository';
 import type { WorkspaceAccessPort } from '#kernel/ports/workspaces.port';
 
-// `admin` = top workspace-membership tier ("Lead", formerly `owner`) — NOT
-// the unrelated identity.platform_admins tier. See WorkspaceRole doc comment.
 const ROLE_RANK: Record<WorkspaceRole, number> = {
   admin: 4,
   delegated_lead: 3,

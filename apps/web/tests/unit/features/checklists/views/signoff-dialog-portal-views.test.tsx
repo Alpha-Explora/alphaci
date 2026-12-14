@@ -75,7 +75,6 @@ describe('Sign off from the QA checklist panel', () => {
         heads: [],
       }),
     );
-    // Stands in for the resizable rail: a narrow box that clips what overflows it.
     const panel = document.createElement('div');
     panel.style.width = '320px';
     panel.style.overflow = 'hidden';

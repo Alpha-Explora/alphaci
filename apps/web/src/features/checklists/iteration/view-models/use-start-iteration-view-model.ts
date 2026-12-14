@@ -30,23 +30,16 @@ import type {
 import { announceIterationChanged } from './iteration-epoch';
 
 export interface StartIterationViewModel {
-  /** What this viewer sees about the next iteration: nothing, the waiting sentence, or Start. */
   step: IterationNextStep;
-  /** "Start iteration 4"; empty unless Start is offered. */
   label: string;
-  /** The dialog's sentence: the new iteration starts empty; empty unless Start is offered. */
   description: string;
   open: boolean;
   goal: string;
   goalMax: number;
-  /** An over-long goal, said as the viewer types. */
   goalError: string | null;
-  /** Minor or major; only offered once the server sends release versions. */
   revisionType: RevisionType;
-  /** Empty on a backend without release versions: the dialog then shows no choice. */
   revisionOptions: RevisionOption[];
   submitting: boolean;
-  /** A refused start, in product words. The dialog stays open with it. */
   error: string | null;
   openDialog: () => void;
   close: () => void;
@@ -55,12 +48,10 @@ export interface StartIterationViewModel {
   submit: () => Promise<void>;
 }
 
-/** The dialog's own state while it is open. */
 interface DialogState {
   goal: string;
   revisionType: RevisionType;
   error: string | null;
-  /** Someone else started it meanwhile: closing re-reads the Project. */
   refreshOnClose: boolean;
 }
 
@@ -71,7 +62,6 @@ const CLOSED: DialogState = {
   refreshOnClose: false,
 };
 
-/** The button's label and the dialog's sentence, by version once the server sends one. */
 function startCopy(
   nextNumber: number,
   previous: IterationVersion | null,
@@ -93,7 +83,6 @@ function startCopy(
   };
 }
 
-/** Everything the dialog shows, from its state. */
 function dialogView(
   step: IterationNextStep,
   state: DialogState,
@@ -116,21 +105,10 @@ function dialogView(
   };
 }
 
-/**
- * ViewModel for "Start iteration N+1": whether this viewer is offered it at
- * all, and the dialog — an optional goal. The new iteration starts with an
- * empty checklist (every item was passed before the last one merged, so
- * nothing is carried over). On success it announces the change, so the
- * iteration, requirements, QA run and My QA items of this Project all read
- * again; on a refusal the dialog stays open with the reason. The server
- * re-checks who may start, so nothing here can start an iteration on its own
- * say-so.
- */
 export function useStartIterationViewModel(options: {
   deliveryProjectId: string;
   current: CurrentIteration | null;
   appRole: AppRole | null | undefined;
-  /** After a start: what else on the screen must read again (PO Studio's promotion status). */
   onStarted?: (started: StartedIteration) => void;
 }): StartIterationViewModel {
   const { deliveryProjectId, current, appRole, onStarted } = options;

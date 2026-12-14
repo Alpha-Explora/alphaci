@@ -77,7 +77,6 @@ describe('UsersRepository', () => {
         string,
         unknown[],
       ];
-      // On UPDATE, COALESCE keeps the existing flag when the parameter is null.
       expect(sql).toContain('COALESCE($6::boolean, app_users.is_internal)');
       expect(params[5]).toBeNull();
     });

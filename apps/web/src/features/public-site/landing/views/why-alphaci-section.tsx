@@ -16,7 +16,6 @@ interface Benefit {
   body: string;
   tone: BenefitTone;
   icon: 'clock' | 'shield' | 'people';
-  /** Real photograph (Unsplash) — swap for your own shots anytime. */
   photo: string;
   photoAlt: string;
 }

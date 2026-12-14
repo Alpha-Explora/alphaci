@@ -14,25 +14,17 @@ import type {
   ProjectFolder,
 } from '../model/project-folder-types';
 
-/** "saving" while the move is in flight, "archiving" while an emptied Project is archived. */
 export type MoveRepositoryStatus = 'idle' | 'saving' | 'archiving' | 'error';
 
-/** What the explorer tells the lead once a move lands. */
 export interface MoveNotice {
   text: string;
-  /** Set when the move left its old Project with no repositories. */
   emptied: { deliveryProjectId: string; name: string } | null;
 }
 
 export interface MoveRepositoryViewModel {
   status: MoveRepositoryStatus;
   error: string | null;
-  /**
-   * Set when the move would remove GitHub Write from people outside the other
-   * Project. The dialog lists them; submitting again is the lead's agreement.
-   */
   accessLoss: MoveAccessLoss | null;
-  /** The repository whose Move dialog is open, or null. */
   repository: FolderRepository | null;
   source: ProjectFolder | null;
   targetId: string;
@@ -52,14 +44,7 @@ function movedText(
   return `Moved ${repository.name} to ${target?.name ?? 'the other Project'}.`;
 }
 
-/**
- * ViewModel for "Move to another Project".
- *
- * A 409 means someone else moved the repository first: the dialog says so and
- * the explorer refetches, so the lead sees where it actually is now.
- */
 export function useMoveRepositoryViewModel(options: {
-  /** Refetch the explorer: after a move, a conflict, or an archive. */
   onChanged: () => void;
 }): MoveRepositoryViewModel {
   const { onChanged } = options;
@@ -101,7 +86,6 @@ export function useMoveRepositoryViewModel(options: {
     } catch (cause) {
       const loss = accessLossFrom(cause);
       if (loss) {
-        // Not a failure: the lead decides, and submitting again agrees.
         setAccessLoss(loss);
         setStatus('idle');
         return;
@@ -152,7 +136,6 @@ export function useMoveRepositoryViewModel(options: {
         setAccessLoss(null);
       }
     },
-    // Who loses access depends on the destination, so a new pick asks again.
     setTargetId: (deliveryProjectId) => {
       setTargetId(deliveryProjectId);
       setAccessLoss(null);

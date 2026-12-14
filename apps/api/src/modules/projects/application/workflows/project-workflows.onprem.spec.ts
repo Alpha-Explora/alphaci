@@ -88,7 +88,6 @@ it('regenerates persisted environment targets instead of dropping host delivery'
         step.name?.includes('connectivity configuration'),
       );
       if (!preflight?.run) continue;
-      // GitHub exposes workflow-level env to every step, including Node.
       const script = preflight.run.split('\n').slice(1, -1).join('\n');
       expect(workflow.env?.ALPHACI_VALIDATE_URL).toBeDefined();
       expect(() =>
@@ -132,7 +131,6 @@ const SIGNER_ACCOUNT = 'release-signer@alphaci-prod.iam.gserviceaccount.com';
 const KMS_KEY_VERSION =
   'projects/alphaci-prod/locations/europe-west1/keyRings/release/cryptoKeys/release-signing/cryptoKeyVersions/3';
 
-/** The sign-release job inputs of the package workflow a regeneration produces. */
 async function regeneratedSignJobWith(
   env: Record<string, string | undefined>,
 ): Promise<Record<string, unknown>> {

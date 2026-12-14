@@ -5,12 +5,6 @@ import { WorkspaceGateService } from './workspace-gate.service';
 import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 import type { CreateProjectResponse } from './projects.service.types';
 
-/*
- * A two-repository project with its own environments is two project rows,
- * each with its own environments and one slot. Host assignment after create
- * must run for both rows, give each row only its own slot of an explicit
- * config, and name the repository in what it reports.
- */
 describe('Host assignment after creating a two-repository project', () => {
   const listProjectEnvironments = jest.fn();
   const assignProvisionedEnvironment = jest.fn();
@@ -280,9 +274,6 @@ describe('Host assignment after creating a two-repository project', () => {
   });
 
   it("accepts the create wizard's two-repository on-prem request", async () => {
-    // The request the frontend wizard sends: repoShape `multi`, dev/uat/main,
-    // and one on-prem target per environment for each slot (6 targets),
-    // validated with the real on-prem delivery rule.
     const wizard = {
       ...dto,
       repoShape: 'multi',

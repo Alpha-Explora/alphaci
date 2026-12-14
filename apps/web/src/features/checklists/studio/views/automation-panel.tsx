@@ -43,16 +43,6 @@ import {
   WarningIcon,
 } from './studio-icons';
 
-/* The building blocks of the studio column's Playwright tab: one card per CI
- * stage, "Run Playwright" and what starting it said. The tab arranges them
- * per repository (playwright-panel.tsx). */
-
-/* ── One stage ───────────────────────────────────────────────────────────── */
-
-/**
- * "22 / 24 passed" and a slim bar of the passed share. Without counts, a
- * failed stage that said why shows its reason instead of "No test counts".
- */
 function StageFigures({ result }: Readonly<{ result: QaStageResult }>) {
   const { tests } = result;
   const label = stageTestsLabel(tests);
@@ -139,11 +129,6 @@ interface FailuresDisclosure {
   onToggle: () => void;
 }
 
-/**
- * "2 failed ▾": the failed count doubles as the disclosure for the failures
- * list, so the stage stays one line of facts. A plain count when CI listed
- * none.
- */
 function FailedToggle({
   tests,
   disclosure,
@@ -178,7 +163,6 @@ function FailedToggle({
   );
 }
 
-/** "22 / 24 passed ▬▬ · 2 failed ▾ · 3m ago". */
 function StageMeta({
   result,
   disclosure,
@@ -203,17 +187,11 @@ function StageMeta({
   );
 }
 
-/**
- * One CI stage in two lines: its name and verdict; then the counts, when it
- * reported and its failures. The failures list folds away so the panel
- * never crowds out the items — each item already shows its own failure.
- */
 function StageCard({ result }: Readonly<{ result: QaStageResult }>) {
   const headingId = useId();
   const failuresId = useId();
   const [open, toggle] = useDisclosure();
   const tone = stageRunTone(result.status);
-  // With per-test records, the test list replaces the folded failure list.
   const cases = stageTestCases(result.tests);
   return (
     <article
@@ -253,10 +231,6 @@ function StageCard({ result }: Readonly<{ result: QaStageResult }>) {
   );
 }
 
-/**
- * A stage that has not reported while the other has: say so, compactly, and
- * why when the data says (Verify never runs after a failed Quality).
- */
 function StageMissing({
   stage,
   commitSha,
@@ -282,8 +256,6 @@ function StageMissing({
   );
 }
 
-/* ── Run Playwright and its feedback ─────────────────────────────────────── */
-
 function runButtonLabel(vm: AutomationDispatchControls): string {
   if (vm.status === 'dispatching') return 'Starting…';
   return vm.status === 'watching' || vm.status === 'dispatched'
@@ -291,7 +263,6 @@ function runButtonLabel(vm: AutomationDispatchControls): string {
     : 'Run Playwright';
 }
 
-/** For QA Team, Team leads and Admins; disabled (with the reason) on a signed-off run. */
 export function RunPlaywrightButton({
   vm,
   reasonId,
@@ -311,7 +282,6 @@ export function RunPlaywrightButton({
   );
 }
 
-/** Why the offered button is disabled; nothing when it is not. */
 export function DispatchReason({
   vm,
   id,
@@ -324,7 +294,6 @@ export function DispatchReason({
   );
 }
 
-/** Per-repository refusals, one "repo — reason" line each. */
 function DispatchFailureList({
   lines,
   lead,
@@ -342,12 +311,6 @@ function DispatchFailureList({
   );
 }
 
-/**
- * What the confirmation line says: as it was, or — once progress is live —
- * a short "waiting for its first progress report" while the run has not shown
- * up, and nothing once the live cards say it. "Checking every 20 seconds"
- * only without live progress.
- */
 function confirmationLine(
   vm: AutomationDispatchControls,
   live: LiveConfirmationMode,
@@ -382,7 +345,6 @@ function Confirmation({
   );
 }
 
-/** Always mounted, so the confirmation is announced when it appears. */
 export function DispatchFeedback({
   vm,
   live = 'as-is',
@@ -418,14 +380,6 @@ export function DispatchFeedback({
   );
 }
 
-/* ── The stages ──────────────────────────────────────────────────────────── */
-
-/**
- * How the verify (browser & API) and quality (unit) stages went on one
- * commit: a card per stage that reported, a line for one that has not.
- * `stages` narrows it (the QA Team sees verify only). Information only:
- * sign-off stays manual.
- */
 export function AutomationStages({
   automation,
   commitSha,

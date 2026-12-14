@@ -6,16 +6,13 @@ import { qaRunsRepository } from '../../data/qa-runs-repository';
 import { qaActionError } from '../../model/qa-run-rules';
 import type { QaActionError, QaRun } from '../../model/qa-run-types';
 
-/** Which item the form is for: the run it sits on and its id. */
 export interface RetestTarget {
   runId: string;
   itemId: string;
 }
 
 export interface RequestRetestViewModel {
-  /** The form's state for the open item: closed, being written, or being sent. */
   status: 'closed' | 'editing' | 'submitting';
-  /** The item the note form is open on, as `runId:itemId`. */
   openKey: string | null;
   note: string;
   setNote: (value: string) => void;
@@ -32,12 +29,6 @@ export function retestKey(target: RetestTarget): string {
   return `${target.runId}:${target.itemId}`;
 }
 
-/**
- * ViewModel for "Mark fixed & request re-test": an optional note to QA, then
- * one request. Shared by the Overview card and the studio so a developer says
- * "fixed" the same way in both. The caller decides whether the viewer may,
- * from the run's permissions or, where there is no run, the role.
- */
 export function useRequestRetestViewModel(options: {
   projectId: string;
   onDone: (run: QaRun) => void;

@@ -5,23 +5,6 @@ import type {
 } from '#kernel/ports/github.port';
 import type { ExternalAuditEvent } from '#kernel/ports/audit.port';
 
-/**
- * GitHub repository event -> audit row.
- *
- * Pure: no I/O, so every mapping is unit-testable. GitHub's Events API no
- * longer carries commit lists (PushEvent) or titles (PullRequestEvent), so the
- * caller may pass what it could fetch separately (`enrichment`); an event
- * maps fine without it, just with a less specific message.
- *
- * Event codes (all prefixed `github.`):
- *   github.push                       PushEvent to a branch
- *   github.pull_request.opened|merged|closed|reopened
- *   github.pull_request.reviewed      PullRequestReviewEvent (submitted)
- *   github.branch.created|deleted     CreateEvent / DeleteEvent, ref_type branch
- *   github.tag.created|deleted        CreateEvent / DeleteEvent, ref_type tag
- * Everything else (issue comments, forks, stars, ...) is ignored.
- */
-
 export const MAX_PUSH_COMMITS = 20;
 const ZERO_SHA = /^0+$/;
 
@@ -43,7 +26,6 @@ export function isRelevantGithubEvent(event: GitHubRepositoryEvent): boolean {
   return mapGithubEvent(event, 'x/y') !== null;
 }
 
-/** Fully qualified `refs/heads/dev` -> `dev`; null for anything else. */
 function branchOf(ref: unknown): string | null {
   return typeof ref === 'string' && ref.startsWith('refs/heads/')
     ? ref.slice('refs/heads/'.length)
@@ -68,7 +50,6 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Whether a push needs the compare call that reveals its commits. */
 export function pushNeedsCompare(event: GitHubRepositoryEvent): boolean {
   if (event.type !== 'PushEvent') return false;
   const payload = event.payload;
@@ -82,7 +63,6 @@ export function pushNeedsCompare(event: GitHubRepositoryEvent): boolean {
   );
 }
 
-/** The pull request number a PR/review event is about, if it names one. */
 export function pullRequestNumberOf(
   event: GitHubRepositoryEvent,
 ): number | null {
@@ -128,7 +108,6 @@ function mapBody(
   switch (event.type) {
     case 'PushEvent': {
       const branch = branchOf(payload['ref']);
-      // Tag pushes are reported by the CreateEvent for the tag.
       if (!branch) return null;
       const before = str(payload['before']);
       const head = str(payload['head']);
@@ -141,8 +120,6 @@ function mapBody(
           message: firstLine(commit.message),
           authorName: commit.authorName,
         }));
-      // A compare that does not end ahead means the old head is no ancestor of
-      // the new one: the branch was rewritten.
       const forced =
         compared !== null &&
         compared.status !== 'ahead' &&

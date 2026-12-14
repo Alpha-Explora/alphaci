@@ -23,12 +23,6 @@ import type {
   QaVerdict,
 } from '../../model/qa-run-types';
 
-/**
- * An item's status in words and colour. The colour follows the app's semantic
- * tokens — success for passed, danger for failed and blocked, warning for
- * returned — so colour is never the only signal. Shared by the studio and the
- * Overview's "Returned by QA" card, so a status reads the same in both.
- */
 export function StatusPill({ status }: Readonly<{ status: QaRunItemStatus }>) {
   return (
     <span className={`qa-pill qa-pill--${itemStatusTone(status)}`}>
@@ -38,7 +32,6 @@ export function StatusPill({ status }: Readonly<{ status: QaRunItemStatus }>) {
   );
 }
 
-/** How bad a defect is. Blocker reads as danger; major and minor step down. */
 export function SeverityBadge({
   severity,
 }: Readonly<{ severity: QaDefectSeverity }>) {
@@ -59,7 +52,6 @@ export function VerdictPill({ verdict }: Readonly<{ verdict: QaVerdict }>) {
   );
 }
 
-/** Any label in a status tone — for states that are not an item's status (a CI stage's result). */
 export function TonePill({
   tone,
   label,
@@ -72,7 +64,6 @@ export function TonePill({
   );
 }
 
-/** A lab flask: "a machine checked this". Decorative; the badge says it in words. */
 function FlaskGlyph() {
   return (
     <svg
@@ -94,15 +85,6 @@ function FlaskGlyph() {
   );
 }
 
-/**
- * What CI concluded for an item — deliberately NOT a status pill: square
- * corners, an outline instead of a fill, and a flask, so it never reads as the
- * tester's recorded status beside it. Shared by QA Studio and the report.
- *
- * A pass an older pipeline never confirmed (`inferred`) is softer — muted
- * rather than green, "Passed (not confirmed)", and a tooltip saying why — so
- * it is not mistaken for a test that was seen passing.
- */
 export function AutomatedBadge({
   status,
   inferred = false,

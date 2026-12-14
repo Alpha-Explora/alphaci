@@ -20,7 +20,6 @@ interface ServedRelease {
   immutable?: boolean;
 }
 
-/** Serves one published release through fetch, as the GitHub API and downloads do. */
 function serveRelease(overrides: ServedRelease = {}) {
   const routes = new Map<string, () => Response>([
     [
@@ -229,7 +228,6 @@ const metadataBody = () => ({
   file: 'alphaci-agent-0.2.0.tar.gz',
   sha256,
 });
-/** A response whose body breaks mid-transfer, as a reset connection does. */
 const brokenResponse = () =>
   new Response(
     new ReadableStream({

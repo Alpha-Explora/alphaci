@@ -12,15 +12,10 @@ import { join } from 'node:path';
 import type { TlsMode } from './args';
 import { generateP256PrivateKeyPem } from './release-key';
 
-/** Postgres role and database the compose file creates. One role owns everything. */
 export const DB_USER = 'alphaci';
 export const DB_NAME = 'alphaci';
 export const DB_HOST = 'db';
 
-/**
- * Secret files under secrets/ on the host. Compose mounts each one at
- * /run/secrets/<name>, and alphaci.env points the *_FILE variables there.
- */
 export const SECRET_FILES = {
   sessionSecret: 'session_secret',
   dbPassword: 'db_password',
@@ -34,7 +29,6 @@ export const SECRET_FILES = {
   sonarToken: 'sonar_token',
 } as const;
 
-/** The secrets init generates. The GitHub ones come from the customer's own apps. */
 export const GENERATED_SECRETS = [
   SECRET_FILES.sessionSecret,
   SECRET_FILES.dbPassword,
@@ -43,7 +37,6 @@ export const GENERATED_SECRETS = [
   SECRET_FILES.envProvisioningKey,
 ] as const;
 
-/** Secrets the operator must place by hand before `compose up`. */
 export const CUSTOMER_SECRETS = [
   SECRET_FILES.githubAppPrivateKey,
   SECRET_FILES.githubOauthClientSecret,
@@ -53,7 +46,6 @@ export const CUSTOMER_SECRETS = [
 const HOSTNAME_PATTERN =
   /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
-/** Why a hostname cannot be used, or undefined. Accepts a bare DNS name only. */
 export function hostnameProblem(raw: string): string | undefined {
   const hostname = raw.trim().toLowerCase();
   if (hostname === '') return 'The hostname is empty.';
@@ -66,7 +58,6 @@ export function hostnameProblem(raw: string): string | undefined {
   return undefined;
 }
 
-/** The Caddy `tls` argument for each mode. Empty means Caddy's automatic HTTPS. */
 export function tlsDirective(mode: TlsMode): string {
   switch (mode) {
     case 'auto':
@@ -78,11 +69,6 @@ export function tlsDirective(mode: TlsMode): string {
   }
 }
 
-/**
- * The non-secret settings for one hostname. Every public URL comes from the
- * one hostname, so the three values that must agree cannot drift apart. doctor
- * checks them again against ALPHACI_HOSTNAME.
- */
 export function deriveUrls(hostname: string): {
   platformPublicUrl: string;
   frontendUrl: string;
@@ -98,20 +84,14 @@ export function deriveUrls(hostname: string): {
   };
 }
 
-/** The container path a secret file is mounted at. */
 export function containerSecretPath(name: string): string {
   return `/run/secrets/${name}`;
 }
 
-/** Postgres URL for the in-compose database. TLS is off: the db has no TLS, and it is not published. */
 export function databaseUrlFor(password: string): string {
   return `postgres://${DB_USER}:${password}@${DB_HOST}:5432/${DB_NAME}?sslmode=disable`;
 }
 
-/**
- * The contents of alphaci.env. Matches deploy/selfhost/alphaci.env.example key
- * for key; a unit test keeps the two in step.
- */
 export function renderAlphaciEnv(hostname: string, tls: TlsMode): string {
   const urls = deriveUrls(hostname);
   const lines = [
@@ -165,8 +145,6 @@ export function renderAlphaciEnv(hostname: string, tls: TlsMode): string {
     `GITHUB_CLIENT_SECRET_FILE=${containerSecretPath(SECRET_FILES.githubOauthClientSecret)}`,
     `GITHUB_APP_PRIVATE_KEY_FILE=${containerSecretPath(SECRET_FILES.githubAppPrivateKey)}`,
     `GITHUB_APP_WEBHOOK_SECRET_FILE=${containerSecretPath(SECRET_FILES.githubAppWebhookSecret)}`,
-    // Read-only pull token lent to on-prem hosts (set with alphaci-ctl
-    // registry-token). Empty until then; hosts use their own Docker login.
     `ONPREM_REGISTRY_TOKEN_FILE=${containerSecretPath(SECRET_FILES.onpremRegistryToken)}`,
     '',
   ];
@@ -177,17 +155,13 @@ export interface InitOptions {
   readonly dir: string;
   readonly hostname: string;
   readonly tls: TlsMode;
-  /** Injectable for tests. Defaults to the platform CSPRNG and a P-256 keygen. */
   readonly randomHex?: (bytes: number) => string;
   readonly newReleaseKeyPem?: () => string;
 }
 
 export interface InitReport {
-  /** Paths, relative to dir, that this run created. */
   readonly created: string[];
-  /** Paths, relative to dir, that already existed and were left alone. */
   readonly kept: string[];
-  /** Customer secrets that are still missing. */
   readonly missingCustomerSecrets: string[];
 }
 
@@ -198,12 +172,6 @@ export class InitError extends Error {
   }
 }
 
-/**
- * Writes alphaci.env and the generated secrets. A file that already exists is
- * never overwritten: each file is created with O_EXCL, so two runs cannot race
- * over the same secret either. The database URL reuses an existing db_password,
- * so a kept password and the URL stay in step.
- */
 export function runInit(options: InitOptions): InitReport {
   const problem = hostnameProblem(options.hostname);
   if (problem !== undefined) throw new InitError(problem);
@@ -259,9 +227,6 @@ export function runInit(options: InitOptions): InitReport {
     ),
   );
 
-  // The 32-byte key that encrypts environment tokens at rest. The backend reads it
-  // at boot even when env provisioning is off, so it is always generated. Losing it
-  // makes the stored tokens unreadable, so it belongs in the backup.
   record(
     `secrets/${SECRET_FILES.envProvisioningKey}`,
     writeNew(
@@ -270,14 +235,10 @@ export function runInit(options: InitOptions): InitReport {
     ),
   );
 
-  // Created empty here, by the api's own uid, so the api can read it once
-  // alphaci-ctl registry-token fills it in. Compose mounts it either way.
   record(
     `secrets/${SECRET_FILES.onpremRegistryToken}`,
     writeNew(join(secretsDir, SECRET_FILES.onpremRegistryToken), ''),
   );
-  // Same for the SonarCloud token (alphaci-ctl sonar). ALPHACI_SONAR_TOKEN_FILE
-  // is only set once it is filled in, because an empty secret file is an error.
   record(
     `secrets/${SECRET_FILES.sonarToken}`,
     writeNew(join(secretsDir, SECRET_FILES.sonarToken), ''),
@@ -290,11 +251,6 @@ export function runInit(options: InitOptions): InitReport {
   return { created, kept, missingCustomerSecrets };
 }
 
-/**
- * Creates a new file with mode 0600, or returns false when it already exists.
- * The content is produced only when the file is actually created, so an
- * existing release key is never regenerated.
- */
 function writeNew(path: string, content: string | (() => string)): boolean {
   let fd: number;
   try {

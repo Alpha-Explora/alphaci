@@ -14,12 +14,10 @@ export interface SemanticCoverageViewModel {
   coverage: SemanticCoverage | null;
   showCovered: boolean;
   setShowCovered: (show: boolean) => void;
-  /** Reads on first open; later opens keep what was read until Read again. */
   open: () => void;
   reload: () => Promise<void>;
 }
 
-/** Read-only and on demand: nothing is fetched until the card is opened. */
 export function useSemanticCoverageViewModel(
   deliveryProjectId: string,
 ): SemanticCoverageViewModel {

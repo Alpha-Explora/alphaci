@@ -10,9 +10,6 @@ import {
 } from '../../../../../src/features/home/model/home-rules';
 import type { RunGroup } from '../../../../../src/features/home/model/home-types';
 
-/* All of this came out of a 1,492-line route where the only way to assert it was
- * to render the dashboard and read the DOM. */
-
 function run(
   status: RunGroup['overallStatus'],
   stages: Array<{
@@ -109,7 +106,6 @@ describe('computeRunStats', () => {
   });
 
   it('excludes running runs from the success rate', () => {
-    // 1 success, 1 failure finished -> 50%. The running one must not dilute it.
     const s = computeRunStats([run('running'), run('success'), run('failure')]);
     expect(s.successRate).toBe(50);
     expect(s.finishedCount).toBe(2);
@@ -127,7 +123,7 @@ describe('computeRunStats', () => {
       .concat(run('failure'));
     const s = computeRunStats(runs);
     expect(s.sample).toHaveLength(10);
-    expect(s.successRate).toBe(100); // the 11th, a failure, is outside the window
+    expect(s.successRate).toBe(100);
   });
 
   it('counts running across the whole list, not just the sample', () => {

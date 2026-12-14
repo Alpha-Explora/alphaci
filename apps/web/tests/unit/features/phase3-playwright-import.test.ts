@@ -5,9 +5,6 @@ import {
   previewImport,
 } from '@/features/checklists/model/qa-import-rules';
 
-/* Phase 3, item 15: Playwright spec files or reports as test case imports,
- * beside the Excel (XLSX), CSV and TSV file import. */
-
 describe('import sources', () => {
   it('takes Playwright files for test cases only', () => {
     expect(

@@ -1,10 +1,3 @@
-/* Reading the team's QA overview off the wire. Pure: no React, no fetch.
- *
- * Every field is read through a reader, so a missing or malformed value from
- * an older backend becomes "not known" (null), never a zero that would read
- * as a fact, and never a crash. A Project or requirement without an id is
- * dropped. */
-
 import type { QaRunStatus, QaVerdict } from './qa-run-types';
 import type { ProgressCounts, RequirementKind } from './requirement-types';
 import type {
@@ -92,7 +85,6 @@ function requirementFrom(raw: Loose): TeamQaRequirementSummary | null {
   };
 }
 
-/** A name sent as text, or as an actor object with a login. */
 function actorName(value: unknown): string | null {
   return text(value) ?? text(record(value)?.login);
 }
@@ -183,7 +175,6 @@ function supportsFrom(groups: ReadonlyArray<Loose>): TeamQaOverviewSupport {
   };
 }
 
-/** GET /workspaces/:ws/qa-requirements/overview, normalised. A body that is not one reads as empty. */
 export function normalizeTeamQaOverview(value: unknown): TeamQaOverview {
   const groups = records(record(value)?.groups);
   return {

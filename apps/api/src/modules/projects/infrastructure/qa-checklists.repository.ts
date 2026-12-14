@@ -14,10 +14,8 @@ import type {
   QaRequirementKind,
 } from '../application/qa-checklists/qa-requirements.contracts';
 
-/** Postgres SQLSTATE for a unique-constraint violation (the active-name index). */
 export const QA_UNIQUE_VIOLATION = '23505';
 
-/** A batch insert hit a unique violation at `index` (0-based); `cause` is the pg error. */
 export class QaChecklistBatchInsertError extends Error {
   constructor(
     readonly index: number,
@@ -40,9 +38,7 @@ export interface QaChecklistRow {
   created_at: string;
   updated_at: string;
   kind: QaRequirementKind;
-  /** The owning Project (hierarchy delivery project); null = unassigned legacy checklist. */
   delivery_project_id: string | null;
-  /** The Iteration a Project requirement belongs to; null only for an unassigned legacy checklist. */
   iteration_id: string | null;
   legacy_checklist_id: string | null;
 }
@@ -63,7 +59,6 @@ export interface QaChecklistItemRow {
   progress_at: string | null;
   row_version: number;
   updated_at: string;
-  /** 20261028030000_backlog_schedule; absent on rows read before it. */
   due_date?: Date | string | null;
   priority?: BacklogPriority | null;
 }
@@ -74,16 +69,13 @@ export interface CreateQaChecklistInput {
   description: string | null;
   createdBy: string;
   items: QaChecklistItemInput[];
-  /** Defaults to a legacy, unassigned 'system' checklist. */
   kind?: QaRequirementKind;
   deliveryProjectId?: string | null;
-  /** Required whenever deliveryProjectId is set (qa_checklists_iteration_scope_chk). */
   iterationId?: string | null;
 }
 
 export interface UpdateQaChecklistMetaPatch {
   name?: string;
-  /** `undefined` = leave unchanged; `null` = clear the description. */
   description?: string | null;
 }
 
@@ -99,12 +91,6 @@ export class QaChecklistsRepository {
     );
   }
 
-  /**
-   * Creates several checklists (with their items) in ONE transaction, in input
-   * order: all of them or none. A unique violation (an active name collision
-   * with a concurrent create) is rethrown as QaChecklistBatchInsertError
-   * carrying the 0-based index of the offending entry.
-   */
   async createManyWithItems(
     inputs: CreateQaChecklistInput[],
   ): Promise<
@@ -200,11 +186,6 @@ export class QaChecklistsRepository {
     return result.rows;
   }
 
-  /**
-   * Active Features (kind='functional', not archived) per Project, one query,
-   * counted in the given Iterations only (each Project's current one). The map
-   * is keyed by Project; Projects with none are absent.
-   */
   async countActiveFeaturesByIteration(
     iterationIds: readonly string[],
   ): Promise<Map<string, number>> {
@@ -232,7 +213,6 @@ export class QaChecklistsRepository {
     return counts;
   }
 
-  /** One Iteration's requirements (functional first, then system, oldest first). */
   async listByIteration(
     iterationId: string,
     options: { kind?: QaRequirementKind; includeArchived: boolean },
@@ -250,7 +230,6 @@ export class QaChecklistsRepository {
     return result.rows;
   }
 
-  /** Non-archived checklists shared to this project — the legacy sharing scope. */
   async listByProject(projectId: string): Promise<QaChecklistRow[]> {
     const result = await this.databaseService.query<QaChecklistRow>(
       `
@@ -317,12 +296,6 @@ export class QaChecklistsRepository {
     return map;
   }
 
-  /**
-   * Case-insensitive, active-only (archived_at IS NULL) name collision check
-   * within one scope: an Iteration and kind, or (the default) the unassigned
-   * legacy 'system' scope (no Iteration). Mirrors
-   * uq_qa_requirements_iteration_name_active.
-   */
   async hasActiveNameConflict(
     workspaceId: string,
     name: string,
@@ -349,12 +322,6 @@ export class QaChecklistsRepository {
     return result.rows[0]?.exists ?? false;
   }
 
-  /**
-   * Race-safe conditional update: 0 rows back means either the version had
-   * already moved or the checklist is archived — the caller (which has
-   * already read the row once) can tell which by re-checking, or just report
-   * a 409 either way.
-   */
   async updateMeta(
     id: string,
     expectedVersion: number,
@@ -387,11 +354,6 @@ export class QaChecklistsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * Bumps the version, then replaces the whole item list in the same
-   * transaction. Returns null on the same race/archived conditions as
-   * updateMeta.
-   */
   async replaceItems(
     id: string,
     expectedVersion: number,
@@ -425,7 +387,6 @@ export class QaChecklistsRepository {
     });
   }
 
-  /** Idempotent: archiving an already-archived checklist keeps its original archived_at. */
   async archive(id: string, updatedBy: string): Promise<QaChecklistRow | null> {
     const result = await this.databaseService.query<QaChecklistRow>(
       `
@@ -439,11 +400,6 @@ export class QaChecklistsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * Deletes every checklist of a deleted workspace. Items and project shares
-   * cascade; QA runs keep their history (checklist_id is ON DELETE SET NULL,
-   * and each run snapshots its items and checklist name/version).
-   */
   async deleteByWorkspace(workspaceId: string): Promise<number> {
     const result = await this.databaseService.query(
       `DELETE FROM projects.qa_checklists WHERE workspace_id = $1;`,
@@ -452,11 +408,6 @@ export class QaChecklistsRepository {
     return result.rowCount ?? 0;
   }
 
-  /**
-   * Deletes every requirement of a deleted Project. Items cascade; QA runs
-   * keep their history (checklist_id and requirement_id are ON DELETE SET
-   * NULL, and each run snapshots its items and names).
-   */
   async deleteByDeliveryProject(deliveryProjectId: string): Promise<number> {
     const result = await this.databaseService.query(
       `DELETE FROM projects.qa_checklists WHERE delivery_project_id = $1;`,
@@ -465,7 +416,6 @@ export class QaChecklistsRepository {
     return result.rowCount ?? 0;
   }
 
-  /** Pre-flight check: which of these ids actually belong to this workspace. */
   async validWorkspaceProjectIds(
     workspaceId: string,
     projectIds: string[],
@@ -483,15 +433,6 @@ export class QaChecklistsRepository {
     return result.rows.map((row) => row.id);
   }
 
-  /**
-   * Replaces the full share set. The INSERT...SELECT joins back to
-   * qa_checklists and only matches provisioned_projects rows whose
-   * workspace_id equals the checklist's — cross-workspace sharing cannot
-   * happen here even if a caller's pre-validation was bypassed or raced.
-   * This is defense in depth: QaChecklistsService.setSharedProjects()
-   * validates the requested ids against the workspace first and rejects
-   * (400) before ever calling this.
-   */
   async replaceSharedProjects(
     checklistId: string,
     projectIds: string[],
@@ -524,12 +465,6 @@ export class QaChecklistsRepository {
     });
   }
 
-  /**
-   * Removes then adds shares in one transaction and returns the resulting
-   * set. The INSERT carries the same workspace join as replaceSharedProjects,
-   * so a cross-workspace id can never be shared even if pre-validation was
-   * bypassed; ON CONFLICT keeps an already-shared project's original row.
-   */
   async updateSharedProjects(
     checklistId: string,
     add: string[],

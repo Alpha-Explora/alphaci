@@ -25,11 +25,6 @@ import {
 
 type ProvisionForProjectInput = DeploymentProvisioningInput;
 
-/**
- * One project's provisioning outcome, paired with its project id so the
- * cross-link pass can inject env vars into targets that live on different
- * projects (multi-repo: backend and frontend are separate repos/projects).
- */
 export interface CrossLinkGroup {
   projectId: string;
   result: DeploymentProvisioningResult;
@@ -39,19 +34,10 @@ const CROSS_LINK_LANES = ['preview', 'production'] as const;
 
 const PRODUCTION_SCOPE: EnvVarScope = { lane: 'production', gitBranch: null };
 
-/** Map key for a lane/branch pair. Production has no branch, hence the ''. */
 function scopeKey(scope: EnvVarScope): string {
   return `${scope.lane}:${scope.gitBranch ?? ''}`;
 }
 
-/**
- * A preview scope for `branch`, falling back to production when there is no
- * branch to name.
- *
- * A preview row without a branch is not writable — the database rejects it and
- * so does EnvVarsService.resolveScope — so an unnamed branch has to resolve to
- * the one lane that needs no branch rather than produce an invalid scope.
- */
 function previewScope(branch: string | null | undefined): EnvVarScope {
   const trimmed = branch?.trim();
   return trimmed ? { lane: 'preview', gitBranch: trimmed } : PRODUCTION_SCOPE;
@@ -104,10 +90,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
             input.userId,
             targetRequest,
           );
-        // Variables first: they go to the provider project that now exists,
-        // while the secrets go to GitHub. With the secrets first, any GitHub
-        // refusal left a live Vercel or Render project with none of the
-        // variables the user asked for, and nothing retried them.
         const env = await this.provisionEnvForTarget({
           projectId: input.projectId,
           userId: input.userId,
@@ -135,8 +117,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
           providerProjectName: target.providerProjectName,
           providerMetadata,
           ...this.renderResultMetadata(target),
-          // Carried through so the cross-link pass can name the branch when it
-          // writes a preview-lane variable or builds a preview URL.
           branchName: target.branchName,
           errorSummary: null,
           env,
@@ -146,15 +126,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
         this.logger.warn(
           `Deployment provisioning failed for ${input.repoFullName}/${requestedTarget.slot}: ${String(error)}`,
         );
-        /*
-         * Recorded where the user can see it, not only in the server log.
-         *
-         * A failed target writes no row, so until this existed the only trace
-         * was a warn line - and the deploy jobs generated for that target
-         * shipped anyway. Awaited but never allowed to throw: losing the
-         * record of a failure must not also lose the results of the targets
-         * that succeeded.
-         */
         await this.deploymentTargetsService
           .recordTargetProvisioningFailure({
             userId: input.userId,
@@ -189,10 +160,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       targets,
     };
 
-    // Wire the freshly-created services to each other (API URL on the
-    // frontend, allowed origins on the backend). Single-repo shapes carry
-    // both slots in this one result; multi-repo does a second pass across
-    // repos from the create flow.
     await this.crossLinkServiceUrls({
       userId: input.userId,
       request: input.request,
@@ -214,29 +181,7 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       input.target.provider,
     );
 
-    /*
-     * Declining to install credentials is not a quiet outcome.
-     *
-     * This returned silently, and the consequence showed up far away: the
-     * workflow generator decides whether to emit deploy jobs from the target's
-     * OWNERSHIP MODE, while this decides whether to install the secrets those
-     * jobs read from its DEPLOYMENT STRATEGY. When the two disagree, a
-     * repository gets `deploy-vercel-frontend-uat` referencing
-     * `secrets.VERCEL_FRONTEND_TOKEN` that nothing ever set — observed on real
-     * projects, for both providers: deploy jobs present, zero provider secrets
-     * on the repository, provisioning reported success.
-     *
-     * The deploy then fails on an empty credential, in another repository, in
-     * another workflow, with an error that names none of this.
-     *
-     * So say it here, where the decision is made, and say which of the two
-     * reasons it was. This does not throw: a provider that legitimately needs
-     * no CI secrets must still provision. It makes the skip findable, which is
-     * the thing that was missing.
-     */
     if (!ciSecretsInstaller) {
-      // A provider whose credentials stay outside AlphaCI (an on-prem host
-      // pulls its releases) has nothing to install; that is not a skip.
       if (
         this.providerRegistry.find(input.target.provider)?.capabilities
           .credentialCustody === 'external'
@@ -279,10 +224,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     const providerMetadata = {
       ...input.target.providerMetadata,
       githubSecrets: secretResult.githubSecrets,
-      // Recorded separately from the secrets so the reader can tell which
-      // names hold a credential and which hold a public address. Omitted
-      // entirely for a provider that publishes none, rather than written as an
-      // empty object that would read like "it installed nothing".
       ...(secretResult.githubVariables && {
         githubVariables: secretResult.githubVariables,
       }),
@@ -312,20 +253,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     return env;
   }
 
-  /**
-   * One scope's variables, with a refusal recorded against the keys rather
-   * than thrown.
-   *
-   * The provider project exists by this point. Letting the write escape
-   * abandoned the two steps after it — the CI secrets that the pipeline
-   * deploys with, and the cross-link pass — so a provider that would not take
-   * one variable left a live project with no secrets, no VERCEL_ALIAS, and a
-   * target the result reported as `failed` with a null id, which is how a
-   * created project ended up orphaned from the platform that created it.
-   *
-   * The reason reaches the same places a partial provider failure already
-   * does: the env metadata, and one line per key in the setup panel.
-   */
   private async provisionEnvSet(
     input: {
       projectId: string;
@@ -369,17 +296,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
   }
 
-  /**
-   * Inject cross-service env vars so users do not have to know provider URLs
-   * up front: backend services receive FRONTEND_URL and CORS_ORIGINS pointing
-   * at the frontend deployment, frontends receive NEXT_PUBLIC_API_URL and
-   * API_URL pointing at the environment-matched backend service (for example
-   * https://demo-backend-main.onrender.com for production).
-   *
-   * Strictly best-effort: keys the user provided themselves are never
-   * overwritten, and injection failures degrade to warnings so provisioning
-   * never fails because of the convenience pass.
-   */
   async crossLinkServiceUrls(input: {
     userId: string;
     request: DeploymentProvisioningRequestDto | undefined;
@@ -437,8 +353,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
 
     for (const { projectId, target } of frontends) {
       const ownLane = this.crossLinkLane(target);
-      // A Vercel project serves preview and production from one target, so
-      // inject the matching backend URL into each lane it covers.
       const lanes = ownLane ? [ownLane] : [...CROSS_LINK_LANES];
 
       for (const lane of lanes) {
@@ -448,15 +362,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
           return backendLane === lane || backendLane === null;
         });
 
-        /*
-         * Prefer the backend on the same branch as the variable being written.
-         *
-         * Lane alone stopped being enough once every branch had a service:
-         * dev, uat and main backends all sit in the preview lane except the
-         * production one, so the first match won and the uat frontend was
-         * handed the dev API URL - a frontend quietly calling a different
-         * environment's backend, which no test of either half would catch.
-         */
         const sameBranch = scope.gitBranch
           ? inLane.filter(
               ({ target: backend }) => backend.branchName === scope.gitBranch,
@@ -486,10 +391,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
   }
 
-  /**
-   * Scope for a cross-link write. The preview lane needs a branch, and the only
-   * one that makes sense is the branch the target itself deploys.
-   */
   private crossLinkScope(
     target: ProvisionedTarget,
     lane: EnvLane,
@@ -537,7 +438,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
   }
 
-  /** Slot names win; a provider supplies the default for standalone targets. */
   private targetRole(target: ProvisionedTarget): 'backend' | 'frontend' {
     if (target.slot === 'backend' || target.slot === 'frontend') {
       return target.slot;
@@ -549,7 +449,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     );
   }
 
-  /** The lane a target serves, or null when it covers both lanes. */
   private crossLinkLane(target: ProvisionedTarget): EnvLane | null {
     const provisioning = this.providerPolicyRegistry.find(
       target.provider,
@@ -579,8 +478,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     );
   }
 
-  /** Keys the user set anywhere in the request, per scope, so the cross-link
-   * pass never overrides an explicit choice. */
   private userProvidedEnvKeys(
     request: DeploymentProvisioningRequestDto,
   ): Set<string> {
@@ -599,11 +496,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       }
     };
 
-    // Shared and grouped sets have no target of their own, so they are
-    // resolved once per target — an omitted preview branch means "this
-    // target's branch", which differs per target.
-    // The expanded list, not request.targets: managed Render targets fan out
-    // to one target per branch, and each fan-out branch is its own scope.
     for (const target of this.expandTargets(request)) {
       collect(request.sharedEnv, target);
       for (const group of request.variableGroups ?? []) {
@@ -644,17 +536,13 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     }
 
     const targetScope = scopeKey(this.targetScope(target));
-    return (
-      [...mergedByScope.values()]
-        .map(({ scope, varsByKey }) => ({
-          ...scope,
-          vars: [...varsByKey.values()],
-        }))
-        // A target only deploys its own branch, so a set aimed elsewhere is not
-        // this target's to write.
-        .filter((envSet) => scopeKey(envSet) === targetScope)
-        .filter((envSet) => envSet.vars.length > 0)
-    );
+    return [...mergedByScope.values()]
+      .map(({ scope, varsByKey }) => ({
+        ...scope,
+        vars: [...varsByKey.values()],
+      }))
+      .filter((envSet) => scopeKey(envSet) === targetScope)
+      .filter((envSet) => envSet.vars.length > 0);
   }
 
   private expandTargets(
@@ -711,14 +599,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     return `${target.slot}:${target.provider}:${target.branchName ?? 'uat'}`;
   }
 
-  /**
-   * The lane and branch a requested target's variables belong to.
-   *
-   * `main` is the production branch, so it takes the branchless production
-   * lane; anything else is a preview scoped to its own branch. Replaces the old
-   * mapping, which funnelled every non-main branch into a single 'uat' bucket
-   * and so could not tell two branches apart.
-   */
   private targetScope(target: DeploymentProvisioningTargetDto): EnvVarScope {
     if (target.renderEnvironmentName === 'production') {
       return PRODUCTION_SCOPE;
@@ -729,10 +609,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     return previewScope(requestedBranch(target));
   }
 
-  /**
-   * An env set's scope, defaulting an omitted preview branch to the branch the
-   * target tracks — the wizard is configuring the branch it just set up.
-   */
   private envSetScope(
     envSet: DeploymentProvisioningEnvSetDto,
     target: DeploymentProvisioningTargetDto,
@@ -781,13 +657,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       (target) => target.status === 'failed',
     ).length;
     if (failedCount === 0) {
-      /*
-       * A variable the provider refused no longer fails its whole target, so
-       * every target can be created and the run still not be what was asked
-       * for. Reported as partial rather than completed, because 'completed'
-       * over a project missing the variables it was given is the kind of
-       * green tick someone acts on and finds out about days later.
-       */
       return targets.some((target) =>
         target.env.some((envSet) => envSet.failed.length > 0),
       )
@@ -808,9 +677,6 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
     dockerfilePath?: unknown;
     imageUrl?: unknown;
   }): Record<string, string | null> {
-    // Only these keys. Copying every string field also copied the stored
-    // row's status ('active') over the result's 'created', so every
-    // successful target was reported as not provisioned.
     const keys = [
       'renderServiceType',
       'renderRuntime',

@@ -114,8 +114,6 @@ async function render(
   return container;
 }
 
-/* The Overview is the same lean page for every role: no facts grid, access
- * row, snapshot, health checks or drift. */
 describe('Overview contents', () => {
   it.each(['lead', 'member', 'qa', 'admin'] as const)(
     'shows %s no facts, access, snapshot, health or drift',

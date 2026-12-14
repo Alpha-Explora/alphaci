@@ -1,16 +1,6 @@
-/* Role gates and refusal text for repository configuration and assignments.
- *
- * Pure: no React, no fetch. The allow-lists mirror the backend, so a role added
- * later gets nothing until it is named here. */
 import type { AppRole } from '@/shared/api/contracts';
 import { ApiError } from '@/shared/api/request';
 
-/**
- * Writing or deleting repository variables and secrets is for Developers and
- * Admins (refusal code `ENV_VARS_LEAD_ONLY`, a legacy name: Product owners
- * and QA Team are refused). The list stays visible to anyone who can open the
- * repository.
- */
 const CONFIGURATION_WRITE_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
   'member',
   'admin',
@@ -40,7 +30,6 @@ function errorCode(cause: unknown): string {
   return typeof code === 'string' ? code.toLowerCase() : '';
 }
 
-/** The sentence for a known refusal code, or null so the caller keeps its own. */
 export function roleGateMessage(cause: unknown): string | null {
   return MESSAGES[errorCode(cause)] ?? null;
 }

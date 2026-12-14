@@ -88,7 +88,6 @@ export class DeploymentTargetsService
     ciSecretsInstallers: ProviderCiSecretsInstallerRegistryPort,
     @Inject(APP_ROLE_LOOKUP)
     appRoleLookup: AppRoleLookup,
-    /** Shared log reads + the per-credential 429 cooldown. */
     logsHub: DeploymentLogsHubService,
     @Inject(GITHUB_ACTIONS_SECRETS)
     githubActions: GithubActionsSecretsPort,
@@ -122,12 +121,6 @@ export class DeploymentTargetsService
     this.actions = new DeploymentTargetActions(deps, this.support);
     this.logs = new DeploymentTargetLogs(deps, this.support);
   }
-
-  /*
-   * Each operation delegates to the collaborator that holds its code and
-   * documentation: reads, provisioning, operations (update, sync, detach),
-   * actions (secrets, rollback) and logs, over the shared support.
-   */
 
   recordTargetProvisioningFailure(
     ...args: Parameters<

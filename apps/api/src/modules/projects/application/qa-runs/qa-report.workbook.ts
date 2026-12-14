@@ -1,14 +1,3 @@
-/**
- * QA report -> Excel workbook (.xlsx), the third format of GET
- * .../qa-runs/:runId/report beside JSON and Markdown. It reads the same
- * report the other formats read, v1 (a repository run) or v2 (a Project run),
- * so the workbook says exactly what the PDF and the JSON say.
- *
- * `qaReportSheets` is pure and deterministic (no I/O, no `new Date()`) and
- * is what the spec checks; `renderQaReportWorkbook` only lays those rows out
- * with exceljs. No GitHub links: run URLs stay out of every sheet.
- */
-
 import { Workbook } from 'exceljs';
 
 import type { QaChecklistTargetPersona } from '../qa-checklists/qa-checklists.contracts';
@@ -33,10 +22,8 @@ export const QA_REPORT_XLSX_CONTENT_TYPE =
 
 const DATE_FORMAT = 'yyyy-mm-dd hh:mm:ss';
 const PERCENT_FORMAT = '0.0%';
-/** Excel refuses a cell longer than this. */
 const MAX_CELL_LENGTH = 32_767;
 
-/** A number or date that carries its own Excel number format. */
 export interface QaFormattedCell {
   value: number | Date;
   numFmt: string;
@@ -47,7 +34,6 @@ export type QaSheetCell = string | number | null | QaFormattedCell;
 export interface QaSheetColumn {
   header: string;
   width: number;
-  /** Long free text: wrap it instead of widening the column. */
   wrap?: boolean;
 }
 
@@ -212,7 +198,6 @@ function checklistSheet(report: AnyQaReport): QaSheet {
     { header: 'Reproduction steps', width: 40, wrap: true },
     ...(project ? [{ header: 'Screenshots', width: 12 }] : []),
   ];
-  // A v1 item lacks the requirement fields; the v2-only columns are skipped for it.
   const items: Array<QaRunItem & Partial<ProjectQaRunItem>> = report.run.items;
   const rows = items.map((item): QaSheetCell[] => [
     item.position + 1,
@@ -273,10 +258,6 @@ function defectsSheet(report: AnyQaReport): QaSheet {
 
 const STAGE_LABELS = { verify: 'Verify', quality: 'Quality' } as const;
 
-/**
- * One row per test case of every story (Project reports only). Omitted when
- * no story has a test case, so older and simpler reports keep their tabs.
- */
 function testCasesSheet(report: QaProjectReport): QaSheet | null {
   const rows: QaSheetCell[][] = report.run.items.flatMap((item) =>
     (item.testCategories ?? []).flatMap((category) =>
@@ -341,7 +322,6 @@ function stageRows(
       testCase.error?.message ?? null,
     ]);
   }
-  // Older pipelines report only the failures (and maybe the passing titles).
   const failed = tests.failures.map((failure): QaSheetCell[] => [
     ...head,
     failure.name,
@@ -478,7 +458,6 @@ function signoffSheet(report: AnyQaReport): QaSheet {
   };
 }
 
-/** Every sheet of the workbook, in tab order. Pure: the same report gives the same rows. */
 export function qaReportSheets(report: AnyQaReport): QaSheet[] {
   const testCases = isProjectReport(report) ? testCasesSheet(report) : null;
   return [
@@ -492,7 +471,6 @@ export function qaReportSheets(report: AnyQaReport): QaSheet[] {
   ];
 }
 
-/** A report frozen before a field existed lacks that key; its cell stays empty. */
 function cellValue(
   cell: QaSheetCell | undefined,
 ): string | number | Date | null {
@@ -510,7 +488,6 @@ function cellValue(
   return cell.value;
 }
 
-/** The report as an .xlsx file: one sheet per section, header row frozen and filterable. */
 export async function renderQaReportWorkbook(
   report: AnyQaReport,
 ): Promise<Buffer> {

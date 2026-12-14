@@ -44,7 +44,6 @@ const RESULT: CreateProjectResult = {
 let root: Root | null = null;
 
 beforeAll(() => {
-  // framer-motion's whileInView observes visibility; jsdom has no observer.
   (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver =
     class {
       observe() {}
@@ -87,7 +86,6 @@ describe('project-created results stay inside ALPHACI', () => {
       '/projects/proj%201',
       '/projects/proj%201#pipeline',
     ]);
-    // Names and the commit stay readable, as text.
     expect(container.textContent).toContain('acme/api');
     expect(container.textContent).toContain('acme/web');
     expect(container.textContent).toContain('0123456789');

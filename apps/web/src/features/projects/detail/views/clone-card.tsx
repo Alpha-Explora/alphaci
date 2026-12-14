@@ -52,13 +52,6 @@ export function CheckIcon() {
   );
 }
 
-/**
- * "Clone" in the project header on Overview, as GitHub offers it: HTTPS, SSH
- * or the GitHub CLI, one read-only field and a copy button. Users never open
- * GitHub, so this is where a Developer gets the address to clone from. No
- * card of its own: it sits beside the title, a small "Clone" label over the
- * switch, field and copy button joined as one control.
- */
 export function CloneCard({
   repoFullName,
   repoUrl,
@@ -98,10 +91,7 @@ export function CloneCard({
       await navigator.clipboard.writeText(value);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2_000);
-    } catch {
-      // Clipboard permission can be refused; the value is on screen and
-      // selectable, so there is nothing to escalate.
-    }
+    } catch {}
   }
 
   return (

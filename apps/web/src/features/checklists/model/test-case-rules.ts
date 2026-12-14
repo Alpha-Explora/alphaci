@@ -1,10 +1,3 @@
-/* Pure QA test case rules: reading the wire, counting, labels and who may
- * write. No React, no fetch.
- *
- * Every "may" mirrors a server rule and is never looser than it: the run's
- * flag wins, and the app-role allow-list (QA Team and admins write test
- * cases) stands in only when the flag is missing. */
-
 import type { AppRole } from '@/shared/api/contracts';
 
 import type { QaActor } from './qa-run-types';
@@ -21,7 +14,6 @@ import { oneOf, record, records, text, type Loose } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
-/** Every result a run can hold, as the server sends it (older test cases may read Blocked or N/A). */
 export const TEST_CASE_STATUSES: ReadonlyArray<TestCaseStatus> = [
   'pending',
   'passed',
@@ -30,14 +22,12 @@ export const TEST_CASE_STATUSES: ReadonlyArray<TestCaseStatus> = [
   'not_applicable',
 ];
 
-/** What QA can set on a test case: Pending, Passed or Failed. */
 export const SETTABLE_TEST_CASE_STATUSES: ReadonlyArray<TestCaseStatus> = [
   'pending',
   'passed',
   'failed',
 ];
 
-/** The choices a result control offers: the settable ones, plus the current value when it is an older one. */
 export function testCaseStatusChoices(
   current: TestCaseStatus,
 ): TestCaseStatus[] {
@@ -46,7 +36,6 @@ export function testCaseStatusChoices(
     : [...SETTABLE_TEST_CASE_STATUSES, current];
 }
 
-/** Results that keep the story from passing. */
 export const OPEN_TEST_CASE_STATUSES: ReadonlyArray<TestCaseStatus> = [
   'pending',
   'failed',
@@ -79,12 +68,9 @@ export function testCaseTone(status: TestCaseStatus): TestCaseTone {
   return TONES[status];
 }
 
-/** Writing test cases: the QA Team and admins. Product owners write the stories instead. */
 export function canManageTestCases(role: Role): boolean {
   return role === 'qa' || role === 'admin';
 }
-
-/* ── Reading the wire ───────────────────────────────────────────────────── */
 
 function positionOf(raw: Loose): number {
   return typeof raw.position === 'number' && Number.isFinite(raw.position)
@@ -129,7 +115,6 @@ function runTestCaseFrom(raw: Loose): RunTestCase | null {
   };
 }
 
-/** A run item's test cases by category. Absent or broken: none (an older backend or report). */
 export function normalizeRunTestCategories(value: unknown): RunTestCategory[] {
   return records(value).flatMap((raw) => {
     const name = text(raw.name);
@@ -161,7 +146,6 @@ function definitionFrom(raw: Loose): TestCaseDefinition | null {
   };
 }
 
-/** A story's test case definitions. Absent or broken: none. */
 export function normalizeTestCategories(
   value: unknown,
 ): TestCategoryDefinition[] {
@@ -184,8 +168,6 @@ export function normalizeTestCategories(
   });
   return byPosition(categories);
 }
-
-/* ── Counting ───────────────────────────────────────────────────────────── */
 
 export function countTestCases(
   categories: ReadonlyArray<Pick<RunTestCategory, 'testCases'>>,
@@ -211,13 +193,11 @@ export function countTestCases(
   return counts;
 }
 
-/** "3/5 passed", counting N/A as done; "No test cases yet" when there are none. */
 export function testCasesProgressLabel(counts: TestCaseCounts): string {
   if (counts.total === 0) return 'No test cases yet';
   return `${String(counts.passed + counts.notApplicable)}/${String(counts.total)} passed`;
 }
 
-/** The problems worth a glance, in order: "1 failed · 1 blocked". Empty when there are none. */
 export function testCasesAttentionLabel(counts: TestCaseCounts): string {
   const parts = [
     counts.failed > 0 ? `${String(counts.failed)} failed` : null,
@@ -225,8 +205,6 @@ export function testCasesAttentionLabel(counts: TestCaseCounts): string {
   ];
   return parts.filter((part): part is string => part !== null).join(' · ');
 }
-
-/* ── Forms ──────────────────────────────────────────────────────────────── */
 
 function categoryNameError(name: string): string | null {
   if (!name.trim()) return 'Give the category a name.';
@@ -244,7 +222,6 @@ function testCaseError(title: string, expectedResult: string): string | null {
     : null;
 }
 
-/** Why the open form cannot be sent yet, or null when it can. Same limits as the server. */
 export function testCaseFormError(form: TestCaseForm): string | null {
   if (form.mode === 'add-category' || form.mode === 'rename-category')
     return categoryNameError(form.name);
@@ -253,7 +230,6 @@ export function testCaseFormError(form: TestCaseForm): string | null {
   return form.notes.length > 4000 ? 'A note is at most 4000 characters.' : null;
 }
 
-/** Trimmed text, or null when blank (the server stores a blank expected result or note as none). */
 export function blankToNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;

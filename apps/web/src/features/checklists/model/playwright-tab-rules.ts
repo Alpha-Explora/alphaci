@@ -1,11 +1,3 @@
-/* Pure rules for the studio column's Playwright tab: which repositories it
- * lists, what its tab label says, which empty state shows, the requirement ↔
- * test list, and the copy for "Run Playwright" on a Project run. No React,
- * no fetch.
- *
- * Results are information for the tester. Nothing here changes or recommends
- * an item's recorded status: sign-off stays manual. */
-
 import type {
   QaAutomatedItemResult,
   QaAutomatedSource,
@@ -34,8 +26,6 @@ import type {
 import type { QaTone } from './qa-run-rules';
 import type { QaRun } from './qa-run-types';
 
-/* ── The tabs ───────────────────────────────────────────────────────────── */
-
 export type StudioColumnTab = 'checklist' | 'playwright';
 
 export const STUDIO_COLUMN_TABS: ReadonlyArray<StudioColumnTab> = [
@@ -43,71 +33,52 @@ export const STUDIO_COLUMN_TABS: ReadonlyArray<StudioColumnTab> = [
   'playwright',
 ];
 
-/** Per viewer, per studio, in this browser: the column tab they last chose. */
 export function studioColumnTabKey(studio: 'qa' | 'po'): string {
   return `alphaci.${studio}-studio.column-tab`;
 }
 
-/** What storage holds, as a tab: anything unknown opens the Checklist. */
 export function resolveStudioColumnTab(stored: string | null): StudioColumnTab {
   return stored === 'playwright' ? 'playwright' : 'checklist';
 }
 
-/* ── What the Playwright tab lists ──────────────────────────────────────── */
-
-/** One repository's results (or the server's merge of several). */
 export interface PlaywrightRepository {
   key: string;
-  /** The repository's ALPHACI project id; null for a merged result. */
   projectId: string | null;
-  /** "storefront-web"; "All repositories" for a merged result. */
   name: string;
   repoFullName: string | null;
-  /** The repositories a merged result covers; empty for one repository. */
   covers: string[];
   branch: string;
-  /** The commit the results are for (the head the run captured). */
   commitSha: string | null;
   automation: QaRunAutomationResult;
-  /** The repositories whose visual checks and browser tests show under it. */
   checks: RepositoryRef[];
 }
 
-/** A repository the host page can draw its own checks for. */
 export interface RepositoryRef {
   projectId: string;
   repoFullName: string;
 }
 
-/** One run item with an automated result. */
 export interface PlaywrightItemRow {
   id: string;
   title: string;
-  /** The requirement it belongs to, on a Project run. */
   group: string | null;
-  /** The matched spec, else the item's own test id. */
   test: string | null;
   status: QaAutomatedStatus;
-  /** What produced the result (a browser test, a unit test, an API test); null when not said. */
   source: QaAutomatedSource | null;
-  /** The CI stage it came from; null when not said. */
   stage: QaAutomationStage | null;
   label: string;
   tone: QaTone;
   inferred: boolean;
   failure: QaTestFailure | null;
-  /** For an item that names no test: "Not linked to a Playwright test. Check this by hand." */
   note: string | null;
 }
 
 export interface PlaywrightResults {
-  /** False when the server sent no automated results at all (an older backend). */
   supported: boolean;
   repositories: PlaywrightRepository[];
   items: PlaywrightItemRow[];
 }
 
-/** The branch every Project run verifies. */
 export const PROJECT_RUN_BRANCH = 'uat';
 
 export const MERGED_RESULTS_NAME = 'All repositories';
@@ -128,10 +99,6 @@ interface ItemSource {
   result: QaAutomatedItemResult | null;
 }
 
-/**
- * Failed first, then what CI could not tell, then items linked to no test
- * (checked by hand), then not run, then passed; run order within each.
- */
 export function playwrightItemRows(
   items: ReadonlyArray<ItemSource>,
 ): PlaywrightItemRow[] {
@@ -206,10 +173,6 @@ function merged(
   };
 }
 
-/**
- * A Project run's results: one entry per covered repository when the server
- * sends the breakdown, else its merged result naming what it covers.
- */
 export function projectPlaywrightResults(run: ProjectQaRun): PlaywrightResults {
   const byRepository = run.automationByRepository ?? [];
   let repositories: PlaywrightRepository[] = [];
@@ -231,7 +194,6 @@ export function projectPlaywrightResults(run: ProjectQaRun): PlaywrightResults {
   };
 }
 
-/** A repository run's results: one repository, on the run's branch and commit. */
 export function repositoryPlaywrightResults(
   run: QaRun,
   repository: { projectId: string; repoFullName: string | null },
@@ -271,13 +233,6 @@ export function repositoryPlaywrightResults(
   };
 }
 
-/* ── States and copy ────────────────────────────────────────────────────── */
-
-/**
- * `loading` until the run is known; `no-run` without one (results attach to
- * a run); `unsupported` on a server that reports none; else `results`
- * (where each repository may still say it has not run).
- */
 export type PlaywrightPanelState =
   'loading' | 'no-run' | 'unsupported' | 'results';
 
@@ -300,7 +255,6 @@ export function noRunText(project: boolean): string {
     : 'Playwright results attach to a QA run. Once one starts (in the Checklist tab), its results appear here.';
 }
 
-/** "Playwright hasn't run on uat yet". */
 export function notRunText(branch: string): string {
   return `Playwright hasn't run on ${branch} yet`;
 }
@@ -311,26 +265,20 @@ export function repositoryHasResults(
   return hasStageResults(repository.automation);
 }
 
-/** "storefront-web", "storefront-web and orders-api", "a, b and c". */
 export function namesList(names: ReadonlyArray<string>): string {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/** Under a merged result: which repositories it stands for. */
 export function mergedNote(covers: ReadonlyArray<string>): string | null {
   if (covers.length === 0) return null;
   return `Combined for ${namesList(covers)}: the first report of each stage.`;
 }
 
-/* ── The tab label ──────────────────────────────────────────────────────── */
-
 export type PlaywrightTabTone = 'running' | 'failed' | 'passed' | 'none';
 
 export interface PlaywrightTabStatus {
-  /** After "Playwright · ": "22/24", "failing", "running", "passed"; null says nothing. */
   text: string | null;
-  /** The same for a screen reader. */
   spoken: string | null;
   tone: PlaywrightTabTone;
 }
@@ -347,7 +295,6 @@ function verifyStages(results: PlaywrightResults | null): QaStageResult[] {
     .filter((stage): stage is QaStageResult => stage !== null);
 }
 
-/** Summed counts, only when every reported stage sent both numbers. */
 function summedCounts(
   stages: ReadonlyArray<QaStageResult>,
 ): { passed: number; total: number } | null {
@@ -373,11 +320,6 @@ function countsStatus(
   };
 }
 
-/**
- * What the Playwright tab's label carries, from the verify (browser) stage of
- * every listed repository: running wins (results are on the way), then the
- * summed counts, then a bare verdict. Nothing when nothing reported.
- */
 export function playwrightTabStatus(
   results: PlaywrightResults | null,
 ): PlaywrightTabStatus {
@@ -409,9 +351,6 @@ export function playwrightTabStatus(
   return NO_STATUS;
 }
 
-/* ── Run Playwright on a Project run ────────────────────────────────────── */
-
-/** "Playwright started on uat in storefront-web and orders-api. …" */
 export function projectDispatchConfirmation(
   result: ProjectDispatchResult,
 ): string | null {
@@ -423,12 +362,6 @@ export function projectDispatchConfirmation(
   return `Playwright started on ${ref} in ${names}. Results appear here when the runs report.`;
 }
 
-/**
- * What the tester should know besides: a repository whose uat moved past
- * the head this run captured (its results attach to the newer commit, so not
- * to this run). Null when none. Repositories it could not start in are
- * listed by `projectDispatchFailures`.
- */
 export function projectDispatchWarning(
   result: ProjectDispatchResult,
 ): string | null {
@@ -444,7 +377,6 @@ export function projectDispatchWarning(
   return parts.length > 0 ? parts.join(' ') : null;
 }
 
-/** One "repo — reason" line per repository GitHub refused, beside a partial start. */
 export function projectDispatchFailures(
   result: ProjectDispatchResult,
 ): string[] {
@@ -453,11 +385,6 @@ export function projectDispatchFailures(
   );
 }
 
-/**
- * Whether every repository Playwright started in has reported its verify
- * stage since `sinceMs`, so polling can stop. Without a per-repository
- * breakdown, the merged verify stage decides.
- */
 export function projectVerifySettledSince(
   run: ProjectQaRun,
   projectIds: ReadonlyArray<string>,

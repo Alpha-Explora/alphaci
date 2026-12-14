@@ -15,11 +15,6 @@ import type { WorkflowFragment } from '../../src/modules/runtime/core/workflow-f
 import type { WorkflowTemplate } from '../../src/modules/projects/application/catalog/catalog.service';
 import { buildStagedWorkflowBundle } from '../../src/modules/projects/application/workflows/staged-workflow.builder';
 
-/**
- * Contract-level acceptance test for the provider axis. A fourth provider is
- * represented only by its own metadata/client/workflow/CI contributions; the
- * registries and application-facing contracts do not need a vendor switch.
- */
 describe('provider plugin composition', () => {
   it('registers metadata, runtime I/O, workflow, and CI contributions by id', async () => {
     const policy: DeploymentProviderPolicy = {

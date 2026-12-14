@@ -161,9 +161,6 @@ describe('MyQaItemsSummary', () => {
     );
   });
 
-  /* An older backend: no Project-wide list, so the per-repository list is
-   * counted and the button opens this repository's Checklists tab, which
-   * carries that list. */
   it('falls back to the repository list and the Checklists tab when the Project list is missing', async () => {
     projectRuns.myItems.mockRejectedValue(
       Object.assign(new Error('Not found'), { status: 404 }),
@@ -233,9 +230,6 @@ describe('MyQaItemsSummary', () => {
   });
 });
 
-/* The Checklists tab of a repository in a Project mounts the full card with
- * projectListElsewhere: the Project page owns the list, unless the server
- * has none (then the per-repository card stands in). */
 describe('MyQaItemsCard with the Project list elsewhere', () => {
   async function renderCard(): Promise<HTMLElement> {
     const container = document.createElement('div');

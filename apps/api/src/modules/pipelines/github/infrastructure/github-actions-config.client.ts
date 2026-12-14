@@ -4,10 +4,6 @@ import type { GithubHttp } from './github-http';
 import sodium from 'libsodium-wrappers';
 import type { GithubAppTokens } from './github-app-tokens';
 
-/**
- * GitHub Actions configuration on a repository: secrets, variables and
- * deployment environments.
- */
 export class GithubActionsConfigClient {
   constructor(
     private readonly http: GithubHttp,
@@ -15,22 +11,6 @@ export class GithubActionsConfigClient {
     private readonly tokens: GithubAppTokens,
   ) {}
 
-  /**
-   * Names of the Actions secrets already configured on a repository.
-   *
-   * Values are never returned by GitHub — only names — which is exactly what
-   * onboarding needs: enough to know NOT to overwrite a secret somebody else
-   * set, without ever reading it. Returns an empty set rather than throwing
-   * when the token cannot list secrets, so a missing permission degrades to
-   * "assume nothing exists" and the caller's own strict write still reports
-   * the real error.
-   */
-  /**
-   * Removes one Actions secret.
-   *
-   * Used to undo a failed onboarding. A 404 counts as success — the goal is
-   * "this secret is not there", and it already isn't.
-   */
   async deleteActionsSecret(
     accessToken: string,
     owner: string,
@@ -173,24 +153,6 @@ export class GithubActionsConfigClient {
     );
   }
 
-  /**
-   * Create-or-update an Actions VARIABLE, which is not a quieter secret.
-   *
-   * The two are not interchangeable and both are installed deliberately. A
-   * workflow can interpolate a variable inside a reusable-workflow `with:`
-   * block; GitHub rejects the whole file at parse time when a secret appears
-   * there, and redacts a secret routed through a job output. So every address
-   * a later stage has to be *handed* — a deployment hostname, a health URL —
-   * can only travel as a variable, even when the same value is also installed
-   * as a secret for the workflow that receives it through `secrets:`.
-   *
-   * No sealed box here: variables are stored and read back in plaintext, which
-   * is why nothing confidential may be written through this method.
-   *
-   * PATCH-then-POST because the variables API has no idempotent PUT. A 404
-   * from the PATCH is the documented way to learn the variable does not exist
-   * yet, so it is a branch rather than a failure.
-   */
   async setActionsVariable(
     accessToken: string | null | undefined,
     owner: string,
@@ -268,12 +230,6 @@ export class GithubActionsConfigClient {
     );
   }
 
-  /**
-   * Provision a GitHub Environment whose deployments are limited to one
-   * source branch. GitHub creates an unprotected environment the first time a
-   * workflow names one, so this runs before any generated workflow does.
-   * Any other branch rule already on the environment is removed.
-   */
   async ensureDeploymentEnvironment(input: {
     userId: string;
     repoFullName: string;

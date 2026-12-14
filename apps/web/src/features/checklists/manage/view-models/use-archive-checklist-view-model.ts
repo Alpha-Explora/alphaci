@@ -10,7 +10,6 @@ import type {
 } from '../../model/checklist-types';
 
 export interface ArchiveChecklistViewModel {
-  /** "loading" while the archive request is in flight. */
   status: ChecklistsStatus;
   error: string | null;
   open: boolean;
@@ -22,7 +21,6 @@ export interface ArchiveChecklistViewModel {
 const ARCHIVE_ERROR =
   'The checklist could not be archived. Try again in a moment.';
 
-/** ViewModel for the archive confirmation. Archiving is the only removal there is. */
 export function useArchiveChecklistViewModel(options: {
   checklist: QaChecklist;
   onArchived: (checklist: QaChecklist) => void;

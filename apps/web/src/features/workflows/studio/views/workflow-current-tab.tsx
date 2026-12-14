@@ -23,13 +23,7 @@ import './current-projects.css';
 import { GuideIcon } from './studio-icons';
 
 interface HeaderActionsProps {
-  /**
-   * A guest's "Create project", which sends them to sign up. Everyone else's
-   * comes from the explorer: the New Project dialog for a Product owner or
-   * admin, nothing for a Developer or QA Team.
-   */
   onGuestCreate?: () => void;
-  /** Starts the Current Projects tour. Omitted for guests, which hides "Show guide". */
   onStartGuide?: () => void;
 }
 
@@ -37,7 +31,6 @@ interface WorkflowCurrentTabProps extends HeaderActionsProps {
   latestResult: CreateProjectResult | null;
   loadingProjects: boolean;
   onOpenSetup: () => void;
-  /** Product owner or admin: the no-team state asks for a team, then a Project. */
   canCreateProjects?: boolean;
   guest?: boolean;
 }
@@ -121,7 +114,6 @@ function LatestResultBanner({
   );
 }
 
-/** The no-team line, by role: who creates the first Project. */
 function noTeamLine(canCreateProjects: boolean, guest: boolean): string {
   if (guest) return 'Projects live inside a team. Sign up to create one. ';
   return canCreateProjects
@@ -216,16 +208,6 @@ const NO_EXPLORER_ACTIONS: ProjectExplorerSlot['actions'] = {
   addRepositoryHref: null,
 };
 
-/**
- * The page's heading row. Left: "Projects" (the page's one h1) with the
- * team's Project count. Right: the guide, then the create actions — the
- * primary "Create project" (the New Project dialog: Product owner, admin)
- * and, for an admin, the "⋯" menu's Add repository with no Project chosen.
- * A Developer adds repositories from a Project's card or detail instead.
- *
- * No team dropdown: the team is the one selected in the header, and a second
- * picker here is how the page and the header used to disagree.
- */
 function CurrentProjectsHeader({
   count,
   actions,
@@ -288,12 +270,6 @@ function GroupsLoadError({ onRetry }: Readonly<{ onRetry: () => void }>) {
   );
 }
 
-/**
- * The header team's Projects: the heading (with the count and the create
- * actions the explorer allows) over the Project cards. Keyed by team, so a
- * header switch starts the explorer afresh rather than showing one team's
- * cards under another's count.
- */
 function TeamProjects({
   team,
   linkedFolderId,
@@ -316,7 +292,6 @@ function TeamProjects({
     >
       {(explorer): ReactNode => (
         <>
-          {/* An open Project heads the screen itself, with "All Projects" back. */}
           {explorer.folderOpen ? null : (
             <CurrentProjectsHeader
               count={explorer.count}
@@ -391,16 +366,6 @@ function CurrentTabContent({
   );
 }
 
-/**
- * Current Projects: the Project cards of the team selected in the header,
- * straight on the page. Each card opens its Project (Manage opens the detail);
- * the per-repository detail lives on the full page (/projects/[id]). The
- * team's members, checklists, activity and settings are pages of their own —
- * Teams, Checklists, Activity, and the Settings page's Team tab.
- *
- * There is no individual/personal side. A workspace IS a team and every project
- * belongs to one.
- */
 export function WorkflowCurrentTab({
   latestResult,
   loadingProjects,
@@ -432,9 +397,6 @@ export function WorkflowCurrentTab({
       {vm.status === 'loading' ? (
         <CurrentTabSkeleton />
       ) : (
-        /* --page drops the card chrome (the content IS the page, as on
-           /projects/[id]) but keeps the compact button sizing that
-           globals.css scopes to .project-detail-panel. */
         <div className="project-detail-panel project-detail-panel--page current-projects-page">
           <CurrentTabContent
             vm={vm}

@@ -32,6 +32,7 @@ import type {
   GitHubOpenPullRequestInput,
   GitHubOpenPullRequestResult,
 } from '#kernel/ports/github.port';
+import { jsonMessage } from '#kernel/text/json';
 import type { GithubHttp } from './github-http';
 
 interface GitHubPullRequestResponse {
@@ -39,9 +40,6 @@ interface GitHubPullRequestResponse {
   html_url?: string;
 }
 
-/**
- * Pull requests: listing, reading with files and checks, opening and merging.
- */
 export class GithubPullRequestsClient {
   constructor(
     private readonly http: GithubHttp,
@@ -70,13 +68,6 @@ export class GithubPullRequestsClient {
     return (payload ?? []).map((pr) => toPullRequestSummary(pr));
   }
 
-  /**
-   * The changed files and diffs for one pull request.
-   *
-   * GitHub omits `patch` for binary files and for very large diffs. That is
-   * passed through as null rather than defaulted to an empty string, so the UI
-   * can say "diff not shown" instead of rendering a changed file as unchanged.
-   */
   async getPullRequestFiles(
     accessToken: string,
     repoFullName: string,
@@ -129,18 +120,6 @@ export class GithubPullRequestsClient {
     return { number: payload.number, htmlUrl: payload.html_url };
   }
 
-  /**
-   * One pull request in detail, including whether GitHub will let it merge.
-   *
-   * The list endpoint omits `mergeable_state`, and that is the field the
-   * product needs: it is the difference between "cannot merge" and "cannot
-   * merge because a review is required". GitHub computes it asynchronously and
-   * answers `unknown` until it has, which is passed through rather than
-   * guessed at.
-   *
-   * A missing pull request is null, not an error: a number typed into a URL is
-   * a normal way to arrive at one that does not exist.
-   */
   async getPullRequest(
     accessToken: string,
     repoFullName: string,
@@ -155,15 +134,6 @@ export class GithubPullRequestsClient {
     return payload ? toPullRequestDetail(payload) : null;
   }
 
-  /**
-   * The checks GitHub ran against a pull request's head commit.
-   *
-   * Both APIs are read, because they report different things and a pipeline
-   * can use either: check RUNS come from GitHub Actions and apps, while the
-   * combined STATUS covers older integrations that post commit statuses. Asking
-   * only for check runs would show a green pull request whose required status
-   * context had failed.
-   */
   async getPullRequestChecks(
     accessToken: string,
     repoFullName: string,
@@ -178,7 +148,6 @@ export class GithubPullRequestsClient {
     );
 
     const checkRunRows = runs?.check_runs ?? [];
-    // The workflow lookup is only worth a call when an Actions check exists.
     const workflows = checkRunRows.some(
       (row) => row.app?.slug === ACTIONS_APP_SLUG,
     )
@@ -206,13 +175,6 @@ export class GithubPullRequestsClient {
     return checks;
   }
 
-  /**
-   * Which workflow each check suite of a commit belongs to.
-   *
-   * Fail-soft by design: this only adds a label to checks that are already in
-   * hand, so a failed lookup must never take the pull request detail down with
-   * it. An empty map leaves `workflowName` and `event` null.
-   */
   private async workflowsByCheckSuite(
     accessToken: string,
     repoFullName: string,
@@ -235,14 +197,6 @@ export class GithubPullRequestsClient {
     }
   }
 
-  /**
-   * Attach the errors GitHub recorded to the failed check runs, in place.
-   *
-   * Only failed runs, and only the first few: each is a request, and a
-   * passing check has nothing to explain. Fail-soft per check: a token
-   * without `checks: read` makes every lookup fail, and the pull request must
-   * still render, just without the extra detail.
-   */
   private async attachAnnotations(
     accessToken: string,
     repoFullName: string,
@@ -270,15 +224,6 @@ export class GithubPullRequestsClient {
     );
   }
 
-  /**
-   * Ask GitHub to merge a pull request.
-   *
-   * A refusal is returned, not thrown, when GitHub explains it: 405 is
-   * "not mergeable" (a protection rule, a conflict) and 409 is "the head moved
-   * since you looked". Both are answers a person can act on, and turning them
-   * into a 502 would lose the sentence that says which one it was. Anything
-   * else is a genuine transport failure and still throws.
-   */
   async mergePullRequest(
     accessToken: string,
     repoFullName: string,
@@ -307,18 +252,10 @@ export class GithubPullRequestsClient {
     const text = await response.text();
 
     if (response.status === 405 || response.status === 409) {
-      let message = text;
-      try {
-        const parsed = JSON.parse(text) as { message?: string };
-        if (parsed.message) message = parsed.message;
-      } catch {
-        // Leave the raw body: an unparseable refusal is still the reason.
-      }
+      const message = jsonMessage(text) || text;
       return { merged: false, message, sha: null };
     }
 
-    // The merge is made with the person's own token, so a revoked sign-in or
-    // missing write access is theirs to act on, not a gateway failure.
     const refusal = userWriteRefusal(
       response.status,
       response.headers?.get('x-ratelimit-remaining') === '0',
@@ -353,9 +290,6 @@ export class GithubPullRequestsClient {
     head: string,
     base: string,
   ): Promise<GitHubPullRequestSummary | null> {
-    // GitHub's `head` filter wants `owner:branch`, even inside the same
-    // repository; a bare branch name is silently ignored and matches every
-    // open pull request.
     const owner = repoFullName.split('/')[0] ?? '';
     const params = new URLSearchParams({
       state: 'open',
@@ -374,17 +308,6 @@ export class GithubPullRequestsClient {
     return first ? toPullRequestSummary(first) : null;
   }
 
-  /**
-   * Open a pull request on a person's behalf.
-   *
-   * 422 is GitHub's validation refusal — no commits between the branches, a
-   * pull request that already exists, a missing branch — and is returned with
-   * GitHub's own sentence. 401 is a revoked or replaced sign-in, answered
-   * with "sign in again". 403 and 404 are the token's owner lacking write
-   * access (GitHub answers 404 for a private repository it will not reveal),
-   * which is also an answer for that person. Anything else is a transport
-   * failure and throws.
-   */
   async openPullRequest(
     accessToken: string,
     repoFullName: string,

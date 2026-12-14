@@ -6,13 +6,6 @@ import {
   type SignedInAgent,
 } from './support/application';
 
-/**
- * A team always keeps someone who can manage it. Who can manage comes from
- * the app role (lead or admin), so that is what the last-manager guard
- * counts. Failure mode: the guard counted the stored team role, which grants
- * nothing; a lead set a Developer's stored role to "admin", removed
- * themselves, and left a team nobody could manage.
- */
 describe('Last manager of a team', () => {
   let e2e: E2eApplication;
   let lead: SignedInAgent;

@@ -3,7 +3,6 @@ import type { Certificate, CertificateUpload } from '../model/address-binding';
 const path = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}/onprem-certificates`;
 
-/** The workspace's uploaded certificates. Private keys are never returned. */
 export function listCertificates(workspaceId: string, signal?: AbortSignal) {
   return request<Certificate[]>(path(workspaceId), { signal });
 }
@@ -18,7 +17,6 @@ export function uploadCertificate(
   });
 }
 
-/** Refused (409) while an active assignment serves it. */
 export function deleteCertificate(workspaceId: string, certificateId: string) {
   return request<void>(
     `${path(workspaceId)}/${encodeURIComponent(certificateId)}`,

@@ -32,7 +32,6 @@ export interface HierarchyOutboxJobPayload {
   actingUserId: string;
 }
 
-/** The repository and the person a grant or revoke job acts on. */
 type JobTarget =
   | {
       resolved: true;
@@ -46,13 +45,6 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/**
- * Implements the desired_state x effective_state state machine transition
- * table (hierarchy state-machine contract). Called directly by services for the synchronous parts
- * (enqueue) and by GithubSyncOutboxHandler for the async parts (process a
- * dequeued job). Kept as plain TypeScript (no DB trigger) so the state
- * machine stays testable in isolation (hierarchy state-machine contract rationale).
- */
 @Injectable()
 export class GithubSyncService {
   private readonly logger = new Logger(GithubSyncService.name);
@@ -69,12 +61,6 @@ export class GithubSyncService {
     private readonly databaseService: DatabaseService,
   ) {}
 
-  /**
-   * Transition #1 transaction boundary: create/reset the assignment, create
-   * its pending sync row, and enqueue the grant in one commit. Keeping this
-   * orchestration here makes the business mutation and its durable work item
-   * share the same client without changing the public assignment response.
-   */
   async createAssignmentAndRequestGrant(input: {
     repositoryId: string;
     userId: string;
@@ -85,11 +71,6 @@ export class GithubSyncService {
     );
   }
 
-  /**
-   * Transition #1 against a caller-owned transaction. Project membership fans
-   * out one assignment per repository inside a single commit, so a failure
-   * leaves no half-granted Project.
-   */
   async createAssignmentAndRequestGrantWithClient(
     client: Pick<PoolClient, 'query'>,
     input: {
@@ -110,7 +91,6 @@ export class GithubSyncService {
     return assignment;
   }
 
-  /** Transition #1: PM assigns developer -> pending + enqueue grant job. */
   async requestGrant(
     assignmentId: string,
     actingUserId: string,
@@ -133,7 +113,6 @@ export class GithubSyncService {
     } as const;
   }
 
-  /** Transition #3: PM removes assignment / member removal cascade -> revoking + enqueue revoke job. */
   async requestRevoke(
     assignmentId: string,
     actingUserId: string,
@@ -147,11 +126,6 @@ export class GithubSyncService {
     }
   }
 
-  /**
-   * Revoke transition against a caller-owned transaction. This is used by
-   * member offboarding so the membership update, assignment transitions, and
-   * outbox rows commit or roll back together.
-   */
   async requestRevokeWithClient(
     client: Pick<PoolClient, 'query'>,
     assignmentId: string,
@@ -184,7 +158,6 @@ export class GithubSyncService {
     } as const;
   }
 
-  /** Transition #5: manual drift-repair trigger — re-enqueues a job matching current desired_state. */
   async requestReconcile(
     assignmentId: string,
     actingUserId: string,
@@ -197,9 +170,6 @@ export class GithubSyncService {
       assignment.desiredState === 'assigned'
         ? HIERARCHY_OUTBOX_TOPICS.grant
         : HIERARCHY_OUTBOX_TOPICS.revoke;
-    // A manual reconcile is an explicit operator request. Do not silently
-    // lose it after the state lookup succeeds: the relay can retry the caller
-    // when the durable enqueue is unavailable.
     await this.outboxRepository.publishDurably({
       topic,
       aggregateType: 'repository_assignment',
@@ -211,7 +181,6 @@ export class GithubSyncService {
     });
   }
 
-  /** Processes one dequeued outbox job — called by the central relay handler. */
   async processJob(
     topic: string,
     payload: HierarchyOutboxJobPayload,
@@ -233,7 +202,7 @@ export class GithubSyncService {
   ): Promise<void> {
     const assignment = await this.assignmentsRepository.findById(assignmentId);
     if (!assignment || assignment.desiredState !== 'assigned') {
-      return; // superseded by a later revoke — nothing to do.
+      return;
     }
     const target = await this.resolveJobTarget(assignment);
     if (!target.resolved) {
@@ -362,8 +331,6 @@ export class GithubSyncService {
         actingUserId,
       });
 
-      // A revoke is only verified once GitHub confirms no effective access
-      // remains — never claim revoked before verified (hierarchy state-machine contract).
       if (verification.hasAccess) {
         await this.failRevoke(
           assignmentId,
@@ -403,14 +370,6 @@ export class GithubSyncService {
     }
   }
 
-  /**
-   * Resolves the repository and the person for a job. A lookup that throws is
-   * returned as unresolved instead of escaping: an escaped error skipped
-   * failGrant, so the outbox retried the event until it was quarantined and
-   * the assignment stayed 'pending', which Re-sync treats as live and never
-   * retries. Through failGrant/failRevoke the job lands in the failed state
-   * that the bounded requeue and Re-sync recover.
-   */
   private async resolveJobTarget(
     assignment: AssignmentRecord,
   ): Promise<JobTarget> {
@@ -474,10 +433,6 @@ export class GithubSyncService {
     groupId?: string,
     actingUserId?: string,
   ): Promise<void> {
-    // Effective_state stays 'revoking' — never silently promoted to
-    // 'revoked' (hierarchy state-machine contract, hierarchy retry and security contract "must retry automatically,
-    // remain visible to administrators, and block any claim that access has
-    // been removed until verified").
     await this.assignmentsRepository.markRevokeFailed(assignmentId);
     const retryCount = await this.syncRepository.markFailed({
       assignmentId,
@@ -506,12 +461,8 @@ export class GithubSyncService {
     maxRetries: number = MAX_SYNC_RETRIES_DEFAULT,
   ): Promise<void> {
     if (retryCount >= maxRetries || !actingUserId) {
-      return; // stays failed/revoking indefinitely, surfaced on the admin view (hierarchy state-machine contract).
+      return;
     }
-    // The state transition has already been recorded as failed/revoking, but
-    // the retry request itself is still durable work. Let the relay retain the
-    // failed event when this enqueue cannot be written rather than pretending
-    // the retry was scheduled.
     await this.outboxRepository.publishDurably({
       topic:
         kind === 'grant'

@@ -70,23 +70,6 @@ export {
 
 export type { GitHubRepo } from '#kernel/ports/github.port';
 
-/*
- * There is deliberately no DEFAULT_ENFORCED_ORG.
- *
- * A hardcoded fallback used to live here, mirroring app.config.ts, so that a
- * ConfigService failure could not leave getEnforcedOrg() empty. That reasoning
- * holds only while the fallback names the org you actually want: it converts a
- * config failure into a silent write to whichever org is hardcoded, reported to
- * the caller as success. Once a deployment points GITHUB_ENFORCED_ORG at a
- * sandbox, the same fallback routes creation back into the production org at
- * precisely the moment configuration is least trustworthy.
- *
- * Empty is the safer failure. createRepo()'s guard turns it into a 403 naming
- * the variable to set, and every other org-scoped call here already returns
- * empty rather than requesting `orgs//...`. Nothing about an empty org
- * re-enables personal-account creation — the POST /user/repos path was removed.
- */
-
 @Injectable()
 export class GithubService
   extends EventEmitter
@@ -110,11 +93,6 @@ export class GithubService
   private readonly installationLinker: GithubInstallationLinker;
   private readonly webhookProcessor: GithubWebhookProcessor;
 
-  // Explicit @Inject tokens are required here: the `| null` union types make
-  // emitDecoratorMetadata serialize these params as `Object`, so token-less
-  // injection silently resolves to undefined (with @Optional) or fails. The
-  // `| null` in the type exists only so unit tests can construct the service
-  // without a Nest container; at runtime both dependencies must resolve.
   constructor(
     @Inject(ConfigService)
     private readonly configService: ConfigService | null,
@@ -128,10 +106,6 @@ export class GithubService
     this.appPrivateKey = config?.github.appPrivateKey ?? '';
     this.appWebhookSecret = config?.github.appWebhookSecret ?? '';
 
-    // Printed once per process boot so a stale deploy (running code that
-    // predates the enforced-org fallback, or a config wiring regression) is
-    // visible in the Render log stream immediately — instead of only
-    // surfacing when a user hits create-project and gets a 403.
     const enforcedOrg = config?.github.enforcedOrg?.trim();
     this.logger.log(
       enforcedOrg
@@ -210,14 +184,6 @@ export class GithubService
     );
   }
 
-  /**
-   * Login of the org that every created repository must belong to.
-   *
-   * Empty when GITHUB_ENFORCED_ORG is unset, or when ConfigService is null or
-   * the `app` namespace failed to load. Callers must treat empty as "no
-   * destination configured" and refuse rather than substituting one; see the
-   * note above on why no fallback org is hardcoded here.
-   */
   getEnforcedOrg(): string {
     return (
       this.configService?.get<AppConfig>('app')?.github.enforcedOrg?.trim() ??
@@ -225,7 +191,6 @@ export class GithubService
     );
   }
 
-  /** The App's settings now: config first, the values read at boot second. */
   private appSettings(): GithubAppSettings {
     const github = this.configService?.get<AppConfig>('app')?.github;
     return {
@@ -255,12 +220,6 @@ export class GithubService
     return this.installationLinker.linkInstallation(userId, installationId);
   }
 
-  /**
-   * The HTTP entry point (POST /github/installations). Verifies the user's own
-   * OAuth token can access the installation before linking anything; internal
-   * re-links of installations this user already owns keep calling
-   * linkInstallation directly.
-   */
   async linkInstallationForUser(
     userId: string,
     installationId: number,
@@ -329,10 +288,6 @@ export class GithubService
     );
   }
 
-  /**
-   * Returns the account login of the first GitHub App installation linked to
-   * the given user, or undefined when no installation is linked.
-   */
   async getInstallationOwnerLogin(userId: string): Promise<string | undefined> {
     if (!this.githubInstallationsRepository) return undefined;
     const installations =
@@ -343,14 +298,6 @@ export class GithubService
     return installation?.accountLogin ?? undefined;
   }
 
-  /**
-   * One directory listing, or one file's contents, at a ref.
-   *
-   * GitHub answers with an array for a directory and an object for a file, so
-   * both are normalised into a single response. The caller cannot know which it
-   * asked for until the answer arrives, and modelling both here means the
-   * browser makes one request per click rather than guessing first.
-   */
   listPathCommits(
     accessToken: string,
     repoFullName: string,
@@ -397,7 +344,6 @@ export class GithubService
     );
   }
 
-  /** The commit a branch points at now; null when the branch does not exist. */
   getBranchHeadSha(
     accessToken: string,
     repoFullName: string,
@@ -406,12 +352,6 @@ export class GithubService
     return this.repoFiles.readBranchHead(accessToken, repoFullName, branch);
   }
 
-  /**
-   * Every protected branch requires the env-guard check by default so a pull
-   * request that adds a `.env`-style file can never be merged; the guard
-   * workflow runs on all pushes and pull requests, so the context is always
-   * present on PR head commits of provisioned repos.
-   */
   ensurePullRequestProtection(
     accessToken: string,
     owner: string,
@@ -526,12 +466,6 @@ export class GithubService
   ): Promise<string[]> {
     return this.installationLinker.fetchInstallationRepositories(accessToken);
   }
-
-  /*
-   * The rest delegates to the collaborators built in the constructor, which
-   * hold the code and its documentation: App tokens, the organization, and a
-   * repository's branches, pull requests, Actions configuration and runs.
-   */
 
   createAppJwt(
     ...args: Parameters<GithubAppTokens['createAppJwt']>

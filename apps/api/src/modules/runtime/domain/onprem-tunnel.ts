@@ -4,13 +4,8 @@ import type {
   TunnelStatus,
 } from '#kernel/ports/onprem-assignment.port';
 
-/** A machine reports every 30 seconds; a report older than this is stale. */
 export const TUNNEL_REPORT_WINDOW = `90 seconds`;
 
-/**
- * An AlphaCI quick-tunnel address: word-hyphen-word hostnames under
- * trycloudflare.com. The hyphen rules out api.trycloudflare.com and IP hosts.
- */
 export const QUICK_TUNNEL_ADDRESS =
   /^https:\/\/[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -31,7 +26,6 @@ export const UNKNOWN_TUNNEL_STATE =
 export const RUNNING_WITHOUT_ADDRESS =
   'The machine reported a running tunnel without its address, so it was not recorded.';
 
-/** A tunnel report as the machine sends it, validated. */
 export interface TunnelReportInput {
   assignmentId: string;
   status: TunnelStatus;
@@ -39,7 +33,6 @@ export interface TunnelReportInput {
   publicUrl: string | null;
 }
 
-/** The part of a binding's tunnel columns that the API presents. */
 export interface TunnelReportRow {
   status: TunnelStatus | null;
   url: string | null;
@@ -48,7 +41,6 @@ export interface TunnelReportRow {
   fresh: boolean;
 }
 
-/** The API view of an assignment's latest tunnel report. */
 export function tunnelReport(row: TunnelReportRow): TunnelReport {
   const reportedAt = row.reportedAt?.toISOString() ?? null;
   if (!row.status || !row.fresh)
@@ -66,11 +58,6 @@ export function tunnelReport(row: TunnelReportRow): TunnelReport {
   };
 }
 
-/**
- * One tunnel entry from a heartbeat. An entry that names an assignment but has
- * an unacceptable state or address is recorded as failed with the reason, so
- * readiness can show it; only an entry without a valid assignment ID is dropped.
- */
 export function parseTunnelReport(entry: unknown): TunnelReportInput | null {
   if (!entry || typeof entry !== 'object') return null;
   const value = entry as Record<string, unknown>;
@@ -110,7 +97,6 @@ export function parseTunnelReport(entry: unknown): TunnelReportInput | null {
   };
 }
 
-/** The port a tunnel serves: the frontend when there is one, else the first. */
 export function servedSlot(
   ports: ReadonlyArray<{ slot: string; hostPort: number }>,
 ): string | null {
@@ -119,10 +105,6 @@ export function servedSlot(
   );
 }
 
-/**
- * The address an assignment is reached at: its fresh tunnel address in tunnel
- * mode, the configured or bound public URL otherwise.
- */
 export function effectivePublicAddress(
   ingress: AssignmentIngress,
   tunnel: TunnelReport | null,
@@ -133,7 +115,6 @@ export function effectivePublicAddress(
     : null;
 }
 
-/** The host port the tunnel serves. */
 export function tunnelPort(
   ports: ReadonlyArray<{ slot: string; hostPort: number }>,
 ): number | null {
@@ -141,25 +122,18 @@ export function tunnelPort(
   return ports.find((item) => item.slot === slot)?.hostPort ?? null;
 }
 
-/**
- * Whether production may be handed to the machine: a fresh, running tunnel
- * with its address. Other environments do not wait for a tunnel.
- */
 export function tunnelReady(row: TunnelReportRow): boolean {
   return row.status === 'running' && row.url !== null && row.fresh;
 }
 
-/** The agent release that reports tunnels; older agents never do. */
 export const TUNNEL_AGENT_VERSION = '0.3.0';
 export const UPDATE_AGENT_MESSAGE =
   'Update the agent on this machine to use automatic HTTPS.';
 
-/** Whether an agent version reports tunnels: dotted numbers, compared part by part. */
 export function agentSupportsTunnels(version: string | null): boolean {
   return agentAtLeast(version, TUNNEL_AGENT_VERSION);
 }
 
-/** Whether a reported agent version is `minimum` or newer; malformed never is. */
 export function agentAtLeast(version: string | null, minimum: string): boolean {
   if (!version) return false;
   const have = version.split('.').map((part) => Number(part));
@@ -177,10 +151,6 @@ export function agentAtLeast(version: string | null, minimum: string): boolean {
   return true;
 }
 
-/**
- * Readiness of the ingress for an assignment. Production needs an HTTPS
- * address: a configured one, or the tunnel's once the machine reports it.
- */
 export function ingressReadiness(
   ingress: AssignmentIngress,
   tunnel: TunnelReport | null,
@@ -200,7 +170,6 @@ export function ingressReadiness(
           ? (tunnel?.message ?? WAITING_FOR_TUNNEL)
           : UPDATE_AGENT_MESSAGE,
       };
-    // Production is not handed to the machine until its tunnel runs.
     const detail = !agentSupportsTunnels(agentVersion)
       ? UPDATE_AGENT_MESSAGE
       : tunnel && tunnel.status !== 'waiting'

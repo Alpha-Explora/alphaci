@@ -130,7 +130,6 @@ describe('useProjectCommitsViewModel', () => {
     await act(async () => vm().selectBranch('main'));
     await poll(() => vm().status === 'ready');
     expect(vm().branch).toBe('main');
-    // The uat answer arrives late and must not replace main's commits.
     await act(async () => {
       slowDev.resolve(page('uat', [commit('u')]));
       await Promise.resolve();

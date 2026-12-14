@@ -1,9 +1,7 @@
-// Writes the repeatable E2E artifact: artifacts/e2e/<commit>/report.json.
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join, relative } = require('node:path');
 
-// First meaningful line of a Jest failure, without terminal colour codes.
 const firstLine = (text) =>
   String(text ?? '')
     .replace(/\u001b\[[0-9;]*m/g, '')

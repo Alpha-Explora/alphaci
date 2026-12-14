@@ -32,12 +32,10 @@ export class AssignmentsService {
     private readonly accessService: HierarchyAccessService,
     private readonly auditEventsService: AuditEventPublisher,
     private readonly configService: ConfigService,
-    // Required (not @Optional): the persona allow-list must never vanish.
     @Inject(APP_ROLE_LOOKUP)
     private readonly appRoleLookup: AppRoleLookup,
   ) {}
 
-  /** Transition #1 (hierarchy state-machine contract): verifies group membership, creates the pending row, enqueues the grant job. */
   async createAssignment(
     repositoryId: string,
     userId: string,
@@ -56,8 +54,6 @@ export class AssignmentsService {
         userId,
       );
 
-    // Verify that the developer belongs to the PM's group before an
-    // assignment can be created.
     const targetMembership = await this.groupsRepository.findActiveMembership(
       groupId,
       dto.userId,
@@ -68,9 +64,6 @@ export class AssignmentsService {
         "The target user must be an active member of the repository's owning Group",
       );
     }
-    // Allow-list on the target's GLOBAL app_role. targetMembership.role is a
-    // derived group role in which qa also maps to 'member', so it cannot tell
-    // a Developer from QA. Unresolved role -> refused (fail closed).
     const targetRole: PlatformAppRole | undefined =
       await this.appRoleLookup.findAppRole(dto.userId);
     if (!targetRole || !canBeAssignedRepository(targetRole)) {
@@ -113,7 +106,6 @@ export class AssignmentsService {
     return this.assignmentsRepository.listByRepository(repositoryId);
   }
 
-  /** Transition #3: sets desired_state='unassigned' and enqueues the revoke job. Does not hard-delete. */
   async removeAssignment(
     repositoryId: string,
     userId: string,
@@ -146,7 +138,6 @@ export class AssignmentsService {
     return updated;
   }
 
-  /** Manual drift-repair trigger (periodic cron is a future operational enhancement, manual reconciliation path). */
   async reconcile(
     repositoryId: string,
     userId: string,

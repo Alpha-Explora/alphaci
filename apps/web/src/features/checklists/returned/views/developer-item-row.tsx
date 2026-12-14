@@ -32,7 +32,6 @@ type RowProps = Readonly<{
   onReload: () => void;
 }>;
 
-/** "Passed by @miguel · 5m ago": who last set the status, when the server says. */
 function VerifiedLine({ entry }: Readonly<{ entry: QaDeveloperItem }>) {
   const { item } = entry;
   if (!item.verifiedBy || item.status === 'pending') return null;
@@ -53,7 +52,6 @@ function StatusControl({
   const allowed = vm.allowedStatuses(entry);
   const draft = vm.openKey === myItemKey(entry) ? vm.draft : null;
   const value = draft?.status ?? entry.item.status;
-  // The current status stays visible even when it is not one this viewer can set.
   const options = allowed.includes(value) ? allowed : [value, ...allowed];
   return (
     <label className="qa-mine__status">
@@ -267,7 +265,6 @@ function Controls({
   );
 }
 
-/** What was recorded against the item: severity (for a defect) and notes. */
 function Recorded({ entry }: Readonly<{ entry: QaDeveloperItem }>) {
   const { item } = entry;
   const severity = statusShowsDefect(item.status) ? item.defectSeverity : null;
@@ -280,11 +277,6 @@ function Recorded({ entry }: Readonly<{ entry: QaDeveloperItem }>) {
   );
 }
 
-/**
- * One developer item of the current uat run: what to check, what was
- * recorded, and — when the server allows this viewer — the same status
- * control QA Studio has. "Returned to dev" is never offered here.
- */
 export function DeveloperItemRow({ entry, vm, onReload }: RowProps) {
   const { item } = entry;
   return (

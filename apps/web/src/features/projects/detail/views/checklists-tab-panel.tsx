@@ -14,22 +14,6 @@ import type { ProvisionedProject } from '@/features/projects';
 import { checklistsTabCarriesProjectQa } from '../model/project-detail-tab-rules';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 
-/**
- * The Checklists tab. Checklists belong to the checklists domain; this file
- * only adapts the project page's panel contract to it.
- *
- * For a repository filed under a Project this tab IS the Project's QA
- * workspace — Requirements, QA run and My QA items — for every role (Developer,
- * Admin, Product owner, QA Team): the Overview's "Open checklist" lands on it,
- * on "My QA items". On a server with no Project-wide list the per-repository
- * card stands in on that tab. The wrapper keeps the tabpanel the strip's
- * `aria-controls` names.
- *
- * A repository with no Project (or one the page could not read, as on an
- * older backend) keeps the per-repository screens and carries its full "My QA
- * items" list here (what QA returned, with "Mark fixed & request re-test", and
- * the current run's developer items).
- */
 export function ChecklistsTabPanel({
   project,
   vm,

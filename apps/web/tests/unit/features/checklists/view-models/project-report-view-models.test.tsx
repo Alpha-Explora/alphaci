@@ -51,7 +51,6 @@ function renderHook<T>(useHook: () => T): () => T {
   return () => latest as T;
 }
 
-/** A Blob's text, through FileReader (jsdom has no Blob.text). */
 function textOf(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -108,7 +107,6 @@ describe('useProjectQaExportViewModel', () => {
   });
 
   it("saves the server's qa-report/v2 body untouched, under the Project report's file name", async () => {
-    // Fields the page never reads must still be in the saved file.
     const body = projectReportWire({
       automatedResults: { verify: null, quality: null },
       extra: 'kept',

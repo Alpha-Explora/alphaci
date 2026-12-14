@@ -112,7 +112,6 @@ function ReportBody({
   );
 }
 
-/** What the host hands the page to draw each repository's screenshots, and to say when they are in. */
 export type RenderRepositoryEvidence = (
   repository: QaProjectReportRepository,
   controls: { onSettled: () => void },
@@ -143,13 +142,10 @@ function ProjectQaReportPage({
     runId,
     report: vm.report,
   });
-  // The print dialog waits for the screenshots: printing before they load would
-  // put empty frames in the PDF.
   const evidenceIn =
     !renderEvidence ||
     (vm.report !== null &&
       vm.report.repositories.every((r) => settled.has(r.projectId)));
-  // ...and so does each item's own evidence.
   useAutoPrint(
     search?.get('print') === '1' &&
       vm.status === 'ready' &&
@@ -176,10 +172,6 @@ function ProjectQaReportPage({
   );
 }
 
-/**
- * The printable Project QA report: the same fixed template as a repository's
- * report, without the app shell, so the PDF holds the report and nothing else.
- */
 export function ProjectQaReportView({
   renderEvidence,
 }: Readonly<{ renderEvidence?: RenderRepositoryEvidence }>) {

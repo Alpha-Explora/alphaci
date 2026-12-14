@@ -10,20 +10,6 @@ import type { GithubSecretsBroker } from '../../application/github-secrets.broke
 const GITHUB_API = 'https://api.github.com';
 const USER_AGENT = 'cicd-workflow-product';
 
-/**
- * Write-only GitHub configuration broker (configuration safety rule). Secrets are sealed
- * with libsodium before leaving the process — reuses
- * GithubService.setActionsSecretStrict (the existing, already-tested sealed-
- * box + PUT implementation, see github.service.ts:1243) rather than
- * re-implementing libsodium sealed-box encryption a second time. Variables
- * are plain PUT/POST (no encryption needed).
- *
- * Token resolution: uses the acting user's GitHub App installation token
- * (GithubService.getInstallationAccessTokenForUser) — the same pragmatic,
- * documented limitation as GithubTeamAccessLiveProvider (see that file's
- * header comment). AlphaCI itself never persists the plaintext value
- * anywhere in this class.
- */
 @Injectable()
 export class GithubSecretsProvider implements GithubSecretsBroker {
   constructor(

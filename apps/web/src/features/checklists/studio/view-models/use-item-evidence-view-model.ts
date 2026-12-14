@@ -33,11 +33,6 @@ import type { PreviewCaptureTarget } from './preview-capture-target';
 import { useRememberedFlag } from './use-remembered-flag';
 import type { RunEvidenceViewModel } from './use-run-evidence-view-model';
 
-/**
- * `preparing` while an image is captured, decoded and compressed; `draft`
- * once it waits for its caption and Save; `saving` / `deleting` while the
- * write is in flight.
- */
 export type ItemEvidenceStatus =
   'idle' | 'preparing' | 'draft' | 'saving' | 'deleting';
 
@@ -45,36 +40,25 @@ export type EvidenceSource = EvidenceUploadInput['source'];
 
 export interface EvidenceDraft {
   image: EvidenceImage;
-  /** An object URL for the preview; revoked when the draft goes. */
   previewUrl: string;
   source: EvidenceSource;
 }
 
 export interface ItemEvidenceViewModel {
   status: ItemEvidenceStatus;
-  /** This item's screenshots, oldest first; undefined while the run's list is read. */
   attachments: QaAttachment[] | undefined;
-  /** What the badge says before (and after) the list is read. */
   count: number;
-  /** Capture, Paste and Upload are offered (the run is open, the server allows it, the item is not full). */
   canAdd: boolean;
-  /** This viewer could add, but the item already holds the most it can. */
   atLimit: boolean;
-  /** Only where the browser can share a tab and QA Studio's preview is on the page. */
   canCapture: boolean;
-  /** The one line about the browser's prompt, until the first capture. */
   showCaptureHint: boolean;
   draft: EvidenceDraft | null;
   caption: string;
-  /** Safe to render. */
   error: string | null;
-  /** The attachment whose delete waits for "Delete" / "Keep". */
   confirmingDeleteId: string | null;
-  /** The image open in the lightbox, or null. */
   lightboxIndex: number | null;
   canDelete: (attachment: QaAttachment) => boolean;
   capture: () => Promise<void>;
-  /** A paste: true when it held an image (the caller then stops the browser's own paste). */
   paste: (files: ReadonlyArray<File>) => boolean;
   choose: (file: File | null | undefined) => void;
   setCaption: (caption: string) => void;
@@ -86,7 +70,6 @@ export interface ItemEvidenceViewModel {
   openLightbox: (index: number) => void;
   closeLightbox: () => void;
   step: (delta: number) => void;
-  /** An image did not load: its signed URL may have run out. */
   imageFailed: () => void;
   dismissError: () => void;
 }
@@ -96,13 +79,11 @@ const SAVE_ERROR = 'The screenshot could not be saved. Try again in a moment.';
 const DELETE_ERROR =
   'The screenshot could not be deleted. Try again in a moment.';
 
-/** Codes after which the run's own list is out of date (someone else added, or the run froze). */
 const RELOAD_CODES: ReadonlySet<string> = new Set([
   'QA_ATTACHMENT_LIMIT',
   'QA_RUN_SIGNED_OFF',
 ]);
 
-/** The draft's preview URL, revoked whenever the draft is replaced or the item unmounts. */
 function useDraft(): [
   EvidenceDraft | null,
   (next: EvidenceDraft | null) => void,
@@ -128,19 +109,10 @@ function isBusy(status: ItemEvidenceStatus): boolean {
   return status === 'preparing' || status === 'saving' || status === 'deleting';
 }
 
-/** The lightbox's image, while it still exists (a delete can remove the last one). */
 function shownIndex(index: number | null, length: number): number | null {
   return index !== null && index < length ? index : null;
 }
 
-/**
- * ViewModel for one item's Evidence: the three ways in (Capture the QA Studio
- * preview, Paste from the clipboard, Upload a file), each compressed in the
- * browser before an optional caption and Save; inline delete confirmation;
- * and the lightbox's position. Every right comes from the server: the run's
- * `attachments.canAdd` and each attachment's `canDelete`, both off once the
- * run is signed off.
- */
 export function useItemEvidenceViewModel(options: {
   item: ProjectQaRunItem;
   evidence: RunEvidenceViewModel;

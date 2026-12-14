@@ -1,5 +1,3 @@
-/* The words Home's role blocks use. Pure: no React, no fetch. */
-
 import type {
   ProjectTone,
   StageStatus,
@@ -13,7 +11,6 @@ import type {
 } from './home-persona-types';
 import { timeAgo } from './home-rules';
 
-/** "1 item" / "3 items". */
 export function countLabel(
   count: number,
   singular: string,
@@ -35,7 +32,6 @@ const VERDICT_BADGES: Readonly<
   REJECTED: { label: 'Rejected', tone: 'danger' },
 };
 
-/** An open run says so; a signed-off run says its verdict. */
 export function runStatusBadge(
   status: VerificationRow['status'],
   verdict: VerificationRow['verdict'],
@@ -56,7 +52,6 @@ export interface LabelledSegment {
   label: string;
 }
 
-/** Passed, failed, blocked, returned and pending, in the order the bar draws them. */
 export function verificationSegments(
   counts: TeamQaVerificationCounts,
 ): LabelledSegment[] {
@@ -82,7 +77,6 @@ export function segmentTotal(segments: ReadonlyArray<LabelledSegment>): number {
   return segments.reduce((sum, segment) => sum + segment.value, 0);
 }
 
-/** "5 passed · 1 failed", leaving out zeros; `empty` when every part is zero. */
 export function segmentSummary(
   segments: ReadonlyArray<LabelledSegment>,
   empty: string,
@@ -100,7 +94,6 @@ const VERIFY_LABELS: Readonly<Partial<Record<StageStatus, string>>> = {
   cancelled: 'Verify cancelled',
 };
 
-/** The verify stage of a uat run, in words. A stage that never ran says so. */
 export function verifyStatusLabel(status: StageStatus): string {
   return VERIFY_LABELS[status] ?? 'Verify not run';
 }
@@ -112,13 +105,11 @@ export function verifyTone(status: StageStatus): ProjectTone {
   return 'muted';
 }
 
-/** "48 of 50 tests passed", or null when the stage reported no tests. */
 export function testsLabel(tests: UatAutomationRow['tests']): string | null {
   if (!tests || tests.total === 0) return null;
   return `${tests.passed} of ${tests.total} tests passed`;
 }
 
-/** "Signed off by ana · 2d ago", with whatever of the two the server sent. */
 export function signedOffLine(
   row: Pick<ReadyForProductionRow, 'signedOffBy' | 'signedOffAt'>,
   now?: number,
@@ -128,7 +119,6 @@ export function signedOffLine(
   return `Signed off${by}${at}`;
 }
 
-/** "1 of 2 repositories merged". */
 export function mergedLabel(
   row: Pick<ReadyForProductionRow, 'mergedRepositories' | 'totalRepositories'>,
 ): string {

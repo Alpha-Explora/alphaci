@@ -1,9 +1,3 @@
-/* Home's reading of the team's runs (GET /ci/runs). Pure: no React, no fetch.
- *
- * Runs carry a repository's full name, not a Project id, so a run belongs to
- * a Project through the repositories the Projects list files under it. Names
- * are matched without regard to case, as GitHub does. */
-
 import { projectPageHref } from './home-persona-rules';
 import type {
   BranchHealthRow,
@@ -25,7 +19,6 @@ export const HEALTH_BRANCHES: ReadonlyArray<BranchName> = [
   'main',
 ];
 
-/** A run row without a name (malformed) keys as "" and is never matched or listed. */
 function repoKey(repoFullName: string): string {
   return (repoFullName || '').toLowerCase();
 }
@@ -35,18 +28,15 @@ function startedAt(run: RunGroup): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
-/** Newest first. Stable, so runs that started together keep the server's order. */
 export function runsNewestFirst(runs: ReadonlyArray<RunGroup>): RunGroup[] {
   return [...runs].sort((a, b) => startedAt(b) - startedAt(a));
 }
 
-/** Failures first, each group in the order given. */
 export function runsFailuresFirst(runs: ReadonlyArray<RunGroup>): RunGroup[] {
   const failing = runs.filter((run) => run.overallStatus === 'failure');
   return [...failing, ...runs.filter((run) => run.overallStatus !== 'failure')];
 }
 
-/** The full names of the repositories filed under these Projects, keyed for matching. */
 export function repoKeysOf(folders: ReadonlyArray<ProjectFolder>): Set<string> {
   const keys = new Set<string>();
   for (const folder of folders) {
@@ -57,10 +47,6 @@ export function repoKeysOf(folders: ReadonlyArray<ProjectFolder>): Set<string> {
   return keys;
 }
 
-/**
- * The runs a role's blocks show. "My Projects" narrows to their repositories;
- * a team-wide scope keeps every team run, filed or not.
- */
 export function runsInScope(
   runs: ReadonlyArray<RunGroup>,
   scope: HomeScope,
@@ -79,7 +65,6 @@ const RUN_TONES: Readonly<Record<RunOverallStatus, RepoRunTone>> = {
   cancelled: 'warning',
 };
 
-/** A run's status as a dot. No run: "none". */
 export function runTone(
   run: Pick<RunGroup, 'overallStatus'> | undefined,
 ): RepoRunTone {
@@ -87,7 +72,6 @@ export function runTone(
   return RUN_TONES[run.overallStatus] ?? 'none';
 }
 
-/** The newest run of each repository, on any branch. */
 export function latestRunByRepo(
   runs: ReadonlyArray<RunGroup>,
 ): Map<string, RunGroup> {
@@ -106,7 +90,6 @@ export function latestRunFor(
   return repoFullName ? latest.get(repoKey(repoFullName)) : undefined;
 }
 
-/** Each repository's ALPHACI project id, from the Projects list and the provisioned projects. */
 export function repoProjectIds(
   folders: ReadonlyArray<ProjectFolder>,
   projects: ReadonlyArray<ProvisionedProject>,
@@ -134,7 +117,6 @@ function repoHref(
   return id ? projectPageHref(id) : null;
 }
 
-/** Consecutive failures from the newest run (runs newest first). */
 export function failureStreak(runs: ReadonlyArray<RunGroup>): number {
   let streak = 0;
   for (const run of runs) {
@@ -144,7 +126,6 @@ export function failureStreak(runs: ReadonlyArray<RunGroup>): number {
   return streak;
 }
 
-/** Every repository, as runs and the Projects list name it, once; runs first. */
 function repositoryNames(
   runs: ReadonlyArray<RunGroup>,
   folders: ReadonlyArray<ProjectFolder>,
@@ -187,10 +168,6 @@ function failingCells(row: BranchHealthRow): number {
     .length;
 }
 
-/**
- * Repository by dev / uat / main: the newest run on each branch, and the
- * repository's failure streak. Failing repositories first.
- */
 export function branchHealth(
   runs: ReadonlyArray<RunGroup>,
   folders: ReadonlyArray<ProjectFolder>,
@@ -207,14 +184,11 @@ export function branchHealth(
     );
 }
 
-/** dev / uat / main cells whose newest run failed. */
 export function failingBranchCount(
   rows: ReadonlyArray<BranchHealthRow>,
 ): number {
   return rows.reduce((sum, row) => sum + failingCells(row), 0);
 }
-
-/* ── UAT automation ─────────────────────────────────────────────────────── */
 
 export function uatRuns(runs: ReadonlyArray<RunGroup>): RunGroup[] {
   return runs.filter((run) => run.branch === 'uat');
@@ -243,7 +217,6 @@ function uatRow(
   };
 }
 
-/** The newest uat run of every repository, with its verify stage; failing verify first. */
 export function uatAutomationRows(
   runs: ReadonlyArray<RunGroup>,
   ids: ReadonlyMap<string, string>,

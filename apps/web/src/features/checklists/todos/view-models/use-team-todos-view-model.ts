@@ -25,7 +25,6 @@ export interface TeamTodosViewModel {
   draft: TeamTodoDraft;
   setDraft: (patch: Partial<TeamTodoDraft>) => void;
   canAdd: boolean;
-  /** The to-do being written, or "new" while adding. */
   busyId: string | null;
   error: string | null;
   add: () => Promise<void>;
@@ -37,12 +36,6 @@ export interface TeamTodosViewModel {
 
 const EMPTY_LIST: TeamTodoList = { todos: [], assignees: [] };
 
-/**
- * A Project's team to-dos: read on mount, then add, tick, reassign and delete.
- * Every write reads the list again so the order (open first, soonest due)
- * stays the server's. A backend without to-dos (404) is "unavailable": the
- * card then draws nothing.
- */
 export function useTeamTodosViewModel(
   deliveryProjectId: string,
   enabled = true,
@@ -63,8 +56,6 @@ export function useTeamTodosViewModel(
     }
   }, [deliveryProjectId]);
 
-  // The first read sets state only in its callbacks (react/set-state-in-effect);
-  // reload() is for the event handlers below.
   useEffect(() => {
     if (!enabled || !deliveryProjectId) return;
     let active = true;

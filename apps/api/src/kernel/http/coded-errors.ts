@@ -8,18 +8,6 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 
-/**
- * Refusals the web app can tell apart. Each factory returns the Nest exception
- * for its status with a body `{ statusCode, error, code, message, ...extras }`;
- * AllExceptionsFilter sends that body as it is. The `code` is the contract: the
- * message is for people and may be reworded, the code may not. A client
- * switches on the code, and the facts it needs (who loses access, which Project
- * is missing a Feature) ride in `extras`.
- *
- * Codes are UPPER_SNAKE_CASE, name the situation rather than the status, and are
- * never reused for a different situation. The envelope fields cannot be
- * overridden by `extras`.
- */
 export type ErrorExtras = Readonly<Record<string, unknown>>;
 
 function body(

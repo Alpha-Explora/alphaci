@@ -28,8 +28,6 @@ export class StaticCapabilityManifestSource implements CapabilityManifestSource 
   }
 
   for(subject: CompositionSubject): CapabilityManifest {
-    // The static source has no tenant store yet, but retaining the explicit
-    // subject argument keeps this seam compatible with a future hosted source.
     return applyClientPolicy(
       this.configuredManifest(),
       this.clientPolicies.for(subject),

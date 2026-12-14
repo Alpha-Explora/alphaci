@@ -1,15 +1,10 @@
 import type { LogWindow } from './deployment-logs-types';
 
-/**
- * Formatting options. Both default to the viewer's own: the log's timestamps
- * are shown in the reader's timezone, never a hard-coded offset.
- */
 export interface LogTimeOptions {
   timeZone?: string;
   locale?: string;
 }
 
-/** `14:03:07` in the viewer's timezone; the raw value if it does not parse. */
 export function formatLogTime(
   iso: string,
   options: LogTimeOptions = {},
@@ -25,7 +20,6 @@ export function formatLogTime(
   }).format(date);
 }
 
-/** The full date and time, for a row's tooltip. */
 export function formatLogDateTime(
   iso: string,
   options: LogTimeOptions = {},
@@ -39,10 +33,6 @@ export function formatLogDateTime(
   }).format(date);
 }
 
-/**
- * The viewer's timezone abbreviation (`PST`, `GMT+8`), taken from Intl so it
- * follows the reader's machine and daylight saving at that moment.
- */
 export function timeZoneAbbreviation(
   at: Date,
   options: LogTimeOptions = {},
@@ -56,12 +46,6 @@ export function timeZoneAbbreviation(
   return part?.value ?? '';
 }
 
-/**
- * A short tag for the instance that wrote a line.
- *
- * Instance names end in the part that tells replicas apart
- * (`srv-abc123-5d8f9c7b6-x2k4j` ends `x2k4j`), so that is what is kept.
- */
 export function instanceTag(instance: string | null): string | null {
   if (!instance) return null;
   const parts = instance.split('-').filter(Boolean);
@@ -69,9 +53,6 @@ export function instanceTag(instance: string | null): string | null {
   return tail.slice(-5);
 }
 
-// Escape sequences a build tool colours its output with. Shown raw they are
-// noise; the line's level already carries the colour that matters. Built from
-// the ESC char code so the source carries no literal control character.
 const ANSI_PATTERN = new RegExp(
   `${String.fromCharCode(27)}\\[[0-9;?]*[ -/]*[@-~]`,
   'g',
@@ -80,8 +61,6 @@ const ANSI_PATTERN = new RegExp(
 export function stripAnsi(message: string): string {
   return message.replace(ANSI_PATTERN, '');
 }
-
-/* ── Time range presets ─────────────────────────────────────────────────── */
 
 export type LogRangePreset = 'deploy' | '15m' | '1h' | '6h' | '24h' | '7d';
 
@@ -105,11 +84,6 @@ const RANGE_MINUTES: Record<Exclude<LogRangePreset, 'deploy'>, number> = {
   '7d': 7 * 24 * 60,
 };
 
-/**
- * The window a preset covers, measured back from `now`. Every relative preset
- * is open-ended, so it keeps tailing. "This deploy" is the deploy's own window,
- * or null when there is no deploy to scope to.
- */
 export function rangeWindow(
   preset: LogRangePreset,
   now: number,
@@ -123,7 +97,6 @@ export function rangeWindow(
   };
 }
 
-/** The presets on offer: "This deploy" only when there is a deploy. */
 export function rangeOptions(deployWindow: LogWindow | null) {
   return deployWindow
     ? LOG_RANGE_OPTIONS

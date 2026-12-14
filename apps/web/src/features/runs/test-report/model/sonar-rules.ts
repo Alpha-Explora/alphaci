@@ -1,7 +1,3 @@
-/* SonarCloud in words — metric names, units, ratings and failed conditions.
- * Pure. The wording matches the backend's CI results Markdown, so the page and
- * the export say the same thing. */
-
 import type { StageResults } from '@/shared/api/contracts';
 
 export type SonarResult = NonNullable<StageResults['sonar']>;
@@ -38,7 +34,6 @@ const PERCENT = new Set([
 
 const RATINGS = ['A', 'B', 'C', 'D', 'E'];
 
-/** The order measures are shown in; anything else follows, as SonarCloud named it. */
 const MEASURE_ORDER = [
   'bugs',
   'vulnerabilities',
@@ -54,11 +49,6 @@ export function sonarMetricName(metric: string): string {
   return METRIC_NAMES[metric] ?? metric;
 }
 
-/**
- * SonarCloud sends some percentages unrounded ("96.27659574468085" for
- * coverage on new code). One decimal, as SonarCloud shows it; a value it
- * already rounded ("96.7", "0.0", "80") is kept exactly.
- */
 function roundedPercent(value: string): string {
   const number = Number(value);
   return Number.isFinite(number) && /\.\d{2,}$/.test(value)
@@ -73,7 +63,6 @@ export function sonarValue(metric: string, value: string | undefined): string {
   return PERCENT.has(metric) ? `${roundedPercent(value)}%` : value;
 }
 
-/** "Coverage on new code 61.2% (needs 80%)". */
 export function sonarCondition(
   condition: NonNullable<SonarResult['failedConditions']>[number],
 ): string {
@@ -123,7 +112,6 @@ const BLOCKED_REASONS: Record<string, string> = {
     "SonarCloud's Automatic Analysis is on for this project, so the CI analysis was refused. Turn it off in SonarCloud (Administration, Analysis Method).",
 };
 
-/** The gate in a word, and why it could not run when a setting stopped it. */
 export function sonarGate(
   sonar: SonarResult,
 ): SonarGate & { blockedReason: string | null } {
@@ -156,7 +144,6 @@ export function sonarGate(
   return { label: 'Quality gate not read', tone: 'muted', blockedReason: null };
 }
 
-/** Whether SonarCloud said anything worth a panel. */
 export function hasSonarDetail(
   sonar: SonarResult | undefined,
 ): sonar is SonarResult {
@@ -173,7 +160,6 @@ export function hasSonarDetail(
   );
 }
 
-/** "src/app.ts:12", or null without a file. */
 export function sonarIssueWhere(issue: {
   file?: string;
   line?: number;
@@ -184,7 +170,6 @@ export function sonarIssueWhere(issue: {
     : issue.file;
 }
 
-/** "Major", "Blocker", … from SonarCloud's upper-case severity. */
 export function sonarSeverityLabel(
   severity: string | undefined,
 ): string | null {

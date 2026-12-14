@@ -4,11 +4,6 @@ import type { DeploymentWorkflowTarget } from './dto/generate-workflow.dto';
 
 export type ProvisioningSlot = 'standalone' | 'backend' | 'frontend';
 
-/**
- * Projects does not know provider strategy names, secret names, or filtering
- * rules. It asks the provider registry port to expand each request target into
- * the workflow descriptors consumed by the generic staged builder.
- */
 export function resolveDeploymentWorkflowTargets(
   request: DeploymentProvisioningRequestDto | undefined,
   slots: ProvisioningSlot[],

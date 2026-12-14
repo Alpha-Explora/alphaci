@@ -30,10 +30,6 @@ describe('postgresSslConfig', () => {
     expect(postgresSslConfig('not-a-valid-url')).toBe(true);
   });
 
-  // A value stored across real lines whose lines ALSO end in a literal \n:
-  // expanding the escapes doubles every break, and the resulting PEM is
-  // rejected by OpenSSL as "bad end line" — which pg reports as
-  // "self-signed certificate in certificate chain".
   it('repairs a CA certificate that has both real newlines and \\n escapes', () => {
     expect(
       postgresSslConfig(

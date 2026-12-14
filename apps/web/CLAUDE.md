@@ -136,8 +136,7 @@ flips a tie. Other feature CSS sits beside its views
 
 ### Lint tiers
 
-`npm run lint:css` runs stylelint over `src/**/*.css` in tiers
-(`stylelint.config.mjs` documents each decision):
+`npm run lint:css` runs stylelint over `src/**/*.css` in tiers:
 
 | Path | Severity |
 |------|----------|
@@ -150,12 +149,21 @@ The warning tier runs under `--max-warnings=646` in `package.json` (645
 warnings today). **When you fix warnings, lower the ceiling in `package.json`
 in the same commit** — slack you leave is slack the next person spends.
 
-Three stylelint rules are deliberately overridden. Read the reasoning in
-`stylelint.config.mjs` before touching them; each one, obeyed, breaks something:
+Three stylelint rules are deliberately overridden; each one, obeyed, breaks something:
 
-- `property-no-vendor-prefix` — off. Every hit is a prefix Safari still needs.
-- `selector-not-notation: "simple"` — the "complex" form silently drops specificity.
-- `declaration-block-no-redundant-longhand-properties` — ignores `overflow`.
+- `property-no-vendor-prefix` — off. Every hit is a prefix Safari still needs
+  (`-webkit-backdrop-filter`, `-webkit-mask-image`, `-webkit-appearance`),
+  and no autoprefixer runs in this build, so `--fix` would delete working CSS.
+- `selector-not-notation: "simple"` — `:not(.a):not(.b)` has specificity
+  0,2,0; the "complex" `:not(.a, .b)` has 0,1,0, a silent drop that can flip a
+  cascade winner.
+- `declaration-block-no-redundant-longhand-properties` — ignores `overflow`:
+  the two-value `overflow` shorthand needs Safari 15, and the longhands work everywhere.
+
+In the warning tier `no-duplicate-selectors` is a warning, not an error,
+because merging the blocks moves declarations and can change which rule wins.
+The raw-`rgba()` pattern is a real `RegExp` shared by both tiers, so they
+cannot diverge.
 
 ### Token debt
 

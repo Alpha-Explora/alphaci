@@ -11,11 +11,6 @@ import {
 import type { QaPromotionStatus } from '../../model/qa-promotion-types';
 import type { QaPromotionViewModel } from '../view-models/use-qa-promotion-view-model';
 
-/**
- * "Override gate", beside Merge to main while the gate is closed, only for
- * admins and holders of deployment override. It never merges on one click:
- * the dialog names every check being skipped and asks why.
- */
 export function OverrideToMain({ vm }: Readonly<{ vm: QaPromotionViewModel }>) {
   if (!vm.canOverride) return null;
   return (
@@ -30,7 +25,6 @@ export function OverrideToMain({ vm }: Readonly<{ vm: QaPromotionViewModel }>) {
   );
 }
 
-/** The override confirmation: what is skipped, and a written reason that is audited. */
 export function OverrideDialog({
   vm,
   data,

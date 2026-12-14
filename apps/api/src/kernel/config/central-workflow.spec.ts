@@ -14,10 +14,6 @@ describe('central workflow repository resolution', () => {
     );
   });
 
-  // The two shapes were previously separate hardcoded constants in different
-  // bounded contexts. Deriving one from the other is what makes it impossible
-  // for a provider fragment and the quality stages of the same pipeline to name
-  // different repositories.
   it('repoints both shapes together', () => {
     const env = {
       CENTRAL_WORKFLOW_REPO: 'Alpha-Explora/alphaci-workflow-staging',

@@ -219,7 +219,6 @@ function ProjectDetailBody({
   );
 }
 
-/** Who is looking: persona, special access and GitHub login, for the tabs. */
 function viewerFacts(session: ReturnType<typeof useAuthSession>['session']) {
   return {
     appRole: session?.appRole,
@@ -228,7 +227,6 @@ function viewerFacts(session: ReturnType<typeof useAuthSession>['session']) {
   };
 }
 
-/** Public view for one project's detail route. */
 export function ProjectDetailView() {
   const router = useRouter();
   const params = useParams<{ projectId: string }>();
@@ -294,11 +292,6 @@ export function ProjectDetailView() {
   }
   if (status === 'signed-out') return null;
 
-  // Danger Zone (disconnect/delete) is admin/lead only — the backend's
-  // `PROJECT_ROLE_FORBIDDEN` allow-list. Built only for a viewer who can use
-  // it: `SettingsDangerZone` renders nothing when this is undefined, so the
-  // control simply does not exist for anyone else, rather than existing and
-  // failing.
   const dangerZone = canManageProjectLifecycle(session?.appRole) ? (
     <ProjectDangerZone
       vm={vm}
@@ -307,13 +300,6 @@ export function ProjectDetailView() {
     />
   ) : undefined;
 
-  /*
-   * The header gets its own provider, as the team and studio pages do.
-   * Without one the switcher read the context default — no selection and a
-   * no-op setter — so it named the viewer's first team whatever the
-   * project's, and picking a team did nothing. The project's team is selected
-   * once its overview loads; picking another leaves for that team's Projects.
-   */
   return (
     <WorkspaceProvider>
       <main

@@ -20,7 +20,6 @@ const FRONTEND_PKG =
 
 type Files = Record<string, string | true>;
 
-/** A repository whose dev branch holds exactly `files`. */
 function build(
   opts: {
     files?: Files;
@@ -155,7 +154,6 @@ describe('BrowserTestsService.getStatus', () => {
       count: 2,
       paths: ['e2e/feature-1-intake.spec.ts', 'e2e/tab-bar.spec.ts'],
     });
-    // The starter pack is still reported as it was: missing its four checks.
     expect(status.installed).toBe(false);
   });
 
@@ -195,7 +193,6 @@ describe('BrowserTestsService.getStatus', () => {
           ? { exists: content !== undefined, content: content ?? null }
           : { exists: false, content: null };
 
-    /** Serve a different verify workflow per branch; everything else empty. */
     function perBranch(byBranch: Record<string, string | undefined>) {
       const made = build();
       made.github.readRepoFiles.mockImplementation(
@@ -282,8 +279,6 @@ describe('BrowserTestsService.getStatus', () => {
   });
 
   it('flags a non-frontend repository even when the role reason is the one reported', async () => {
-    // The screen hides the card on `frontend: false`; `reason` reports the
-    // role first, so it cannot be used to tell a backend repository apart.
     const { service } = build({
       role: 'qa',
       files: { 'package.json': '{"dependencies":{"@nestjs/core":"11"}}' },
@@ -330,7 +325,6 @@ describe('BrowserTestsService.addBrowserTests', () => {
       branch: 'alphaci/browser-tests',
     });
 
-    // The write uses the signed-in user's token, in ONE commit off dev.
     expect(github.commitFilesToNewBranch).toHaveBeenCalledTimes(1);
     const [token, repo, input] = github.commitFilesToNewBranch.mock
       .calls[0] as unknown as [

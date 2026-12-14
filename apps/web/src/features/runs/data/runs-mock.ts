@@ -1,21 +1,13 @@
 import type { RunsResponse } from '../model/runs-types';
 
-/**
- * Mock fixture for the /ci/runs API. Used while the backend endpoint is not
- * yet live. Three representative runs:
- *   1. All stages succeeded.
- *   2. Quality stage failed (failing tests + low coverage).
- *   3. Access stage failed (crash / deploy error).
- */
 export const MOCK_RUNS: RunsResponse = {
   runs: [
-    /* ── Run 1: Full success ──────────────────────────────────────────── */
     {
       runId: 1001,
       repoFullName: 'acme-org/api-service',
       branch: 'main',
       commitSha: 'a1b2c3d4e5f6g7h',
-      startedAt: new Date(Date.now() - 1000 * 60 * 14).toISOString(), // 14m ago
+      startedAt: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
       overallStatus: 'success',
       stages: [
         {
@@ -78,13 +70,12 @@ export const MOCK_RUNS: RunsResponse = {
       ],
     },
 
-    /* ── Run 2: Quality stage failed ─────────────────────────────────── */
     {
       runId: 1002,
       repoFullName: 'acme-org/web-frontend',
       branch: 'feature/dashboard',
       commitSha: 'dead0beef1234ab',
-      startedAt: new Date(Date.now() - 1000 * 60 * 37).toISOString(), // 37m ago
+      startedAt: new Date(Date.now() - 1000 * 60 * 37).toISOString(),
       overallStatus: 'failure',
       stages: [
         {
@@ -173,13 +164,12 @@ export const MOCK_RUNS: RunsResponse = {
       ],
     },
 
-    /* ── Run 3: Access stage crashed ─────────────────────────────────── */
     {
       runId: 1003,
       repoFullName: 'acme-org/infra-scripts',
       branch: 'hotfix/creds-rotation',
       commitSha: 'f00dcafe9876543',
-      startedAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2h ago
+      startedAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
       overallStatus: 'failure',
       stages: [
         {

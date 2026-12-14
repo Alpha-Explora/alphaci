@@ -11,15 +11,6 @@ import {
 } from '../../src/modules/projects/infrastructure/qa-runs.repository';
 import { QaTestCasesRepository } from '../../src/modules/projects/infrastructure/qa-test-cases.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database, then exercises the
- * test case tables through the real repositories: the open-run sync, the
- * strict pass, a frozen signed-off run, a re-run of the migration and the
- * fail-closed rollback. Real Postgres, no mocks.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database
- * (same rule as project-requirements.migration.integration.spec.ts).
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -242,7 +233,6 @@ describeDatabase('qa_test_cases migration and repository', () => {
       status: 'passed',
       verified_by_login: 'qa',
     });
-    // A stale row version is refused.
     await expect(
       testCases().recordResult(
         runId,

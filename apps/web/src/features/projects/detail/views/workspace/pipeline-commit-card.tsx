@@ -42,24 +42,6 @@ const HEADLINE_TONE: Record<CommitHeadline['tone'], VerdictTone> = {
   warning: 'warning',
 };
 
-/**
- * One commit, and what its pipeline did, as one card.
- *
- * Read top to bottom it answers the three questions in the order they are
- * asked: did it pass (the chip, from our REPORT, never the newest GitHub run —
- * that put SUCCESS above a failed quality stage), how far did it get (the
- * stepper), and why did it stop (the failing stage's card, open without a
- * click, with the error output inside it).
- *
- * The GitHub runs are behind the footer toggle: a commit produces one per
- * chained workflow, and that list is detail, not headline. Expanding it loads
- * nothing; a run's jobs load only when that run is opened.
- *
- * On uat and main the Verify stage also holds the commit's visual checks. They
- * are read the first time that stage is open — never for every card on the
- * tab — and kept here, so the stepper can say "Visual: 2 changed" after the
- * stage is closed again.
- */
 export function CommitCard({
   projectId,
   branch,
@@ -71,18 +53,12 @@ export function CommitCard({
   visualCaptureOn = null,
 }: Readonly<{
   projectId: string;
-  /** `owner/repo`, for the file names of downloaded screenshots. */
   repoFullName?: string | null;
-  /**
-   * False when the repository's workflow takes no screenshots on this branch
-   * (from the browser-tests status); null when unknown or an older backend.
-   */
   visualCaptureOn?: boolean | null;
   branch: string;
   commit: CommitRunGroup<WorkflowRunSummary>;
   title: string | null;
   viewMode?: RunsViewMode;
-  /** Decides whether visual changes can be approved from this card. */
   appRole?: AppRole;
 }>) {
   const headingId = useId();
@@ -96,11 +72,6 @@ export function CommitCard({
     [report, commit.runs],
   );
 
-  /*
-   * `undefined` until someone clicks a step: until then the open stage follows
-   * the data, so a commit that turns red while the tab is open opens on its
-   * failure without a reload. Once chosen, the reader's choice sticks.
-   */
   const [chosen, setChosen] = useState<StageId | null | undefined>(undefined);
   const openStage = chosen === undefined ? defaultOpenStage(entries) : chosen;
   const openEntry = entries.find((entry) => entry.stage.stage === openStage);
@@ -180,7 +151,6 @@ export function CommitCard({
   );
 }
 
-/** The commit's identity: its message when one tells it apart, sha, author, time. */
 function CommitHeader({
   headingId,
   title,
@@ -236,11 +206,6 @@ function CommitHeader({
   );
 }
 
-/**
- * The GitHub runs behind the footer toggle. Opening the list fetches nothing;
- * a run's jobs load only when that run is opened. With no report the runs are
- * all there is, so they start open.
- */
 function CommitRuns({
   projectId,
   branch,
@@ -251,11 +216,6 @@ function CommitRuns({
   commit: CommitRunGroup<WorkflowRunSummary>;
 }>) {
   const runsId = useId();
-  /*
-   * Derived until someone clicks, like the open stage: the report arrives a
-   * moment after the runs, and seeding state from that first render left every
-   * graded commit with its run list open.
-   */
   const [chosen, setChosen] = useState<boolean | undefined>(undefined);
   const open = chosen ?? commit.report === null;
   const count = commit.runs.length;
@@ -298,16 +258,6 @@ const PROMOTION_TONE: Record<PromotionReadiness['state'], VerdictTone> = {
   'not-applicable': 'muted',
 };
 
-/**
- * Whether this commit opened its promotion pull request, as one line with an
- * icon rather than loose italic text.
- *
- * The promotion job SKIPS when its requirements are unmet, the quietest
- * outcome there is, so a promotion that did not happen looks exactly like one
- * nobody wanted unless this says so. Nothing at all for a branch that does not
- * promote, or a stage that reported no checks: "not known" must not read as
- * "did not promote".
- */
 function PromotionBanner({
   branch,
   report,

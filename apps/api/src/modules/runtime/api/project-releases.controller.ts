@@ -7,7 +7,6 @@ import { CapabilityGuard } from '#kernel/composition/capability.guard';
 import { RequiresCapability } from '#kernel/composition/requires-capability.decorator';
 import { ReleaseRegistryService } from '../application/release-registry.service';
 
-/** A project's releases for signed-in users. */
 @Controller('projects/:projectId/releases')
 @RequiresCapability('runtime.env-provisioning')
 @UseGuards(SessionAuthGuard, CapabilityGuard, SubscriptionGuard)

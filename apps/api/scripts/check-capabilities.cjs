@@ -1,31 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Binds the application capability catalog to real application configuration.
- *
- * The registry used to name its enablement source in prose, so a flag could be
- * renamed in AppConfig while the catalog and the generated matrix stayed
- * green. Every record now carries `configurationFlags`, which are checked
- * against the boolean leaves of AppConfig (`src/kernel/config/app.config.types.ts`)
- * in both directions.
- *
- * Checks:
- *   1. every configurationFlags entry exists as a boolean leaf in AppConfig
- *   2. every AppConfig boolean leaf is claimed by a record or explicitly exempt
- *   3. requires edges resolve to known capability keys and are acyclic
- *   4. records are structurally valid (key/context/maturity vocabulary)
- *   5. not-implemented records do not claim AppConfig flags
- *   6. each pack profile lists every registry key in registry order with
- *      status derived from maturity and edition applicability
- *   7. every capability option's variable is documented in .env.example,
- *      with its default as the example value (ADR-0024)
- *
- * Usage:
- *   node ./scripts/check-capabilities.cjs
- *   node ./scripts/check-capabilities.cjs --json
- */
-
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadCapabilityCatalog } = require('./load-capability-catalog.cjs');
@@ -57,23 +32,18 @@ const PACK_PROFILES = [
   { edition: 'enterprise', file: 'docs/packs/enterprise/pack.md' },
 ];
 
-/**
- * Infrastructure toggles that are deliberately not product capabilities.
- * Adding a flag here is a decision: it asserts the flag does not gate a
- * customer-visible behavior that a pack could compose.
- */
 const NON_CAPABILITY_FLAGS = new Set([
-  'session.secure',            // transport hardening, not a product surface
-  'subscription.mockEnabled',  // local development seam
-  'auth.devQuickLoginEnabled', // local development fixture endpoint, not a product surface
-  'gcpDeployments.dedicatedProjectsEnabled', // optional provider mode, not base GCP availability
-  'projectSyncSnapshots.liveGithubEnabled', // optional live adapter mode
-  'projectSyncSnapshots.liveProvidersEnabled', // optional live adapter mode
-  'ciRunTracking.liveGithubEnabled', // optional live adapter mode
-  'deploymentHistory.liveProvidersEnabled', // optional live adapter mode
-  'driftRepair.liveRepairEnabled', // optional live repair mode
-  'driftLiveChecks.enabled', // optional live check mode
-  'envProvisioning.flowciManaged.renderAllowPaidManaged', // provider fleet policy, not base capability availability
+  'session.secure',
+  'subscription.mockEnabled',
+  'auth.devQuickLoginEnabled',
+  'gcpDeployments.dedicatedProjectsEnabled',
+  'projectSyncSnapshots.liveGithubEnabled',
+  'projectSyncSnapshots.liveProvidersEnabled',
+  'ciRunTracking.liveGithubEnabled',
+  'deploymentHistory.liveProvidersEnabled',
+  'driftRepair.liveRepairEnabled',
+  'driftLiveChecks.enabled',
+  'envProvisioning.flowciManaged.renderAllowPaidManaged',
 ]);
 
 function readCapabilityCatalog() {
@@ -91,7 +61,6 @@ function readCapabilityCatalog() {
   return catalog;
 }
 
-/** Boolean leaves of the AppConfig interface, as dotted paths. */
 function readConfigFlags() {
   const source = fs.readFileSync(APP_CONFIG, 'utf8');
   const iface = /export interface AppConfig \{[\s\S]*?\n\}/.exec(source);
@@ -263,11 +232,6 @@ function detectCycle(byKey) {
   return cycle;
 }
 
-/**
- * An option an operator cannot discover is an option nobody sets on purpose.
- * The example value is the default, so copying .env.example never changes
- * behavior.
- */
 function optionDocumentationErrors(capabilities) {
   const errors = [];
   const example = fs.readFileSync(ENV_EXAMPLE, 'utf8');
@@ -321,14 +285,12 @@ function collect() {
       errors.push(`${at} must declare at least one configurationFlags entry`);
     }
 
-    // 1. declared flags must exist in AppConfig
     for (const flag of capability.configurationFlags ?? []) {
       if (!configFlags.has(flag)) {
         errors.push(`${at} configuration flag not found in AppConfig: ${flag}`);
       }
     }
 
-    // 3. requires edges resolve
     for (const dependency of capability.requires ?? []) {
       const target = byKey.get(dependency);
       if (!target) {
@@ -337,7 +299,6 @@ function collect() {
     }
   }
 
-  // 2. every AppConfig boolean leaf is claimed or exempt
   const claimed = new Set(
     capabilities.flatMap((capability) => capability.configurationFlags ?? []),
   );

@@ -546,9 +546,6 @@ describe('workflow hooks', () => {
       hookRoot.root.render(<Probe />);
     });
 
-    // The field is a controlled input, so every keystroke re-enters the
-    // sanitizer with the previously sanitized value. A separator has to survive
-    // being the last character, otherwise it can never reach the middle either.
     for (const character of 'my-next_app.v2') {
       const next = `${current?.repoName ?? ''}${character}`;
       act(() => current?.setRepoName(next));
@@ -556,13 +553,10 @@ describe('workflow hooks', () => {
     }
     expect(current?.repoName).toBe('my-next_app.v2');
 
-    // Characters GitHub does not accept are still dropped, spaces still fold
-    // into hyphens.
     act(() => current?.setRepoName('Bad name/with?chars'));
     await flushMicrotasks();
     expect(current?.repoName).toBe('bad-namewithchars');
 
-    // Edge separators survive typing but are trimmed off the submitted payload.
     act(() => current?.setRepoName('-my-app-'));
     await flushMicrotasks();
     expect(current?.repoName).toBe('-my-app-');
@@ -656,8 +650,6 @@ describe('workflow hooks', () => {
     });
     await flushMicrotasks();
 
-    // The service is always the repository's slug at the repository root:
-    // a typed service name or path is not sent (the wizard no longer asks).
     expect(current?.buildPayload(baseInput)).toEqual({
       ok: true,
       payload: expect.objectContaining({

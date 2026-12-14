@@ -7,15 +7,8 @@ import {
   type ContractRoute,
 } from './support/contracts/routes';
 
-/*
- * The hierarchy responses declared in @alphaci/api-contracts, checked against
- * what the running API sends. The web app types its reads from the same
- * declarations, so a field the API stops sending, renames or adds fails here.
- */
-
 const exercised = new Set<ContractRoute>();
 
-/** supertest's own message omits the body; the body says why a request failed. */
 function expectStatus(status: number) {
   return (response: { status: number; body: unknown }): void => {
     if (response.status !== status) {
@@ -26,7 +19,6 @@ function expectStatus(status: number) {
   };
 }
 
-/** The body of `route`, checked against the contract declared for it. */
 function conforms<Route extends ContractRoute>(
   route: Route,
   body: unknown,
@@ -72,8 +64,6 @@ describe('hierarchy response contracts', () => {
       .expect(expectStatus(200));
     conforms('GET /api/v1/groups/{groupId}', read.body);
 
-    // Each response replaces the client's copy of the group, so each one has
-    // to say what the caller may do with it, not just the read routes.
     const updated = await agent
       .patch(`/api/v1/groups/${group.id}`)
       .send({ description: 'changed' })
@@ -114,8 +104,6 @@ describe('hierarchy response contracts', () => {
           .expect(expectStatus(201))
       ).body,
     );
-    // Creating a system opens a GitHub team with the caller's token, which a
-    // sign-in through the loopback flow does not have; the rows are the same.
     const [system] = await e2e.query<{ id: string }>(
       `INSERT INTO hierarchy.systems (group_id, name, owner_id)
        VALUES ($1, 'Contract system', $2) RETURNING id`,

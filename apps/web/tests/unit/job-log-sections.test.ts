@@ -1,10 +1,5 @@
 import { parseJobLog } from '../../src/features/runs/model/job-log-sections';
 
-/**
- * A real job log's shape: an ISO timestamp on every line, `##[group]` per
- * step, a `with:`/`env:` echo inside the group header, ANSI colour, and
- * `##[error]` on the line that matters.
- */
 const LOG = [
   '2026-09-22T14:59:31.1234567Z ##[group]Run actions/checkout@v4',
   '2026-09-22T14:59:31.2000000Z with:',
@@ -40,7 +35,6 @@ describe('parseJobLog', () => {
   });
 
   it('drops the with:/env: echo inside the group header', () => {
-    // It says how the step was configured, never what it produced.
     const text = sections[0].lines.map((line) => line.text).join('\n');
     expect(text).not.toContain('fetch-depth');
     expect(text).not.toContain('with:');
@@ -57,13 +51,10 @@ describe('parseJobLog', () => {
 
     const last = sections[1].lines[sections[1].lines.length - 1];
     expect(last.severity).toBe('error');
-    // The marker has done its job once the severity is read.
     expect(last.text).toBe('Process completed with exit code 1.');
   });
 
   it("ends a failed step at its error, not in the runner's post-job cleanup", () => {
-    // The tail of a real promotion job (logistics2cicd-fe run 37030220083):
-    // the cleanup follows the last step with no group of its own.
     const tail = [
       '2026-10-02T15:54:10.0000000Z ##[group]Run retry() {',
       '2026-10-02T15:54:10.0000000Z retry() {',
@@ -118,7 +109,6 @@ describe('parseJobLog', () => {
   });
 
   it('keeps output written before the first step', () => {
-    // When a job dies in the runner's own set-up this is the only evidence.
     const early = parseJobLog(
       [
         '2026-09-22T14:00:00.0000000Z Runner name: gh-runner-3',
@@ -147,8 +137,6 @@ describe('parseJobLog', () => {
   });
 
   it('returns nothing for a log with nothing in it', () => {
-    // The caller shows the raw blob instead: a format we failed to recognise
-    // is still evidence, and must not read as a job that did nothing.
     expect(parseJobLog('')).toEqual([]);
     expect(parseJobLog('   \n  \n')).toEqual([]);
   });

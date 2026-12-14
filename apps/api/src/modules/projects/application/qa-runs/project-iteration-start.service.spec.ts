@@ -110,8 +110,6 @@ describe('ProjectIterationStartService.start', () => {
 
   it('two starts racing: one creates Iteration 2, the loser gets 409 ITERATION_ACTIVE', async () => {
     const f = build();
-    // Behave like the partial unique index: the first caller to reach the
-    // write wins, the second is refused with unique_violation.
     let taken = false;
     f.repository.startNext.mockImplementation(async (input) => {
       await Promise.resolve();
@@ -137,7 +135,6 @@ describe('ProjectIterationStartService.start', () => {
       status: 409,
       response: { code: 'ITERATION_ACTIVE', iterationNumber: 2 },
     });
-    // Only the winner announces.
     expect(f.audit.recordProjectEvent).toHaveBeenCalledTimes(1);
   });
 

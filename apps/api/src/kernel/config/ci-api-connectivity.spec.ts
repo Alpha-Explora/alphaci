@@ -48,7 +48,6 @@ const CASES: [string, Execution][] = [
   ['ftp://10.0.0.1', 'private-network'],
 ];
 
-/** The verdict as the generated job sees it: the script run on its own. */
 function preflightVerdict(url: string, execution: Execution): string {
   try {
     runInNewContext(

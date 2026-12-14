@@ -8,12 +8,6 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-/**
- * The wire body. An exception thrown with an object body may carry more than
- * the envelope: a `code` the web app switches on, and the facts that code
- * needs (`people`, `deliveryProjectId`). They travel next to the envelope;
- * the envelope fields below always win over a same-named extra.
- */
 interface ErrorEnvelope extends Record<string, unknown> {
   statusCode: number;
   message: string;
@@ -23,14 +17,6 @@ interface ErrorEnvelope extends Record<string, unknown> {
   path: string;
 }
 
-/**
- * Postgres errors that mean a value from the request could not be stored or
- * compared, not that the server broke: a malformed uuid, integer or timestamp
- * in a path, query or body (22P02, 22007, 22008), a number out of range
- * (22003), a string over a column limit (22001), or a value a check
- * constraint refuses (23514). Every route that passes a request value to SQL
- * without validating it first answers 400 instead of 500.
- */
 const INVALID_INPUT_SQLSTATES = new Set([
   '22P02',
   '22007',
@@ -109,8 +95,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
           exception instanceof Error ? exception.stack : undefined,
         );
       } else {
-        // Production: log class name only — no stack or message to avoid
-        // leaking internal details. The name alone is sufficient for triage.
         const exceptionName =
           exception instanceof Error ? exception.name : typeof exception;
         this.logger.error(
@@ -136,9 +120,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     };
 
     if (statusCode === 429) {
-      // Add Retry-After so clients (including browsers following redirects) can
-      // back off intelligently. The ThrottlerGuard TTL is 60 s; we default to
-      // that value rather than parsing the specific guard configuration here.
       response.setHeader('Retry-After', '60');
     }
 

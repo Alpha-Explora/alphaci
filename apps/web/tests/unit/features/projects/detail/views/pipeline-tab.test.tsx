@@ -6,8 +6,6 @@ import type { PipelineView } from '../../../../../../src/features/projects/detai
 import type { ProjectDetailTabsViewModel } from '../../../../../../src/features/projects/detail/view-models/use-project-detail-tabs-view-model';
 import type { ProvisionedProject } from '../../../../../../src/shared/api/contracts';
 
-/* The two views are covered where they live; these stand-ins check the
- * Pipeline tab's heading and its view selection from a deep link. */
 jest.mock(
   '../../../../../../src/features/projects/detail/views/runs-tab',
   () => ({
@@ -28,7 +26,6 @@ const PROJECT = {
 
 let root: Root | null = null;
 
-/** The tab with the VM's view state, so a click or a key really switches the view. */
 function Harness({
   initial,
   available,
@@ -63,9 +60,6 @@ afterEach(() => {
 });
 
 describe('PipelineTab', () => {
-  // The runs list draws its own "Workflows" heading beside its branch picker
-  // (covered in pipeline-runs-branch-picker.test.tsx), so on the runs view the
-  // tab adds no second heading.
   it('opens the runs list and lets users switch to Configuration', () => {
     const container = render();
     const panel = container.querySelector('#project-detail-panel-pipeline')!;

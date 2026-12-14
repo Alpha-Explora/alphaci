@@ -17,16 +17,6 @@ export interface SonarAutomaticAnalysisResult {
   message: string;
 }
 
-/**
- * Installs the SonarCloud secrets this product's Quality stage reads.
- *
- * `preserveExisting` is for ONBOARDING an existing repository. A repo that
- * already uses SonarCloud has its own SONAR_TOKEN and SONAR_PROJECT_KEY
- * pointing at its own project with its own history; silently replacing them
- * would redirect analysis to a new key and is not undoable from this UI. On
- * a repository this product just created there is nothing to preserve, so
- * that path keeps overwriting.
- */
 @Injectable()
 export class SonarCloudSetupService {
   private readonly logger = new Logger(SonarCloudSetupService.name);
@@ -74,7 +64,6 @@ export class SonarCloudSetupService {
       return;
     }
 
-    // SonarCloud's GitHub-import convention for project keys is `${owner}_${repo}`.
     const sonarProjectKey = sonarProjectKeyFor(owner, repo);
     await this.ensureSonarCloudProject({
       sonarToken,
@@ -106,13 +95,6 @@ export class SonarCloudSetupService {
     );
   }
 
-  /**
-   * Deletes the SonarCloud project this product created for a repository.
-   *
-   * Scoped to the managed organization: the key is looked up there first, so
-   * a repository that brought its own SonarCloud project (same key convention,
-   * different organization) is reported as absent rather than touched.
-   */
   async deleteProject(
     owner: string,
     repo: string,
@@ -187,21 +169,6 @@ export class SonarCloudSetupService {
     }
   }
 
-  /**
-   * Turns SonarCloud's Automatic Analysis OFF for a project so the CI scan this
-   * product's pipelines run is accepted.
-   *
-   * Why: the SonarCloud organization has the sonarqubecloud GitHub App
-   * installed for every repository, so a project created through the API is
-   * bound to GitHub and SonarCloud analyses it on its own within seconds.
-   * SonarCloud then rejects every CI analysis of it ("You are running CI
-   * analysis while Automatic Analysis is enabled", exit 3).
-   *
-   * `api/autoscan/activation` is undocumented (SonarCloud's own UI calls it),
-   * so a failure here is reported, never thrown: provisioning must not be
-   * lost to an endpoint SonarCloud may change. Idempotent: disabling an
-   * already-disabled project is a no-op on their side.
-   */
   async disableAutomaticAnalysis(
     projectKey: string,
   ): Promise<SonarAutomaticAnalysisResult> {
@@ -309,8 +276,6 @@ export class SonarCloudSetupService {
         `SonarCloud project was not created for ${input.repoFullName}: ${String(error)}`,
       );
     } finally {
-      // Before the workflow YAML is pushed (every provisioning flow installs
-      // secrets first), so the first CI scan finds Automatic Analysis off.
       if (projectExists) {
         await this.requestAutomaticAnalysisOff(
           input.sonarToken,

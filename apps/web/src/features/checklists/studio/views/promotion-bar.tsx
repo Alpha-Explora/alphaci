@@ -22,14 +22,8 @@ import { OverrideDialog, OverrideToMain } from './promotion-override';
 import { MergeButton, MergeDialog, PromotionDetails } from './promotion-parts';
 import { ChevronDownIcon } from './studio-icons';
 
-/* "Ready for production" in the run column's tab bar: a status chip whose
- * popover holds what the old promotion strip showed, "Merge to main" beside
- * it for the viewers the server lets merge, and — under the bar — how the
- * last merge ended. */
-
 type BarProps = Readonly<{ vm: QaPromotionViewModel }>;
 
-/** The popover's head: the verdict, the route and the gate in a line. */
 function PopoverHead({
   data,
   headingId,
@@ -48,7 +42,6 @@ function PopoverHead({
   );
 }
 
-/** What the popover says: the status, or that it is loading or could not be read. */
 function PopoverBody({
   vm,
   headingId,
@@ -88,13 +81,6 @@ function PopoverBody({
   );
 }
 
-/**
- * The status chip: green when uat is approved for main, amber while it is
- * not, grey while that is being read. It is a disclosure button; its
- * popover is anchored under it and closes on Escape (focus back on the chip),
- * a press outside, or focus moving away. Narrow, the chip shows "Ready" /
- * "Not ready"; its accessible name stays the full sentence.
- */
 export function PromotionStatusChip({ vm }: BarProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -140,11 +126,6 @@ export function PromotionStatusChip({ vm }: BarProps) {
   );
 }
 
-/**
- * "Merge to main", beside the chip, only for viewers the server lets merge.
- * Disabled, it is described by why — text that is always in the page, so
- * the reason is announced whether or not the popover is open.
- */
 export function MergeToMain({ vm }: BarProps) {
   const whyId = useId();
   if (!vm.canMerge) return null;
@@ -160,12 +141,6 @@ export function MergeToMain({ vm }: BarProps) {
   );
 }
 
-/**
- * The tab bar's one merge button. On a Project of two or more repositories
- * the server lets this viewer merge (`delivery.canMergeAll`), Merge to main
- * merges every repository not in main yet — so it stays useful after this
- * repository already reached main. Otherwise it merges this repository's uat.
- */
 export function StudioMergeAction({
   promotion,
   delivery,
@@ -183,14 +158,6 @@ export function StudioMergeAction({
   );
 }
 
-/**
- * Under the tab bar: how the last merge ended, shown in place until
- * dismissed (a live region, so it is announced) — the viewer just pressed
- * Merge, and the answer belongs in view, not behind the chip. `children` (how
- * a merge of every repository ended) shares that live region. Then the merge
- * confirmation, which is kept out of the bar so nothing there can become its
- * containing block.
- */
 export function PromotionBarFoot({
   vm,
   projectName,

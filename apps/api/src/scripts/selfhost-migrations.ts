@@ -1,42 +1,7 @@
-/**
- * selfhost-migrations.ts
- *
- * Applies the Supabase migration tree (supabase/migrations/<owner>/*.sql) to a
- * plain PostgreSQL database, for the self-hosted deployment. SaaS keeps using
- * the Supabase CLI and scripts/apply-all-migrations.mjs, which are unchanged.
- *
- * What a run does, in order:
- *   1. Discover up migrations in the same global order as
- *      scripts/apply-all-migrations.mjs (basename, locale compare).
- *   2. Take a session-level pg_advisory_lock so two starting containers cannot
- *      interleave migrations. The lock is released in `finally`.
- *   3. Run the Supabase-compatible role bootstrap (deploy/selfhost/postgres-init
- *      /00-roles.sql), which creates the anon and authenticated roles if missing.
- *   4. Create the ledger public.schema_migrations(version, applied_at, checksum).
- *   5. Compare each recorded checksum with the file on disk. A mismatch stops the
- *      run before anything is applied.
- *   6. Apply each pending migration in order and record it.
- *
- * Transaction handling per file:
- *   - wrapped:          BEGIN; <sql>; INSERT ledger; COMMIT. Effects and ledger row
- *                       commit together.
- *   - self-managed:     the file opens its own BEGIN. It runs unwrapped, and the
- *                       ledger row is written right after its COMMIT. A crash in
- *                       that gap leaves the file applied but unrecorded, so the
- *                       next run re-applies it. Those files are idempotent.
- *   - non-transactional: the file uses CREATE INDEX CONCURRENTLY, VACUUM, or
- *                       similar, which cannot run inside a transaction. It also
- *                       runs unwrapped, with the same caveat. The repository has
- *                       none today.
- *
- * Failures stop the run. Later migrations often ALTER what earlier ones create.
- */
-
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
-/** Advisory lock key for the self-hosted migration runner ("ALPM"). */
 export const MIGRATION_LOCK_KEY = 1095520333;
 
 export const LEDGER_TABLE = 'public.schema_migrations';
@@ -54,20 +19,13 @@ REVOKE ALL ON ${LEDGER_TABLE} FROM anon, authenticated;
 export type TransactionMode = 'wrapped' | 'self-managed' | 'non-transactional';
 
 export interface MigrationFile {
-  /**
-   * Filename without `.sql`, for example 20260617000100_platform_admins. The
-   * numeric prefix alone is not unique in this tree (two files share
-   * 20261015010000), so the full stem is the ledger key.
-   */
   readonly version: string;
-  /** Path relative to the migrations root, using forward slashes. */
   readonly relativePath: string;
   readonly sql: string;
   readonly checksum: string;
   readonly transactionMode: TransactionMode;
 }
 
-/** Minimal query surface, so the runner can be exercised without a live server. */
 export interface SqlClient {
   query<Row extends Record<string, unknown> = Record<string, unknown>>(
     text: string,
@@ -133,11 +91,6 @@ export class MigrationApplyError extends Error {
   }
 }
 
-/**
- * Lists up migrations under migrationsDir in the same global order as
- * scripts/apply-all-migrations.mjs: recursive discovery, then a sort on the
- * basename with localeCompare.
- */
 export function listUpMigrations(migrationsDir: string): MigrationFile[] {
   const paths = listSqlPaths(migrationsDir).sort((a, b) =>
     basename(a).localeCompare(basename(b)),
@@ -183,18 +136,12 @@ function versionOf(relativePath: string): string {
   return basename(relativePath).replace(/\.sql$/, '');
 }
 
-/** SHA-256 of the SQL with CRLF normalized to LF, so a Windows checkout matches. */
 export function checksumSql(sql: string): string {
   return createHash('sha256')
     .update(sql.replaceAll('\r\n', '\n'), 'utf8')
     .digest('hex');
 }
 
-/**
- * Decides how a file runs. Comments, string literals, quoted identifiers and
- * dollar-quoted bodies are stripped first, so a BEGIN inside a string or a
- * comment does not count.
- */
 export function classifyTransactionMode(sql: string): TransactionMode {
   const code = stripNonCode(sql);
   if (
@@ -211,7 +158,6 @@ export function classifyTransactionMode(sql: string): TransactionMode {
   return 'wrapped';
 }
 
-/** Replaces comments, quoted strings and identifiers, and dollar-quoted bodies with placeholders. */
 export function stripNonCode(sql: string): string {
   let out = '';
   let i = 0;
@@ -287,11 +233,6 @@ export interface MigrationPlan {
   readonly unknownRecorded: readonly string[];
 }
 
-/**
- * Compares the ledger with the files on disk. It throws before anything is
- * applied when a recorded checksum differs, or when a pending migration would
- * sort before one that is already recorded.
- */
 export function planMigrations(
   files: readonly MigrationFile[],
   applied: ReadonlyMap<string, string>,
@@ -336,11 +277,6 @@ export function planMigrations(
   };
 }
 
-/**
- * Applies the role bootstrap and every pending migration against db. The caller
- * owns the connection. The advisory lock is taken on that connection, so run
- * this on a dedicated session.
- */
 export async function runSelfhostMigrations(
   db: SqlClient,
   options: MigrationRunOptions,
@@ -440,7 +376,6 @@ async function applyOne(
       try {
         await db.query(file.sql);
       } catch (error) {
-        // A self-managed file can leave its own transaction open after an error.
         await db.query('ROLLBACK').catch(() => undefined);
         throw error;
       }
@@ -453,14 +388,6 @@ async function applyOne(
   log(`applied ${file.version} ${file.relativePath} (${file.transactionMode})`);
 }
 
-/**
- * Walks up from startDir until a directory holds supabase/migrations. The same
- * code runs from src/scripts (ts-node) and from dist/src/scripts (the image).
- *
- * The role bootstrap ships in the self-hosted release bundle,
- * deploy/selfhost/ at the monorepo root, two levels above the app folder. The
- * API image copies it to the same place relative to /app/apps/api.
- */
 export function resolveSelfhostAssetPaths(startDir: string): {
   readonly migrationsDir: string;
   readonly bootstrapSqlPath: string;

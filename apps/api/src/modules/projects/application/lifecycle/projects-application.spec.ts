@@ -102,14 +102,10 @@ const makeGithubService = () =>
     setActionsSecretStrict: jest.fn().mockResolvedValue(undefined),
     deleteRepo: jest.fn().mockResolvedValue(true),
     deleteRepoForUser: jest.fn().mockResolvedValue(undefined),
-    // Onboarding an existing repository (2026-08-18). Defaults describe a
-    // clean repo: no secrets set, no uat branch yet.
     listActionsSecretNames: jest.fn().mockResolvedValue(new Set<string>()),
     deleteActionsSecret: jest.fn().mockResolvedValue(undefined),
     branchExists: jest.fn().mockResolvedValue(false),
     requiresPullRequestToPush: jest.fn().mockResolvedValue(false),
-    // Pipeline owners. The default owner `tone` is a personal account, which
-    // has no teams: no CODEOWNERS file and no ruleset.
     isOrganizationAccount: jest.fn().mockResolvedValue(false),
     ensurePipelineOwnersTeam: jest.fn().mockResolvedValue({
       status: 'unavailable',
@@ -132,9 +128,6 @@ const makeProjectsRepository = () =>
       id: 'project-1',
       repo_full_name: 'tone/orders-api',
     }),
-    // app_role is the disconnect/lifecycle authority (see
-    // persona-access.rules.ts); default to a persona allowed to disconnect
-    // so tests unrelated to the role gate do not each need to set it.
     findAppRole: jest.fn().mockResolvedValue('admin'),
     listByUser: jest.fn().mockResolvedValue([]),
     listProjectEnvironments: jest.fn().mockResolvedValue([]),
@@ -350,11 +343,6 @@ const deploymentProvisioningDefaults = {
   },
 };
 
-/**
- * A port the code under test calls but these specs do not assert on: every
- * method resolves to undefined, the way an absent publisher or quota check
- * behaves.
- */
 const quietPort = <T>(): T =>
   new Proxy(
     {},
@@ -395,20 +383,6 @@ const capabilityResolverFor = (configService: unknown) => ({
   }),
 });
 
-/**
- * Composes the focused Projects services the way ProjectsModule does, from the
- * positional collaborators these specs were written against:
- *
- *   0 catalog, 1 github, 2 projects repository, 3 ci, 4 deployment
- *   provisioning, 5 ci tokens, 6 deployment targets, 7 env metadata,
- *   8 workflow history, 9 dashboard snapshots, 10 config, 11 workflow
- *   settings, 12 workflow update requests, 13 usage quota, 14 audit sink,
- *   15 workspaces, 16 notifications, 17 (unused), 18 project link,
- *   19 (unused), 20 audit publisher, 21-23 (unused), 24 audit query.
- *
- * `pushWorkflowFile` records one call per workflow file committed through the
- * GitHub port, so a spec can spy on it to read the generated YAML.
- */
 const makeProjectsService = (...args: unknown[]) => {
   const at = <T>(index: number, fallback: () => unknown): T =>
     (args[index] ?? fallback()) as T;
@@ -428,10 +402,6 @@ const makeProjectsService = (...args: unknown[]) => {
     listDeploymentTargets: jest.fn().mockResolvedValue([]),
   }));
 
-  // Every repository write the provisioning slice makes (scaffold files one
-  // by one, workflow files in one commit) is reported through
-  // `subject.pushWorkflowFile`, so a spec can spy on it to read the content.
-  // Unspied, a single-file write still reaches the GitHub mock.
   let committing = false;
   const commitResult = (owner: string, repo: string) => ({
     commitSha: 'commit-sha',
@@ -521,8 +491,6 @@ const makeProjectsService = (...args: unknown[]) => {
       );
     },
   };
-  // Read through to the mock on every call: specs replace its methods after
-  // the service is built.
   const githubPort = new Proxy(github, {
     get: (target, key) =>
       key in writes
@@ -774,9 +742,6 @@ jobs:
     );
   });
 
-  /* installationId is still required: without it there is no installation to
-   * create through, and silently falling back to some other one would write to
-   * an org the caller did not name. */
   it('still rejects an organization request with no installationId', async () => {
     await expect(
       service.createProject('user-1', 'tone', null, {
@@ -800,7 +765,6 @@ jobs:
       projectTypeId: 'nestjs-api',
       workflowRecipeId: 'backend-api-ci',
       serviceName: 'orders-api',
-      // Even a "personal" request must land in the enforced org.
       ownerType: 'personal',
     });
 
@@ -817,11 +781,6 @@ jobs:
     );
   });
 
-  /* Creation runs entirely on the org's GitHub App installation, so a session
-   * with no OAuth token is not a failure. This used to throw, which meant a
-   * user outside the enforced org — or one whose OAuth App was unapproved
-   * under the org's third-party access policy — could not create a project
-   * even though the App had `administration: write` on that org all along. */
   it('creates in the enforced org without any user OAuth token', async () => {
     githubServiceMock.getEnforcedOrg.mockReturnValue('Alpha-Explora');
 
@@ -1268,20 +1227,10 @@ jobs:
     expect(packageWorkflow?.[4]).toContain('VERCEL_FRONTEND_TOKEN');
   });
 
-  /*
-   * ONBOARDING AN EXISTING REPOSITORY (2026-08-18).
-   *
-   * Four defects this pins shut: the commit branch was hardcoded to 'main' so
-   * any repo on `master` failed; a failed setup left ALPHACI_TOKEN behind in
-   * somebody's repository; SonarCloud config was overwritten without asking;
-   * and `uat` was never created, so the staging and promotion half of the
-   * pipeline stayed dormant with no error anywhere.
-   */
   describe('setupProject: existing repositories', () => {
     function pushedBranches(): string[] {
       const calls = (service as unknown as { pushWorkflowFile: jest.Mock })
         .pushWorkflowFile.mock.calls as unknown[][];
-      // (token, owner, repo, path, content, message, branch)
       return calls.map((call) => call[6] as string);
     }
 
@@ -1377,10 +1326,6 @@ jobs:
       expect(written).not.toContain('SONAR_PROJECT_KEY');
     });
 
-    /*
-     * A managed Render release job takes AlphaCI's address only from this
-     * secret, and the shared release workflow refuses to run without it.
-     */
     it('installs the same three AlphaCI secrets the create paths install', async () => {
       await service.setupProject('user-1', 'oauth-token', {
         repoFullName: 'tone/orders-api',
@@ -1630,13 +1575,7 @@ jobs:
     expect(packageWorkflow?.[4]).not.toContain('deploy-render-backend-test');
     expect(packageWorkflow?.[4]).toContain('deploy-render-backend-uat');
     expect(packageWorkflow?.[4]).toContain('deploy-render-backend-main');
-    // dev is local: it builds and runs the full quality stage, and deploys
-    // nowhere, so it must not generate a deploy job pointed at a service that
-    // does not exist.
     expect(packageWorkflow?.[4]).not.toContain('deploy-render-backend-dev');
-    // The deploy job asks the platform to release and carries no hosting
-    // credential; a Render key in a customer repository would reach every
-    // service on the account.
     expect(packageWorkflow?.[4]).toContain('release.yml@');
     expect(packageWorkflow?.[4]).not.toMatch(/secrets\.RENDER/);
     expect(githubServiceMock.createBranch).toHaveBeenCalledWith(
@@ -1952,7 +1891,6 @@ jobs:
         '.github/workflows/20-alphaci-package-frontend.yml',
       ]),
     );
-    // The unsuffixed paths would mean one slot overwrote the other.
     expect(pushedPaths).not.toContain(
       '.github/workflows/00-alphaci-access.yml',
     );
@@ -2711,7 +2649,6 @@ jobs:
         overviewRepos.workflowUpdateRequestsRepository,
       );
 
-    // uat only -> uat (the repository default branch, master, is never used)
     githubWrites.branchExists.mockImplementation(
       (_t: string, _o: string, _r: string, b: string) =>
         Promise.resolve(b === 'uat'),
@@ -2736,7 +2673,6 @@ jobs:
       expect.objectContaining({ base: 'uat' }),
     );
 
-    // neither -> 409, and nothing is written
     githubWrites.createBranch.mockClear();
     githubWrites.branchExists.mockResolvedValue(false);
     await expect(
@@ -3095,11 +3031,6 @@ jobs:
     await expect(
       disconnectService.disconnectProject('project-1', 'user-1'),
     ).resolves.toEqual({ ok: true, githubRepoDeleted: false });
-    // app_role is the sole authority now (persona-access.rules.ts):
-    // visibility is checked with the default, role-aware predicate (no
-    // allowedRoles), the caller's persona is read separately, and neither
-    // deleteByIdAndUser nor the visibility lookup carries a stored-role
-    // restriction any more.
     expect(projectsRepository.findByIdAndUser).toHaveBeenCalledWith(
       'project-1',
       'user-1',
@@ -3186,19 +3117,19 @@ jobs:
         projectsRepository,
         makeCiService(),
         projectDeploymentProvisioningService,
-        undefined, // ciTokensRepository
-        undefined, // deploymentTargetsRepository
-        undefined, // envVarsRepository
-        undefined, // workflowHistoryRepository
-        undefined, // dashboardSnapshotsRepository
-        undefined, // configService
-        undefined, // workflowSettingsRepository
-        undefined, // workflowUpdateRequestsRepository
-        undefined, // usageQuotaService
-        options.auditEventsService ?? undefined, // auditEventsService
-        undefined, // workspacesService
-        options.notificationEventsService ?? undefined, // notificationEventsService
-        undefined, // workspaceAccessService — no longer consulted by disconnectProject
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        options.auditEventsService ?? undefined,
+        undefined,
+        options.notificationEventsService ?? undefined,
+        undefined,
       );
 
       return { service, githubServiceMock, projectsRepository };
@@ -3225,8 +3156,6 @@ jobs:
         'tone',
         'orders-api',
       );
-      // app_role is the authority (persona-access.rules.ts); visibility and
-      // delete are no longer restricted by a stored workspace role.
       expect(projectsRepository.findByIdAndUser).toHaveBeenCalledWith(
         'project-1',
         'user-1',
@@ -3290,8 +3219,6 @@ jobs:
       expect((error as ForbiddenException).getResponse()).toMatchObject({
         code: 'PROJECT_ROLE_FORBIDDEN',
       });
-      // Visibility was still resolved (this is a 403, not a 404) before the
-      // persona check failed; nothing downstream ran.
       expect(projectsRepository.findByIdAndUser).toHaveBeenCalledWith(
         'project-1',
         'user-1',
@@ -3307,9 +3234,6 @@ jobs:
     });
 
     it('is a 404, fail closed, when the project is not visible to this user at all', async () => {
-      // Simulates a caller with no visibility into the project — global
-      // admin / owner / active workspace member / assigned repository all
-      // false. Fails closed to 404, never silently proceeding.
       const auditEventsService = { recordProjectEvent: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         projectsRepositoryOverride: {
@@ -3342,14 +3266,6 @@ jobs:
       );
     });
 
-    /*
-     * GitHub refused, so nothing changes.
-     *
-     * The old behaviour disconnected locally anyway and put the refusal in a
-     * 200 the page never read. Two real deletions went that way: the
-     * repositories stayed on GitHub, the projects vanished from ALPHACI, and
-     * with them the only screen that could have retried.
-     */
     it('keeps the project and fails with 409 when GitHub refuses the delete', async () => {
       const auditEventsService = { recordProjectEvent: jest.fn() };
       const { service, projectsRepository } = buildService({
@@ -3383,9 +3299,7 @@ jobs:
       expect(body.code).toBe('org_restricted');
       expect(body.message).toContain('restricts which apps');
       expect(body.message).toContain('The project was kept');
-      // The whole point: the project is not removed.
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      // And the refusal is still recorded, so it reaches audit and notifications.
       expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_failed',
@@ -3635,7 +3549,6 @@ jobs:
     const buildSync = (role: string | undefined) => {
       const githubSvc = {
         ...makeGithubService(),
-        // The caller's token cannot see anyone else's private repository.
         repoExists: jest.fn().mockResolvedValue(false),
       } as unknown as GithubService & { repoExists: jest.Mock };
       const projectsRepository = {
@@ -3722,11 +3635,8 @@ jobs:
         getEnforcedOrg: jest.fn().mockReturnValue('Alpha-Explora'),
         repoExists: jest
           .fn()
-          // Alpha-Explora/reachable-api -> still exists, leave alone
           .mockResolvedValueOnce(true)
-          // Alpha-Explora/gone-api -> confirmed 404, delete
           .mockResolvedValueOnce(false)
-          // Alpha-Explora/flaky-api -> inconclusive (bad token/5xx/network), skip
           .mockRejectedValueOnce(new Error('502 from GitHub')),
       } as unknown as GithubService;
       const projectsRepository = {
@@ -3788,8 +3698,6 @@ jobs:
       expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: 'user-2',
-          // Same FK reasoning as the webhook path: projectId is null, the
-          // deleted id travels in metadata instead.
           projectId: null,
           eventCode: 'project_deleted_reconciliation',
           metadata: expect.objectContaining({
@@ -3860,13 +3768,6 @@ jobs:
     });
 
     it('never checks or deletes a project whose repo is outside the enforced org', async () => {
-      // Safety guard: this job authenticates with a single org-level
-      // installation token, which returns 404 both for "deleted" and for
-      // "not accessible to this token". A repo outside the enforced org
-      // (e.g. one connected via the "import an existing repo" flow, which
-      // can point at any owner) must never be passed to repoExists() at
-      // all — otherwise a perfectly healthy external repo would look
-      // "confirmed gone" and get wrongly deleted.
       const repoExistsSpy = jest.fn().mockResolvedValue(false);
       const reconcileGithubService = {
         ...makeGithubService(),
@@ -3909,7 +3810,6 @@ jobs:
       expect(repoExistsSpy).toHaveBeenCalledTimes(1);
       expect(repoExistsSpy).toHaveBeenCalledWith(
         'installation-token',
-        // Org match is case-insensitive.
         'alpha-explora/in-scope-api',
       );
       expect(projectsRepository.deleteByRepoFullName).not.toHaveBeenCalledWith(

@@ -3,10 +3,6 @@ import type {
   DeploymentLogsResponse,
 } from '../../../../../src/features/projects/deployment-logs/model/deployment-logs-types';
 
-/**
- * A stand-in for the browser's EventSource. jsdom has none, so tests install
- * this on globalThis and drive the stream by hand.
- */
 export class FakeEventSource {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;
@@ -65,7 +61,6 @@ export class FakeEventSource {
   }
 }
 
-/** A line at `2026-09-24T10:00:<second>Z`. */
 export function line(
   id: string,
   second: number,

@@ -10,14 +10,6 @@ import {
   runSelfhostMigrations,
 } from '../../src/scripts/selfhost-migrations';
 
-/**
- * Runs the self-hosted runner against real PostgreSQL: a fresh database, two
- * concurrent starts, a no-op rerun, and a tampered checksum.
- *
- * Runs only when SELFHOST_MIGRATION_TEST_ADMIN_URL is set. That URL must be an
- * admin connection to a throwaway server, because the spec creates and drops its
- * own database. Never point it at a SaaS or shared database.
- */
 const adminUrl = process.env['SELFHOST_MIGRATION_TEST_ADMIN_URL'];
 const describeDatabase = adminUrl ? describe : describe.skip;
 

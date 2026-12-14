@@ -60,13 +60,6 @@ interface GithubSyncRow {
 export class AuditEventsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Stores the event. One that names a Project deleted since it was queued
-   * (the relay delivers after the request that queued it, and deleting a
-   * Project queues "repository deleted" first) is stored without the Project
-   * link instead of being dropped: the same thing ON DELETE SET NULL does to
-   * an event stored before the delete.
-   */
   async create(input: CreateAuditEventInput): Promise<AuditEventRecord> {
     try {
       return await this.insertEvent(input);
@@ -115,20 +108,6 @@ export class AuditEventsRepository {
     return this.toRecord(row);
   }
 
-  /**
-   * Events for one repository's Audit tab, newest first. Visibility is NOT
-   * decided here: the projects module has already authorised the caller, so
-   * this never reads projects.* (schema ownership).
-   *
-   * Two scopes are returned: events recorded against the repository itself,
-   * and Project-level events (project_id IS NULL, metadata.deliveryProjectId =
-   * the repository's Project) such as requirement and checklist changes.
-   *
-   * createdAt is formatted at microsecond precision so the cursor round-trips
-   * exactly. `before` is the cursor of the last event of the previous page
-   * (audit-cursor.rules): it names that event's id as well as its time, so a
-   * page boundary inside a run of events sharing a timestamp skips none.
-   */
   async listForProject(query: {
     projectId: string;
     deliveryProjectId: string | null;
@@ -195,12 +174,6 @@ export class AuditEventsRepository {
     }));
   }
 
-  /**
-   * Newest created_at per project of `eventCode` events at or after that
-   * project's own `since`, in one statement (unnest pairs the project ids with
-   * their thresholds). Uses idx_audit_events_project_created. Projects with no
-   * matching event are absent.
-   */
   async findLatestEventTimes(
     eventCode: string,
     lookups: readonly ProjectEventSince[],
@@ -232,7 +205,6 @@ export class AuditEventsRepository {
     return new Map(result.rows.map((row) => [row.project_id, row.last_at]));
   }
 
-  /** The subset of `externalIds` already stored. */
   async findRecordedExternalIds(externalIds: string[]): Promise<Set<string>> {
     if (externalIds.length === 0) {
       return new Set();
@@ -248,13 +220,6 @@ export class AuditEventsRepository {
     return new Set(result.rows.map((row) => row.external_id));
   }
 
-  /**
-   * Inserts events that happened outside ALPHACI (GitHub activity), one
-   * statement for the whole batch. `external_id` is unique, so re-syncing the
-   * same GitHub events is a no-op (ON CONFLICT DO NOTHING). The actor login is
-   * resolved to an ALPHACI user in the same statement; no match leaves
-   * actor_user_id NULL. created_at is the event's own time, not now().
-   */
   async insertExternalBatch(batch: ExternalAuditBatch): Promise<number> {
     if (batch.events.length === 0) {
       return 0;

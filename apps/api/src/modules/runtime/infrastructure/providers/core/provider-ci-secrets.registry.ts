@@ -6,7 +6,6 @@ import type {
 } from '../../../application/ports/provider-ci-secrets-installer.port';
 import { PROVIDER_CI_SECRETS_INSTALLERS } from '../../../application/ports/provider-ci-secrets-installer.port';
 
-/** Runtime composition registry for provider-owned CI secret installers. */
 @Injectable()
 export class ProviderCiSecretsInstallerRegistry implements ProviderCiSecretsInstallerRegistryPort {
   private readonly installersByProvider = new Map<

@@ -7,7 +7,6 @@ import {
 import { DatabaseService } from '#kernel/db/database.service';
 import { OutboxRelayService } from './outbox-relay.service';
 
-/** A fast notification-only pass; the GitHub sync worker keeps its own cadence. */
 @Injectable()
 export class NotificationRelayWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationRelayWorker.name);

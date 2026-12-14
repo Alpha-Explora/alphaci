@@ -1,10 +1,6 @@
 export type PlatformAppRole = 'admin' | 'lead' | 'qa' | 'member';
 export type PlatformAppRoleSource = 'github_team' | 'manual';
 
-/**
- * Single swap point for GitHub's future out-of-process role synchronization.
- * The pipelines context depends on this contract, not identity storage.
- */
 export interface PlatformAdminPort {
   findAppRoleWithSource(
     userId: string,

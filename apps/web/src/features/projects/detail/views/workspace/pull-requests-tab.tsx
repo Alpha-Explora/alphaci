@@ -41,15 +41,6 @@ const FILTERS: ReadonlyArray<{ id: PullRequestStateFilter; label: string }> = [
   { id: 'all', label: 'All' },
 ];
 
-/**
- * Pull requests for this project: what is in flight, what each one changes,
- * and opening a new one between any two branches.
- *
- * ALPHACI is where the team works, so proposing, reading and merging a change
- * all happen here. The pull requests are still stored on GitHub — branch
- * protection only counts reviews and merges GitHub knows about — but nobody
- * goes there to read or decide one: every check, error and merge is here.
- */
 export function PullRequestsTab({
   projectId,
   appRole,
@@ -58,17 +49,9 @@ export function PullRequestsTab({
   initialFocusNumber,
 }: {
   projectId: string;
-  /** The viewer's app role, for the Phase 1 create/merge gates. */
   appRole?: AppRole;
-  /** The viewer's GitHub login, for the compose presets' "own branch". */
   viewerLogin?: string | null;
-  /** Opens the PO Studio tab, for the "merge into main" notice's link. */
   onOpenPoStudio?: () => void;
-  /**
-   * Arriving from a commit on the Code tab: open this pull request expanded.
-   * The list starts on "All", since the pull request behind a commit is
-   * usually merged already.
-   */
   initialFocusNumber?: number | null;
 }) {
   const vm = usePullRequestsViewModel({ projectId, initialFocusNumber });
@@ -172,7 +155,6 @@ function PullRequestRow({
   projectId: string;
   pr: PullRequestSummary;
   onMerged: (pullNumber: number) => void;
-  /** Open expanded and scrolled into view, e.g. arriving from compose. */
   focused?: boolean;
   appRole?: AppRole;
   onOpenPoStudio?: () => void;
@@ -184,13 +166,10 @@ function PullRequestRow({
   });
   const rowRef = useRef<HTMLLIElement>(null);
 
-  // A focused row starts expanded: bring it into view.
   useEffect(() => {
     if (focused) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [focused]);
 
-  // Merged is a distinct state from closed, and conflating them loses the only
-  // thing anyone wants to know about a finished pull request.
   const stateLabel = pr.merged ? 'merged' : pr.state;
 
   return (
@@ -237,7 +216,6 @@ function PullRequestRow({
   );
 }
 
-/** A pull request's changed files, or why they are not shown. */
 function PullRequestFiles({
   files,
   loading,
@@ -260,16 +238,6 @@ function PullRequestFiles({
   );
 }
 
-/**
- * The decision surface for one pull request, inside the product.
- *
- * This replaced a link reading "Review and merge on GitHub", which was an
- * admission that the product tracked the pull request and then handed the
- * actual decision somewhere else. The two things the decision turns on are
- * here, in reading order: what the checks say — every failure with its own
- * error and log — then one Merge block saying whether the merge is allowed
- * and doing it.
- */
 function PullRequestReview({
   projectId,
   pr,
@@ -327,10 +295,6 @@ function PullRequestReview({
   );
 }
 
-/**
- * Whether GitHub will allow the merge, said in words — see explainMergeState
- * for what each of GitHub's states means to the person deciding.
- */
 function MergeState({
   detail,
 }: Readonly<{ detail: PullRequestDetailResponse }>) {
@@ -346,10 +310,6 @@ function MergeState({
   return <p className={`ws-mergestate ws-mergestate--${tone}`}>{message}</p>;
 }
 
-/**
- * A conflicting pull request: where the conflict can be (files changed on
- * both sides since the branches diverged) and how to clear it.
- */
 function ConflictFiles({
   detail,
 }: Readonly<{ detail: PullRequestDetailResponse }>) {
@@ -397,17 +357,6 @@ const MERGE_METHODS: ReadonlyArray<{ id: MergeMethod; label: string }> = [
   { id: 'rebase', label: 'Rebase and merge' },
 ];
 
-/**
- * Whether, and what, to show in place of the merge action — the Phase 1
- * security gate (`workspaceMergeGate`, mirroring the backend's
- * `MAIN_MERGE_VIA_QA_STUDIO` and `PR_ROLE_FORBIDDEN` 403s).
- *
- * QA gets nothing here at all: it never merges through the workspace, and
- * saying so on every open pull request would be noise, not help. Every other
- * role merging into `main` gets the explanatory notice instead of a button
- * that would only 403 — with a link into QA Studio for the roles that can
- * actually open it.
- */
 function MergeControl({
   pr,
   review,
@@ -449,14 +398,6 @@ function MergeControl({
   );
 }
 
-/**
- * The merge action: how to merge, and doing it.
- *
- * Disabled only when GitHub has already said no (`mergeable === false`) or
- * the pull request is a draft. Every other case is left to GitHub, whose
- * refusal is shown verbatim below — a repository that disallows squash says
- * so in its own words.
- */
 function MergeButton({
   pr,
   review,
@@ -497,13 +438,6 @@ function MergeButton({
   );
 }
 
-/**
- * GitHub's own sentence about the last attempt.
- *
- * A refusal is not an error here — "At least 1 approving review is required by
- * reviewers with write access" is the answer, and repeating it verbatim is the
- * whole reason for merging in the product rather than on GitHub.
- */
 function MergeOutcome({
   review,
 }: Readonly<{ review: PullRequestReviewViewModel }>) {

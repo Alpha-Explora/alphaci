@@ -5,39 +5,16 @@ import { Logger, UnauthorizedException } from '@nestjs/common';
 import type { GithubRepositoryDeletedEvent } from '#kernel/ports/github.port';
 import type { GithubInstallationsRepository } from './github-installations.repository';
 
-/**
- * Emitted on GithubService when a GitHub `repository` webhook reports
- * `action: 'deleted'`. RepositoryDeletedListener (Projects) subscribes to
- * this and deletes the matching provisioned_projects rows. An event is used
- * instead of a direct repository injection because GithubModule must not
- * import ProjectsModule, which a direct ProjectsRepository dependency here
- * would require.
- */
 export const REPOSITORY_DELETED_EVENT = 'repository.deleted';
 
 export type RepositoryDeletedEvent = GithubRepositoryDeletedEvent;
 
-/**
- * Emitted when a GitHub `membership` webhook reports someone being added to or
- * removed from an org team. GithubTeamRoleService subscribes to re-derive that
- * user's app_role immediately, so a promotion to `team-lead` — or, more
- * importantly for security, a removal from it — does not wait for their next
- * login.
- *
- * An event is used rather than a direct call because GithubTeamRoleService
- * already depends on GithubService; calling back the other way would be a
- * cycle. Same reasoning as REPOSITORY_DELETED_EVENT above.
- */
 export const TEAM_MEMBERSHIP_CHANGED_EVENT = 'team.membership.changed';
 
 export interface TeamMembershipChangedEvent {
-  /** 'added' | 'removed' — GitHub's `action` on the membership event. */
   action: string;
-  /** GitHub login of the affected user. */
   login: string;
-  /** Slug of the team they were added to / removed from. */
   teamSlug: string;
-  /** Installation id, used to mint a token for the follow-up team reads. */
   installationId: number;
 }
 
@@ -133,12 +110,6 @@ export class GithubWebhookProcessor {
     await handler(body);
   }
 
-  /**
-   * A `repository` deleted event carries everything it needs in
-   * `repository.full_name` and must not depend on the installation payload
-   * shape (GitHub App webhooks normally include `installation`, but there's
-   * no reason to make repo deletion detection depend on it).
-   */
   private handleRepositoryEvent(body: Record<string, unknown>): void {
     if (body['action'] !== 'deleted') return;
 
@@ -168,9 +139,6 @@ export class GithubWebhookProcessor {
     );
     if (!Number.isInteger(installationId) || installationId < 1) return;
 
-    // Org team membership changed — re-derive the affected user's app_role.
-    // Emitted for BOTH 'added' and 'removed': a removal from `team-lead` must
-    // revoke create rights promptly, which is the security-relevant direction.
     const action = body['action'];
     const member = body['member'];
     const team = body['team'];

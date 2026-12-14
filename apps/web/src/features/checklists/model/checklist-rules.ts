@@ -1,6 +1,3 @@
-/* Pure checklist rules: labels, draft editing, validation and error copy.
- * No React, no fetch — everything here is testable with plain values. */
-
 import type {
   ChecklistDraft,
   ChecklistDraftValidation,
@@ -53,10 +50,6 @@ const TEST_IDENTIFIER_PLACEHOLDERS: Record<ChecklistVerificationType, string> =
     bruno: 'collections/orders/create-order.bru',
   };
 
-/**
- * The section id the old Teams rail used for this surface. Links minted with
- * it (`/teams?section=qa-checklists`) are forwarded to /checklists.
- */
 export const QA_CHECKLISTS_SECTION = 'qa-checklists';
 
 export const CHECKLIST_NAME_MAX = 120;
@@ -70,7 +63,6 @@ export function verificationTypeLabel(type: ChecklistVerificationType): string {
   return VERIFICATION_LABELS[type] ?? type;
 }
 
-/** Manual checks are ticked by a person; everything else names a test to run. */
 export function needsTestIdentifier(type: ChecklistVerificationType): boolean {
   return type !== 'manual';
 }
@@ -90,7 +82,6 @@ export function sharedCountLabel(count: number): string {
   return `Shared to ${count} ${count === 1 ? 'project' : 'projects'}`;
 }
 
-/** Items with an automated verification — shown so a lead sees the mix at a glance. */
 export function automatedItemCount(
   items: ReadonlyArray<QaChecklistItem>,
 ): number {
@@ -112,7 +103,6 @@ function plural(value: number, unit: string): string {
   return `${value} ${unit}${value === 1 ? '' : 's'} ago`;
 }
 
-/** "Updated 3 days ago". `now` is a parameter so the rule stays pure. */
 export function updatedLabel(iso: string, now: number): string {
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return 'Updated recently';
@@ -127,7 +117,6 @@ export function updatedLabel(iso: string, now: number): string {
   return `Updated ${new Date(at).toISOString().slice(0, 10)}`;
 }
 
-/** Active checklists first, newest change first; archived ones sink to the end. */
 export function sortChecklists(
   items: ReadonlyArray<QaChecklist>,
 ): QaChecklist[] {
@@ -138,7 +127,6 @@ export function sortChecklists(
   });
 }
 
-/** Replace a checklist in a list by id, or add it at the front. */
 export function upsertChecklist(
   items: ReadonlyArray<QaChecklist>,
   next: QaChecklist,
@@ -147,8 +135,6 @@ export function upsertChecklist(
   if (!exists) return [next, ...items];
   return items.map((item) => (item.id === next.id ? next : item));
 }
-
-/* ── Draft editing ───────────────────────────────────────────────────────── */
 
 export function blankItemDraft(key: string): ChecklistItemDraft {
   return {
@@ -172,7 +158,6 @@ function itemToDraft(item: QaChecklistItem): ChecklistItemDraft {
   };
 }
 
-/** A fresh draft for "new checklist", or a copy of an existing one to edit. */
 export function draftFromChecklist(
   checklist: QaChecklist | null,
 ): ChecklistDraft {
@@ -185,7 +170,6 @@ export function draftFromChecklist(
   };
 }
 
-/** Move the item at `index` by `delta`. Out-of-range moves return the list unchanged. */
 export function moveItem<T>(
   items: ReadonlyArray<T>,
   index: number,
@@ -225,7 +209,6 @@ function trimmedOrNull(value: string): string | null {
   return value.trim() || null;
 }
 
-/** Draft rows to the wire shape. A manual check never sends a test identifier. */
 export function toItemInputs(
   items: ReadonlyArray<ChecklistItemDraft>,
 ): QaChecklistItemInput[] {
@@ -240,7 +223,6 @@ export function toItemInputs(
   }));
 }
 
-/** The name and description as the backend wants them: trimmed, empty → null. */
 export function toDetailsInput(draft: ChecklistDraft): {
   name: string;
   description: string | null;
@@ -285,7 +267,6 @@ export function validateChecklistDraft(
   };
 }
 
-/** True when the name or description differs from the saved checklist. */
 export function detailsChanged(
   draft: ChecklistDraft,
   checklist: QaChecklist,
@@ -296,7 +277,6 @@ export function detailsChanged(
   );
 }
 
-/** True when the ordered items differ from the saved checklist. */
 export function itemsChanged(
   draft: ChecklistDraft,
   checklist: QaChecklist,
@@ -335,13 +315,6 @@ export function sameProjectSet(
   return b.every((id) => set.has(id));
 }
 
-/* ── Links ───────────────────────────────────────────────────────────────── */
-
-/**
- * Where a lead manages a checklist: the Checklists page, on the owning team,
- * opened on it. (It was `/teams?section=qa-checklists`; /teams still forwards
- * such links here.)
- */
 export function checklistManageHref(
   workspaceId: string,
   checklistId?: string,
@@ -351,12 +324,6 @@ export function checklistManageHref(
   return `/checklists?${params.toString()}`;
 }
 
-/* ── Project ownership ───────────────────────────────────────────────────── */
-
-/**
- * The Project a checklist now belongs to (it is a System requirement there),
- * or null for an unassigned checklist or an older backend.
- */
 export function checklistOwningProjectId(
   checklist: Pick<QaChecklist, 'deliveryProjectId'>,
 ): string | null {
@@ -364,14 +331,12 @@ export function checklistOwningProjectId(
   return typeof id === 'string' && id.trim() ? id : null;
 }
 
-/** True once the backend describes checklists as Project requirements (it sends `kind`). */
 export function backendHasProjectRequirements(
   checklist: Pick<QaChecklist, 'kind'>,
 ): boolean {
   return typeof checklist.kind === 'string';
 }
 
-/** The Projects page, opened on one Project when it is known. */
 export function projectRequirementsHref(
   workspaceId: string,
   deliveryProjectId?: string | null,
@@ -380,8 +345,6 @@ export function projectRequirementsHref(
   if (deliveryProjectId) params.set('project', deliveryProjectId);
   return `/workflows?${params.toString()}`;
 }
-
-/* ── Errors ──────────────────────────────────────────────────────────────── */
 
 export const STALE_CHECKLIST_MESSAGE =
   'Someone else changed this checklist since you opened it. Reload to see their version, then make your change again.';
@@ -414,9 +377,7 @@ function conflictMessage(detail: string): string {
   return STALE_CHECKLIST_MESSAGE;
 }
 
-/** True for the one error the editor offers a reload for. */
 export function isStaleConflict(cause: unknown): boolean {
-  // A coded refusal (a checklist moved to a Project) is not fixed by a reload.
   if (qaCodeMessage(cause)) return isStaleCode(cause);
   return (
     errorStatus(cause) === 409 &&
@@ -424,7 +385,6 @@ export function isStaleConflict(cause: unknown): boolean {
   );
 }
 
-/** Any thrown error to a sentence a person can act on. Never an API object. */
 export function checklistErrorMessage(
   cause: unknown,
   fallback: string,

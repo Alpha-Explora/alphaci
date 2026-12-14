@@ -12,7 +12,6 @@ import {
 } from '../model/log-format';
 import type { OlderPageState } from '../view-models/use-deployment-logs-view-model';
 
-/** How close to the bottom still counts as "at the bottom", in px. */
 const BOTTOM_SLACK = 12;
 
 function LogLineRow({ line }: Readonly<{ line: DeploymentLogLine }>) {
@@ -73,11 +72,6 @@ function NewLinesPill({
   );
 }
 
-/**
- * Lines, oldest at the top. Follows the newest line only while the reader is
- * at the bottom; scrolled up, it holds still and counts what arrived instead.
- * Loading older lines keeps the line the reader was on in place.
- */
 export function LogLineList({
   lines,
   older,
@@ -106,7 +100,6 @@ export function LogLineList({
     if (pinned) {
       box.scrollTop = box.scrollHeight;
     } else if (before.firstId && before.firstId !== firstId) {
-      // Lines landed above the reader: shift by what was added.
       box.scrollTop += box.scrollHeight - before.height;
     }
     previous.current = { firstId, height: box.scrollHeight };

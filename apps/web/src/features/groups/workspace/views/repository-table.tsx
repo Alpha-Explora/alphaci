@@ -5,11 +5,6 @@ import Link from 'next/link';
 import type { HierarchyRepository } from '@/features/groups';
 import { RepositoryStatusBadge } from './badges';
 
-/**
- * Repository list under a delivery project. The list the caller receives is
- * already scoped server-side (plan §2.6): managers see all; developers/viewers
- * see only repositories where they hold an active assignment.
- */
 export function RepositoryTable({
   groupId,
   repositories,

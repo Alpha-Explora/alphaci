@@ -25,7 +25,6 @@ import type {
 } from './project-previews.types';
 import { UrlEmbeddabilityProbe } from './url-embeddability.probe';
 
-/** How many of an environment's deploys its Overview card lists. */
 export const RECENT_DEPLOYS_PER_ENVIRONMENT = 5;
 
 @Injectable()
@@ -36,25 +35,11 @@ export class ProjectPreviewsService {
     private readonly embeddabilityProbe: UrlEmbeddabilityProbe,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilityResolver: CapabilityResolverPort,
-    // Optional so a composition root that has not wired the catalog (e.g. an
-    // older test harness) still gets a working service - every branch just
-    // falls back to the page surface, which is what happened before this
-    // port field existed.
     @Inject(DEPLOYMENT_PROVIDER_CATALOG)
     private readonly providerCatalog: DeploymentProviderCatalogPort,
-    // Optional: without it a deploy the provider sent no message for keeps a
-    // bare commit SHA, which is what the Overview showed before.
     private readonly commitMessages: DeployCommitMessages,
   ) {}
 
-  /**
-   * Per-branch previews, newest deployment per branch.
-   *
-   * Deliberately built on top of ProjectDeploymentsService rather than issuing
-   * its own provider calls: the deployment history and this view want the same
-   * upstream data, and Vercel's API is rate limited, so a second independent
-   * fetch would double the request count for the same screen.
-   */
   async listPreviews(
     project: DeploymentProjectReference,
   ): Promise<ProjectPreviewsResponse> {
@@ -72,10 +57,6 @@ export class ProjectPreviewsService {
       this.listEnvironments(project),
     ]);
 
-    // A branch's stable address, where its environment has one. It is what
-    // the provider lists as the branch's domain and what stays reachable: on
-    // Vercel a deployment's own hostname sits behind deployment protection,
-    // while the production domain is public.
     const stableUrls = new Map(
       environments.map((environment) => [
         `${environment.targetId}::${environment.branch}`,
@@ -101,18 +82,6 @@ export class ProjectPreviewsService {
       }),
     );
 
-    /*
-     * Environments with nothing deployed to them yet.
-     *
-     * Without these, a project provisioned an hour ago shows an empty panel
-     * and the words "no branch has been deployed" - true, and useless. Its uat
-     * and main environments already exist, with addresses provisioning chose,
-     * and the reader wants to see them before the first release rather than
-     * after. Shown alongside the deployed ones, marked for what they are.
-     *
-     * Deployments win where both exist: a branch that HAS a deployment is
-     * described by it, and only the leftovers are filled in.
-     */
     const deployed = new Set(
       branches.map((preview) => `${preview.targetId}::${preview.branch}`),
     );
@@ -132,31 +101,17 @@ export class ProjectPreviewsService {
     return {
       enabled: true,
       liveProvidersEnabled: history.liveProvidersEnabled,
-      // Production first, then the most recently deployed branch, so the
-      // branch someone just pushed surfaces near the top. Environments with no
-      // deployment sort last within their tier - they have no date to rank by
-      // and nothing has happened to them.
       branches: [...branches, ...pending].sort(comparePreviews),
       providerError: history.providerError,
     };
   }
 
-  /**
-   * Optional on the port, so an implementation that cannot enumerate
-   * environments simply contributes none and the panel falls back to history.
-   */
   private async listEnvironments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]> {
     return (await this.deploymentsService.listEnvironments?.(project)) ?? [];
   }
 
-  /**
-   * Each (target, branch) pair's newest deploys, newest first. Two targets can
-   * deploy the same branch — a frontend and a backend slot on the same repo —
-   * and those are genuinely different previews, so the target is part of the
-   * key. The first entry is the branch's current deployment.
-   */
   private recentPerBranch(
     deployments: DeploymentHistoryItem[],
   ): Map<string, DeploymentHistoryItem[]> {
@@ -164,8 +119,6 @@ export class ProjectPreviewsService {
 
     for (const deployment of deployments) {
       if (!deployment.branch) {
-        // Without a branch there is nothing to group under; it still shows in
-        // the deployment history, just not here.
         continue;
       }
 
@@ -184,11 +137,6 @@ export class ProjectPreviewsService {
     return groups;
   }
 
-  /**
-   * Fills in the commit message a provider did not send (a Render image deploy
-   * knows its commit only from the image tag), one branch read per branch that
-   * needs it.
-   */
   private async withCommitMessages(
     project: DeploymentProjectReference,
     groups: Map<string, DeploymentHistoryItem[]>,
@@ -255,9 +203,6 @@ export class ProjectPreviewsService {
       surface,
       providerLabel: this.providerLabel(deployment.provider),
       logsAvailable,
-      // The current deployment IS the branch's newest one (see newestPerBranch
-      // above), so its window is always open-ended: tail from when it started
-      // to now.
       logWindow: { startTime: deployment.createdAt, endTime: null },
       status: deployment.status,
       commitSha: deployment.commitSha,
@@ -277,12 +222,6 @@ export class ProjectPreviewsService {
     };
   }
 
-  /**
-   * A 'logs' surface never frames a page, so it never probes one either -
-   * probing would spend a provider request (and, on Render's free tier, wake
-   * a sleeping instance) to learn something the card will not use. Framing
-   * otherwise only makes sense for something that finished building.
-   */
   private async resolveEmbedVerdict(
     surface: ReturnType<typeof resolvePreviewSurface>,
     status: DeploymentHistoryItem['status'],
@@ -318,18 +257,6 @@ export class ProjectPreviewsService {
   }
 }
 
-/**
- * Whether a deployment is its target's production environment.
- *
- * The provider's own label is not enough: Vercel reports the deploy target,
- * and the platform deploys every branch through the production target, so a
- * failed build of a feature branch came back as production and the Overview
- * drew it as a second Production Deployment card. A target whose production
- * environment is known answers by branch - only a deployment of that
- * environment's branch is production. A target with no environment listed
- * (a provider that cannot enumerate them) keeps the label, the one signal
- * there is.
- */
 function productionBranchRule(
   environments: DeploymentEnvironment[],
 ): (deployment: DeploymentHistoryItem) => boolean {
@@ -371,7 +298,6 @@ function toPreviewDeploy(
   };
 }
 
-/** An environment that exists but has never been released to. */
 function toPendingPreview(
   environment: DeploymentEnvironment,
   logsAvailable: boolean,
@@ -388,7 +314,6 @@ function toPendingPreview(
     surface: resolvePreviewSurface(environment.slot, logsAvailable),
     providerLabel,
     logsAvailable,
-    // Nothing has been released here yet, so there is no deploy to tail.
     logWindow: null,
     status: 'not_deployed',
     commitSha: null,
@@ -397,9 +322,6 @@ function toPendingPreview(
     createdBy: null,
     trigger: null,
     deploymentUrl: null,
-    // The address it will answer on. Shown, not linked: until something is
-    // released there it resolves to nothing, and a link that 404s reads as a
-    // broken deployment rather than an empty one.
     previewUrl: environment.url,
     inspectorUrl:
       environment.dashboardUrl === '' ? null : environment.dashboardUrl,
@@ -407,8 +329,6 @@ function toPendingPreview(
     startedAt: null,
     readyAt: null,
     recentDeploys: [],
-    // Never framed: there is nothing to frame, and probing an address with no
-    // deployment behind it would spend a request to learn that.
     embeddable: false,
     embedBlockedReason: null,
   };
@@ -421,8 +341,6 @@ function comparePreviews(
   if (a.isProduction !== b.isProduction) {
     return a.isProduction ? -1 : 1;
   }
-  // An environment with no deployment has no date to rank by, so it sorts
-  // after the ones that do rather than to an arbitrary place among them.
   if ((a.createdAt === null) !== (b.createdAt === null)) {
     return a.createdAt === null ? 1 : -1;
   }

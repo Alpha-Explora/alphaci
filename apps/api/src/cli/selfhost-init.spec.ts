@@ -22,7 +22,6 @@ import {
 } from './selfhost-init';
 
 const REPO_ROOT = resolve(__dirname, '..', '..');
-// The appliance bundle sits at the monorepo root, two levels above apps/api.
 const EXAMPLE_PATH = join(
   REPO_ROOT,
   '..',
@@ -32,10 +31,6 @@ const EXAMPLE_PATH = join(
   'alphaci.env.example',
 );
 
-/**
- * KEY=value lines of an env file, ignoring comments and blank lines. Tolerates
- * CRLF, because a Windows checkout with autocrlf writes CRLF line endings.
- */
 function envKeys(content: string): Map<string, string> {
   const entries = new Map<string, string>();
   for (const line of content.split(/\r?\n/)) {
@@ -138,8 +133,6 @@ describe('renderAlphaciEnv', () => {
     expect([...example.keys()].sort()).toEqual([...rendered.keys()].sort());
   });
 
-  // Both flags default to off in AppConfig, and the web calls these features
-  // on every signed-in page, so the appliance must switch them on.
   it.each([
     ['identity.workspaces', 'WORKSPACES_ENABLED'],
     ['platform.notifications', 'NOTIFICATIONS_ENABLED'],

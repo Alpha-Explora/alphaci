@@ -1,16 +1,3 @@
-/**
- * Pure QaRun -> QaReport mapping for the export slice (Slice 4). No Nest, no
- * DB access, no `new Date()` -- every input (including `generatedAt`) is
- * passed in, so this is deterministic and unit-testable on its own.
- *
- * summary/defects are always derived from `run.items` /
- * `run.summary` -- never from a second, independently-fetched copy of the
- * items -- so a frozen report (run === the signoff's stored report_json)
- * derives its summary/defects from those same frozen items, and never mixes
- * in anything live except what the caller passes as generatedAt/project/
- * signoffHistory.
- */
-
 import type { QaRunSignoffRow } from '../../infrastructure/qa-runs.repository';
 import type {
   QaRun,
@@ -41,7 +28,6 @@ function isDefectStatus(
   return (DEFECT_STATUSES as readonly QaRunItemStatus[]).includes(status);
 }
 
-/** blocker > major > minor > unrated (null), matching the report's defect ordering rule. */
 const SEVERITY_RANK: Record<'blocker' | 'major' | 'minor', number> = {
   blocker: 0,
   major: 1,
@@ -56,7 +42,6 @@ function round4(value: number): number {
   return Math.round(value * 10000) / 10000;
 }
 
-/** What the summary needs from a run, shared by repository-scope and Project runs. */
 type SummarizableRun = Pick<
   QaRunListItem | ProjectQaRunListItem,
   'summary' | 'signoff'
@@ -102,11 +87,6 @@ export function buildQaReportDefects(run: {
     });
 }
 
-/**
- * A superseded qa_run_signoffs row -> its report shape. supersededAt is
- * asserted non-null: the caller only ever passes rows already filtered to
- * `superseded_at IS NOT NULL` (QaRunsRepository.listSupersededSignoffs).
- */
 export function toSignoffHistoryEntry(
   row: QaRunSignoffRow,
 ): QaReportSignoffHistoryEntry {
@@ -141,9 +121,6 @@ export function buildQaReport(input: BuildQaReportInput): QaReport {
     run,
     summary: buildQaReportSummary(run),
     defects: buildQaReportDefects(run),
-    // A report frozen before this slice shipped has no `automation` key at
-    // all (old report_json cast straight to QaRun) — `?? null` tolerates
-    // that absence the same as a run whose stages never reported.
     automatedResults: run.automation ?? null,
     signoffHistory: input.signoffHistory,
   };

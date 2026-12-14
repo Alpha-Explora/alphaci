@@ -1,18 +1,3 @@
-/* Pure QA automation rules: normalising what CI reported, labels, the
- * one-sentence description of an item's automated result, and the copy for
- * starting Playwright. No React, no fetch.
- *
- * The lesson this module encodes: a feature that renders only when a response
- * field is present disappears the day a backend (or a report frozen last
- * month) does not send it. So every read of automation data goes through a
- * normaliser that accepts ANY input — undefined, null, a partial object, the
- * wrong types — and returns a shape whose missing parts are null. Visibility
- * is decided by what the contract guarantees (the run exists), never by an
- * optional field.
- *
- * Automated results inform the tester; they never change or recommend
- * changing an item's recorded status. Sign-off stays manual. */
-
 import {
   casesFromPasses,
   normalizeTestCases,
@@ -43,8 +28,6 @@ import {
 } from './qa-run-rules';
 import type { QaRun, QaRunItemStatus } from './qa-run-types';
 
-/* ── Reading untrusted input ─────────────────────────────────────────────── */
-
 type Loose = Record<string, unknown>;
 
 function record(value: unknown): Loose | null {
@@ -69,7 +52,6 @@ function text(value: unknown): string | null {
   return trimmed || null;
 }
 
-/** A whole, non-negative count; anything else is "not known". */
 function count(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
     ? Math.trunc(value)
@@ -80,7 +62,6 @@ function runNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** Only an absolute http(s) URL is ever rendered as a link. */
 function httpUrl(value: unknown): string | null {
   const candidate = text(value);
   if (!candidate || !/^https?:\/\//i.test(candidate)) return null;
@@ -91,7 +72,6 @@ function httpUrl(value: unknown): string | null {
   }
 }
 
-/** Non-empty ISO-ish date text that actually parses. */
 function isoDate(value: unknown): string | null {
   const candidate = text(value);
   return candidate && !Number.isNaN(Date.parse(candidate)) ? candidate : null;
@@ -118,9 +98,6 @@ const AUTOMATED_STATUSES: ReadonlyArray<QaAutomatedStatus> = [
 ];
 const SCOPES: ReadonlyArray<QaAutomatedScope> = ['spec', 'suite', 'stage'];
 
-/* ── Normalising ─────────────────────────────────────────────────────────── */
-
-/** A failure needs at least a name to be worth listing. */
 export function normalizeFailure(raw: unknown): QaTestFailure | null {
   const value = record(raw);
   const name = plainText(value?.name);
@@ -151,12 +128,6 @@ function normalizeTests(raw: unknown): QaStageTests | null {
   };
 }
 
-/**
- * The tests to list for a stage: the pipeline's own records when it sends
- * them; otherwise, from a pipeline that reports only names, the failures
- * (with their message) and then the passing names. Null when neither exists,
- * so the stage keeps its plain failure list.
- */
 export function stageTestCases(tests: QaStageTests | null): TestCase[] | null {
   if (!tests) return null;
   if (tests.cases && tests.cases.length > 0) return tests.cases;
@@ -169,7 +140,6 @@ export function stageTestCases(tests: QaStageTests | null): TestCase[] | null {
   return [...failed, ...casesFromPasses(tests.passes)];
 }
 
-/** Plain text: trimmed, terminal colour codes removed; null when nothing is left. */
 function plainText(value: unknown): string | null {
   return typeof value === 'string' ? text(stripAnsi(value)) : null;
 }
@@ -178,7 +148,6 @@ function messageText(message: Loose): string | null {
   return plainText(message.title) ?? plainText(message.detail);
 }
 
-/** The first error among the stage's friendly messages, else the first message. */
 function leadMessageText(raw: unknown): string | null {
   if (!Array.isArray(raw)) return null;
   const messages = raw
@@ -189,7 +158,6 @@ function leadMessageText(raw: unknown): string | null {
   return lead ? messageText(lead) : null;
 }
 
-/** Why a stage ended as it did, when the server said: its messages, else a plain reason. */
 function stageReasonOf(value: Loose): string | null {
   return leadMessageText(value.friendlyMessages) ?? plainText(value.reason);
 }
@@ -212,11 +180,6 @@ function normalizeStage(
   };
 }
 
-/**
- * The line where a stage's counts go when it sent none. A failed stage that
- * said why shows its reason ("Quality gate failed: coverage 61% < 80%");
- * anything else keeps "No test counts reported".
- */
 export function stageNoCountsLine(
   result: Pick<QaStageResult, 'status' | 'reason'>,
 ): {
@@ -228,12 +191,6 @@ export function stageNoCountsLine(
   return { text: 'No test counts reported', isReason: false };
 }
 
-/**
- * The line for a stage that has not reported. Verify runs after Quality, so
- * when Quality failed on the same commit that is why Verify has nothing:
- * "Not run: Quality failed on a1b2c3d first". Otherwise, as before, "Not
- * reported for a1b2c3d yet".
- */
 export function stageMissingLine(
   stage: QaAutomationStage,
   commitSha: string | null,
@@ -248,10 +205,6 @@ export function stageMissingLine(
   return short ? `Not reported for ${short} yet` : 'Not reported yet';
 }
 
-/**
- * A run's (or a report's) automation, whatever arrived: undefined from an
- * older backend, null, a partial object. Always returns both keys.
- */
 export function normalizeRunAutomation(raw: unknown): QaRunAutomationResult {
   const value = record(raw);
   return {
@@ -260,12 +213,10 @@ export function normalizeRunAutomation(raw: unknown): QaRunAutomationResult {
   };
 }
 
-/** Whether any stage reported at all. */
 export function hasStageResults(automation: QaRunAutomationResult): boolean {
   return automation.verify !== null || automation.quality !== null;
 }
 
-/** The stages in display order, reported or not. */
 export function automationStages(
   automation: QaRunAutomationResult,
 ): Array<{ stage: QaAutomationStage; result: QaStageResult | null }> {
@@ -279,11 +230,6 @@ export function stageResultFor(
   return stage ? automation[stage] : null;
 }
 
-/**
- * One item's automated result. Null for a manual item, and for anything that
- * is not an object. An object with no recognisable status reads as `unknown`
- * rather than disappearing: CI said something about this item.
- */
 export function normalizeAutomatedResult(
   raw: unknown,
 ): QaAutomatedItemResult | null {
@@ -315,8 +261,6 @@ export function normalizeDispatch(raw: unknown): QaAutomationDispatch {
         : null,
   };
 }
-
-/* ── Labels ──────────────────────────────────────────────────────────────── */
 
 const AUTOMATED_STATUS_LABELS: Record<QaAutomatedStatus, string> = {
   passed: 'Passed',
@@ -374,11 +318,6 @@ export function automatedStatusLabel(status: QaAutomatedStatus): string {
   return AUTOMATED_STATUS_LABELS[status] ?? 'Unknown';
 }
 
-/**
- * A pass CI did not confirm: an older pipeline reports only failures, so the
- * backend inferred this one from the test's absence in that list. Only a pass
- * can be unconfirmed — an inferred flag on anything else is ignored.
- */
 export function isUnconfirmedPass(
   result: Pick<QaAutomatedItemResult, 'status' | 'inferred'>,
 ): boolean {
@@ -390,7 +329,6 @@ export const UNCONFIRMED_PASS_LABEL = 'Passed (not confirmed)';
 export const UNCONFIRMED_PASS_HINT =
   "Older pipeline: this test wasn't in the failure list, but its pass wasn't reported. Update the pipeline to confirm passes.";
 
-/** The badge's word: "Passed", or "Passed (not confirmed)" for an inferred pass. */
 export function automatedBadgeLabel(
   status: QaAutomatedStatus,
   inferred = false,
@@ -404,17 +342,12 @@ export function automatedStatusTone(status: QaAutomatedStatus): QaTone {
   return AUTOMATED_STATUS_TONES[status] ?? 'neutral';
 }
 
-/** "This spec" / "Whole suite" / "Stage result"; null when CI gave no scope. */
 export function automatedScopeLabel(
   scope: QaAutomatedScope | null,
 ): string | null {
   return scope ? (SCOPE_LABELS[scope] ?? null) : null;
 }
 
-/**
- * The scope beside an item's badge. Null for an unlinked item: "Stage result"
- * there would read as though the stage's verdict were the item's.
- */
 export function itemScopeLabel(
   result: Pick<QaAutomatedItemResult, 'status' | 'scope'>,
 ): string | null {
@@ -429,17 +362,14 @@ export function automatedSourceLabel(source: QaAutomatedSource | null): string {
     : 'Automated test';
 }
 
-/** "Verify" / "Quality". */
 export function stageName(stage: QaAutomationStage): string {
   return STAGE_NAMES[stage] ?? stage;
 }
 
-/** What a stage runs: "browser & API tests" / "unit tests". */
 export function stageCoverage(stage: QaAutomationStage): string {
   return STAGE_COVERAGE[stage] ?? 'tests';
 }
 
-/** "Verify — browser & API tests". */
 export function stageTitle(stage: QaAutomationStage): string {
   return `${stageName(stage)} — ${stageCoverage(stage)}`;
 }
@@ -452,12 +382,8 @@ export function stageRunTone(status: QaStageRunStatus | null): QaTone {
   return status ? (STAGE_RUN_TONES[status] ?? 'neutral') : 'neutral';
 }
 
-/* ── The one-sentence description ────────────────────────────────────────── */
-
 export interface AutomatedSentenceContext {
-  /** The run's commit, for "not run for a1b2c3d yet". */
   commitSha?: string | null;
-  /** The stage this result came from, to say WHY a result is unknown. */
   stageResult?: QaStageResult | null;
 }
 
@@ -503,7 +429,6 @@ function notRunSentence(commitSha: string | null | undefined): string {
     : 'Automated: not run for this commit yet';
 }
 
-/** The kind of test an unlinked item lacks: quality-stage items are unit tests. */
 function unlinkedTestKind(
   result: Pick<QaAutomatedItemResult, 'source' | 'stage'>,
 ): string {
@@ -512,10 +437,6 @@ function unlinkedTestKind(
   return result.source === 'bruno' ? 'an API test' : 'a Playwright test';
 }
 
-/**
- * "Not linked to a Playwright test. Check this by hand." — the item names no
- * test, so no CI result speaks for it, whatever its stage did.
- */
 export function unlinkedSentence(
   result: Pick<QaAutomatedItemResult, 'source' | 'stage'>,
 ): string {
@@ -529,11 +450,6 @@ const STAGE_CONTEXT_VERBS: Record<QaStageRunStatus, string> = {
   cancelled: 'was cancelled',
 };
 
-/**
- * Secondary context for an unlinked item: "For context: the Verify stage
- * passed, but no test in it is linked to this item." Null for any other
- * status, and when the stage's verdict is not known.
- */
 export function unlinkedStageNote(
   result: Pick<QaAutomatedItemResult, 'status' | 'stage'>,
   stageResult: QaStageResult | null,
@@ -544,10 +460,6 @@ export function unlinkedStageNote(
   return `For context: the ${stageName(result.stage)} stage ${verb}, but no test in it is linked to this item.`;
 }
 
-/**
- * What a report's checklist table prints under an item's badge: the unlinked
- * sentence, else the scope ("This spec"); null when CI gave no scope.
- */
 export function automatedCellNote(
   result: QaAutomatedItemResult,
 ): string | null {
@@ -556,13 +468,6 @@ export function automatedCellNote(
     : automatedScopeLabel(result.scope);
 }
 
-/**
- * "Automated: failed in e2e/checkout.spec.ts", "Automated: passed (whole suite
- * green)", "Automated: verify stage failed", "Automated: not run for a1b2c3d
- * yet", "Automated: unknown — more failures than listed". An inferred pass
- * says so: "Automated: passed in e2e/home.spec.ts (not confirmed)". An item
- * with no test: "Not linked to a Playwright test. Check this by hand."
- */
 export function automatedSentence(
   result: QaAutomatedItemResult,
   context: AutomatedSentenceContext = {},
@@ -580,11 +485,6 @@ export function automatedSentence(
 export const AUTOMATED_DIFFERS_HINT =
   'Automated result differs from the recorded status';
 
-/**
- * True only when both sides are a verdict and they disagree: recorded Passed
- * with automated Failed, or the reverse. Informational — the recorded status
- * is the tester's and stays as they set it.
- */
 export function automatedDiffers(
   recorded: QaRunItemStatus,
   automated: QaAutomatedStatus,
@@ -595,18 +495,13 @@ export function automatedDiffers(
   );
 }
 
-/* ── Stage figures ───────────────────────────────────────────────────────── */
-
-/** The most failures listed on screen or paper; the rest are counted. */
 export const MAX_LISTED_FAILURES = 20;
 
-/** "18 / 20 passed", or null when CI did not send both numbers. */
 export function stageTestsLabel(tests: QaStageTests | null): string | null {
   if (!tests || tests.passed === null || tests.total === null) return null;
   return `${tests.passed} / ${tests.total} passed`;
 }
 
-/** Passed share of the total, 0..100, for the slim bar. Null when unknown. */
 export function stagePassShare(tests: QaStageTests | null): number | null {
   if (!tests || tests.passed === null || !tests.total) return null;
   return Math.min(100, Math.max(0, (tests.passed / tests.total) * 100));
@@ -625,10 +520,6 @@ function unlistedCount(tests: QaStageTests): number {
   );
 }
 
-/**
- * "3 more failures not listed" when CI truncated the list (or sent more than
- * the page shows). Null when every failure is listed.
- */
 export function unlistedFailuresNote(
   tests: QaStageTests | null,
 ): string | null {
@@ -640,10 +531,6 @@ export function unlistedFailuresNote(
   return `${hidden} more ${hidden === 1 ? 'failure' : 'failures'} not listed.`;
 }
 
-/**
- * The stage's failures disclosure: "Show 2 failures", "Show 20 of 23
- * failures", "Hide …" once open. Null when nothing is listed.
- */
 export function failuresToggleLabel(
   tests: QaStageTests | null,
   open: boolean,
@@ -656,7 +543,6 @@ export function failuresToggleLabel(
   return `${verb} ${listed} ${listed === 1 ? 'failure' : 'failures'}`;
 }
 
-/** "No automated results for main @ a1b2c3d yet." */
 export function noAutomationText(
   branch: string,
   commitSha: string | null | undefined,
@@ -664,21 +550,13 @@ export function noAutomationText(
   return `No automated results for ${commitLabel(branch, commitSha)} yet.`;
 }
 
-/* ── Starting Playwright ─────────────────────────────────────────────────── */
-
-/** Every 20 s after a dispatch, for up to 10 minutes. */
 export const AUTOMATION_POLL_INTERVAL_MS = 20_000;
 export const AUTOMATION_POLL_WINDOW_MS = 10 * 60_000;
 
-/** The people who start runs start Playwright on them. The server decides. */
 export function roleCanDispatch(role: AppRole | null | undefined): boolean {
   return roleCanStartRun(role);
 }
 
-/**
- * Why the button is disabled on this run, or null when it is not. Said to
- * everyone offered the button, including viewers who cannot reopen the run.
- */
 export function dispatchBlockedReason(
   run: Pick<QaRun, 'status'>,
 ): string | null {
@@ -687,7 +565,6 @@ export function dispatchBlockedReason(
     : null;
 }
 
-/** The same, beside the "Reopen run" button a viewer who may reopen is offered. */
 export const REOPEN_TO_RUN_PLAYWRIGHT =
   'This run is signed off. Reopen it to run Playwright.';
 
@@ -704,22 +581,16 @@ function sameCommit(a: string, b: string): boolean {
   return left.startsWith(right) || right.startsWith(left);
 }
 
-/** Whether the workflow will test a newer commit than the run's. */
 function branchMoved(
   dispatch: QaAutomationDispatch,
   runSha: string | null,
 ): boolean {
   if (dispatch.targetsRunCommit !== null) return !dispatch.targetsRunCommit;
-  // An older backend without the flag: compare the shas it did send.
   return Boolean(
     dispatch.headSha && runSha && !sameCommit(dispatch.headSha, runSha),
   );
 }
 
-/**
- * "The branch has moved to 9f8e7d6 — results will attach to that commit, not
- * this run's a1b2c3d." Null when the workflow tests the run's own commit.
- */
 export function dispatchMovedWarning(
   dispatch: QaAutomationDispatch,
   run: Pick<QaRun, 'commitSha'>,
@@ -733,10 +604,6 @@ export function dispatchMovedWarning(
   return `The branch has moved to ${head} — results will attach to that commit, not this run's ${runSha}.`;
 }
 
-/**
- * Whether the verify stage has reported for this run since `sinceMs`, so
- * polling can stop early. A report still marked running does not count.
- */
 export function verifySettledSince(
   automation: QaRunAutomationResult,
   sinceMs: number,
@@ -748,9 +615,7 @@ export function verifySettledSince(
 
 export interface QaDispatchError {
   message: string;
-  /** True when signing in again is the fix: show a sign-in link. */
   signIn: boolean;
-  /** One "repo — reason" line per repository GitHub refused, when the server listed them. */
   failures: string[];
 }
 
@@ -770,7 +635,6 @@ function errorCode(cause: unknown): string {
 }
 
 const MAX_SERVER_MESSAGE = 240;
-/** The framework's stock reason phrases say nothing the status does not. */
 const GENERIC_HTTP_TEXT: ReadonlySet<string> = new Set([
   'forbidden',
   'forbidden resource',
@@ -782,11 +646,6 @@ const GENERIC_HTTP_TEXT: ReadonlySet<string> = new Set([
 const MAX_FAILURE_LINES = 20;
 const REFUSED_FALLBACK = 'GitHub refused to start Playwright.';
 
-/**
- * A server sentence that is safe to show: one short line of plain text.
- * Anything that looks like markup (a proxy's HTML error page) is dropped, so
- * the caller falls back to its own copy instead of showing raw HTML.
- */
 function plainMessage(raw: string | null): string | null {
   if (!raw || /<\s*\/?\s*[a-z!]/i.test(raw)) return null;
   const line = raw.replace(/\s+/g, ' ').trim();
@@ -805,7 +664,6 @@ function errorMessage(cause: unknown): string | null {
   return plainMessage(text(message));
 }
 
-/** "logistics2cicd-fe — GitHub refused: no write access" */
 export function dispatchFailureLine(
   repoFullName: string | null | undefined,
   message: string | null | undefined,
@@ -850,7 +708,6 @@ const SIGNED_OFF_ERROR =
 const DISPATCH_FALLBACK =
   'Playwright could not be started. Try again in a moment.';
 
-/** Statuses where the server's own sentence is the explanation worth showing. */
 function usesServerMessage(status: number | null): boolean {
   return status === 400 || status === 403 || status === 409 || status === 422;
 }
@@ -869,7 +726,6 @@ function dispatchMessage(status: number | null, cause: unknown): string {
   return DISPATCH_FALLBACK;
 }
 
-/** A failed dispatch as something to show, and whether to offer sign-in. */
 export function dispatchError(cause: unknown): QaDispatchError {
   const failures = failureLines(cause);
   const known = CODE_ERRORS[errorCode(cause)];
@@ -882,10 +738,6 @@ export function dispatchError(cause: unknown): QaDispatchError {
   };
 }
 
-/**
- * Where "Sign in again" goes: login, then straight back to this project —
- * the same `next` shape the project page's own sign-in links use.
- */
 export function qaSignInHref(projectId: string): string {
   return `/login?next=/projects/${encodeURIComponent(projectId)}`;
 }

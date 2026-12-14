@@ -44,7 +44,6 @@ export function checklist(overrides: Partial<QaChecklist> = {}): QaChecklist {
   };
 }
 
-/** A 409/403/404 shaped like the ApiError request() throws. */
 export function apiError(status: number, message?: string) {
   return Object.assign(new Error(`Request failed with status ${status}`), {
     status,

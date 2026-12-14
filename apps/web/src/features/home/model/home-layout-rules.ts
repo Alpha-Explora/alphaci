@@ -1,11 +1,3 @@
-/* What each role's Home lays out and reads. Pure: no React, no fetch.
- *
- * One rule, one table. A layout is at most 5 metrics, 2 main blocks and 2
- * side blocks, so Home still fits one screen at 1024x720 and up. When the QA
- * capability is off, a Developer and a Product owner keep their Home with
- * run-based blocks in place of the QA ones; the QA Team gets the team
- * dashboard (homePersonaFor). */
-
 import { createRepositoryHref } from '@/features/teams/project-folders';
 
 import { newProjectHref } from './home-rules';
@@ -39,7 +31,6 @@ type LayoutKey =
   | 'product-owner-no-qa';
 
 const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
-  /* Today's team dashboard, rendered as is: its rail and blocks are its own. */
   team: {
     persona: 'team',
     qa: false,
@@ -54,7 +45,6 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
       qaOverview: false,
     },
   },
-  /* "What do I fix next?" Activity is never read. */
   developer: {
     persona: 'developer',
     qa: true,
@@ -85,7 +75,6 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
     shortcuts: ['add-repository', 'projects', 'runs'],
     needs: { ...ROLE_HOME_NEEDS, ...NO_QA },
   },
-  /* "What do I verify next?" No N: the QA Team creates nothing. */
   qa: {
     persona: 'qa',
     qa: true,
@@ -101,7 +90,6 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
     shortcuts: ['projects', 'runs'],
     needs: ROLE_HOME_NEEDS,
   },
-  /* "What can ship, and what's stuck?" Lead and admin. */
   'product-owner': {
     persona: 'product-owner',
     qa: true,
@@ -115,7 +103,6 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
     main: ['ready-for-production', 'branch-health'],
     side: ['needs-attention', 'quality'],
     shortcuts: ['create-project', 'projects', 'runs'],
-    // History feeds the get-started journey an empty team shows a Product owner.
     needs: { ...ROLE_HOME_NEEDS, history: true },
   },
   'product-owner-no-qa': {
@@ -144,15 +131,12 @@ function layoutKey(
   return `${persona}-no-qa`;
 }
 
-/** The role's Home: metrics, blocks, shortcuts and what to read. */
 export function homeLayoutFor(input: {
   appRole: AppRole | null | undefined;
   qaChecklistsEnabled: boolean;
 }): HomeLayout {
   return LAYOUTS[layoutKey(homePersonaFor(input), input.qaChecklistsEnabled)];
 }
-
-/* ── Keyboard shortcuts ─────────────────────────────────────────────────── */
 
 export const HOME_SHORTCUTS: Readonly<Record<HomeShortcutId, HomeShortcut>> = {
   'add-repository': { id: 'add-repository', key: 'n', label: 'Add repository' },
@@ -161,11 +145,6 @@ export const HOME_SHORTCUTS: Readonly<Record<HomeShortcutId, HomeShortcut>> = {
   runs: { id: 'runs', key: 'r', label: 'View Runs' },
 };
 
-/**
- * Where a shortcut goes. N is Add repository for a Developer (the wizard,
- * scoped to the team) and Create Project for a Product owner (the Projects
- * page, New Project dialog open); the QA Team has no N.
- */
 export function homeShortcutHref(
   id: HomeShortcutId,
   groupId: string | null,
@@ -182,7 +161,6 @@ export function homeShortcutHref(
   }
 }
 
-/** The href for a pressed key, among the layout's shortcuts; null when it is not one. */
 export function dashboardShortcutHref(
   key: string,
   shortcuts: ReadonlyArray<HomeShortcutId>,
@@ -192,13 +170,6 @@ export function dashboardShortcutHref(
   return match ? homeShortcutHref(match, groupId) : null;
 }
 
-/* ── Block states ───────────────────────────────────────────────────────── */
-
-/**
- * The sections each block waits on, its own source first. Only the first can
- * fail the block: a block whose scope came from the QA overview still renders
- * the team's data when that read failed.
- */
 const BLOCK_SOURCES: Readonly<Record<HomeBlockId, readonly HomeSectionKey[]>> =
   {
     'returned-by-qa': ['qaOverview', 'folders'],
@@ -227,7 +198,6 @@ export function homeBlockState(
   };
 }
 
-/** The metric rail waits for everything the layout reads. */
 export function homeMetricsLoading(states: HomeSectionStates): boolean {
   return Object.values(states).some((state) => state.status === 'loading');
 }

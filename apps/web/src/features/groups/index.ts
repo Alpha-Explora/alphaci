@@ -1,8 +1,3 @@
-/* Domain barrel — shared types and pure rules only.
- *
- * Actions are imported from their own slice (`@/features/groups/detail`,
- * `@/features/groups/members`, …) so a consumer pulls in one action rather
- * than the whole domain. */
 export type {
   DeliveryProject,
   GroupActivityItem,
@@ -52,7 +47,6 @@ export {
   resolveCanCreateProject,
   resolveCanCreateRepository,
 } from './model/creation-role-rules';
-/* Who manages a Project's members, and the link to its members panel. */
 export {
   canManageProjectMembers,
   PROJECT_MEMBERS_ANCHOR,

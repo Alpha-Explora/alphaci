@@ -20,7 +20,6 @@ export function SetupTabHeader({
   form: CreateProjectFormState;
   isExistingMode: boolean;
   projectCatalog: ProjectOptionsCatalogState;
-  /** False when the page around the form already names it. */
   showTitle?: boolean;
 }>) {
   const title = isExistingMode

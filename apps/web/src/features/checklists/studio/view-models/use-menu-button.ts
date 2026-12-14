@@ -2,20 +2,10 @@
 
 import { useEffect, useState, type KeyboardEvent, type RefObject } from 'react';
 
-/* The WAI-ARIA menu-button pattern, as behaviour only: the view supplies the
- * markup (button[aria-haspopup] + [role=menu] > [role=menuitem]).
- *
- *   - Enter / Space / ArrowDown on the button opens and focuses the first item;
- *     ArrowUp opens on the last.
- *   - ArrowUp / ArrowDown / Home / End move between items, wrapping.
- *   - Escape closes and returns focus to the button; Tab closes and lets focus
- *     move on; a pointer press outside closes without stealing focus. */
-
 type Focus = 'first' | 'last';
 
 const ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
 
-/** The item to focus next. `index` is -1 when focus is not on an item. */
 function step(key: string, index: number, count: number): number | null {
   if (key === 'ArrowDown') return (index + 1) % count;
   if (key === 'ArrowUp') return index <= 0 ? count - 1 : index - 1;
@@ -25,22 +15,18 @@ function step(key: string, index: number, count: number): number | null {
 }
 
 export interface MenuButtonRefs {
-  /** The button with aria-haspopup="menu". */
   triggerRef: RefObject<HTMLButtonElement | null>;
-  /** The element with role="menu". */
   menuRef: RefObject<HTMLDivElement | null>;
 }
 
 export interface MenuButton {
   open: boolean;
   toggle: () => void;
-  /** Close; focus returns to the button unless `returnFocus` is false. */
   close: (returnFocus?: boolean) => void;
   onTriggerKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   onMenuKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
 }
 
-/** The view owns the refs (it renders the elements); this owns the behaviour. */
 export function useMenuButton({
   triggerRef,
   menuRef,

@@ -1,6 +1,3 @@
-/* Semantic test coverage: each story's acceptance criteria against its QA
- * test cases, as the server assessed them. Pure types. */
-
 export type CriterionStatus = 'covered' | 'weak' | 'uncovered';
 export type StoryCoverageStatus =
   'covered' | 'gaps' | 'untested' | 'no_criteria';

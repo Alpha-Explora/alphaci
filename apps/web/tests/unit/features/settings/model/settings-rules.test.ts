@@ -17,7 +17,6 @@ describe('canSeeTeamSettingsTab', () => {
     expect(canSeeTeamSettingsTab('member', 'admin')).toBe(true);
   });
 
-  /* Allow-lists on both axes: a role nobody named gets nothing. */
   it('hides it from members, viewers, QA and unknown roles', () => {
     expect(canSeeTeamSettingsTab('member', 'member')).toBe(false);
     expect(canSeeTeamSettingsTab('viewer', 'member')).toBe(false);

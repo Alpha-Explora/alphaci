@@ -14,19 +14,11 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 export interface ProjectDetailViewModel {
   overview: ProjectOverviewResponse | null;
   status: ProjectStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   reload: () => void;
-  /**
-   * Org every new repository is provisioned into. Undefined when unknown —
-   * its only use is labelling repos outside it, so a failed read just means
-   * the badge does not render.
-   */
   enforcedOrg: string | undefined;
-  /** True while the disconnect request is in flight. */
   isDeleting: boolean;
   deleteError: string | null;
-  /** Cleared by the view when the confirmation is dismissed. */
   setDeleteError: (message: string | null) => void;
   confirmDelete: boolean;
   setConfirmDelete: (open: boolean) => void;
@@ -38,14 +30,11 @@ export interface ProjectDetailViewModel {
   setDeleteSonarProjectOptIn: (optIn: boolean) => void;
   confirmRepoNameInput: string;
   setConfirmRepoNameInput: (value: string) => void;
-  /** Resolves true when the project is gone and the caller should navigate. */
   disconnect: () => Promise<boolean>;
 }
 
-/** ViewModel for one project's detail surface. */
 export function useProjectDetailViewModel(options: {
   projectId: string;
-  /** Only fetch once the session is known good and the viewer is not a guest. */
   enabled: boolean;
 }): ProjectDetailViewModel {
   const { projectId, enabled } = options;
@@ -100,9 +89,7 @@ export function useProjectDetailViewModel(options: {
       .then((org) => {
         if (active) setEnforcedOrg(org);
       })
-      .catch(() => {
-        // Non-critical: the External badge simply will not render.
-      });
+      .catch(() => {});
 
     return () => {
       active = false;
@@ -125,20 +112,8 @@ export function useProjectDetailViewModel(options: {
         },
         project.repoFullName,
       );
-      // Stays true: the project is gone and the caller is navigating away.
       return true;
     } catch (error) {
-      /*
-       * The server's reason, not a stand-in for it.
-       *
-       * When GitHub refuses to delete the repository the backend keeps the
-       * project and answers 409 with why (and likewise when a Render/Vercel
-       * deployment or the SonarCloud project could not be deleted): the organisation restricts OAuth
-       * apps, the token lacks delete_repo, the session needs signing in again.
-       * This used to replace every one of those with "verify permissions and
-       * try again", and before that the refusal arrived inside a success, so
-       * two deletions GitHub had refused were reported as done.
-       */
       setDeleteError(
         workspacePermissionErrorMessage(
           error,

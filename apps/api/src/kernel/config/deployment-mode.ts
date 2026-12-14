@@ -1,12 +1,3 @@
-/**
- * Deployment mode and storage driver, parsed once and shared by env validation
- * and AppConfig so both answer the same way.
- *
- * These are a deployment axis, separate from ALPHACI_EDITION (which selects a
- * product composition). A self-hosted appliance runs the saas or enterprise
- * edition on its own Postgres; it is not a different product.
- */
-
 export const DEPLOYMENT_MODES = ['saas', 'selfhosted'] as const;
 export type DeploymentMode = (typeof DEPLOYMENT_MODES)[number];
 
@@ -25,11 +16,6 @@ function nonBlank(env: EnvLike, key: string): boolean {
   return typeof value === 'string' && value.trim() !== '';
 }
 
-/**
- * ALPHACI_DEPLOYMENT_MODE. Unset means `saas`, which keeps every existing
- * deployment exactly as it was. `selfhosted` turns on the self-hosted rules in
- * env validation (postgres sessions, no Supabase, a public URL).
- */
 export function parseDeploymentMode(env: EnvLike): DeploymentMode {
   const raw = trimmedLower(env, 'ALPHACI_DEPLOYMENT_MODE');
   if (raw === '') {
@@ -45,17 +31,6 @@ export function parseDeploymentMode(env: EnvLike): DeploymentMode {
   return mode;
 }
 
-/**
- * STORAGE_DRIVER selects where QA screenshot bytes live.
- *
- *   postgres  bytea in projects.qa_attachment_objects, served by the backend.
- *   supabase  the private qa-attachments Storage bucket (service role key).
- *
- * Unset: `supabase` when SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is present
- * (SaaS, unchanged), otherwise `postgres`. Self-hosted always defaults to
- * `postgres`, and rejects `supabase` outright so a leftover SUPABASE_* value
- * cannot quietly route bytes to a hosted provider.
- */
 export function resolveStorageDriver(
   env: EnvLike,
   mode: DeploymentMode,

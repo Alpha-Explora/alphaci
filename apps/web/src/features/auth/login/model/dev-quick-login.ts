@@ -6,11 +6,6 @@ interface DevQuickLoginEligibilityInput {
   apiBaseUrlConfigured: boolean;
 }
 
-/**
- * Returns true only for an explicitly enabled local development build whose
- * browser and API both resolve to HTTP loopback origins. The backend applies
- * an independent guard as well.
- */
 export function canUseDevQuickLogin({
   nodeEnv,
   featureFlag,

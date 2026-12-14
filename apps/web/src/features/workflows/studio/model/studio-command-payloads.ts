@@ -47,18 +47,9 @@ export interface SetupExistingRepoPayloadInput {
   coverageThreshold: string;
   outputFileName: string;
   deploymentProvisioning: SetupProjectRequest['deploymentProvisioning'];
-  /**
-   * The new Project's name, trimmed and validated by the caller; null when
-   * the repository is filed into an existing Project, which keeps its name.
-   */
   projectName: string | null;
 }
 
-/**
- * Where an existing repository is filed: a blocker (no Project for a
- * Developer, no Feature yet) stops it; an existing Project needs no name;
- * otherwise the new Project's name must be valid.
- */
 export function existingRepoFiling(input: {
   deliveryProjectId: string | undefined;
   projectName: string;

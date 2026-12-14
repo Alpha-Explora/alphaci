@@ -48,11 +48,6 @@ export class UsageQuotaService implements UsageQuotaPort {
     private readonly capabilityResolver: CapabilityResolverPort,
   ) {}
 
-  /**
-   * Called by runtime composition after provider policies are constructed.
-   * Keeping registration one-way means billing never imports runtime or a
-   * provider implementation just to render the usage screen.
-   */
   registerManagedQuota(definition: ManagedQuotaDefinition): void {
     const existing = this.managedQuotaDefinitions.get(definition.providerId);
     if (existing && existing.quotaCode !== definition.quotaCode) {
@@ -72,8 +67,6 @@ export class UsageQuotaService implements UsageQuotaPort {
     userId: string,
     internal: boolean,
   ): Promise<UsageMeResponse> {
-    // Internal users share the same database as the paid platform but are never
-    // quota-limited, so quotas read as disabled and nothing prompts an upgrade.
     const enabled = this.enabled() && !internal;
     const config = this.configService.getOrThrow<AppConfig>('app');
     const plan =
@@ -107,10 +100,6 @@ export class UsageQuotaService implements UsageQuotaPort {
       return;
     }
 
-    // Internal users (company GitHub org members, is_internal=true) are exempt
-    // from usage quotas, mirroring the entitlement bypass in SubscriptionService.
-    // The paid platform (is_internal=false) keeps every limit despite sharing
-    // this database.
     const internal = await this.isInternalUser(userId);
     if (internal) {
       return;
@@ -133,19 +122,6 @@ export class UsageQuotaService implements UsageQuotaPort {
     }
   }
 
-  /**
-   * Platform-wide capacity guard for managed provisioning.
-   *
-   * Managed ('flowci_managed') targets all share a single Render/Vercel account,
-   * so per-user quotas cannot protect that shared account from the aggregate of
-   * every user. This counts managed targets across ALL users for the provider
-   * and refuses new ones once the configured fleet cap is reached, pointing the
-   * user at BYO. A cap of 0 (default) means unlimited / disabled.
-   *
-   * Note: this is a soft cap — the count-then-insert is not atomic, so a burst
-   * of concurrent creates may overshoot by a few. That is acceptable for a
-   * coarse safety ceiling; the per-user quota remains the hard per-tenant limit.
-   */
   async assertManagedFleetCapacity(
     fact: ManagedFleetCapacityFact,
   ): Promise<void> {
@@ -195,13 +171,6 @@ export class UsageQuotaService implements UsageQuotaPort {
     return this.capabilityResolver.deployment().has('billing.usage-quotas');
   }
 
-  /**
-   * True when the user is an internal company user (stamped is_internal=true on
-   * the internal deployment via GITHUB_INTERNAL_ORG membership). Internal users
-   * are exempt from usage quotas even though they live in the same database as
-   * paid-platform users; this is the single seam that separates the two
-   * audiences, consistent with SubscriptionService.
-   */
   private async isInternalUser(userId: string): Promise<boolean> {
     const result = await this.databaseService.query<{
       is_internal: boolean | null;

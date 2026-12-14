@@ -23,16 +23,11 @@ export type SignedInAgent = ReturnType<typeof request.agent>;
 export interface E2eApplication {
   http: HttpServer;
   databaseUrl: string;
-  /** Calls that reached a faked external provider port. */
   externalCalls: RecordedCall[];
-  /** Scenario controls for the faked providers. */
   providers: {
-    /** Make GitHub Environment provisioning fail until reset. */
     failGithubEnvironments(fail: boolean): void;
-    /** Make GitHub workflow dispatch fail until reset. */
     failWorkflowDispatch(fail: boolean): void;
   };
-  /** Sign in through the real loopback quick-login session flow. */
   signIn(
     role?: 'admin' | 'member' | 'lead' | 'qa',
   ): Promise<{ agent: SignedInAgent; userId: string }>;
@@ -40,14 +35,12 @@ export interface E2eApplication {
     sql: string,
     params?: unknown[],
   ): Promise<T[]>;
-  /** Listen on all interfaces so a container can reach the API; returns the port. */
   listen(): Promise<number>;
   close(): Promise<void>;
 }
 
 const QUICK_LOGIN_GITHUB_USER_ID = 'alphaci-local-dev-quick-login';
 
-// Synchronous GitHub port members read during module construction.
 const GITHUB_SYNC_MEMBERS = {
   silent: {
     getEnforcedOrg: () => 'e2e-org',
@@ -56,22 +49,10 @@ const GITHUB_SYNC_MEMBERS = {
   },
 };
 
-/**
- * Boot the real AppModule and HTTP middleware against the E2E database. Only
- * external provider ports are replaced, with recording fakes.
- */
 export async function startApplication(
   options: {
-    /** Extra GitHub port calls a scenario expects, recorded then answered. */
     githubAnswers?: Record<string, (...args: unknown[]) => unknown>;
-    /** Extra CI port calls a scenario expects, recorded then answered. */
     ciAnswers?: Record<string, (...args: unknown[]) => unknown>;
-    /**
-     * The GitHub access token a signed-in user's session holds. Dev quick-login
-     * never runs OAuth, so its session has none; a user who signed in with
-     * GitHub always does. Scenarios that need one pass a placeholder here. The
-     * faked GitHub ports never send it anywhere.
-     */
     githubAccessToken?: string;
   } = {},
 ): Promise<E2eApplication> {
@@ -105,8 +86,6 @@ export async function startApplication(
         answers: {
           createTarget: (input) => {
             providerTargets += 1;
-            // Like the real clients, report the account the project was
-            // created under; Vercel's CI secrets need it.
             const { vercelOrgId } = input as { vercelOrgId?: string };
             return Promise.resolve({
               id: 'e2e-' + provider + '-' + String(providerTargets),
@@ -142,8 +121,6 @@ export async function startApplication(
   });
   configureHttpApplication(app);
   if (options.githubAccessToken !== undefined) {
-    // Runs after the session middleware, before the routes: every signed-in
-    // session gets the placeholder token, as an OAuth sign-in would store it.
     const githubAccessToken = options.githubAccessToken;
     app.use((req: Request, _res: Response, next: NextFunction) => {
       if (req.session?.userId && !req.session.githubAccessToken) {

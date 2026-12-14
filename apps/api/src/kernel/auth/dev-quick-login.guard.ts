@@ -9,14 +9,6 @@ import type { Request } from 'express';
 
 import type { AppConfig } from '#kernel/config/app.config';
 
-/**
- * Protects the local development fixture-login endpoint.
- *
- * This intentionally has stricter requirements than DevOnlyGuard. The
- * endpoint is enabled only by an explicit development flag and is reachable
- * only from a loopback request. A missing or unrecognized condition is hidden
- * as a 404 so it does not become a discoverable authentication surface.
- */
 @Injectable()
 export class DevQuickLoginGuard implements CanActivate {
   constructor(private readonly configService: ConfigService) {}

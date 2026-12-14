@@ -161,7 +161,6 @@ describe('DeploymentTargetsService', () => {
   let vercelPolicy: DeploymentProviderPolicy;
 
   let service: DeploymentTargetsService;
-  /** The service as beforeEach builds it, with a GitHub Actions double. */
   let buildService: (githubActions?: unknown) => DeploymentTargetsService;
 
   beforeEach(() => {
@@ -183,12 +182,6 @@ describe('DeploymentTargetsService', () => {
     clientRegistry.getClient.mockReturnValue(vercelClient);
     usageQuotaService.assertWithinLimit.mockResolvedValue(undefined);
     usageQuotaService.assertManagedFleetCapacity.mockResolvedValue(undefined);
-    // app_role is the authority for reinstallDeploymentSecrets (see
-    // persona-access.rules.ts's canManageProjectLifecycle); default to a
-    // persona allowed to reinstall so tests unrelated to the role gate do
-    // not each need to set it.
-    // 'admin' passes both the hosting gate (admin | member) and the
-    // lifecycle gate (admin | lead).
     appRoleLookup.findAppRole.mockResolvedValue('admin');
     configService.getOrThrow.mockReturnValue({
       envProvisioning: {
@@ -243,14 +236,6 @@ describe('DeploymentTargetsService', () => {
     service = buildService();
   });
 
-  /*
-   * The resolver used to reach no policy at all - it was built without its
-   * registry - and every managed target was created as `provider_native`.
-   * The secrets installers ignore that strategy, so the targets existed and
-   * their pipelines could never deploy. A provider with a policy never
-   * answers `provider_native`, so seeing it means the wiring broke, and the
-   * target must not be created.
-   */
   it('refuses to create a target when the strategy fell back to provider_native', async () => {
     const unwired = new DeploymentTargetsService(
       projectReferenceLookup,
@@ -1389,9 +1374,6 @@ describe('DeploymentTargetsService', () => {
       },
     );
 
-    // No ownershipMode/providerConnectionId on the target means
-    // resolveProviderToken throws — this exercises the graceful fallback
-    // just as a network-level failure from the provider client would.
     await expect(
       service.syncDeploymentTarget('project-1', 'target-1', 'user-1'),
     ).resolves.toMatchObject({
@@ -1518,7 +1500,6 @@ describe('DeploymentTargetsService', () => {
       publicUrl: 'https://demo-backend-main.onrender.com',
       dashboardUrl: 'https://dashboard.render.com/web/srv-123',
     });
-    // Falls back to Render's naming convention when metadata has no URL.
     expect(targets[1]?.publicUrl).toBe('https://demo-backend-uat.onrender.com');
     expect(targets[2]).toMatchObject({
       publicUrl: 'https://demo-frontend.vercel.app',
@@ -1819,7 +1800,6 @@ describe('DeploymentTargetsService', () => {
       expect(result.hasMore).toBe(false);
       expect(result.next).toBeNull();
       expect(result.logs.length).toBeGreaterThan(0);
-      // Every mock line must already be normalised to the response shape.
       for (const entry of result.logs) {
         expect(entry).toMatchObject({
           id: expect.any(String),

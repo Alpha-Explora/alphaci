@@ -37,52 +37,6 @@ import {
   withPipelineContext,
 } from './jobs';
 
-/**
- * The environment pipeline: the package workflow that deploys the first
- * environment, and the promote workflow that carries a release to the next.
- */
-
-/**
- * Standalone secret-protection workflow seeded into every provisioned repo.
- *
- * Unlike the staged access/quality/package chain (which only watches
- * uat/main and authenticates against the platform), the env guard watches the
- * same protected branches and pull requests targeting them. It needs no
- * platform secrets and is fully self-contained:
- *
- *   1. Detect — scans the tracked tree for dotenv-style files (`.env`,
- *      `.env.local`, `backend/.env.production`, …) while allowing the
- *      committable placeholders `.env.example` / `.env.sample` /
- *      `.env.template` that the scaffold ships.
- *   2. Roll back — on push events it removes the offending file(s) in an
- *      automated follow-up commit (`[skip ci]` so the rollback does not
- *      re-trigger the full pipeline chain). If branch protection rejects the
- *      push, it degrades to a warning.
- *   3. Warn — opens (or comments on) a repo issue telling the committer the
- *      values remain in git history and every exposed secret must be rotated.
- *   4. Fail — the check itself fails on the offending commit, and because
- *      branch protection requires the `env-guard` context, a PR containing an
- *      environment file cannot be merged into uat/main.
- *
- * The rollback commit triggers one more guard run which finds a clean tree and
- * passes, so the loop always terminates. On fork pull requests the token is
- * read-only; the write steps are gated to `push` events so the guard still
- * detects and fails without attempting writes.
- */
-/**
- * The pipeline for a project with configured environments.
- *
- * Access and quality run on every environment's source branch. The package
- * stage builds and deploys only the FIRST environment, on a push to its
- * branch: it builds each container image once, registers an immutable release
- * with AlphaCI, has it signed, and deploys that release to the first
- * environment's targets. A push to any later environment's branch runs the
- * checks and stops. Later environments receive a release only when AlphaCI
- * dispatches the promotion workflow after a signed-in promotion, which deploys
- * the release's pinned commit and image digests to that environment's own
- * targets. There is no branch-to-target inference anywhere: every deploy job
- * names its environment ID, GitHub Environment, and target ID.
- */
 export function buildEnvironmentWorkflowBundle(
   ctx: StagedWorkflowContext,
   toolchain: ToolchainFragmentResult,
@@ -119,7 +73,6 @@ export function buildEnvironmentWorkflowBundle(
       dto.releaseSigning === 'server',
     ),
   ];
-  // Verify, as in the hosted bundle, needs a suite and somewhere deployed.
   if (
     (toolchain.apiVerification || toolchain.uiVerification) &&
     targets.length > 0
@@ -148,7 +101,6 @@ export function buildEnvironmentWorkflowBundle(
   };
 }
 
-/** A deploy job for one environment target, built by its provider's fragment. */
 function environmentDeployJob(
   ctx: StagedWorkflowContext,
   registry: WorkflowFragmentRegistry,
@@ -185,12 +137,6 @@ const imageJobId = (slot: string) => 'image-' + slot;
 
 const releaseImageOutput = (slot: string) => 'image-' + slot;
 
-/**
- * Slots whose target, in any environment, runs a container image built by
- * this pipeline. A later environment can need an image the first one does
- * not: a frontend on Vercel in test and on an on-prem host in production is
- * built from source in test and pulled by digest in production.
- */
 function containerSlots(
   registry: WorkflowFragmentRegistry,
   targets: StagedEnvironmentTarget[],
@@ -204,7 +150,6 @@ function containerSlots(
   ];
 }
 
-/** The image reference a target deploys, if its provider deploys one. */
 function targetArtifact(
   registry: WorkflowFragmentRegistry,
   target: StagedEnvironmentTarget,
@@ -232,11 +177,9 @@ function buildEnvironmentPackageWorkflowFile(
     ({ environmentId }) => environmentId === first.id,
   );
   const onFirstBranch = branchIsOneOf([first.sourceBranch]);
-  // A release carries only slots the first environment has a target for.
   const slots = containerSlots(registry, targets).filter((slot) =>
     firstTargets.some((target) => target.slot === slot),
   );
-  // An on-prem first environment is deployed and reported by its host.
   const hostDelivered =
     firstTargets.length > 0 &&
     firstTargets.every(({ provider }) => registry.deliveredByHost(provider));
@@ -246,8 +189,6 @@ function buildEnvironmentPackageWorkflowFile(
       {
         needs: ['build'],
         if: onFirstBranch,
-        // docker-build's scan job uploads SARIF; a reusable workflow that
-        // asks for more than its caller grants fails at startup.
         permissions: {
           contents: 'read',
           packages: 'write',
@@ -256,10 +197,6 @@ function buildEnvironmentPackageWorkflowFile(
         uses: `${CENTRAL_WORKFLOW_BASE}/docker-build.yml@${ctx.centralWorkflowRef}`,
         with: {
           'working-directory': ctx.servicePath,
-          // Named after the repository, which is unique in its owner, not the
-          // service name, which is free text: a GHCR package belongs to the
-          // repository that first pushed it, so two projects sharing a service
-          // name collided and the second one's push was refused with 403.
           'image-name': '${{ github.event.repository.name }}-' + slot,
           'push-image': true,
           'checkout-ref': HEAD_SHA_EXPR,
@@ -322,11 +259,6 @@ function buildEnvironmentPackageWorkflowFile(
         workflow_run: { workflows: [qualityName], types: ['completed'] },
         workflow_dispatch: {},
       },
-      /*
-       * Read-only for the whole workflow. The jobs that write (the image
-       * builds: packages, SARIF upload) grant it to themselves, so a job that
-       * only reads cannot push to the registry.
-       */
       permissions: { contents: 'read' },
       env: {
         ALPHACI_VALIDATE_URL,
@@ -379,7 +311,6 @@ function buildEnvironmentPackageWorkflowFile(
           : {
               'sign-release': {
                 needs: ['register-release'],
-                // Keyless Cloud KMS signing exchanges the job's OIDC token.
                 permissions: { contents: 'read', 'id-token': 'write' },
                 uses: `${CENTRAL_WORKFLOW_BASE}/sign-release.yml@${ctx.centralWorkflowRef}`,
                 with: {
@@ -392,8 +323,6 @@ function buildEnvironmentPackageWorkflowFile(
                     'service-account': releaseSigner.serviceAccount,
                   }),
                 },
-                // Named, not `inherit`: inheriting only works between repositories
-                // of one organization, and the central workflows live in another.
                 secrets: {
                   ALPHACI_TOKEN: '${{ secrets.ALPHACI_TOKEN }}',
                   ALPHACI_RELEASE_SIGNING_KEY:
@@ -469,12 +398,6 @@ function buildEnvironmentPackageWorkflowFile(
   };
 }
 
-/**
- * Deploys a registered release to one later environment. AlphaCI dispatches
- * it after a promotion; the inputs name the release, the deployment record,
- * and the destination environment. The commit and image digests come from
- * the release itself, so nothing is rebuilt for a container target.
- */
 function buildPromoteWorkflowFile(
   ctx: StagedWorkflowContext,
   registry: WorkflowFragmentRegistry,
@@ -482,7 +405,6 @@ function buildPromoteWorkflowFile(
   targets: StagedEnvironmentTarget[],
 ): StagedWorkflowFile {
   const slots = containerSlots(registry, targets);
-  // A host-delivered environment is never dispatched; its host pulls instead.
   const workflowTargets = targets.filter(
     ({ provider }) => !registry.deliveredByHost(provider),
   );

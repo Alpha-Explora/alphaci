@@ -44,12 +44,6 @@ export class AssignmentsRepository {
     private readonly outboxRepository: OutboxRepository,
   ) {}
 
-  /**
-   * Creates (or reactivates) an assignment. `UNIQUE (repository_id, user_id)`
-   * means history is preserved via state transitions on the same row, not new
-   * rows (hierarchy state and response contract) — re-assigning after a revoke resets the state
-   * machine back to pending.
-   */
   async createOrReset(input: {
     repositoryId: string;
     userId: string;
@@ -58,10 +52,6 @@ export class AssignmentsRepository {
     return this.createOrResetWithClient(this.databaseService, input);
   }
 
-  /**
-   * Transaction-aware variant used when assignment creation must be coupled
-   * to the sync state and grant outbox row. The caller owns the transaction.
-   */
   async createOrResetWithClient(
     client: SqlExecutor,
     input: {
@@ -134,10 +124,6 @@ export class AssignmentsRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /**
-   * The people currently assigned (desired_state = 'assigned') to a repository,
-   * with the name to show them. Revoked and revoking ones are not listed.
-   */
   async listAssignedPeopleForRepository(repositoryId: string): Promise<
     Array<{
       assignmentId: string;
@@ -170,7 +156,6 @@ export class AssignmentsRepository {
     }));
   }
 
-  /** Every currently-assigned (desired_state='assigned') row for a user across a whole group's repositories — cascade-on-removal (assignment cascade contract). */
   async listAssignedByUserWithinGroup(
     groupId: string,
     userId: string,
@@ -182,7 +167,6 @@ export class AssignmentsRepository {
     );
   }
 
-  /** Reads the cascade set using the caller's transaction connection. */
   async listAssignedByUserWithinGroupWithClient(
     client: SqlExecutor,
     groupId: string,
@@ -202,12 +186,6 @@ export class AssignmentsRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /**
-   * Which of `repositoryIds` already carry a live assignment for `userId`
-   * (desired 'assigned', effective 'pending' or 'active'). The Project
-   * fan-out skips these so adding a member twice never re-queues a verified
-   * grant; 'failed' and 'revoked' rows are reset by the fan-out instead.
-   */
   async listLiveRepositoryIdsForUserWithClient(
     client: SqlExecutor,
     userId: string,
@@ -228,11 +206,6 @@ export class AssignmentsRepository {
     return new Set(result.rows.map((row) => row.repository_id));
   }
 
-  /**
-   * Every desired-'assigned' assignment the user holds on a repository of one
-   * Project, with who created that repository (a creator keeps their own
-   * grant when removed from the Project).
-   */
   async listAssignedForUserInDeliveryProjectWithClient(
     client: SqlExecutor,
     deliveryProjectId: string,
@@ -275,13 +248,6 @@ export class AssignmentsRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /**
-   * Developer dashboard "My assigned repositories" (current hierarchy API contract GET
-   * /me/assigned-repositories). Field names match FE's MyAssignedRepository
-   * contract exactly (assignmentId, not the raw assignment id; groupId/
-   * systemId/deliveryProjectId + their *Name siblings for the breadcrumb;
-   * htmlUrl derived the same way RepositoriesRepository.toRecord derives it).
-   */
   async listActiveOrPendingForUserWithRepository(userId: string): Promise<
     Array<{
       assignmentId: string;
@@ -378,10 +344,6 @@ export class AssignmentsRepository {
     );
   }
 
-  /**
-   * A revoke request. Like a new grant request, it starts a fresh retry budget
-   * on the sync row, in the same statement.
-   */
   async setDesiredUnassignedWithClient(
     client: SqlExecutor,
     assignmentId: string,
@@ -452,10 +414,6 @@ export class AssignmentsRepository {
     return row ? this.toRecord(row) : null;
   }
 
-  /**
-   * A failed revoke stays 'revoking' — status is left untouched (never
-   * silently promoted to 'revoked') per hierarchy state-machine contract.
-   */
   async markRevokeFailed(
     assignmentId: string,
   ): Promise<AssignmentRecord | null> {

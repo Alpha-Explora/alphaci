@@ -1,28 +1,11 @@
-/**
- * current-projects-tour.ts
- *
- * Builds and returns a configured driver.js instance that guides users
- * through the Current Projects tab — the provisioned-project workspace.
- *
- * Client-only module — must never be imported in a Server Component.
- */
-
 import { driver, type DriveStep, type Driver } from 'driver.js';
 
 export interface TourCallbacks {
-  /** Called once when the tour finishes (completed all steps or user dismissed). */
   onFinished: () => void;
 }
 
-/**
- * The selector for the first step: the "Projects" heading at the top of the
- * projects view. It renders whenever the view does, so it is the guaranteed
- * anchor. (The name predates the heading, which replaced a team dropdown; the
- * anchor moved with it.)
- */
 const PROJECTS_LIST_SELECTOR = "[data-tour='projects-list']";
 
-/** Ordered tour steps anchored to DOM elements in workflow-current-tab.tsx. */
 function buildSteps(): DriveStep[] {
   return [
     {
@@ -41,16 +24,11 @@ function buildSteps(): DriveStep[] {
         title: 'Project sections',
         description:
           'Everything about this project lives here, grouped by what you came to do. Work holds Overview, Code and Pull requests. Pipeline holds the runs and the workflow configuration behind them. Delivery holds Hosting and Environment. Records is the audit trail, and Configuration is Settings — including deleting the project. Nothing sits outside these sections.',
-        // A vertical rail on the left: the popover belongs beside it, not
-        // under it. This said "bottom" while it was still a horizontal strip.
         side: 'right',
         align: 'start',
       },
     },
     {
-      // Lives inside the Delivery > Hosting section, so this step only appears
-      // when the tour is started from there. filterStepsForDom drops it
-      // otherwise rather than pointing at nothing.
       element: "[data-tour='deployment-targets']",
       popover: {
         title: 'Deployment targets',
@@ -63,15 +41,6 @@ function buildSteps(): DriveStep[] {
   ];
 }
 
-/**
- * Filters steps so that only those whose anchor element currently exists in
- * the DOM are included. The projects-list step is always retained — it is the
- * one element guaranteed to be rendered whenever this tour is launched.
- *
- * Most detail-pane anchors (tabs, deployment targets) only
- * appear when a project is selected; skipping absent steps prevents driver.js
- * from erroring or jumping to an off-screen position.
- */
 export function filterStepsForDom(steps: DriveStep[]): DriveStep[] {
   return steps.filter((step) => {
     const selector = step.element as string | undefined;
@@ -81,14 +50,6 @@ export function filterStepsForDom(steps: DriveStep[]): DriveStep[] {
   });
 }
 
-/**
- * Creates a configured driver.js instance for the Current Projects tour.
- * Steps are filtered to those present in the DOM at call time, so elements
- * that only render after project selection are skipped gracefully.
- *
- * Caller is responsible for calling `.drive()` to start the tour.
- * The `onFinished` callback fires exactly once when the tour ends.
- */
 export function createCurrentProjectsTour(callbacks: TourCallbacks): Driver {
   let finished = false;
 
@@ -110,7 +71,6 @@ export function createCurrentProjectsTour(callbacks: TourCallbacks): Driver {
   });
 }
 
-/** Returns the ordered step definitions — useful for unit tests. */
 export function getCurrentProjectsTourSteps(): DriveStep[] {
   return buildSteps();
 }

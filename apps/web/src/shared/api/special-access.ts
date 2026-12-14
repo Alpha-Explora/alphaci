@@ -1,9 +1,5 @@
 import type { SpecialAccess } from '@alphaci/persona-rules';
 
-/*
- * Admin-granted extras on top of the persona. The rules are the API's own,
- * from @alphaci/persona-rules; only the Console's wording lives here.
- */
 export {
   actingQaRole,
   parseSpecialAccess,

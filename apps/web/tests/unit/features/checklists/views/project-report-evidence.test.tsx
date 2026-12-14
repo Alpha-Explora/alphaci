@@ -78,7 +78,6 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
   return container;
 }
 
-/** The report with screenshots frozen on its first item. */
 function reportWithEvidence() {
   const wire = projectReportWire();
   const items = (wire.run as { items: Record<string, unknown>[] }).items;
@@ -126,7 +125,6 @@ describe("Project report: each item's own screenshots", () => {
         "section[aria-labelledby='qa-report-checklist'] tbody tr",
       ),
     ];
-    // Item 1, its evidence row, item 2.
     expect(rows).toHaveLength(3);
     expect(rows[0].getAttribute('data-evidence')).toBe('true');
     const images = [...rows[1].querySelectorAll<HTMLImageElement>('img')];

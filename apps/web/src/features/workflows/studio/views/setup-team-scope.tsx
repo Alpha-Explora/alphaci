@@ -96,10 +96,6 @@ function TeamScopeMessage({
     return <InTeamScopeCopy />;
   }
   if (needsTeamChoice) {
-    /* Several teams and no group context: the caller picks. This
-       used to claim the repository belonged to nobody but them,
-       which stopped being true when personal workspaces were
-       removed — a project now always belongs to a team. */
     return (
       <TeamPicker
         onChangeWorkspace={onChangeWorkspace}
@@ -114,12 +110,6 @@ function TeamScopeMessage({
   return <SoleOrDefaultTeamCopy soleWorkspace={soleWorkspace} />;
 }
 
-/**
- * The Project the new repository joins: a `?project=` link's, or the one a
- * Developer picked. The one context line once a Project is known; its team is
- * the Project's own, so no team box is shown beside it. A picked Project can
- * be let go of, to bring the team picker back.
- */
 function TargetProjectLine({
   label,
   onClearProject,
@@ -161,13 +151,10 @@ export function SetupTeamScope({
   creationScope: 'choose-team' | 'in-team';
   isExistingMode: boolean;
   onChangeWorkspace?: (workspaceId: string | null) => void;
-  /** Un-pick a Developer's Project (several teams only), or null. */
   onClearProject?: (() => void) | null;
-  /** A Project is known, so its team is used and no team box is shown. */
   projectKnown?: boolean;
   selectedWorkspaceId?: string | null;
   workspaces?: WorkspaceSummary[] | null;
-  /** "Team / Project" for the known Project, or null. */
   targetProjectLabel?: string | null;
 }>) {
   if (isExistingMode) {

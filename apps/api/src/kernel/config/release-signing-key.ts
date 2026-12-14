@@ -6,10 +6,6 @@ import {
   RELEASE_TRUST_KEYS_ENV,
 } from './release-signing.config';
 
-/**
- * Reads the lab signing key and checks that it is a P-256 private key. Errors
- * name the setting, never the file's contents.
- */
 export async function readLabSigningKey(keyPath: string): Promise<string> {
   let pem: string;
   try {
@@ -24,10 +20,6 @@ export async function readLabSigningKey(keyPath: string): Promise<string> {
   return pem;
 }
 
-/**
- * Why a PEM is not a usable P-256 private key, named after the setting that
- * supplied it, or undefined when it is usable. Never includes the key material.
- */
 export function p256PrivateKeyProblem(
   pem: string,
   setting: string,
@@ -47,22 +39,12 @@ export function p256PrivateKeyProblem(
   return undefined;
 }
 
-/**
- * The key ID a lab signer sends: `sha256:` and the SHA-256 of the public key's
- * DER SubjectPublicKeyInfo, as `openssl pkey -pubout -outform DER` yields. Throws
- * when the PEM is not a usable key.
- */
 export function labSigningKeyId(labPem: string): string {
   const der = publicKeyDer(labPem);
   if (der === undefined) throw new Error('lab signing key is not a usable key');
   return 'sha256:' + createHash('sha256').update(der).digest('hex');
 }
 
-/**
- * The trusted key map from ALPHACI_RELEASE_TRUST_KEYS_JSON, or undefined when
- * the setting is not a JSON object. Entries that are not strings are dropped,
- * so they can never match.
- */
 export function parseTrustKeys(
   trustKeysJson: string | undefined,
 ): Record<string, string> | undefined {
@@ -82,10 +64,6 @@ export function parseTrustKeys(
   );
 }
 
-/**
- * Cloud KMS releases carry the exact key-version name as their key ID, so that
- * name must be a trusted entry. Returns the problem, or undefined when trusted.
- */
 export function kmsTrustProblem(
   keyVersion: string,
   trustKeysJson: string | undefined,
@@ -95,11 +73,6 @@ export function kmsTrustProblem(
   return `${RELEASE_TRUST_KEYS_ENV} must map the Cloud KMS key version ${keyVersion} to its public PEM, keyed by that exact name.`;
 }
 
-/**
- * A lab release is verified against the key ID derived from the lab key. The
- * trust entry under that ID must be the lab key's public key. Returns the
- * problem, or undefined when trusted.
- */
 export function labTrustProblem(
   labPem: string,
   trustKeysJson: string | undefined,

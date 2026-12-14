@@ -35,14 +35,6 @@ import {
   statusTone,
 } from './workspace-states';
 
-/**
- * The GitHub runs one commit produced, one row each: which workflow, how it
- * was started, when, and how long it took.
- *
- * The rows used to repeat the run-name, which every chained workflow inherits,
- * so four rows read identically. Our report names the stage each run executed
- * (see `workflowRunLabel`); the rest of the row is what GitHub recorded.
- */
 export function WorkflowRunList({
   id,
   projectId,
@@ -122,7 +114,6 @@ function RunRow({
   );
 }
 
-/** "#90 · chained · dev 1d65fe4 · 2h ago · 2m 0s". */
 function RunMeta({
   branch,
   run,
@@ -149,11 +140,6 @@ function isFailed(conclusion: string | null): boolean {
   return conclusion === 'failure' || conclusion === 'timed_out';
 }
 
-/**
- * An expanded run's jobs. A failed run also reads its failure log ONCE, here,
- * so every failed job row can show its error without opening its log: one
- * call per expanded run, never one per job, and never for a green run.
- */
 function RunJobs({
   projectId,
   run,
@@ -180,8 +166,6 @@ function RunJobs({
   }
   if (!view.jobs) return null;
   if (view.jobs.length === 0) {
-    // A run with no jobs is not one thing: a workflow rejected before any job
-    // ran is a real failure with a nameable cause. From the row's own data.
     const diagnosis = diagnoseRunWithoutJobs({
       status: run.status,
       conclusion: run.conclusion,
@@ -264,11 +248,6 @@ function JobRow({
   );
 }
 
-/**
- * What a failed job printed, in one to three lines, and the backend's
- * plain-English reading of it — above the steps, so the row answers "why"
- * before anyone opens a four-hundred-line log.
- */
 function JobErrorPreview({ failure }: Readonly<{ failure: FailureEntry }>) {
   return (
     <div className="pipe-job__error">

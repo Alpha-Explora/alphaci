@@ -1,5 +1,3 @@
-/* Line icons for the project explorer. 16px, currentColor, decorative. */
-
 function Svg({
   children,
   size = 16,
@@ -39,7 +37,6 @@ export function InboxIcon({ size }: Readonly<{ size?: number }>) {
   );
 }
 
-/** Settings sliders: "Manage" a Project (repositories, Move, checklists, Delete). */
 export function SlidersIcon() {
   return (
     <Svg size={14}>
@@ -85,7 +82,6 @@ export function ChecklistIcon() {
   );
 }
 
-/** A padlock: "Add repository" waits for the Project's first Feature. */
 export function LockIcon() {
   return (
     <Svg size={14}>
@@ -95,7 +91,6 @@ export function LockIcon() {
   );
 }
 
-/** A sparkle-ish star: the Project's first Feature. */
 export function FeatureIcon() {
   return (
     <Svg size={14}>
@@ -114,7 +109,6 @@ export function StudioIcon() {
   );
 }
 
-/** Two people: the Project's members (Developers and QA Team). */
 export function PeopleIcon() {
   return (
     <Svg>

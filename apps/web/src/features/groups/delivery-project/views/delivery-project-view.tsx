@@ -59,11 +59,6 @@ function HierarchyNotReady({
   );
 }
 
-/**
- * The empty repository list, by role: a creator is told how to add one; a
- * Product owner or admin, who sees every repository, that none exists yet;
- * anyone else that they may simply not have access.
- */
 function emptyRepositoriesMessage(
   canCreate: boolean,
   appRole: AppRole | null,
@@ -169,7 +164,6 @@ function DeliveryProjectDetail({
                 {vm.reopening ? 'Reopening…' : 'Reopen Project'}
               </button>
             )}
-            {/* "Iteration 3 · Delivered 14 Oct", and Start iteration 4 for a Product owner or admin. */}
             <IterationHeader
               deliveryProjectId={project.id}
               enabled={vm.qaEnabled}
@@ -226,7 +220,6 @@ function DeliveryProjectDetail({
   );
 }
 
-/** Public view for the delivery project route. */
 export function DeliveryProjectView() {
   const { groupId, deliveryProjectId } =
     useGroupDeliveryProjectRouteViewModel();

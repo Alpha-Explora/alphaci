@@ -8,7 +8,6 @@ import type { Request } from 'express';
 
 import { CiService } from '../application/ci.service';
 
-/** The ALPHACI_TOKEN from an `Authorization: Bearer ...` header, or a 401. */
 export function extractBearerToken(authorization: string | undefined): string {
   const value = authorization ?? '';
   const hasScheme =
@@ -20,13 +19,6 @@ export function extractBearerToken(authorization: string | undefined): string {
   return token;
 }
 
-/**
- * Runs BEFORE a multipart interceptor, so an anonymous or revoked-token caller
- * is refused before the server buffers up to a file's worth of memory for it.
- * It proves only that the bearer is an active project token; the controller
- * still binds the token to the repository named in the form fields (which are
- * not readable until the body has been parsed) with CiService.validateRun.
- */
 @Injectable()
 export class CiActiveTokenGuard implements CanActivate {
   constructor(private readonly ciService: CiService) {}

@@ -59,7 +59,6 @@ function ActivityResolver() {
   return <ActivityInner group={vm.group} />;
 }
 
-/** Public view for the group activity route. */
 export function GroupActivityView() {
   return <HierarchyPageShell>{() => <ActivityResolver />}</HierarchyPageShell>;
 }

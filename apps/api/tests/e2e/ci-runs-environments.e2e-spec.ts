@@ -15,13 +15,6 @@ type RunsBody = {
   }>;
 };
 
-/**
- * The Runs view for a project with its own environments. Their pipelines end
- * at the package stage, so waiting for a verify report made every run of a
- * healthy pipeline show as failed. Failure modes: an environments run marked
- * failed because verify never reported; the same missing report no longer
- * failing a legacy pipeline, which does have a verify stage.
- */
 describe('Runs for projects with environments', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
@@ -52,7 +45,6 @@ describe('Runs for projects with environments', () => {
         [required(project).id],
       );
     }
-    // Reported a day ago, so a stage that never arrives has stalled by now.
     for (const [index, stage] of ['access', 'quality', 'package'].entries()) {
       await e2e.query(
         `INSERT INTO workflow.ci_run_reports

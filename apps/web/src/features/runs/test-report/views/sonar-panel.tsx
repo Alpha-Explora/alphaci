@@ -14,12 +14,6 @@ import {
   type SonarResult,
 } from '../model/sonar-rules';
 
-/**
- * What SonarCloud said about a Quality run, in the product: the gate, each
- * failed condition as a sentence, the headline measures, and the most severe
- * issues on new code with the file and line to fix. Nothing when SonarCloud
- * reported nothing (no credentials, or a pipeline that does not collect it).
- */
 export function SonarPanel({
   sonar,
 }: Readonly<{ sonar: SonarResult | undefined }>) {

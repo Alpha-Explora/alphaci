@@ -16,7 +16,6 @@ import type {
 } from '../../model/checklist-types';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/** Which screen of the section is showing. One at a time, like the rest of the team panel. */
 export type ChecklistScreen =
   | { kind: 'list' }
   | { kind: 'view'; checklistId: string }
@@ -25,28 +24,21 @@ export type ChecklistScreen =
 
 export interface WorkspaceChecklistsViewModel {
   status: ChecklistsStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
   checklists: QaChecklist[];
   canManage: boolean;
-  /** Reference time for "Updated 3 days ago", fixed at mount so renders stay pure. */
   now: number;
   showArchived: boolean;
   setShowArchived: (value: boolean) => void;
-  /** The screen to draw; falls back to the list when its checklist is gone. */
   screen: ChecklistScreen;
-  /** The checklist the view/edit screen is about, when there is one. */
   selected: QaChecklist | null;
   openChecklist: (checklistId: string) => void;
   editChecklist: (checklistId: string) => void;
   startCreate: () => void;
   backToList: () => void;
   reload: () => void;
-  /** A save came back: keep it in the list and show it. */
   applySaved: (checklist: QaChecklist) => void;
-  /** Sharing changed: keep the list in step, stay where we are. */
   applyShared: (checklist: QaChecklist) => void;
-  /** Archived: it leaves the active list, so go back to it. */
   applyArchived: (checklist: QaChecklist) => void;
 }
 
@@ -75,11 +67,6 @@ function loadStatus(result: LoadResult | null): ChecklistsStatus {
   return result.error ? 'error' : 'ready';
 }
 
-/**
- * Resolve the screen against what is loaded. A deep link to a checklist that is
- * archived (and hidden) or was never in this team lands on the list rather than
- * an empty detail pane.
- */
 function resolveScreen(
   screen: ChecklistScreen,
   status: ChecklistsStatus,
@@ -95,11 +82,6 @@ function resolveScreen(
   return screen;
 }
 
-/**
- * ViewModel for a team's QA checklists: the list, the archived filter, and
- * which checklist is open. Editing, sharing and archiving each have their own
- * ViewModel with their own status; this one only owns the list load.
- */
 export function useWorkspaceChecklistsViewModel(options: {
   workspaceId: string;
   enabled: boolean;
@@ -110,8 +92,6 @@ export function useWorkspaceChecklistsViewModel(options: {
   const [now] = useState(() => Date.now());
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<LoadResult | null>(null);
-  // Kept with the workspace it belongs to, so switching team resets it by
-  // derivation instead of by an effect.
   const [screenState, setScreenState] = useState<{
     workspaceId: string;
     screen: ChecklistScreen;

@@ -14,10 +14,6 @@ function selectionSummary(selected: number, total: number): string {
   return `${selected} of ${total} projects`;
 }
 
-/**
- * Pick the projects in this team that show the checklist. Only this team's
- * repositories are offered: a checklist cannot cross the team it belongs to.
- */
 export function ShareChecklistDialog({
   checklist,
   projects,

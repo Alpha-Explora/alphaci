@@ -23,7 +23,6 @@ export interface EnrollmentReceipt {
   id: string;
   code: string;
   expiresAt: string;
-  /** Set when this code replaces the credential of an enrolled machine. */
   replacesMachineId?: string | null;
   installer: { version: string; url: string; sha256: string };
 }
@@ -40,9 +39,7 @@ export interface MachineAssignment {
   environmentId: string;
   revision: number;
   config: AssignmentConfig;
-  /** The machine's tunnel report; null unless config.ingress.mode is "tunnel". */
   tunnel: TunnelReport | null;
-  /** The machine's binding report; null unless config.ingress.mode is "bound". */
   binding?: BindingReport | null;
 }
 export type HostAssignment =
@@ -68,25 +65,16 @@ export function hostConnectionLabel(
     ? 'Prerequisites failed'
     : 'Connected';
 }
-/** Machines AlphaCI assigns to: enrolled, checking in, not revoked. */
 export function healthyHosts(hosts: readonly MachineSummary[]) {
   return hosts.filter(
     (host) =>
       host.status === 'connected' || host.status === 'prerequisites_failed',
   );
 }
-/**
- * The container port and health path per slot an assignment starts from: the
- * backend's defaults for the environment, from the app AlphaCI scaffolded.
- */
 export type AssignmentDefaults = Pick<
   AssignmentRequestConfig,
   'ports' | 'health'
 >;
-/**
- * Used only until, or when, the backend's defaults cannot be read (an older
- * backend). The same fallback the backend gives a project with no scaffold.
- */
 export function fallbackAssignmentDefaults(
   slots: ReadonlyArray<'frontend' | 'backend'>,
 ): AssignmentDefaults {
@@ -98,10 +86,6 @@ export function fallbackAssignmentDefaults(
     health: slots.map((slot) => ({ slot, path: '/' })),
   };
 }
-/**
- * The request part of a stored config: everything except host ports, and no
- * publicUrl for a bound address (the server derives it from the hostname).
- */
 export function requestedConfig(
   config: AssignmentConfig | AssignmentRequestConfig,
 ): AssignmentRequestConfig {
@@ -117,10 +101,8 @@ export function requestedConfig(
         : config.ingress,
   };
 }
-/** Shown while the machine has not reported a tunnel address and said nothing else. */
 export const TUNNEL_WAITING_MESSAGE =
   'Waiting for the machine to report its address';
-/** Where an assignment's environment is reached, as the summary shows it. */
 export type ReachedAt =
   { kind: 'link'; href: string } | { kind: 'text'; text: string };
 export function reachedAt(
@@ -163,11 +145,6 @@ export function hostStatusTone(label: string): HostTone {
   if (label === 'Offline') return 'amber';
   return 'muted';
 }
-/**
- * Where a freshly issued enrollment stands. The pending row carries the
- * enrollment's id; once the installer consumes the code that row disappears
- * and a machine row (new id, same name) takes its place.
- */
 export type EnrollmentProgress = 'waiting' | 'connected' | 'expired';
 export function enrollmentProgress(
   receipt: { id: string; expiresAt: string },
@@ -192,13 +169,9 @@ export interface PlatformGuide {
   label: string;
   summary: string;
   prerequisites: string[];
-  /** Where and how to run the copy-paste command. */
   runIn: string;
-  /** Where and how to run the downloaded install file. */
   fileRunIn: string;
-  /** How to move the install file to the machine without exposing its code. */
   fileCopyNote?: string;
-  /** What the installer does when a prerequisite it can't install is missing. */
   missingPrerequisite?: string;
 }
 export const PLATFORM_GUIDES: Record<HostPlatform, PlatformGuide> = {

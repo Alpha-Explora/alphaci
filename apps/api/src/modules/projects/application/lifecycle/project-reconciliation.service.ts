@@ -10,13 +10,6 @@ import { NotificationEventPublisher } from '#kernel/events/platform-event-publis
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import type { ReconcileDeletedReposResult } from './projects.service.types';
 
-/**
- * System-wide cleanup for projects whose GitHub repository was deleted.
- *
- * This job is deliberately separate from the request-facing project service:
- * it has no user/session context, uses one organization installation token, and
- * must fail closed when GitHub cannot distinguish a 404 from lack of access.
- */
 @Injectable()
 export class ProjectReconciliationService {
   private readonly logger = new Logger(ProjectReconciliationService.name);
@@ -29,10 +22,6 @@ export class ProjectReconciliationService {
     private readonly auditEventPublisher: AuditEventPublisher,
   ) {}
 
-  /**
-   * Only a clean false from a token that can see the enforced organization is
-   * treated as proof that a repository is gone. All other checks are skipped.
-   */
   async reconcileDeletedRepos(): Promise<ReconcileDeletedReposResult> {
     const enforcedOrg = this.githubService.getEnforcedOrg();
     const { accessToken } =

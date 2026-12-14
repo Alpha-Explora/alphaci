@@ -19,7 +19,6 @@ interface SetupResultPanelProps {
   onViewProject: () => void;
 }
 
-/** The commit, as text: the repository's own page is not somewhere this app sends people. */
 function CommitText({ sha }: Readonly<{ sha: string }>) {
   return <code>{sha.slice(0, 10)}</code>;
 }
@@ -47,10 +46,6 @@ function SecondaryRepoSection({
   );
 }
 
-/**
- * Where to go from here, inside ALPHACI: the new project's page and its
- * Pipeline tab (on Runs), which is where the first CI run will show up.
- */
 function ProjectLinks({ projectId }: Readonly<{ projectId: string }>) {
   const base = `/projects/${encodeURIComponent(projectId)}`;
   return (
@@ -193,11 +188,6 @@ function hasRenderDeploymentSecrets(
 
 type ProvisionedTargetSummary = DeploymentProvisioningResult['targets'][number];
 
-/**
- * The live URL a provisioned service answers on. Prefers the URL the provider
- * returned at creation (Render stores it in providerMetadata); falls back to
- * each provider's deterministic naming convention.
- */
 function provisioningTargetUrl(
   target: ProvisionedTargetSummary,
 ): string | null {
@@ -268,9 +258,7 @@ function ServiceUrlLine({ url }: Readonly<{ url: string }>) {
           void navigator.clipboard
             .writeText(url)
             .then(() => setCopied(true))
-            .catch(() => {
-              // Clipboard denied; the visible link stays selectable.
-            });
+            .catch(() => {});
         }}
         style={{
           minHeight: '1.6rem',
@@ -629,11 +617,6 @@ type HostAssignmentResult = NonNullable<
   CreateProjectResult['hostAssignments']
 >[number];
 
-/**
- * One retry link per project row with a failure. A two-repository pair
- * reports each environment against its own row, so a frontend failure is
- * retried on the frontend project, not on `result.id`.
- */
 function retryTargets(
   result: CreateProjectResult,
   failures: readonly HostAssignmentResult[],

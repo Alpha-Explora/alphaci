@@ -11,17 +11,11 @@ const makeRepository = () =>
     revokeProjectTokens: jest.fn(),
   }) as unknown as CiTokensRepository;
 
-/**
- * gateEnabled is the only config CiService reads. `true` reproduces the
- * subscription-gated deployment; `false` is the contract-billed enterprise
- * deployment where entitlement is granted outside the product.
- */
 const makeConfigService = (gateEnabled: boolean) =>
   ({
     getOrThrow: () => ({ subscription: { gateEnabled } }),
   }) as unknown as ConfigService;
 
-/** A context row that passes every check except the entitlement rule. */
 const validContext = (overrides: Record<string, unknown> = {}) => ({
   project_id: 'project-1',
   user_id: 'user-1',

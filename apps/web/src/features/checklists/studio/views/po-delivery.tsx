@@ -26,11 +26,6 @@ import type { PoDeliveryViewModel } from '../view-models/use-po-delivery-view-mo
 import { useShowRepositories } from '../view-models/repository-visibility';
 import { CheckIcon, MergeIcon } from './studio-icons';
 
-/* A Project's delivery: the delivered banner once its iteration reached main
- * (PO Studio's column); and the tab bar's Merge to main on a Project of two
- * or more repositories, which merges every one not in main yet, with its
- * confirmation and per-repository results. */
-
 function bannerTitle(
   delivered: CurrentIteration | null,
   fallback: QaPromotionIteration | null,
@@ -41,13 +36,6 @@ function bannerTitle(
   return 'Delivered to production';
 }
 
-/**
- * "Iteration 3 delivered on 14 Oct 2026 by @ana", then each repository and
- * how it reached main, then what comes next (`next`: Start iteration N+1 for
- * a Product owner or admin). Without the iterations route (the promotion
- * status alone said "delivered"), the title only, from the promotion's
- * iteration.
- */
 export function PoDeliveredBanner({
   current,
   fallback,
@@ -123,7 +111,6 @@ function ResultRows({ result }: Readonly<{ result: MergeAllResult }>) {
   );
 }
 
-/** Why a merge stopped, without naming repositories: GitHub's reasons, once each. */
 function FailureMessages({ result }: Readonly<{ result: MergeAllResult }>) {
   const messages = [
     ...new Set(
@@ -217,10 +204,6 @@ function ErrorOutcome({
   );
 }
 
-/**
- * How the last merge of every repository ended, with Retry after a partial
- * failure. Drawn inside the tab bar's merge live region, so it is announced.
- */
 export function MergeAllOutcome({ vm }: Readonly<{ vm: PoDeliveryViewModel }>) {
   const outcome = vm.outcome;
   if (outcome?.kind === 'result')
@@ -230,10 +213,6 @@ export function MergeAllOutcome({ vm }: Readonly<{ vm: PoDeliveryViewModel }>) {
   return null;
 }
 
-/**
- * The tab bar's Merge to main when it merges every repository not in main
- * yet (`canMergeAll`): confirmed first, for those the server lets merge.
- */
 export function MergeAllToMain({ vm }: Readonly<{ vm: PoDeliveryViewModel }>) {
   if (!vm.canMergeAll) return null;
   return (
@@ -249,7 +228,6 @@ export function MergeAllToMain({ vm }: Readonly<{ vm: PoDeliveryViewModel }>) {
   );
 }
 
-/** The confirmation of a merge of every repository: each one named before anything merges. */
 export function MergeAllDialog({
   vm,
   projectName,

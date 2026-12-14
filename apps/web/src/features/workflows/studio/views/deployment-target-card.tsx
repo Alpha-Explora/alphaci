@@ -45,13 +45,6 @@ interface TargetEditProps {
   value: DeploymentProvisioningRequest;
 }
 
-/**
- * One Vercel or Render target, showing only what takes effect: its name, the
- * Render region and instance, and its own variables. A centrally managed
- * Render service always deploys the image the pipeline builds from
- * ./Dockerfile, so build and start commands, runtime, root directory and
- * deploy method are not asked for (their defaults are still sent, unchanged).
- */
 export function DeploymentTargetCard({
   onChange,
   ownershipMode,

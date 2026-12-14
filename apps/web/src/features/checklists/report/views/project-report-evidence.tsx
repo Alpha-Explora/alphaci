@@ -32,7 +32,6 @@ function Figure({
   return (
     <figure className="qa-report-evidence__figure">
       {url ? (
-        // A signed, short-lived URL: eager, so the print dialog never waits on a lazy image.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={url}
@@ -58,11 +57,6 @@ function Figure({
   );
 }
 
-/**
- * The screenshots under one item of the printed Project report, as the run
- * was signed with them (the report's frozen ids). Nothing for an item without
- * any; the "Visual evidence" appendix is separate and unchanged.
- */
 export function ReportItemEvidence({
   item,
   vm,

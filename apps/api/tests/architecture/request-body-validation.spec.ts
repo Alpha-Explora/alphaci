@@ -2,23 +2,6 @@ import { readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
-/*
- * The global ValidationPipe checks a request body only when its declared type
- * is a class with class-validator decorators. An interface, a type alias or an
- * inline `{ ... }` type is erased at runtime, so the body reaches the service
- * unchecked while the code reads it as typed: a number where a string was
- * declared, an unknown enum value, or a 10 MB string. That is how
- * `POST /ci/validate` answered 500 for `{"repo":123}` and workflow previews
- * stored `{"0":"y","1":"e","2":"s"}` for `checks`.
- *
- * Every @Body() parameter is therefore one of:
- *   - a class (validated by the pipe), or
- *   - explicitly unchecked and parsed by hand: `unknown`,
- *     `Record<string, unknown>` (optionally `| undefined`), or an object type
- *     whose every property is `unknown`.
- * A body declared with concrete field types that is not a class fails here.
- */
-
 const API_ROOT = resolve(__dirname, '../..');
 
 function controllerFiles(dir: string): string[] {
@@ -60,7 +43,6 @@ function isExplicitlyUnchecked(
     properties.every((property) => {
       const declaration = property.valueDeclaration;
       if (!declaration) return false;
-      // Not getNonNullableType: NonNullable<unknown> is {}.
       const propertyType = checker.getTypeOfSymbolAtLocation(
         property,
         declaration,

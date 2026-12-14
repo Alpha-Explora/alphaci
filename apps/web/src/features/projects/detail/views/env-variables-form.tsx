@@ -69,11 +69,6 @@ export function EnvVariablesForm({
   previewBranch: string;
   rows: EnvRow[];
   saving: boolean;
-  /**
-   * Set when the form opens on one environment (the Hosting tab's Variables
-   * card): the target, lane and branch are already chosen, so their pickers
-   * give way to this line, e.g. "Preview · branch uat".
-   */
   scopeLabel?: string;
   setIsBulkEnvDialogOpen: (open: boolean) => void;
   targets: DeploymentTarget[];

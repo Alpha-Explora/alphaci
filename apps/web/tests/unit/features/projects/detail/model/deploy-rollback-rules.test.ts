@@ -66,7 +66,6 @@ describe('deploy rollback rules', () => {
         history,
       ),
     ).toBe('d2');
-    // On Vercel only production counts.
     expect(
       liveDeployId(vercel, [
         deploy('p', { status: 'ready', environment: 'preview' }),
@@ -90,10 +89,10 @@ describe('deploy rollback rules', () => {
         liveId,
       });
     expect(offer(history[1])).toBe(true);
-    expect(offer(history[0])).toBe(false); // live now
-    expect(offer(history[2])).toBe(false); // never went live
-    expect(offer(history[1], false)).toBe(false); // Product owner / QA
-    expect(offer(history[1], true, false)).toBe(false); // provider cannot
+    expect(offer(history[0])).toBe(false);
+    expect(offer(history[2])).toBe(false);
+    expect(offer(history[1], false)).toBe(false);
+    expect(offer(history[1], true, false)).toBe(false);
     expect(offer(deploy('other', { targetId: 't-2' }))).toBe(false);
     expect(
       canRollBackTo({

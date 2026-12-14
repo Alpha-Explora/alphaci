@@ -11,12 +11,6 @@ import {
   type SpecialAccess,
 } from '#kernel/rules/special-access.rules';
 
-/*
- * The role vocabulary is defined in @alphaci/api-contracts (GET /auth/me sends
- * it). app_role is re-evaluated from GitHub org teams on every login, and by
- * the membership webhook, under GITHUB_TEAM_ROLE_SYNC = 'enforce', unless its
- * source is 'manual'.
- */
 export type {
   AppRole,
   AppRoleSource,
@@ -41,15 +35,10 @@ interface PlatformAdminRow {
   granted_at: string;
 }
 
-/**
- * Data access for the platform-level admin grants in identity.platform_admins.
- * Absence of a row means the user is an ordinary user (no platform role).
- */
 @Injectable()
 export class PlatformAdminsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** Returns the user's platform role, or null if they are not a platform admin. */
   async findRole(userId: string): Promise<PlatformRole | null> {
     const result = await this.databaseService.query<{ role: PlatformRole }>(
       `SELECT role FROM identity.platform_admins WHERE user_id = $1 LIMIT 1;`,
@@ -58,7 +47,6 @@ export class PlatformAdminsRepository {
     return result.rows[0]?.role ?? null;
   }
 
-  /** Global hierarchy role (defaults to 'member' when the user is unknown). */
   async findAppRole(userId: string): Promise<AppRole> {
     const result = await this.databaseService.query<{ app_role: AppRole }>(
       `SELECT app_role FROM identity.app_users WHERE id = $1 LIMIT 1;`,
@@ -67,7 +55,6 @@ export class PlatformAdminsRepository {
     return result.rows[0]?.app_role ?? 'member';
   }
 
-  /** Admin-granted extras on top of app_role (empty for an unknown user). */
   async findSpecialAccess(userId: string): Promise<SpecialAccess[]> {
     const result = await this.databaseService.query<{
       special_access: string[] | null;
@@ -77,7 +64,6 @@ export class PlatformAdminsRepository {
     return parseSpecialAccess(result.rows[0]?.special_access ?? []);
   }
 
-  /** Replaces the user's grants. Team sync never writes this column. */
   async setSpecialAccess(
     userId: string,
     access: readonly SpecialAccess[],
@@ -88,14 +74,6 @@ export class PlatformAdminsRepository {
     );
   }
 
-  /**
-   * Sets a user's global hierarchy role.
-   *
-   * `source` defaults to 'manual' on purpose: every caller that reaches this
-   * method through the Admin Console is a deliberate human decision and must
-   * pin the user, so a later login can't silently undo it. Automatic sync
-   * paths pass 'github_team' explicitly.
-   */
   async setAppRole(
     userId: string,
     role: AppRole,
@@ -107,10 +85,6 @@ export class PlatformAdminsRepository {
     );
   }
 
-  /**
-   * Role plus provenance in one round-trip. Defaults to
-   * ('member', 'github_team') when the user is unknown, matching findAppRole.
-   */
   async findAppRoleWithSource(
     userId: string,
   ): Promise<{ role: AppRole; source: AppRoleSource }> {
@@ -128,7 +102,6 @@ export class PlatformAdminsRepository {
     };
   }
 
-  /** Unpins a user so GitHub team membership drives their role again. */
   async setAppRoleSource(userId: string, source: AppRoleSource): Promise<void> {
     await this.databaseService.query(
       `UPDATE identity.app_users SET app_role_source = $2 WHERE id = $1;`,
@@ -136,11 +109,6 @@ export class PlatformAdminsRepository {
     );
   }
 
-  /**
-   * Every non-archived user whose role follows GitHub teams, for the
-   * reconciliation sweep. Users pinned to 'manual' are excluded at the query
-   * level so the worker cannot accidentally touch them.
-   */
   async listGithubTeamSyncedUsers(): Promise<
     Array<{ id: string; login: string; appRole: AppRole }>
   > {
@@ -164,7 +132,6 @@ export class PlatformAdminsRepository {
     }));
   }
 
-  /** Resolves a GitHub login to an AlphaCI user id — used by the membership webhook. */
   async findUserIdByGithubLogin(login: string): Promise<string | null> {
     const result = await this.databaseService.query<{ id: string }>(
       `SELECT id FROM identity.app_users WHERE LOWER(login) = LOWER($1) LIMIT 1;`,
@@ -185,7 +152,6 @@ export class PlatformAdminsRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  /** Idempotent upsert — grants or changes a user's platform role. */
   async grant(
     userId: string,
     role: PlatformRole,
@@ -209,7 +175,6 @@ export class PlatformAdminsRepository {
     );
   }
 
-  /** Number of super-admins — used to prevent removing the last one. */
   async countSuperAdmins(): Promise<number> {
     const result = await this.databaseService.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count FROM identity.platform_admins WHERE role = 'super_admin';`,

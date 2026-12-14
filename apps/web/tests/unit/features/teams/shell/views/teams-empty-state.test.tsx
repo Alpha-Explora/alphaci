@@ -3,12 +3,6 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { TeamsEmptyState } from '../../../../../../src/features/teams/shell/views/teams-empty-state';
 
-/**
- * The screen a Lead lands on with no team to their name. The action that
- * resolves that state belongs here rather than as a sentence pointing at the
- * header — telling someone where else to click is a worse answer than letting
- * them click.
- */
 describe('TeamsEmptyState', () => {
   let root: Root | null = null;
 
@@ -38,8 +32,6 @@ describe('TeamsEmptyState', () => {
     expect(button?.textContent).toContain('Create workspace');
   });
 
-  /* A Developer cannot create one, so the copy has to explain who can rather
-   * than offer an action that would only 403. */
   it('tells a developer who can add them, and offers no button', () => {
     const container = render(false);
 

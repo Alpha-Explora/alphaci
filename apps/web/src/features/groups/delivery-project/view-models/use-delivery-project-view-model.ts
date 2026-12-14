@@ -19,10 +19,8 @@ import type {
 } from '../../model/groups-types';
 
 export interface DeliveryProjectViewModel {
-  /** Only needed for the breadcrumb label, so its failure is not fatal. */
   group: GroupSummary | null;
   project: DeliveryProject | null;
-  /** The delivery project's own load state: it gates the whole surface. */
   status: ReturnType<typeof useApiResource<DeliveryProject>>['state'];
   reload: () => void;
   repositories: HierarchyRepository[];
@@ -30,15 +28,12 @@ export interface DeliveryProjectViewModel {
     typeof useApiResource<HierarchyRepository[]>
   >['state'];
   reloadRepositories: () => void;
-  /** Whether the caller may create a repository here (Developer, admin). */
   canCreateRepository: boolean;
   canReopen: boolean;
   reopening: boolean;
   reopenError: string | null;
   reopen: () => Promise<void>;
-  /** The caller's app role, for the Project's requirements and QA. */
   appRole: AppRole | null;
-  /** Requirements and QA exist only with the qaChecklists capability. */
   qaEnabled: boolean;
   dialogOpen: boolean;
   setDialogOpen: (open: boolean) => void;
@@ -60,13 +55,6 @@ function availableProjectActions(
   };
 }
 
-/**
- * ViewModel for one delivery project.
- *
- * `canCreateRepository` follows the GLOBAL role (Developer / admin), mirroring
- * the backend gate — not the per-group membership tier. A Product owner
- * creates the Project; Developers fill it with repositories.
- */
 export function useDeliveryProjectViewModel(
   groupId: string,
   deliveryProjectId: string,

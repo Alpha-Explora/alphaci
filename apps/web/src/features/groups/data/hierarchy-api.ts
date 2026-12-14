@@ -1,13 +1,3 @@
-/**
- * Hierarchy & Access API client.
- *
- * Every path is relative to the `api/v1` prefix the `request()` helper already
- * applies, and matches HIERARCHY_IMPLEMENTATION_PLAN.md §2.4–§2.8 EXACTLY. All
- * calls go through the shared `request()` helper (credentials: include, no-store)
- * — never call fetch directly. 403/404 surface as ApiError with `.status`, which
- * the UI maps to Forbidden / Not-found states (plan §2.0).
- */
-
 import type {
   CreateAssignmentRequest,
   CreateDeliveryProjectRequest,
@@ -41,8 +31,6 @@ import type {
 import { request } from '@/shared/api/request';
 
 const enc = encodeURIComponent;
-
-/* ── Groups and members (plan §2.4) ────────────────────────────────────────── */
 
 export function createGroup(
   payload: CreateGroupRequest,
@@ -115,10 +103,6 @@ export function searchEligibleGroupUsers(
   );
 }
 
-/**
- * Adds a member directly. There is no invitation and nothing for the person to
- * accept — they are a member as soon as this resolves.
- */
 export function addGroupMember(
   groupId: string,
   payload: AddGroupMemberRequest,
@@ -153,8 +137,6 @@ export function getGroupActivity(
     `/groups/${enc(groupId)}/activity${qs ? `?${qs}` : ''}`,
   );
 }
-
-/* ── Systems & delivery projects (plan §2.5) ───────────────────────────────── */
 
 export function createSystem(
   groupId: string,
@@ -244,9 +226,6 @@ export function reopenDeliveryProject(
   );
 }
 
-/* ── Repositories & assignments (plan §2.6) ────────────────────────────────── */
-
-/** "Add repository": the row plus its setup outcome (hosting may have failed). */
 export function createRepository(
   deliveryProjectId: string,
   payload: CreateRepositoryRequest,
@@ -336,8 +315,6 @@ export function getRepositoryAccessStatus(
   );
 }
 
-/* ── Configuration broker (plan §2.7) ──────────────────────────────────────── */
-
 export function getRepositoryConfiguration(
   repositoryId: string,
 ): Promise<RepositoryConfigurationResponse> {
@@ -378,8 +355,6 @@ export function deleteConfigurationEntry(
     { method: 'DELETE' },
   );
 }
-
-/* ── Developer surface (plan §2.6 /me/*) ───────────────────────────────────── */
 
 export function getMyGroups(): Promise<MyGroupsResponse> {
   return request<MyGroupsResponse>('/me/groups');

@@ -6,24 +6,6 @@ import {
   type GithubAccessPort,
 } from '#kernel/ports/github.port';
 
-/**
- * Which GitHub credential to use for one repository.
- *
- * Same sources as ProjectWorkspaceService.context() and
- * QaCommitResolutionService.resolveReadToken() (enforced-org installation
- * token, the caller's per-user-repo installation token, the caller's own OAuth
- * token), exposed here as two orderings because the callers differ:
- *
- *   installationFirst  repository administration and background-style reads
- *                      (the Audit trail sync, branch protection). Scoped to
- *                      the repository and independent of the caller's OAuth
- *                      grant, which is stored once at sign-in and goes stale.
- *   userFirst          the Commits list: the person's own view of the
- *                      repository, falling back to the App when their sign-in
- *                      is gone.
- *
- * Both are lazy: the installation lookups are only run when reached.
- */
 @Injectable()
 export class ProjectGithubTokenResolver {
   private readonly logger = new Logger(ProjectGithubTokenResolver.name);
@@ -43,7 +25,6 @@ export class ProjectGithubTokenResolver {
     );
   }
 
-  /** Candidate tokens in order; the caller stops at the first that works. */
   userFirst(
     repoFullName: string,
     userId: string,

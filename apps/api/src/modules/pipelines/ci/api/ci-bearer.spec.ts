@@ -25,8 +25,6 @@ describe('extractBearerToken', () => {
   });
 
   it('stays linear on a header built to make a regex backtrack', () => {
-    // /^Bearer\s+(.+)$/i took 809 ms on 20,000 spaces and two newlines,
-    // growing with the square of the length: one request could stall the API.
     const header = `Bearer ${' '.repeat(100_000)}\n\n`;
     const started = performance.now();
     expect(() => extractBearerToken(header)).toThrow(UnauthorizedException);

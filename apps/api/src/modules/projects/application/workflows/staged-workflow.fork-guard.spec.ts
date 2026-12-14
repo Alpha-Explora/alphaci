@@ -11,17 +11,6 @@ import {
   type StagedWorkflowOptions,
 } from './staged-workflow.builder';
 
-/*
- * A pull request from a fork runs the fork's own access workflow, and
- * `workflow_run` then starts the next stage in THIS repository, with its
- * secrets. Failure modes:
- * - the stage trusts the fork run's pipeline context or head_branch / head_sha
- *   and builds, pushes or deploys the fork's code;
- * - the always() reporter still runs with ALPHACI_TOKEN after the stage skipped;
- * - a write scope granted to the whole workflow reaches a job that only reads
- *   (SonarCloud githubactions:S8233).
- */
-
 interface Job {
   if?: string;
   needs?: string[];
@@ -37,7 +26,6 @@ interface Parsed {
 const SAME_REPOSITORY_RUN =
   "github.event_name != 'workflow_run' || github.event.workflow_run.head_repository.full_name == github.repository";
 
-/** The pull_request chain of a pipeline branch duplicates its push chain. */
 const NOT_DUPLICATE_PULL_REQUEST_RUN =
   "github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request' || " +
   '!contains(fromJSON(\'["dev","uat","main"]\'), github.event.workflow_run.pull_requests[0].head.ref)';
@@ -75,7 +63,6 @@ const renderTarget = (branchName: 'uat' | 'main') => ({
   },
 });
 
-/** Branch-based pipeline: a Render API (image builds) and a Vercel frontend. */
 const branchBundles = () => [
   buildStagedWorkflowBundle(
     template('dotnet'),
@@ -108,7 +95,6 @@ const branchBundles = () => [
   ),
 ];
 
-/** Pipeline generated from project environments. */
 const environmentBundle = () =>
   buildStagedWorkflowBundle(
     template('nestjs'),
@@ -166,7 +152,6 @@ describe('generated workflows refuse runs chained off a fork', () => {
     expect(stages).toEqual(
       expect.arrayContaining(['quality', 'package', 'verify']),
     );
-    // The environment-shaped bundle contributes its own package stage.
     expect(stages.filter((stage) => stage === 'package').length).toBe(3);
   });
 

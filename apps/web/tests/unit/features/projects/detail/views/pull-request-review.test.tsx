@@ -50,9 +50,6 @@ const pr = {
   merged: false,
   htmlUrl: 'https://github.com/o/r/pull/1',
   headRef: 'alphaci/workflow-update-20260910140909',
-  // Not `main`: that base is Phase 1's own gate (see the
-  // "Phase 1 security gates" describe block below), and every test above it
-  // is about ordinary merge-readiness behaviour, unrelated to the gate.
   baseRef: 'dev',
   author: 'LloydLim1',
   authorAvatarUrl: null,
@@ -63,11 +60,6 @@ const pr = {
   changedFiles: 4,
 };
 
-/**
- * The tab used to offer one link: "Review and merge on GitHub". These assert
- * the decision can now be made here — the checks are shown, the reason GitHub
- * is holding it back is said in words, and merging is possible without leaving.
- */
 describe('PullRequestsTab review panel', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
@@ -86,7 +78,6 @@ describe('PullRequestsTab review panel', () => {
         />,
       );
     });
-    // The panel loads when a row expands.
     const toggle = host.querySelector<HTMLButtonElement>('.ws-pr__head');
     await act(async () => toggle?.click());
   }
@@ -179,7 +170,6 @@ describe('PullRequestsTab review panel', () => {
   it('shows the checks in the system instead of linking out for them', async () => {
     await render();
 
-    // All green: one count line, folded. The list is one click away.
     expect(host.querySelector('.ws-checks__summary')?.textContent).toBe(
       '2 checks · 2 passed',
     );
@@ -191,8 +181,6 @@ describe('PullRequestsTab review panel', () => {
 
     expect(host.textContent).toContain('ALPHACI Env Guard / env-guard');
     expect(host.textContent).toContain('SonarCloud Code Analysis');
-    // The old backend sends no workflow and no detail: one flat group, no
-    // disclosures, and nothing broken.
     expect(host.querySelector('.ws-checkgroup__title')?.textContent).toContain(
       'Other checks',
     );
@@ -203,7 +191,6 @@ describe('PullRequestsTab review panel', () => {
     await render();
 
     expect(host.textContent).not.toContain('Review and merge on GitHub');
-    // And no way out to GitHub at all: the review happens here.
     expect(host.textContent).not.toContain('Open on GitHub');
     expect(host.querySelector('a[href*="github.com"]')).toBeNull();
     expect(host.textContent).not.toContain('details ↗');
@@ -233,12 +220,8 @@ describe('PullRequestsTab review panel', () => {
   });
 
   it('says a viewer cannot approve their own pull request', async () => {
-    // GitHub refuses it outright, so the UI has to account for it rather than
-    // offer an action that can only fail.
     await render();
 
-    // The fixture is `blocked`; on a branch with no review rule the sentence
-    // is deliberately absent (see pull-request-merge-rules.test.ts).
     expect(host.textContent).toContain('does not let you approve your own');
   });
 
@@ -282,11 +265,6 @@ describe('PullRequestsTab review panel', () => {
   });
 });
 
-/**
- * Phase 1 security gates (docs/design/persona-workflow.md §3, §5, §8.1): what each
- * role sees for merging into `main`, and for opening a pull request at all.
- * Shares the same fixtures and mocks as the describe block above.
- */
 describe('PullRequestsTab, Phase 1 security gates', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
@@ -382,7 +360,6 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
   });
 
   it('gives a Developer the same main-merge notice, pointing at Overview instead of PO Studio', async () => {
-    // A Developer has no Studio: the release controls are on Overview.
     mockedDetail.mockResolvedValue(detailWithBase('main'));
     const onOpenPoStudio = jest.fn();
 
@@ -481,25 +458,15 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
     const baseOptions = [...(baseSelect?.querySelectorAll('option') ?? [])].map(
       (option) => option.value,
     );
-    // A Developer only opens into dev or uat; "feature" is not a base.
     expect(baseOptions).toEqual(['dev']);
-    // Custom could produce feature -> uat, so a Developer is not offered it.
     expect(host.textContent).toContain('Feature → Dev');
     expect(host.textContent).not.toContain('Custom');
     expect(baseOptions).not.toContain('main');
   });
 });
 
-/**
- * `CreatePullRequestView` reached directly — a stale UI state, or a link
- * typed by hand — rather than through the "New pull request" button
- * `PullRequestsTab` already hides for QA.
- */
 describe('CreatePullRequestView, reached directly by QA', () => {
   beforeEach(() => {
-    // The hook behind this view is called unconditionally regardless of
-    // role (see the component's own comment), so it still needs somewhere
-    // to resolve even though QA never sees what it loads.
     mockedBranches.mockResolvedValue({
       defaultBranch: 'main',
       canCreateBranch: true,

@@ -21,7 +21,6 @@ import {
 const LEAD_TEAM = 'team-lead';
 const QA_TEAM = 'qa-team';
 const DEV_TEAM = 'developers';
-/** Distinct from the user token so a mock can answer differently per reader. */
 const INSTALLATION_TOKEN = 'installation-token';
 
 function makeConfigService(mode: GithubTeamRoleSyncMode): ConfigService {
@@ -40,10 +39,6 @@ function makeConfigService(mode: GithubTeamRoleSyncMode): ConfigService {
   } as unknown as ConfigService;
 }
 
-/**
- * `memberships` maps team slug -> true (member) / false (not) / null
- * (unreadable — the case that must never demote anyone).
- */
 function makeGithubService(
   memberships: Record<string, boolean | null>,
   rosters: Record<string, string[]> = {},
@@ -54,11 +49,6 @@ function makeGithubService(
   getTeamMembership: jest.Mock;
   createInstallationAccessToken: jest.Mock;
 } {
-  // Answers depend on WHICH token is asking: `appMemberships` is what the App
-  // installation can see, `memberships` is what the user's OAuth token can.
-  // Defaulting to the same map matters — the webhook and sweep paths read as
-  // the App by design, so a test that does not care about the distinction must
-  // still see its own `memberships` through an installation token.
   const appAnswers = appMemberships ?? memberships;
   const getTeamMembership = jest.fn(
     (
@@ -83,7 +73,6 @@ function makeGithubService(
     listTeamMembersWithToken: jest.fn((teamSlug: string) =>
       Promise.resolve(rosters[teamSlug] ?? []),
     ),
-    // null is "could not be read" (a refused request), never an empty team.
     readTeamRoster: jest.fn((teamSlug: string) =>
       Promise.resolve(
         unreadableRosters.includes(teamSlug) ? null : (rosters[teamSlug] ?? []),
@@ -250,7 +239,6 @@ describe('GithubTeamRoleService', () => {
     });
 
     it('stays unknown when the qa read fails, even with a developers hit', async () => {
-      // Resolving 'member' here would demote a real QA tester on one bad read.
       const { service } = build({
         memberships: { [LEAD_TEAM]: false, [QA_TEAM]: null, [DEV_TEAM]: true },
       });
@@ -502,13 +490,6 @@ describe('GithubTeamRoleService', () => {
       );
     });
 
-    /*
-     * The regression these four cover: a first login is the ONE path with no
-     * prior role to fall back on, so its caller converts null into 'member'
-     * and stamps it app_role_source='github_team'. A lead whose own token
-     * cannot read the org teams (no read:org scope, or OAuth App access
-     * restrictions) was seeded as a Member and had no in-app way back.
-     */
     it('asks the App when the user token cannot read the teams', async () => {
       const { service, createInstallationAccessToken } = build({
         mode: 'enforce',
@@ -580,8 +561,6 @@ describe('GithubTeamRoleService', () => {
     });
 
     it('refuses to act when both rosters come back empty', async () => {
-      // An empty roster is indistinguishable from an unreadable one, and
-      // acting on it would demote every lead in the org in a single pass.
       const { service, setAppRole } = build({
         rosters: {},
         syncedUsers: [{ id: 'u1', login: 'ada', appRole: 'lead' }],
@@ -593,8 +572,6 @@ describe('GithubTeamRoleService', () => {
     });
 
     it('refuses to act when only the lead roster could not be read', async () => {
-      // The developer roster reads fine and is not empty, so the "both empty"
-      // guard alone would let this through and demote every lead.
       const { service, setAppRole } = build({
         rosters: { [DEV_TEAM]: ['bob'] },
         unreadableRosters: [LEAD_TEAM],
@@ -623,8 +600,8 @@ describe('GithubTeamRoleService', () => {
         rosters: LEADS,
         unreadableRosters: [QA_TEAM],
         syncedUsers: [
-          { id: 'u1', login: 'ada', appRole: 'member' }, // in team-lead → promote
-          { id: 'u2', login: 'quinn', appRole: 'qa' }, // qa unknown → untouched
+          { id: 'u1', login: 'ada', appRole: 'member' },
+          { id: 'u2', login: 'quinn', appRole: 'qa' },
         ],
       });
       await expect(service.reconcileAll()).resolves.toEqual({
@@ -640,9 +617,9 @@ describe('GithubTeamRoleService', () => {
       const { service, setAppRole } = build({
         rosters: LEADS,
         syncedUsers: [
-          { id: 'u1', login: 'ada', appRole: 'member' }, // in team-lead → promote
-          { id: 'u2', login: 'bob', appRole: 'lead' }, // not in team-lead → demote
-          { id: 'u3', login: 'cleo', appRole: 'member' }, // already correct
+          { id: 'u1', login: 'ada', appRole: 'member' },
+          { id: 'u2', login: 'bob', appRole: 'lead' },
+          { id: 'u3', login: 'cleo', appRole: 'member' },
         ],
       });
 
@@ -687,7 +664,6 @@ describe('GithubTeamRoleService', () => {
     });
 
     it('leaves qa users alone when the qa roster comes back empty', async () => {
-      // Empty is indistinguishable from unreadable: it must not demote QA.
       const { service, setAppRole } = build({
         rosters: LEADS,
         syncedUsers: [{ id: 'u1', login: 'quinn', appRole: 'qa' }],
@@ -719,8 +695,6 @@ describe('GithubTeamRoleService', () => {
       const { service, setAppRole } = build({
         memberships: { [LEAD_TEAM]: true },
       });
-      // A per-repository access team (`{repo}-developers`) must never re-role
-      // anyone — granting repo access is not a promotion.
       await service.syncFromMembershipEvent({
         login: 'ada',
         installationId: 1,
@@ -728,7 +702,6 @@ describe('GithubTeamRoleService', () => {
       expect(setAppRole).toHaveBeenCalled();
       setAppRole.mockClear();
 
-      // Emulate the listener's slug filter via the public event contract.
       const listener = (
         service as unknown as {
           handleMembershipEvent: (event: {

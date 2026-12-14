@@ -8,19 +8,11 @@ type Env = NodeJS.ProcessEnv;
 
 export function authConfig(env: Env): AppConfig['auth'] {
   return {
-    // This is intentionally a conjunctive gate. A deployment cannot enable
-    // the fixture endpoint by setting the flag alone, and production/test
-    // processes remain disabled even if a copied local .env contains it.
     devQuickLoginEnabled:
       env['NODE_ENV'] === 'development' && env['DEV_QUICK_LOGIN'] === 'true',
   };
 }
 
-/**
- * Any unrecognized value resolves to 'off' — an environment must name the mode
- * exactly to turn GitHub team reads on, matching how HIERARCHY_GITHUB_SYNC_MODE
- * defaults to the inert option.
- */
 function resolveTeamRoleSync(raw: string | undefined): GithubTeamRoleSyncMode {
   const normalized = raw?.trim().toLowerCase();
   if (normalized === 'seed' || normalized === 'enforce') {
@@ -41,14 +33,6 @@ function githubOAuth(
     callbackUrl:
       env['GITHUB_CALLBACK_URL'] ??
       'http://localhost:4000/api/v1/auth/github/callback',
-    // read:org is required so the OAuth token can query the signed-in user's
-    // org membership (GET /user/memberships/orgs/{org}) for internal gating.
-    // delete_repo is required separately from `repo` for the opt-in
-    // "delete GitHub repo too" project-delete path (GET /repos DELETE)
-    // — GitHub classic OAuth Apps gate repo deletion behind this scope even
-    // when `repo` is already granted. Sessions established before this
-    // scope was added will keep 403ing on delete until the user
-    // reconnects GitHub (see GithubService.deleteRepoForUser).
     scope: env['GITHUB_SCOPE'] ?? 'repo,workflow,read:org,delete_repo',
   };
 }
@@ -61,11 +45,6 @@ function githubAppCredentials(
 > {
   const isProduction = env['NODE_ENV'] === 'production';
   return {
-    // Accept GITHUB_APP_ID with a plain GITHUB_APP alias, and the private key
-    // under either GITHUB_APP_PRIVATE_KEY or the shorter GITHUB_PRIVATE_KEY
-    // used by the sibling deployment — so a key provisioned under that naming
-    // convention still enables the App (hasAppCredentials) here instead of
-    // silently falling through to "GitHub App installations are unavailable".
     appId: (env['GITHUB_APP_ID'] ?? env['GITHUB_APP'] ?? '').trim(),
     appSlug:
       env['GITHUB_APP_SLUG']?.trim() || (isProduction ? '' : 'my-github-app'),
@@ -97,18 +76,11 @@ function githubOrgAndTeams(
       : rawEnforcedOrg;
 
   return {
-    // Who may sign in: members of this org. A self-hosted install belongs to
-    // one client, so it defaults to that client's org (GITHUB_ENFORCED_ORG);
-    // without it, any GitHub account could sign in to the client's AlphaCI.
-    // Set GITHUB_INTERNAL_ORG to name a different org.
     internalOrg:
       env['GITHUB_INTERNAL_ORG']?.trim() ||
       (env['ALPHACI_DEPLOYMENT_MODE']?.trim() === 'selfhosted'
         ? (resolvedEnforcedOrg ?? '')
         : ''),
-    // Force every created repository into this org. No default: see the
-    // enforcedOrg doc comment on AppConfig for why an unset value resolves to
-    // empty and fails loudly rather than picking an org.
     enforcedOrg: resolvedEnforcedOrg ?? '',
     teamRoleSync: resolveTeamRoleSync(env['GITHUB_TEAM_ROLE_SYNC']),
     leadTeamSlug: env['GITHUB_TEAM_LEAD_SLUG']?.trim() || 'team-lead',
@@ -130,7 +102,7 @@ export function githubConfig(env: Env): AppConfig['github'] {
 }
 
 export function subscriptionConfig(env: Env): AppConfig['subscription'] {
-  let seededPlans: Record<string, SubscriptionPlan> = {};
+  let seededPlans: Record<string, SubscriptionPlan>;
   try {
     seededPlans = parseJson(
       z.record(z.string(), z.enum(['free', 'pro'])),
@@ -138,7 +110,7 @@ export function subscriptionConfig(env: Env): AppConfig['subscription'] {
       'SUBSCRIPTION_MOCK_MAP_JSON',
     );
   } catch {
-    // Not JSON, or not a map of user to 'free' | 'pro': seed no plans.
+    seededPlans = {};
   }
 
   return {
@@ -329,9 +301,6 @@ function managedSonar(
 export function provisioningConfig(env: Env): AppConfig['envProvisioning'] {
   return {
     enabled: env['ENV_PROVISIONING_ENABLED'] === 'true',
-    // BYO is archived — the platform always centralizes deployments on its
-    // own hosting credentials, so ENV_PROVISIONING_OWNERSHIP_MODE is
-    // intentionally ignored.
     ownershipMode: 'flowci_managed',
     encryptionKey: env['ENV_PROVISIONING_ENCRYPTION_KEY'] ?? '',
     flowciManaged: {

@@ -5,23 +5,11 @@ import type {
   LogWindow,
 } from './deployment-logs-types';
 
-/** Lines a view holds at most. Past it, the end away from the reader goes. */
 export const LOG_BUFFER_CAP = 2000;
 
 export interface LogBuffer {
-  /** Oldest to newest, unique by id. */
   lines: DeploymentLogLine[];
-  /**
-   * False once the newest lines were dropped to make room for older ones: the
-   * buffer no longer reaches the live edge, so appending to it would leave a
-   * hole between what is shown and what arrives.
-   */
   atLive: boolean;
-  /**
-   * True once the oldest lines were dropped to make room for newer ones. The
-   * provider's own `next` cursor then points past a hole, so the next older
-   * page is asked for from the oldest line still held.
-   */
   trimmedOldest: boolean;
 }
 
@@ -36,17 +24,6 @@ function timeOf(line: DeploymentLogLine): number {
   return Number.isNaN(value) ? 0 : value;
 }
 
-/**
- * Merge one page into the buffer.
- *
- * Deduped by id (the copy already held wins), then ordered by timestamp. The
- * sort is stable, so lines that share a millisecond keep the provider's order,
- * which is what makes a page that overlaps the buffer's edge safe to merge.
- *
- * Over the cap, the end AWAY from the reader goes: merging newer lines drops
- * the oldest; merging older lines drops the newest and marks the buffer as no
- * longer at live.
- */
 export function mergeLogPage(
   buffer: LogBuffer,
   page: readonly DeploymentLogLine[],
@@ -79,12 +56,6 @@ export function mergeLogPage(
   return { ...buffer, lines: combined.slice(0, cap), atLive: false };
 }
 
-/**
- * The cursor for the next older page.
- *
- * The provider's own `next` while the buffer still holds its oldest page; once
- * that was trimmed away, the window from its start up to the oldest line kept.
- */
 export function olderPageCursor(
   buffer: LogBuffer,
   next: LogCursor | null,
@@ -107,11 +78,6 @@ export function errorCount(lines: readonly DeploymentLogLine[]): number {
   return count;
 }
 
-/**
- * How many lines arrived after the one the reader last saw. The buffer can
- * stay the same length while it rolls, so this counts from an id, not a
- * length. A seen line that has rolled out means everything held is new.
- */
 export function countLinesAfter(
   lines: readonly DeploymentLogLine[],
   seenId: string | null,
@@ -130,7 +96,6 @@ const LEVEL_TONE: Record<LogLevel, LogTone> = {
   debug: 'muted',
 };
 
-/** Error rows red, warn rows amber, as the provider's own log view has them. */
 export function logLevelTone(level: LogLevel): LogTone {
   return LEVEL_TONE[level] ?? 'default';
 }

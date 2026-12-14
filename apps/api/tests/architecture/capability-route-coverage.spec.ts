@@ -98,8 +98,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       routes: [
         { handler: 'githubStart', method: 'GET' },
         { handler: 'githubCallback', method: 'GET' },
-        // Local-only development fixture session; guarded by explicit config
-        // and loopback checks rather than a product capability.
         { handler: 'devQuickLogin', method: 'POST' },
         { handler: 'configCheck', method: 'GET' },
         { handler: 'me', method: 'GET' },
@@ -116,8 +114,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       routes: [{ handler: 'getCapabilities', method: 'GET' }],
     },
     'src/modules/identity-access/directory/api/directory.controller.ts': {
-      // Serves the ungated hierarchy member picker and client systems alike;
-      // readable only by people in the directory (ADR-0011).
       reason: 'identity member directory surface',
       routes: [
         { handler: 'describe', method: 'GET' },
@@ -236,9 +232,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       ],
     },
     'src/modules/runtime/api/releases.controller.ts': {
-      // Same surface, same credential: a generated pipeline calling with the
-      // project's ALPHACI_TOKEN. It is not a capability-gated product feature
-      // and has no signed-in subject to resolve a capability set from.
       reason: 'CI integration surface',
       routes: [
         { handler: 'startRelease', method: 'POST' },

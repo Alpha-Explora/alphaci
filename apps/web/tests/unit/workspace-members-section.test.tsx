@@ -76,13 +76,10 @@ describe('WorkspaceMembersSection', () => {
     expect(rows[0].textContent).toContain('Tone');
     expect(rows[0].textContent).toContain('@tone / tone@example.test');
     expect(rows[0].textContent).toContain('Lead');
-    // A nameless member falls back to the login.
     expect(rows[1].textContent).toContain('dev');
     expect(rows[1].textContent).toContain('Member');
   });
 
-  /* The backend is retiring the /workspaces/:id/members writes; the roster is
-   * edited on /teams. Even a Lead gets no add, role or remove control here. */
   it('offers no add, role or remove control, even to a Lead', async () => {
     mockedGetMembers.mockResolvedValue([TONE, DEV]);
     const container = await render();
@@ -90,7 +87,6 @@ describe('WorkspaceMembersSection', () => {
     expect(container.querySelector('input')).toBeNull();
     expect(container.querySelector('select')).toBeNull();
     expect(container.querySelector('button')).toBeNull();
-    // And the data layer no longer has the write functions to call.
     const actual = jest.requireActual<typeof workspacesApi>(
       '../../src/features/workspace/selection/data/workspaces-api',
     );

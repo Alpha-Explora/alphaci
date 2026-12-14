@@ -139,7 +139,6 @@ describe('WorkflowsService', () => {
         '.github/workflows/20-alphaci-package.yml',
         '.github/workflows/05-alphaci-env-guard.yml',
       ]);
-      // the staged chain is platform-gated; the env guard is self-contained
       expect(
         result.workflowFiles
           .filter((file) => file.stage !== 'guard')

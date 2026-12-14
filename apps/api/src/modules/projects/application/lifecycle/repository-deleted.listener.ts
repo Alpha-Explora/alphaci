@@ -12,16 +12,6 @@ import {
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProductEventsService } from './product-events.service';
 
-/**
- * Deletes the projects of a GitHub repository that was deleted on GitHub.
- *
- * GithubModule cannot import ProjectsModule (that would create a
- * Projects → Github → Projects cycle), so the GitHub port emits a
- * `repository.deleted` event when the webhook arrives and this listener
- * subscribes to it. Fire-and-forget is intentional: the webhook has already
- * been acknowledged to GitHub by the time this runs, so failures are logged,
- * not thrown.
- */
 @Injectable()
 export class RepositoryDeletedListener {
   private readonly logger = new Logger(RepositoryDeletedListener.name);
@@ -47,19 +37,6 @@ export class RepositoryDeletedListener {
     });
   }
 
-  /**
-   * Hard-deletes every provisioned project matching the deleted repo —
-   * matched by repo_full_name across all owners, since the GitHub webhook
-   * carries no user context — and records a per-owner product event for
-   * each row touched, so the deletion is still visible in audit/notification
-   * history even though the row itself is gone.
-   *
-   * projectId is deliberately `null` on these events, NOT `row.id`: both
-   * audit.audit_events.project_id and notifications.notifications.project_id
-   * are `REFERENCES projects.provisioned_projects(id)`, and by the time this
-   * runs that row has already been deleted — an INSERT referencing it would
-   * fail its FK constraint. The deleted project's id is kept in metadata.
-   */
   async handle(event: GithubRepositoryDeletedEvent): Promise<void> {
     const deletedRows = await this.projectsRepository.deleteByRepoFullName(
       event.repoFullName,

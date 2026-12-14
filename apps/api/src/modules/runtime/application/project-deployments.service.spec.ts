@@ -267,14 +267,10 @@ describe('ProjectDeploymentsService', () => {
             id: 'dep-1',
             targetId: 'target-render',
             provider: 'render',
-            // Carried straight from the target, so the previews surface rule
-            // can tell a backend deploy from a frontend one.
             slot: 'backend',
             status: 'ready',
             commitSha: 'ea73844',
             commitMessage: 'feat: add logs endpoint',
-            // Render reports none of these per deploy, so each one falls
-            // back to what the target itself knows.
             deploymentUrl: 'https://orders-api-test.onrender.com',
             environment: 'test',
             branch: 'test',
@@ -371,7 +367,6 @@ describe('ProjectDeploymentsService', () => {
             provider: 'vercel',
             deploymentUrl: 'https://web-app-git-feat-checkout.vercel.app',
             environment: 'preview',
-            // Not the target's 'main' — the deployment's own ref.
             branch: 'feat/checkout',
             pullRequestNumber: 42,
             inspectorUrl: 'https://vercel.com/tone/web-app/dpl_1',
@@ -380,10 +375,6 @@ describe('ProjectDeploymentsService', () => {
       });
     });
 
-    /* The three outcomes have to stay distinguishable. Collapsing a provider
-     * outage into local_mock told the reader "no provider integration is
-     * connected yet" about an integration that was connected and failing,
-     * which sends people to reconnect something that is not broken. */
     it('reports unavailable, not simulated data, when every provider call fails', async () => {
       deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce([
         {
@@ -411,7 +402,6 @@ describe('ProjectDeploymentsService', () => {
       expect(result.mode).toBe('unavailable');
       expect(result.deployments).toEqual([]);
       expect(result.providerError).toContain('Render');
-      // The fixture feed must not stand in for a failed provider.
       expect(provider.listDeployments).not.toHaveBeenCalled();
     });
 
@@ -469,8 +459,6 @@ describe('ProjectDeploymentsService', () => {
       expect(result.providerError).toContain('Render');
     });
 
-    /* A connected target with genuinely nothing deployed is a real answer.
-     * Treating it as "no live data" let the fixture feed render as if real. */
     it('stays live when the provider answers with an empty list', async () => {
       deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce([
         {
@@ -523,14 +511,6 @@ describe('ProjectDeploymentsService', () => {
       expect(provider.listDeployments).toHaveBeenCalled();
     });
   });
-  /*
-   * Environments exist before anything is deployed to them, and the panel that
-   * shows where a deployment lives has to say so. Derived from the targets
-   * rather than asked of the provider: a target that names a branch describes
-   * that branch, and a slot with a single target serves every hosted branch -
-   * which covers a service per branch and one project serving all of them
-   * without this file knowing which provider is which.
-   */
   describe('configured environments', () => {
     const target = (overrides: Record<string, unknown> = {}) => ({
       id: 'target-render-uat',
@@ -582,8 +562,6 @@ describe('ProjectDeploymentsService', () => {
         ['uat', 'target-render-uat', 'uat'],
         ['main', 'target-render-main', 'production'],
       ]);
-      // Carried straight from the target, for the same reason as on deploy
-      // history items.
       expect(
         environments.every((environment) => environment.slot === 'backend'),
       ).toBe(true);
@@ -611,7 +589,6 @@ describe('ProjectDeploymentsService', () => {
       ).toBe(true);
     });
 
-    // dev is local: it has no service, so it is not an environment.
     it('never names the working branch', async () => {
       deploymentTargetsRepository.listDeploymentTargets.mockResolvedValue([
         target(),

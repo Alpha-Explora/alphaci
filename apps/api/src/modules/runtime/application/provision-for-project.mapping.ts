@@ -1,15 +1,6 @@
 import type { DeploymentProvisioningTarget } from '../core/deployment-provisioning.contract';
 import type { CreateDeploymentTargetDto } from '../api/dto/create-deployment-target.dto';
 
-/**
- * The branch a requested target will actually track.
- *
- * Mirrors the default the deployment-target create path applies, so the scope a
- * variable is written under and the scope a user-provided key is recorded under
- * cannot disagree. They did once: the request target carried no branch while
- * the created target defaulted to 'uat', so a user's own CORS_ORIGINS no longer
- * suppressed the cross-link injection meant to defer to it.
- */
 const DEFAULT_TARGET_BRANCH = 'uat';
 
 export function requestedBranch(target: { branchName?: string }): string {
@@ -48,11 +39,6 @@ const OPTIONAL_CREATE_FIELDS = [
 
 type OptionalCreateField = (typeof OPTIONAL_CREATE_FIELDS)[number];
 
-/**
- * Copies truthy optional create-target fields. Omitted keys stay omitted —
- * the create path treats a missing property differently from an explicit
- * empty string, matching the previous per-field spreads.
- */
 function copyPresentOptionalFields(
   source: DeploymentProvisioningTarget,
 ): Partial<Pick<CreateDeploymentTargetDto, OptionalCreateField>> {

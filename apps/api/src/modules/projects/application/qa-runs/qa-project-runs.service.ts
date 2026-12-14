@@ -128,7 +128,6 @@ const QA_RUN_EVENTS = {
   signedOff: 'qa.run.signed_off',
   reopened: 'qa.run.reopened',
   itemStatusChanged: 'qa.item.status_changed',
-  // The Product owner's check after QA's sign-off (ADR-0014, amendment 12).
   poAccepted: 'qa.item.po_accepted',
   poRejected: 'qa.item.po_rejected',
 } as const;
@@ -136,26 +135,21 @@ const QA_RUN_EVENTS = {
 const NOTIFICATION_BODY_TRUNCATE_LENGTH = 300;
 const SIGNOFF_SUMMARY_TRUNCATE_LENGTH = 300;
 
-/** The statuses that refuse an item, and how their notification names it. */
 const QA_REFUSAL_NOTICES: Partial<
   Record<QaRunItemRow['status'], { eventCode: string; verb: string }>
 > = {
-  // Failed sends the story back to the Developers (ADR-0014, amendment 11).
   failed: { eventCode: 'qa.item.failed', verb: 'failed and returned' },
   blocked: { eventCode: 'qa.item.blocked', verb: 'blocked' },
   returned_to_dev: { eventCode: 'qa.item.returned_to_dev', verb: 'returned' },
 };
 
-/** An item in one of these is an open defect: the run cannot be signed off. */
 const OPEN_DEFECT_STATUSES: ReadonlySet<QaRunItemRow['status']> = new Set([
   'failed',
   'blocked',
   'returned_to_dev',
 ]);
-/** A run view re-reads the repository heads on every item write; reuse a recent reading. */
 const DISPLAY_HEAD_MAX_AGE_MS = 15_000;
 
-/** `code` is the machine-readable signal the frontend keys its "Reload run" action on. */
 function itemStale(expectedRowVersion: number): ConflictException {
   return new ConflictException({
     code: 'QA_ITEM_STALE',
@@ -163,11 +157,6 @@ function itemStale(expectedRowVersion: number): ConflictException {
   });
 }
 
-/**
- * Everything assembleRun needs about the run it is rendering. `readings` is
- * the repositories' uat heads right now; null renders the run without a live
- * comparison (every currentSha null, nothing moved).
- */
 interface RunView {
   project: QaProjectContext;
   run: QaProjectRunRow;
@@ -178,12 +167,6 @@ interface RunView {
   readings: QaUatHeadReading[] | null;
 }
 
-/**
- * Pairs the Project's repositories as they are now with the heads a run
- * captured. `coverage` null means no run is being compared (nothing moved).
- * A repository the run does not cover counts as moved: it joined the Project
- * after the run, which makes the run stale for every repository.
- */
 export function buildHeadStatuses(
   repositories: readonly QaProjectRepository[],
   readings: readonly QaUatHeadReading[] | null,
@@ -213,18 +196,6 @@ export function buildHeadStatuses(
   });
 }
 
-/**
- * Project-scope QA runs: QA verifies once per Project, against the uat head of
- * every repository captured when the run starts. Reuses the run machinery in
- * QaRunsRepository (item writes under the run lock, sign-off, reopen) - it
- * works on run_id and does not care how many repositories a run covers.
- *
- * Two tracks meet here: Progress (developers, on the requirement item) and
- * Verification (QA, on the run item). `passed` needs the source item's
- * Progress to be `done`; `returned_to_dev` puts it back to `in_progress`; and
- * a developer marking it `done` again re-queues it for QA (see
- * QaRequirementsService.setProgress).
- */
 @Injectable()
 export class QaProjectRunsService {
   constructor(
@@ -240,9 +211,6 @@ export class QaProjectRunsService {
     private readonly attachments: QaRunAttachmentsService,
     private readonly iterations: ProjectIterationsService,
     private readonly testCases: QaTestCasesRepository,
-    // Explicit tokens: the sink aliases are type aliases, which TypeScript
-    // emits as `Object` in design:paramtypes, so Nest cannot resolve them
-    // without @Inject.
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
@@ -250,10 +218,6 @@ export class QaProjectRunsService {
     @Inject(CAPABILITY_OPTIONS)
     private readonly capabilityOptions: CapabilityOptionsPort,
   ) {}
-
-  // ---------------------------------------------------------------------
-  // Reads
-  // ---------------------------------------------------------------------
 
   async list(
     deliveryProjectId: string,
@@ -298,11 +262,6 @@ export class QaProjectRunsService {
     };
   }
 
-  /**
-   * The run for the CURRENT set of heads, if one exists. When none does, the
-   * heads are compared with the newest run's so the caller can say which
-   * repository moved and offer a new run.
-   */
   async current(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -383,11 +342,6 @@ export class QaProjectRunsService {
     );
   }
 
-  /**
-   * qa-report/v2. A signed-off run is EXACTLY the report frozen into its
-   * active sign-off; an open run is the live assembly, the same one GET
-   * returns.
-   */
   async buildReport(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -418,11 +372,6 @@ export class QaProjectRunsService {
     });
   }
 
-  /**
-   * Project-wide My QA items. Every developer's items, not filtered by user:
-   * the UI shows it to developers and QA. Run items come from the run for the
-   * current heads, or the newest open Project run when the heads moved.
-   */
   async myItems(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -479,7 +428,6 @@ export class QaProjectRunsService {
           runId: runItem ? (run?.id ?? null) : null,
           runItem,
         };
-        // Same rule the team overview counts `readyForQa` with.
         const bucket = bucketMyQaItem(item.progress, runItem?.status ?? null);
         if (bucket) {
           feed[bucket].push(entry);
@@ -488,10 +436,6 @@ export class QaProjectRunsService {
     }
     return feed;
   }
-
-  // ---------------------------------------------------------------------
-  // Writes
-  // ---------------------------------------------------------------------
 
   async create(
     deliveryProjectId: string,
@@ -525,7 +469,6 @@ export class QaProjectRunsService {
       throw qaNoRequirements();
     }
 
-    // Always read fresh: the run records exactly these heads.
     const readings = await this.heads.readHeads(project.repositories, actor);
     const unreadable = readings.filter(
       (reading) => reading.kind === 'unreadable',
@@ -584,8 +527,6 @@ export class QaProjectRunsService {
     const signoff = result.created
       ? null
       : await this.runs.findActiveSignoff(result.run.id);
-    // A new run copies its stories' test cases (which bumps those items'
-    // row_version), so it renders from the rows as they are now.
     if (result.created) {
       await this.testCases.syncOpenRuns(iteration.id);
     }
@@ -616,8 +557,6 @@ export class QaProjectRunsService {
     );
     const run = await this.requireRun(deliveryProjectId, runId);
     const item = await this.requireItem(run.id, itemId);
-    // Before requireRunOpen: a delivered Iteration's runs are signed off, and
-    // "Reopen it" would be the wrong advice there.
     await this.iterations.assertRowWritable(run);
     this.requireRunOpen(run);
 
@@ -625,8 +564,6 @@ export class QaProjectRunsService {
     if (!canSetVerification(role)) {
       throw verificationForbidden();
     }
-    // Pending, Passed or Failed only: Failed always returns the story to the
-    // Developers, so Blocked and Returned to dev are no longer offered.
     if (
       dto.status !== undefined &&
       !(QA_PROJECT_VERIFICATION_STATUSES as readonly string[]).includes(
@@ -693,8 +630,6 @@ export class QaProjectRunsService {
       throw error;
     }
     if (!updated) {
-      // `code` is the machine-readable signal the frontend keys its
-      // "Reload run" action on; the sentence is for people.
       throw new ConflictException({
         code: 'QA_ITEM_STALE',
         message: `This item has changed (expected row version ${dto.expectedRowVersion}); reload and try again.`,
@@ -720,11 +655,6 @@ export class QaProjectRunsService {
     return this.reload(project, run, role, actor);
   }
 
-  /**
-   * Records QA's result on one test case of a story in an open run (the
-   * Verification track: qa, lead, admin). Answers the whole run, like an
-   * item write, so the story's counts and controls re-render together.
-   */
   async updateTestCase(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -743,9 +673,6 @@ export class QaProjectRunsService {
     this.requireRunOpen(run);
 
     const role = await this.access.findQaRole(actor.userId);
-    // The QA Team (and a Developer holding qa_release) records test case
-    // results; a Product owner reads them, unless this deployment's test
-    // case authors include leads.
     if (
       !canRecordTestCaseResults(role, testCaseAuthorsOf(this.capabilityOptions))
     ) {
@@ -806,8 +733,6 @@ export class QaProjectRunsService {
     const items = await this.runs.listItemsByRunId(run.id);
     this.validateVerdict(dto, items);
     if (dto.verdict === 'APPROVED') {
-      // A story passes only with its test cases resolved, but one can be
-      // added, or re-marked failed, after the story passed.
       const openTestCases = await this.testCases.countOpenForRun(run.id);
       if (openTestCases > 0) {
         throw qaTestCasesOpen(openTestCases, 'run');
@@ -909,7 +834,6 @@ export class QaProjectRunsService {
       actor.userId,
     );
     const run = await this.requireRun(deliveryProjectId, runId);
-    // Reopen is blocked too: a delivered Iteration's code is already in main.
     await this.iterations.assertRowWritable(run);
 
     const role = await this.access.findQaRole(actor.userId);
@@ -929,8 +853,6 @@ export class QaProjectRunsService {
     if (!reopened) {
       throw new ConflictException('This run is not signed off.');
     }
-    // Stories written since the run started join it as pending, so QA can
-    // verify them on the same heads before signing off again.
     if (run.iteration_id) {
       await this.projectRuns.appendMissingItemsToOpenRuns(run.iteration_id);
     }
@@ -945,14 +867,6 @@ export class QaProjectRunsService {
     return this.reload(project, reopened as QaProjectRunRow, role, actor);
   }
 
-  /**
-   * The Product owner's check of one item after QA signed the run off
-   * (ADR-0014, amendment 12). `passed` records the acceptance; Merge to main
-   * waits until every item has one. `failed` reopens the run and returns the
-   * story to the Developers as Failed, with the Product owner's notes, so QA
-   * re-checks it once a Developer marks it Done again. The QA Team and the
-   * Developers are told.
-   */
   async acceptItem(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -1048,7 +962,6 @@ export class QaProjectRunsService {
       throw error;
     }
     const { run: reopened, item: failed } = rejection;
-    // As on Reopen: stories written since the run started join it as pending.
     if (run.iteration_id) {
       await this.projectRuns.appendMissingItemsToOpenRuns(run.iteration_id);
     }
@@ -1075,11 +988,6 @@ export class QaProjectRunsService {
     return this.reload(project, reopened as QaProjectRunRow, role, actor);
   }
 
-  // ---------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------
-
-  /** Requirements in order (functional first, then system), items by position, positions global. */
   private snapshotItems(
     requirementRows: QaChecklistRow[],
     itemsByRequirement: Map<string, QaChecklistItemRow[]>,
@@ -1117,7 +1025,6 @@ export class QaProjectRunsService {
     );
   }
 
-  /** The run for the current heads, else the newest open Project run. */
   private async pickRunForFeed(
     iterationId: string,
     readings: readonly QaUatHeadReading[],
@@ -1164,7 +1071,6 @@ export class QaProjectRunsService {
     });
   }
 
-  /** Re-reads the run's items after a write and renders it with a (briefly cached) head reading. */
   private async reload(
     project: QaProjectContext,
     run: QaProjectRunRow,
@@ -1240,12 +1146,6 @@ export class QaProjectRunsService {
     return { createdAt, id };
   }
 
-  /**
-   * Every item of the run is passed (validateVerdict), but the run may lack
-   * an item the Iteration holds now (a run started before new items joined
-   * open runs, or a failed sync): that story was never verified. Approved
-   * needs every item, so the delivered Iteration never carries unfinished work.
-   */
   private async assertRunCoversIteration(run: QaProjectRunRow): Promise<void> {
     if (!run.iteration_id) {
       return;
@@ -1255,8 +1155,6 @@ export class QaProjectRunsService {
       run.id,
     );
     if (missing > 0) {
-      // Add them now (a run started before items synced, or a failed sync),
-      // so the refusal is something QA can act on: verify, then sign off.
       await this.projectRuns.appendMissingItemsToOpenRuns(run.iteration_id);
       throw new ConflictException({
         code: 'QA_RUN_MISSING_ITEMS',
@@ -1270,8 +1168,6 @@ export class QaProjectRunsService {
   }
 
   private validateVerdict(dto: SignoffQaRunDto, items: QaRunItemRow[]): void {
-    // No verdict while QA still has a failure open: the developers fix it and
-    // QA verifies it first, so a run is only ever signed off on its outcome.
     const openDefects = items.filter((item) =>
       OPEN_DEFECT_STATUSES.has(item.status),
     ).length;
@@ -1306,12 +1202,7 @@ export class QaProjectRunsService {
         );
       }
     }
-    // REJECTED: allowed with no defect open (pending items may remain).
   }
-
-  // ---------------------------------------------------------------------
-  // Assembly (row -> API contract)
-  // ---------------------------------------------------------------------
 
   private async assembleRun(view: RunView): Promise<ProjectQaRun> {
     const { project, run, items, signoff, coverage, role, readings } = view;
@@ -1360,14 +1251,11 @@ export class QaProjectRunsService {
       readings,
       coverage,
     );
-    // A delivered Iteration is read-only whatever its runs say (the P8 guard
-    // refuses the write), so no control is offered, not even Reopen.
     const writable =
       iterationRef === null || isIterationWritable(iterationRef.status);
     const open = run.status === 'open' && writable;
     const mayVerify = open && canSetVerification(role);
     const authors = testCaseAuthorsOf(this.capabilityOptions);
-    // After QA's sign-off (not a Rejected one) the Product owner checks each item.
     const mayAccept =
       run.status === 'signed_off' &&
       writable &&
@@ -1437,7 +1325,6 @@ export class QaProjectRunsService {
     };
   }
 
-  /** The report carries each item's attachment ids and captions (no URLs: signed URLs expire). */
   private withAttachmentRefs(
     run: ProjectQaRun,
     refs: ReadonlyMap<string, QaRunItemAttachmentRef[]>,
@@ -1468,7 +1355,6 @@ export class QaProjectRunsService {
     );
   }
 
-  /** First report per stage across the covered repositories. */
   private mergeAutomation(
     byRepository: ProjectQaRun['automationByRepository'],
   ): QaRunAutomation {
@@ -1482,10 +1368,6 @@ export class QaProjectRunsService {
     };
   }
 
-  /**
-   * An automated item is matched against each covered repository; the first
-   * repository that actually ran something wins, else the first result.
-   */
   private automatedFor(
     row: QaRunItemRow,
     byRepository: ProjectQaRun['automationByRepository'],
@@ -1520,7 +1402,6 @@ export class QaProjectRunsService {
       scope: 'project',
       deliveryProjectId: run.delivery_project_id,
       iteration,
-      // The Project's CURRENT name; the stored label is only the name at run start.
       deliveryProjectName: projectName || run.checklist_name,
       branch: run.branch,
       status: run.status,
@@ -1531,10 +1412,6 @@ export class QaProjectRunsService {
       signoff: signoff ? toSignoff(signoff) : null,
     };
   }
-
-  // ---------------------------------------------------------------------
-  // Audit + notifications
-  // ---------------------------------------------------------------------
 
   private async recordAudit(
     eventCode: string,
@@ -1558,13 +1435,6 @@ export class QaProjectRunsService {
     });
   }
 
-  /**
-   * QA refused an item (failed, blocked, or returned to dev): the people who
-   * fix it hear about it straight away - the repository owner, the workspace
-   * leads and every Developer, never the QA tester who set it. Only on the
-   * change itself: re-saving notes on an item already failed tells no one
-   * twice.
-   */
   private async notifyOnStatusChange(
     project: QaProjectContext,
     updated: QaRunItemRow,
@@ -1639,12 +1509,6 @@ export class QaProjectRunsService {
     );
   }
 
-  /**
-   * The Product owner failed an item after QA's sign-off: the QA Team (who
-   * re-checks it) and the Developers (who fix it) hear about it straight away,
-   * with the run's starter and its signer, the repository owner and the
-   * workspace leads - never the Product owner who failed it.
-   */
   private async notifyPoRejection(
     project: QaProjectContext,
     run: QaProjectRunRow,

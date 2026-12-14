@@ -59,3 +59,6 @@ Terminology: a "Project" is a hierarchy delivery project (the folder that owns r
 - The old routes are kept for one release as deprecated: legacy checklist writes on a Project-owned row answer 409 `REQUIREMENT_MOVED_TO_PROJECT` (the item replace would delete Progress), and the per-repository feeds are derived from the repository's Project.
 - A Project run notifies through the Project's frontend repository, else its oldest linked repository.
 - Strict staleness is intended: the QA'd combination changed, so the sign-off no longer describes what would ship.
+- A Project's requirements and Project runs belong to one Iteration, and at most one Iteration is active. The next Iteration starts empty: every item of the delivered one passed before it could merge.
+- A Project run's idempotency key is the active Iteration and a fingerprint of the sorted repository heads, so the same heads in a new Iteration start a new run.
+- An Iteration becomes Delivered through one conditional `UPDATE … WHERE status = 'active'`; only the caller whose update changed the row audits and notifies.

@@ -13,9 +13,7 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 export type TeamProjectOptionsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface TeamProjectOptions {
-  /** idle: not asked for (no team yet, or the caller need not choose). */
   status: TeamProjectOptionsStatus;
-  /** The team's Projects, in the server's order (by name). */
   options: ProjectChoiceOption[];
   retry: () => void;
 }
@@ -25,14 +23,6 @@ interface Loaded<T> {
   value: T;
 }
 
-/**
- * The Projects of the team a Developer is creating in, for the wizard's
- * "Choose the Project this repository belongs to." select.
- *
- * Results are kept with the team they belong to, so switching teams never
- * offers the previous team's Projects, and a request counter keeps a slow
- * first answer from overwriting a fast second one.
- */
 export function useTeamProjectOptions(options: {
   groupId: string | null;
   enabled: boolean;

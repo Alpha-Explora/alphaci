@@ -22,18 +22,6 @@ export interface QaResolvedCommit {
   commitSource: QaCommitSource;
 }
 
-/**
- * Server-authoritative commit resolution for the QA verification-runs
- * slice: the client never supplies a sha, only a branch. Order, per the
- * task contract:
- *   1. the newest READY deployment of that branch that has a commitSha
- *      (via DEPLOYMENT_HISTORY_QUERY — the same port
- *      ProjectPreviewsService/ProjectDeploymentsService use) -> 'deployment';
- *   2. else the GitHub branch head (GithubBranchesPort.listBranches) ->
- *      'branch_head';
- *   3. else null — the caller decides what that means (409 for POST create,
- *      a null field for GET current).
- */
 @Injectable()
 export class QaCommitResolutionService {
   private readonly logger = new Logger(QaCommitResolutionService.name);
@@ -49,13 +37,6 @@ export class QaCommitResolutionService {
     private readonly platformAdmin: PlatformAdminPort,
   ) {}
 
-  /**
-   * Best-effort: the ALPHACI user id of whoever GitHub attributes `sha` to.
-   * Null when the commit has no linked GitHub account, is a merge commit, the
-   * lookup fails, or that login maps to no identity.app_users row. Never
-   * throws: a broken attribution must not break the caller's real work.
-   * `readAsUserId` only selects the read token (installation-per-user-repo).
-   */
   async resolveCommitAuthorUserId(
     repoFullName: string,
     readAsUserId: string,
@@ -152,16 +133,6 @@ export class QaCommitResolutionService {
       : null;
   }
 
-  /**
-   * Same token precedence as ProjectWorkspaceService's private `context()`
-   * (enforced-org installation token, then the per-user-repo installation
-   * token, then the caller's own OAuth token) — reimplemented here rather
-   * than reused because that method is private to a sibling service. This is
-   * a READ (listBranches), so the enforced-org/installation-token
-   * preference is correct here for the same reason `context()` documents:
-   * it is scoped to the repository and does not depend on the caller's OAuth
-   * grant staying valid.
-   */
   private async resolveReadToken(
     repoFullName: string,
     userId: string,

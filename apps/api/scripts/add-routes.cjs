@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Record new HTTP routes in the route inventory: add them to the baseline in
- * sorted order, recompute the baseline hash, and append an amendment naming
- * why they exist. tests/architecture/route-inventory.spec.ts checks the result
- * against the running application.
- *
- *   npm run routes:add -- --reason "Why these routes exist" "GET /api/v1/..." ...
- */
 const { createHash } = require('node:crypto');
 const { readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');

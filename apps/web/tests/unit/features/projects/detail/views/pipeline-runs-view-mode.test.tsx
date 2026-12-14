@@ -19,7 +19,6 @@ jest.mock(
   }),
 );
 
-// Not under test here: the tab reads these once on open.
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-browser-tests-api',
   () => ({
@@ -60,11 +59,6 @@ const mockedFailureLog = getProjectRunFailureLog as jest.MockedFunction<
 const LOG_LINE =
   'sonar-project.properties files are not understood by the SonarScanner.';
 
-/**
- * docs/design/persona-workflow.md section 3: a developer gets the deep-debug view (tool
- * logs open, as always); lead, QA and admin get the summary, with the log
- * behind a "Show logs" disclosure per stage.
- */
 describe('PipelineRunsTab summary vs deep debug', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
@@ -166,7 +160,6 @@ describe('PipelineRunsTab summary vs deep debug', () => {
         'Quality',
       );
       expect(host.textContent).not.toContain(LOG_LINE);
-      // Nothing was fetched for a log nobody asked to see.
       expect(mockedFailureLog).not.toHaveBeenCalled();
 
       const toggle = logsToggle();

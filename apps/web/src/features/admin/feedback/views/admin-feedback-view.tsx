@@ -6,11 +6,9 @@ import {
 } from '../../model/admin-rules';
 import { useAdminFeedbackViewModel } from '../view-models/use-admin-feedback-view-model';
 
-/** Public view for the admin feedback queue. */
 export function AdminFeedbackView() {
   const vm = useAdminFeedbackViewModel();
 
-  // Aliases onto the view-model; the markup below is the route's, moved.
   const items = vm.items;
   const loading = vm.status === 'loading';
   const error = vm.error;

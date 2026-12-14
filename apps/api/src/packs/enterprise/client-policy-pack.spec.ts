@@ -1,7 +1,6 @@
 import type { AppConfig } from '#kernel/config/app.config.js';
 import { createEnterpriseClientPolicyPack } from './client-policy-pack.js';
 
-/** Mirror the policies that ship in `clients/index.ts`. */
 const stPeter = {
   clientId: 'st-peter',
   displayName: 'St. Peter',
@@ -16,11 +15,6 @@ const alphaexploraInternal = {
   disabledCapabilities: [],
 } as const;
 
-/**
- * An injected policy, deliberately not the shipped one: the tests below are
- * about lookup and mounted-config precedence, so using a client the registry
- * does not declare keeps them from passing for the wrong reason.
- */
 const northwind = {
   clientId: 'northwind',
   displayName: 'Northwind Industries',
@@ -47,11 +41,6 @@ const compositionFor = (
 });
 
 describe('EnterpriseClientPolicyPack', () => {
-  /*
-   * Reads the registry that actually ships, so renaming the declared client
-   * without updating what selects it fails here rather than at a customer's
-   * startup. The fixtures below inject their own policies and are unaffected.
-   */
   it('resolves the declared St. Peter preset as a deny-only policy', () => {
     const pack = createEnterpriseClientPolicyPack();
     const source = pack.createSource(
@@ -61,7 +50,6 @@ describe('EnterpriseClientPolicyPack', () => {
 
     expect(policy).toEqual(stPeter);
     expect(policy).not.toHaveProperty('enabledCapabilities');
-    // Narrowed to nothing: an empty deny list is a policy, not a gap.
     expect(policy?.disabledCapabilities).toEqual([]);
   });
 

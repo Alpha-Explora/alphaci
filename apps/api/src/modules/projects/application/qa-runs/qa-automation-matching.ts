@@ -1,12 +1,3 @@
-/**
- * Pure item <-> automated-result matcher for the Playwright/automated
- * verification slice (Slice 5). No Nest, no I/O: takes a checklist item's
- * shape plus the run's QaRunAutomation (already fetched) and returns the
- * QaAutomatedResult to attach to that item, or null for a manual item.
- *
- * Sign-off stays manual; this is display only, per the task contract.
- */
-
 import type { QaChecklistVerificationType } from '../qa-checklists/qa-checklists.contracts';
 import type {
   QaAutomatedResult,
@@ -23,16 +14,6 @@ export interface QaAutomationMatchableItem {
   testIdentifier: string | null;
 }
 
-// ---------------------------------------------------------------------
-// Spec-path derivation and comparison
-// ---------------------------------------------------------------------
-
-/**
- * The item's spec file, per the task rule: the text before the first
- * " › " or " > " separator in test_identifier, trimmed. Whichever
- * separator appears first wins; an identifier with neither is the whole
- * string (a bare file path).
- */
 function deriveItemSpecFile(testIdentifier: string): string {
   const arrowIndex = testIdentifier.indexOf(' › ');
   const angleIndex = testIdentifier.indexOf(' > ');
@@ -44,13 +25,11 @@ function deriveItemSpecFile(testIdentifier: string): string {
   return testIdentifier.slice(0, cutAt).trim();
 }
 
-/** The failure name's first segment: suite titles are " > "-joined, and the first is always the spec file. */
 function deriveFailureSpecFile(failureName: string): string {
   const cutAt = failureName.indexOf(' > ');
   return (cutAt === -1 ? failureName : failureName.slice(0, cutAt)).trim();
 }
 
-/** backslashes -> '/', strip a leading './' — applied to both sides before comparing. */
 function normalizeSpecPath(path: string): string {
   const forwardSlashes = path.replace(/\\/g, '/');
   return forwardSlashes.startsWith('./')
@@ -58,17 +37,12 @@ function normalizeSpecPath(path: string): string {
     : forwardSlashes;
 }
 
-/** Equal, or one is the other with a directory prefix — "checkout.spec.ts" matches "e2e/checkout.spec.ts". */
 function specFilesMatch(a: string, b: string): boolean {
   if (a === b) {
     return true;
   }
   return a.endsWith(`/${b}`) || b.endsWith(`/${a}`);
 }
-
-// ---------------------------------------------------------------------
-// Building one QaAutomatedResult
-// ---------------------------------------------------------------------
 
 function stageLevelStatus(
   stageStatus: QaStageAutomation['status'],
@@ -93,7 +67,6 @@ function baseResult(
   };
 }
 
-/** bruno and unit_test: stage-level only, never a per-spec match. */
 function matchStageLevel(
   source: QaAutomationSource,
   report: QaStageAutomation | null,
@@ -127,11 +100,6 @@ function matchStageLevel(
   };
 }
 
-/**
- * What the item names after its spec file, normalised to " > " joins, or null
- * when it names only a file ("e2e/checkout.spec.ts" has no specific test;
- * "e2e/checkout.spec.ts > pays by card" does).
- */
 function deriveItemTestTitle(testIdentifier: string): string | null {
   const normalized = testIdentifier.replace(/ › /g, ' > ');
   const cutAt = normalized.indexOf(' > ');
@@ -145,7 +113,6 @@ function deriveItemTestTitle(testIdentifier: string): string | null {
   return title === '' ? null : title;
 }
 
-/** A reported test name's title below its spec file ("describe > test"), or '' for a bare file. */
 function deriveReportedTitle(name: string): string {
   const cutAt = name.indexOf(' > ');
   return cutAt === -1
@@ -156,11 +123,6 @@ function deriveReportedTitle(name: string): string {
         .trim();
 }
 
-/**
- * Whether a reported test name is the very test the item names: same spec
- * file, and the item's title is the reported title or its tail (an item may
- * omit the describe blocks: "pays by card" matches "checkout > pays by card").
- */
 function nameIsItemTest(
   reportedName: string,
   itemFile: string,
@@ -178,24 +140,6 @@ function nameIsItemTest(
   return title === itemTitle || title.endsWith(` > ${itemTitle}`);
 }
 
-/**
- * The item's verdict when the pipeline reported WHICH tests passed
- * (`tests.passes` present). Nothing here is inferred: a pass needs a passing
- * test name, a failure needs a failing one, and a spec that is in neither list
- * did not run.
- *
- *  1. The item names a specific test: that test failing -> failed, that test
- *     passing -> passed. Neither -> fall through to the spec file, because an
- *     item's wording drifts from the test's title more often than the file moves.
- *  2. Spec file: any failure in it -> failed; else any passing test in it ->
- *     passed; else not_run - the file never executed (or its tests were
- *     filtered out), which the old failure-list inference reported as "passed".
- *
- * Truncation makes absence meaningless, so when the failure list is a prefix
- * (more failed than were named) or the pass list is a prefix (fewer names than
- * `passed`), "not in the lists" and "all passing in the file" both become
- * 'unknown' instead of a guess either way.
- */
 function matchPlaywrightConfirmed(
   base: ReturnType<typeof baseResult>,
   tests: QaAutomationTestResults,
@@ -245,8 +189,6 @@ function matchPlaywrightConfirmed(
   const passesIncomplete = passes.length < tests.passed;
 
   if (passes.some(inItemFile)) {
-    // Something in the file passed and no failure in it was named. That is a
-    // pass only when the failure list is complete.
     return failuresIncomplete
       ? {
           ...base,
@@ -292,11 +234,6 @@ function matchPlaywright(
     };
   }
 
-  // An item that names no test has nothing to be matched against. The stage
-  // verdict (the green suite beside it) is NOT evidence about this item - a
-  // home-page smoke test says nothing about "consignment registers correctly" -
-  // so it is reported as `unlinked` and left for a person to check. The stage
-  // fields stay on the result so the UI can still show that verdict as context.
   if (!testIdentifier?.trim()) {
     return {
       ...base,
@@ -318,15 +255,10 @@ function matchPlaywright(
     };
   }
 
-  // The pipeline said which tests passed: decide from names, infer nothing.
   if (tests.passes !== undefined) {
     return matchPlaywrightConfirmed(base, tests, tests.passes, testIdentifier);
   }
 
-  // Older pipeline: no list of passing tests. Keep the original inference (an
-  // item passes when its spec is absent from the failure list) but SAY it is
-  // an inference, because "absent from the failures" also covers a spec that
-  // never ran. Failures are still named evidence and are not marked.
   const itemFile = normalizeSpecPath(deriveItemSpecFile(testIdentifier));
   const match = tests.failures.find((failure) =>
     specFilesMatch(
@@ -361,7 +293,6 @@ function matchPlaywright(
   }
 
   if (!tests.failuresTruncated) {
-    // Its file is not among the (complete) failures list, so it passed.
     return {
       ...base,
       status: 'passed',
@@ -381,11 +312,6 @@ function matchPlaywright(
   };
 }
 
-/**
- * Match one checklist item against the run's automation. Manual items
- * always return null; every other verification type returns a populated
- * QaAutomatedResult, even when nothing ran yet (status 'not_run').
- */
 export function matchAutomatedResult(
   item: QaAutomationMatchableItem,
   automation: QaRunAutomation,

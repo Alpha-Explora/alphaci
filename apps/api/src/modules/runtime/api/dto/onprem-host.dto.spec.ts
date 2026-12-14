@@ -15,8 +15,6 @@ describe('Machine heartbeat tunnel reports', () => {
     expect(await errorsOf(base)).toHaveLength(0);
   });
   it('accepts tunnel entries without rejecting the check-in, since the service records each entry on its own', async () => {
-    // A malformed entry is recorded as a failed tunnel, not a 400 for the whole
-    // heartbeat; that keeps the machine connected and its ports published.
     const entries = [
       { assignmentId: 'frontend', status: 'stopped', publicUrl: 42 },
       {

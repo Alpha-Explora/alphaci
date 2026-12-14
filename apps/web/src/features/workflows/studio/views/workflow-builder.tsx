@@ -30,8 +30,6 @@ function WorkflowStatusBanners({
   projectOptionsError: string | null;
 }>) {
   const banner = useRef<HTMLDivElement>(null);
-  // The banner sits above the wizard; a Create blocked from the Review step
-  // would otherwise report its reason off-screen and the button looks dead.
   useEffect(() => {
     if (statusMessage)
       banner.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
@@ -71,10 +69,6 @@ function WorkflowStatusBanners({
   );
 }
 
-/**
- * The create view's heading row: the page's h1, the way back to the projects
- * view, and the create-project tour (hidden for guests, as before).
- */
 function SetupViewHeader({
   guest,
   onBack,
@@ -260,7 +254,6 @@ function studioGuestActions(input: {
   handleDiscoverExistingRepo: () => void;
   handleGenerateWorkflow: () => void;
   handleSetupExistingRepo: () => void;
-  /** The team the repository is created in (a known Project's own, else the pick). */
   createWorkspaceId: string | null;
 }): {
   onCreateProject: () => void;

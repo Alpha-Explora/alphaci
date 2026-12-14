@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -27,7 +26,6 @@ const unix = (path: string) =>
     .replaceAll('\\', '/')
     .replace(/^([A-Z]):/i, (_, drive: string) => '/' + drive.toLowerCase());
 
-// Shaped like a server-issued code: 43 base64url characters.
 const code = 'Qz9_-'.repeat(8) + 'Qz9';
 const receipt: EnrollmentReceipt = {
   apiUrl: 'https://api.example.com',
@@ -41,7 +39,6 @@ const receipt: EnrollmentReceipt = {
   },
 };
 
-/** A scratch tree: stub PATH commands, a payload archive, and a private TMPDIR. */
 function fixture() {
   const directory = mkdtempSync(join(tmpdir(), 'alphaci-install-file-'));
   const paths = {
@@ -59,8 +56,6 @@ function fixture() {
   };
   for (const dir of [paths.bin, join(paths.payload, 'agent'), paths.scratch])
     mkdirSync(dir, { recursive: true });
-  // Stands in for agent/install.sh: it reads the code file the way enroll.sh
-  // does, then deletes it, and records what it received.
   writeFileSync(
     join(paths.payload, 'agent/install.sh'),
     String.raw`#!/bin/bash
@@ -73,7 +68,6 @@ rm -- "$ALPHACI_ENROLL_CODE_FILE"
 touch "$TEST_MARKER"
 `,
   );
-  // Records its argv (what sudo would show in the process table), then runs it.
   writeFileSync(
     join(paths.bin, 'sudo'),
     String.raw`#!/bin/bash
@@ -107,7 +101,6 @@ function archiveSha256(paths: Fixture) {
   return createHash('sha256').update(readFileSync(paths.archive)).digest('hex');
 }
 
-/** Runs the generated .sh under bash with the stubs first on PATH. */
 function runUbuntuFile(paths: Fixture, input: EnrollmentReceipt) {
   writeFileSync(
     paths.script,
@@ -165,7 +158,6 @@ it('offers install files only from installer 0.2.0, comparing version parts as n
   expect(installFileSupported('0.1.9')).toBe(false);
   expect(installFileSupported('0.1.10')).toBe(false);
   expect(installFileSupported('0.1.0')).toBe(false);
-  // Not plain dotted digits: treated as too old rather than guessed at.
   expect(installFileSupported('0.2.0-rc1')).toBe(false);
   expect(installFileSupported('v0.2.0')).toBe(false);
   expect(installFileSupported('')).toBe(false);
@@ -222,7 +214,6 @@ describe('Ubuntu install file', () => {
     expect(
       contents.split('\n').filter((line) => line.startsWith('sudo')),
     ).toHaveLength(1);
-    // The self-delete is the last command, after the sudo line.
     expect(contents.indexOf('rm -f -- "$0"')).toBeGreaterThan(
       contents.indexOf('sudo env'),
     );
@@ -248,12 +239,10 @@ describe('Ubuntu install file', () => {
     expect(existsSync(paths.marker)).toBe(false);
     expect(existsSync(paths.sudoArgs)).toBe(false);
     expect(readdirSync(paths.scratch)).toEqual([]);
-    // A failed run keeps the file, so it can be run again.
     expect(existsSync(paths.script)).toBe(true);
 
     runUbuntuFile(paths, withSha(archiveSha256(paths)));
     expect(existsSync(paths.marker)).toBe(true);
-    // A successful run removes the file itself.
     expect(existsSync(paths.script)).toBe(false);
 
     const sudoArgs = readFileSync(paths.sudoArgs, 'utf8').split('\n');
@@ -292,8 +281,6 @@ describe('Windows install file', () => {
     const set = contents.indexOf('set "ALPHACI_INSTALL_FILE=%~f0"');
     expect(set).toBeGreaterThan(-1);
     expect(set).toBeLessThan(contents.indexOf('fltmc'));
-    // The path appears only in the set line and the self-delete line, never in a
-    // PowerShell command.
     expect(contents).not.toMatch(/powershell[^\r\n]*%~f0/);
     expect(contents).not.toContain("'%~f0'");
     expect(contents).toContain(
@@ -309,8 +296,6 @@ describe('Windows install file', () => {
     const relaunch = contents.indexOf("-ArgumentList '--elevated' -Verb RunAs");
     const noAdmin = contents.indexOf('\r\n:no_admin\r\n');
     expect(check).toBeGreaterThan(contents.indexOf('fltmc >nul 2>&1'));
-    // A relaunched copy that still lacks rights jumps to :no_admin and stops with
-    // an error, instead of relaunching again.
     expect(check).toBeLessThan(relaunch);
     expect(relaunch).toBeLessThan(noAdmin);
     expect(contents.indexOf('exit /b 1', noAdmin)).toBeGreaterThan(noAdmin);
@@ -373,8 +358,6 @@ describe('Windows install file', () => {
     expect(reset).toBeLessThan(call);
     expect(call).toBeLessThan(result);
     expect(result).toBeLessThan(finallyAt);
-    // The code file is removed in finally on every path, 3010 included, and the
-    // keep-the-file flag is gone.
     expect(contents).not.toContain('$keepCodeFile');
     expect(contents).toContain(
       '} finally {\r\n  Remove-Item -LiteralPath $enrollCodeFile -Force -ErrorAction SilentlyContinue',
@@ -442,12 +425,6 @@ process.exitCode = Number(process.env.TEST_POWERSHELL_EXIT ?? 0);
 
 type BatchRun = { batch: string; status: number | null; output: string };
 
-/**
- * Runs the batch for real under cmd.exe, from a folder whose name has an
- * apostrophe. Its bare `fltmc` and `powershell` calls are rerouted to stub .cmd
- * files through `call`: a .cmd started without `call` never returns to the
- * batch. Nothing real is elevated or started; the stubs record what they got.
- */
 function runBatch(
   paths: Fixture,
   options: { fltmc: number; powershell: number; args?: string[] },
@@ -489,7 +466,6 @@ function runBatch(
   };
 }
 
-/** Process env with the given names replaced; Windows names are case-insensitive. */
 function childEnv(overrides: Record<string, string>): NodeJS.ProcessEnv {
   const names = Object.keys(overrides).map((name) => name.toUpperCase());
   const env: NodeJS.ProcessEnv = { ...process.env };
@@ -521,7 +497,6 @@ itOnWindows(
     );
     expect(seen.argv.join('\n')).not.toContain(code);
     expect(seen.installFile).toBe(run.batch);
-    // The relaunching copy hands off and leaves the file for the elevated copy.
     expect(existsSync(run.batch)).toBe(true);
   },
 );
@@ -537,7 +512,6 @@ itOnWindows(
     });
     expect(run.status).toBe(1);
     expect(run.output).toContain('needs administrator rights');
-    // No PowerShell call at all: nothing was relaunched and nothing ran.
     expect(existsSync(paths.log)).toBe(false);
     expect(existsSync(run.batch)).toBe(true);
   },
@@ -587,10 +561,6 @@ const powershellWrapper = String.raw`function Invoke-WebRequest {
 }
 `;
 
-// Stands in for the real installer: it records what it was given and the access
-// list of the code file, then deletes the file the way the real one does. With
-// TEST_INSTALLER_EXIT set, it exits before reading the file, as a restart check
-// does.
 const installerStub = String.raw`param([string]$Distro, [string]$ClientSubnets, [string]$ApiUrl, [switch]$ReplaceCredential, [switch]$OnlyWhenSignedIn, [string]$EnrollCodeFile)
 if ($env:TEST_INSTALLER_EXIT) { exit [int]$env:TEST_INSTALLER_EXIT }
 $entries = @(Get-Acl -LiteralPath $EnrollCodeFile).Access
@@ -609,7 +579,6 @@ $entries = @(Get-Acl -LiteralPath $EnrollCodeFile).Access
 Remove-Item -LiteralPath $EnrollCodeFile
 `;
 
-/** Writes the stub Windows archive and returns its SHA-256. */
 function windowsArchive(paths: Fixture) {
   const payload = join(paths.directory, 'windows-payload');
   mkdirSync(join(payload, 'windows'), { recursive: true });
@@ -617,7 +586,6 @@ function windowsArchive(paths: Fixture) {
     join(payload, 'windows', 'Install-AlphaCIHost.ps1'),
     installerStub,
   );
-  // Named explicitly: a Git tar earlier on PATH reads "C:" as a host name.
   const systemTar = join(
     process.env.SystemRoot ?? 'C:\\Windows',
     'System32',
@@ -635,7 +603,6 @@ function windowsArchive(paths: Fixture) {
     .digest('hex');
 }
 
-/** Runs the Windows file's PowerShell block for real, with a stub download. */
 function runWindowsBlock(
   paths: Fixture,
   sha256: string,
@@ -659,7 +626,6 @@ function runWindowsBlock(
     ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script],
     {
       env: childEnv({
-        // The .cmd clears this before it reaches the block.
         PSModulePath: '',
         TEMP: paths.scratch,
         TMP: paths.scratch,
@@ -696,7 +662,6 @@ itOnWindows(
       inherited: false,
       identity: seen.currentUser,
     });
-    // Delete is granted, and writing the file's data is not (WriteAttributes is).
     expect(String(seen.rights)).toContain('Delete');
     expect(String(seen.rights)).not.toMatch(
       /WriteData|AppendData|Modify|FullControl/,
@@ -712,7 +677,6 @@ itOnWindows(
     const sha256 = windowsArchive(paths);
     const run = runWindowsBlock(paths, sha256, { installerExit: 3010 });
     expect(run.status).toBe(3010);
-    // Nothing is left in TEMP: the rerun writes a fresh code file from the .cmd.
     expect(readdirSync(paths.scratch)).toEqual([]);
   },
 );

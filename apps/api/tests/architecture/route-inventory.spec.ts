@@ -22,8 +22,6 @@ Object.assign(process.env, {
   ENV_PROVISIONING_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'),
 });
 
-// `app.module.ts` validates required configuration during module evaluation;
-// require it only after the fixture above has populated process.env.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createHttpApplication } =
   require('../../src/main.js') as typeof import('../../src/main.js');

@@ -62,7 +62,6 @@ function RunSkeleton() {
   );
 }
 
-/** No run on this commit yet: start one, or say who can. */
 function StartRun({
   vm,
   branch,
@@ -122,7 +121,6 @@ function StartRun({
   );
 }
 
-/** Who started the run, and the export menu — offered to everyone who can see the run. */
 function RunHeader({
   run,
   exporter,
@@ -142,11 +140,6 @@ function RunHeader({
   );
 }
 
-/**
- * A run and everything that can be done to it. Mounted only once a run
- * exists. Its CI results and "Run Playwright" live in the column's Playwright
- * tab; each automated item still shows its own result here.
- */
 function RunBody({
   projectId,
   vm,
@@ -205,7 +198,6 @@ function RunBody({
   );
 }
 
-/** The right pane's run area for one checklist on one branch. */
 export function RunPanel({
   projectId,
   vm,
@@ -218,12 +210,7 @@ export function RunPanel({
   vm: QaRunViewModel;
   branch: string;
   appRole: AppRole | null | undefined;
-  /**
-   * Why no new repository run can start here (it is history: QA verifies
-   * the Project). Null keeps the Start button.
-   */
   startBlockedReason?: string | null;
-  /** False where the host shows the run's progress itself (QA Studio's column heading). */
   summaryShown?: boolean;
 }>) {
   if (vm.status === 'idle' || vm.status === 'loading') return <RunSkeleton />;
@@ -249,7 +236,6 @@ export function RunPanel({
         blockedReason={startBlockedReason}
       />
     );
-  // Keyed by run: a reopened or newly started run gets fresh drafts and dialogs.
   return (
     <RunBody
       key={vm.run.id}

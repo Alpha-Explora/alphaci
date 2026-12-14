@@ -108,7 +108,6 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
     expect(vm().filteredRows.map((row) => row.id)).toEqual(['gh-1']);
     await act(async () => vm().setFilter('alphaci'));
     expect(vm().filteredRows.map((row) => row.id)).toEqual(['a-1']);
-    // The filter never asks the server.
     expect(repo.audit).toHaveBeenCalledTimes(1);
   });
 

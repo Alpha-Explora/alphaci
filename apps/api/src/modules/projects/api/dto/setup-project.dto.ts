@@ -77,24 +77,14 @@ export class SetupProjectDto implements SetupProjectRequest {
   @Type(() => DeploymentProvisioningRequestDto)
   deploymentProvisioning?: DeploymentProvisioningRequestDto;
 
-  /** Group/workspace to create this project inside (see CreateProjectDto). */
   @IsOptional()
   @IsUUID()
   workspaceId?: string;
 
-  /** Existing delivery project to link this repository into (see CreateProjectDto). */
   @IsOptional()
   @IsUUID()
   deliveryProjectId?: string;
 
-  /**
-   * Name of the Project (hierarchy delivery project) a NEW repository is filed
-   * under, independent of the repository name. Trimmed; 1-80 chars; no control
-   * characters. Optional: omitted keeps the legacy naming. Ignored when
-   * `deliveryProjectId` is given (the repository joins that Project). Must be
-   * unique among the team's non-archived Projects (case-insensitive) or the
-   * request fails 409 PROJECT_NAME_TAKEN before any GitHub repository exists.
-   */
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,

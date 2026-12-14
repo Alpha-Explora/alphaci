@@ -9,8 +9,6 @@ describe('LocalCiRunsProvider', () => {
     );
     expect(provider.mapWorkflowNameToStage('ALPHACI Quality')).toBe('quality');
     expect(provider.mapWorkflowNameToStage('ALPHACI Package')).toBe('package');
-    // The current generation of names. Both must resolve: every repository
-    // generated before the rename still carries the old ones.
     expect(provider.mapWorkflowNameToStage('ALPHACI 1 Access')).toBe(
       'access_gate',
     );

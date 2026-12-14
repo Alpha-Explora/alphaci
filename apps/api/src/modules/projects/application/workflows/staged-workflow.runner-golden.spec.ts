@@ -13,14 +13,6 @@ import {
   type StagedWorkflowOptions,
 } from './staged-workflow.builder';
 
-/*
- * SaaS golden. Runner signing is the default, so every pipeline this builder
- * produces without the server signer must stay byte-identical: the digest of
- * every generated file is pinned, and the environment package stage is pinned
- * in full so a reviewer can read the diff. Change these only with an intended,
- * reviewed change to the generated pipeline.
- */
-
 const template: WorkflowTemplate = {
   id: 'be-nestjs',
   name: 'Backend API',

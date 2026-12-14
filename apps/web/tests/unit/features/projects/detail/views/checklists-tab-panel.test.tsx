@@ -79,8 +79,6 @@ const PROJECT_SCOPE: QaScope = {
   projectHref: null,
 };
 
-/* The Overview shows only a summary of "My QA items"; its "Open checklist"
- * lands here, so a repository with no Project carries the full list here. */
 describe('Checklists tab My QA items', () => {
   it('carries the full list for a repository with no Project', () => {
     const item = render({ kind: 'repository' }).querySelector(
@@ -91,8 +89,6 @@ describe('Checklists tab My QA items', () => {
     expect(item?.getAttribute('data-elsewhere')).toBe('false');
   });
 
-  /* The card itself then draws nothing unless the server has no
-   * Project-wide list (my-qa-items-card covers that fallback). */
   it('leaves it to the Project workspace for a repository in a Project', () => {
     const container = render(PROJECT_SCOPE);
     expect(
@@ -101,8 +97,6 @@ describe('Checklists tab My QA items', () => {
     expect(container.querySelector("[data-testid='panel']")).toBeNull();
   });
 
-  /* A Project's checklist carries QA's word on each item itself, so the
-   * per-repository list has no place inside it. */
   it('gives the Project workspace no per-repository list', () => {
     const vm = {
       ...VM,
@@ -123,8 +117,6 @@ describe('Checklists tab My QA items', () => {
   });
 });
 
-/* The QA Team and Product owners judge the Project: their tab is the
- * Project's QA workspace itself, not a pointer to the Projects page. */
 describe('Checklists tab, Project workspace', () => {
   it("embeds the Project's QA workspace inside the strip's tabpanel, for every role", () => {
     for (const appRole of ['lead', 'qa', 'member', 'admin']) {
@@ -148,7 +140,6 @@ describe('Checklists tab, Project workspace', () => {
     }
   });
 
-  // Not shown here: which view the workspace opens on is its own rule (checklistViewFor).
   it("hands the workspace the viewer's role, so it opens on that role's one view", () => {
     const vm = {
       ...VM,

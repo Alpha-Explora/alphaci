@@ -7,9 +7,6 @@ import type { ProjectDetailTabsViewModel } from '../view-models/use-project-deta
 import { RunsTab } from './runs-tab';
 import { WorkflowTab } from './workflow-tab';
 
-/**
- * The Pipeline tab presents workflow execution and its configuration.
- */
 export function PipelineTab({
   project,
   vm,

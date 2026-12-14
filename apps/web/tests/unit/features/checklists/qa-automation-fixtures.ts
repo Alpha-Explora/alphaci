@@ -7,7 +7,6 @@ import type {
 export const RUN_URL =
   'https://github.com/tone/storefront-web/actions/runs/1234567890';
 
-/** Verify failed: 2 of 20 browser/API tests failed, both listed. */
 export function verifyFailure(
   overrides: Partial<QaStageAutomationWire> = {},
 ): QaStageAutomationWire {
@@ -38,7 +37,6 @@ export function verifyFailure(
   };
 }
 
-/** Quality passed: every unit test green. */
 export function qualitySuccess(
   overrides: Partial<QaStageAutomationWire> = {},
 ): QaStageAutomationWire {

@@ -9,7 +9,6 @@ import { OutboxRelayService } from './application/outbox-relay.service';
 import { OutboxRelayWorker } from './application/outbox-relay.worker';
 import { NotificationRelayWorker } from './application/notification-relay.worker';
 
-/** Aggregation/composition module for the platform-ops bounded context. */
 @Module({
   imports: [
     DatabaseModule,

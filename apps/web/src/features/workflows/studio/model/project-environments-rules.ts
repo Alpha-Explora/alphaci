@@ -1,30 +1,13 @@
-/**
- * The ordered environments a new single-repository project is created with.
- *
- * The first environment deploys on every push to its branch; each later one
- * receives a release only by promotion from the one before it. Several
- * environments may share a branch. Exactly one is production. The rules below
- * mirror the backend's, so a list it would refuse is caught before the
- * repository exists; the backend stays the authority.
- */
-
 import type { CreateProjectEnvironmentRequest } from '@/shared/api/contracts';
 
 export type EnvironmentDraftRole = CreateProjectEnvironmentRequest['role'];
 
-/** Where an environment runs. Absent means managed hosting, today's default. */
 export type EnvironmentRunsOn = 'managed' | 'onprem';
 
-/** An environment as POST /projects takes it, plus where it runs. */
 export interface EnvironmentDraft extends CreateProjectEnvironmentRequest {
-  /**
-   * Wizard-only: never sent as an environment field. It travels with the row
-   * through reorder and remove, and becomes on-prem deployment targets.
-   */
   runsOn?: EnvironmentRunsOn;
 }
 
-/** The editable starting point: test and UAT, then production. */
 export const ENVIRONMENT_TEMPLATE: readonly EnvironmentDraft[] = [
   {
     slug: 'dev',
@@ -48,7 +31,6 @@ export const ENVIRONMENT_TEMPLATE: readonly EnvironmentDraft[] = [
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Why the list cannot be created, or null. */
 export function environmentsProblem(
   environments: readonly EnvironmentDraft[],
 ): string | null {
@@ -85,7 +67,6 @@ function environmentProblem(environment: EnvironmentDraft): string | null {
   return null;
 }
 
-/** The branches creation will make, in the order environments use them. */
 export function environmentBranches(
   environments: readonly EnvironmentDraft[],
 ): string[] {
@@ -108,7 +89,6 @@ export function updateEnvironment(
   );
 }
 
-/** Make one environment production; every other one becomes non-production. */
 export function makeProduction(
   environments: readonly EnvironmentDraft[],
   index: number,
@@ -138,10 +118,6 @@ export function removeEnvironment(
   return environments.filter((_, position) => position !== index);
 }
 
-/**
- * Add a non-production environment just before production, sharing the
- * branch of the environment it follows, with an unused ID.
- */
 export function addEnvironment(
   environments: readonly EnvironmentDraft[],
 ): EnvironmentDraft[] {

@@ -16,19 +16,10 @@ export type VisualEvidenceStatus = 'loading' | 'ready' | 'error';
 
 export interface VisualEvidenceViewModel {
   status: VisualEvidenceStatus;
-  /** Null when the repository's latest run reported no screenshots. */
   evidence: VisualEvidence | null;
-  /** One image finished, loaded or not: a failed image must not hold the print. */
   imageSettled: () => void;
 }
 
-/**
- * One repository's visual evidence for a printed report, read once from its
- * latest uat run. `onSettled` fires exactly once, when the section has
- * everything it is going to have: nothing to draw, a read that failed, or
- * every image loaded (or failed). A wait cap means an image that never answers
- * cannot hold the print forever.
- */
 export function useVisualEvidenceViewModel(options: {
   projectId: string;
   headSha: string | null;
@@ -46,7 +37,6 @@ export function useVisualEvidenceViewModel(options: {
   const remaining = useRef(0);
   const notify = useRef(onSettled);
 
-  // Declared before the read, so the latest callback is in place when it answers.
   useEffect(() => {
     notify.current = onSettled;
   });
@@ -81,7 +71,6 @@ export function useVisualEvidenceViewModel(options: {
       live = false;
       window.clearTimeout(cap);
     };
-    // The read is keyed by repository; the callbacks it reaches go through refs.
   }, [projectId, headSha]);
 
   return {

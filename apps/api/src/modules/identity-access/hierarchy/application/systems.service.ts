@@ -17,12 +17,6 @@ import type { CreateSystemDto } from '../api/dto/create-system.dto';
 import type { CreateEmptyProjectDto } from '../api/dto/create-empty-project.dto';
 import type { UpdateSystemDto } from '../api/dto/update-system.dto';
 
-/**
- * Result of "create system". A system is the user-facing entry point for
- * provisioning a repository (product decision 2026-07-14): creating one
- * auto-creates the intermediate delivery project and a real GitHub repository,
- * so the response carries all three so the UI can link straight to the repo.
- */
 export interface CreateSystemResult extends SystemRecord {
   deliveryProjectId: string;
   repository: RepositoryRecord;
@@ -38,15 +32,6 @@ export class SystemsService {
     private readonly repositoriesService: RepositoriesService,
   ) {}
 
-  /**
-   * Creates a system AND provisions its repository in one step. Gated on the
-   * GLOBAL creator role (Lead/Admin) via assertCanCreateInGroup — a group
-   * 'member' (global role) cannot create even if they manage the group. The
-   * GitHub token is validated up front (before any record is written) so a
-   * missing token fails fast rather than leaving an empty system behind. The
-   * per-step services re-assert the same global gate, keeping each safe on its
-   * own; the redundant checks are cheap relative to the GitHub round-trip.
-   */
   async createSystem(
     groupId: string,
     userId: string,
@@ -55,8 +40,6 @@ export class SystemsService {
   ): Promise<CreateSystemResult> {
     await this.accessService.assertCanCreateInGroup(groupId, userId);
 
-    // Fail fast before writing any record — a missing token otherwise leaves an
-    // orphan system/delivery project once we reach repository creation.
     if (!githubAccessToken) {
       throw badRequest(
         'GITHUB_TOKEN_MISSING',
@@ -64,9 +47,6 @@ export class SystemsService {
       );
     }
 
-    // A system is the entry point for a repository: create the system and
-    // its delivery project together (same name, the team's unique-name rule),
-    // then the GitHub repository itself, so the user names the thing once.
     const { system, deliveryProject } =
       await this.deliveryProjectsService.createWithSystem(groupId, userId, {
         name: dto.name,
@@ -82,21 +62,12 @@ export class SystemsService {
 
     return {
       ...system,
-      // The count is 1 now that the delivery project exists (the create above
-      // returned the pre-insert count of 0).
       deliveryProjectCount: 1,
       deliveryProjectId: deliveryProject.id,
       repository,
     };
   }
 
-  /**
-   * "Project folder" with no repository yet — a place to group future
-   * repos before any exist. Otherwise identical to `createSystem`'s
-   * system + delivery project auto-creation, minus the repository step:
-   * same Lead/Admin/platform-admin gate, same audit trail for the system.
-   * `createDeliveryProject` records its own `deliveryProjectCreated` event.
-   */
   async createEmptyProject(
     groupId: string,
     userId: string,
@@ -104,8 +75,6 @@ export class SystemsService {
   ): Promise<DeliveryProjectRecord> {
     await this.accessService.assertCanCreateProjectInGroup(groupId, userId);
 
-    // Same uniqueness rule as project creation (409 PROJECT_NAME_TAKEN),
-    // checked and written in one transaction under a per-(team, name) lock.
     const { deliveryProject } =
       await this.deliveryProjectsService.createWithSystem(groupId, userId, {
         name: dto.name,

@@ -11,24 +11,14 @@ import {
 export interface LinkProjectInput {
   projectId: string;
   workspaceId: string;
-  /** Display name for the hierarchy.repositories row. */
   name: string;
-  /** Name for a newly auto-created system/delivery-project chain; falls back to `name`. */
   chainName?: string;
-  /**
-   * True when `chainName` is a caller-chosen Project name: it must be unique
-   * among the team's non-archived Projects (checked under an advisory lock in
-   * the chain transaction). False keeps the legacy, unchecked naming.
-   */
   enforceUniqueChainName?: boolean;
   repoFullName: string;
   visibility: 'private' | 'public';
   createdBy: string;
-  /** provisioned_projects.status — maps to the repository row's status. */
   projectStatus: string;
-  /** Link into this existing delivery project instead of creating a new chain. */
   deliveryProjectId?: string;
-  /** 'created' only when ALPHACI just created the GitHub repository; default 'attached'. */
   origin?: 'created' | 'attached';
 }
 
@@ -37,22 +27,10 @@ export interface LinkResult {
   deliveryProjectId: string;
 }
 
-/**
- * Writes the systems -> delivery_projects -> repositories chain that makes a
- * form-created GROUP project assignable.
- *
- * Deliberately raw SQL in one transaction rather than composing
- * SystemsService/DeliveryProjectsService/RepositoriesService: those perform
- * per-call authorization assertions (assertCanCreateInGroup and friends), and
- * this runs AFTER the caller has already been authorized to create the
- * project. Re-asserting there would be both redundant and wrong — the
- * assertions are written for a user action, not a system-initiated link.
- */
 @Injectable()
 export class HierarchyProjectLinkRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /** True when the workspace is a Group (team), not a personal workspace. */
   async isTeamWorkspace(workspaceId: string): Promise<boolean> {
     const result = await this.databaseService.query<{ exists: boolean }>(
       `SELECT TRUE AS exists FROM orgs.workspaces WHERE id = $1 AND kind = 'team' LIMIT 1;`,
@@ -61,7 +39,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows.length > 0;
   }
 
-  /** True when the team already has a non-archived Project with this name. */
   async isProjectNameTaken(
     workspaceId: string,
     name: string,
@@ -73,7 +50,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows.length > 0;
   }
 
-  /** Existing hierarchy repository id for this project, if already linked. */
   async findLinkedRepositoryId(projectId: string): Promise<string | null> {
     const result = await this.databaseService.query<{ id: string }>(
       `SELECT id FROM hierarchy.repositories WHERE provisioned_project_id = $1 LIMIT 1;`,
@@ -82,11 +58,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows[0]?.id ?? null;
   }
 
-  /**
-   * The delivery project a project is filed under, with every non-archived
-   * repository row of it (the project's own row included while it is active).
-   * Null when the project has no hierarchy repository row.
-   */
   async findProjectFolder(
     projectId: string,
   ): Promise<ProjectFolderLink | null> {
@@ -101,7 +72,6 @@ export class HierarchyProjectLinkRepository {
     );
   }
 
-  /** Active Projects of a group, oldest first. */
   async listActiveDeliveryProjects(
     groupId: string,
   ): Promise<Array<{ id: string; name: string }>> {
@@ -119,12 +89,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows;
   }
 
-  /**
-   * ACTIVE members per Project (by kind) plus the viewer's own kind, for the
-   * Projects in `deliveryProjectIds`, in one query. A Project with no active
-   * member has no row. `member_kind` is unique per (Project, user), so the
-   * viewer's MAX is their one kind.
-   */
   async listMembershipSummaries(
     deliveryProjectIds: readonly string[],
     viewerUserId: string,
@@ -159,12 +123,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows;
   }
 
-  /**
-   * Non-archived repositories of several Projects that are linked to a
-   * provisioned project, oldest first, in one query. Same filter as
-   * queryFolder (a row with no provisioned project or no repo name is not
-   * something a Project run covers).
-   */
   async listLinkedRepositories(deliveryProjectIds: readonly string[]): Promise<
     Array<{
       delivery_project_id: string;
@@ -204,7 +162,6 @@ export class HierarchyProjectLinkRepository {
     return result.rows.map((row) => row.user_id);
   }
 
-  /** The Project by its own id, with every non-archived repository row of it. */
   async findDeliveryProject(
     deliveryProjectId: string,
   ): Promise<ProjectFolderLink | null> {
@@ -263,12 +220,6 @@ export class HierarchyProjectLinkRepository {
     };
   }
 
-  /**
-   * Same idempotency lookup as `findLinkedRepositoryId`, but also returns the
-   * delivery project the repository already lives under — needed so a
-   * retried `ensureLink` call on an already-linked pair member can still
-   * report the shared chain's id to the caller.
-   */
   async findLinkedRepositoryAndDeliveryProject(
     projectId: string,
   ): Promise<LinkResult | null> {
@@ -285,12 +236,6 @@ export class HierarchyProjectLinkRepository {
       : null;
   }
 
-  /**
-   * Links `projectId` into the hierarchy: either a brand new system ->
-   * delivery project -> repository chain, or — when `deliveryProjectId` is
-   * given — just a new repository row under that existing delivery project
-   * (the multi-repo/microservices pair-linking case).
-   */
   async link(input: LinkProjectInput): Promise<LinkResult | null> {
     if (input.deliveryProjectId) {
       return this.linkRepositoryOnly(input.deliveryProjectId, input);
@@ -298,20 +243,6 @@ export class HierarchyProjectLinkRepository {
     return this.linkNewChain(input);
   }
 
-  /**
-   * Inserts ONLY the hierarchy.repositories row under an existing delivery
-   * project. Re-validates that the delivery project is active and belongs to
-   * the same workspace/group as the project being linked — the up-front
-   * user-facing gate (`assertDeliveryProjectAvailableForCreate`) already
-   * checked this for an explicit, user-supplied id, but this call is also
-   * reached for the SECOND row of an auto-created pair (never user-checked
-   * directly), and this method's caller (`ensureLink`) is best-effort by
-   * contract — so the check has to live here too, not just upstream.
-   *
-   * No transaction: there is nothing else to roll back if the insert loses
-   * the ON CONFLICT race (unlike `linkNewChain`, this never creates a system
-   * or delivery project of its own).
-   */
   private async linkRepositoryOnly(
     deliveryProjectId: string,
     input: LinkProjectInput,
@@ -356,25 +287,12 @@ export class HierarchyProjectLinkRepository {
 
     const repositoryId = repository.rows[0]?.id;
     if (!repositoryId) {
-      // Another writer linked this project first — nothing of ours to roll
-      // back, since this path never creates a system/delivery project.
       return null;
     }
 
     return { repositoryId, deliveryProjectId };
   }
 
-  /**
-   * Creates system -> delivery project -> repository for `projectId` and
-   * returns the repository id alongside the new delivery project id (so a
-   * pair's second row can link into the SAME chain via `deliveryProjectId`).
-   *
-   * The whole chain is one transaction: a half-built tree (a system with no
-   * repository) would show up in the group UI as an empty phantom project.
-   * ON CONFLICT DO NOTHING on the final insert makes a concurrent double-link
-   * lose harmlessly rather than violating the UNIQUE constraint — the second
-   * caller re-reads the winner's row.
-   */
   private async linkNewChain(
     input: LinkProjectInput,
   ): Promise<LinkResult | null> {
@@ -384,8 +302,6 @@ export class HierarchyProjectLinkRepository {
       await client.query('BEGIN');
       try {
         if (input.enforceUniqueChainName) {
-          // Serialize same-name creators for this team, then re-check: the
-          // pre-provisioning gate cannot see a Project committed after it ran.
           await client.query(
             `SELECT pg_advisory_xact_lock(hashtextextended($1, 0));`,
             [projectNameLockKey(input.workspaceId, chainName)],
@@ -449,8 +365,6 @@ export class HierarchyProjectLinkRepository {
 
         const repositoryId = repository.rows[0]?.id;
         if (!repositoryId) {
-          // Another writer linked this project first. Roll back our redundant
-          // system/delivery-project rows rather than leaving them orphaned.
           await client.query('ROLLBACK');
           return null;
         }

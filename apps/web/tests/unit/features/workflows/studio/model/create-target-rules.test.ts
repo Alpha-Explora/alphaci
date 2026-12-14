@@ -91,7 +91,6 @@ describe("a Developer's Project choice", () => {
       { id: 'dp-2', label: 'wallet (no Features yet)', disabled: true },
       { id: 'dp-3', label: 'legacy', disabled: false },
     ]);
-    // Admins are exempt.
     expect(
       projectChoiceEntries(OPTIONS, 'admin').every((entry) => !entry.disabled),
     ).toBe(true);

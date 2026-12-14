@@ -12,20 +12,17 @@ import { canApproveVisualBaseline } from '../../domain/visual-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { forbidden } from '#kernel/http/coded-errors';
 
-/** The branches the Visual tab shows. Baselines exist per branch; main inherits uat's. */
 export type VisualBranch = 'uat' | 'main';
 
 export interface ProjectVisualSnapshot {
   name: string;
   status: VisualSnapshotStatus;
-  /** API paths under this controller (no /api/v1 prefix); null when there is nothing to show. */
   baselineUrl: string | null;
   actualUrl: string | null;
   diffUrl: string | null;
   baselineApprovedBy: string | null;
   baselineApprovedAt: string | null;
   inheritedFrom: VisualInheritedFrom | null;
-  /** True when the branch baseline already equals this run's actual image. */
   approved: boolean;
 }
 
@@ -53,16 +50,6 @@ export interface ProjectVisualImageQuery {
   runId?: number;
 }
 
-/**
- * The Visual tab: what the latest Playwright run saw against the approved
- * baselines, and approving a changed screenshot as the new baseline.
- *
- * This service owns WHO may do what (project visibility, then the approver
- * allow-list) and the URLs, which carry a project id; the data belongs to
- * Pipelines and is reached through VISUAL_REGRESSION_PORT, keyed by the
- * project's repository. A project the caller cannot see is a 404, never a 403,
- * like every other project route.
- */
 @Injectable()
 export class ProjectVisualService {
   constructor(
@@ -83,7 +70,6 @@ export class ProjectVisualService {
     const roleMayApprove = canApproveVisualBaseline(role);
 
     const run = await this.visual.getRun(repoFullName, branch, runId);
-    // Only the latest run can be approved, so a viewed older run is read-only.
     let isLatest = true;
     if (run && runId !== undefined) {
       const latest = await this.visual.getRun(repoFullName, branch);
@@ -114,9 +100,6 @@ export class ProjectVisualService {
       snapshots: run.snapshots.map((snapshot) => ({
         name: snapshot.name,
         status: snapshot.status,
-        // The `v` hash changes when a baseline is re-approved, so the 5-minute
-        // private cache on the image route cannot show the previous baseline
-        // right after someone approves.
         baselineUrl: snapshot.baseline
           ? imageUrl(
               'baseline',
@@ -136,7 +119,6 @@ export class ProjectVisualService {
     };
   }
 
-  /** PNG bytes, or a 404 (also for a project the caller cannot see). */
   async getImage(
     projectId: string,
     userId: string,

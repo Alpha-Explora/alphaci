@@ -1,11 +1,3 @@
-/**
- * Unit tests for src/shared/layout/theme-context.tsx.
- *
- * Uses the same Probe + createRoot pattern as the onboarding-tour hook
- * tests in this project to avoid multiple-React-instance issues with
- * @testing-library/react's renderHook in this jest environment.
- */
-
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -101,10 +93,6 @@ describe('ThemeProvider / useTheme', () => {
   });
 
   it('useTheme falls back to the default context value outside a provider', () => {
-    // The context default is { theme: "dark", toggle: () => {} } — verify a
-    // consumer rendered without ThemeProvider gets that default rather than
-    // throwing, and that calling the default toggle is a safe no-op.
-    // Assigned inside a render, which TypeScript cannot see: keep the wide type.
     let outsideSnapshot = null as Snapshot | null;
     function OutsideProbe() {
       const result = useTheme();

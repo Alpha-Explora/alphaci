@@ -24,16 +24,6 @@ const MAX_LIMIT = 100;
 
 const sameLogin = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-/**
- * Answers "who can join a workspace on this deployment" the same way for
- * every caller: the member picker, the add-member check, and any client
- * system reading GET /api/v1/directory/members. A person is eligible when the
- * source lists them and they have an active AlphaCI account.
- *
- * An unreadable source is an error, never an empty directory: a silent empty
- * list is how the picker came to show nothing on every deployment without
- * GITHUB_INTERNAL_ORG.
- */
 @Injectable()
 export class MemberDirectoryService {
   constructor(
@@ -45,10 +35,6 @@ export class MemberDirectoryService {
     return this.source.describe();
   }
 
-  /**
-   * For callers with no other authorization: the directory is readable by the
-   * people in it, and by nobody else.
-   */
   async listForCaller(
     caller: DirectoryCaller,
     query: DirectoryQuery,
@@ -69,10 +55,6 @@ export class MemberDirectoryService {
     };
   }
 
-  /**
-   * For a caller its own context has already authorized, such as a workspace
-   * lead. Leaves out people already active in `workspaceId`.
-   */
   async listEligible(
     caller: DirectoryCaller,
     query: DirectoryQuery & { workspaceId: string },
@@ -81,7 +63,6 @@ export class MemberDirectoryService {
     return this.match(people, query, query.workspaceId);
   }
 
-  /** The account behind `userId`, provided the directory lists its owner. */
   async assertEligible(
     caller: DirectoryCaller,
     userId: string,

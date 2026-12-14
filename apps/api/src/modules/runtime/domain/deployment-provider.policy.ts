@@ -31,18 +31,7 @@ export interface DeploymentProviderMockLogsInput {
   now: Date;
 }
 
-/**
- * Provider-owned provisioning conventions used by cross-linking and the
- * managed-target expansion path. Keeping these callbacks beside the provider
- * policy prevents the application service from growing another Render/Vercel
- * switch every time a provider gets a new deployment convention.
- */
 export interface DeploymentProviderProvisioningPolicy {
-  /**
-   * Optional product default for a provider-backed create flow.  The runtime
-   * selects which provider is the product default; the provider owns the
-   * target shape and naming details.
-   */
   resolveDefaultCreateTarget?(input: {
     serviceName: string;
     repoName: string;
@@ -67,11 +56,6 @@ export interface DeploymentProviderProvisioningPolicy {
   }): string | null;
 }
 
-/**
- * Provider-owned deployment strategy input. The compatibility fields are kept
- * here because the public API and database still expose the historical Render
- * vocabulary; the application does not interpret them.
- */
 export interface DeploymentProviderStrategyInput {
   ownershipMode: EnvOwnershipMode;
   action?: 'create' | 'register_existing';
@@ -96,11 +80,6 @@ export interface DeploymentProviderTargetPolicyInput {
   managedConfig: Record<string, unknown>;
 }
 
-/**
- * Storage fields are deliberately optional. A provider may have no legacy
- * columns at all, while Render continues to populate these columns for
- * compatibility with the existing API and migrations.
- */
 export interface DeploymentProviderStorageFields {
   renderServiceType?: RenderServiceType | null;
   renderRuntime?: RenderRuntime | null;
@@ -113,9 +92,7 @@ export interface DeploymentProviderStorageFields {
 
 export interface DeploymentProviderTargetPolicyResult {
   storage: DeploymentProviderStorageFields;
-  /** Fields forwarded unchanged to the provider client. */
   providerInput: Record<string, unknown>;
-  /** Metadata written when an existing provider resource is registered. */
   providerMetadata: Record<string, unknown>;
 }
 
@@ -130,11 +107,6 @@ export type DeploymentProviderManagedQuota = Omit<
   'providerId'
 >;
 
-/**
- * The provider axis. A new provider contributes one implementation in its own
- * folder and registers it; application orchestration only consumes this
- * provider-neutral contract.
- */
 export interface DeploymentProviderPolicy {
   readonly providerId: string;
   readonly managedQuota?: DeploymentProviderManagedQuota;
@@ -146,13 +118,11 @@ export interface DeploymentProviderPolicy {
   resolveConnectionScope(
     input: DeploymentProviderConnectionScopeInput,
   ): Record<string, unknown>;
-  /** Additional provider fields needed by status/history/log operations. */
   resolveOperationInput(input: {
     ownershipMode: EnvOwnershipMode;
     providerMetadata: Record<string, unknown>;
     managedConfig: Record<string, unknown>;
   }): Record<string, unknown>;
-  /** Provider-owned fallback log samples used when live logs are unavailable. */
   resolveMockLogs?(
     input: DeploymentProviderMockLogsInput,
   ): readonly DeploymentProviderLogEntry[];
@@ -161,7 +131,6 @@ export interface DeploymentProviderPolicy {
   }): string;
 }
 
-/** Runtime composition registry for provider-owned policy implementations. */
 export class DeploymentProviderPolicyRegistry {
   private readonly policiesByProvider = new Map<
     string,

@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import type { AppConfig } from '#kernel/config/app.config';
+import { parseJsonOrUndefined } from '#kernel/text/json';
 import type { DeploymentTargetSummary } from '../../../core/deployments.types';
 import type {
   ProviderReleaseHandle,
@@ -16,15 +17,6 @@ import type {
 
 const RENDER_API_URL = 'https://api.render.com/v1';
 
-/**
- * Render's own vocabulary for how a deploy is going.
- *
- * Mapped rather than passed through: the pipeline waits on four outcomes, and
- * an unknown Render status must not read as success. Anything unrecognised
- * counts as still running, so the wait ends at the caller's timeout with the
- * status named, instead of a release being called live because nobody had
- * taught this map a new word.
- */
 const RENDER_STATUS: Record<string, ProviderReleaseStatus> = {
   created: 'pending',
   queued: 'pending',
@@ -45,15 +37,6 @@ interface RenderDeployPayload {
   commit?: { id?: string } | null;
 }
 
-/**
- * Releases an image-backed Render service.
- *
- * Render only offers a deploy hook from its dashboard, so there is no way to
- * create one for a service the platform provisions - which is why
- * `render-deploy.yml` in auto mode silently became verify-only and the images
- * CI pushed were never deployed. The trigger-deploy API needs no hook, only the
- * API key this deployment already holds.
- */
 @Injectable()
 export class RenderReleaseService implements ProviderReleaser {
   readonly provider = 'render';
@@ -81,18 +64,9 @@ export class RenderReleaseService implements ProviderReleaser {
     const configured = this.stringMetadata(request.target, 'imageUrl');
     const bootstrap = this.stringMetadata(request.target, 'bootstrapImage');
 
-    /*
-     * Render's deploy endpoint accepts a different tag of the SAME image repository.
-     * When transitioning from the initial bootstrap image (e.g. nginx:alpine) to the
-     * pipeline's built container image (e.g. ghcr.io/org/repo:sha-xyz), or switching
-     * image repositories, the backing image must first be updated via PATCH /services.
-     */
     let providerMetadataUpdates: Record<string, unknown> | undefined;
     if (artifact && this.requiresImagePatch(artifact, configured, bootstrap)) {
       await this.patchServiceImage(request.target, serviceId, artifact, token);
-      // Handed back rather than written into request.target: the caller owns
-      // persistence, and an in-memory edit of a row it read is lost with the
-      // request, which is how every release used to re-patch.
       providerMetadataUpdates = { imageUrl: artifact };
     }
 
@@ -185,15 +159,6 @@ export class RenderReleaseService implements ProviderReleaser {
     return repositoryOf(artifact) !== repositoryOf(configured);
   }
 
-  /**
-   * Points the service at the image the pipeline built.
-   *
-   * The body mirrors the one the service was created with (render-env.client
-   * `buildCreateServiceBody`): Render treats `image` as a replacement, so a
-   * PATCH that leaves out the registry credential drops it, and Render then
-   * tries to pull a private GHCR image anonymously and answers
-   * "unable to fetch image with provided input".
-   */
   private async patchServiceImage(
     target: DeploymentTargetSummary,
     serviceId: string,
@@ -221,7 +186,6 @@ export class RenderReleaseService implements ProviderReleaser {
     );
   }
 
-  /** The credential recorded on the target at creation, else the configured shared one. */
   private registryCredentialId(target: DeploymentTargetSummary): string | null {
     const recorded = this.stringMetadata(target, 'renderRegistryCredentialId');
     if (recorded) {
@@ -290,28 +254,17 @@ export class RenderReleaseService implements ProviderReleaser {
     return (await response.json()) as RenderDeployPayload;
   }
 
-  /**
-   * Render's own explanation of a refusal, safe to hand to the pipeline.
-   *
-   * Render answers `{"message":"..."}`; the sentence is what an operator needs,
-   * the envelope is noise. Anything credential-shaped is masked because this
-   * text travels to a customer repository's logs.
-   */
   private providerDetail(body: string): string {
     let text = body.trim();
-    try {
-      const parsed = JSON.parse(text) as unknown;
-      if (parsed && typeof parsed === 'object') {
-        const record = parsed as Record<string, unknown>;
-        const candidate = record['message'] ?? record['error'];
-        if (typeof candidate === 'string') {
-          text = candidate;
-        } else if (Array.isArray(candidate)) {
-          text = candidate.map(String).join('; ');
-        }
+    const parsed = parseJsonOrUndefined(text);
+    if (parsed && typeof parsed === 'object') {
+      const record = parsed as Record<string, unknown>;
+      const candidate = record['message'] ?? record['error'];
+      if (typeof candidate === 'string') {
+        text = candidate;
+      } else if (Array.isArray(candidate)) {
+        text = candidate.map(String).join('; ');
       }
-    } catch {
-      // Not JSON: keep the raw text.
     }
 
     return text

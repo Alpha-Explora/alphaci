@@ -14,7 +14,6 @@ import type {
 export interface RepositoryAccessViewModel {
   assignments: RepositoryAssignment[];
   accessStatus: RepositoryAccessStatus[];
-  /** Combined: the tab needs both resources before it can render. */
   status: ReturnType<typeof useApiResource<RepositoryAssignment[]>>['state'];
   reload: () => void;
   assignOpen: boolean;
@@ -22,16 +21,9 @@ export interface RepositoryAccessViewModel {
   applyAssignments: (
     updater: (current: RepositoryAssignment[]) => RepositoryAssignment[],
   ) => void;
-  /** Upserts the assignment and re-reads access, which the grant changes. */
   onAssigned: (assignment: RepositoryAssignment) => void;
 }
 
-/**
- * ViewModel for a repository's member access.
- *
- * Both resources are gated on `canManage`: a member without manage rights never
- * triggers the fetches, matching what the route did with `{ enabled }`.
- */
 export function useRepositoryAccessViewModel(
   repositoryId: string,
   canManage: boolean,
@@ -49,8 +41,6 @@ export function useRepositoryAccessViewModel(
     { enabled: canManage },
   );
 
-  // Either resource still loading means the tab is not ready; an assignments
-  // failure is the one the tab surfaces, as before.
   const status =
     assignmentsResource.state === 'loading' ||
     accessResource.state === 'loading'

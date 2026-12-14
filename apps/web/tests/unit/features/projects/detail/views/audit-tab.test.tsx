@@ -122,7 +122,6 @@ describe('Audit tab', () => {
     expect(rows[1].querySelector('.audit-trail__tag')?.textContent).toBe(
       'Project',
     );
-    // The last page: no Load more.
     expect(button(container, 'Load more')).toBeUndefined();
   });
 
@@ -282,7 +281,6 @@ describe('Audit tab: GitHub activity', () => {
     expect(pushRow.querySelector('.audit-trail__actor')?.textContent).toBe(
       'ana-gh',
     );
-    // The server's sentence only repeats GitHub's, so it is not shown.
     expect(pushRow.querySelector('.audit-trail__detail')).toBeNull();
     expect(prRow.textContent).toContain('Merged pull request #12 into uat');
     expect(prRow.querySelector('.audit-trail__actor')?.textContent).toBe('bo');
@@ -333,7 +331,6 @@ describe('Audit tab: GitHub activity', () => {
     const container = await render();
     await poll(() => rowEls(container).length === 2);
 
-    // One pill opens the sources, on the same row as the sync line, with no box around it.
     const toolbar = container.querySelector('.audit-trail__toolbar')!;
     expect(
       toolbar.querySelector('details.audit-trail__filters summary')

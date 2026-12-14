@@ -1,19 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 
-/**
- * Append a capability ledger entry for the catalog as it stands.
- *
- * The hash is computed rather than typed, because a hash a human maintains by
- * hand is a hash that drifts. Everything a reader needs and a tool cannot know
- * still has to be written: what changed, and which record decided it.
- *
- *   node scripts/record-capability-ledger.cjs \
- *     --change added --keys projects.example \
- *     --summary "Added the example capability to Enterprise." \
- *     --reference adr-0009-client-capability-policies.md
- */
-
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 

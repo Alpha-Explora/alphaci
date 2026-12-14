@@ -191,7 +191,6 @@ describe('QA Studio — the readiness chip in the panel header', () => {
     ).toBeNull();
     const bar = container.querySelector('.qa-drawer__head > .qa-coltabs-bar')!;
     expect(bar.contains(chip(container))).toBe(true);
-    // The tablist (on the rail strip) holds only the tabs; the chip and the button are in the header.
     const tablist = container.querySelector(
       '.qa-rail__strip [role="tablist"]',
     )!;
@@ -312,12 +311,10 @@ describe('QA Studio — the readiness popover', () => {
     expect(panel.querySelector('.qa-promo__reasons')?.textContent).toContain(
       'Accessibility pass has no QA run on uat @ 9f8e7d6.',
     );
-    // The promotion PR is named, never linked: ALPHACI is the only UI.
     expect(panel.querySelector('.qa-promo__pr')?.textContent).toBe(
       'Promotion PR #42',
     );
     expect(panel.querySelector('a')).toBeNull();
-    // Focus stays on the chip: a disclosure, not a menu.
     expect(document.activeElement).not.toBe(panel);
   });
 
@@ -388,7 +385,6 @@ describe('QA Studio — the readiness popover', () => {
       outside.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     });
     expect(popover(container).hidden).toBe(true);
-    // A press inside the popover keeps it open.
     await click(chip(container));
     await act(async () => {
       popover(container).dispatchEvent(
@@ -424,10 +420,8 @@ describe('QA Studio — Merge to main beside the chip', () => {
     expect(why.textContent).toBe(
       'Merging opens once every shared checklist is signed off Approved on uat @ 9f8e7d6.',
     );
-    // In the page, not inside the closed popover.
     expect(popover(container).contains(why)).toBe(false);
     expect(why.closest('[hidden]')).toBeNull();
-    // The popover says it too, for anyone who opens it.
     expect(
       popover(container).querySelector('.qa-promo__why')?.textContent,
     ).toBe(why.textContent);
@@ -459,7 +453,6 @@ describe('QA Studio — Merge to main beside the chip', () => {
         url: 'https://github.com/tone/storefront-web/pull/42',
       },
     });
-    // An admin sees the commit and pull request; a Product owner does not (below).
     const container = await studio('admin');
     const button = mergeButton(container)!;
     expect(button.disabled).toBe(false);
@@ -468,7 +461,6 @@ describe('QA Studio — Merge to main beside the chip', () => {
     expect(dialog()?.textContent).toContain(
       'Merge tone/storefront-web uat @ 9f8e7d6 into main through pull request #42, with your GitHub account.',
     );
-    // The confirmation is not inside the header's bar: it is fixed to the viewport.
     expect(container.querySelector('.qa-coltabs-bar')?.contains(dialog())).toBe(
       false,
     );
@@ -482,7 +474,6 @@ describe('QA Studio — Merge to main beside the chip', () => {
     expect(outcome.textContent).toContain(
       'main updated · merge commit 5555555',
     );
-    // In view: in the run column's live region under the header, not in the closed popover.
     expect(popover(container).hidden).toBe(true);
     expect(popover(container).contains(outcome)).toBe(false);
     const live = outcome.closest('[role="status"]')!;

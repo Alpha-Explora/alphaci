@@ -1,19 +1,3 @@
-/**
- * Runs every tests/integration/*.integration.spec.ts against real PostgreSQL.
- *
- *   npm run test:integration               start the disposable fixture
- *   INTEGRATION_ADMIN_URL=... npm run ...  use a running loopback server
- *
- * Each spec skips itself unless the database URL it reads is set, so without
- * this runner they never run. The runner gives each spec what it declares:
- *
- *   MIGRATION_TEST_DB_URL              a fresh, empty database of its own
- *   SUPABASE_DB_URL                    a fresh database with every migration
- *   SELFHOST_MIGRATION_TEST_ADMIN_URL  the admin connection (it makes its own)
- *
- * A spec that reads any other *_URL fails the run, so a new kind of database
- * test cannot be skipped silently: add how to provide it here.
- */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -68,7 +52,6 @@ function specs(): string[] {
     .map((name) => join(SPEC_ROOT, name));
 }
 
-/** The *_URL variables a spec reads; each must have a provider. */
 function databaseVariables(spec: string): string[] {
   const source = readFileSync(spec, 'utf8');
   const names = [

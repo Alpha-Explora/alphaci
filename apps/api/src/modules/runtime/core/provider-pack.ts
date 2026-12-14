@@ -8,14 +8,6 @@ import type { DeploymentProviderPolicy } from '../domain/deployment-provider.pol
 import type { WorkflowFragment } from './workflow-fragment.contract';
 import type { DeploymentHistorySource } from '../application/ports/deployment-history-source.port';
 
-/**
- * The complete Runtime contribution for one deployment provider.
- *
- * A pack keeps provider composition together without making the application
- * orchestration layer know which provider owns a policy, client, workflow
- * fragment, or CI secret installer. Catalog-only providers, such as the
- * current GCP descriptor, may intentionally omit optional contributions.
- */
 export interface RuntimeProviderPack {
   readonly id: string;
   readonly provider: DeploymentProvider;
@@ -23,21 +15,12 @@ export interface RuntimeProviderPack {
   readonly client?: RuntimeEnvProviderClient;
   readonly workflowFragment?: WorkflowFragment;
   readonly ciSecretsInstaller?: ProviderCiSecretsInstaller;
-  /**
-   * Performs the release of an artifact the pipeline built. Absent for a
-   * provider whose pipeline deploys directly, such as Vercel.
-   */
   readonly releaser?: ProviderReleaser;
   readonly historySource?: DeploymentHistorySource;
 }
 
-/** Nest token used by Runtime's provider composition root. */
 export const RUNTIME_PROVIDER_PACKS = Symbol('RuntimeProviderPacks');
 
-/**
- * Validated registry for provider contributions. The registry is deliberately
- * unaware of Render, Vercel, GCP, or any other vendor identifier.
- */
 @Injectable()
 export class RuntimeProviderPackRegistry {
   private readonly packsById = new Map<string, RuntimeProviderPack>();
@@ -77,9 +60,6 @@ export class RuntimeProviderPackRegistry {
         `Provider pack '${id}' contains workflow fragment '${pack.workflowFragment.provider}'`,
       );
     }
-    // The runtime reads delivery from the provider, the pipeline builder from
-    // the fragment; a pack whose two halves disagree would deploy twice or not
-    // at all.
     if (
       pack.workflowFragment &&
       (pack.workflowFragment.deliveredByHost === true) !==

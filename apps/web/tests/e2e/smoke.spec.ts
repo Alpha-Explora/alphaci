@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { json } from './support';
 
-/* The app serves its first page. Against a deployed preview (E2E_BASE_URL), a
- * preview behind the host's sign-in also counts: it proves the deploy is up. */
-
 const PAGE_MARKERS = ['Ship with calm, not chaos.', 'ALPHACI'];
 
 function isProtectedPreview(status: number | undefined, body: string): boolean {

@@ -161,9 +161,6 @@ describe('translateResults', () => {
       );
       expect(err).toBeDefined();
       expect(err?.title).toBe('2 critical vulnerability(s)');
-      // Tool-neutral: this path serves .NET too, where the command is
-      // `dotnet list package --vulnerable`, and naming the wrong one is worse
-      // than naming none.
       expect(err?.hint).toContain('Upgrade the packages listed below');
     });
 
@@ -215,12 +212,6 @@ describe('translateResults', () => {
 });
 
 describe('translateResults — a failure is always explained', () => {
-  /*
-   * Regression: the exact row behind the empty QUALITY failure in the product.
-   * Coverage was reported and PASSED (100 >= 90), which satisfied the old
-   * `!hasResults` guard, so the failure path was skipped and nothing else
-   * matched. The stage rendered as failed with no explanation at all.
-   */
   it('explains a failure whose results passed and say nothing about it', () => {
     const messages = translateResults(
       'quality',
@@ -335,14 +326,6 @@ describe('translateResults — annotations name the actual errors', () => {
   });
 });
 
-/*
- * SonarCloud's verdict, said in the product.
- *
- * "Quality gate failed" is the same non-answer as "the quality stage failed"
- * one level down — it tells a reader something is wrong and nothing about
- * what, and the only way on was to open SonarCloud, which is what this is
- * meant to remove.
- */
 describe('translateResults — SonarCloud findings', () => {
   const sonarOf = (sonar: NonNullable<CiResults['sonar']>) =>
     translateResults('quality', 'failure', { sonar });
@@ -385,12 +368,6 @@ describe('translateResults — SonarCloud findings', () => {
     expect(gate!.items![0]).not.toHaveProperty('sub');
   });
 
-  /*
-   * The case this exists to prevent: the analysis ran, the verdict never came
-   * back, and the stage looks clean on the strength of a check nobody heard
-   * the result of. It is the same shape as a stage of skipped jobs reporting
-   * success — an unchecked state defaulting to the most optimistic answer.
-   */
   it('reports a gate it could not read instead of passing over it', () => {
     const messages = sonarOf({ gate: 'UNKNOWN' });
 
@@ -412,9 +389,6 @@ describe('translateResults — SonarCloud findings', () => {
   });
 
   it('reports the totals even when the gate passed', () => {
-    // A gate decides on NEW code, so a project can clear it while still
-    // carrying bugs. A reader after that number should not have to fail the
-    // build to be shown it.
     const messages = translateResults('quality', 'success', {
       sonar: {
         gate: 'OK',
@@ -429,7 +403,6 @@ describe('translateResults — SonarCloud findings', () => {
     expect(findings).toBeDefined();
     expect(findings!.severity).toBe('info');
     expect(findings!.detail).toBe('2 bug(s), 17 code smell(s)');
-    // Zero is not a finding.
     expect(findings!.detail).not.toContain('vulnerability');
   });
 
@@ -444,14 +417,6 @@ describe('translateResults — SonarCloud findings', () => {
   });
 });
 
-/*
- * Diagnostics have to reach the reader on the branch that can still act on them.
- *
- * The annotation message only ever ran when a failure had nothing else to
- * explain it. On dev the gates are advisory, so the stage concludes SUCCESS,
- * and the annotations were fetched, sent, stored and never shown — on the one
- * branch where there was still time to fix them.
- */
 describe('translateResults — diagnostics on a stage that passed', () => {
   const annotations = [
     {
@@ -489,11 +454,6 @@ describe('translateResults — diagnostics on a stage that passed', () => {
     );
   });
 
-  /*
-   * A passing stage must not be coloured as an error. The point is that these
-   * did not block here — overstating them is its own lie, in the opposite
-   * direction from hiding them.
-   */
   it('marks them advisory, not as errors, when the stage passed', () => {
     const messages = translateResults(
       'quality',
@@ -526,16 +486,9 @@ describe('translateResults — diagnostics on a stage that passed', () => {
       message.title.includes('without failing this stage'),
     );
 
-    // The whole reason to show an advisory warning is that it stops being
-    // advisory one branch later.
     expect(advisory!.hint).toContain('uat');
   });
 
-  /*
-   * A failure that already explains itself still had its annotations thrown
-   * away: tests failing does not make twelve formatter diagnostics
-   * uninteresting.
-   */
   it('keeps diagnostics alongside a failure that already has a reason', () => {
     const messages = translateResults(
       'quality',
@@ -562,8 +515,6 @@ describe('translateResults — diagnostics on a stage that passed', () => {
       annotations,
     );
 
-    // Unchanged behaviour: with nothing else to go on, the annotations ARE the
-    // explanation and lead the list rather than trailing it.
     expect(messages[0]!.severity).toBe('error');
     expect(messages[0]!.items).toHaveLength(2);
   });
@@ -577,14 +528,6 @@ describe('translateResults — diagnostics on a stage that passed', () => {
   });
 });
 
-/*
- * Which secret, which licence — not how many.
- *
- * Both gates reported a count, and the count was stored and never shown. Even
- * shown, "3 findings" is barely better than a red tick: it says a problem
- * exists and leaves locating it as homework, which is the trip to GitHub this
- * is meant to replace.
- */
 describe('translateResults — secret and licence findings', () => {
   it('names the file and line of each secret', () => {
     const messages = translateResults('quality', 'failure', {
@@ -608,10 +551,6 @@ describe('translateResults — secret and licence findings', () => {
     ]);
   });
 
-  /*
-   * The report must never carry the secret itself. It is redacted upstream by
-   * construction, and this asserts nothing downstream reintroduces it.
-   */
   it('carries no secret value anywhere in the message', () => {
     const messages = translateResults('quality', 'failure', {
       findings: {
@@ -632,9 +571,6 @@ describe('translateResults — secret and licence findings', () => {
       findings: { secrets: 1 },
     });
 
-    // Removing the line does not revoke a credential that has already been
-    // pushed, and a secret treated as fixed because it is gone from HEAD is
-    // still live wherever it was published.
     const secrets = messages.find((message) =>
       message.title.includes('committed secret'),
     );
@@ -664,11 +600,6 @@ describe('translateResults — secret and licence findings', () => {
     ]);
   });
 
-  /*
-   * Severity follows the branch, not the finding. On dev these gates are
-   * advisory and the job passes, so an error would contradict a stage the
-   * product just called green.
-   */
   it('reports advisory findings as warnings on a stage that passed', () => {
     const messages = translateResults('quality', 'success', {
       findings: { secrets: 3, forbiddenLicenses: 1 },
@@ -688,8 +619,6 @@ describe('translateResults — secret and licence findings', () => {
       findings: { forbiddenLicenses: 0, undeterminedLicenses: 2 },
     });
 
-    // Folding it into the forbidden count would invent a violation; dropping
-    // it would clear a dependency on a question nobody answered.
     const undetermined = messages.find((message) =>
       message.title.includes('could not be determined'),
     );
@@ -714,15 +643,6 @@ describe('translateResults — secret and licence findings', () => {
   });
 });
 
-/*
- * A setting stopped the analysis, so the code was never judged.
- *
- * Automatic Analysis is on by default for every new SonarCloud project, and
- * the organisation-level switch that would disable it is Enterprise-only — so
- * this is not one project's quirk, it is what every project meets on its first
- * run. The reason cannot arrive as an annotation either: a workflow-level
- * error is attributed to `.github`, and those are filtered out.
- */
 describe('translateResults — SonarCloud blocked by a setting', () => {
   it('names the setting and where to change it', () => {
     const messages = translateResults('quality', 'failure', {
@@ -739,11 +659,6 @@ describe('translateResults — SonarCloud blocked by a setting', () => {
     expect(blocked!.detail).toContain('not analysed');
   });
 
-  /*
-   * It has to lead. A gate status or a measure count from a scanner that
-   * refused to start is stale or absent, and reporting it first sends the
-   * reader to fix code nobody looked at.
-   */
   it('does not also report a gate the scanner never reached', () => {
     const messages = translateResults('quality', 'failure', {
       sonar: {
@@ -782,11 +697,6 @@ describe('translateResults — SonarCloud blocked by a setting', () => {
   });
 });
 
-/*
- * Every job name below was read out of workflow.ci_run_reports for the
- * stpetertest / stpetertestfe pipelines. The classifier is guessing a remedy
- * from a string, so the strings it is tested against are real ones.
- */
 describe('translateResults, classifying which job failed', () => {
   const jobLine = (name: string) => `Failed GitHub Actions job: ${name}`;
   const first = (
@@ -795,9 +705,6 @@ describe('translateResults, classifying which job failed', () => {
   ) => translateResults(stage, 'failure', {}, jobLine(name))[0];
 
   it('does not tell a reader to build locally when the push failed', () => {
-    // The real failure: the image built, then could not be pushed because the
-    // runner could not reserve an Actions Cache slot. "Run the project build
-    // locally" succeeds and teaches nothing.
     const message = first(
       'docker-backend-main / Docker Build & Push > Build and Push',
     );
@@ -814,11 +721,6 @@ describe('translateResults, classifying which job failed', () => {
     expect(first(name)?.title).toBe('Image or deployment step failed');
   });
 
-  /*
-   * The repository is called stpetertest. Matching needles against the whole
-   * reported name found `test` inside the REPOSITORY name and reported a
-   * failed production gate as a failed test suite.
-   */
   it('does not read the repository name as the kind of failure', () => {
     const message = first(
       'production-gate / Production Readiness - stpetertest',
@@ -847,11 +749,6 @@ describe('translateResults, classifying which job failed', () => {
     expect(first(name, 'quality')?.title).toBe(title);
   });
 
-  /*
-   * An unrecognised job gets the job name and the generic hint. That is the
-   * correct outcome, not a gap to fill: inventing a remedy for a job we do
-   * not recognise is how the misleading build hint happened.
-   */
   it('names the job rather than guessing when the id is unfamiliar', () => {
     const message = first('some-bespoke-gate / Whatever It Does');
 

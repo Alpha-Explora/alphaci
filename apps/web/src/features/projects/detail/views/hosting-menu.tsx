@@ -5,13 +5,10 @@ import { useId, useRef } from 'react';
 import { useMenuButton } from '@/features/checklists/studio';
 
 export interface HostingMenuItem {
-  /** Stable key and the item's text. */
   label: string;
-  /** A second, quieter line under the label. */
   hint?: string;
   onSelect?: () => void;
   disabled?: boolean;
-  /** Drawn in the danger colour: Detach, Remove. */
   destructive?: boolean;
 }
 
@@ -57,10 +54,6 @@ function MenuEntry({
   );
 }
 
-/**
- * A "⋯" menu button (the WAI-ARIA menu-button pattern): the service header's
- * secondary actions and each variable row's. Renders nothing without items.
- */
 export function HostingMenu({
   label,
   items,

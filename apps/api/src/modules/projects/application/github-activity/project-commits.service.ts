@@ -41,7 +41,6 @@ export interface ProjectCommitsQuery {
   before?: string;
 }
 
-/** The pull request a commit message names, or null. Exported for tests. */
 export function pullRequestNumberFromMessage(firstLine: string): number | null {
   const squash = /\(#(\d+)\)/.exec(firstLine);
   if (squash?.[1]) return Number(squash[1]);
@@ -65,22 +64,9 @@ export function decodeCommitCursor(cursor: string): number {
 
 function isUnauthorized(error: unknown): boolean {
   if (error instanceof UnauthorizedException) return true;
-  // The branch list reads through the shared workspace helper, which reports
-  // every non-404 refusal, 401 included, as a 502 carrying the status.
   return error instanceof BadGatewayException && /\(401\)/.test(error.message);
 }
 
-/**
- * GET /projects/:id/commits — the commit history of one branch.
- *
- * Visibility is the project's own (findByIdAndUser, 404 otherwise); Developers
- * can browse every repository branch, matching the Code tab.
- *
- * Token: the caller's own OAuth token first, because this is their view of the
- * repository; if GitHub rejects it (a session token is stored once and goes
- * stale) the installation token is tried; if there is none either, the caller
- * is told to sign in again.
- */
 @Injectable()
 export class ProjectCommitsService {
   private readonly logger = new Logger(ProjectCommitsService.name);
@@ -213,7 +199,6 @@ export class ProjectCommitsService {
     return branch;
   }
 
-  /** `dev` when it is there, otherwise the repository's default branch. */
   private async defaultBranch(
     token: string,
     repoFullName: string,

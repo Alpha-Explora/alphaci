@@ -11,7 +11,6 @@ describe('detectNodeProjectType', () => {
   });
 
   it('says nothing about a package.json that is not an object', () => {
-    // `null` used to pass JSON.parse and then throw reading `.dependencies`.
     expect(detectNodeProjectType('null')).toBeNull();
     expect(detectNodeProjectType('[]')).toBeNull();
     expect(detectNodeProjectType('{')).toBeNull();

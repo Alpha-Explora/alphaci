@@ -8,18 +8,6 @@ import {
 } from '../../../../../../src/features/projects/detail/model/environment-operations';
 import type { DeploymentTarget } from '../../../../../../src/shared/api/contracts';
 
-/**
- * Failure modes of the environment view's derivation, which the browser
- * cannot check cheaply against a real backend:
- * - environments shown out of promotion order;
- * - the current release taken from a newer failed or in-flight deployment;
- * - Promote offering a release the previous environment does not run;
- * - Promote offered while the destination already runs it or is deploying;
- * - the first environment offering Promote;
- * - one environment showing another's targets when they share a branch;
- * - host settings tied to the provider name instead of how it is delivered.
- */
-
 const environment = (
   id: string,
   position: number,
@@ -104,7 +92,6 @@ const providers: DeploymentProviderSummary[] = [
   },
 ];
 
-// Returned out of order on purpose.
 const environments = [
   environment('prod', 2, 'production'),
   environment('test', 0),
@@ -166,7 +153,6 @@ describe('buildEnvironmentRows', () => {
       environments,
       releases: [
         release('a', [deployment('test', 'healthy', '2026-09-28T01:00:00Z')]),
-        // Newer, but test never ran it healthily.
         release('b', [deployment('test', 'deploying', '2026-09-28T02:00:00Z')]),
       ],
       targets: [],

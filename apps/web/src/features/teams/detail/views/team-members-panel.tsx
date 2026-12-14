@@ -5,12 +5,6 @@ import { AddMemberDialog, MemberTable } from '@/features/groups/workspace';
 import type { Team } from '../../model/teams-types';
 import { useTeamMembersViewModel } from '../view-models/use-team-members-view-model';
 
-/**
- * The Teams page body: the header team's roster, with Add member for a Lead or
- * Delegated lead. It used to be one section of a seven-entry rail; the other
- * sections are pages of their own now (Projects, Checklists, Activity, and the
- * Settings page's Team tab).
- */
 export function TeamMembersPanel({
   team,
   onMembershipChanged,
@@ -74,7 +68,6 @@ function TeamMembersBody({
       canManage={vm.canManage}
       currentUserId={vm.currentUserId}
       onMembersChange={vm.applyChange}
-      // The section head already says "Members" and carries the button.
       showHeader={false}
     />
   );

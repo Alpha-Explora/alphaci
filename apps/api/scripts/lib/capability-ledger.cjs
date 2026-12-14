@@ -1,18 +1,5 @@
 'use strict';
 
-/**
- * Capability ledger: the history the generated matrix cannot carry.
- *
- * The matrix answers "what does the catalog contain today". The ledger answers
- * "when did that change, who changed it, and under which decision". It is
- * hand-written, because a ledger derived from commit history can record what
- * changed but never why.
- *
- * The gate is a hash rather than a diff against a merge base: the last entry
- * carries the composition hash it describes, so any edit to the registry or
- * the manifests without a new entry fails, with no dependency on Git state.
- */
-
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -32,19 +19,11 @@ const CHANGE_TYPES = [
   'membership-changed',
 ];
 
-/** Change types whose keys may no longer exist in the registry. */
 const RETIRING_CHANGES = new Set(['removed', 'renamed']);
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
-/**
- * The catalog facts a ledger entry is accountable for.
- *
- * Descriptions and wording are deliberately excluded: a typo fix should not
- * demand a ledger entry, while a key, maturity, dependency, configuration
- * flag, or edition membership change should.
- */
 function compositionState() {
   const { capabilities, manifests } = loadCapabilityCatalog();
   const editions = Object.keys(manifests).sort();
@@ -78,12 +57,6 @@ function writeLedger(ledger, file = LEDGER_PATH) {
   fs.writeFileSync(file, JSON.stringify(ledger, null, 2) + '\n');
 }
 
-/**
- * Validate the ledger against the catalog it claims to describe.
- *
- * Only the newest entry is checked against the current hash. Earlier hashes
- * are historical statements and are kept as written.
- */
 function validateLedger(ledger, currentHash, knownKeys) {
   const errors = [];
   if (ledger === null || typeof ledger !== 'object' || Array.isArray(ledger)) {

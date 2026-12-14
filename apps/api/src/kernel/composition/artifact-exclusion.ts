@@ -22,11 +22,6 @@ export interface ArtifactExclusionScanInput {
   readonly inventory?: PackArtifactInventoryMap;
 }
 
-/**
- * Fail-closed scan for source-equivalent or compiled artifact entries.
- * Paths are normalized before comparison and symbols use whole-word matches,
- * so a marker cannot be hidden by platform separators or a larger identifier.
- */
 export function scanArtifactExclusions({
   profile,
   entries,

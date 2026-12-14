@@ -8,9 +8,7 @@ const DEFAULT_STATUS: Pick<
   LiveAdapterStatus,
   'githubShipped' | 'providersShipped'
 > = {
-  // ProjectCiRunsService still returns mode: 'local_mock'.
   githubShipped: false,
-  // ProjectDeploymentsService still returns mode: 'local_mock' when no live fetch is attempted.
   providersShipped: false,
 };
 

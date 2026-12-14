@@ -13,27 +13,12 @@ import { PostgresQaAttachmentOrphanSweep } from './infrastructure/qa-attachment-
 import { QaAttachmentOrphanSweepWorker } from './infrastructure/qa-attachment-orphan-sweep.worker';
 import { QaAttachmentStorage } from './infrastructure/qa-attachment-storage';
 
-/**
- * Binds QA_ATTACHMENT_STORAGE to the driver chosen by STORAGE_DRIVER
- * (see kernel/config/deployment-mode.ts):
- *
- *   supabase  the private `qa-attachments` Storage bucket (service role key)
- *   postgres  bytea rows in projects.qa_attachment_objects, served by the backend
- *
- * It also schedules the orphaned-bytes sweep, which only the postgres driver needs.
- *
- * A module of its own, rather than a provider of QaRunsModule, because
- * application code may not import infrastructure classes
- * (scripts/check-application-boundaries.cjs): the application depends on the
- * port, and this composition file is where the implementation is chosen.
- */
 @Module({
   imports: [DatabaseModule, SupabaseModule],
   providers: [
     QaAttachmentStorage,
     PostgresQaAttachmentStorage,
     PostgresQaAttachmentOrphanSweep,
-    // Runs only when STORAGE_DRIVER=postgres (see the worker).
     QaAttachmentOrphanSweepWorker,
     {
       provide: QA_ATTACHMENT_STORAGE,

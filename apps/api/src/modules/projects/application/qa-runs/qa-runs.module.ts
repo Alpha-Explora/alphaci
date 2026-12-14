@@ -58,22 +58,10 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
   imports: [
     DatabaseModule,
     EventsModule,
-    // QA_ATTACHMENT_STORAGE: the private qa-attachments bucket (service role key).
     QaAttachmentStorageModule,
-    // All imported directly (not received through ProjectsModule) because
-    // Nest DI only resolves from a module's OWN providers or from a module
-    // it imports itself — not "sideways" from a sibling module that
-    // ProjectsModule also happens to import. GithubModule exports
-    // GITHUB_PROJECT_PORT (QaCommitResolutionService, QaAutomationDispatchService),
-    // RuntimeModule exports DEPLOYMENT_HISTORY_QUERY
-    // (QaCommitResolutionService), and CiModule exports
-    // CI_STAGE_RESULTS_LOOKUP (QaAutomationService).
     GithubModule,
     RuntimeModule,
     CiModule,
-    // Supplies QaAccessService (project visibility, app-role, workspace-lead
-    // lookups) and QaChecklistsRepository (checklist + item snapshot source
-    // for POST create) — both exported by this module already.
     QaChecklistsModule,
   ],
   controllers: [
@@ -82,13 +70,10 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     ProjectQaMyItemsController,
     ProjectQaPromotionController,
     DeliveryProjectPromotionController,
-    // Moved here from QaChecklistsModule: `current` reads the signed-off run's
-    // coverage and the Merge to main gate, which live in this module.
     DeliveryProjectIterationsController,
     DeliveryProjectQaRunsController,
     DeliveryProjectQaMyItemsController,
     DeliveryProjectQaAttachmentsController,
-    // Signed-link bytes for the postgres storage driver (no session: the link is the auth).
     QaAttachmentContentController,
     DeliveryProjectRequirementsController,
     RequirementsController,
@@ -127,7 +112,6 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaRunsService,
     QaReportService,
     QaPromotionService,
-    // Implements DELIVERY_PROJECT_DATA_CLEANUP (bound in ProjectProvisioningModule).
     QaRequirementsService,
     QaProjectRunsService,
   ],

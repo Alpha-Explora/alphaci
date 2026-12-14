@@ -8,34 +8,16 @@ import type {
 import { EMPTY_LOG_BUFFER, mergeLogPage, type LogBuffer } from './log-buffer';
 import { cooldownEnd } from './log-rate-limit';
 
-/**
- * The logs ViewModel's state and its transitions, kept out of the hook so each
- * one is a pure function of (state, event) and testable without a DOM.
- *
- * Every state carries the `key` of the query that produced it. A new query
- * (another window, filter or search) does not clear anything; its first page
- * simply replaces a state whose key no longer matches. That keeps the reset
- * out of an effect body, and lets a late page from an old query be dropped by
- * comparing keys.
- */
 export interface LogState {
   key: string;
-  /** A first page (or stream snapshot) for this key has arrived. */
   received: boolean;
   buffer: LogBuffer;
-  /** Cursor for the next older page, as the provider gave it. */
   next: LogCursor | null;
   hasMore: boolean;
   source: LogSource | null;
   reason: string | null;
-  /**
-   * When the provider's rate limit lifts (epoch ms), while it holds. The lines
-   * stay: a cooldown is not an outage, and the next append or snapshot proves
-   * it is over, so those clear it.
-   */
   rateLimitedUntil: number | null;
   filters: LogFilterKey[] | null;
-  /** Display string. Never an API object. */
   error: string | null;
   older: 'idle' | 'loading';
 }
@@ -56,7 +38,6 @@ export function initialLogState(key: string): LogState {
   };
 }
 
-/** The state for `key`: the current one if it matches, else a fresh one. */
 export function stateFor(state: LogState, key: string): LogState {
   return state.key === key ? state : initialLogState(key);
 }
@@ -65,13 +46,6 @@ function sourceFields(source: LogSource, reason: string | undefined) {
   return { source, reason: source === 'live' ? null : (reason ?? null) };
 }
 
-/**
- * A full page: the stream's snapshot, or a closed window's one fetch.
- *
- * The first one for a key seeds the older-page cursor. A later one (after a
- * pause, or the browser's own reconnect) is newer lines to merge, and must not
- * move the cursor, which still belongs to the oldest page held.
- */
 export function applySnapshot(
   state: LogState,
   key: string,
@@ -89,8 +63,6 @@ export function applySnapshot(
     next: seed ? page.next : current.next,
     hasMore: seed ? page.hasMore : current.hasMore,
     filters: page.filters,
-    // A legacy-mode rate-limit frame is an empty snapshot: the merge above
-    // kept every line, and only the cooldown notice changes.
     rateLimitedUntil: page.rateLimited
       ? cooldownEnd(now, page.retryAfterMs)
       : null,
@@ -98,11 +70,6 @@ export function applySnapshot(
   };
 }
 
-/**
- * Lines past the newest held. Ignored while the buffer is not at live: it was
- * trimmed at the new end to make room for older lines, so appending would
- * leave a hole the reader cannot see.
- */
 export function applyAppend(
   state: LogState,
   key: string,
@@ -122,7 +89,6 @@ export function applyAppend(
   };
 }
 
-/** Lines that close a gap left by a pause; merged newer, cursor untouched. */
 export function applyGapPage(
   state: LogState,
   key: string,
@@ -141,11 +107,6 @@ export function applyStatus(
   return { ...stateFor(state, key), ...sourceFields(source, reason) };
 }
 
-/**
- * The provider answered 429 and the backend kept the stream open. Nothing is
- * cleared: the buffer, `received` and the source stay as they were, so the
- * reader keeps the lines and sees only a quiet notice.
- */
 export function applyRateLimited(
   state: LogState,
   key: string,
@@ -171,10 +132,6 @@ export function applyOlderLoading(state: LogState, key: string): LogState {
   return { ...state, older: 'loading', error: null };
 }
 
-/**
- * One older page. It is merged at the old end, so its own cursor is the next
- * one, and the buffer's oldest page is the provider's again (not trimmed).
- */
 export function applyOlderPage(
   state: LogState,
   key: string,

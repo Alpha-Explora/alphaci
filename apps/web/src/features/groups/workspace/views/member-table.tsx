@@ -7,17 +7,6 @@ import { useMemberRemovalViewModel } from '../view-models/use-member-removal-vie
 import { MemberRoleBadge, MemberStatusBadge } from './badges';
 import { Avatar, SectionHeader } from './primitives';
 
-/**
- * Member roster. Roles are DISPLAY-ONLY here — they come from the global app
- * role (lead/admin -> Lead, qa -> QA Team, member -> Developer), which is
- * assigned in the Admin Console, so nobody changes a role from this tab.
- * Membership actions (add, remove) render
- * for managers when `canManage` is true; the backend independently enforces
- * the same rules.
- *
- * There is no invitation lifecycle: a lead adds someone and they are a member
- * immediately.
- */
 export function MemberTable({
   groupId,
   members,
@@ -33,15 +22,6 @@ export function MemberTable({
   currentUserId: string;
   onMembersChange: (updater: (current: GroupMember[]) => GroupMember[]) => void;
   addAction?: React.ReactNode;
-  /**
-   * Whether to draw the "Members (n)" heading.
-   *
-   * False inside the team workspace, where the section rail has already named
-   * the section and the panel owns the heading — two headings reading
-   * "Members" one above the other is the page telling you the same thing
-   * twice. The standalone /groups/:id/members page has no such heading of its
-   * own, so it keeps this.
-   */
   showHeader?: boolean;
 }) {
   const removal = useMemberRemovalViewModel({ groupId, onMembersChange });

@@ -56,7 +56,6 @@ function CardHead({
   );
 }
 
-/** The card's tone: delivered, ready, or not ready. */
 function readyState(data: QaPromotionStatus): 'delivered' | 'true' | 'false' {
   if (data.iterationDelivered) return 'delivered';
   return data.eligible ? 'true' : 'false';
@@ -71,8 +70,6 @@ function ReadyCard({
   data: QaPromotionStatus;
   action?: ReactNode;
 }>) {
-  // Folded to its head, which already answers "ready or not"; unfolding is
-  // for this visit only.
   const [open, toggle] = useDisclosure();
   const bodyId = useId();
   return (
@@ -97,11 +94,6 @@ function ReadyCard({
   );
 }
 
-/**
- * The project Overview's "Ready for production" card: whether uat's current
- * commit is QA-approved for main. Authorized team members can merge here or
- * from their Studio after the same QA and Product Owner gates pass.
- */
 export function PromotionCard({ vm, action }: CardProps) {
   if (vm.status === 'unavailable') return null;
   if (vm.status === 'loading')

@@ -130,20 +130,6 @@ function isUniqueViolation(error: unknown): boolean {
 const sha256 = (value: string) =>
   createHash('sha256').update(value, 'utf8').digest('hex');
 
-/**
- * Immutable releases and explicit promotion between ordered environments.
- *
- * CI registers a release once, for the project's first environment, which is
- * the only environment that deploys automatically. Every later environment
- * receives a release only through a signed-in promotion, and only the release
- * the preceding environment currently runs. CI tokens register, sign, and
- * report; they cannot promote. On-prem hosts pull their own environment's
- * assignments with a host token and report status.
- *
- * Each deployment is delivered one way, fixed when it is created: by the
- * generated workflow, which CI reports, or by the environment's host, which
- * the host reports. The environment's targets decide, and must agree.
- */
 @Injectable()
 export class ReleaseRegistryService {
   private readonly logger = new Logger(ReleaseRegistryService.name);
@@ -233,20 +219,12 @@ export class ReleaseRegistryService {
     }
     const automaticDelivery = this.deliveryOf(sourceTargets, source.slug);
 
-    // A file signer that cannot sign refuses before anything is written.
     const serverSigner = this.serverSigner();
     if (serverSigner?.problem !== undefined) {
       throw new ServiceUnavailableException(
         'Release signing is not configured: ' + serverSigner.problem,
       );
     }
-    /*
-     * So does a trust-keys setting that cannot be read. The backend signs and
-     * verifies in this same request, so a bad setting would otherwise fail
-     * after the release row is written. That row holds the workflow run's
-     * unique slot, so re-running the job once the setting is fixed would meet
-     * "already registered" and the release could never be signed.
-     */
     const trustKeysProblem = serverSigner
       ? trustKeysSettingProblem(
           this.configService.get<string>('ALPHACI_RELEASE_TRUST_KEYS_JSON'),
@@ -290,7 +268,6 @@ export class ReleaseRegistryService {
     return this.view(await this.requireRelease(projectId, releaseId));
   }
 
-  /** Attach the CI-signed manifest. The backend recomputes its canonical hash. */
   async attachManifest(
     projectId: string,
     releaseId: string,
@@ -301,11 +278,6 @@ export class ReleaseRegistryService {
     return this.attachVerifiedManifest(release, input);
   }
 
-  /**
-   * Checks a signed manifest against its release, verifies the signature with
-   * the trust set, and stores it. CI's attach and the backend's own signature
-   * both take this path, so both get the same checks and the same persistence.
-   */
   private async attachVerifiedManifest(
     release: ReleaseRecord,
     input: SignedManifestInput,
@@ -399,14 +371,6 @@ export class ReleaseRegistryService {
     return this.view(await this.requireRelease(release.projectId, release.id));
   }
 
-  /**
-   * File mode: signs the release this request just registered, with the manifest
-   * the sign-release job would have built. It is attached through the same path
-   * as CI's signature. A verified release is never signed again, because ECDSA
-   * is randomized and a second signature would only conflict. If signing fails
-   * for a host-delivered release, its unsigned deployment is failed, as the
-   * sign-release failure job did in runner mode.
-   */
   private async signServerRelease(
     release: ReleaseRecord,
     signer: ReleaseSigner,
@@ -431,12 +395,10 @@ export class ReleaseRegistryService {
     }
   }
 
-  /** The backend's own signer, or undefined when CI signs (runner mode). */
   private serverSigner(): ReleaseSigner | undefined {
     return this.releaseSigner.mode === 'file' ? this.releaseSigner : undefined;
   }
 
-  /** CI reports the automatic deployment of the first environment. */
   async reportAutomaticDeployment(
     projectId: string,
     releaseId: string,
@@ -458,7 +420,6 @@ export class ReleaseRegistryService {
     return this.transition(deployment, status, detail);
   }
 
-  /** CI reports a promoted deployment it is running for its own project. */
   async reportPromotionDeployment(
     projectId: string,
     deploymentId: string,
@@ -478,7 +439,6 @@ export class ReleaseRegistryService {
     return this.transition(deployment, status, detail);
   }
 
-  /** Deploy a release to the next ordered environment, on behalf of a signed-in user. */
   async promote(input: {
     projectId: string;
     environmentId: string;
@@ -568,7 +528,6 @@ export class ReleaseRegistryService {
       throw error;
     }
 
-    // A host-delivered environment's host picks the assignment up itself.
     if (delivery === 'workflow') {
       await this.dispatchPromotion(
         project.repoFullName,
@@ -580,10 +539,6 @@ export class ReleaseRegistryService {
     return deployment;
   }
 
-  /**
-   * Start the generated promotion workflow for a managed destination. If
-   * GitHub refuses, the deployment is failed rather than left pending forever.
-   */
   private async dispatchPromotion(
     repoFullName: string,
     userId: string,
@@ -618,7 +573,6 @@ export class ReleaseRegistryService {
     }
   }
 
-  /** Releases of a project the user can see, newest first. */
   async listProjectReleases(
     projectId: string,
     userId: string,
@@ -630,7 +584,6 @@ export class ReleaseRegistryService {
     return Promise.all(releases.map((release) => this.view(release)));
   }
 
-  /** Deployment history of one environment the user can see, newest first. */
   async listEnvironmentDeployments(
     projectId: string,
     environmentId: string,
@@ -647,7 +600,6 @@ export class ReleaseRegistryService {
     return this.releases.listEnvironmentDeployments(environment.id, 100);
   }
 
-  /** Replace an environment's host registration; only the new token stays active. */
   async createHost(input: {
     projectId: string;
     environmentId: string;
@@ -690,13 +642,6 @@ export class ReleaseRegistryService {
     return { ...host, token };
   }
 
-  /** What a host must deploy: its environment's in-flight, signed deployments. */
-  /**
-   * The registry login hosts pull release images with: ONPREM_REGISTRY_TOKEN_FILE
-   * (a token that can read the organization's packages) and
-   * ONPREM_REGISTRY_USERNAME. Null when not configured, and the host then
-   * pulls with whatever login its Docker already has.
-   */
   private registryPullCredential(): {
     server: string;
     username: string;
@@ -737,8 +682,6 @@ export class ReleaseRegistryService {
             };
           }> = [];
           for (const binding of auth.bindings) {
-            // Production is not handed to a machine whose tunnel is not running yet:
-            // its HTTPS address is what makes production reachable.
             if (
               binding.machine?.config.ingress.mode === 'tunnel' &&
               !binding.tunnelReady &&
@@ -776,10 +719,6 @@ export class ReleaseRegistryService {
               });
             }
           }
-          // The link sits beside the machine config, outside the signed
-          // envelope: like ports and health, it is placement, not the release.
-          // Only agents that apply links receive one; older agents get exactly
-          // the previous payload and deploy unlinked (readiness says so).
           const links =
             pending.length &&
             agentAtLeast(auth.agentVersion, SERVICE_LINK_AGENT_VERSION)
@@ -788,9 +727,6 @@ export class ReleaseRegistryService {
                   new Set(pending.map((entry) => entry.bindingId)),
                 )
               : new Map<string, ServiceLink>();
-          // The images are private packages; a host has no registry login of
-          // its own, so it is lent the install's read-only pull credential for
-          // the pull, over this authenticated machine channel.
           const registry = pending.length
             ? this.registryPullCredential()
             : null;
@@ -847,13 +783,6 @@ export class ReleaseRegistryService {
     return reported;
   }
 
-  /**
-   * Runs the verify stage (Playwright, API tests) against an environment a
-   * promotion just made healthy. A host deploys outside the pipeline, so
-   * nothing in the pipeline knows when the service is up; this is that
-   * moment. Best effort: the deployment stands whether or not it starts, and
-   * a repository generated before its pipeline had the stage has none.
-   */
   private async startVerify(
     deployment: EnvironmentDeploymentRecord,
   ): Promise<void> {
@@ -935,7 +864,6 @@ export class ReleaseRegistryService {
     return this.transition(deployment, status, detail);
   }
 
-  /** How an environment's targets are delivered. Mixing the two is refused. */
   private deliveryOf(
     targets: ReadonlyArray<{ provider: string }>,
     environmentSlug: string,
@@ -1062,7 +990,6 @@ export class ReleaseRegistryService {
     }
   }
 
-  /** On-prem hosts stay unreachable until this deployment turns them on. */
   private assertOnpremEnabled(): void {
     this.assertReleasesEnabled();
     if (this.configService.get<string>('ONPREM_RELEASES_ENABLED') !== 'true') {

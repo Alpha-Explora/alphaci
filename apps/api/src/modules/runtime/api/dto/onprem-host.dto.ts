@@ -32,15 +32,10 @@ export class MachineCheckInDto {
   checks!: HostCheckDto[];
 }
 export class HeartbeatDto extends MachineCheckInDto {
-  /**
-   * Tunnel reports, validated one by one by the service: an invalid entry is
-   * recorded as a failed tunnel, so it must not fail the whole check-in.
-   */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(200)
   tunnels?: unknown[];
-  /** Bound-address reports, validated one by one like the tunnel reports. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(200)
@@ -50,13 +45,8 @@ export class ConsumeEnrollmentDto extends MachineCheckInDto {
   @Matches(/^[A-Za-z0-9_-]{43}$/) code!: string;
 }
 export class RevokeMachineDto {
-  /** An active machine of the same workspace that takes over the environments. */
   @IsOptional() @IsUUID() replacementMachineId?: string;
 }
-/**
- * A certificate for bound addresses: a .pfx export with its password, or a
- * PEM chain and key. The service checks that exactly one form is complete.
- */
 export class UploadCertificateDto {
   @IsString() @MinLength(1) @MaxLength(80) name!: string;
   @IsOptional() @IsString() @MaxLength(90_000) pfxBase64?: string;

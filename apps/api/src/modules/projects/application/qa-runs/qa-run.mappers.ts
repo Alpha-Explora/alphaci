@@ -1,8 +1,3 @@
-/**
- * Pure row -> API-contract mapping shared by the repository-scope (legacy,
- * read-only) and Project-scope run services. No Nest, no I/O.
- */
-
 import type {
   QaRunItemRow,
   QaRunSignoffRow,

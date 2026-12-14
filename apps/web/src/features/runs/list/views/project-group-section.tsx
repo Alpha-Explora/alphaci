@@ -10,18 +10,6 @@ import { relativeTime } from '../../model/runs-presentation';
 import type { BranchRunGroup, ProjectRunGroup } from '../../model/runs-types';
 import { RunCard } from './run-card';
 
-/**
- * One branch's history inside a repository.
- *
- * A repository's runs arrive interleaved: a push to dev, the promotion PR into
- * uat and a main deploy land next to each other with nothing but a label to
- * tell them apart. The question people actually ask is per branch - what is on
- * dev, what reached uat, what shipped - and a flat list cannot answer it
- * without reading every card.
- *
- * The heading carries the branch's own latest status, so "dev is green but uat
- * is red" is legible without expanding anything.
- */
 function BranchSection({
   group,
   reduced,
@@ -64,15 +52,12 @@ function BranchSection({
           ))}
         </div>
       ) : (
-        /* An empty declared branch is rendered, not skipped. A section that
-           vanishes cannot say "nothing has reached uat". */
         <p className="runs-branch-group-empty">No runs on this branch yet.</p>
       )}
     </section>
   );
 }
 
-/** One collapsible repository section, with that project's runs nested. */
 export function ProjectGroupSection({
   group,
   reduced,
@@ -85,8 +70,6 @@ export function ProjectGroupSection({
   onToggle: () => void;
 }>) {
   const latestStatus = group.latestRun.overallStatus;
-  // Ordered by the promotion flow (dev, then uat, then main) rather than by
-  // recency, so the column reads in the direction the pipeline runs.
   const branchGroups = groupRunsByBranch(group.runs);
   const bodyId = `project-runs-${group.repoFullName.replaceAll(/[^a-zA-Z0-9-]/g, '-')}`;
   const runCountLabel = `${group.runs.length} ${group.runs.length === 1 ? 'commit' : 'commits'}`;

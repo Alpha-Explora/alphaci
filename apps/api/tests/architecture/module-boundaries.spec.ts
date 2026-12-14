@@ -23,14 +23,7 @@ describe('module boundary policy', () => {
   });
 
   it('passes dependency-cruiser with zero violations', () => {
-    // Runs the actual analysis against source code. If a violation exists,
-    // execSync throws and this test fails with depcruise's own output.
-    // Invoke the local depcruise binary directly (not via npm) so the gate
-    // works on machines where npm is not on PATH.
     const nodeCmd = process.execPath;
-    // npm workspaces may hoist the package to the monorepo root, and its
-    // exports hide package.json from require, so find the package directory
-    // on Node's lookup path and read its declared `depcruise` bin.
     const packageDir = (require.resolve.paths('dependency-cruiser') ?? [])
       .map((dir) => resolve(dir, 'dependency-cruiser'))
       .find((candidate) => existsSync(resolve(candidate, 'package.json')));
@@ -50,7 +43,6 @@ describe('module boundary policy', () => {
           stdio: 'pipe',
         },
       );
-      // Reaching here means exit code 0 (zero violations).
     } catch (error: unknown) {
       const output =
         error instanceof Error && 'stdout' in error

@@ -29,11 +29,9 @@ import type {
   WorkflowHistoryItem,
 } from '../../model/home-types';
 
-/** One independently-loaded dashboard section. */
 interface Section<T> {
   data: T;
   status: SectionStatus;
-  /** Safe to render. Never an API detail. */
   error: string | null;
 }
 
@@ -48,38 +46,19 @@ type SectionKey =
   'history' | 'projects' | 'runs' | 'workspace' | 'folders' | 'qaOverview';
 
 export interface HomeDashboardViewModel {
-  /** The role's Home: what it shows and what it reads. */
   layout: HomeLayout;
   history: Section<WorkflowHistoryItem[]>;
   projects: Section<ProvisionedProject[]>;
   runs: Section<RunGroup[]>;
-  /**
-   * The runs to show for the header team: `runs.data` unless the team has no
-   * projects, in which case any run that arrived belongs to another team.
-   */
   teamRuns: RunGroup[];
-  /** Derived from teamRuns; recomputed only when the run list changes. */
   runStats: RunStats;
-  /** The team dashboard's walk (and Activity). Never read by a role's Home. */
   workspace: Section<WorkspaceData>;
-  /** The team's Projects with their repositories; null until read. */
   folders: Section<ProjectFoldersSnapshot | null>;
-  /** The team's QA overview; null until read, or with the QA capability off. */
   qaOverview: Section<TeamQaOverview | null>;
-  /** Each section's status, for the blocks that wait on them. */
   sections: HomeSectionStates;
-  /** Everything a role's Home renders, derived from the sections above. */
   persona: PersonaDashboard;
-  /** Re-read every section the layout reads. */
   reload: () => void;
-  /** True once the welcome modal has been dismissed this session. */
   welcomeDismissed: boolean;
-  /**
-   * Hide the welcome modal and mark onboarding complete.
-   *
-   * Optimistic and fire-and-forget: the modal closes immediately and a failed
-   * write is not surfaced, because the next sign-in simply shows it again.
-   */
   dismissWelcome: () => void;
 }
 
@@ -107,15 +86,12 @@ function readySection<T>(data: T): Section<T> {
   return { data, status: 'ready', error: null };
 }
 
-/** A section with no error copy (runs) reports ready-and-empty: the page stays usable. */
 function failedSection<T>(empty: T, error: string | null): Section<T> {
   return error === null
     ? readySection(empty)
     : { data: empty, status: 'error', error };
 }
 
-/* What a section reads as when the layout does not read it: settled and
- * empty, so nothing waits on it. Constants, so derived values stay stable. */
 const SKIPPED = {
   history: readySection<WorkflowHistoryItem[]>([]),
   workspace: readySection(EMPTY_WORKSPACE),
@@ -123,11 +99,6 @@ const SKIPPED = {
   qaOverview: readySection<TeamQaOverview | null>(null),
 };
 
-/**
- * Starts one section's read. A newer read of the same section supersedes it:
- * one counter per section, so a slow workspace walk cannot discard a newer
- * projects response, and vice versa.
- */
 function sectionLoader(
   counters: Record<SectionKey, number>,
   isActive: () => boolean,
@@ -157,26 +128,13 @@ function sectionState<T>(section: Section<T>) {
   return { status: section.status, error: section.error };
 }
 
-/**
- * ViewModel for the home dashboard.
- *
- * The role decides the Home (homeLayoutFor), and the Home decides what is
- * read: a Developer never reads the team walk or its Activity, and nobody
- * reads the QA overview with the QA capability off. Sections load and fail
- * independently, each with its own status and user-safe error, so a block
- * whose read failed leaves the others usable.
- */
 export function useHomeDashboardViewModel(options: {
-  /** Only fetch once the session is known good. */
   enabled: boolean;
-  /** The signed-in role; missing or unknown keeps the team dashboard. */
   appRole?: AppRole | null;
 }): HomeDashboardViewModel {
   const { enabled, appRole } = options;
   const { selectedWorkspaceId } = useWorkspaceSelection();
   const capabilities = useCapabilities();
-  // Until the capabilities are known, lay out as if QA were on (what most
-  // teams have) and read nothing that depends on it.
   const layoutSettled = capabilities.status !== 'loading';
   const qaChecklistsEnabled =
     !layoutSettled || capabilities.qaChecklistsEnabled;
@@ -212,7 +170,6 @@ export function useHomeDashboardViewModel(options: {
     qaOverview: 0,
   });
 
-  // Every Home reads the team's projects and runs.
   useEffect(() => {
     if (!enabled) return;
     let active = true;
@@ -236,7 +193,6 @@ export function useHomeDashboardViewModel(options: {
     };
   }, [enabled, selectedWorkspaceId, nonce]);
 
-  // The rest only when the layout reads it, once the capabilities are known.
   useEffect(() => {
     if (!enabled || !layoutSettled) return;
     let active = true;
@@ -332,9 +288,7 @@ export function useHomeDashboardViewModel(options: {
 
   const dismissWelcome = useCallback(() => {
     setWelcomeDismissed(true);
-    void homeRepository.completeOnboarding().catch(() => {
-      // Non-fatal: the modal is already hidden, and onboarding is idempotent.
-    });
+    void homeRepository.completeOnboarding().catch(() => {});
   }, []);
 
   return {

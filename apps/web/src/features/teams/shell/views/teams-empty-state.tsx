@@ -4,23 +4,11 @@ import { useState } from 'react';
 
 import { CreateGroupDialog } from '@/features/groups/create';
 
-/**
- * Shown when the caller belongs to no team at all.
- *
- * A Lead or Admin gets the button here, not a sentence pointing at the header.
- * This is the screen they land on with nothing to their name, so the one action
- * that resolves the state belongs on it — telling someone where else to click
- * is a worse answer than letting them click.
- *
- * A Developer keeps the explanatory copy, because for them the resolution
- * genuinely is somebody else adding them.
- */
 export function TeamsEmptyState({
   canCreate = false,
   onCreated,
 }: Readonly<{
   canCreate?: boolean;
-  /** Lets the page reload itself once the workspace exists. */
   onCreated?: (workspaceId: string) => void;
 }>) {
   const [createOpen, setCreateOpen] = useState(false);

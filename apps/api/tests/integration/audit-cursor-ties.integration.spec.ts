@@ -5,17 +5,6 @@ import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { AuditEventsService } from '../../src/modules/platform-ops/audit/application/audit-events.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
-/**
- * Paging the repository Audit tab through events that share a timestamp.
- * GitHub events carry GitHub's own times, so ties are common, and a cursor of
- * the last timestamp alone skipped every tied event past the page boundary.
- * Paging has to return each event exactly once, in the order the database
- * sorts them.
- *
- * Seeds inside a transaction that is rolled back, with foreign-key triggers
- * off so no workspace or project rows are needed. Runs only against the
- * disposable Postgres of the integration runner (SUPABASE_DB_URL).
- */
 const dbUrl = process.env['SUPABASE_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 

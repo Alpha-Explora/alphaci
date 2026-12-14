@@ -10,11 +10,6 @@ import { GithubRoleAccessModule } from './admin/github-role-access.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
 import { ProjectProvisioningModule } from '#modules/projects/project-provisioning.module.js';
 
-/**
- * Bounded-context composition root for identity and access management.
- * Feature modules remain independently testable; the application imports this
- * root rather than wiring identity features one by one.
- */
 @Module({
   imports: [
     AuthModule,

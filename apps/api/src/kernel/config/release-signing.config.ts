@@ -1,18 +1,3 @@
-/**
- * Where on-prem release manifests are signed, read from backend configuration.
- *
- * Cloud KMS is the production signer. It needs three settings: the key version
- * that signs (ALPHACI_RELEASE_KMS_KEY_VERSION), and the Workload Identity
- * provider and service account the generated sign-release job uses to exchange
- * its GitHub OIDC token. The signer pool is separate from the Cloud Run runtime
- * pool (GCP_WORKLOAD_IDENTITY_PROVIDER). Without all three, Cloud KMS is not
- * configured.
- *
- * ONPREM_LAB_SIGNING_KEY_PATH is lab-only: a local P-256 private key that
- * provisioning copies into the repository secret ALPHACI_RELEASE_SIGNING_KEY.
- * It is used only when Cloud KMS is not configured at all.
- */
-
 export const RELEASE_SIGNING_KMS_KEY_VERSION_ENV =
   'ALPHACI_RELEASE_KMS_KEY_VERSION';
 export const RELEASE_SIGNER_WORKLOAD_IDENTITY_PROVIDER_ENV =
@@ -21,23 +6,15 @@ export const RELEASE_SIGNER_SERVICE_ACCOUNT_ENV =
   'ALPHACI_RELEASE_SIGNER_SERVICE_ACCOUNT';
 export const RELEASE_SIGNING_LAB_KEY_PATH_ENV = 'ONPREM_LAB_SIGNING_KEY_PATH';
 export const RELEASE_TRUST_KEYS_ENV = 'ALPHACI_RELEASE_TRUST_KEYS_JSON';
-/**
- * Who signs release manifests. `runner` (default, SaaS) signs in the generated
- * sign-release job. `file` makes the AlphaCI backend sign with a customer-held
- * P-256 key file, so no signing job or signing secret reaches GitHub.
- */
 export const RELEASE_SIGNER_MODE_ENV = 'ALPHACI_RELEASE_SIGNER';
-/** The P-256 private key file the backend signs with when the mode is `file`. */
 export const RELEASE_SIGNING_KEY_FILE_ENV = 'ALPHACI_RELEASE_SIGNING_KEY_FILE';
 
-/** Matches the check in the sign-release workflow: the version number is digits. */
 const KMS_KEY_VERSION_NAME =
   /^projects\/[^/\s]+\/locations\/[^/\s]+\/keyRings\/[^/\s]+\/cryptoKeys\/[^/\s]+\/cryptoKeyVersions\/\d+$/;
 const WORKLOAD_IDENTITY_PROVIDER_NAME =
   /^projects\/\d+\/locations\/global\/workloadIdentityPools\/[^/\s]+\/providers\/[^/\s]+$/;
 const SERVICE_ACCOUNT_EMAIL = /^[^@\s/]+@[^@\s/]+\.iam\.gserviceaccount\.com$/;
 
-/** Identity the sign-release job exchanges its OIDC token for; not a secret. */
 export interface ReleaseSigner {
   workloadIdentityProvider: string;
   serviceAccount: string;
@@ -46,20 +23,9 @@ export interface ReleaseSigner {
 export type ReleaseSigningSource =
   | { kind: 'kms'; keyVersion: string; signer: ReleaseSigner }
   | { kind: 'lab'; keyPath: string }
-  /**
-   * A signing setting is set but unusable. This never falls back to the lab
-   * key: a half-configured signer is an error to surface, not a reason to sign
-   * with something else.
-   */
   | { kind: 'invalid'; problem: string }
   | { kind: 'none' };
 
-/**
- * Resolves the signing source from a configuration reader. Blank values count
- * as unset. Any Cloud KMS setting selects the Cloud KMS path, so an incomplete
- * Cloud KMS configuration is invalid and never falls through to the lab key.
- * The lab key is used only when no Cloud KMS setting is present at all.
- */
 export function resolveReleaseSigningSource(
   read: (key: string) => string | undefined,
 ): ReleaseSigningSource {
@@ -89,11 +55,6 @@ export function resolveReleaseSigningSource(
   return keyPath !== null ? { kind: 'lab', keyPath } : { kind: 'none' };
 }
 
-/**
- * The signer identity for generated sign-release jobs, or undefined unless
- * Cloud KMS is fully configured. Pipelines built without it keep the workflow's
- * own fallbacks.
- */
 export function releaseSignerFor(
   read: (key: string) => string | undefined,
 ): ReleaseSigner | undefined {
@@ -132,17 +93,11 @@ function resolveReleaseSigner(
   };
 }
 
-/** Where release manifests are signed: CI (`runner`) or this backend (`file`). */
 export type ServerSigning =
   | { mode: 'runner' }
   | { mode: 'file'; keyPath: string }
-  /** The mode or its settings are unusable. Readiness reports the problem. */
   | { mode: 'invalid'; problem: string };
 
-/**
- * Resolves the release signer mode. Unset or blank means `runner`. `file` needs
- * its key file and no Cloud KMS setting, so one deployment never has two signers.
- */
 export function resolveServerSigning(
   read: (key: string) => string | undefined,
 ): ServerSigning {
@@ -174,10 +129,6 @@ export function resolveServerSigning(
   return { mode: 'file', keyPath };
 }
 
-/**
- * True when the backend signs releases itself. Intent-based: a misconfigured
- * `file` mode still means no CI signing job, and readiness reports the problem.
- */
 export function serverSignsReleases(
   read: (key: string) => string | undefined,
 ): boolean {

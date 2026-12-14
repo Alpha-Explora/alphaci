@@ -1,35 +1,12 @@
-/**
- * A raw GitHub Actions job log, cut into the steps that produced it.
- *
- * The log arrives as one blob: every tool's output in one stream, each line
- * prefixed with an ISO timestamp, wrapped in GitHub's `##[group]` markers and
- * peppered with ANSI colour codes. Rendered as-is it is a wall of text in
- * which the one line that matters — the error — reads exactly like the 400
- * lines of dependency resolution above it.
- *
- * The structure is already in the log; nothing here invents it. GitHub opens a
- * group per step, titled with the command it is about to run, so the groups ARE
- * the steps and the text between them is that step's output.
- *
- * Pure: no React, no fetch. The same parse feeds the summary and the sections.
- */
-
-/** ANSI SGR sequences. Colour in a terminal, noise in HTML. */
 // oxlint-disable-next-line eslint/no-control-regex -- ANSI escapes start with the ESC control character
 const ANSI = /\u001B\[[\d;]*m/g;
 
-/** GitHub prefixes every line with the instant it was written. */
 const TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T[\d:.]+Z)\s?/;
 
 const GROUP_START = '##[group]';
 const GROUP_END = '##[endgroup]';
 
-/** A step that ends like this failed, whether or not it also logged an error. */
 const EXIT_CODE = /Process completed with exit code (\d+)/;
-/* The runner's teardown (credential and orphan-process cleanup). It follows the
-   last step without a group of its own, so without this marker it was read as
-   that step's output, and a failed step ended in 30 lines of cleanup instead
-   of at its error. */
 const POST_JOB = /^Post job cleanup\.?$/;
 
 export type JobLogSeverity = 'error' | 'warning' | 'plain';
@@ -40,19 +17,10 @@ export interface JobLogLine {
 }
 
 export interface JobLogSection {
-  /** The step's title, as GitHub titled the group, e.g. "Run npm run lint". */
   title: string;
-  /** The command the step ran, when the title named one. */
   command: string | null;
   lines: JobLogLine[];
   failed: boolean;
-  /**
-   * Wall-clock seconds the step took, when the log is timestamped.
-   *
-   * A step ends where the next one starts, not at its own last line: a tool
-   * that prints nothing while it works would otherwise report a duration of
-   * zero and read as though it never ran.
-   */
   durationSeconds: number | null;
 }
 
@@ -63,7 +31,6 @@ interface SectionDraft {
   failed: boolean;
   firstAt: number | null;
   lastAt: number | null;
-  /** Inside the group preamble: the `with:`/`env:` echo, which is not output. */
   inPreamble: boolean;
 }
 
@@ -85,7 +52,6 @@ function severityOf(text: string): JobLogSeverity {
   return 'plain';
 }
 
-/** The markers have done their job once the severity is read. */
 function stripMarkers(text: string): string {
   return text.replace(/^##\[(error|warning|notice|command|debug)\]/, '');
 }
@@ -99,7 +65,6 @@ function finish(section: SectionDraft): JobLogSection {
   return {
     title: section.title,
     command: section.command,
-    // Trailing blank lines are how a step ends, not something to render.
     lines: trimBlankEdges(section.lines),
     failed: section.failed,
     durationSeconds,
@@ -114,15 +79,6 @@ function trimBlankEdges(lines: JobLogLine[]): JobLogLine[] {
   return lines.slice(start, end);
 }
 
-/**
- * Cuts a raw job log into its steps.
- *
- * Returns an empty array for a log with nothing in it, which the caller shows
- * as the raw blob rather than as "no steps": an unparsed log is still evidence,
- * and a format we failed to recognise must not look like a job that did
- * nothing.
- */
-/** One log line, with the timestamp and colour taken off. */
 function readLine(rawLine: string): { at: number; body: string } {
   const clean = rawLine.replace(ANSI, '');
   const stamp = TIMESTAMP.exec(clean);
@@ -158,8 +114,6 @@ function appendLine(section: SectionDraft, body: string): void {
 
 export function parseJobLog(raw: string): JobLogSection[] {
   const sections: JobLogSection[] = [];
-  // Output before the first group: the runner's own set-up chatter. Kept,
-  // because when a job dies there it is the only thing that explains why.
   let current = draft('Job start');
 
   for (const rawLine of raw.split(/\r?\n/)) {
@@ -184,8 +138,6 @@ export function parseJobLog(raw: string): JobLogSection[] {
       continue;
     }
 
-    // The `with:`/`env:` echo GitHub prints inside the group header says what
-    // the step was configured with, never what it produced.
     if (!current.inPreamble) appendLine(current, body);
   }
 

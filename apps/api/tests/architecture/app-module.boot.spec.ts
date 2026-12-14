@@ -43,7 +43,6 @@ Object.assign(process.env, {
 const { AppModule } =
   require('../../src/app.module.js') as typeof import('../../src/app.module.js');
 
-/** A provider's private collaborators, read by name. */
 function internals(instance: object): Record<string, Record<string, unknown>> {
   return instance as Record<string, Record<string, unknown>>;
 }
@@ -94,9 +93,6 @@ describe('AppModule boot smoke', () => {
       'vercel',
     );
     expect(providerPacks.get('gcp').client).toBeUndefined();
-    // Live Playwright progress: the Pipelines-owned port resolves to its real
-    // service and Projects' read service constructs against it (an undecorated
-    // or mis-wired provider would fail the app context above).
     expect(app.get(PLAYWRIGHT_LIVE_PORT, { strict: false })).toBeInstanceOf(
       PlaywrightLiveService,
     );
@@ -106,12 +102,6 @@ describe('AppModule boot smoke', () => {
     await app.close();
   }, 30_000);
 
-  /*
-   * An @Optional() collaborator that is not bound resolves to undefined and
-   * only fails at the first call (the QA notifications never fired that way).
-   * Every collaborator the Project-membership flow adds must be a real provider
-   * after boot, not undefined, and the cross-context port must reach Projects.
-   */
   it('wires every Project-membership collaborator as a real provider', async () => {
     const app = await NestFactory.createApplicationContext(AppModule, {
       logger: false,
@@ -165,12 +155,6 @@ describe('AppModule boot smoke', () => {
     }
   }, 30_000);
 
-  /*
-   * The team QA overview reads hierarchy facts and promotion merges through
-   * cross-context ports. A collaborator that is not bound only fails at the
-   * first overview call, which no unit test can see, so each one must be the
-   * real provider after boot.
-   */
   it('wires the QA team-overview collaborators as real providers', async () => {
     const app = await NestFactory.createApplicationContext(AppModule, {
       logger: false,

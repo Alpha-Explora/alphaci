@@ -70,16 +70,6 @@ const QA_ATTACHMENT_EVENTS = {
   removed: 'qa.item.attachment_removed',
 } as const;
 
-/**
- * Screenshots attached to a Project run item (phase A1: human `evidence`).
- *
- * Rules (QA_ATTACHMENTS_PLAN.md section 4): anyone who can see the run can see
- * its attachments; qa|lead|admin add evidence; the uploader or a lead/admin
- * deletes a human attachment; a signed-off run accepts neither (writes take the
- * run row FOR SHARE in the repository, so they serialize against sign-off).
- * The bytes are inspected here, never trusted: format and size come from the
- * file's own header.
- */
 @Injectable()
 export class QaRunAttachmentsService {
   private readonly logger = new Logger(QaRunAttachmentsService.name);
@@ -93,18 +83,12 @@ export class QaRunAttachmentsService {
     private readonly access: QaAccessService,
     private readonly projectContext: QaProjectContextService,
     private readonly iterations: ProjectIterationsService,
-    // Explicit token: a Pick<> type is emitted as `Object` in
-    // design:paramtypes, so Nest cannot resolve it without @Inject.
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: Pick<
       AuditEventPublisher,
       'recordProjectEvent'
     >,
   ) {}
-
-  // ---------------------------------------------------------------------
-  // Reads
-  // ---------------------------------------------------------------------
 
   async listForItem(
     deliveryProjectId: string,
@@ -136,23 +120,19 @@ export class QaRunAttachmentsService {
     return { items: await this.render(rows, actor, role, run) };
   }
 
-  /** False when screenshot storage is not configured: the UI hides its attach controls. */
   isEnabled(): boolean {
     return this.storage.isConfigured();
   }
 
-  /** run item id -> number of attachments, for the run payload. */
   countsByItem(runId: string): Promise<Map<string, number>> {
     return this.attachments.countsByItem(runId);
   }
 
-  /** The ids and captions the QA report carries (no URLs), grouped by run item. */
   async referencesForRun(
     runId: string,
   ): Promise<Map<string, QaRunItemAttachmentRef[]>> {
     const rows = await this.attachments.listByRun(runId);
     const byItem = new Map<string, QaRunItemAttachmentRef[]>();
-    // Oldest first inside the report: it reads in the order they were taken.
     for (const row of [...rows].reverse()) {
       const refs = byItem.get(row.run_item_id) ?? [];
       refs.push({
@@ -165,10 +145,6 @@ export class QaRunAttachmentsService {
     }
     return byItem;
   }
-
-  // ---------------------------------------------------------------------
-  // Writes
-  // ---------------------------------------------------------------------
 
   async add(
     deliveryProjectId: string,
@@ -196,8 +172,6 @@ export class QaRunAttachmentsService {
     const image = this.inspect(file);
     const bytes = (file as UploadedQaAttachmentFile).buffer;
 
-    // Cheap early answer before spending an upload; the insert re-checks the
-    // limit under the item lock, which is the authoritative one.
     const existing = await this.attachments.listByItem(run.id, item.id);
     const humans = existing.filter((row) => row.kind !== 'automated').length;
     if (humans >= QA_ATTACHMENT_MAX_PER_ITEM) {
@@ -227,7 +201,6 @@ export class QaRunAttachmentsService {
         maxHumanPerItem: QA_ATTACHMENT_MAX_PER_ITEM,
       });
     } catch (error) {
-      // No orphans: the row was not written, so the object must not stay.
       await this.removeObject(storagePath);
       throw this.mapWriteError(error);
     }
@@ -241,7 +214,6 @@ export class QaRunAttachmentsService {
 
     const [attachment] = await this.render([row], actor, role, run);
     if (!attachment) {
-      // The object was just written; failing to sign it is a storage fault.
       throw qaAttachmentsUnavailable();
     }
     return attachment;
@@ -285,8 +257,6 @@ export class QaRunAttachmentsService {
       throw new NotFoundException('Attachment not found');
     }
 
-    // Row first, object second: a failed removal leaves an unreferenced object
-    // (harmless, logged), never a row pointing at nothing.
     await this.removeObject(deleted.storage_path);
 
     await this.recordAudit(QA_ATTACHMENT_EVENTS.removed, project, actor, run, {
@@ -298,11 +268,6 @@ export class QaRunAttachmentsService {
     });
   }
 
-  // ---------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------
-
-  /** Project visibility (404 for a non-member), the run (404), and the caller's role. */
   private async readContext(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -344,7 +309,6 @@ export class QaRunAttachmentsService {
     }
   }
 
-  /** The file's real format and size, from its bytes. Throws the coded 400/413/415. */
   private inspect(
     file: UploadedQaAttachmentFile | undefined,
   ): QaAttachmentImageInfo {
@@ -393,7 +357,6 @@ export class QaRunAttachmentsService {
     }
   }
 
-  /** Never throws: a failed removal must not mask the real outcome. */
   private async removeObject(path: string): Promise<void> {
     try {
       await this.storage.remove([path]);
@@ -421,7 +384,6 @@ export class QaRunAttachmentsService {
     return error;
   }
 
-  /** Rows -> API shape with signed URLs; a row whose object cannot be signed is left out. */
   private async render(
     rows: QaRunItemAttachmentRow[],
     actor: QaRunActorContext,

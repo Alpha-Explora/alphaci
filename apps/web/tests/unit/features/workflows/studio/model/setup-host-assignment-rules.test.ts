@@ -7,18 +7,9 @@ import {
   type EnvironmentDraft,
 } from '../../../../../../src/features/workflows/studio/model/project-environments-rules';
 
-/**
- * Failure modes of the on-prem host assignments on the Delivery step:
- * - Production on a machine without an HTTPS URL, which the backend refuses;
- * - a machine on an environment that is not on-prem;
- * - a container port or health path the machine cannot serve.
- * Host ports are chosen by AlphaCI on the machine, so they are never checked here.
- */
-
 const PRODUCTION =
   'Add an HTTPS URL or choose the automatic HTTPS address for Production, or choose Assign later.';
 
-/** The fixed dev, uat, main path, every environment on-prem. */
 function onprem(): EnvironmentDraft[] {
   return ENVIRONMENT_TEMPLATE.map((environment) => ({
     ...environment,
@@ -26,7 +17,6 @@ function onprem(): EnvironmentDraft[] {
   }));
 }
 
-/** An environment assigned to a machine, with one container port and the root health path. */
 function assigned(
   environment: EnvironmentDraft,
   overrides: {

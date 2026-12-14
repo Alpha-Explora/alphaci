@@ -1,6 +1,5 @@
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
-/** POST a test case into a category. */
 export class CreateTestCaseDto {
   @IsString()
   @MinLength(1)

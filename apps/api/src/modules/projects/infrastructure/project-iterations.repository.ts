@@ -4,7 +4,6 @@ import { DatabaseService } from '#kernel/db/database.service';
 
 export type ProjectIterationStatus = 'active' | 'delivered';
 
-/** Postgres unique_violation: a concurrent start (one active per Project, or the same number). */
 export const ITERATION_UNIQUE_VIOLATION = '23505';
 
 export interface StartNextIterationInput {
@@ -12,16 +11,10 @@ export interface StartNextIterationInput {
   startedBy: string;
   startedByLogin: string;
   goal: string | null;
-  /** Omitted: the next minor version after the latest Iteration (v1.0.0 for the first). */
   version?: { major: number; minor: number; patch: number };
   revisionType?: 'major' | 'minor' | 'patch';
 }
 
-/**
- * A Project's unit of work (projects.project_iterations). Timestamps are typed
- * as strings like every other row in this context; pg hands back Dates and the
- * service renders both through `new Date(...)`.
- */
 export interface ProjectIterationRow {
   id: string;
   delivery_project_id: string;
@@ -34,27 +27,14 @@ export interface ProjectIterationRow {
   delivered_at: string | null;
   delivered_by: string | null;
   delivered_by_login: string | null;
-  /** The APPROVED run that was delivered (phase 2). */
   signoff_run_id: string | null;
-  /** Per-repository delivery state (phase 2); null until delivered. */
   delivery_json: unknown;
-  /**
-   * Release version (20261028020000_iteration_versions, patch from
-   * 20261029000000_iteration_version_patch); optional for rows read before them.
-   */
   version_major?: number;
   version_minor?: number;
   version_patch?: number;
   revision_type?: 'major' | 'minor' | 'patch';
 }
 
-/**
- * Persistence for Project Iterations: reads, the lazily created first one, the
- * incremental per-repository delivery record and the atomic Delivered
- * transition (phase 2). "Start the next" (phase 3) adds its write here, next to
- * the same unique keys: (delivery_project_id, number) and at most one `active`
- * per Project.
- */
 @Injectable()
 export class ProjectIterationsRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -67,10 +47,6 @@ export class ProjectIterationsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * The Project's current Iteration: its active one, else (between delivery
-   * and the next start) the latest delivered one. Null when it has none yet.
-   */
   async findCurrent(
     deliveryProjectId: string,
   ): Promise<ProjectIterationRow | null> {
@@ -86,7 +62,6 @@ export class ProjectIterationsRepository {
     return result.rows[0] ?? null;
   }
 
-  /** Newest first. */
   async list(deliveryProjectId: string): Promise<ProjectIterationRow[]> {
     const result = await this.databaseService.query<ProjectIterationRow>(
       `
@@ -99,11 +74,6 @@ export class ProjectIterationsRepository {
     return result.rows;
   }
 
-  /**
-   * Creates "Iteration 1" for a Project that has no Iteration at all. One
-   * statement, race-safe: a concurrent creator hits the unique
-   * (delivery_project_id, number) key and this inserts nothing.
-   */
   async insertFirstIfNone(
     deliveryProjectIds: readonly string[],
   ): Promise<void> {
@@ -125,10 +95,6 @@ export class ProjectIterationsRepository {
     );
   }
 
-  /**
-   * The current Iteration of each Project in ONE query (same rule as
-   * findCurrent). A Project with no Iteration is absent.
-   */
   async findCurrentByDeliveryProjects(
     deliveryProjectIds: readonly string[],
   ): Promise<Map<string, ProjectIterationRow>> {
@@ -151,16 +117,6 @@ export class ProjectIterationsRepository {
     return map;
   }
 
-  /**
-   * Records one repository as delivered inside `delivery_json`, in ONE
-   * statement so two merges finishing together cannot lose each other's entry
-   * (the row lock serializes them and the second re-reads the first's json).
-   *
-   * An entry for the same repository and the same uat head is kept as it is
-   * (the first "how" wins: a later "already in main" must not overwrite
-   * "merged"); an entry for an OLDER head of the repository is replaced.
-   * Returns the updated row, or null when the Iteration is no longer active.
-   */
   async recordRepositoryDelivery(
     iterationId: string,
     entry: { projectId: string; uatHeadSha: string },
@@ -199,11 +155,6 @@ export class ProjectIterationsRepository {
     return result.rows[0] ?? null;
   }
 
-  /**
-   * The atomic Delivered transition. `WHERE status = 'active'` makes it
-   * idempotent: of any number of concurrent callers exactly ONE gets the row
-   * back, and only that caller records the audit event and notifies (P7).
-   */
   async markDelivered(
     iterationId: string,
     input: {
@@ -236,18 +187,6 @@ export class ProjectIterationsRepository {
     return result.rows[0] ?? null;
   }
 
-  // ---------------------------------------------------------------------
-  // Start the next Iteration (phase 3)
-  // ---------------------------------------------------------------------
-
-  /**
-   * Creates Iteration N+1, empty: every item of a delivered Iteration was
-   * passed before it could merge (ITERATIONS_PLAN.md 6a), so nothing is
-   * carried and the delivered rows are never touched. A concurrent second
-   * start, or a start while an Iteration is active, raises a unique violation
-   * (code 23505) from the partial unique index uq_project_iterations_one_active
-   * or the (project, number) key; the caller maps it to 409 ITERATION_ACTIVE.
-   */
   async startNext(
     input: StartNextIterationInput,
   ): Promise<ProjectIterationRow> {

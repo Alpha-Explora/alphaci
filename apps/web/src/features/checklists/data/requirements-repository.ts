@@ -24,16 +24,6 @@ import type {
   UpdateRequirementItemInput,
 } from '../model/requirement-types';
 
-/* The only place in the checklists domain that talks to the Project
- * requirement endpoints. Every reply is normalised here, so nothing above
- * this file sees a raw wire object.
- *
- * Edits go by item id and never replace the item list wholesale: the legacy
- * PUT /qa-checklists/:id/items deletes and reinserts, which would wipe every
- * item's Progress. Every write carries the version (requirement) or row
- * version (item) the caller read, so two people editing get a 409 instead of
- * silently overwriting each other. */
-
 const enc = encodeURIComponent;
 
 function send(method: 'POST' | 'PATCH' | 'PUT', body?: unknown): RequestInit {
@@ -42,7 +32,6 @@ function send(method: 'POST' | 'PATCH' | 'PUT', body?: unknown): RequestInit {
     : { method, body: JSON.stringify(body) };
 }
 
-/** A reply that should be a requirement; a body that is not one is an error. */
 function requirementOrThrow(value: unknown): Requirement {
   const requirement = normalizeRequirement(value);
   if (!requirement)
@@ -50,7 +39,6 @@ function requirementOrThrow(value: unknown): Requirement {
   return requirement;
 }
 
-/** A batch reply: the created requirements in request order; none readable is an error. */
 function requirementsOrThrow(value: unknown): Requirement[] {
   const created = records(record(value)?.requirements)
     .map(normalizeRequirement)
@@ -87,7 +75,6 @@ export const requirementsRepository = {
     return requirementOrThrow(raw);
   },
 
-  /** Several requirements of one kind in ONE request: all are created, or none. */
   async createBatch(
     deliveryProjectId: string,
     input: CreateRequirementBatchInput,
@@ -148,7 +135,6 @@ export const requirementsRepository = {
     );
   },
 
-  /** Exactly the current set of ids, in the new order. Returns nothing the caller needs. */
   async reorderItems(requirementId: string, itemIds: string[]): Promise<void> {
     await request<unknown>(
       `/requirements/${enc(requirementId)}/items/order`,
@@ -156,7 +142,6 @@ export const requirementsRepository = {
     );
   },
 
-  /** Developer, Product owner or admin. `previous` stands in if the reply has no item. */
   async setProgress(
     previous: RequirementItem,
     input: SetProgressInput,
@@ -168,7 +153,6 @@ export const requirementsRepository = {
     return normalizeProgressResult(raw, previous);
   },
 
-  /** A story's due date and priority; only the keys sent change. */
   async setSchedule(
     item: Pick<RequirementItem, 'id' | 'requirementId'>,
     input: SetScheduleInput,
@@ -180,7 +164,6 @@ export const requirementsRepository = {
     return itemOrThrow(raw, item.requirementId);
   },
 
-  /** How many live requirements each of the team's Projects has (the team overview, reduced). */
   async countsByProject(workspaceId: string): Promise<Record<string, number>> {
     const raw = await request<unknown>(
       `/workspaces/${enc(workspaceId)}/qa-requirements/overview`,
@@ -188,7 +171,6 @@ export const requirementsRepository = {
     return requirementCountsByProject(raw);
   },
 
-  /** The team overview, whole: every Project with its requirements, newest run, counts and promotion. */
   async teamOverview(workspaceId: string): Promise<TeamQaOverview> {
     const raw = await request<unknown>(
       `/workspaces/${enc(workspaceId)}/qa-requirements/overview`,

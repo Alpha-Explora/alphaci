@@ -15,11 +15,7 @@ import { DirectoryAccountsRepository } from './infrastructure/directory-accounts
 import { GithubOrgDirectorySource } from './infrastructure/github-org.directory-source';
 
 @Module({
-  imports: [
-    DatabaseModule,
-    AuthIdentityModule, // SESSION_USER_LOOKUP for SessionAuthGuard
-    GithubModule, // GITHUB_ORGANIZATION_PORT for the github_org source
-  ],
+  imports: [DatabaseModule, AuthIdentityModule, GithubModule],
   controllers: [DirectoryController],
   providers: [
     SessionAuthGuard,
@@ -27,8 +23,6 @@ import { GithubOrgDirectorySource } from './infrastructure/github-org.directory-
     GithubOrgDirectorySource,
     AccountsDirectorySource,
     {
-      // One source per deployment, chosen by MEMBER_DIRECTORY_SOURCE. A new
-      // kind of directory is one more subclass and one more branch here.
       provide: MemberDirectorySource,
       useFactory: (
         configService: ConfigService,

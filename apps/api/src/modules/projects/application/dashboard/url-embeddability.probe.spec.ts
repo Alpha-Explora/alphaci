@@ -52,8 +52,6 @@ describe('UrlEmbeddabilityProbe', () => {
 
   describe('redirects', () => {
     it('reports a deployment-protection sign-in wall, not the wall’s own headers', async () => {
-      // What Vercel Authentication actually answers with: a redirect to its
-      // SSO endpoint that itself carries X-Frame-Options: DENY.
       global.fetch = jest.fn().mockResolvedValueOnce(
         redirectTo('https://vercel.com/sso-api?url=x', {
           'x-frame-options': 'DENY',
@@ -203,7 +201,6 @@ describe('UrlEmbeddabilityProbe', () => {
       ['a private address', 'http://10.0.0.5/'],
       ['a non-http scheme', 'file:///etc/passwd'],
       ['a unparseable URL', 'not-a-url'],
-      // Suffix matching must not be fooled by a lookalike registrable domain.
       ['a lookalike domain', 'https://vercel.app.evil.com/'],
     ])('refuses to probe %s', async (_label, candidate) => {
       global.fetch = jest.fn();
@@ -230,7 +227,6 @@ describe('UrlEmbeddabilityProbe', () => {
         expect(await probes('https://uat-shop.apps.example.com')).toBe(true);
       });
 
-      // A suffix means the domain is shared: its other names are not apps.
       it('with a label suffix, probes only names that end with it', async () => {
         process.env['ONPREM_APPS_DOMAIN'] = 'example.com';
         process.env['ONPREM_APPS_LABEL_SUFFIX'] = 'stpeter';

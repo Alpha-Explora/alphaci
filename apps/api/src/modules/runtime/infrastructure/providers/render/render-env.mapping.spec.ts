@@ -228,7 +228,6 @@ describe('mapRenderLogLine', () => {
     });
 
     expect(line.type).toBeNull();
-    // The raw label is still preserved for parity/debug.
     expect(line.labels['type']).toBe('metrics');
   });
 });
@@ -264,13 +263,6 @@ describe('mapRenderLogsPage', () => {
   });
 
   it('recovers true emission order for backward lines tied at the same millisecond', () => {
-    // Date.parse only resolves to millisecond precision, and Array.sort is
-    // stable, so three lines sharing one timestamp would otherwise keep
-    // whatever order the payload arrived in. For direction: 'backward',
-    // Render fills newest-first, so the payload lists the actual-newest
-    // line ('c', e.g. the last stack-trace frame logged) first and the
-    // actual-oldest ('a', e.g. the thrown error) last — the opposite of
-    // true emission order.
     const tiedTimestamp = '2026-07-12T00:00:00.123Z';
     const page = mapRenderLogsPage(
       {
@@ -295,8 +287,6 @@ describe('mapRenderLogsPage', () => {
   });
 
   it('leaves forward lines tied at the same millisecond in the order Render sent them', () => {
-    // Forward already fills oldest-first, so the payload already IS true
-    // emission order and must not be reversed.
     const tiedTimestamp = '2026-07-12T00:00:00.123Z';
     const page = mapRenderLogsPage(
       {

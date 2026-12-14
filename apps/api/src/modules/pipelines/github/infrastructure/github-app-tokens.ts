@@ -10,19 +10,13 @@ import type { GithubHttp } from './github-http';
 import type { GithubInstallationsRepository } from './github-installations.repository';
 import { createSign } from 'node:crypto';
 
-/** What the token code reads from configuration, read again on each use. */
 export interface GithubAppSettings {
   readonly appId: string;
   readonly appPrivateKey: string;
   readonly appSlug: string;
-  /** Empty when no organization is configured. */
   readonly enforcedOrg: string;
 }
 
-/**
- * The GitHub App's own credentials: its JWT, installation access tokens, and
- * the installation that covers an organization or repository.
- */
 export class GithubAppTokens {
   constructor(
     private readonly http: GithubHttp,
@@ -230,17 +224,11 @@ export class GithubAppTokens {
     };
   }
 
-  /** True when GitHub App credentials (App ID + private key) are configured. */
   private hasAppCredentials(): boolean {
     const { appId, appPrivateKey } = this.settings();
     return Boolean(appId && appPrivateKey);
   }
 
-  /**
-   * Resolve the GitHub App installation for an org directly via the App JWT
-   * (GET /orgs/{org}/installation). Requires no per-user linkage — the App is
-   * installed once on the org and every request resolves it centrally.
-   */
   private async getInstallationForOrg(orgLogin: string): Promise<{
     id: number;
     accountLogin: string;
@@ -291,15 +279,6 @@ export class GithubAppTokens {
     };
   }
 
-  /**
-   * Resolve the org provisioning context for a fixed org login (used when the
-   * deployment enforces a single destination org, e.g. Alpha-Explora).
-   *
-   * The GitHub App is installed once on the enforced org, so the installation
-   * is always resolved app-to-org via the App JWT — no per-user linkage is
-   * consulted. Every failure names its exact cause: missing server credentials,
-   * App not installed on the org, or insufficient repository access.
-   */
   async getOrganizationProvisioningContextByLogin(
     orgLogin: string,
   ): Promise<{ accessToken: string; ownerLogin: string }> {
@@ -333,12 +312,6 @@ export class GithubAppTokens {
     };
   }
 
-  /**
-   * An installation token for the App's installation on one repository, asked
-   * of GitHub and narrowed to that repository and `permissions`. Stored
-   * installation rows are not used: they can be empty, and a token minted from
-   * them could not be narrowed. Null when the App is not installed there.
-   */
   async getRepoInstallationAccessToken(
     repoFullName: string,
     permissions: GitHubTokenPermissions,
@@ -372,7 +345,6 @@ export class GithubAppTokens {
     });
   }
 
-  /** The enforced org's installation token, for a repository it owns. */
   private async enforcedOrgInstallationToken(
     repoFullName: string,
   ): Promise<string | null> {
@@ -395,9 +367,6 @@ export class GithubAppTokens {
     repoFullName: string,
     consequence: string,
   ): Promise<string> {
-    // The client org's installation first: a repository AlphaCI created there
-    // is covered by it whoever asks, while a person's own linked installations
-    // are often none at all (the QA flow resolves the same way).
     const token =
       (await this.enforcedOrgInstallationToken(repoFullName)) ??
       (await this.getInstallationAccessTokenForUserRepo(userId, repoFullName));

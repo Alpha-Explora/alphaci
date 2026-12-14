@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-/**
- * Apply every migration in supabase/migrations, in filename order.
- *
- * scripts/apply-migrations.ts takes explicit filenames and applies each in its
- * own transaction. That is the right primitive; typing the owner-folder
- * migration list out by hand is where a bootstrap goes wrong. This wraps it.
- *
- *   node scripts/apply-all-migrations.mjs --dry-run   # list, touch nothing
- *   node scripts/apply-all-migrations.mjs             # apply all, in order
- *   node scripts/apply-all-migrations.mjs --from 20260712000000_billing_profiles.sql
- *
- * Every migration in this repo is written to be idempotent, so re-running is a
- * normal recovery step rather than an error. If one fails, the run stops there:
- * later migrations frequently ALTER what earlier ones create, so continuing
- * past a failure produces a schema that matches no known state.
- *
- * Requires SUPABASE_DB_URL — the direct connection on port 5432, not the 6543
- * transaction pooler.
- */
 import { readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -43,7 +24,7 @@ function migrationFiles(dir, relative = "") {
 
 let files = migrationFiles(migrationsDir).sort((a, b) =>
   basename(a).localeCompare(basename(b)),
-); // timestamp prefixes preserve the old global replay order
+);
 
 if (from) {
   const start = files.findIndex(
@@ -66,8 +47,6 @@ if (dryRun) {
 }
 
 if (!process.env.SUPABASE_DB_URL) {
-  // db:apply loads .env itself via --env-file, so an unset variable here is
-  // only a warning — but an empty one in .env is a real misconfiguration.
   console.log("note: SUPABASE_DB_URL not in this shell; db:apply reads .env\n");
 }
 

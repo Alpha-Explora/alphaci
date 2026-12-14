@@ -28,22 +28,6 @@ import {
 import type { BrowserTestsViewModel } from '../../view-models/use-browser-tests-view-model';
 import { InfoIcon } from './pipeline-glyphs';
 
-/**
- * The "Browser tests" card above the commits: whether the dev branch has the
- * starter Playwright pack that the Verify stage's checks — page loads, links,
- * accessibility and the visual screenshots — run from, and the one button that
- * opens a pull request adding what is missing.
- *
- * Calm on purpose. An installed pack is one muted line; a backend repository
- * gets no card at all; nothing shows while it loads or if the read failed.
- * The pull request is reached in the product, on the Pull requests tab.
- *
- * When the repository's verify workflow takes no screenshots (the status's
- * `visual`), the card says so and how to turn it on — the Pipeline tab's
- * Configuration view (once the Workflow tab) and its
- * update pull request, or a promotion to uat. An older backend sends no
- * `visual`, and the card reads as it always did.
- */
 export function BrowserTestsCard({
   view,
   onOpenPullRequest,
@@ -53,18 +37,10 @@ export function BrowserTestsCard({
   inConfiguration = false,
 }: Readonly<{
   view: BrowserTestsViewModel;
-  /** Opens the Pull requests tab on a number; absent when that tab is not offered. */
   onOpenPullRequest?: (pullRequestNumber: number) => void;
-  /** Whether this viewer may be sent to the workflow update pull request. */
   workflowAccess?: WorkflowUpdateAccess;
-  /** Opens Pipeline on Configuration, where the update pull request is previewed and opened. */
   onOpenWorkflow?: () => void;
-  /** Without `onOpenWorkflow`: another repository's page, on its Pipeline configuration. */
   workflowHref?: string;
-  /**
-   * Drawn inside the Pipeline configuration itself: the workflow update pull
-   * request is on the same page, so the fix is said, not linked.
-   */
   inConfiguration?: boolean;
 }>) {
   const titleId = useId();
@@ -109,11 +85,6 @@ export function BrowserTestsCard({
   );
 }
 
-/**
- * "Visual testing is off in this repository's workflow", and the way to turn
- * it on: the Pipeline configuration's update pull request when dev is off (or, for a
- * role that cannot open it, who can), a promotion when only uat is.
- */
 function VisualOff({
   notice,
   way,
@@ -129,11 +100,8 @@ function VisualOff({
 
 interface WorkflowWay {
   access: WorkflowUpdateAccess;
-  /** Opens this page's Pipeline tab on Configuration. */
   onOpenWorkflow?: () => void;
-  /** Another repository's page, opened on its Pipeline configuration. In the product, never GitHub. */
   workflowHref?: string;
-  /** Already on the Pipeline configuration. */
   inConfiguration?: boolean;
 }
 
@@ -220,7 +188,6 @@ function BrowserTestsBody({
   );
 }
 
-/** The button when this person may add the pack; the server's reason when not. */
 function AddAction({
   view,
   branch,
@@ -287,7 +254,6 @@ function AddFailure({
   );
 }
 
-/** An in-app link to the Pull requests tab, focused on the number. Never GitHub. */
 function PullRequestLink({
   number,
   onOpen,

@@ -1,6 +1,3 @@
-/* Stroke icons drawn at the same weight as the hierarchy state icons, so
- * nothing on the team page looks imported from another icon set. */
-
 const STROKE = {
   fill: 'none',
   stroke: 'currentColor',

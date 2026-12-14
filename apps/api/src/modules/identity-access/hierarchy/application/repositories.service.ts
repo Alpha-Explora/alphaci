@@ -41,14 +41,11 @@ import type { UpdateRepositoryDto } from '../api/dto/update-repository.dto';
 
 export interface MoveRepositoryResult {
   repository: RepositoryRecord;
-  /** False when the repository was already in the target project. */
   moved: boolean;
   sourceDeliveryProjectId: string;
-  /** True when the move left the source project with no active repositories. */
   sourceDeliveryProjectEmpty: boolean;
 }
 
-/** What "Add repository" returns: the hierarchy row plus the setup outcome. */
 export type CreatedRepositoryResult = RepositoryRecord & {
   provisioning: {
     projectId: string;
@@ -57,7 +54,6 @@ export type CreatedRepositoryResult = RepositoryRecord & {
     workflowPath: string;
     branchesCreated: string[];
     hosting: RepositoryHostingSummary;
-    /** The raw per-target hosting result, same shape as POST /projects. */
     deploymentProvisioning: Awaited<
       ReturnType<
         DeliveryProjectRepositoryProvisioningPort['provisionRepository']
@@ -89,17 +85,6 @@ export class RepositoriesService {
     private readonly membersService: DeliveryProjectMembersService,
   ) {}
 
-  /**
-   * BARE create: the GitHub repository, the hierarchy row and an AlphaCI
-   * project row, with no workflows and no hosting. Kept only for the legacy
-   * "create system" flow, which names a repository after its system and has no
-   * stack to set up. The Add repository route uses createRepository.
-   *
-   * Creates the GitHub repository (reuses GithubService.createRepo — does
-   * not reimplement GitHub repo creation, the hierarchy record,
-   * and a projects.provisioned_projects row wired to it so the repository
-   * immediately gets dashboard/CI/deployment functionality for free.
-   */
   async createBareRepository(
     deliveryProjectId: string,
     userId: string,
@@ -111,8 +96,6 @@ export class RepositoriesService {
         deliveryProjectId,
         userId,
       );
-    // A Developer files a repository only once a Product owner wrote a Feature
-    // in the Project. Before any GitHub call. Platform admins are exempt.
     if (!(await this.accessService.isPlatformAdmin(userId))) {
       await assertProjectHasFeatureForRepositoryCreate(
         this.requirementsReadiness,
@@ -157,10 +140,6 @@ export class RepositoriesService {
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
       message: `Repository "${repository.name}" created`,
-      // provisionedProject.id is safe to set as projectId (real FK target);
-      // hierarchy identifiers otherwise live in metadata only (hierarchy persistence contract
-      // critical note — a repository with no provisioned_project_id link
-      // cannot be passed as projectId, but this one always has one).
       projectId: provisionedProject.id,
       metadata: { groupId, deliveryProjectId, repositoryId: repository.id },
     });
@@ -175,17 +154,6 @@ export class RepositoriesService {
     return repository;
   }
 
-  /**
-   * "Add repository" inside a Project: the same full setup the create wizard
-   * runs for one repository (GitHub repository, starter files, branches and
-   * protection, pipeline workflows, Actions secrets, and managed hosting),
-   * filed under this Project. Projects owns every step; this method only
-   * gates, delegates and reports.
-   *
-   * Hosting never aborts the create: the repository is already usable, so a
-   * failed Vercel/Render step comes back in `provisioning.hosting` with its
-   * reasons instead of an error.
-   */
   async createRepository(
     deliveryProjectId: string,
     userId: string,
@@ -242,10 +210,6 @@ export class RepositoriesService {
       }),
     });
 
-    // Provisioning links the new project into this Project (and queues the
-    // creator's and the members' GitHub access) through the hierarchy link
-    // adapter. That link is best-effort by design, so if it did not land the
-    // row is written here: a repository must never exist without one.
     let repository =
       await this.repositoriesRepository.findByProvisionedProjectId(
         provisioned.provisionedProjectId,
@@ -364,21 +328,6 @@ export class RepositoriesService {
     return repository;
   }
 
-  /**
-   * Moves a repository into another project of the same team.
-   *
-   * For a repository ALPHACI created, Project membership is what gives
-   * Developers GitHub Write, so the move follows it: people who hold Write
-   * through an assignment but are neither the creator nor a Developer of the
-   * destination Project lose it, and the destination's Developers get it. The
-   * lead is told who loses access first: without `confirmAccessChange` such a
-   * move is refused with 409 MOVE_REVOKES_ACCESS naming them. An attached
-   * repository's access is only ever set by hand, so moving one changes nothing.
-   *
-   * An emptied source project is left in place, not deleted — a lead may have
-   * created it on purpose. `sourceDeliveryProjectEmpty` lets the UI offer to
-   * archive it.
-   */
   async moveRepository(
     repositoryId: string,
     userId: string,
@@ -404,8 +353,6 @@ export class RepositoriesService {
     const target = await this.deliveryProjectsRepository.findById(
       targetDeliveryProjectId,
     );
-    // Another team's project answers exactly like a missing one, so a lead
-    // cannot probe for project ids outside their own team.
     if (!target || target.groupId !== groupId) {
       throw deliveryProjectNotFound();
     }
@@ -493,8 +440,6 @@ export class RepositoriesService {
       },
     });
 
-    // The destination's Developers hold Write on every repository of it. Only
-    // for a repository ALPHACI created: the grant itself skips an attached one.
     await this.membersService.grantForNewRepositoryBestEffort({
       repositoryId,
       deliveryProjectId: target.id,

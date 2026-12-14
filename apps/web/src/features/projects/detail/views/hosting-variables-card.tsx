@@ -21,18 +21,11 @@ import type {
 import { EnvVariablesForm } from './env-variables-form';
 import { HostingMenu } from './hosting-menu';
 
-/** The writable side: the provisioning read and the editor over it. Null renders read-only. */
 export interface ManagedVariables {
   env: ProjectEnvProvisioning;
   editor: EnvVariablesEditor;
 }
 
-/**
- * The selected environment's variables on the selected service: one lane
- * (production, or one preview branch), its keys and who set them, Add and
- * Bulk edit scoped to it, and for a preview lane the keys Production has that
- * it lacks. Values are never shown; they are write-only.
- */
 export function HostingVariablesCard({
   scope,
   environment,
@@ -48,7 +41,6 @@ export function HostingVariablesCard({
   metadata: ReadonlyArray<EnvVarMetadata>;
   managed: ManagedVariables | null;
   providerName: string;
-  /** An old #environment link: bring this card into view and focus its heading. */
   focus: boolean;
 }>) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -134,7 +126,6 @@ function VariableActions({
   );
 }
 
-/** Previews: which preview branch's variables the card shows. */
 function PreviewBranchSelect({
   environment,
   value,
@@ -164,7 +155,6 @@ function PreviewBranchSelect({
   );
 }
 
-/** Keys set in Production that this preview lane lacks, with a way to add them (values empty). */
 function LaneCheck({
   missing,
   managed,
@@ -290,7 +280,6 @@ function VariableState({ item }: Readonly<{ item: EnvVarMetadata }>) {
   return <span className="hosting-row__time">{variableSetLabel(item)}</span>;
 }
 
-/** Re-enter a value or remove the key, as the variables list always offered; removing asks first. */
 function RowActions({
   item,
   managed,

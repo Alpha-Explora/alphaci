@@ -13,11 +13,6 @@ type Target = {
   providerProjectId: string;
 };
 
-/**
- * Deployment targets keyed by (project, environment, slot). Two environments
- * that share a source branch get separate targets; every rejection happens
- * before GitHub or the provider is called.
- */
 describe('Deployment targets by environment', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;

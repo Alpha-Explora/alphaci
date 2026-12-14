@@ -2,7 +2,6 @@ import type { QaPromotionStatusWire } from '../../../../src/features/checklists/
 
 export const HEAD_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 
-/** A wire promotion status, exactly as the contract describes it. */
 export function promotionWire(
   overrides: Record<string, unknown> = {},
 ): QaPromotionStatusWire {
@@ -60,7 +59,6 @@ export function readyWire(
   });
 }
 
-/** An ApiError-shaped rejection with a `details` body (code, message, reasons…). */
 export function apiErrorWith(
   status: number,
   details?: Record<string, unknown>,

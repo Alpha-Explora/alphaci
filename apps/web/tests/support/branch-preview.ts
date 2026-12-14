@@ -1,9 +1,5 @@
 import type { ProjectBranchPreview } from '@/shared/api/contracts';
 
-/**
- * A complete preview with neutral values. Tests pass only the fields they
- * assert on, so a field added to ProjectBranchPreview is added here once.
- */
 export function branchPreview(
   overrides: Partial<ProjectBranchPreview> = {},
 ): ProjectBranchPreview {

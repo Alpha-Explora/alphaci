@@ -8,14 +8,6 @@ import type {
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
 
-/*
- * Runtime schemas for the QA release-tracker responses declared in
- * @alphaci/api-contracts: team to-dos, QA history, semantic coverage, the
- * import preview and special access. As in hierarchy.ts, strictObject fails a
- * response that sends an undeclared field, and Matches fails the compile when
- * a schema and its type stop describing the same shape.
- */
-
 type Matches<Schema extends z.ZodType, Contract> =
   z.output<Schema> extends Contract
     ? Contract extends z.output<Schema>

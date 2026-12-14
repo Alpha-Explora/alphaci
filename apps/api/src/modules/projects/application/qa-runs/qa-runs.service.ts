@@ -46,12 +46,6 @@ import type { RequestRetestDto } from './dto/request-retest.dto';
 
 export type { QaRunActorContext };
 
-/**
- * Fields modeled as `T | undefined` (not `field?: T`): the controller always
- * passes all three keys positionally from raw, possibly-absent query params
- * — see the same note on UpdateQaRunItemPatch in qa-runs.repository.ts for
- * why that matters under this repo's `exactOptionalPropertyTypes: true`.
- */
 export interface ListQaRunsFilter {
   branch: string | undefined;
   checklistId: string | undefined;
@@ -64,7 +58,6 @@ export interface QaCurrentRunResult {
   run: QaRun | null;
 }
 
-/** Repository-scope runs can no longer change: every control is off. */
 const READ_ONLY_PERMISSIONS: QaRunPermissions = {
   canUpdateItems: false,
   canReturnToDev: false,
@@ -73,17 +66,6 @@ const READ_ONLY_PERMISSIONS: QaRunPermissions = {
   canReopen: false,
 };
 
-/**
- * Repository-scope QA runs, now READ-ONLY HISTORY (docs/design/
- * project-requirements.md, section 4.3). QA verifies once per Project; the
- * Project run lives in QaProjectRunsService. This service keeps the reads the
- * deployed frontend still calls (list, current, get, report) so history stays
- * visible, refuses every write with 409 QA_RUN_LEGACY_READONLY, and derives the
- * two deprecated per-repository feeds from the repository's Project.
- *
- * Deprecated: remove with the routes, once the frontend ships on the Project
- * routes.
- */
 @Injectable()
 export class QaRunsService {
   constructor(
@@ -197,17 +179,11 @@ export class QaRunsService {
     return this.assembleRun(project, run, items, signoff);
   }
 
-  // ---------------------------------------------------------------------
-  // Writes: refused. Repository-scope runs are history.
-  // ---------------------------------------------------------------------
-
-  /** Creating a repository-scope run is refused with a pointer to the Project's runs. */
   async create(projectId: string, actor: QaRunActorContext): Promise<never> {
     await this.requireVisibleProject(projectId, actor.userId);
     throw await this.readonlyError(projectId);
   }
 
-  /** PATCH item, sign-off, reopen and dispatch on a repository-scope run. */
   async refuseWrite(
     projectId: string,
     actor: QaRunActorContext,
@@ -218,13 +194,6 @@ export class QaRunsService {
     throw await this.readonlyError(projectId);
   }
 
-  /**
-   * POST .../items/:itemId/request-retest. On a repository-scope run:
-   * QA_RUN_LEGACY_READONLY. On a Project run (addressed through any of the
-   * Project's repositories) it is an alias that sets the item's Progress to
-   * `done`, with the same effects and notification, and answers with the
-   * Project run.
-   */
   async requestRetest(
     projectId: string,
     actor: QaRunActorContext,
@@ -293,10 +262,6 @@ export class QaRunsService {
     );
   }
 
-  // ---------------------------------------------------------------------
-  // Deprecated per-repository feeds, derived from the repository's Project
-  // ---------------------------------------------------------------------
-
   async listReturnedItems(
     projectId: string,
     actor: QaRunActorContext,
@@ -305,12 +270,6 @@ export class QaRunsService {
     return { items: await this.toLegacyItems(projectId, feed.returned) };
   }
 
-  /**
-   * `returned` = the Project's returned items; `developerItems` = its
-   * in-progress and to-do items that have a run item. An item with no run item
-   * yet cannot be expressed in the old shape (it has no run), so it only shows
-   * on the Project-wide feed.
-   */
   async listMyItems(
     projectId: string,
     actor: QaRunActorContext,
@@ -358,10 +317,6 @@ export class QaRunsService {
       item: entry.runItem,
     }));
   }
-
-  // ---------------------------------------------------------------------
-  // Access / lookup helpers
-  // ---------------------------------------------------------------------
 
   private async readonlyError(projectId: string) {
     const project =
@@ -420,10 +375,6 @@ export class QaRunsService {
       projectOptions: project.project_options,
     };
   }
-
-  // ---------------------------------------------------------------------
-  // Assembly (row -> API contract)
-  // ---------------------------------------------------------------------
 
   private async assembleRun(
     project: ProvisionedProjectRow,

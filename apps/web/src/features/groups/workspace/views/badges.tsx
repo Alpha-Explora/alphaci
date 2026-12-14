@@ -35,10 +35,6 @@ function Badge({
   );
 }
 
-/* ── Role (plan §2.1 display labels — never renders the raw enum) ──────────── */
-
-// role === "admin" here is the top membership tier (label "Lead"); unrelated to
-// the separate identity.platform_admins system.
 export function RoleBadge({ role }: { role: GroupRole }) {
   const tone: Tone =
     role === 'admin'
@@ -51,15 +47,12 @@ export function RoleBadge({ role }: { role: GroupRole }) {
   return <Badge tone={tone} label={GROUP_ROLE_LABELS[role]} dot={false} />;
 }
 
-/* The labels a team's leading members carry: a Product owner or Admin by app
- * role, or the top membership tier ("Lead") on a row with no app role. */
 const BRAND_ROLE_LABELS: ReadonlySet<string> = new Set([
   'Product owner',
   'Admin',
   'Lead',
 ]);
 
-/** Read-only role for a roster row: derived from the global app role. */
 export function MemberRoleBadge({
   member,
 }: {
@@ -75,8 +68,6 @@ export function MemberRoleBadge({
   );
 }
 
-/* ── Assignment access status (plan §2.2: pending|active|revoked|failed) ──── */
-
 export function AccessStatusBadge({ status }: { status: AssignmentStatus }) {
   const map: Record<AssignmentStatus, { tone: Tone; label: string }> = {
     pending: { tone: 'warning', label: 'Pending' },
@@ -87,8 +78,6 @@ export function AccessStatusBadge({ status }: { status: AssignmentStatus }) {
   const { tone, label } = map[status];
   return <Badge tone={tone} label={label} />;
 }
-
-/* ── GitHub sync state (plan §2.2) ────────────────────────────────────────── */
 
 export function SyncStateBadge({ state }: { state: GithubSyncState }) {
   const map: Record<GithubSyncState, { tone: Tone; label: string }> = {
@@ -101,8 +90,6 @@ export function SyncStateBadge({ state }: { state: GithubSyncState }) {
   const { tone, label } = map[state];
   return <Badge tone={tone} label={label} />;
 }
-
-/* ── Group / System / Delivery project status ─────────────────────────────── */
 
 export function GroupStatusBadge({ status }: { status: GroupStatus }) {
   return status === 'archived' ? (
@@ -124,8 +111,6 @@ export function LifecycleStatusBadge({
   );
 }
 
-/* ── Repository status (plan §2.2: pending|active|archived) ────────────────── */
-
 export function RepositoryStatusBadge({
   status,
 }: {
@@ -139,8 +124,6 @@ export function RepositoryStatusBadge({
   const { tone, label } = map[status];
   return <Badge tone={tone} label={label} />;
 }
-
-/* ── Member lifecycle status (plan §2.2: invited|active|removed) ───────────── */
 
 export function MemberStatusBadge({ status }: { status: GroupMemberStatus }) {
   const map: Record<GroupMemberStatus, { tone: Tone; label: string }> = {

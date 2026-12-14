@@ -21,11 +21,6 @@ interface CreateRepositoryDialogProps {
   onCreated: (repository: HierarchyRepository) => void;
 }
 
-/**
- * "Add repository" inside a Project: name, stack, and ALPHACI-managed hosting
- * (on by default). Mounted only while open, so every opening starts fresh and
- * the wizard catalog is read only when someone is about to use it.
- */
 export function CreateRepositoryDialog(
   props: Readonly<CreateRepositoryDialogProps>,
 ) {
@@ -139,7 +134,6 @@ function StackField({ vm }: FieldProps) {
   );
 }
 
-/** Shown only when the catalog offers more than one single-repository shape. */
 function ShapeField({ vm }: FieldProps) {
   if (vm.shapes.length < 2) return null;
   return (
@@ -326,7 +320,6 @@ function HostingOverrideFields({ vm }: FieldProps) {
   );
 }
 
-/** The result step: created, and what happened to hosting. */
 export function RepositoryOutcome({
   outcome,
   onClose,

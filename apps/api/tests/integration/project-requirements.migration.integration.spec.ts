@@ -15,16 +15,6 @@ import {
   QaRunsRepository,
 } from '../../src/modules/projects/infrastructure/qa-runs.repository';
 
-/**
- * Applies the whole migration tree to an EMPTY database, seeds the legacy QA
- * data shape, applies 20261001010000_project_requirements.sql, and applies it
- * (and the tree) again. Real Postgres, no mocks: this is what catches invalid
- * DDL that IF NOT EXISTS would otherwise hide.
- *
- * Runs only when MIGRATION_TEST_DB_URL points at a throwaway, empty database.
- * It deliberately does not reuse SUPABASE_DB_URL: replaying the tree against a
- * shared database would be destructive in the wrong places.
- */
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
@@ -82,7 +72,6 @@ describeDatabase('project_requirements migration', () => {
        CREATE SCHEMA IF NOT EXISTS extensions;`,
     );
 
-    // Everything before the migration under test: the shape production had.
     for (const file of orderedFiles) {
       if (basename(file) >= MIGRATION) break;
       await applyFile(client, file);
@@ -223,12 +212,10 @@ describeDatabase('project_requirements migration', () => {
       { name: "John's Password", items: 2, legacy: null },
       { name: 'TestChecklist', items: 2, legacy: testChecklist },
     ]);
-    // Unshared, archived-Project and archived-repository checklists stay unassigned.
     expect((await requirementsFor(null)).map((row) => row.name).sort()).toEqual(
       ['Archived project', 'Archived repo', 'Loose'],
     );
 
-    // The original keeps its id, so the three legacy runs stay linked to it.
     const runs = await client.query<{ scope: string; checklist_id: string }>(
       `SELECT scope, checklist_id FROM projects.qa_verification_runs;`,
     );
@@ -238,7 +225,6 @@ describeDatabase('project_requirements migration', () => {
       runs.rows.filter((row) => row.checklist_id === testChecklist),
     ).toHaveLength(2);
 
-    // The legacy share table is untouched.
     expect(
       await count(
         client,
@@ -263,8 +249,6 @@ describeDatabase('project_requirements migration', () => {
       `SELECT COUNT(*) AS n FROM projects.qa_checklist_items;`,
     );
 
-    // The QA migrations, in order: replaying the earlier ones after this one
-    // must not recreate the old, stricter name index.
     for (const file of orderedFiles.filter(
       (f) => basename(f) >= FIRST_QA_MIGRATION,
     )) {
@@ -282,17 +266,12 @@ describeDatabase('project_requirements migration', () => {
     ).toBe(itemsBefore);
   });
 
-  // The negative cases use the simple query protocol (no bind parameters): the
-  // identifiers are generated UUIDs, and a failed extended-protocol statement
-  // is what some Postgres wire emulators answer out of order.
   it('enforces name uniqueness per Project scope and kind', async () => {
-    // Same name in another kind of the same scope is fine.
     await client.query(
       `INSERT INTO projects.qa_checklists (workspace_id, name, created_by, kind, delivery_project_id, iteration_id)
        VALUES ('${workspaceId}', 'TestChecklist', '${owner}', 'functional', '${projectA}',
                (SELECT id FROM projects.project_iterations WHERE delivery_project_id = '${projectA}' AND number = 1));`,
     );
-    // The same name twice in the same scope and kind is not.
     await expect(
       client.query(
         `INSERT INTO projects.qa_checklists (workspace_id, name, created_by, kind, delivery_project_id, iteration_id)
@@ -324,7 +303,6 @@ describeDatabase('project_requirements migration', () => {
     await insertProjectRun();
     await expect(insertProjectRun()).rejects.toMatchObject({ code: '23505' });
 
-    // A repository-scope run must carry its repository and commit.
     await expect(
       client.query(
         `INSERT INTO projects.qa_verification_runs
@@ -332,7 +310,6 @@ describeDatabase('project_requirements migration', () => {
          VALUES ('repository', 1, 'x', 'uat', 'branch_head', '${owner}', 'qa');`,
       ),
     ).rejects.toMatchObject({ code: '23514' });
-    // A Project-scope run must not carry a repository.
     await expect(
       client.query(
         `INSERT INTO projects.qa_verification_runs
@@ -343,10 +320,6 @@ describeDatabase('project_requirements migration', () => {
       ),
     ).rejects.toMatchObject({ code: '23514' });
   });
-
-  // -------------------------------------------------------------------
-  // 20261015010000_project_iterations.sql: Iteration 1 for every Project
-  // -------------------------------------------------------------------
 
   describe('project_iterations', () => {
     const iterationOf = (project: string, number = 1) =>
@@ -381,7 +354,6 @@ describeDatabase('project_requirements migration', () => {
         [projectB, 1, 'active'],
         [projectC, 1, 'active'],
       ]);
-      // Started when the Project was created, not when the migration ran.
       expect(
         await count(
           client,
@@ -483,7 +455,6 @@ describeDatabase('project_requirements migration', () => {
                    'branch_head', '${owner}', 'qa');`,
         ),
       ).rejects.toMatchObject({ code: '23514' });
-      // An unassigned legacy system checklist has no Iteration and needs none.
       await client.query(
         `INSERT INTO projects.qa_checklists (workspace_id, name, created_by)
          VALUES ('${workspaceId}', 'Legacy without iteration', '${owner}');`,
@@ -542,7 +513,6 @@ describeDatabase('project_requirements migration', () => {
         code: '23505',
       });
 
-      // The old keys are gone.
       expect(
         await count(
           client,
@@ -555,7 +525,6 @@ describeDatabase('project_requirements migration', () => {
     it('the repository resolves the current Iteration (active, else latest delivered) and creates Iteration 1 once', async () => {
       const iterations = new ProjectIterationsRepository(asDatabaseService());
 
-      // Project A: Iteration 1 delivered, Iteration 2 active (set up above).
       expect((await iterations.findCurrent(projectA))?.number).toBe(2);
       expect(
         (await iterations.list(projectA)).map((row) => row.number),
@@ -567,7 +536,6 @@ describeDatabase('project_requirements migration', () => {
       expect(current.get(projectA)?.number).toBe(2);
       expect(current.get(projectB)?.number).toBe(1);
 
-      // Between delivery and the next start, the latest delivered one is current.
       await client.query(
         `UPDATE projects.project_iterations
             SET status = 'delivered', delivered_at = NOW()
@@ -578,7 +546,6 @@ describeDatabase('project_requirements migration', () => {
       );
       expect((await iterations.findCurrent(projectA))?.number).toBe(2);
 
-      // Lazy creation: only for a Project with none, and exactly once.
       const fresh = randomUUID();
       await iterations.insertFirstIfNone([projectA, fresh]);
       await iterations.insertFirstIfNone([fresh]);
@@ -587,7 +554,6 @@ describeDatabase('project_requirements migration', () => {
       expect(created).toHaveLength(1);
       expect(created[0]).toMatchObject({ number: 1, status: 'active' });
 
-      // Leave Project A as the following tests expect it.
       await client.query(
         `UPDATE projects.project_iterations
             SET status = 'active', delivered_at = NULL
@@ -596,11 +562,6 @@ describeDatabase('project_requirements migration', () => {
     });
   });
 
-  // -------------------------------------------------------------------
-  // The repositories' own SQL, against the migrated schema (no mocks).
-  // -------------------------------------------------------------------
-
-  /** One pg client behaves as the app's DatabaseService: the repositories only call these three methods. */
   const asDatabaseService = (): DatabaseService => {
     const service = {
       query: (sql: string, values?: unknown[]) => client.query(sql, values),
@@ -719,13 +680,10 @@ describeDatabase('project_requirements migration', () => {
         row_version: 2,
         progress_by_login: 'dev',
       });
-      // A stale row_version writes nothing.
       expect(
         await requirements.setProgress(featureId, storyA, 1, 'done', dev),
       ).toBeNull();
 
-      // Read `since` from the database clock: updated_at is stamped by NOW()
-      // there, and a host clock a few ms off makes this comparison flaky.
       const since = (
         await client.query<{ now: string }>(
           `SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS now;`,
@@ -851,7 +809,6 @@ describeDatabase('project_requirements migration', () => {
         commit_sha: null,
       });
 
-      // A run for different heads links each item to the same item in the previous run.
       const next = await projectRuns.createRun({
         ...input,
         headsFingerprint: 'd'.repeat(64),
@@ -886,7 +843,6 @@ describeDatabase('project_requirements migration', () => {
         reproductionSteps: undefined,
       });
 
-      // storyB is still 'todo'.
       await expect(
         runs.updateItem(
           runId,
@@ -930,7 +886,6 @@ describeDatabase('project_requirements migration', () => {
       const source = await requirements.findItem(featureId, storyB);
       expect(source?.progress).toBe('in_progress');
 
-      // The developer finishing again re-queues the returned run item.
       const open = await projectRuns.findReturnedOpenRunItems(
         iterationB,
         storyB,
@@ -1016,7 +971,6 @@ describeDatabase('project_requirements migration', () => {
           `SELECT COUNT(*) AS n FROM projects.qa_checklists WHERE delivery_project_id IS NULL;`,
         ),
       ).toBe(before);
-      // Runs keep their history; their requirement links are cleared.
       const kept = await client.query<{ requirement_id: string | null }>(
         `SELECT requirement_id FROM projects.qa_run_items WHERE run_id = '${runId}';`,
       );
@@ -1024,10 +978,6 @@ describeDatabase('project_requirements migration', () => {
       expect(kept.rows.every((row) => row.requirement_id === null)).toBe(true);
     });
   });
-
-  // -------------------------------------------------------------------
-  // Iterations phase 3: Start the next iteration, real SQL, no mocks.
-  // -------------------------------------------------------------------
 
   describe('start the next iteration', () => {
     const projectD = randomUUID();
@@ -1111,8 +1061,6 @@ describeDatabase('project_requirements migration', () => {
         voucher: feature.items[2]!.id,
         rate: system1.items[0]!.id,
       };
-      // Progress: card done+passed, wallet done+failed, voucher todo (not in
-      // the run), rate-limit done+blocked.
       await client.query(
         `UPDATE projects.qa_checklist_items
             SET progress = 'done', progress_by = $2, progress_by_login = 'dev', progress_at = NOW()
@@ -1180,7 +1128,6 @@ describeDatabase('project_requirements migration', () => {
           `SELECT COUNT(*) AS n FROM projects.qa_checklists WHERE iteration_id = '${created.id}';`,
         ),
       ).toBe(0);
-      // Delivered rows are never modified.
       expect(await sourceSnapshot()).toEqual(before);
       expect((await iterations.findById(iteration1))?.status).toBe('delivered');
     });

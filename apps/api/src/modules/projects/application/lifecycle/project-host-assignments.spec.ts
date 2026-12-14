@@ -148,7 +148,6 @@ describe('Host assignment after project creation', () => {
         ),
     );
     const result = await service().createProject('user', 'login', 'token', dto);
-    // The explicitly configured environment is not auto-assigned as well.
     expect(ensureAutomaticAssignment).toHaveBeenCalledTimes(1);
     expect(ensureAutomaticAssignment).toHaveBeenCalledWith(
       'existing-project',

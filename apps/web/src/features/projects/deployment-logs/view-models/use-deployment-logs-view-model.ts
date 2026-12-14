@@ -37,9 +37,7 @@ import {
 import { LEGACY_LOG_FILTERS } from '../model/log-normalize';
 import { useHiddenPause } from './use-hidden-pause';
 
-/** Debounce on the server-side search, so typing is not a query per key. */
 export const LOG_SEARCH_DEBOUNCE_MS = 350;
-/** Pages fetched at most to close the gap a pause left. 10 x 100 lines. */
 const GAP_FILL_PAGES = 10;
 
 const LOAD_ERROR = 'Could not load logs. Please retry.';
@@ -49,11 +47,6 @@ const CLOSED_ERROR =
 const MALFORMED_ERROR = 'Received a malformed log update.';
 
 export type DeploymentLogsStatus = 'idle' | 'loading' | 'ready' | 'error';
-/**
- * `live` tails an open window; `paused` is the same window after the tab has
- * been hidden for a while (the stream is closed to spare provider calls); `closed` is a window
- * that has ended, fetched once; `off` has no window at all.
- */
 export type LogTailState = 'off' | 'connecting' | 'live' | 'paused' | 'closed';
 export type OlderPageState = 'available' | 'loading' | 'none';
 
@@ -62,17 +55,10 @@ export interface DeploymentLogsViewModel {
   lines: DeploymentLogLine[];
   errorCount: number;
   source: LogSource | null;
-  /** Why the provider did not answer, or why lines are simulated. */
   reason: string | null;
-  /**
-   * While the provider is rate limiting reads: when it lifts (epoch ms). The
-   * lines stay; the view shows a countdown, and the next event clears it.
-   */
   rateLimitedUntil: number | null;
-  /** Filters this provider supports. Controls render only for these. */
   supportedFilters: readonly LogFilterKey[];
   tail: LogTailState;
-  /** False once older pages pushed the newest lines out of the buffer. */
   atLive: boolean;
   older: OlderPageState;
   loadOlder: () => void;
@@ -80,9 +66,7 @@ export interface DeploymentLogsViewModel {
   toggleErrorsOnly: () => void;
   search: string;
   setSearch: (value: string) => void;
-  /** Reopen from scratch: back to the live edge, or retry after an error. */
   restart: () => void;
-  /** Display string. Never an API object. */
   error: string | null;
 }
 
@@ -116,7 +100,6 @@ function deriveStatus(
   return 'ready';
 }
 
-/** The parts of the ViewModel read straight off the current state. */
 function readState(state: LogState, key: string, on: boolean) {
   return {
     status: deriveStatus(state, key, on),
@@ -174,17 +157,11 @@ interface GapFill {
   targetId: string;
   query: DeploymentLogsQuery;
   from: DeploymentLogsResponse['next'];
-  /** The newest line held before the gap opened; paging stops once past it. */
   until: string;
   isCurrent: () => boolean;
   merge: (logs: DeploymentLogLine[]) => void;
 }
 
-/**
- * Close the gap a pause left. The snapshot after a resume is only the newest
- * page; if more lines landed while the tab was hidden, the ones between the
- * last line held and that page are paged in backward until they meet.
- */
 async function fillGap(fill: GapFill): Promise<void> {
   let cursor = fill.from;
   for (let page = 0; cursor && page < GAP_FILL_PAGES; page += 1) {
@@ -206,28 +183,11 @@ async function fillGap(fill: GapFill): Promise<void> {
   }
 }
 
-/**
- * ViewModel for a deployment's logs: the card's tail and the Hosting console.
- *
- * An open window (`endTime: null`) is live-tailed over the append stream: a
- * snapshot of the newest page, then only new lines. A closed window is one
- * fetch. Older lines page in backward on request. Errors-only, the type and
- * the search are server-side filters, so changing one is a new query.
- *
- * Cost: the stream is closed once the tab has been hidden for 30s and reopened
- * from the newest line held when it is shown again; the overlap is deduped by
- * id. One stream per instance: the effect's cleanup closes it before any
- * reopen, so a re-render or a StrictMode remount never leaves two.
- *
- * A provider 429 is not an outage: the backend keeps the stream open and says
- * when it will read again, so the lines stay and only a countdown is shown.
- */
 export function useDeploymentLogsViewModel(options: {
   projectId: string;
   targetId: string;
   window: LogWindow | null;
   filters?: LogQueryFilters;
-  /** False while the session is unknown, or when there is nothing to show. */
   enabled?: boolean;
 }): DeploymentLogsViewModel {
   const { projectId, targetId, window: logWindow } = options;
@@ -255,8 +215,6 @@ export function useDeploymentLogsViewModel(options: {
   );
 
   const [state, setState] = useState<LogState>(() => initialLogState(key));
-  // The effects below read the latest state without depending on it: the
-  // stream must not reopen on every line that arrives.
   const stateRef = useRef(state);
   const keyRef = useRef(key);
   useEffect(() => {
@@ -272,7 +230,6 @@ export function useDeploymentLogsViewModel(options: {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Live tail. Reopened when the query changes or the tab is shown again.
   useEffect(() => {
     if (!on || !windowStart || windowEnd !== null || paused) return;
     const held = stateFor(stateRef.current, key).buffer;
@@ -320,7 +277,6 @@ export function useDeploymentLogsViewModel(options: {
     return () => stream.close();
   }, [on, key, query, projectId, targetId, windowStart, windowEnd, paused]);
 
-  // Closed window: one fetch of its newest page.
   useEffect(() => {
     if (!on || !windowStart || windowEnd === null) return;
     let active = true;

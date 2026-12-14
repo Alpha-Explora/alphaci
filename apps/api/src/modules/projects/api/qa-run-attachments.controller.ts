@@ -34,11 +34,6 @@ import {
 import { QaRunAttachmentsService } from '../application/qa-runs/qa-run-attachments.service';
 import { actorContext } from './qa-runs.controller';
 
-/**
- * Multer's own limits bound what a caller can make us buffer: one file, one
- * byte over the 3 MB cap (so the service can tell "exactly at the cap" from
- * "over" and answer with the coded error), and a handful of short text fields.
- */
 const UploadInterceptor = FileInterceptor('file', {
   limits: {
     fileSize: QA_ATTACHMENT_MAX_BYTES + 1,
@@ -49,11 +44,6 @@ const UploadInterceptor = FileInterceptor('file', {
   },
 });
 
-/**
- * Multer answers an oversize file with a bare 413; this swaps it for the same
- * coded body the service uses (QA_ATTACHMENT_TOO_LARGE) so the frontend has one
- * code to key on.
- */
 @Injectable()
 export class QaAttachmentFileInterceptor
   extends UploadInterceptor
@@ -74,17 +64,12 @@ export class QaAttachmentFileInterceptor
   }
 }
 
-/**
- * Screenshots on a Project run item. Same prefix, guards and capability as the
- * other Project-run routes; the role rules live in QaRunAttachmentsService.
- */
 @Controller('delivery-projects/:deliveryProjectId/qa-runs/:runId')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
 export class DeliveryProjectQaAttachmentsController {
   constructor(private readonly attachments: QaRunAttachmentsService) {}
 
-  /** multipart/form-data: file, caption?, source? ('capture' | 'paste' | 'upload'), kind? ('evidence'). */
   @Post('items/:itemId/attachments')
   @UseInterceptors(QaAttachmentFileInterceptor)
   add(
@@ -105,7 +90,6 @@ export class DeliveryProjectQaAttachmentsController {
     );
   }
 
-  /** Newest first. */
   @Get('items/:itemId/attachments')
   listForItem(
     @Req() req: Request,
@@ -121,7 +105,6 @@ export class DeliveryProjectQaAttachmentsController {
     );
   }
 
-  /** Every attachment of the run: one call renders all thumbnails. */
   @Get('attachments')
   listForRun(
     @Req() req: Request,

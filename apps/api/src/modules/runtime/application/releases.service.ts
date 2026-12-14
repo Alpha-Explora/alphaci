@@ -26,9 +26,7 @@ export interface StartReleaseInput {
   commitSha: string;
   artifact?: string | undefined;
   runUrl?: string | undefined;
-  /** Releases exactly this target, not the one the branch would pick. */
   targetId?: string | undefined;
-  /** When given, the target must belong to this environment. */
   environmentId?: string | undefined;
 }
 
@@ -40,37 +38,17 @@ export interface ReleaseView {
   message: string | null;
 }
 
-/** Separates the two opaque halves of a release id. */
 const RELEASE_ID_SEPARATOR = '.';
 
-/**
- * Releases what a pipeline built, to the target that project uses for that
- * slot and branch.
- *
- * The pipeline knows what it built; this knows where it goes. That split is
- * the point: a generated workflow names no host and carries no hosting
- * credential, so adding a provider is a change here rather than a change to
- * every customer's repository.
- *
- * The release id is `<deploymentTargetId>.<providerReleaseId>` rather than a
- * stored row. A release is finished within minutes and the poller is the same
- * job that started it, so persisting one would add a table, a migration and a
- * cleanup policy to remember something nothing outlives the run to read.
- */
 @Injectable()
 export class ReleasesService {
   private readonly logger = new Logger(ReleasesService.name);
 
   constructor(
-    // The Runtime repository, not the cross-context query port: the port's
-    // summary is the serialisable shape other contexts read, while a releaser
-    // needs the provider-typed one this context owns.
     private readonly deploymentTargets: DeploymentTargetsRepository,
     @Inject(PROVIDER_RELEASER_REGISTRY)
     private readonly releasers: ProviderReleaserRegistryPort,
     private readonly configService: ConfigService,
-    // A class token, so Nest resolves it from the emitted type. Optional so a
-    // deployment without the outbox still releases.
     private readonly auditEvents: AuditEventPublisher,
   ) {}
 
@@ -115,8 +93,6 @@ export class ReleasesService {
     const targetId = input.releaseId.slice(0, separator);
     const providerReleaseId = input.releaseId.slice(separator + 1);
 
-    // Scoped to the project the token authenticated, so a token cannot read a
-    // release belonging to someone else's target.
     const targets = await this.deploymentTargets.listDeploymentTargets(
       input.projectId,
     );
@@ -130,14 +106,6 @@ export class ReleasesService {
     return this.toView(target, handle);
   }
 
-  /**
-   * Keeps what the release changed on the target row. Without it the next
-   * release reads the old image, decides it must patch again, and every run
-   * repeats the provider call that already succeeded.
-   *
-   * Never fails the release: the provider has already accepted it, and a lost
-   * write only costs one repeated, idempotent patch next time.
-   */
   private async persistMetadata(
     target: DeploymentTargetSummary,
     handle: ProviderReleaseHandle,
@@ -155,11 +123,6 @@ export class ReleasesService {
     }
   }
 
-  /**
-   * Leaves a trace of a refused release beside the pipeline's own log. The
-   * message is the provider's sentence already sanitised by the releaser; a
-   * non-HTTP error is reduced to a generic line so internals do not leak.
-   */
   private async recordFailure(
     target: DeploymentTargetSummary,
     input: StartReleaseInput,
@@ -206,9 +169,6 @@ export class ReleasesService {
     );
 
     if (!target) {
-      // Naming what does exist: the usual cause is a branch with no service,
-      // and "no target" alone leaves the reader unable to tell that apart from
-      // a project with no hosting at all.
       const available = targets
         .map(
           (candidate) => `${candidate.slot}/${candidate.branchName ?? 'none'}`,
@@ -223,10 +183,6 @@ export class ReleasesService {
     return target;
   }
 
-  /**
-   * An environment's pipeline names its target. Looking one up by branch
-   * would be wrong there, because environments may share a branch.
-   */
   private findTargetById(
     targets: readonly DeploymentTargetSummary[],
     input: StartReleaseInput,
@@ -278,9 +234,6 @@ export class ReleasesService {
       releaseId: `${target.id}${RELEASE_ID_SEPARATOR}${handle.providerReleaseId}`,
       status: handle.status,
       serviceUrl,
-      // The pipeline appends its own health path to a bare origin; a provider
-      // that knows a full health URL can return one later without a contract
-      // change.
       healthcheckUrl: null,
       message: handle.message ?? null,
     };

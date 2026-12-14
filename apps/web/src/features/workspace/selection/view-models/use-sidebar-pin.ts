@@ -11,7 +11,6 @@ import {
 
 const listeners = new Set<() => void>();
 
-/* The pin when storage refused to keep it: still true for this page. */
 let unsaved: boolean | null = null;
 
 function readPinned(): boolean {
@@ -23,7 +22,6 @@ function readPinned(): boolean {
   }
 }
 
-/** The stylesheet reads the pin from <html>, so the page's gutter follows it too. */
 function applyPinned(pinned: boolean): void {
   if (pinned)
     document.documentElement.setAttribute(SIDEBAR_PINNED_ATTRIBUTE, 'true');
@@ -34,7 +32,6 @@ function notify(): void {
   for (const listener of listeners) listener();
 }
 
-/* Another tab pinning or unpinning: follow it, so two tabs never disagree. */
 function onStorage(event: StorageEvent): void {
   if (event.key !== SIDEBAR_PINNED_KEY) return;
   applyPinned(readPinned());
@@ -50,14 +47,6 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/**
- * Whether the left rail is pinned open, and a toggle.
- *
- * useSyncExternalStore rather than useState: storage is external state, the
- * server cannot see it (its snapshot is "unpinned"), and the boot script in
- * the root layout has already set <html> before hydration, so the only thing
- * React renders from this is the toggle's pressed state.
- */
 export function useSidebarPin(): [boolean, () => void] {
   const pinned = useSyncExternalStore(subscribe, readPinned, () => false);
 
@@ -70,7 +59,6 @@ export function useSidebarPin(): [boolean, () => void] {
       );
       unsaved = null;
     } catch {
-      // Not remembered across visits; the pin still applies for this page.
       unsaved = next;
     }
     applyPinned(next);

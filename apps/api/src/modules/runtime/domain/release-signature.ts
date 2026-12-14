@@ -14,12 +14,6 @@ export type ReleaseSignatureFailure =
 export type ReleaseSignatureResult =
   { valid: true } | { valid: false; reason: ReleaseSignatureFailure };
 
-/**
- * The trust set with the backend's own signing key added under its key ID, so a
- * file-signed release verifies without hand-maintaining the setting. The derived
- * key wins over a configured entry with the same ID; an unparseable setting is
- * returned unchanged, so it still fails verification loudly.
- */
 export function trustKeysWithSigner(
   trustKeysJson: string | undefined,
   signer: { keyId: string; publicKeyPem: string } | undefined,
@@ -43,13 +37,6 @@ export function trustKeysWithSigner(
   });
 }
 
-/**
- * What is wrong with the trust-keys setting itself, or undefined when it is
- * fine. An unset or blank setting is fine (the backend's own signing key is
- * trusted without it); a set one must be a JSON object of key IDs to public
- * keys. Used to refuse before anything is written, rather than discover the
- * mistake while verifying the signature of a release that is already stored.
- */
 export function trustKeysSettingProblem(
   trustKeysJson: string | undefined,
 ): string | undefined {
@@ -69,10 +56,6 @@ export function trustKeysSettingProblem(
 const BASE64 =
   /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
-/**
- * Verify the signature over the canonical manifest bytes using an explicitly
- * trusted key. The JSON setting maps stable key IDs to PEM public keys.
- */
 export function verifyReleaseSignature(input: {
   algorithm: string;
   keyId: string;

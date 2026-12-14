@@ -27,18 +27,6 @@ import type { VisualSnapshot } from '../../model/visual-check-types';
 import type { VisualChecksViewModel } from '../../view-models/use-visual-checks-view-model';
 import { ChevronIcon, DownloadIcon, InfoIcon } from './pipeline-glyphs';
 
-/**
- * The Verify stage's screenshots against their references, and approving a
- * change as the new reference.
- *
- * Changed screenshots come first, each as Reference / New / Difference side
- * by side (or one over the other with a slider), because a changed screenshot
- * is the one that might be a regression. New screenshots follow; passing ones
- * fold into a list of names, since there is nothing to look at.
- *
- * Approving has no confirmation and no undo — the next run compares against
- * whatever was approved — so every button says exactly what it does.
- */
 export function VisualChecksPanel({
   view,
   branch,
@@ -46,7 +34,6 @@ export function VisualChecksPanel({
 }: Readonly<{
   view: VisualChecksViewModel;
   branch: string;
-  /** False when the repository's workflow takes no screenshots here; null when unknown. */
   captureOn?: boolean | null;
 }>) {
   const headingId = useId();
@@ -176,8 +163,6 @@ function VisualResults({
   );
 }
 
-/* ── Read-only and refusals ─────────────────────────────────────────────── */
-
 function ReadOnlyNote({
   view,
   branch,
@@ -186,7 +171,6 @@ function ReadOnlyNote({
   const changes = (view.checks?.snapshots ?? []).some(
     (snapshot) => snapshot.status !== 'passed',
   );
-  // A role note on a run with nothing to approve would answer a question nobody asked.
   if (view.readOnly === 'role' && !changes) return null;
   return (
     <p className="pipe-banner pipe-banner--muted pipe-visual__note" role="note">
@@ -212,7 +196,6 @@ function ReadOnlyNote({
 
 function ApproveFailure({ view }: Readonly<{ view: VisualChecksViewModel }>) {
   const failure = view.approveError;
-  // A role refusal hides the actions; the read-only note already says why.
   if (!failure || failure.kind === 'forbidden') return null;
   return (
     <p
@@ -252,11 +235,6 @@ function DownloadFailure({ view }: Readonly<{ view: VisualChecksViewModel }>) {
   );
 }
 
-/**
- * Saves one of a snapshot's images as a file. Nothing when the snapshot has no
- * such image; disabled while that image is being fetched, so a second click
- * cannot start a second download.
- */
 function DownloadButton({
   view,
   snapshot,
@@ -284,8 +262,6 @@ function DownloadButton({
     </button>
   );
 }
-
-/* ── One changed or new screenshot ──────────────────────────────────────── */
 
 const STATUS_CHIP: Record<'changed' | 'new', { tone: string; label: string }> =
   {
@@ -401,7 +377,6 @@ function ApproveButton({
   busy: boolean;
   disabled: boolean;
   onClick: () => void;
-  /** The screenshot this approves, read after the label by a screen reader. */
   target?: string;
 }>) {
   return (
@@ -418,7 +393,6 @@ function ApproveButton({
   );
 }
 
-/** "Reference approved by @lloyd · 3d ago", and where a main reference came from. */
 function ReferenceLine({ snapshot }: Readonly<{ snapshot: VisualSnapshot }>) {
   const by = snapshot.baselineApprovedBy;
   const at = snapshot.baselineApprovedAt;
@@ -438,14 +412,6 @@ function ReferenceLine({ snapshot }: Readonly<{ snapshot: VisualSnapshot }>) {
   );
 }
 
-/* ── The images ─────────────────────────────────────────────────────────── */
-
-/**
- * A screenshot read straight from the API. A plain `<img>` on purpose:
- * next/image would route it through the optimiser, which fetches without the
- * session cookie the image route needs, and these are diff evidence that must
- * not be resampled.
- */
 function Shot({
   src,
   alt,
@@ -463,11 +429,6 @@ function Shot({
   );
 }
 
-/**
- * One captioned image in a fixed-ratio box. Full-page screenshots are tall,
- * so the box scrolls rather than stretching the card; it takes focus so the
- * scroll is reachable from the keyboard.
- */
 function Pane({
   label,
   name,
@@ -555,11 +516,6 @@ function NewPane({
   );
 }
 
-/**
- * The reference with the new screenshot laid over it, revealed from the right
- * by a native range input — keyboard operable (arrows, Home, End) with no
- * dependency and no custom drag code.
- */
 function CompareSlider({
   snapshot,
   view,
@@ -610,12 +566,6 @@ function CompareSlider({
   );
 }
 
-/* ── Passing screenshots ────────────────────────────────────────────────── */
-
-/**
- * Passing screenshots as a folded list of names, each with a small thumbnail
- * — loaded only once the list is opened, since nobody needs to see them.
- */
 function PassedList({
   snapshots,
   view,
@@ -668,7 +618,6 @@ function PassedList({
   );
 }
 
-/** "Visual: 2 changed" beside the Verify stage, once its checks have been read. */
 export function VisualChip({ label }: Readonly<{ label: string | null }>) {
   if (!label) return null;
   return (

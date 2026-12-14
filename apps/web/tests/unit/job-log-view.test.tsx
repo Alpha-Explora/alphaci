@@ -43,8 +43,6 @@ describe('JobLogView', () => {
   });
 
   it('opens the failed step and leaves the green one shut', () => {
-    // The whole point: the output that explains the failure is on screen
-    // without a click, and the 400 lines that do not are one click away.
     render(LOG);
     const open = Array.from(
       container.querySelectorAll<HTMLDetailsElement>('details'),
@@ -62,8 +60,6 @@ describe('JobLogView', () => {
   });
 
   it('times each step in minutes once it runs past one', () => {
-    // A step ends where the next one starts, so `npm ci` is 2m 20s rather
-    // than the 2m 10s its last line was written at.
     render(LOG);
     const times = Array.from(
       container.querySelectorAll('.ws-joblog__time'),
@@ -73,8 +69,6 @@ describe('JobLogView', () => {
   });
 
   it('keeps a log with no steps in it as one section', () => {
-    // A format we did not recognise is still evidence, and reads better as a
-    // section than as a bare blob.
     render('something entirely unlike a GitHub log');
 
     expect(container.querySelectorAll('details')).toHaveLength(1);

@@ -26,7 +26,6 @@ import { SubscriptionModule } from '#modules/billing/subscription/subscription.m
       useExisting: OnpremInstallerReleaseClient,
     },
     {
-      // Read once at boot. Runner mode yields a signer that never signs.
       provide: RELEASE_SIGNER,
       useFactory: (config: ConfigService) =>
         createReleaseSigner((key) => config.get<string>(key)),

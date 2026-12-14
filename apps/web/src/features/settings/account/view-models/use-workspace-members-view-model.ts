@@ -10,7 +10,6 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 export interface WorkspaceMembersViewModel {
   status: 'loading' | 'ready' | 'error';
   members: WorkspaceMemberSummary[];
-  /** Safe to render. Never an API detail. */
   error: string | null;
 }
 
@@ -20,15 +19,6 @@ interface Loaded {
   error: string | null;
 }
 
-/**
- * ViewModel for one workspace's member list on the Settings page. Read-only:
- * adding, re-roling and removing members happens on /teams, and the backend is
- * retiring the /workspaces/:id/members write routes this page used to call.
- *
- * Results are kept with the workspace they belong to, so the status is
- * derived rather than reset by an effect, and a request counter stops a slow
- * first response overwriting a fast second one.
- */
 export function useWorkspaceMembersViewModel(
   workspaceId: string,
 ): WorkspaceMembersViewModel {

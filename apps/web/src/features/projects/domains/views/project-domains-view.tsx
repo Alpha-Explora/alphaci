@@ -16,9 +16,7 @@ export interface ProjectDomainsViewProps {
   error: string | null;
   busyDomainId: string | null;
   isAdding: boolean;
-  /** Lead/admin only. Otherwise the list is read-only with a short note. */
   canManage: boolean;
-  /** Targets a hostname can be attached to. Empty disables the form. */
   targets: Array<{ id: string; label: string }>;
   onAdd: (
     deploymentTargetId: string,
@@ -27,25 +25,10 @@ export interface ProjectDomainsViewProps {
   ) => Promise<boolean>;
   onVerify: (domainId: string) => void;
   onRemove: (domainId: string) => void;
-  /**
-   * List first, with the add form behind a "+ Add domain" button (Cancel
-   * hides it again). Off by default: the form stays open above the list.
-   */
   collapseAddForm?: boolean;
-  /**
-   * Whether a viewer who cannot manage domains is told so here. A host that
-   * already says it (the Hosting tab's service header) turns it off.
-   */
   showReadOnlyNote?: boolean;
 }
 
-/**
- * The DNS record the provider asked for.
- *
- * Rendered exactly as it arrived. Copy buttons rather than prose because these
- * get pasted into a DNS console character-for-character, and a typo here is a
- * domain that silently never resolves.
- */
 function VerificationRecord({
   challenge,
 }: Readonly<{
@@ -231,11 +214,6 @@ export function ProjectDomainsView({
   );
 }
 
-/**
- * The add form for those who may add domains, else the read-only note (when
- * the host has not said it already). Collapsible: a "+ Add domain" button
- * opens it, Cancel or a successful add closes it.
- */
 function DomainAddArea({
   canManage,
   collapsible,
@@ -313,7 +291,6 @@ function DomainAddForm({
   onTargetId: (value: string) => void;
   onAdd: ProjectDomainsViewProps['onAdd'];
   onAdded: () => void;
-  /** Set when the form can be closed again (the collapsible layout). */
   onCancel?: () => void;
 }>) {
   if (targets.length === 0) {

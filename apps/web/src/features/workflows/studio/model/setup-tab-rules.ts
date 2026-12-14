@@ -140,10 +140,8 @@ export function isBlueprintReady(input: {
 }
 
 export function isRepositoryStepReady(input: {
-  /** null while the repository joins an existing Project: nothing to name. */
   projectName: string | null;
   projectNameServerError?: string | null;
-  /** A Developer has not picked the Project the repository belongs to yet. */
   projectChoiceMissing?: boolean;
   repoName: string;
   isMicroservicesShape: boolean;
@@ -166,18 +164,15 @@ export function isRepositoryStepReady(input: {
   if (input.isMicroservicesShape || input.isMultiRepoShape) {
     return true;
   }
-  // The service is named after the repository, so the name must leave a slug.
   return Boolean(toSlug(input.repoName));
 }
 
-/** A Developer's Project select is showing and nothing is picked yet. */
 export function isProjectChoiceMissing(
   choice: { selectedId: string } | null,
 ): boolean {
   return choice !== null && !choice.selectedId;
 }
 
-/** "Existing repository" is on screen only when chosen and allowed for the caller. */
 export function isExistingSetupMode(
   setupMode: 'new' | 'existing',
   allowed: boolean,
@@ -185,12 +180,6 @@ export function isExistingSetupMode(
   return allowed && setupMode === 'existing';
 }
 
-/**
- * The runtime a non-Node stack runs on, for the wizard to show: the stack's
- * framework with its language, e.g. ".NET (C#)". The language alone ("C#")
- * named the code, not the runtime. The SDK version is not in the project
- * options; the workflow catalog sets it.
- */
 export function stackRuntimeLabel(
   projectType:
     | {
@@ -211,7 +200,6 @@ export function stackRuntimeLabel(
   return language && language !== name ? `${name} (${language})` : name;
 }
 
-/** An example repository name that fits the stack: "my-api" for .NET, not "my-next-app". */
 export function repoNamePlaceholder(runtime: string | undefined): string {
   return (runtime ?? 'node') === 'node' ? 'my-next-app' : 'my-api';
 }
@@ -240,7 +228,6 @@ export function teamChoiceState(input: {
   creationScope: 'choose-team' | 'in-team';
   workspaceCount: number;
   selectedWorkspaceId?: string | null;
-  /** A known Project fixes the team (its own), so none is asked for. */
   projectKnown?: boolean;
 }): {
   mustChooseTeam: boolean;
@@ -366,7 +353,6 @@ export function soleWorkspaceOf<T>(
   return workspaces[0] ?? null;
 }
 
-/** Only offer shapes users can actually pick — hides "coming soon" catalog entries (e.g. monorepo). */
 export function isOfferedRepoShape(shape: {
   enabled: boolean;
   id: string;

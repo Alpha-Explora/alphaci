@@ -108,7 +108,6 @@ function MembersResolver({ session }: Readonly<{ session: AuthSession }>) {
   return <MembersInner group={vm.group} currentUserId={session.user.id} />;
 }
 
-/** Public view for the group members route. */
 export function GroupMembersView() {
   return (
     <HierarchyPageShell>

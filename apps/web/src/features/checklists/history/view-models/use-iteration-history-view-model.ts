@@ -10,11 +10,9 @@ import type { ProjectQaRun } from '../../model/project-run-types';
 import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/** `unavailable`: this backend has no iterations route (a 404); the tab says so. */
 export type IterationHistoryStatus =
   'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
 
-/** One delivered iteration's frozen QA report, read when its card is first opened. */
 export type HistoryReport =
   | { status: 'loading' }
   | { status: 'ready'; run: ProjectQaRun }
@@ -24,12 +22,9 @@ export interface IterationHistoryViewModel {
   status: IterationHistoryStatus;
   iterations: HistoryIteration[];
   error: string | null;
-  /** Which cards are open, by iteration id. */
   open: Readonly<Record<string, boolean>>;
-  /** The frozen report of each opened delivered iteration, by its sign-off run id. */
   reports: Readonly<Record<string, HistoryReport>>;
   toggle: (iteration: HistoryIteration) => void;
-  /** Read a report again after it failed. */
   retryReport: (iteration: HistoryIteration) => void;
   reload: () => void;
 }
@@ -53,13 +48,6 @@ function statusOf(
   return loaded ? loaded.status : 'loading';
 }
 
-/**
- * ViewModel for the Project's History tab: every iteration, newest first,
- * and — once a delivered iteration's card is opened — its checklist and QA
- * results as QA signed them off (the sign-off run's frozen report, read
- * once and kept). A started iteration (the Project's epoch) reads the list
- * again. Read-only: nothing here writes.
- */
 export function useIterationHistoryViewModel(options: {
   deliveryProjectId: string | null;
   enabled: boolean;

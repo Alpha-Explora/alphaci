@@ -21,28 +21,14 @@ import { useAppNavViewModel } from '../view-models/use-app-nav-view-model';
 import { useSidebarPin } from '../view-models/use-sidebar-pin';
 import { WorkspaceSwitcher } from './workspace-switcher';
 
-/* ── Types ─────────────────────────────────────────────────────────────────── */
-
 interface AppNavProps {
   guest: boolean;
   session: AuthSession | null;
   onLogout: () => void;
   isLoggingOut: boolean;
-  /**
-   * The team this page belongs to (a project's owning team). The header
-   * selects it once it is known and listed; see `useAppNavViewModel`.
-   */
   pageWorkspaceId?: string | null;
-  /**
-   * Called after the viewer picks a DIFFERENT team in the header. A page
-   * scoped to one team (a project) passes this to leave for the picked team,
-   * since staying would leave the header naming a team the page is not in.
-   * Omitted everywhere else, where the pick only rescopes the page.
-   */
   onWorkspaceSwitch?: (workspaceId: string) => void;
 }
-
-/* ── Icons ─────────────────────────────────────────────────────────────────── */
 
 function DashboardIcon({ size = 16 }: { size?: number }) {
   return (
@@ -201,7 +187,6 @@ function AdminIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-/** A panel with its left column; the column fills while the rail is pinned. */
 function SidebarPanelIcon({ pinned }: Readonly<{ pinned: boolean }>) {
   return (
     <svg
@@ -253,8 +238,6 @@ function SignOutIcon({ size = 15 }: { size?: number }) {
   );
 }
 
-/* ── Sidebar nav item ───────────────────────────────────────────────────────── */
-
 interface SidebarNavItemProps {
   href: string;
   label: string;
@@ -262,20 +245,9 @@ interface SidebarNavItemProps {
   isActive: boolean;
   reduced: boolean;
   badgeCount?: number;
-  /** Suppresses hover-expand for the rest of this pointer pass. */
   onNavigate: () => void;
 }
 
-/**
- * The label is ALWAYS rendered and hidden with opacity, never unmounted or
- * `display:none`. Two reasons: a screen reader then reads the nav normally
- * whatever the visual state, and expanding the rail reveals text that is
- * already laid out instead of reflowing the rail's contents as it opens.
- *
- * `.app-sidebar` clips overflow, which is what turns that from truncation into
- * a reveal — without it the 200px-wide invisible labels raise a horizontal
- * scrollbar inside the closed rail.
- */
 function SidebarNavItem({
   href,
   label,
@@ -310,8 +282,6 @@ function SidebarNavItem({
       <span className="sidebar-nav-item-label">{label}</span>
       {badgeCount > 0 ? (
         <>
-          {/* Two presentations of one number: a bare dot that survives the
-              closed rail, and the real count once the labels are readable. */}
           <span className="sidebar-nav-dot" aria-hidden="true" />
           <span
             className="sidebar-nav-count"
@@ -325,13 +295,6 @@ function SidebarNavItem({
   );
 }
 
-/* ── Role badge ─────────────────────────────────────────────────────────────
-   Answers "which am I?" at a glance. The label is the product's persona name
-   (APP_ROLE_BADGE_LABELS: Product owner, QA Team, Developer, Admin), not the
-   GitHub team behind the role, which users never see. Hidden when
-   the rail is closed — it has no room for it, and the role is not urgent
-   enough to earn an icon-only affordance. */
-
 function SidebarRoleBadge({
   appRole,
 }: Readonly<{ appRole: WorkspaceAppRole }>) {
@@ -342,9 +305,6 @@ function SidebarRoleBadge({
   );
 }
 
-/* ── Section divider ────────────────────────────────────────────────────────── */
-
-/** A hairline between groups, open or closed. The groups need no names. */
 function SidebarDivider() {
   return (
     <div className="sidebar-section" aria-hidden="true">
@@ -353,17 +313,6 @@ function SidebarDivider() {
   );
 }
 
-/* ── Pin toggle ─────────────────────────────────────────────────────────────── */
-
-/**
- * The rail's first row: pins it open (the page moves aside) or lets it fold
- * back to opening on hover. Laid out like a nav item, its icon in the same box,
- * so it sits on the rail's midline closed and gains its label open.
- *
- * Icon only: the rail's own width says what it is. One name, pressed or not,
- * so a screen reader hears the state rather than a label that flips under the
- * cursor; the tooltip says what a press will do.
- */
 function SidebarPinToggle({
   pinned,
   onToggle,
@@ -387,8 +336,6 @@ function SidebarPinToggle({
   );
 }
 
-/* ── AppNav (sidebar) ───────────────────────────────────────────────────────── */
-
 export function AppNav({
   guest,
   session,
@@ -411,14 +358,7 @@ export function AppNav({
     platformRole: session?.platformRole ?? null,
     pageWorkspaceId,
   });
-  // Cleared on pointerleave. Clicking a nav link navigates but does NOT move
-  // the mouse, so the rail stays hovered — and an expanded rail is a column of
-  // panel sitting on top of the page you just asked for. Suppressing hover
-  // until the pointer leaves makes a click read as "take me there", not "take
-  // me there and stay in the way". Keyboard focus is never suppressed.
   const [hoverSuppressed, setHoverSuppressed] = useState(false);
-  // Pinned, the rail stays open and the page moves aside; unpinned, it still
-  // opens on hover. The width itself is CSS, keyed off <html>; see app-shell.css.
   const [sidebarPinned, toggleSidebarPinned] = useSidebarPin();
   const prefersReducedMotion = useReducedMotion();
   const reduced = reducedMotionEnabled(prefersReducedMotion);
@@ -428,22 +368,6 @@ export function AppNav({
 
   return (
     <>
-      {/* The rail's width is a CSS hover state, not React state. It is `fixed`
-          and the page reserves only the COLLAPSED width via --sidebar-width, so
-          expanding paints over the content instead of reflowing it — these
-          pages are dashboards and tables, and re-laying one out on every
-          incidental mouse pass along the left edge is motion nobody asked for.
-
-          pointerleave rather than mouseleave: it also fires for pen and touch,
-          so a tablet cannot strand the rail in the suppressed state. */}
-      {/* ── The one header ──────────────────────────────────────────────────
-          Everything that must stay readable regardless of the rail's state:
-          the workspace switcher (the one control up here that CHANGES state,
-          so it cannot live behind a hover), identity, and sign-out.
-
-          It starts to the right of the closed rail rather than spanning the
-          full width, so the rail keeps its own brand mark and the expanded
-          rail paints over this bar rather than beside it. */}
       <AppHeader
         guest={guest}
         session={session}
@@ -467,15 +391,12 @@ export function AppNav({
         hoverSuppressed={hoverSuppressed}
         pinned={sidebarPinned}
         onTogglePinned={() => {
-          // Unpinning under the cursor would leave the rail open on hover, so
-          // the press would seem to do nothing: fold it now, as a nav click does.
           if (sidebarPinned) setHoverSuppressed(true);
           toggleSidebarPinned();
         }}
         onNavigate={() => setHoverSuppressed(true)}
         onPointerLeave={() => setHoverSuppressed(false)}
       />
-      {/* QA's refusals pop up here for the Developers who fix them. */}
       <QaAlertToasts
         alerts={notifications.alerts}
         onDismiss={notifications.dismissAlert}
@@ -633,7 +554,6 @@ function HeaderAvatar({
   );
 }
 
-/** Everything but the badge, per Main entry. */
 const MAIN_ITEMS: Record<
   SidebarMainItem,
   {

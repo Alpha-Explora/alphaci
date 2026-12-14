@@ -159,7 +159,6 @@ describe('IterationHistoryPanel', () => {
       ),
     ).toBe(true);
     expect(container.textContent).toMatch(/Delivered .+ by @ana/);
-    // The pill says only the state: the title already names the iteration.
     expect(
       [...container.querySelectorAll('.iteration-status__label')].map(
         (pill) => pill.textContent,
@@ -204,7 +203,6 @@ describe('IterationHistoryPanel', () => {
     expect(body.textContent).toContain(
       'As a shopper, I can pay with a saved card',
     );
-    // Read-only: nothing to press inside but the cards' own toggles.
     expect(
       body.querySelectorAll('button, input, select, textarea'),
     ).toHaveLength(0);

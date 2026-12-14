@@ -6,7 +6,6 @@ import {
   storedSidebarPinned,
 } from '../../../../../../src/features/workspace/selection/model/sidebar-pin';
 
-/* Runs the boot script the way the browser does: as source, in the page. */
 function runBootScript() {
   new Function(SIDEBAR_PIN_BOOT_SCRIPT)();
 }

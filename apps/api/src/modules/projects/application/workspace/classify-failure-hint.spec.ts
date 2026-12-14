@@ -1,10 +1,5 @@
 import { classifyFailureHint } from './classify-failure-hint';
 
-/**
- * The real failure that motivated the classifier: job
- * `promote-to-uat / Create Promotion PR` on Alphaexplora-Sandbox/logistics2cicd-fe
- * (run 37030220083). The app showed none of this text.
- */
 const READ_ORG_LINE =
   "GraphQL: Your token has not been granted the required scopes to execute this query. The 'login' field requires one of the following scopes: ['read:org'], but your token has only been granted the: ['repo', 'workflow'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens.";
 
@@ -135,7 +130,6 @@ describe('classifyFailureHint', () => {
   });
 
   it('prefers the root cause over the wrapper around it', () => {
-    // A failing `npm test` ends in npm ERR! lines; the useful fact is the tests.
     const hint = classifyFailureHint([
       'Tests:       2 failed, 8 passed, 10 total',
       'npm ERR! Test failed.  See above for more details.',

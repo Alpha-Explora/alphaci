@@ -15,7 +15,6 @@ export interface RenderProviderPackInput {
   releaser?: ProviderReleaser | undefined;
 }
 
-/** Assemble Render's complete Runtime contribution at its ownership boundary. */
 export function createRenderProviderPack(
   input: RenderProviderPackInput,
 ): RuntimeProviderPack {

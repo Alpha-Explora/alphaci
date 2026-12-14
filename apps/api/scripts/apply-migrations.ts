@@ -1,24 +1,3 @@
-/**
- * scripts/apply-migrations.ts
- *
- * Applies named migration files from supabase/migrations/<owner> against
- * SUPABASE_DB_URL, each inside its own transaction.
- *
- * Follows the same shape as scripts/hierarchy-migrations.cjs (read the .sql,
- * send it, no external tooling) with two differences: TLS is verified against
- * the pinned CA via the app's own postgresSslConfig rather than
- * `rejectUnauthorized: false`, and each file runs in a transaction so a
- * failure half-way leaves nothing behind.
- *
- * Usage:
- *   npm run db:apply -- 20260817000000_app_role_source.sql
- *   npm run db:apply -- identity-access/20260817000000_app_role_source.sql
- *   npm run db:apply -- <a>.sql <b>.sql        # applied in the order given
- *
- * Every migration this is used with must be idempotent — re-running is a
- * normal recovery step, not an error.
- */
-
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -39,8 +18,6 @@ async function main(): Promise<void> {
     throw new Error('SUPABASE_DB_URL is required');
   }
 
-  // Read every file up front: a typo in the third filename should fail before
-  // the first migration has touched the database.
   const migrationFiles = readdirSync(
     join(__dirname, '..', 'supabase', 'migrations'),
     { withFileTypes: true },

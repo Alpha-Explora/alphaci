@@ -16,7 +16,6 @@ import { ProjectGithubTokenResolver } from '../github-activity/project-github-to
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { resolveVerifyWorkflowFile } from '../qa-runs/resolve-verify-workflow-file';
 
-/** The branches the Playwright tab can show (QA Studio runs on uat). */
 export type PlaywrightLiveBranch = 'uat' | 'main';
 
 export type PlaywrightLiveStatus =
@@ -34,7 +33,6 @@ export interface PlaywrightLiveRun {
   commitSha: string;
   branch: string;
   status: PlaywrightLiveStatus;
-  /** Human step name: GitHub's in-progress step before tests start, "Running tests" while they run. */
   stage: string | null;
   startedAt: string | null;
   updatedAt: string;
@@ -52,12 +50,10 @@ export interface PlaywrightLiveResponse {
   run: PlaywrightLiveRun | null;
 }
 
-/** What one GitHub reading of the verify workflow's newest run came to. */
 interface GithubReading {
   runId: number;
   runAttempt: number;
   commitSha: string;
-  /** Not completed: queued or in progress. */
   active: boolean;
   inProgress: boolean;
   conclusion: string | null;
@@ -66,23 +62,12 @@ interface GithubReading {
   updatedAt: string;
 }
 
-/** How long one repository+branch GitHub reading is reused (the tab polls every ~3 s). */
 export const PLAYWRIGHT_LIVE_GITHUB_CACHE_MS = 4_000;
 
-/** Steps after the tests themselves; while one is running the tab shows its name. */
 const POST_TEST_STEP = /upload|publish|report|artifact|post |summary/i;
 const PLAYWRIGHT_JOB = /playwright|e2e|browser/i;
 const RUNNING_STAGE = 'Running tests';
 
-/**
- * The studio's live Playwright tab: ingested test-by-test progress (Pipelines,
- * through PLAYWRIGHT_LIVE_PORT) combined with what GitHub says about the
- * verify workflow's newest run, so the tab shows "Queued" / "Starting" with
- * the current step before the first event arrives.
- *
- * Access is project visibility (a project the caller cannot see is a 404).
- * GitHub is best effort: any failure reading it falls back to ingested data.
- */
 @Injectable()
 export class ProjectPlaywrightLiveService {
   private readonly logger = new Logger(ProjectPlaywrightLiveService.name);
@@ -127,15 +112,11 @@ export class ProjectPlaywrightLiveService {
     return { run: this.compose(branch, ingested, github) };
   }
 
-  // ─── Choosing and merging ────────────────────────────────────────────────
-
   private compose(
     branch: string,
     ingested: PlaywrightLiveRunFacts | null,
     github: GithubReading | null,
   ): PlaywrightLiveRun | null {
-    // A GitHub run that has not reported yet and is newer than anything
-    // ingested is "the run": queued or starting.
     if (github?.active && (!ingested || compareRuns(github, ingested) > 0)) {
       return {
         runId: github.runId,
@@ -166,7 +147,6 @@ export class ProjectPlaywrightLiveService {
 
     if (ingested.status === 'running') {
       if (same && !same.active) {
-        // The workflow ended without a run_finished event (crash, cancel).
         status = fromConclusion(same.conclusion);
         finishedAt = same.updatedAt;
       } else {
@@ -201,8 +181,6 @@ export class ProjectPlaywrightLiveService {
       tests: ingested.tests,
     };
   }
-
-  // ─── GitHub (cached, never throws) ───────────────────────────────────────
 
   private readGithub(
     repoFullName: string,
@@ -314,7 +292,6 @@ function fromConclusion(conclusion: string | null): PlaywrightLiveStatus {
   }
 }
 
-/** The in-progress step of the Playwright job (else of the first running job). */
 function pickStage(jobs: GitHubRunJob[]): {
   stage: string | null;
   startedAt: string | null;

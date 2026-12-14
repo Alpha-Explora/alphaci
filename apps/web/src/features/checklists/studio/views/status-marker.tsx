@@ -13,12 +13,6 @@ const STATUS_GLYPHS: Partial<Record<QaRunItemStatus, () => ReactNode>> = {
   returned_to_dev: ReturnIcon,
 };
 
-/**
- * The item's number slot, tinted by its status: a tick once passed, a cross
- * once failed, the number while it is still to do. The slot the read-only
- * checklist reserved for exactly this. Decorative — the status pill beside the
- * title carries the words.
- */
 export function StatusMarker({
   status,
   index,

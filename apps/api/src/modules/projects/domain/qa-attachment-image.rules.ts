@@ -1,13 +1,3 @@
-/**
- * Reads what an uploaded screenshot really is from its bytes: the format from
- * the magic number, the pixel size from the header. The declared content type
- * and file name are never consulted (same approach as the visual-testing PNG
- * check). Plain functions, no dependencies: data in, data out.
- *
- * Only headers are parsed; the image is never decoded, so a hostile file can at
- * worst make a parse return null.
- */
-
 export const QA_ATTACHMENT_MAX_BYTES = 3 * 1024 * 1024;
 export const QA_ATTACHMENT_MAX_DIMENSION = 8000;
 
@@ -15,7 +5,6 @@ export type QaAttachmentContentType = 'image/png' | 'image/jpeg' | 'image/webp';
 
 export interface QaAttachmentImageInfo {
   contentType: QaAttachmentContentType;
-  /** File extension without the dot, used in the storage path. */
   extension: 'png' | 'jpg' | 'webp';
   width: number;
   height: number;
@@ -26,7 +15,6 @@ const PNG_SIGNATURE = Buffer.from([
 ]);
 
 function readPng(bytes: Buffer): QaAttachmentImageInfo | null {
-  // Signature (8) + IHDR chunk: length (4), "IHDR" (4), width (4), height (4).
   if (bytes.length < 24 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
     return null;
   }
@@ -41,7 +29,6 @@ function readPng(bytes: Buffer): QaAttachmentImageInfo | null {
   };
 }
 
-/** Start-of-frame markers carry the size; C4 (DHT), C8 (JPG) and CC (DAC) share the range but are not frames. */
 function isStartOfFrame(marker: number): boolean {
   return (
     marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)
@@ -59,11 +46,9 @@ function readJpeg(bytes: Buffer): QaAttachmentImageInfo | null {
     }
     const marker = bytes[offset + 1] as number;
     if (marker === 0xff) {
-      // Fill byte before a marker.
       offset += 1;
       continue;
     }
-    // Standalone markers (no length): TEM, RSTn, SOI, EOI.
     if (
       marker === 0x01 ||
       (marker >= 0xd0 && marker <= 0xd9) ||
@@ -77,7 +62,6 @@ function readJpeg(bytes: Buffer): QaAttachmentImageInfo | null {
       return null;
     }
     if (isStartOfFrame(marker)) {
-      // length (2) + precision (1) + height (2) + width (2)
       if (offset + 9 > bytes.length) {
         return null;
       }
@@ -105,14 +89,12 @@ function readWebp(bytes: Buffer): QaAttachmentImageInfo | null {
   let width: number;
   let height: number;
   if (fourcc === 'VP8 ') {
-    // Lossy: 3-byte frame tag, start code 9d 01 2a, then 14-bit LE size fields.
     if (bytes[23] !== 0x9d || bytes[24] !== 0x01 || bytes[25] !== 0x2a) {
       return null;
     }
     width = bytes.readUInt16LE(26) & 0x3fff;
     height = bytes.readUInt16LE(28) & 0x3fff;
   } else if (fourcc === 'VP8L') {
-    // Lossless: signature byte 0x2f, then 14-bit width-1 and 14-bit height-1.
     if (bytes[20] !== 0x2f) {
       return null;
     }
@@ -120,7 +102,6 @@ function readWebp(bytes: Buffer): QaAttachmentImageInfo | null {
     width = (bits & 0x3fff) + 1;
     height = ((bits >>> 14) & 0x3fff) + 1;
   } else if (fourcc === 'VP8X') {
-    // Extended: 24-bit LE canvas width-1 and height-1.
     width =
       (bytes[24] as number) +
       ((bytes[25] as number) << 8) +
@@ -137,10 +118,6 @@ function readWebp(bytes: Buffer): QaAttachmentImageInfo | null {
   return { contentType: 'image/webp', extension: 'webp', width, height };
 }
 
-/**
- * The image's real format and size, or null when the bytes are not a PNG, JPEG
- * or WebP (or their header is truncated or reports a zero size).
- */
 export function inspectQaAttachmentImage(
   bytes: Buffer,
 ): QaAttachmentImageInfo | null {

@@ -34,13 +34,6 @@ import type {
   UpdateGroupRequest,
 } from '../model/groups-types';
 
-/* The only place in this domain that performs I/O. View-models call these;
- * views never do.
- *
- * Domain-level rather than per-slice because every one of the seven group
- * surfaces begins by resolving the group itself — the skill sanctions
- * features/<domain>/data as the share point between actions. */
-
 export const groupsRepository = {
   group(groupId: string): Promise<GroupSummary> {
     return getGroup(groupId);
@@ -72,7 +65,6 @@ export const groupsRepository = {
     return getGroupMembers(groupId);
   },
 
-  /** The deployment's member directory, minus people already in the group. */
   eligibleMembers(
     groupId: string,
     search: string,
@@ -87,7 +79,6 @@ export const groupsRepository = {
     return addGroupMember(groupId, payload);
   },
 
-  /** The team's active Projects a new member can join. */
   projectChoices(groupId: string): Promise<TeamProjectChoice[]> {
     return getTeamProjectChoices(groupId);
   },

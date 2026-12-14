@@ -48,20 +48,15 @@ export type MultiRepoBackendProvision = {
   row: ProvisionedProjectRow;
   commitSha: string;
   commitUrl: string | null;
-  /** The hierarchy delivery project the backend row was linked under, if any. */
   deliveryProjectId: string | null;
-  /** Set when the project has its own environments. */
   environment?: EnvironmentPipelineResult;
 };
 
 export type MultiRepoFrontendProvision = {
   feRepoFullName: string | undefined;
   feRepoUrl: string | undefined;
-  /** The frontend row, only once its repository is fully provisioned. */
   feRow: ProvisionedProjectRow | undefined;
-  /** Set when the project has its own environments. */
   environment?: EnvironmentPipelineResult;
-  /** Why the frontend repository is missing, when its provisioning failed. */
   error?: string;
 };
 
@@ -69,7 +64,6 @@ export function deriveMultiRepoNames(repoName: string): {
   beRepoName: string;
   feRepoName: string;
 } {
-  // Avoid double-suffixing if the caller already appended -be.
   const beRepoName = repoName.endsWith('-be') ? repoName : `${repoName}-be`;
   return { beRepoName, feRepoName: beRepoName.replace(/-be$/, '-fe') };
 }
@@ -126,13 +120,6 @@ export async function buildMultiRepoBackendBundle(input: {
   backend: MicroserviceSlotDto;
   dto: CreateProjectDto;
   effectiveDeploymentProvisioning: DeploymentProvisioningRequestDto | undefined;
-  /**
-   * `owner/repo` of the paired frontend repository, so the generated
-   * promotion jobs can cross-link with it (§8.5). Undefined when the owner
-   * cannot be predicted yet (see resolveMultiRepoSiblingNames) - the
-   * generated pipeline then carries no `sibling-repo` input at all, same as
-   * before this feature existed.
-   */
   siblingRepoFullName?: string;
 }): Promise<MultiRepoWorkflowBundle> {
   const {
@@ -146,17 +133,12 @@ export async function buildMultiRepoBackendBundle(input: {
     backend.projectTypeId,
     backend.workflowRecipeId,
   );
-  // Each repo carries a flat standalone scaffold, so the workflow always
-  // runs at the repo root — slot servicePaths like 'backend/' only apply to
-  // single-repo shapes and would point at a directory that does not exist.
   const { workflowFiles, outputFileName } = await support.buildWorkflowBundle({
     templateId,
     serviceName: backend.serviceName,
     servicePath: '.',
     nodeVersion: dto.nodeVersion,
     coverageThreshold: dto.coverageThreshold,
-    // Each multi-repo repository carries the standalone scaffold, tests/
-    // included, at its root.
     hasTestsDirectory: true,
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
@@ -184,7 +166,6 @@ export async function buildMultiRepoFrontendBundle(input: {
   frontend: MicroserviceSlotDto;
   dto: CreateProjectDto;
   effectiveDeploymentProvisioning: DeploymentProvisioningRequestDto | undefined;
-  /** `owner/repo` of the paired backend repository. See buildMultiRepoBackendBundle. */
   siblingRepoFullName?: string;
 }): Promise<MultiRepoWorkflowBundle> {
   const {
@@ -234,11 +215,8 @@ export async function persistMultiRepoStandaloneRow(input: {
   workflowPath: string;
   workflowFiles: StagedWorkflowFile[];
   includeTests: boolean;
-  /** Link into this existing delivery project instead of creating a new chain. */
   deliveryProjectId?: string;
-  /** Name for a newly auto-created system/delivery-project chain. */
   chainName?: string;
-  /** `chainName` is a caller-chosen Project name that must be unique in the team. */
   enforceUniqueChainName?: boolean;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
@@ -349,7 +327,6 @@ export async function createAndProtectDefaultBranches(input: {
     );
   }
 
-  // Pull request required on dev, uat and main; best effort, never throws.
   await input.support.protectPipelineBranches({
     token: input.provisioningToken,
     owner: input.ownerLogin,
@@ -360,30 +337,18 @@ export async function createAndProtectDefaultBranches(input: {
   });
 }
 
-/** One repository's pipeline, once its row and CI secrets exist. */
 export type MultiRepoPipeline = {
   commitSha: string;
   commitUrl: string | null;
-  /** Set when the project has its own environments. */
   environment?: EnvironmentPipelineResult;
 };
 
-/**
- * Give one repository of the pair its pipeline.
- *
- * Without project environments: the branch-based pipeline already built in
- * `bundle`, pushed to main, then dev and uat created and protected. With
- * them: the environment pipeline (release signing, environment branches, one
- * target per environment for this repository's slot, the generated pipeline
- * on every source branch), the same one a single-repository project gets.
- */
 export async function finishMultiRepoPipeline(input: {
   support: ProjectProvisioningSupport;
   userId: string;
   provisioningToken: string;
   dto: CreateProjectDto;
   slot: MicroserviceSlotDto;
-  /** The hosting slot this repository deploys. */
   deploySlot: 'backend' | 'frontend';
   repo: CreatedGithubRepo;
   row: ProvisionedProjectRow;
@@ -471,7 +436,6 @@ export async function provisionMultiRepoBackend(input: {
   repo: CreatedGithubRepo;
   bundle: MultiRepoWorkflowBundle;
   effectiveDeploymentProvisioning: DeploymentProvisioningRequestDto | undefined;
-  /** `owner/repo` of the paired frontend repository. See buildMultiRepoBackendBundle. */
   siblingRepoFullName?: string;
 }): Promise<MultiRepoBackendProvision> {
   const { support, userId, provisioningToken, dto, backend, repo, bundle } =
@@ -495,10 +459,6 @@ export async function provisionMultiRepoBackend(input: {
       },
     );
 
-    // Persist + token + secrets before the workflow push so the first
-    // access-gate run can authenticate (see createProject for rationale).
-    // No explicit deliveryProjectId on the request: auto-create ONE chain,
-    // named after the base repoName, for the backend/frontend pair to share.
     ({ row: backendRow, deliveryProjectId: backendDeliveryProjectId } =
       await persistMultiRepoStandaloneRow({
         support,
@@ -553,7 +513,6 @@ export async function provisionMultiRepoBackend(input: {
   }
 
   if (!backendRow || !pipeline) {
-    // Unreachable: a backend failure is rethrown from the catch above.
     throw new UnprocessableEntityException(
       'Backend repository provisioning did not complete',
     );
@@ -579,14 +538,7 @@ export async function provisionMultiRepoFrontend(input: {
   frontend: MicroserviceSlotDto;
   feRepoName: string;
   effectiveDeploymentProvisioning: DeploymentProvisioningRequestDto | undefined;
-  /**
-   * The delivery project both pair members must share — either the caller's
-   * explicit dto.deliveryProjectId, or the chain the backend row just
-   * auto-created. Null only when the backend row itself linked nowhere
-   * (personal workspace, or no hierarchy port wired up).
-   */
   pairDeliveryProjectId: string | null;
-  /** `owner/repo` of the paired backend repository. See buildMultiRepoBackendBundle. */
   siblingRepoFullName?: string;
 }): Promise<MultiRepoFrontendProvision> {
   const {
@@ -656,11 +608,6 @@ export async function provisionMultiRepoFrontend(input: {
       workflowPath: bundle.workflowPath,
       workflowFiles: bundle.workflowFiles,
       includeTests: false,
-      // Land under the SAME chain as the backend row rather than creating a
-      // second, independent one — this is the pairing fix. When the pair
-      // linked nowhere at all (personal workspace / no hierarchy port), fall
-      // back to the same chainName the backend attempted, which will equally
-      // no-op through ensureLink's own workspace check.
       ...(pairDeliveryProjectId
         ? { deliveryProjectId: pairDeliveryProjectId }
         : { chainName: dto.projectName?.trim() || dto.repoName }),
@@ -695,8 +642,6 @@ export async function provisionMultiRepoFrontend(input: {
     );
     error =
       'Project created with its backend repository only. The frontend repository could not be provisioned, and anything created for it was removed.';
-    // Roll back a half-created frontend repo so a retry can reuse its name;
-    // the backend repo is fully provisioned and is still returned.
     if (!feProvisioningComplete && feRepoCreated) {
       await compensateMultiRepoProvision({
         support,
@@ -742,9 +687,6 @@ export async function provisionMultiRepoDeployments(input: {
     frontend,
   } = input;
 
-  // Each repository provisions its own hosting slot: the backend repo gets
-  // the Render target, the frontend repo (when it survived creation) gets
-  // the Vercel target. Both use the centralized platform credentials.
   const provisioningResults: DeploymentProvisioningResult[] = [
     await support.provisionDeploymentTargets({
       projectId: backendRow.id,
@@ -767,9 +709,6 @@ export async function provisionMultiRepoDeployments(input: {
       }),
     );
 
-    // The per-repo provisioning passes cannot see each other's targets, so
-    // cross-link the backend and frontend services here: the frontend gets
-    // the backend's API URL, the backend gets the frontend origin for CORS.
     try {
       await support.projectDeploymentProvisioningService.crossLinkServiceUrls({
         userId,
@@ -792,14 +731,6 @@ export async function provisionMultiRepoDeployments(input: {
   return combineDeploymentProvisioningResults(provisioningResults);
 }
 
-/**
- * The pair's deployment result when each repository provisioned its own
- * environment targets (finishMultiRepoPipeline). Neither repository's pass saw
- * the other's targets, so the halves are cross-linked here through the same
- * pass a hosted pair uses, one environment at a time: a frontend is only ever
- * handed its own environment's API URL, and a backend only its own
- * environment's frontend origin.
- */
 export async function linkMultiRepoEnvironmentDeployments(input: {
   support: ProjectProvisioningSupport;
   logger: Logger;
@@ -855,7 +786,6 @@ export function buildMultiRepoCreateResponse(input: {
   backendCommitUrl: string | null;
   frontend: MultiRepoFrontendProvision;
   deploymentProvisioning: DeploymentProvisioningResult;
-  /** The backend's environment pipeline, when the project has its own environments. */
   backendEnvironment?: EnvironmentPipelineResult | undefined;
 }): CreateProjectResponse {
   const environment = input.backendEnvironment;

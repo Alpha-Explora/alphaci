@@ -77,11 +77,6 @@ export class DeliveryProjectsController {
     );
   }
 
-  /**
-   * Deletes this Project (delivery project) together with every repository
-   * inside it. Destructive and irreversible — throttled tighter than the app
-   * default, matching DELETE /projects/:id.
-   */
   @Delete(':deliveryProjectId')
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   deleteDeliveryProject(
@@ -114,7 +109,6 @@ export class DeliveryProjectsController {
     );
   }
 
-  /** Active members (Developers and QA Team) of the Project. Lead/admin only. */
   @Get(':deliveryProjectId/members')
   listMembers(
     @Req() req: Request,
@@ -126,11 +120,6 @@ export class DeliveryProjectsController {
     );
   }
 
-  /**
-   * Adds a team member to the Project. A Developer gets GitHub Write on every
-   * repository of the Project (and on ones added later); QA only joins inside
-   * ALPHACI. Lead/admin only.
-   */
   @Post(':deliveryProjectId/members')
   addMember(
     @Req() req: Request,
@@ -144,7 +133,6 @@ export class DeliveryProjectsController {
     );
   }
 
-  /** Re-runs the Developers' grant fan-out (backfill after live sync is enabled). */
   @Post(':deliveryProjectId/members/sync')
   resyncMembers(
     @Req() req: Request,

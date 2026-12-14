@@ -69,12 +69,6 @@ export interface ListUsersOptions {
   offset: number;
 }
 
-/**
- * Read-only, cross-user data access for the admin views. Every query is fully
- * schema-qualified and NEVER selects secret-bearing columns (provider tokens,
- * encrypted env values, CI token secrets). Secrets are excluded at the source
- * here; the redaction layer in admin-user.view.ts is the second line of defense.
- */
 @Injectable()
 export class AdminRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -240,10 +234,6 @@ export class AdminRepository {
     return result.rows;
   }
 
-  /**
-   * Builds a parameterized ILIKE search clause over login / display_name / email.
-   * startIndex is the first positional parameter to use ($1, $2, ...).
-   */
   private buildSearchClause(
     search: string | undefined,
     startIndex: number,

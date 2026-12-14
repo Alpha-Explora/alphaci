@@ -241,11 +241,6 @@ export class OnpremReadinessService {
     return { checks };
   }
 
-  /**
-   * Whether releases can be signed and verified: a usable signing source, and a
-   * trust entry that verifies its key ID. Cloud KMS is the production path; the
-   * lab key is accepted only as a lab-only source.
-   */
   private async releaseSigningStatus(): Promise<{
     status: ReadinessCheck['status'];
     message: string;
@@ -436,11 +431,6 @@ export class OnpremReadinessService {
     );
   }
 
-  /**
-   * Only for a linked environment: one half of a two-repository pair whose
-   * other half runs the same environment on the same machine. Every other
-   * environment's readiness is unchanged.
-   */
   private async serviceLinkCheck(
     machineId: string,
     projectId: string,

@@ -348,7 +348,6 @@ describe('repoSwitchPresentation', () => {
     ]);
   });
 
-  // The Tone-Testing Project: three test pairs and two apps under one Project.
   const crowded = folder({
     repositories: [
       repo({ projectId: 'a-fe', repoFullName: 'Org/asfasga-fe' }),
@@ -368,8 +367,6 @@ describe('repoSwitchPresentation', () => {
     ],
   });
 
-  // Every repository, each pair's halves side by side (frontend first) where
-  // the pair's first half stood; the pair's name heads its first half.
   const crowdedSwitch = [
     ['FRONTEND', 'asfasga-fe', 'asfasga', true],
     ['BACKEND', 'asfasga-be', 'asfasga', false],

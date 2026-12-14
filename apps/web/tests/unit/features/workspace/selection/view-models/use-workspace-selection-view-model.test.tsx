@@ -53,10 +53,6 @@ describe('useWorkspaceSelectionViewModel', () => {
       snapshot: ReturnType<typeof useWorkspaceSelectionViewModel> | null;
     } = { snapshot: null };
     function Probe() {
-      /* A probe component exists to hand the hook's return value back to the
-       * test, which is the one case this rule cannot model: the write is the
-       * point, and there is no effect to move it into without changing what is
-       * being asserted. */
       // eslint-disable-next-line react-hooks/immutability
       captured.snapshot = useWorkspaceSelectionViewModel({
         enabled: true,
@@ -225,8 +221,6 @@ describe('useWorkspaceSelectionViewModel', () => {
       ]);
     });
 
-    /* Both lists are published in one update, so a remembered selection of a
-     * team the admin is not in is not reset to their first own team. */
     it('keeps a remembered other-team selection', async () => {
       window.localStorage.setItem('flowci.workspaceId', 'workspace-9');
       mockedGetWorkspaces.mockResolvedValue(mine);
@@ -255,7 +249,6 @@ describe('useWorkspaceSelectionViewModel', () => {
       const captured = await renderAdmin(false);
       expect(mockedGetVisibleTeams).not.toHaveBeenCalled();
       expect(captured.vm?.otherTeams).toEqual([]);
-      // A non-member team is not selectable: the selection falls back.
       expect(captured.selectedId).toBe('workspace-1');
     });
   });

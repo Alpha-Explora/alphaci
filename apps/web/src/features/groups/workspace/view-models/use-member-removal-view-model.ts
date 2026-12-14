@@ -16,7 +16,6 @@ export interface MemberRemovalViewModel {
   remove: (member: GroupMember) => Promise<void>;
 }
 
-/** Removing a member from the roster: confirm, remove, mark the row removed. */
 export function useMemberRemovalViewModel({
   groupId,
   onMembersChange,

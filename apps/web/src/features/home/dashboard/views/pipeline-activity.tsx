@@ -23,8 +23,6 @@ import type {
 import { QuickActionRunIcon } from './dashboard-chrome';
 import { EASE_OUT, sectionVariants } from './motion';
 
-/* ── Sparkline of recent run outcomes (oldest → newest, left → right) ───────── */
-
 export function RunSparkline({
   outcomes,
   reduced,
@@ -57,8 +55,6 @@ export function RunSparkline({
   );
 }
 
-/* ── Run activity card — the star: a full-width horizontal pipeline track ───── */
-
 const runListVariants = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.07, delayChildren: 0.05 } },
@@ -82,7 +78,6 @@ export function RunActivityCard({
   run: RunGroup;
   reduced: boolean | null;
   featured?: boolean;
-  /** Repository → ALPHACI project id; the card opens that Project's Pipeline tab. */
   projectIds?: ReadonlyMap<string, string> | null;
 }>) {
   const repoShort = shortRepoName(run.repoFullName);
@@ -195,8 +190,6 @@ export function RunCardSkeleton() {
   );
 }
 
-/* ── Pipeline Activity — the animated runs hero ─────────────────────────────── */
-
 interface AttentionItem {
   tone: string;
   label: string;
@@ -251,8 +244,6 @@ export function PipelineActivity({
         </div>
       </div>
 
-      {/* Operational signal folded in from the retired scope banner:
-         the one line answering "is anything wrong?". */}
       <PipelineSignals loading={loading} attentionItems={attentionItems} />
       <RunsStream
         loading={loading}
@@ -262,7 +253,6 @@ export function PipelineActivity({
         projectIds={projectIds}
       />
 
-      {/* Recent outcomes sparkline pinned at the foot of the hero. */}
       <div className="runs-outcomes ops-block">
         <span className="ops-block-label">Recent outcomes</span>
         <RunSparkline outcomes={stats.outcomes} reduced={reduced} />

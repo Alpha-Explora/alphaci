@@ -1,10 +1,3 @@
-/* Pure rules for the project page's repository switch. No React, no fetch.
- *
- * The page reads GET /projects/:projectId/folder and, when the repository sits
- * in a Project with two or more repositories, titles itself with the Project
- * and offers a switch to the sibling repositories' pages. Everything the view
- * needs — options, links, labels — is derived here so it can be tested
- * without a DOM. */
 import type {
   FolderRepoRole,
   ProjectFolderRepository,
@@ -29,13 +22,9 @@ const ROLE_LABELS: Record<FolderRepoRole, string> = {
   app: 'APP',
 };
 
-/** Shown for a repository whose role the server did not report. */
 const UNKNOWN_ROLE_LABEL = 'REPO';
 
-/** The tooltip on a switch option with no AlphaCI project behind it. */
 export const UNLINKED_REPO_HINT = 'Not linked to an AlphaCI project yet';
-
-/* ── Normalising ────────────────────────────────────────────────────────── */
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -69,11 +58,6 @@ function roleRank(role: FolderRepoRole | null): number {
   return role ? ROLE_ORDER.indexOf(role) : ROLE_ORDER.length;
 }
 
-/**
- * The folder, or null when the body is not one. A malformed repository row is
- * dropped rather than failing the page; the rows are kept in role order
- * (frontend, backend, service, app, then unknown), stable within a role.
- */
 export function normaliseProjectFolder(
   raw: unknown,
 ): ProjectFolderSummary | null {
@@ -98,14 +82,10 @@ export function normaliseProjectFolder(
   };
 }
 
-/* ── Rules ──────────────────────────────────────────────────────────────── */
-
-/** "FRONTEND", "BACKEND", "SERVICE", "APP" — or "REPO" when unknown. */
 export function roleLabel(role: FolderRepoRole | null | undefined): string {
   return role ? ROLE_LABELS[role] : UNKNOWN_ROLE_LABEL;
 }
 
-/** The short repository name: "Org/shop-fe" -> "shop-fe". */
 export function repoShortName(
   repo: Pick<ProjectFolderRepository, 'name' | 'repoFullName'>,
 ): string {
@@ -113,10 +93,6 @@ export function repoShortName(
   return repo.repoFullName.split('/').at(-1) || repo.repoFullName;
 }
 
-/**
- * The repository a Project opens on: its linked frontend, else the first
- * linked repository, else null (nothing in the Project has a page yet).
- */
 export function defaultRepoForFolder(
   folder: Pick<ProjectFolderSummary, 'repositories'> | null | undefined,
 ): ProjectFolderRepository | null {
@@ -126,14 +102,12 @@ export function defaultRepoForFolder(
   return linked.find((repo) => repo.role === 'frontend') ?? linked[0] ?? null;
 }
 
-/** A switch is worth drawing only when the Project has two or more repositories. */
 export function hasRepoSwitch(
   folder: ProjectFolderSummary | null | undefined,
 ): folder is ProjectFolderSummary {
   return (folder?.repositories.length ?? 0) >= 2;
 }
 
-/** One option per repository, the page on screen marked current. */
 export function repoSwitchOptions(
   folder: ProjectFolderSummary,
   currentProjectId: string,
@@ -148,8 +122,6 @@ export function repoSwitchOptions(
       roleLabel: roleLabel(repo.role),
       label: repoShortName(repo),
       pairName: pair,
-      // The pair's name heads its first half; the halves then show only
-      // their role, since the name is the same for both.
       startsPair:
         pair !== null && (!previous || repoPairName(previous, all) !== pair),
       repoFullName: repo.repoFullName,
@@ -159,11 +131,6 @@ export function repoSwitchOptions(
   });
 }
 
-/**
- * Where a switch option goes: the sibling's page, on the tab the viewer is on.
- * A tab the target does not show (or an unknown hash) falls back to Overview,
- * so a switch never lands on a hidden panel.
- */
 export function switchHref(
   targetProjectId: string,
   currentHash: string | null | undefined,
@@ -175,13 +142,6 @@ export function switchHref(
   return `/projects/${encodeURIComponent(targetProjectId)}#${tab}`;
 }
 
-/**
- * The Projects page opened on this Project's detail (repositories, Move,
- * checklists, Delete), with its team selected in the header. Null when the
- * folder does not say which team and Project it is — there is then nowhere
- * precise to send the viewer. (It was `/teams?section=projects&project=…`;
- * /teams still forwards such links here.)
- */
 export function manageProjectHref(
   folder:
     | Pick<ProjectFolderSummary, 'groupId' | 'deliveryProjectId'>
@@ -196,16 +156,13 @@ export function manageProjectHref(
   return `/workflows?${params.toString()}`;
 }
 
-/** The page as it was before Projects: no Project title, no switch. */
 export const SINGLE_REPO_PRESENTATION: RepoSwitchPresentation = {
   projectName: null,
   options: [],
 };
 
-/** A two-repository project's halves are named `<name>-fe` and `<name>-be`. */
 const PAIR_SUFFIX = /-(fe|be)$/i;
 
-/** `shop-fe` -> `shop`; null for a name that is not one half of a pair. */
 function pairStem(repo: ProjectFolderRepository): string | null {
   const name = repoShortName(repo);
   return PAIR_SUFFIX.test(name)
@@ -213,13 +170,6 @@ function pairStem(repo: ProjectFolderRepository): string | null {
     : null;
 }
 
-/**
- * Every repository linked to the Project, repeated roles included
- * (`store-web`, `admin-web`, `store-api`). The halves of a two-repository
- * pair (`shop-fe`, `shop-be`) are moved next to each other, frontend first,
- * where the pair's first half stood, so a Project holding several pairs reads
- * pair by pair instead of FRONTEND FRONTEND BACKEND BACKEND.
- */
 export function switchRepositories(
   folder: ProjectFolderSummary,
 ): ProjectFolderRepository[] {
@@ -238,7 +188,6 @@ export function switchRepositories(
   return ordered;
 }
 
-/** Stems with exactly one frontend and one backend half, frontend first. */
 function completePairs(
   repositories: ReadonlyArray<ProjectFolderRepository>,
 ): Map<string, [ProjectFolderRepository, ProjectFolderRepository]> {
@@ -260,10 +209,6 @@ function completePairs(
   return pairs;
 }
 
-/**
- * The pair a repository belongs to, by the name both halves share
- * (`shop-fe` -> `shop`), or null for a repository outside a complete pair.
- */
 export function repoPairName(
   repo: ProjectFolderRepository,
   repositories: ReadonlyArray<ProjectFolderRepository>,
@@ -273,12 +218,6 @@ export function repoPairName(
   return repoShortName(repo).replace(PAIR_SUFFIX, '');
 }
 
-/**
- * What the header draws for this folder. A named Project with two or more
- * repositories titles the page; the switch offers `switchRepositories`, and is
- * left out when that is fewer than two. No folder, one repository or a
- * nameless Project leaves the page as it was.
- */
 export function repoSwitchPresentation(
   folder: ProjectFolderSummary | null | undefined,
   currentProjectId: string,
@@ -294,11 +233,6 @@ export function repoSwitchPresentation(
   };
 }
 
-/**
- * How a switch option draws. A pair's name heads its first half once; the
- * halves then show only their role and are announced as "shop frontend".
- * `pendingId` is the project whose page is being opened, else null.
- */
 export function repoSwitchOptionDisplay(
   option: RepoSwitchOption,
   pendingId: string | null,
@@ -338,13 +272,10 @@ function availabilityDisplay(
   return {
     pending: pending || undefined,
     tooltip: option.disabled ? UNLINKED_REPO_HINT : undefined,
-    // In the tab row the name is hidden to fit beside nine tabs; the native
-    // tooltip still names the repository on hover.
     title: option.disabled ? undefined : option.label,
   };
 }
 
-/** The next enabled option index from `from`, moving by `step`, wrapping. */
 export function nextEnabledIndex(
   options: ReadonlyArray<Pick<RepoSwitchOption, 'disabled'>>,
   from: number,

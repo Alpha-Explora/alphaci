@@ -28,8 +28,6 @@ jest.mock(
   }),
 );
 
-/* The Project QA workspace owns its own view-models (tested in the checklists
- * domain); here it only has to be mounted with the right Project and role. */
 jest.mock('../../../../../../src/features/checklists/requirements', () => ({
   ProjectQaWorkspace: ({
     deliveryProjectId,
@@ -59,8 +57,6 @@ jest.mock('../../../../../../src/features/checklists/requirements', () => ({
 
 const mockSession = { appRole: 'lead' as string };
 
-/* The members block owns its view-model (tested in the groups domain); here
- * it only has to be mounted for the right Project, as a section. */
 jest.mock('../../../../../../src/features/groups/project-members', () => ({
   ProjectMembersSection: ({
     deliveryProjectId,
@@ -101,7 +97,6 @@ async function settle() {
   });
 }
 
-/** Polls until `check` stops throwing: for UI that leaves through an exit animation. */
 async function waitFor(check: () => void, timeoutMs = 2000) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -158,7 +153,6 @@ function button(
   );
 }
 
-/** A card's "Manage" control: the Project detail, beside the card's own link. */
 function manage(
   container: HTMLElement,
   folderName: string,
@@ -177,7 +171,6 @@ function link(
   );
 }
 
-/** A card's "Add repository": the wizard filed in that Project, beside Manage. */
 function addToCard(
   container: HTMLElement,
   folderName: string,
@@ -187,7 +180,6 @@ function addToCard(
   );
 }
 
-/** dp-1 (testfinals) has a Feature; dp-2 (wallet) has none yet. */
 function featureSnapshot(
   overrides: Parameters<typeof foldersWire>[0] = {},
   counts: number[] = [1, 0],
@@ -208,7 +200,6 @@ describe('Features before repositories', () => {
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
 
-    // testfinals has a Feature: the link as before.
     expect(addToCard(container, 'testfinals')?.getAttribute('href')).toBe(
       '/workflows?tab=setup&group=ws-1&project=dp-1',
     );
@@ -216,10 +207,8 @@ describe('Features before repositories', () => {
       container.querySelector('[aria-label="Add repository to wallet"]'),
     ).toBeNull();
     expect(container.textContent).not.toContain(NOTE);
-    // No nudge for a Developer.
     expect(container.textContent).not.toContain('Add a Feature so Developers');
 
-    // The detail still explains the restriction.
     await act(async () => manage(container, 'wallet')!.click());
     const action = container.querySelector('.pf-detail__actions button')!;
     expect(action.getAttribute('aria-disabled')).toBe('true');
@@ -244,7 +233,6 @@ describe('Features before repositories', () => {
     root = null;
     document.body.innerHTML = '';
 
-    // The Product owner wrote a Feature; the next read of the Projects says so.
     repo.list.mockResolvedValue(featureSnapshot({ canManage: false }, [1, 1]));
     container = await renderExplorer();
     expect(addToCard(container, 'wallet')?.getAttribute('href')).toBe(
@@ -272,7 +260,6 @@ describe('Features before repositories', () => {
     expect(cards[1].textContent).toContain(
       'Add a Feature so Developers can add repositories.',
     );
-    // A Product owner adds no repositories, blocked or not.
     expect(container.querySelector('.pf-card__add')).toBeNull();
 
     const nudge = container.querySelector<HTMLButtonElement>(
@@ -282,11 +269,9 @@ describe('Features before repositories', () => {
     const workspace = container.querySelector('[data-testid="qa-workspace"]')!;
     expect(workspace.getAttribute('data-project')).toBe('dp-2');
     expect(workspace.getAttribute('data-request')).toBe('1');
-    // The detail does not repeat the nudge: the Features section asks instead.
     expect(container.querySelector('.pf-nudge')).toBeNull();
     expect(container.textContent).not.toContain('Add a Feature so Developers');
 
-    // Writing the Feature retires the nudge without a reload.
     await act(async () =>
       container
         .querySelector<HTMLButtonElement>('[data-testid="feature-written"]')!
@@ -334,7 +319,6 @@ describe('ProjectExplorer', () => {
     expect(cards[0].textContent).toContain('testfinals');
     expect(cards[0].textContent).toContain('2 repositories');
     expect(cards[0].textContent).toContain('1 requirement');
-    // No BACKEND/FRONTEND chips on a card: the card is the Project.
     expect(cards[0].querySelector('.pf-chip, .pf-chips')).toBeNull();
     expect(cards[0].textContent).not.toMatch(/Frontend|Backend/);
     expect(cards[1].textContent).toContain('0 repositories');
@@ -342,11 +326,9 @@ describe('ProjectExplorer', () => {
     expect(container.querySelector('.pf-unfiled')?.textContent).toContain(
       'blaine',
     );
-    // The create actions moved to the page heading; the explorer draws none.
     expect(container.querySelector('.group-section-head')).toBeNull();
     expect(button(container, 'New Project')).toBeUndefined();
     expect(link(container, 'Create repository')).toBeUndefined();
-    // A Product owner creates Projects and never adds repositories.
     expect(lastActions?.createEmptyProject).toEqual(expect.any(Function));
     expect(lastActions?.addRepositoryHref).toBeNull();
     expect(container.querySelector('a.pf-card__add')).toBeNull();
@@ -393,7 +375,6 @@ describe('ProjectExplorer', () => {
       '/workflows?tab=setup&group=ws-1&project=dp-1',
     );
     expect(add.textContent).toBe('Add repository');
-    // A sibling of the card's link and of Manage, never nested inside the link.
     expect(add.closest('a.pf-card__open')).toBeNull();
     expect(add.parentElement).toBe(
       manage(container, 'testfinals')!.parentElement,
@@ -543,14 +524,11 @@ describe('ProjectExplorer', () => {
     expect(container.querySelector('.pf-detail__title')?.textContent).toBe(
       'testfinals',
     );
-    // A Product owner accepts and merges in PO Studio, not QA Studio.
     expect(link(container, 'Open PO Studio')?.getAttribute('href')).toBe(
       '/projects/proj-fe#po',
     );
     expect(container.textContent).not.toContain('Verify in QA Studio');
-    // A Product owner fills nothing: Developers add the repositories.
     expect(link(container, 'Add repository')).toBeUndefined();
-    // The Project's requirements and QA run, for this Project and this role.
     const workspace = container.querySelector('[data-testid="qa-workspace"]');
     expect(workspace?.getAttribute('data-project')).toBe('dp-1');
     expect(workspace?.getAttribute('data-role')).toBe('lead');
@@ -583,7 +561,6 @@ describe('ProjectExplorer', () => {
     const container = await renderExplorer();
     await act(async () => manage(container, 'testfinals')!.click());
 
-    // Members jumps to the members block on this screen; no second page.
     expect(link(container, 'Members')).toBeUndefined();
     const members = button(container, 'Members');
     if (offered) {
@@ -629,7 +606,6 @@ describe('ProjectExplorer', () => {
       (chip) => chip.getAttribute('href'),
     );
     expect(hrefs).toEqual(['/projects/proj-fe', '/projects/proj-be']);
-    // A Developer works from each repository's Checklists tab: no second copy here.
     expect(container.querySelector('[data-testid="qa-workspace"]')).toBeNull();
     expect(container.textContent).not.toContain('Requirements and QA');
   });
@@ -664,7 +640,6 @@ describe('ProjectExplorer', () => {
     expect(container.querySelector('.pf-empty-folder')?.textContent).toContain(
       'No repositories in this Project yet.',
     );
-    // Requirements belong to the Project, so they can be written before any repository exists.
     expect(
       container
         .querySelector('[data-testid="qa-workspace"]')
@@ -727,8 +702,6 @@ describe('ProjectExplorer', () => {
       deleteProviderResources: false,
       deleteSonarProjects: false,
     });
-    // The dialog leaves through a framer-motion exit animation, so it stays
-    // mounted for a few frames after the delete resolves.
     await waitFor(() =>
       expect(container.querySelector('[role="dialog"]')).toBeNull(),
     );
@@ -748,13 +721,11 @@ describe('ProjectExplorer', () => {
     expect(open?.getAttribute('href')).toBe('/projects/proj-fe');
     expect(open?.textContent).toContain('testfinals');
 
-    // Manage is a sibling of the card's link, never nested inside it.
     const manageButton = manage(container, 'testfinals')!;
     expect(manageButton.textContent).toBe('Manage');
     expect(manageButton.closest('a')).toBeNull();
     expect(manageButton.closest('.pf-card__head')).toBe(open?.parentElement);
 
-    // A Project with nothing linked has no page: its card opens the detail.
     expect(wallet.querySelector('a.pf-card__open')).toBeNull();
     expect(wallet.querySelector('button.pf-card__open')).not.toBeNull();
     expect(manage(container, 'wallet')).not.toBeNull();

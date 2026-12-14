@@ -2,7 +2,6 @@ import { Workbook } from 'exceljs';
 
 import type { QaHistoryEvent } from '../../infrastructure/qa-history.repository';
 
-/** The most events one export carries; older ones are summarised in a note row. */
 export const QA_HISTORY_EXPORT_MAX_EVENTS = 5000;
 
 const EVENT_LABELS: Record<string, string> = {
@@ -13,7 +12,6 @@ const EVENT_LABELS: Record<string, string> = {
   signed_off: 'QA sign-off',
 };
 
-/** What the payload adds, in one readable line (defect notes, severity, fix note, summary). */
 export function describePayload(payload: Record<string, unknown>): string {
   const parts: string[] = [];
   for (const key of [
@@ -32,11 +30,6 @@ export function describePayload(payload: Record<string, unknown>): string {
   return parts.join(' | ');
 }
 
-/**
- * The Dev and QA audit trail as an .xlsx file, newest first: who changed
- * what, from which state to which, and why. Values are written as plain text,
- * so nothing in a note is ever evaluated as a formula.
- */
 export async function renderQaHistoryWorkbook(input: {
   projectName: string;
   generatedAt: Date;

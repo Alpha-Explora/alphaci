@@ -10,8 +10,6 @@ export interface CompositionSubject {
 }
 
 export interface CapabilityResolverPort {
-  /** Subject-scoped. Hosted resolution may narrow by tenant. */
   for(subject: CompositionSubject): CapabilitySet;
-  /** Deployment composition for anonymous callers and boot checks. */
   deployment(): CapabilitySet;
 }

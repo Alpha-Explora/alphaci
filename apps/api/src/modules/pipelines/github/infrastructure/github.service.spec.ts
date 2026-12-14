@@ -208,13 +208,6 @@ describe('GithubService', () => {
     jest.restoreAllMocks();
   });
 
-  /*
-   * The page size is pinned because shrinking it caused an outage rather than
-   * a slowdown. One push runs five workflows on each of three branches, so a
-   * page of 20 was filled by a single afternoon's work, and the runs past the
-   * edge did not degrade gracefully: two declared branches read "no runs"
-   * while GitHub plainly had runs for both.
-   */
   describe('listWorkflowRuns paging', () => {
     const okJson = (body: unknown) => ({
       ok: true,
@@ -253,11 +246,6 @@ describe('GithubService', () => {
     });
   });
 
-  /*
-   * The member directory reads the org roster through here. It used to try
-   * only the caller's App installation; a database with no installation rows
-   * (a fresh or rebuilt one) therefore listed nobody, for every user.
-   */
   describe('readOrganizationMembers', () => {
     const roster = (logins: string[]) => ({
       ok: true,
@@ -396,11 +384,6 @@ describe('GithubService', () => {
     });
   });
 
-  /*
-   * QA reads the `uat` head from this list. GitHub sorts branches by name and
-   * returns 100 at a time, so a first-page-only read lost `uat` (and `main`)
-   * in any repository with more than 100 branches, and QA reported it missing.
-   */
   describe('listBranches', () => {
     const branch = (name: string) => ({
       name,
@@ -484,10 +467,6 @@ describe('GithubService', () => {
     });
   });
 
-  /*
-   * The scheduled role sweep demotes whoever is missing from the team-lead
-   * roster, so "could not read it" must never look like "nobody is in it".
-   */
   describe('readTeamRoster', () => {
     const page = (logins: string[]) => ({
       ok: true,
@@ -733,7 +712,6 @@ describe('GithubService', () => {
         account: { login, id: 99, type },
         repository_selection: 'all',
       });
-    // The successful path continues into linkInstallation's own three calls.
     const queueLink = () =>
       fetchMock
         .mockResolvedValueOnce(meta('Organization'))
@@ -976,7 +954,6 @@ describe('GithubService', () => {
     });
 
     it('resolves the enforced org installation app-to-org via the App JWT', async () => {
-      // 1) GET /orgs/{org}/installation — app-level lookup, no per-user linkage.
       fetchMock.mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -987,7 +964,6 @@ describe('GithubService', () => {
           repository_selection: 'all',
         }),
       });
-      // 2) POST installation access token.
       fetchMock.mockResolvedValueOnce({
         ok: true,
         json: async () => ({ token: 'organization-token' }),
@@ -1284,13 +1260,6 @@ describe('GithubService', () => {
       expect((error as GithubRepoDeleteError).code).toBe('not_found');
     });
 
-    /*
-     * Every 401 and 403 used to become `missing_scope`, with GitHub's body
-     * thrown away. Two real deletions were refused that way while the login
-     * requested delete_repo and the user was an organisation admin, so the
-     * advice to reconnect could not have helped. Each code now has to be
-     * earned by something in the response.
-     */
     const refused = (
       status: number,
       body = '',
@@ -1387,8 +1356,6 @@ describe('GithubService', () => {
         text: async () => '',
       });
 
-      // deleteRepo() would resolve to `false` here; deleteRepoForUser() must
-      // reject so the caller can surface the failure reason to the user.
       await expect(
         service.deleteRepoForUser('gh-token', 'tone', 'orders-api'),
       ).rejects.toThrow(GithubRepoDeleteError);
@@ -1540,7 +1507,6 @@ describe('GithubService', () => {
           }),
         }),
       );
-      // The personal /user/repos endpoint must never be reached.
       expect(fetchMock).not.toHaveBeenCalledWith(
         'https://api.github.com/user/repos',
         expect.anything(),
@@ -1595,10 +1561,6 @@ describe('GithubService', () => {
       },
     );
 
-    /* GitHub names the actual cause in the 403 body — "OAuth App access
-     * restrictions", "Resource not accessible by integration". Dropping it
-     * left only generic advice pointing at settings that were already
-     * correct, which is what turned one 403 into an investigation. */
     it.each([403, 401])(
       'includes the GitHub response body in the %s message',
       async (status) => {
@@ -1619,10 +1581,6 @@ describe('GithubService', () => {
     );
 
     it('refuses to create a repository when no enforced org is configured', async () => {
-      // There is no fallback org on purpose. A hardcoded one would turn a config
-      // failure into a silent write to whichever org it named — and on a
-      // deployment pointed at a sandbox, that means writing to production while
-      // reporting success. Refusing names the variable to set instead.
       const unconfiguredService = new GithubService(
         makeConfigService({
           ...appConfig,
@@ -1638,7 +1596,6 @@ describe('GithubService', () => {
         }),
       ).rejects.toThrow(/no.*destination org is configured/i);
 
-      // The point of the guard: nothing was created anywhere.
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
@@ -1699,7 +1656,6 @@ describe('GithubService', () => {
         'https://api.github.com/orgs/Alpha-Explora/repos',
         expect.objectContaining({ method: 'POST' }),
       );
-      // The personal /user/repos endpoint must never be reached.
       expect(fetchMock).not.toHaveBeenCalledWith(
         'https://api.github.com/user/repos',
         expect.anything(),
@@ -2032,8 +1988,6 @@ describe('GithubService', () => {
     });
 
     it('reports a 404 as no access, never as expired', async () => {
-      // A private repository answers a token that may not read Actions logs
-      // with a 404, which used to be mislabelled "log expired".
       fetchMock.mockResolvedValueOnce(reply(404));
       await expect(service.getJobLogs('t', 'o/r', 5)).resolves.toEqual({
         status: 'no-access',
@@ -2052,7 +2006,6 @@ describe('GithubService', () => {
     });
 
     it('still throws for a rate-limit 403 that outlasted the retries', async () => {
-      // Waiting longer than the inline cap returns the 403 to the caller.
       fetchMock.mockResolvedValueOnce(
         reply(403, 'rate limited', {
           'x-ratelimit-remaining': '0',
@@ -2086,7 +2039,6 @@ describe('GithubService', () => {
       headers: new Headers(),
     });
 
-    /** Routes each GitHub URL to a canned reply; unknown URLs are a 404. */
     function route(routes: Record<string, () => unknown>) {
       fetchMock.mockImplementation((url: string) => {
         const key = Object.keys(routes).find((k) => String(url).includes(k));
@@ -2196,7 +2148,6 @@ describe('GithubService', () => {
         event: null,
         kind: 'check-run',
       });
-      // No Actions check, so the workflow lookup is not even spent.
       expect(
         fetchMock.mock.calls.some((c) =>
           String(c[0]).includes('/actions/runs'),
@@ -2376,7 +2327,6 @@ describe('GithubService', () => {
         name: 'quality / Lint',
         workflowName: null,
         event: null,
-        // The job id needs no extra call, so it survives the failure.
         jobId: 9001,
       });
     });
@@ -2767,7 +2717,6 @@ describe('GithubService', () => {
           { message: 'API rate limit exceeded' },
           {
             'x-ratelimit-remaining': '0',
-            // Far enough out that fetchWithRetry gives up at once.
             'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600),
           },
         ),

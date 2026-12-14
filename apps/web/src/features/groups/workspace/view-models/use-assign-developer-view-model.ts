@@ -41,7 +41,6 @@ function assignmentFailure(cause: unknown): string {
   return 'The assignment could not be created. Please try again.';
 }
 
-/** Granting one active group member write access to a repository. */
 export function useAssignDeveloperViewModel({
   open,
   groupId,
@@ -57,8 +56,6 @@ export function useAssignDeveloperViewModel({
 }>): AssignDeveloperViewModel {
   const [userId, setUserId] = useState('');
   const [members, setMembers] = useState<GroupMember[]>([]);
-  // Each opening reads the members again: closing starts a new opening, and
-  // the list counts as loading until the read for this opening settles.
   const [opening, setOpening] = useState(0);
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -102,7 +99,6 @@ export function useAssignDeveloperViewModel({
     setSubmitting(true);
     setError(null);
     try {
-      // accessLevel defaults to 'write' — the only level defined this session.
       const assignment = await createRepositoryAssignment(repositoryId, {
         userId: trimmed,
       });

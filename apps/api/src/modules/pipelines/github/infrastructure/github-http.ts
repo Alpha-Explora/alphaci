@@ -22,17 +22,6 @@ export function githubTransportMessage(error: unknown): string {
 export class GithubHttp {
   constructor(private readonly logger: Logger) {}
 
-  /**
-   * Wraps fetch with bounded retry/backoff for GitHub rate limits.
-   *
-   * Retries only on 429 and rate-limit 403s — detected via response headers so
-   * the body is never consumed and remains readable by callers (a permission
-   * 403 is NOT retried because its x-ratelimit-remaining is non-zero). Honors
-   * Retry-After / X-RateLimit-Reset but caps the inline wait so a provisioning
-   * request can never hang past the platform's request timeout; if the reset is
-   * further out than the cap, the original response is returned for the caller
-   * to surface normally.
-   */
   async fetchWithRetry(
     input: Parameters<typeof fetch>[0],
     init?: Parameters<typeof fetch>[1],
@@ -76,14 +65,6 @@ export class GithubHttp {
     };
   }
 
-  /**
-   * Shared failure path for every workspace read.
-   *
-   * 404 comes back as null rather than thrown: an empty repository, a deleted
-   * branch, or a path that no longer exists are all normal states a browsing UI
-   * must render as "nothing here", not as an error banner. 409 is GitHub's
-   * answer for "this repository is empty", which is the same situation.
-   */
   async workspaceGet<T>(
     url: string,
     accessToken: string,
@@ -127,7 +108,6 @@ export class GithubHttp {
       }
     }
 
-    // Exponential backoff fallback: 1s, 2s, 4s.
     return 2 ** (attempt - 1) * 1000;
   }
 }

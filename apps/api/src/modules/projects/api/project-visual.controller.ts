@@ -27,19 +27,6 @@ const BRANCHES: readonly VisualBranch[] = ['uat', 'main'];
 const KINDS: readonly VisualImageKind[] = ['baseline', 'actual', 'diff'];
 const SNAPSHOT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,115}\.png$/;
 
-/**
- * The Visual tab's data: the latest Playwright run's screenshots against the
- * approved baselines, the images themselves, and approving a change.
- *
- * Kept thin: access (project visibility, the approver allow-list) lives in
- * ProjectVisualService. Mounted under the workspace path so the tab reads
- * beside Code, Pull requests and Pipeline runs, but its own controller
- * because, unlike those, nothing here calls GitHub.
- *
- *   GET  visual           - latest (or named) run for a branch; safe to poll
- *   GET  visual/image     - one PNG, cacheable for five minutes
- *   POST visual/approve   - promote changed/new snapshots to baselines
- */
 @Controller('projects/:projectId/workspace/visual')
 @UseGuards(SessionAuthGuard)
 export class ProjectVisualController {

@@ -82,10 +82,6 @@ const makeSubsRepo = () =>
     ensureDefaultFreeSubscription: jest.fn().mockResolvedValue(fakeFreeSub),
   }) as unknown as SubscriptionsRepository;
 
-/**
- * Default OAuthStateRepository mock: save() succeeds, findAndDelete() returns
- * a matching github record. Tests override these per-case as needed.
- */
 const makeOAuthStateRepo = (overrides?: Partial<OAuthStateRepository>) =>
   ({
     save: jest.fn().mockResolvedValue(undefined),
@@ -109,8 +105,6 @@ const makeSession = (data: Record<string, unknown> = {}) => ({
 const makeRequest = (sessionData: Record<string, unknown> = {}) =>
   ({ session: makeSession(sessionData) }) as unknown as Request;
 
-/** Inert by default: resolveSeedRole -> null makes AuthService fall back to
- *  the legacy ownership-only seed, and syncRoleForUser is a no-op. */
 function makeGithubTeamRoleService(
   overrides: Partial<GithubTeamRoleService> = {},
 ): GithubTeamRoleService {
@@ -146,8 +140,6 @@ async function createService(
       { provide: SubscriptionsRepository, useValue: subsRepo },
       { provide: SUBSCRIPTION_BOOTSTRAP, useValue: subsRepo },
       { provide: OAuthStateRepository, useValue: oauthStateRepo },
-      // Sync disabled by default so these tests continue to exercise the
-      // legacy org-ownership seeding path unchanged.
       {
         provide: GITHUB_TEAM_ROLE_PORT,
         useValue: makeGithubTeamRoleService(),
@@ -163,8 +155,6 @@ async function createService(
   };
 }
 
-// Helper: build a fetchMock sequence for a successful GitHub OAuth flow.
-// Provides: access_token response → user profile response.
 function mockSuccessfulGitHubFetch(
   fetchMock: jest.SpyInstance,
   profile: Partial<GitHubProfilePayload> = {},
@@ -271,8 +261,8 @@ describe('AuthService', () => {
       expect(url).toContain('client_id=gh-client-id');
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(oauthStateRepo.save).toHaveBeenCalledWith(
-        expect.any(String), // uuid state
-        'http://localhost:3000', // default returnTo
+        expect.any(String),
+        'http://localhost:3000',
         'github',
       );
     });
@@ -306,7 +296,7 @@ describe('AuthService', () => {
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(oauthStateRepo.save).toHaveBeenCalledWith(
         expect.any(String),
-        'http://localhost:3000', // evil.com rejected, fell back
+        'http://localhost:3000',
         'github',
       );
     });
@@ -330,10 +320,6 @@ describe('AuthService', () => {
     it('accepts returnTo URLs matching ALLOWED_ORIGIN_PATTERNS (new/preview deployments)', async () => {
       const { service, oauthStateRepo } = await createService();
       const req = makeRequest();
-      // This origin is NOT in ALLOWED_ORIGINS — it only matches the regex
-      // pattern. Before the fix this fell back to FRONTEND_URL (the stale
-      // deployment); it must now be preserved so the user returns to the
-      // frontend they actually logged in from.
       const returnTo =
         'https://cicd-workflow-newdeploy-ele-tribe.vercel.app/auth/callback?intent=login';
 
@@ -350,7 +336,6 @@ describe('AuthService', () => {
     it('rejects http:// returnTo origins even if they match a pattern shape', async () => {
       const { service, oauthStateRepo } = await createService();
       const req = makeRequest();
-      // Plain-HTTP can never match a pattern (HTTPS-only), so this falls back.
       await service.startGitHubAuth(
         req,
         'http://cicd-workflow-spoof.vercel.app/auth/callback',
@@ -359,7 +344,7 @@ describe('AuthService', () => {
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(oauthStateRepo.save).toHaveBeenCalledWith(
         expect.any(String),
-        'http://localhost:3000', // pattern rejected http://, fell back
+        'http://localhost:3000',
         'github',
       );
     });
@@ -414,15 +399,10 @@ describe('AuthService', () => {
         'unknown-state',
       );
       expect(url).toContain('auth=invalid_state');
-      // Regression guard: an expired/unknown state must land on the callback
-      // page (which renders the error), not the marketing homepage root.
       expect(url).toContain('/auth/callback');
     });
 
     it('returns auth=failed (not a 500) when the state DB lookup throws', async () => {
-      // Regression: a transient DB connection error during findAndDelete used to
-      // propagate out of the callback as an unhandled 500 because the lookup sat
-      // outside the try/catch. It must now degrade to an auth=failed redirect.
       const { service } = await createService(true, {
         findAndDelete: jest
           .fn()
@@ -474,7 +454,6 @@ describe('AuthService', () => {
 
     it('returns success after successful GitHub OAuth flow (new user)', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // findByGithubUserIdIncludingArchived returns null → new user path
       const { service } = await createService(true, undefined, {
         findByGithubUserIdIncludingArchived: jest.fn().mockResolvedValue(null),
       });
@@ -513,7 +492,6 @@ describe('AuthService', () => {
 
     it('hard-blocks a non-member when GITHUB_INTERNAL_ORG is set', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // Third fetch: org membership check → 404 (not a member).
       fetchMock.mockResolvedValueOnce({
         ok: false,
         status: 404,
@@ -540,15 +518,12 @@ describe('AuthService', () => {
       );
 
       expect(url).toContain('auth=not_authorized');
-      // No account is created for a blocked non-member.
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(usersRepo.upsertGitHubUser).not.toHaveBeenCalled();
     });
 
     it('surfaces a pending org invitation distinctly, with the org login for the accept link', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // Third fetch: org membership check → 200 with state 'pending' (the
-      // user was invited to the org but has not accepted the invitation).
       fetchMock.mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -577,16 +552,12 @@ describe('AuthService', () => {
       expect(url).toContain('auth=org_invite_pending');
       expect(url).toContain('org=acme-internal');
       expect(url).not.toContain('auth=not_authorized');
-      // Still denied: no session, no account row.
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(usersRepo.upsertGitHubUser).not.toHaveBeenCalled();
     });
 
     it('blocks with a distinct reason when org membership cannot be verified (e.g. 403)', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // Third fetch: org membership check → 403 (missing scope, or the org
-      // has OAuth App access restrictions that have not approved this app).
-      // This must NOT be conflated with a confirmed 404 non-member.
       fetchMock.mockResolvedValueOnce({
         ok: false,
         status: 403,
@@ -620,7 +591,6 @@ describe('AuthService', () => {
 
     it('blocks with a distinct reason when the membership check throws (network error)', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // Third fetch: org membership check throws (e.g. DNS/network failure).
       fetchMock.mockRejectedValueOnce(new Error('network unreachable'));
 
       const { service, usersRepo } = await createService(
@@ -649,7 +619,6 @@ describe('AuthService', () => {
 
     it('admits an org member and stamps them internal', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      // Third fetch: org membership check → active member.
       fetchMock.mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -684,16 +653,9 @@ describe('AuthService', () => {
 
     it('preserves is_internal (passes null) on the sold deployment where the org is unset', async () => {
       mockSuccessfulGitHubFetch(fetchMock);
-      const { service, usersRepo } = await createService(
-        true,
-        undefined,
-        {
-          findByGithubUserIdIncludingArchived: jest
-            .fn()
-            .mockResolvedValue(null),
-        },
-        // internalOrg defaults to '' → gating disabled, no membership check.
-      );
+      const { service, usersRepo } = await createService(true, undefined, {
+        findByGithubUserIdIncludingArchived: jest.fn().mockResolvedValue(null),
+      });
       const req = makeRequest();
 
       const url = await service.handleGitHubCallback(
@@ -703,8 +665,6 @@ describe('AuthService', () => {
       );
 
       expect(url).toContain('auth=success');
-      // null means "do not overwrite the shared flag"; brand-new rows default
-      // to false at the DB layer via COALESCE.
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(usersRepo.upsertGitHubUser).toHaveBeenCalledWith(
         expect.objectContaining({ isInternal: null }),
@@ -737,7 +697,6 @@ describe('AuthService', () => {
 
       expect(url).toContain('auth=archived_choice');
 
-      // Session must have pendingArchived but NOT userId or user.
       const s = session as unknown as Record<string, unknown>;
       expect(s['pendingArchived']).toBeDefined();
       expect(
@@ -956,7 +915,6 @@ describe('AuthService', () => {
     });
 
     it('returns { pending: false } when row is no longer archived', async () => {
-      // Row was restored in another tab — archivedAt is now null.
       const activeRow: ArchivedUserLookup = {
         id: 'user-1',
         login: 'testuser',
@@ -1010,7 +968,6 @@ describe('AuthService', () => {
         archivedAt,
         retentionDays: 30,
       });
-      // purgeAt = archivedAt + 30 days
       if (result.pending) {
         const purge = new Date(result.purgeAt);
         const expected = new Date(archivedAt);
@@ -1109,7 +1066,6 @@ describe('AuthService', () => {
       expect(s['pendingArchived']).toBeUndefined();
       expect(s['githubAccessToken']).toBe('tok-fresh');
 
-      // deleteById must NOT have been called — only hardDeleteByGithubUserId.
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(usersRepo.deleteById).not.toHaveBeenCalled();
     });

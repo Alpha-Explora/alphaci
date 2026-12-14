@@ -22,30 +22,8 @@ import {
   waitForHttp,
 } from './stack';
 
-/*
- * Full-stack journeys: the web app against the real API, not fixtures.
- *
- *   npm run test:fullstack -w @alphaci/web [-- --skip-build]
- *
- * Starts the API e2e suite's disposable Postgres, applies the migrations with
- * the self-hosted runner, starts the compiled API in self-hosted mode with
- * quick login on, builds and starts the web app (same origin, /api/v1 proxied
- * to the API), and runs journeys.spec.ts with Playwright
- * (playwright.config.ts here). Any page error, console error, failed or
- * 4xx/5xx same-origin request, or attempt by the browser, API or web server to
- * reach a non-loopback host fails the run. Everything is stopped at the end.
- * Arguments after --skip-build (or after --) go to `playwright test`.
- *
- * Writes test-results/fullstack/: report.json (the stack), one log per
- * process, and Playwright's HTML report (report/) with a trace and screenshot
- * of each failed test. Overwrites apps/web/.next.
- * --skip-build reuses apps/api/dist and a .next this runner built.
- */
-
 const REPORT_DIR = join(WEB_ROOT, 'test-results', 'fullstack');
 const PLAYWRIGHT_CLI = require.resolve('@playwright/test/cli');
-// The API usually answers within 6 s. Loading a freshly compiled dist/ while
-// `next build` saturates the machine has taken close to 60 s on Windows.
 const SERVICE_READY_MS = 120_000;
 
 interface Report {
@@ -104,7 +82,6 @@ async function step<T>(name: string, work: () => Promise<T> | T): Promise<T> {
   }
 }
 
-/** Runs the journeys against the started stack; a failed test throws. */
 async function runJourneys(baseUrl: string): Promise<void> {
   const args = process.argv
     .slice(2)

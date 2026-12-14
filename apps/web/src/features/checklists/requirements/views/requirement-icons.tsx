@@ -1,6 +1,3 @@
-/* Decorative icons for the requirements views. Each is aria-hidden: the
- * button or heading beside it always says the same thing in words. */
-
 function Glyph({
   children,
   size = 14,
@@ -39,7 +36,6 @@ export function ArrowDownIcon() {
   );
 }
 
-/** A requirement card's dropdown: points down closed, turned up (by CSS) when open. */
 export function ChevronDownIcon() {
   return (
     <Glyph size={13}>
@@ -64,7 +60,6 @@ export function RemoveIcon() {
   );
 }
 
-/** A Feature: a spark, something the product does. */
 export function FeatureIcon() {
   return (
     <Glyph size={16}>
@@ -73,7 +68,6 @@ export function FeatureIcon() {
   );
 }
 
-/** A System requirement: a shield, something every repository must hold to. */
 export function SystemIcon() {
   return (
     <Glyph size={16}>

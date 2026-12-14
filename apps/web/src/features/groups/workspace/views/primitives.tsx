@@ -20,8 +20,6 @@ import { isGroupManagerRole } from '../../model/groups-rules';
 
 const EASE_OUT: [number, number, number, number] = [0.25, 0, 0, 1];
 
-/* ── Breadcrumb ───────────────────────────────────────────────────────────── */
-
 export interface Crumb {
   label: string;
   href?: string;
@@ -57,8 +55,6 @@ export function Breadcrumb({ items }: { items: Crumb[] }) {
   );
 }
 
-/* ── Page header ──────────────────────────────────────────────────────────── */
-
 export function PageHeader({
   title,
   subtitle,
@@ -85,8 +81,6 @@ export function PageHeader({
   );
 }
 
-/* ── Section header ───────────────────────────────────────────────────────── */
-
 export function SectionHeader({
   title,
   count,
@@ -108,8 +102,6 @@ export function SectionHeader({
     </div>
   );
 }
-
-/* ── Group sub-navigation ─────────────────────────────────────────────────── */
 
 export function GroupSubNav({
   group,
@@ -143,8 +135,6 @@ export function GroupSubNav({
     </nav>
   );
 }
-
-/* ── State views ──────────────────────────────────────────────────────────── */
 
 function InfoIcon() {
   return (
@@ -271,11 +261,6 @@ export function StateView({
   );
 }
 
-/**
- * Renders the correct StateView for a non-ready resource state, or `null` when
- * ready. Centralizes the loading/empty/forbidden/notfound/error branching so
- * every page handles all five states identically.
- */
 export function ResourceBoundary({
   state,
   onRetry,
@@ -321,8 +306,6 @@ export function ResourceBoundary({
   return null;
 }
 
-/* ── Dialog ───────────────────────────────────────────────────────────────── */
-
 function dialogClasses(size: 'default' | 'wide'): {
   backdrop: string;
   panel: string;
@@ -337,7 +320,6 @@ function dialogClasses(size: 'default' | 'wide'): {
 
 const noSubscription = () => () => undefined;
 
-/** False on the server and while hydrating, true once mounted in a browser. */
 function useIsClient(): boolean {
   return useSyncExternalStore(
     noSubscription,
@@ -346,12 +328,6 @@ function useIsClient(): boolean {
   );
 }
 
-/**
- * Where a dialog renders. A wide sheet goes to <body>: inside a page panel
- * whose backdrop-filter or transform makes it the containing block, a
- * "fixed" sheet would centre on that panel and slide under the app header
- * at small heights. The default card stays where it always was.
- */
 function DialogLayer({
   portal,
   children,
@@ -376,11 +352,6 @@ function describedById(
   return description ? descId : undefined;
 }
 
-/**
- * "default": the 440px card every create/invite/assign dialog uses.
- * "wide": a landscape sheet, min(1100px, 94vw), whose header and footer stay
- * pinned while only the body scrolls (a full-screen sheet on phones).
- */
 export type DialogSize = 'default' | 'wide';
 
 export function Dialog({
@@ -397,17 +368,8 @@ export function Dialog({
   onClose: () => void;
   title: string;
   description?: string;
-  /**
-   * The id of a description the caller renders itself (inside a scrolling
-   * body, say). Takes the place of `description` for aria-describedby.
-   */
   describedBy?: string;
   size?: DialogSize;
-  /**
-   * Render the default card in <body> as well (a wide sheet always is). For a
-   * dialog opened from inside a panel that clips or contains fixed children,
-   * such as QA Studio's resizable checklist panel.
-   */
   portal?: boolean;
   children: ReactNode;
 }) {
@@ -417,22 +379,15 @@ export function Dialog({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const descId = useId();
-  /* The latest onClose for Escape. Callers often pass a new function every
-   * render; if the effect below depended on it, each re-render (a keystroke)
-   * would re-run it and pull focus back to the first field. */
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
   });
 
-  /* Focus the first field (or the one marked data-autofocus) on open and
-   * restore focus on close: once per opening, never on a re-render while open. */
   useEffect(() => {
     if (!open) return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
     const timer = window.setTimeout(() => {
-      // A field marked data-autofocus wins over the first one in the DOM
-      // (a side list of tabs can come before the field to type in).
       const panel = panelRef.current;
       const focusable =
         panel?.querySelector<HTMLElement>('[data-autofocus]') ??
@@ -475,8 +430,6 @@ export function Dialog({
               aria-modal="true"
               aria-labelledby={titleId}
               aria-describedby={describedById(describedBy, description, descId)}
-              /* Opacity and a short lift only, both compositor-friendly: no
-               scale, which re-rasterised the panel and its large shadow. */
               initial={reduced ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, y: 6 }}
@@ -548,12 +501,6 @@ function FormDialogFooter({
   );
 }
 
-/**
- * Dialog + form scaffolding shared by every create/invite/assign dialog:
- * submit + cancel actions, inline error, and a busy state. `size="wide"`
- * pins the title and the actions and scrolls only the body between them, so
- * Cancel and Create are never cut off, however short the window.
- */
 export function FormDialog({
   open,
   onClose,
@@ -577,7 +524,6 @@ export function FormDialog({
   error?: string | null;
   canSubmit?: boolean;
   size?: DialogSize;
-  /** See Dialog: render the default card in <body>. */
   portal?: boolean;
   onSubmit: () => void;
   children: ReactNode;
@@ -612,8 +558,6 @@ export function FormDialog({
       </Dialog>
     );
   }
-  // Wide: the description scrolls with the body, so at small heights only
-  // the title and the actions hold their room.
   return (
     <Dialog
       open={open}
@@ -636,8 +580,6 @@ export function FormDialog({
     </Dialog>
   );
 }
-
-/* ── Avatar ───────────────────────────────────────────────────────────────── */
 
 export function Avatar({
   login,

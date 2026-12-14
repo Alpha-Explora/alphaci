@@ -1,24 +1,3 @@
-/**
- * migrate-selfhost.ts
- *
- * Command-line entry for the self-hosted migration runner. The compiled file
- * runs in the production image with only node and the production dependencies:
- *
- *   node dist/src/scripts/migrate-selfhost.js            # apply pending migrations
- *   node dist/src/scripts/migrate-selfhost.js --dry-run  # list them, touch nothing
- *
- * Environment:
- *   DATABASE_URL          plain PostgreSQL connection string (preferred)
- *   DATABASE_URL_FILE     the same, read from a file (secret mount)
- *   SUPABASE_DB_URL       fallback, for parity with the SaaS scripts
- *   DATABASE_CA_CERT      optional PEM for TLS; falls back to SUPABASE_DB_CA_CERT
- *
- * TLS follows the backend's rule (postgresSslConfig): loopback hosts connect
- * without TLS, other hosts use TLS, and a pinned CA is used when one is set.
- *
- * Exit codes: 0 success, 1 migration or connection failure, 2 misconfiguration.
- */
-
 import { Client } from 'pg';
 
 import { applyFileEnv } from '../kernel/config/file-env';

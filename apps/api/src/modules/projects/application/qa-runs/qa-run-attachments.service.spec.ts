@@ -824,7 +824,6 @@ describe('QaRunAttachmentsService reads', () => {
   });
 });
 
-/** What a sync function throws, or undefined when it does not. */
 function thrown(fn: () => unknown): unknown {
   try {
     fn();

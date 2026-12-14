@@ -1,31 +1,10 @@
-// --- Starter browser-test pack ----------------------------------------------
-//
-// The files every frontend gets so its verify stage has something worth
-// running: pages load cleanly, internal links resolve, no serious
-// accessibility violations, and the home page looks the way it was approved.
-//
-// ONE source for two callers - the scaffold (new projects) and the "Add browser
-// tests" pull request (existing projects). Keeping the file contents here, and
-// nowhere else, is what stops the two from drifting into different packs.
-//
-// The generated sources are built from arrays of lines rather than template
-// literals on purpose: the specs themselves are full of `${}`-free string
-// concatenation and quotes, and a template literal here would make every one
-// of them an escaping puzzle.
-
 import type { ScaffoldFile } from './scaffold-file';
 
-/**
- * Where Playwright keeps approved screenshots. FLAT (no per-spec or
- * per-platform subfolders) because playwright-e2e.yml downloads the approved
- * PNGs from ALPHACI into `tests/e2e/__visual__/<name>.png` and nowhere else.
- */
 export const SNAPSHOT_PATH_TEMPLATE = '{testDir}/__visual__/{arg}{ext}';
 
 export const PLAYWRIGHT_CONFIG_PATH = 'playwright.config.ts';
 export const E2E_SUPPORT_PATH = 'tests/e2e/support.ts';
 
-/** The four checks. A repository "has the pack" when all four and support exist. */
 export const BROWSER_TEST_SPEC_PATHS = [
   'tests/e2e/pages.e2e-spec.ts',
   'tests/e2e/links.e2e-spec.ts',
@@ -33,16 +12,11 @@ export const BROWSER_TEST_SPEC_PATHS = [
   'tests/e2e/visual.e2e-spec.ts',
 ] as const;
 
-/** Everything `installed` is judged on: the four specs plus their shared helper. */
 export const BROWSER_TEST_REQUIRED_PATHS: readonly string[] = [
   ...BROWSER_TEST_SPEC_PATHS,
   E2E_SUPPORT_PATH,
 ];
 
-/**
- * The snippet a repository with its own playwright.config.ts needs, because
- * we never edit an existing config. Shown in the pull request body.
- */
 export const SNAPSHOT_CONFIG_SNIPPET = [
   'export default defineConfig({',
   '  // ...your existing options...',
@@ -51,26 +25,6 @@ export const SNAPSHOT_CONFIG_SNIPPET = [
   '});',
 ].join('\n');
 
-/**
- * Playwright configuration for the deployed-app suite.
- *
- * testDir and the `.e2e-spec.ts` suffix match what jest.config.ts already
- * excludes, so the two runners cannot pick up each other's files.
- *
- * The base URL arrives as E2E_BASE_URL, which playwright-e2e.yml sets from
- * the verify stage's resolved deployment hostname. There is no fallback to
- * localhost on purpose: a suite that quietly tests a dev server instead of
- * the deployment it was pointed at is worse than one that fails.
- *
- * A uat/main preview sits behind Vercel's Standard Protection, which answers
- * every request - Playwright's included - with a redirect to Vercel's own
- * SSO page rather than the app. VERCEL_AUTOMATION_BYPASS_SECRET is the
- * per-project key playwright-e2e.yml is handed when a Vercel frontend target
- * installed one (staged-workflow.builder.ts's uiTestJob); sent as a header,
- * it is Vercel's own documented way past that wall for CI. Unset - no Vercel
- * frontend target, or one that predates this - and the suite runs exactly as
- * it did before, against whatever E2E_BASE_URL resolves to unprotected.
- */
 export function buildPlaywrightConfig(): string {
   return [
     "import { defineConfig, devices } from '@playwright/test';",
@@ -137,7 +91,6 @@ export function buildPlaywrightConfig(): string {
   ].join('\n');
 }
 
-/** The routes and the console-error collector the specs share. */
 function buildSupport(): string {
   return [
     "import type { Page } from '@playwright/test';",
@@ -432,10 +385,6 @@ function buildVisualSpec(): string {
   ].join('\n');
 }
 
-/**
- * The starter pack's files, rooted at `prefix` (empty for the repository
- * root, `${dir}/` inside a workspace).
- */
 export function buildBrowserTestStarterFiles(prefix = ''): ScaffoldFile[] {
   return [
     {

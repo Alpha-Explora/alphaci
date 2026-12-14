@@ -14,7 +14,6 @@ export class QaHistoryRepository {
       itemId?: string;
       iterationId?: string;
       before?: { at: string; id: string };
-      /** Rows to read; the page size plus one so the caller can tell there is more. Default 51. */
       limit?: number;
     },
   ): Promise<QaHistoryEvent[]> {

@@ -24,8 +24,6 @@ import {
 type InboxViewModel = ReturnType<typeof useNotificationsInboxViewModel>;
 type InboxRow = InboxViewModel['rows'][number];
 
-/* ── Icons ─────────────────────────────────────────────────────────────────── */
-
 function InboxIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -45,8 +43,6 @@ function InboxIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-/* ── Page ──────────────────────────────────────────────────────────────────── */
-
 function NotificationsInboxContent() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
@@ -61,8 +57,6 @@ function NotificationsInboxContent() {
 
   const guest = status === 'signed-in' ? isGuest(session) : false;
 
-  /* The View owns no data. Everything below comes from the ViewModel, which is
-   * the only place that knows an API exists — see model/use-inbox.ts. */
   const notificationsVm = useNotificationsInboxViewModel(
     status === 'signed-in' && !guest,
     session?.user.id ?? null,
@@ -79,12 +73,10 @@ function NotificationsInboxContent() {
     router.push('/');
   }
 
-  /* ── Loading ── */
   if (status === 'loading') {
     return <PipelineLoader label="Loading inbox" />;
   }
 
-  /* ── Error ── */
   if (status === 'error') {
     return <SessionError error={error} onRetry={refresh} />;
   }
@@ -361,11 +353,6 @@ function NotificationRow({
         delay: reduced ? 0 : Math.min(row.index * 0.015, 0.3),
       }}
     >
-      {/* Stretched-link overlay (same technique as .notification-preferences-toggle's
-       * input/span pair): the whole row becomes the click/tap target via a real
-       * Link, while the Mark read button stays a sibling — never nested inside
-       * an anchor — and sits above it via z-index. Opening a notification marks
-       * it read without blocking navigation. */}
       {href ? (
         <Link
           href={href}
@@ -407,7 +394,6 @@ function NotificationAction({
   );
 }
 
-/** "QA & defects 3", "Pull requests & merges 2", …: only the kinds the list holds. Nothing for one kind or none. */
 function CategoryFilter({ vm }: Readonly<{ vm: InboxViewModel }>) {
   if (vm.categoryCounts.length < 2) return null;
   const options = [

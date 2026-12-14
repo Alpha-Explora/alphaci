@@ -117,7 +117,6 @@ export function MessageCard({ message: stored }: MessageCardProps) {
         gap: '0.35rem',
       }}
     >
-      {/* Title row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
         <span style={{ color: colors.icon, flexShrink: 0, display: 'flex' }}>
           <SeverityIcon severity={message.severity} />
@@ -135,7 +134,6 @@ export function MessageCard({ message: stored }: MessageCardProps) {
         </p>
       </div>
 
-      {/* Detail */}
       <p
         style={{
           margin: 0,
@@ -148,7 +146,6 @@ export function MessageCard({ message: stored }: MessageCardProps) {
         {message.detail}
       </p>
 
-      {/* Failure items list */}
       {message.items && message.items.length > 0 && (
         <ul
           // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none
@@ -173,7 +170,6 @@ export function MessageCard({ message: stored }: MessageCardProps) {
                 lineHeight: 1.45,
               }}
             >
-              {/* Severity-colored dot marker */}
               <span
                 aria-hidden="true"
                 style={{
@@ -210,7 +206,6 @@ export function MessageCard({ message: stored }: MessageCardProps) {
         </ul>
       )}
 
-      {/* Hint */}
       {message.hint && (
         <p
           style={{

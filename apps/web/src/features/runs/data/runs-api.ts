@@ -2,7 +2,6 @@ import type { RunsResponse } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
 
 export interface GetRunsOptions {
-  /** Narrow to the runs of the projects the caller can see in this team. */
   workspaceId?: string | null;
 }
 

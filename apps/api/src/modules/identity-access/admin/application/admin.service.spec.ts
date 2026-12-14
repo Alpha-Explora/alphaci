@@ -13,7 +13,6 @@ const SUPER = 'super-admin-id';
 const TARGET = 'target-id';
 
 function build(options: {
-  /** Platform role per user id — absent means an ordinary user. */
   platformRoles?: Record<string, PlatformRole>;
   targetAppRole?: AppRole;
   targetSpecialAccess?: string[];
@@ -96,9 +95,6 @@ describe('AdminService role changes', () => {
 
   describe('setAppRole', () => {
     it('lets a super-admin move another super-admin off Admin', async () => {
-      // The old rule froze a super-admin at 'admin'. It bought no safety:
-      // PlatformAdminGuard returns on the platform role before it ever reads
-      // app_role, so Console access survives the change.
       const { service, setAppRole } = build({
         platformRoles: { [SUPER]: 'super_admin', [TARGET]: 'super_admin' },
         targetAppRole: 'admin',

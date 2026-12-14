@@ -9,11 +9,6 @@ import type { ProvisionedProject } from '@/features/projects';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { studioChecksRenderer } from './studio-repository-checks';
 
-/**
- * The PO Studio tab: QA Studio's shell in its Product owner mode. The studio
- * belongs to the checklists domain; this file only adapts the project page's
- * panel contract to it. QA's results show read-only in the studio's own rail.
- */
 export function PoStudioTabPanel({
   project,
   vm,
@@ -24,7 +19,6 @@ export function PoStudioTabPanel({
   vm: ProjectDetailTabsViewModel;
   dangerZone?: ReactNode;
   qaScope?: QaScope;
-  /** The tab row's slot for the studio's preview controls (see ProjectDetailTabs). */
   studioToolbarSlot?: HTMLElement | null;
 }>) {
   return (

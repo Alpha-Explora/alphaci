@@ -8,7 +8,6 @@ import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { QaSemanticCoverageService } from '../application/qa-checklists/qa-semantic-coverage.service';
 import { requireUserId } from './qa-runs.controller';
 
-/** Semantic test coverage: acceptance criteria against QA test cases, read-only. */
 @Controller('delivery-projects/:deliveryProjectId/semantic-coverage')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')

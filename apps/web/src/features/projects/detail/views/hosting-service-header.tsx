@@ -31,7 +31,6 @@ import { DeploymentTargetEditor } from './deployment-target-editor';
 import { HostingMenu, type HostingMenuItem } from './hosting-menu';
 import { HostingPill, ProviderMark } from './hosting-status';
 
-/** With two or more services: which one the tab shows. */
 export function HostingServiceSelector({
   targets,
   selectedId,
@@ -72,21 +71,11 @@ interface ServiceHeaderProps {
   appRole?: AppRole;
   managementEnabled: boolean;
   vm: DeploymentTargetsViewModel;
-  /** Open this service's logs at mount: the Overview card asked for them. */
   logFocus: DeploymentLogFocus | null;
-  /** The tab's single provider notice, or null. */
   notice: string | null;
   onRetry: () => void;
 }
 
-/**
- * One service: its identity and status, its build settings in one line, Logs
- * and Sync, and a "⋯" menu for the rest (Edit build settings, Reinstall
- * deployment secrets, Open in <provider>, Detach). Editing and detaching open
- * inline under the header, the log console too. Mutations follow
- * `canManageHosting` exactly as the service cards did; the parent keys this
- * by target, so switching services resets what is open.
- */
 export function HostingServiceHeader(props: Readonly<ServiceHeaderProps>) {
   const { target, appRole, managementEnabled, vm } = props;
   const [editValues, setEditValues] =
@@ -242,11 +231,6 @@ function editItem(input: MenuInput): HostingMenuItem[] {
   ];
 }
 
-/**
- * Only a Developer or admin, only while target management is on, and only
- * once the server's own per-target descriptor offers it. An unavailable
- * reinstall stays invisible rather than adding a disabled entry.
- */
 function reinstallItem(input: MenuInput): HostingMenuItem[] {
   const { target, vm } = input;
   if (!input.managementEnabled || !canReinstallDeploymentSecrets(input.appRole))
@@ -279,8 +263,6 @@ function detachItem(input: MenuInput): HostingMenuItem[] {
 }
 
 function serviceMenuItems(input: MenuInput): HostingMenuItem[] {
-  // No "Open in Vercel/Render": the provider dashboards are ALPHACI's own
-  // accounts, and people work in ALPHACI and on their deployed sites only.
   return [...editItem(input), ...reinstallItem(input), ...detachItem(input)];
 }
 
@@ -297,7 +279,6 @@ function ServiceIdentity({ target }: Readonly<{ target: DeploymentTarget }>) {
 
 function ServiceMetaLine({ target }: Readonly<{ target: DeploymentTarget }>) {
   const meta = serviceMeta(target);
-  // A pushed image has no build or directory on the host; saying one would be wrong.
   if (!meta.builds)
     return <p className="hosting-service__meta">{meta.summary}</p>;
   return (
@@ -315,7 +296,6 @@ function ServiceMetaLine({ target }: Readonly<{ target: DeploymentTarget }>) {
   );
 }
 
-/** The tab's one provider notice: amber, with Retry. */
 function ProviderNotice({
   notice,
   onRetry,
@@ -401,10 +381,6 @@ function DetachConfirm({
   );
 }
 
-/**
- * The service's log console. Opened from the Overview card it scopes to that
- * card's deploy and scrolls into view; opened here, it starts on the last hour.
- */
 function TargetLogs({
   open,
   logFocus,

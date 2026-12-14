@@ -86,7 +86,6 @@ describe('requirementsRepository', () => {
         body: JSON.stringify(body),
       },
     );
-    // A broken row is dropped rather than crashing the list.
     expect(created.map((entry) => entry.id)).toEqual(['req-a', 'req-b']);
 
     mockedRequest.mockResolvedValue({ requirements: [] });

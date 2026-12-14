@@ -4,40 +4,15 @@ import type {
   QaVerdict,
 } from '../application/qa-runs/qa-runs.contracts';
 
-/**
- * Plain functions, not injectable classes -- same reasoning as
- * qa-run-access.rules.ts: this has no dependency to wire, so a function
- * keeps it pure data in, data out, and exhaustively unit-testable without a
- * DI container.
- *
- * The gate, verbatim from the task contract:
- *   headSha = the CURRENT head of the QA branch on GitHub (the branch tip,
- *     not a deployed commit). Unreadable -> headSha null, eligible false,
- *     reason "Could not read the uat branch head".
- *   checklists = every non-archived checklist shared to the project (already
- *     filtered by the caller's repository query -- this function trusts its
- *     input list is that set). None -> eligible false, reason "No QA
- *     checklist is shared to this project".
- *   For each checklist: approvedForHead = a run exists for (project,
- *     checklist, branch, headSha) AND it is signed off AND its active
- *     sign-off verdict is APPROVED. A run approved on an OLDER commit does
- *     not count -- the caller only ever looks a run up by the CURRENT
- *     headSha, so it is indistinguishable from "no run" here.
- *   eligible = headSha known AND >=1 checklist AND every checklist
- *     approvedForHead.
- */
-
 export interface QaPromotionRunCandidate {
   id: string;
   status: 'open' | 'signed_off';
-  /** The run's active sign-off verdict; null when open, or (defensively) signed off with no active sign-off row. */
   activeVerdict: QaVerdict | null;
 }
 
 export interface QaPromotionChecklistCandidate {
   id: string;
   name: string;
-  /** The run for (project, checklist, branch, headSha) exactly -- null when none exists for this commit. */
   run: QaPromotionRunCandidate | null;
 }
 
@@ -69,8 +44,6 @@ function evaluateChecklist(
   };
 
   if (headSha === null) {
-    // The top-level "Could not read the uat branch head" reason already
-    // covers this; a per-checklist reason here would only repeat it.
     return { ...base, verdict: null, runStatus: null, approvedForHead: false };
   }
 
@@ -120,9 +93,6 @@ function evaluateChecklist(
     };
   }
 
-  // Defensive: signed_off with no recorded active verdict. Should not
-  // happen (a signed_off run always has an active sign-off row), but this
-  // keeps the function total rather than throwing on a data inconsistency.
   reasons.push(`"${candidate.name}": signed off with no recorded verdict`);
   return {
     ...base,
@@ -156,42 +126,16 @@ export function evaluateQaPromotionGate(
   return { checklists, eligible, reasons };
 }
 
-// ---------------------------------------------------------------------
-// Per-Project gate (docs/design/project-requirements.md, section 3)
-// ---------------------------------------------------------------------
-
-/**
- * A repository may merge uat to main only when the LATEST SIGNED-OFF Project
- * run is APPROVED and still current for EVERY repository of the Project:
- *   - every repository's uat head was readable;
- *   - the Project has at least one requirement, and a signed-off run exists;
- *   - that run's active verdict is APPROVED (Rejected and Conditional block);
- *   - the run has a coverage row for every repository of the Project, and each
- *     captured head equals the repository's head now. A repository that moved,
- *     or that joined the Project after the run, makes the run stale for all;
- *   - the run PASSED every item the Iteration's requirements hold now (an
- *     item added after the run started was never verified), and no
- *     requirement changed after the sign-off. A delivered Iteration therefore
- *     never holds unfinished work, so the next one starts empty.
- *
- * Using the latest signed-off run (not "any approved run") means a later
- * Rejected sign-off on newer heads blocks even when an older run was approved.
- * A single-repository Project degenerates to the old per-repository rule: one
- * head, one run, the same verdict check. Open runs never count.
- */
 export interface QaProjectGateRepository {
   projectId: string;
   repoFullName: string;
-  /** The uat head now; null when it could not be read. */
   currentSha: string | null;
 }
 
 export interface QaProjectGateRun {
   id: string;
-  /** The run's active sign-off verdict; null only on a data inconsistency (defensive). */
   verdict: QaVerdict | null;
   signedAt: string;
-  /** The heads the run captured when it started. */
   coverage: ReadonlyArray<{ projectId: string; headSha: string }>;
 }
 
@@ -199,15 +143,8 @@ export interface QaProjectGateInput {
   repositories: readonly QaProjectGateRepository[];
   requirementCount: number;
   latestSignedOffRun: QaProjectGateRun | null;
-  /** Items of the Iteration's active requirements the signed-off run did not pass (0 without a run). */
   itemsNotPassed: number;
-  /**
-   * Items of the signed-off run the Product owner has not passed yet (0
-   * without a run, ADR-0014 amendment 12). Optional for callers that predate
-   * acceptance; absent counts as none.
-   */
   itemsNotAccepted?: number;
-  /** A requirement was created, edited, archived or had items changed after the sign-off. */
   requirementsChangedAfterSignoff: boolean;
 }
 

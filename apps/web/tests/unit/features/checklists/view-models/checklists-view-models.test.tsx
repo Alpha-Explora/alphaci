@@ -53,7 +53,6 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-/** Render a hook and hand back a getter for its latest value. */
 function renderHook<T>(useHook: () => T): () => T {
   let latest: T | undefined;
   const record = (value: T) => {

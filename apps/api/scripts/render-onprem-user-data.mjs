@@ -2,19 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// Renders cloud-init user-data for an on-prem Ubuntu VM. The enrollment code is read
-// from a file, never from the command line, and is checked before it goes into the
-// user-data. The output holds the code: keep it private and delete it after the VM
-// has enrolled.
-// Usage: node scripts/render-onprem-user-data.mjs --api <https URL> --archive-url <https URL>
-//          --archive-sha256 <hex> --code-file <path> [--out <path>]
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const imagesDirectory = path.join(root, 'deploy/onprem/images');
 const HTTPS_URL = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._~/-]*)?$/;
 
-// Only archives from 0.2.0 on take an enrollment code file. The archive is a remote
-// file here, so the renderer trusts the version the operator declares; the WSL builder
-// reads the manifest from the archive itself.
 const MINIMUM_ARCHIVE_VERSION = [0, 2, 0];
 
 function requireArchiveVersion(version) {
@@ -39,7 +30,6 @@ function requireHttpsUrl(value, label) {
     );
 }
 
-// Block scalars need every line of the inlined file indented under its `content: |` key.
 function indent(text) {
   return text
     .replace(/\n+$/, '')
@@ -67,8 +57,6 @@ export function renderUserData({
     );
   if (!/^[A-Za-z0-9_-]{43}$/.test(code ?? ''))
     throw new Error('The enrollment code is not in the issued format.');
-  // Function replacements: the inlined script contains `$` sequences that a string
-  // replacement would otherwise expand.
   return template
     .replace('{{ENROLLMENT_CODE}}', () => code)
     .replace('{{API_URL}}', () => apiUrl)

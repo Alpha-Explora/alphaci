@@ -52,15 +52,6 @@ const DOCKER_STUB = [
 
 const digest = (character: string) => 'sha256:' + character.repeat(64);
 
-/**
- * The on-prem host agent against the real release API, run in a Linux
- * container with Docker replaced by a recording stub. Failure modes: an
- * image pulled before the signature is checked; a release signed with another
- * key, or a changed manifest, deployed; an image pulled by tag; a release that
- * fails its health check left running, or reported healthy; the previous
- * release not restored; a support bundle that leaks the host token or lacks
- * what support needs.
- */
 describe('On-prem host agent', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
@@ -172,7 +163,6 @@ describe('On-prem host agent', () => {
     return (promoted.body as { id: string }).id;
   }
 
-  // Asynchronous: the agent calls back into this process's HTTP server.
   async function runAgent(extra: string[] = [], command = '') {
     writeFileSync(join(work, 'docker.log'), '');
     await promisify(execFile)(
@@ -263,7 +253,6 @@ describe('On-prem host agent', () => {
       ).id;
     const dev = await environment('dev', 0, 'non_production');
     const prod = await environment('main', 1, 'production');
-    // dev deploys through its workflow; production is the on-prem host's.
     for (const [environmentId, branch, provider, ownership, strategy] of [
       [dev, 'dev', 'render', 'flowci_managed', 'render_image_pushed'],
       [prod, 'main', 'onprem-compose', 'byo', 'provider_native'],
@@ -318,8 +307,6 @@ describe('On-prem host agent', () => {
     writeFileSync(join(work, 'compose.yaml'), 'services: {}\n');
     writeFileSync(join(work, 'docker'), DOCKER_STUB);
     mkdirSync(join(work, 'bin'));
-    // Keep real HTTP status checks, but omit retry delays for the scripted
-    // health endpoint. API calls retain the agent's actual curl arguments.
     writeFileSync(
       join(work, 'bin', 'curl'),
       [
@@ -465,7 +452,6 @@ describe('On-prem host agent', () => {
   it('writes a support bundle with the running release and none of the host token', async () => {
     const log = await runAgent([], 'support-bundle');
 
-    // The bundle asked Compose for state and logs, and pulled or started nothing.
     const calls = log.split('\n').filter(Boolean);
     expect(calls).toEqual([
       'version --format docker {{.Server.Version}}',

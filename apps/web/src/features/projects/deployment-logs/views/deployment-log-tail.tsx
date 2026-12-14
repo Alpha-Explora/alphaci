@@ -18,18 +18,11 @@ import {
 export interface DeploymentLogTailProps {
   projectId: string;
   targetId: string;
-  /** The current deploy's window. `endTime: null` while it is the live one. */
   logWindow: LogWindow;
-  /** The host's display name, from the backend's provider descriptor. */
   providerLabel: string;
-  /** Opens the full console for this target. Omitted, the link is not shown. */
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
 }
 
-/**
- * Said under a live tail that has been silent for a while, so a sleeping free
- * instance does not read as a stale or broken log.
- */
 function QuietNote({ since, now }: Readonly<{ since: string; now: number }>) {
   return (
     <p className="deploy-logs-tail__quiet">
@@ -40,11 +33,6 @@ function QuietNote({ since, now }: Readonly<{ since: string; now: number }>) {
   );
 }
 
-/**
- * The Production Deployment card's log slot for a backend target: the current
- * deploy's build and runtime lines, live-tailed, in about the space the page
- * thumbnail takes on a frontend card.
- */
 export function DeploymentLogTail({
   projectId,
   targetId,

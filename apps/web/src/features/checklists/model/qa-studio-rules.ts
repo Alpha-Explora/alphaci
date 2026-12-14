@@ -1,8 +1,3 @@
-/* Pure QA Studio rules: which environment can be tested, the devices and the
- * hardware frames drawn around them, the resolutions a device can be viewed at,
- * the scale a device is drawn at, how the studio shares its width, and what the
- * floating checklist's launcher says. No React, no fetch. */
-
 import type {
   ProjectBranchPreview,
   ProjectPreviewsResponse,
@@ -13,28 +8,15 @@ import { normalizeRunAutomation } from './qa-automation-rules';
 import { passedLabel } from './qa-run-rules';
 import type { QaRun } from './qa-run-types';
 
-/* ── Environments ────────────────────────────────────────────────────────── */
-
-/**
- * QA Studio tests one environment: the hosted QA branch. It mirrors the
- * backend's `QA_BRANCH` (kernel/config/pipeline-branches.ts), which refuses a
- * QA run on any other branch, so the studio never offers one.
- */
 export { QA_BRANCH };
 
 export interface StudioEnvironment {
-  /** Stable across reloads: one branch can be deployed by two targets. */
   key: string;
   branch: string;
   label: string;
   preview: ProjectBranchPreview;
 }
 
-/**
- * A page a tester can look at. Backend targets whose card shows logs are left
- * out: there is no page to click through. A backend older than the `surface`
- * field sends none, and that has always meant a page.
- */
 function isPageEnvironment(preview: ProjectBranchPreview): boolean {
   return preview.surface === undefined || preview.surface === 'page';
 }
@@ -47,11 +29,6 @@ function environmentKey(preview: ProjectBranchPreview): string {
   return `${preview.targetId}:${preview.branch}`;
 }
 
-/**
- * The QA branch's page deployments, in the order received. Every other hosted
- * branch — main included — is left out: QA runs are only accepted on the QA
- * branch. Two targets deploying it are told apart by name.
- */
 export function studioEnvironments(
   previews: Pick<ProjectPreviewsResponse, 'branches'> | null,
 ): StudioEnvironment[] {
@@ -67,14 +44,12 @@ export function studioEnvironments(
   }));
 }
 
-/** The first QA deployment, or null when the QA branch is not deployed. */
 export function defaultEnvironmentKey(
   environments: ReadonlyArray<StudioEnvironment>,
 ): string | null {
   return environments[0]?.key ?? null;
 }
 
-/** The chosen environment, or the default when the choice is gone. */
 export function resolveEnvironment(
   environments: ReadonlyArray<StudioEnvironment>,
   selectedKey: string | null,
@@ -85,18 +60,14 @@ export function resolveEnvironment(
   return environments.find((env) => env.key === fallback) ?? null;
 }
 
-/** What the studio says when the QA branch has no page deployment. */
 export const NO_QA_ENVIRONMENT = {
   title: `No ${QA_BRANCH} deployment yet`,
   text: `QA Studio tests the ${QA_BRANCH} environment — the branch QA signs off before it is promoted to main. Once ${QA_BRANCH} has a frontend deployment, it opens here.`,
   runText: `QA runs are recorded against ${QA_BRANCH}. Once it is deployed, its run appears here.`,
 } as const;
 
-/* ── Devices ─────────────────────────────────────────────────────────────── */
-
 export type DevicePresetId = 'desktop' | 'tablet' | 'mobile';
 
-/** The hardware drawn around the screen. */
 export type DeviceFrame = 'browser' | 'tablet' | 'phone';
 
 export type DeviceOrientation = 'portrait' | 'landscape';
@@ -104,7 +75,6 @@ export type DeviceOrientation = 'portrait' | 'landscape';
 export interface DevicePreset {
   id: DevicePresetId;
   label: string;
-  /** CSS pixels, as the page under test sees them (portrait for rotatable devices). */
   width: number;
   height: number;
   frame: DeviceFrame;
@@ -142,25 +112,16 @@ export function devicePreset(id: DevicePresetId): DevicePreset {
   return DEVICE_PRESETS.find((preset) => preset.id === id) ?? DEVICE_PRESETS[0];
 }
 
-/** "1440 × 900". */
 export function dimensionsLabel(
   size: Readonly<{ width: number; height: number }>,
 ): string {
   return `${size.width} × ${size.height}`;
 }
 
-/* ── Resolutions ─────────────────────────────────────────────────────────── */
-
-/**
- * One size a device class can be viewed at. Rotatable classes list PORTRAIT
- * sizes; landscape swaps them (see resolveDeviceDimensions).
- */
 export interface ResolutionPreset {
-  /** Stable and storable: "1920x1080". */
   id: string;
   width: number;
   height: number;
-  /** The hardware this size stands for ("iPhone 14"), when it stands for one. */
   name: string | null;
 }
 
@@ -200,10 +161,8 @@ export const RESOLUTION_PRESETS: Readonly<
   ],
 };
 
-/** The select's value for "Custom…": not a size, so it can never collide with a preset id. */
 export const CUSTOM_RESOLUTION_OPTION = 'custom';
 
-/** What a typed size may be, in CSS pixels: a viewport outside this is not a real screen. */
 export const CUSTOM_RESOLUTION_LIMITS = {
   minWidth: 320,
   maxWidth: 3840,
@@ -211,19 +170,15 @@ export const CUSTOM_RESOLUTION_LIMITS = {
   maxHeight: 2400,
 } as const;
 
-/** The size a class opens at: its device preset's own. */
 export function defaultResolutionId(deviceId: DevicePresetId): string {
   const preset = devicePreset(deviceId);
   return resolutionPreset(preset.width, preset.height).id;
 }
 
-/** A class's size, as chosen: a preset, or a typed size (`choice` is what gets remembered). */
 export interface Resolution {
-  /** A preset id, or "custom:1500x900". */
   choice: string;
   width: number;
   height: number;
-  /** Null for a typed size. */
   preset: ResolutionPreset | null;
 }
 
@@ -241,7 +196,6 @@ function isValidCustomSize(width: number, height: number): boolean {
   );
 }
 
-/** The storable choice for a typed size. Not validated here: resolveResolution falls back from a bad one. */
 export function customResolutionChoice(width: number, height: number): string {
   return `custom:${width}x${height}`;
 }
@@ -259,12 +213,6 @@ function parseCustomChoice(stored: string | null): Resolution | null {
   };
 }
 
-/**
- * A class's size from what storage (or the picker) holds. Anything this build
- * does not know — nothing stored, a preset since dropped, a hand-edited or
- * out-of-range custom size, a size stored for another class — is the class's
- * default, so a stale preference can never leave the frame without a size.
- */
 export function resolveResolution(
   deviceId: DevicePresetId,
   stored: string | null,
@@ -285,7 +233,6 @@ export function resolveResolution(
   };
 }
 
-/** The option's text: "1920 × 1080", or "390 × 844 · iPhone 14". */
 export function resolutionLabel(preset: ResolutionPreset): string {
   return preset.name
     ? `${dimensionsLabel(preset)} · ${preset.name}`
@@ -300,7 +247,6 @@ function wholeNumber(raw: string): number | null {
   return /^\d{1,5}$/.test(text) ? Number(text) : null;
 }
 
-/** The typed width and height, as numbers within the limits, or what to tell the tester. */
 export function validateCustomResolution(
   widthRaw: string,
   heightRaw: string,
@@ -326,15 +272,9 @@ export function validateCustomResolution(
 export interface DeviceDimensions {
   width: number;
   height: number;
-  /** What the viewport actually is: Desktop is always landscape. */
   orientation: DeviceOrientation;
 }
 
-/**
- * The viewport the page lays out at: the chosen `size` (the preset's own by
- * default). Landscape swaps a rotatable device's sides; a device that cannot
- * rotate keeps its size whatever was asked.
- */
 export function resolveDeviceDimensions(
   preset: DevicePreset,
   orientation: DeviceOrientation,
@@ -354,15 +294,6 @@ export function orientationLabel(orientation: DeviceOrientation): string {
   return orientation === 'landscape' ? 'Landscape' : 'Portrait';
 }
 
-/**
- * The chrome around the screen, in on-screen pixels: a tablet's bezel, a
- * phone's chassis. Desktop has none: the page under test is drawn edge to edge,
- * not inside a mock browser window. The screen sits inside these insets and
- * nothing is ever drawn over it, so a site's fixed header is never covered.
- * `outsetX`/`outsetY` are hardware drawn past the frame's edge (a phone's side
- * buttons). The chrome does not scale with the device: it stays legible, and
- * only the screen shrinks to fit.
- */
 export interface FrameChrome {
   top: number;
   right: number;
@@ -389,9 +320,6 @@ const TABLET_CHROME: FrameChrome = {
   outsetY: 0,
 };
 
-/* A phone turned landscape is the same chassis turned a quarter: the top
- * bezel (island and speaker) goes left, the chin right, the side buttons to
- * the top and bottom edges. */
 const FRAME_CHROME: Record<
   DeviceFrame,
   Record<DeviceOrientation, FrameChrome>
@@ -425,7 +353,6 @@ export function frameChrome(
   return FRAME_CHROME[frame][orientation];
 }
 
-/** The chrome's total width and height, outsets included. */
 export function chromeSize(chrome: FrameChrome): {
   width: number;
   height: number;
@@ -436,19 +363,8 @@ export function chromeSize(chrome: FrameChrome): {
   };
 }
 
-/**
- * Never drawn smaller than this, however small the stage: a 0 or negative
- * scale would vanish. Low enough that the widest allowed size (3840) still
- * fits a 320px phone stage, so a big resolution scales down and never overflows.
- */
 export const MIN_DEVICE_SCALE = 0.05;
 
-/**
- * The scale that fits a device's screen, plus its unscaled chrome, into the
- * stage — by BOTH axes, so a 1440 × 900 desktop fits a short full-screen stage
- * as well as a narrow split pane. Never above 1 (a device is not drawn larger
- * than life). 1 before the stage has been measured.
- */
 export function fitDeviceScale(
   deviceWidth: number,
   deviceHeight: number,
@@ -469,13 +385,11 @@ export function fitDeviceScale(
   return Math.max(MIN_DEVICE_SCALE, Math.min(1, byWidth, byHeight));
 }
 
-/** "Scaled to 62%" when the device is drawn smaller than life, otherwise null. */
 export function scaleLabel(scale: number): string | null {
   if (scale >= 1) return null;
   return `Scaled to ${Math.round(scale * 100)}%`;
 }
 
-/** "Tablet · 1024 × 768 · Landscape": what the page lays out at (no orientation for Desktop). */
 export function viewportLabel(
   device: Pick<DevicePreset, 'label' | 'rotatable'>,
   dimensions: DeviceDimensions,
@@ -486,32 +400,15 @@ export function viewportLabel(
     : size;
 }
 
-/** "62%", the toolbar's short form of `scaleLabel`; null at life size. */
 export function scalePercent(scale: number): string | null {
   if (scale >= 1) return null;
   return `${Math.round(scale * 100)}%`;
 }
 
-/* ── The run rail ────────────────────────────────────────────────────────── */
-
-/**
- * The page under test gets the studio's width; the run panel (Checklist |
- * Playwright) is a rail on the studio's right edge, like the app's left rail:
- * a narrow strip that opens over the page on hover or keyboard focus, and a
- * pin that keeps it open and moves the page aside. Pinned or not is a
- * per-viewer, per-studio preference: pinning it in QA Studio is not a choice
- * for PO Studio. The rail stays mounted either way.
- */
 export function studioRailPinnedKey(studio: 'qa' | 'po'): string {
   return `alphaci.${studio}-studio.rail-pinned`;
 }
 
-/* ── The rail's strip ─────────────────────────────────────────────────────── */
-
-/**
- * "QA checklist · 3/5 passed", or just the title before a run exists: what
- * the closed rail says it holds. PO Studio's panel is its "Acceptance".
- */
 export function launcherLabel(
   run: Pick<QaRun, 'summary'> | null,
   title = 'QA checklist',
@@ -523,7 +420,6 @@ export type AutomationSignalTone = 'running' | 'failed' | 'passed' | 'none';
 
 export interface AutomationSignal {
   tone: AutomationSignalTone;
-  /** For screen readers: the dot is colour only. */
   label: string;
 }
 
@@ -543,10 +439,6 @@ function signalTone(
   return 'none';
 }
 
-/**
- * One dot for the run's CI stages: running wins (results are on the way),
- * then any failure, then a pass. Cancelled or absent stages say nothing.
- */
 export function automationSignal(
   run: { automation?: unknown } | null,
 ): AutomationSignal {
@@ -558,8 +450,6 @@ export function automationSignal(
   return { tone, label: SIGNAL_LABELS[tone] };
 }
 
-/* ── Address ─────────────────────────────────────────────────────────────── */
-
 function originOf(url: string, base?: string): URL | null {
   try {
     return new URL(url, base);
@@ -568,7 +458,6 @@ function originOf(url: string, base?: string): URL | null {
   }
 }
 
-/** The preview's origin with the path appended. Null for an unusable address. */
 export function previewPageUrl(
   previewUrl: string,
   path: string,
@@ -578,34 +467,25 @@ export function previewPageUrl(
   return new URL(path || '/', base.origin).toString();
 }
 
-/* ── The rail's width ─────────────────────────────────────────────────────── */
-
-/** The panel's default open width: 30rem at the root font size. */
 export const RAIL_WIDTH_DEFAULT = 480;
-/** Narrower than this and the tab bar and the test case rows no longer fit. */
 export const RAIL_WIDTH_MIN = 360;
-/** One arrow-key step on the panel's edge. */
 export const RAIL_WIDTH_STEP = 32;
-/** The page keeps at least this much beside the widest panel. */
 const RAIL_PAGE_MIN = 240;
 
 export function studioRailWidthKey(studio: 'qa' | 'po'): string {
   return `alphaci.${studio}-studio.rail-width`;
 }
 
-/** The widest the panel may be in panes this wide: the page keeps a strip, never below the minimum. */
 export function railWidthMax(panesWidth: number): number {
   return Math.max(RAIL_WIDTH_MIN, Math.round(panesWidth - RAIL_PAGE_MIN));
 }
 
-/** A width within [minimum, max], whole pixels. */
 export function clampRailWidth(width: number, max: number): number {
   return Math.round(
     Math.min(Math.max(width, RAIL_WIDTH_MIN), Math.max(RAIL_WIDTH_MIN, max)),
   );
 }
 
-/** A remembered width, or null (the default) for nothing, garbage or a value below the minimum. */
 export function parseRailWidth(raw: string | null): number | null {
   if (!raw) return null;
   const value = Number(raw);

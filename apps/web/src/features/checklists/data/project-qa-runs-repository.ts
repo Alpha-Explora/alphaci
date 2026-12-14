@@ -22,14 +22,6 @@ import type { QaSignoffInput } from '../model/qa-run-types';
 import type { SetTestCaseResultInput } from '../model/test-case-types';
 import { record } from '../model/wire-readers';
 
-/* The only place in the checklists domain that talks to the Project QA run
- * endpoints (docs/design/project-requirements.md, sections 2.4 and 2.5).
- *
- * Starting a run sends no body: the server reads every repository's uat head
- * itself, so a stale page can never start a run on heads that are no longer
- * deployed (ADR-0013 rule 4). Every Verification write carries the row
- * version read. Replies are normalised here. */
-
 const enc = encodeURIComponent;
 
 function runsPath(deliveryProjectId: string): string {
@@ -59,7 +51,6 @@ function projectReportOrThrow(raw: unknown): QaProjectReport {
 }
 
 export interface ProjectRunStart {
-  /** False when a run on the same heads already existed (it is returned instead). */
   created: boolean;
   run: ProjectQaRun;
 }
@@ -84,10 +75,6 @@ export const projectQaRunsRepository = {
     return run;
   },
 
-  /**
-   * Record Verification on one item. The reply is the run (or `{ run }`);
-   * null when it carried neither, so the caller reads the run again.
-   */
   async setVerification(
     deliveryProjectId: string,
     runId: string,
@@ -104,10 +91,6 @@ export const projectQaRunsRepository = {
     return runFromReply(raw);
   },
 
-  /**
-   * Record QA's result (or note) on one test case of a story. The reply is
-   * the run; null when it carried none, so the caller reads the run again.
-   */
   async setTestCaseResult(
     deliveryProjectId: string,
     runId: string,
@@ -147,11 +130,6 @@ export const projectQaRunsRepository = {
     );
   },
 
-  /**
-   * The Product owner passes or fails one item of a signed-off run. Failing
-   * reopens the run and returns the story to the Developers. The reply is the
-   * run; null when it carried none, so the caller reads the run again.
-   */
   async acceptItem(
     deliveryProjectId: string,
     runId: string,
@@ -168,11 +146,6 @@ export const projectQaRunsRepository = {
     return runFromReply(raw);
   },
 
-  /**
-   * "Run Playwright": starts the verify workflow on uat in every repository
-   * the run covers (or only `projectId`). The server picks the workflow and
-   * the ref; the 202 says where it started and where it could not.
-   */
   async dispatchAutomation(
     deliveryProjectId: string,
     runId: string,
@@ -185,17 +158,12 @@ export const projectQaRunsRepository = {
     return normalizeProjectDispatch(raw);
   },
 
-  /**
-   * The `qa-report/v2` JSON exactly as the server sent it, for Download JSON:
-   * a saved file must be the server's document, not the shape the page reads.
-   */
   reportBody(deliveryProjectId: string, runId: string): Promise<unknown> {
     return request<unknown>(
       `${runPath(deliveryProjectId, runId)}/report?format=json`,
     );
   },
 
-  /** The same report normalised for drawing. For a signed-off run it describes the frozen copy. */
   async report(
     deliveryProjectId: string,
     runId: string,
@@ -205,7 +173,6 @@ export const projectQaRunsRepository = {
     );
   },
 
-  /** The same report as GitHub-flavoured Markdown, ready to paste into a PR. */
   reportMarkdown(deliveryProjectId: string, runId: string): Promise<string> {
     return requestText(
       `${runPath(deliveryProjectId, runId)}/report?format=md`,
@@ -215,7 +182,6 @@ export const projectQaRunsRepository = {
     );
   },
 
-  /** The same report as an Excel workbook (.xlsx), one sheet per section. */
   reportExcel(deliveryProjectId: string, runId: string): Promise<Blob> {
     return requestBlob(
       `${runPath(deliveryProjectId, runId)}/report?format=xlsx`,
@@ -225,7 +191,6 @@ export const projectQaRunsRepository = {
     );
   },
 
-  /** Every Developer's items across the Project, in the four buckets. */
   async myItems(deliveryProjectId: string): Promise<ProjectMyItems> {
     return normalizeProjectMyItems(
       await request<unknown>(

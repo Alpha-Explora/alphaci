@@ -1,17 +1,3 @@
-/* Pure readers for a Project run's CI results and its "Run Playwright"
- * reply. No React, no fetch.
- *
- * The backend (qa-project-runs.service.ts, assembleRun) reads CI for every
- * repository the run covers, on the uat head the run captured, and sends:
- *
- *   automation              the first report per stage across repositories
- *   automationByRepository  [{ projectId, repoFullName, automation }]
- *   items[].automated       each automated item matched across repositories
- *
- * A backend from before that sends none of these. Every reader here accepts
- * anything — undefined, null, a partial object — and says "not sent" with
- * null, so the Playwright tab can tell an older server from "no results". */
-
 import { normalizeRunAutomation } from './qa-automation-rules';
 import type { QaRunAutomationResult } from './qa-automation-types';
 import type {
@@ -22,7 +8,6 @@ import type {
 } from './project-run-types';
 import { record, records, text, type Loose } from './wire-readers';
 
-/** The merged result, or null when the body has no `automation` key at all. */
 export function projectRunAutomationFrom(
   raw: Loose,
 ): QaRunAutomationResult | null {
@@ -40,7 +25,6 @@ function repositoryAutomationFrom(value: Loose): RepositoryAutomation | null {
   };
 }
 
-/** The per-repository breakdown, or null when the server sent none. */
 export function automationByRepositoryFrom(
   raw: Loose,
 ): RepositoryAutomation[] | null {
@@ -78,7 +62,6 @@ function failureFrom(value: Loose): ProjectDispatchFailure | null {
   };
 }
 
-/** The 202 reply: where the verify workflow started, and where it could not. */
 export function normalizeProjectDispatch(
   value: unknown,
 ): ProjectDispatchResult {

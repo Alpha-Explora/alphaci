@@ -11,7 +11,6 @@ const REPAIR_ACTIONS = [
   'mark_ignored',
 ] as const satisfies readonly ProjectDriftRepairAction[];
 
-/** Body of POST /projects/:id/drift/:findingId/repair. Omitted action = mark_ignored. */
 export class RepairDriftFindingDto {
   @IsOptional()
   @IsIn(REPAIR_ACTIONS)

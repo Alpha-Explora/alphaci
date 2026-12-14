@@ -24,13 +24,9 @@ export interface PendingOutboxEvent {
 export type OutboxEventHandler = (event: PendingOutboxEvent) => Promise<void>;
 
 export interface OutboxProcessingOptions {
-  /** Maximum number of handler failures before the row is quarantined. */
   maxAttempts?: number;
-  /** Delay before a retry becomes eligible, in seconds. */
   retryDelaySeconds?: number;
-  /** How long a claimed row remains owned by this relay, in seconds. */
   leaseSeconds?: number;
-  /** Maximum time spent awaiting one handler, in milliseconds. */
   handlerTimeoutMs?: number;
 }
 
@@ -75,10 +71,6 @@ export class OutboxRepository {
 
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Write an event on the caller's transaction. The business mutation and the
-   * event row are committed or rolled back together.
-   */
   async publishInTransaction(
     client: SqlExecutor,
     event: OutboxEventInput,
@@ -86,17 +78,10 @@ export class OutboxRepository {
     await this.insert(client, event);
   }
 
-  /** Strict durable write for a caller that owns no transaction. */
   async publishDurably(event: OutboxEventInput): Promise<void> {
     await this.insert(this.databaseService, event);
   }
 
-  /**
-   * Explicit best-effort seam for non-critical producers. Transactional
-   * business transitions must use publishInTransaction() instead; this method
-   * deliberately suppresses a queueing failure after the business mutation has
-   * already committed.
-   */
   async publishBestEffort(event: OutboxEventInput): Promise<void> {
     try {
       await this.publishDurably(event);
@@ -105,17 +90,6 @@ export class OutboxRepository {
     }
   }
 
-  /**
-   * Claim and process pending rows with short database transactions.
-   *
-   * The claim transaction uses row-level locking and a lease, then commits
-   * before any handler is invoked. This prevents external provider latency from
-   * holding a database connection or a process-wide lock. A crashed
-   * relay leaves its rows pending with an expired lease, so a later run can
-   * reclaim them. This is at-least-once delivery, not exactly-once delivery;
-   * downstream handlers must remain idempotent if a process dies after the
-   * side effect and before the published update.
-   */
   async processPending(
     handler: OutboxEventHandler,
     limit = 50,
@@ -148,20 +122,12 @@ export class OutboxRepository {
       ),
     ];
 
-    // A single outbox table can contain events owned by more than one context.
-    // A relay must pass its registered topic set explicitly; otherwise a newly
-    // introduced topic could be acknowledged by the wrong process. Ignore
-    // unknown topic strings here as a second fail-closed guard for callers
-    // that construct a topic list outside OutboxDispatcher.
     if (ownedTopics.length === 0) {
       return 0;
     }
 
     let processed = 0;
     for (let index = 0; index < boundedLimit; index += 1) {
-      // Claim one row at a time. Claiming a full batch at once would let the
-      // last row's lease expire while earlier rows are waiting on external
-      // handlers, allowing a second relay to replay work concurrently.
       const leaseToken = randomUUID();
       const row = await this.databaseService.withTransaction(async (client) => {
         const result = await client.query<OutboxRow>(

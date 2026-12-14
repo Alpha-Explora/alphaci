@@ -19,23 +19,6 @@ import { CreateBranchDto } from './dto/create-branch.dto';
 import { MergePullRequestDto } from './dto/merge-pull-request.dto';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
-/**
- * Views of a project's repository — Code, Pull requests and Pipeline runs —
- * and the pull-request actions taken from them (open, merge).
- *
- * Split from ProjectsController rather than added to it because these are the
- * only routes in the product that read GitHub live on every request. Keeping
- * them together makes the polling contract legible in one file — and makes it
- * obvious when someone adds a route that breaks it.
- *
- * The contract, in request terms:
- *   GET runs                  — safe to poll
- *   GET runs/:runId/jobs      — on open only
- *   GET jobs/:jobId/logs      — on open only, never polled
- *   GET runs/:runId/failure-log — on open only, never polled
- *   GET compare               — on open only, never polled
- *   GET files/commits         — once per opened folder or file, never polled
- */
 @Controller('projects/:projectId/workspace')
 @UseGuards(SessionAuthGuard)
 export class ProjectWorkspaceController {
@@ -67,10 +50,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * `path` empty lists the repository root. `ref` omitted resolves to the
-   * default branch server-side, so a cold open needs one request, not two.
-   */
   @Get('files')
   listFiles(
     @Req() req: Request,
@@ -87,10 +66,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * The latest commit for the path and for each entry the Code tab lists.
-   * Asked for once per opened folder or file, after its listing, never polled.
-   */
   @Get('files/commits')
   listFileCommits(
     @Req() req: Request,
@@ -135,13 +110,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * The error output of the job that failed in this run.
-   *
-   * Distinct from `jobs/:jobId/logs`, which needs the caller to already know
-   * which job to open. Here the caller has only a failed STAGE, and finding
-   * the job is the server's work.
-   */
   @Get('runs/:runId/failure-log')
   getRunFailureLog(
     @Req() req: Request,
@@ -187,10 +155,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * What a pull request from `head` into `base` would contain, before one
-   * exists. On open only, never polled: a comparison carries every diff.
-   */
   @Get('compare')
   compareBranches(
     @Req() req: Request,
@@ -207,13 +171,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * Open a pull request as the signed-in person.
-   *
-   * A refusal is a 200 with `created: false` and GitHub's own sentence, for
-   * the same reason as merge: "No commits between main and feature" is an
-   * answer rather than a failure of this endpoint.
-   */
   @Post('pull-requests')
   createPullRequest(
     @Req() req: Request,
@@ -242,13 +199,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * One pull request, its checks, and whether the viewer may approve it.
-   *
-   * Exists so deciding about a pull request does not require leaving for
-   * GitHub: the checks and the mergeable state are what the decision turns on,
-   * and the list response carries neither.
-   */
   @Get('pull-requests/:number')
   getPullRequestDetail(
     @Req() req: Request,
@@ -264,13 +214,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * Merge a pull request from inside the product.
-   *
-   * A refusal is a 200 with `merged: false` and GitHub's own sentence, because
-   * "at least 1 approving review is required" is an answer rather than a
-   * failure of this endpoint.
-   */
   @Post('pull-requests/:number/merge')
   mergePullRequest(
     @Req() req: Request,
@@ -288,10 +231,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * Whether the starter browser tests are on the project's dev branch, and
-   * whether the caller may add them. On open only, never polled.
-   */
   @Get('browser-tests')
   getBrowserTestsStatus(
     @Req() req: Request,
@@ -304,10 +243,6 @@ export class ProjectWorkspaceController {
     );
   }
 
-  /**
-   * Open a pull request into dev adding the starter browser tests, as the
-   * signed-in person. An already-open one is a 409 carrying its number.
-   */
   @Post('browser-tests')
   addBrowserTests(@Req() req: Request, @Param('projectId') projectId: string) {
     return this.browserTests.addBrowserTests(
@@ -329,16 +264,10 @@ export class ProjectWorkspaceController {
     return req.session.githubAccessToken ?? null;
   }
 
-  /**
-   * The viewer's GitHub login, for deciding whether they authored a pull
-   * request. Read from the session because an installation token identifies
-   * the app rather than the person holding it.
-   */
   private viewerLogin(req: Request): string | null {
     return req.session.user?.login ?? null;
   }
 
-  /** A query-string branch name, trimmed; a missing one is a 400. */
   private requireBranch(value: string | undefined, what: string): string {
     const trimmed = value?.trim();
     if (!trimmed) {
@@ -347,11 +276,6 @@ export class ProjectWorkspaceController {
     return trimmed;
   }
 
-  /**
-   * GitHub's run and job identifiers are numbers, and they go straight into a
-   * URL. Rejecting anything else here keeps a hand-typed path from reaching the
-   * GitHub API as a malformed request we would then have to explain.
-   */
   private requireNumericId(value: string, what: string): number {
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed <= 0) {

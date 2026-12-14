@@ -61,7 +61,6 @@ describe('useOAuthLoginViewModel', () => {
   it("hydrates with the server's relative callback, then preserves the browser-origin OAuth href", async () => {
     const relativeReturnTo =
       '/auth/callback?intent=login&next=%2Fprojects%2Factive&provider=github';
-    // What the server rendered: it has no browser origin, so the callback is relative.
     container.innerHTML = `<a href="${relativeReturnTo}">Continue with GitHub</a>`;
     const recoverableErrors: unknown[] = [];
     const consoleError = jest

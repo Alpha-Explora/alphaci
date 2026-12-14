@@ -21,12 +21,6 @@ import {
 import type { ProjectAuditViewModel } from '../view-models/use-project-audit-view-model';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 
-/**
- * The repository's Audit trail, newest first: what happened, who did it and
- * when, with the Project's own events (requirements, checklists) and the
- * activity read from GitHub (pushes, pull requests, branches, tags) tagged.
- * Open to every team member of the repository.
- */
 export function AuditTab({
   vm,
 }: Readonly<{
@@ -45,7 +39,6 @@ export function AuditTab({
   );
 }
 
-/** One row over the trail: the source filter pill, then when GitHub was last read and Sync now. */
 function AuditToolbar({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
   const filters = audit.rows.length > 0 && audit.showFilters;
   const line = auditSyncLine(audit.githubSync, audit.readAt);
@@ -58,7 +51,6 @@ function AuditToolbar({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
   );
 }
 
-/** When GitHub activity was last read, and a way to read it now. Absent on an older backend. */
 function SyncLine({
   audit,
   line,
@@ -148,7 +140,6 @@ function AuditBody({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
   );
 }
 
-/** All / ALPHACI / GitHub, as one Filter pill, over the rows loaded so far. */
 function SourceFilters({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
   return (
     <FilterMenu
@@ -228,7 +219,6 @@ function ScopeTag({ row }: Readonly<{ row: AuditRow }>) {
   return null;
 }
 
-/** A push's commits, collapsed until asked for. */
 function PushCommits({ row }: Readonly<{ row: AuditRow }>) {
   const [open, setOpen] = useState(false);
   const listId = useId();

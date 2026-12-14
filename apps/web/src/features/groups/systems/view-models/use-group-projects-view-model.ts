@@ -13,20 +13,10 @@ export interface GroupProjectsViewModel {
   unfiled: ProjectFoldersSnapshot['unfiled'];
   status: ReturnType<typeof useApiResource<ProjectFoldersSnapshot>>['state'];
   reload: () => void;
-  /** True when the caller may create a Project in this group (Product owner, admin). */
   canManage: boolean;
-  /** The Projects page, on this group, with the New Project dialog open. */
   createProjectHref: string;
 }
 
-/**
- * ViewModel for the projects a group owns.
- *
- * `canManage` follows the GLOBAL role (Product owner / admin), not the
- * per-group membership tier, mirroring the backend gate — a Developer adds
- * repositories to a Project but never creates one. The list itself is scoped
- * server-side by the Projects explorer.
- */
 export function useGroupProjectsViewModel(
   groupId: string,
 ): GroupProjectsViewModel {

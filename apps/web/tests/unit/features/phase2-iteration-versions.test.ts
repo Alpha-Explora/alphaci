@@ -15,11 +15,6 @@ import {
   waitingForNextIterationText,
 } from '@/features/checklists/model/iteration-start-rules';
 
-/* Phase 2, item 6: Iterations carry a release version, vMajor.Minor.Patch
- * (v1.0.0, then v1.0.1 for a patch, v1.1.0 for a minor revision or v2.0.0
- * for a major one), and the Product owner picks which when starting the
- * next one. */
-
 const wire = {
   id: 'it-3',
   number: 3,

@@ -58,8 +58,6 @@ describe('SideTabs', () => {
   }
 
   it('declares a vertical orientation', () => {
-    // The tabs pattern binds arrows to the visual axis, so a vertical list
-    // must say so or it announces one thing and does another.
     expect(
       container
         .querySelector('[role="tablist"]')!
@@ -68,7 +66,6 @@ describe('SideTabs', () => {
   });
 
   it('hides group headings from the accessibility tree', () => {
-    // A tablist may only own tabs, so the headings are presentational.
     const headings = Array.from(
       container.querySelectorAll<HTMLElement>('.side-tabs-heading'),
     );
@@ -105,8 +102,6 @@ describe('SideTabs', () => {
   });
 
   it('crosses group boundaries as one ring', () => {
-    // Each group holds a single item here, so any movement at all proves the
-    // ring is over the flattened list rather than per-group.
     press('ArrowDown');
     press('ArrowDown');
     expect(tabs()[2].getAttribute('aria-selected')).toBe('true');

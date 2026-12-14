@@ -9,16 +9,6 @@ import type { Request } from 'express';
 
 import { PlatformAdminAccessService } from '../../application/platform-admin-access.service';
 
-/**
- * SuperAdminGuard — allows only platform super-admins.
- *
- * Apply this IN ADDITION to the controller-level PlatformAdminGuard on the small
- * set of privileged endpoints that grant/revoke admin — the single most dangerous
- * operation in the feature. Keeping it as a separate, narrowly-applied guard makes
- * the privilege boundary obvious at the call site:
- *   @UseGuards(SuperAdminGuard)
- *   @Post('users/:id/role') ...
- */
 @Injectable()
 export class SuperAdminGuard implements CanActivate {
   constructor(

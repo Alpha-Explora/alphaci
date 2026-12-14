@@ -42,7 +42,6 @@ export function runItem(
   };
 }
 
-/** What the server would say this role may do on an open run. */
 export function permissionsFor(role: AppRole): QaRunPermissions {
   return {
     canUpdateItems: true,
@@ -53,7 +52,6 @@ export function permissionsFor(role: AppRole): QaRunPermissions {
   };
 }
 
-/** item.canUpdate as the server decides it: developer items for devs, qa items for QA. */
 export function canUpdateFor(
   role: AppRole,
   persona: QaRunItem['targetPersona'],
@@ -91,7 +89,6 @@ export function qaRun(overrides: Partial<QaRun> = {}): QaRun {
   };
 }
 
-/** A run as a given role sees it: permissions and per-item canUpdate from the server's rules. */
 export function runAs(role: AppRole, overrides: Partial<QaRun> = {}): QaRun {
   const base = qaRun(overrides);
   return {

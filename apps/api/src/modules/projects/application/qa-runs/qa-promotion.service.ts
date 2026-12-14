@@ -70,19 +70,16 @@ type QaPromotionStatusCore = Omit<
   'canMerge' | 'canOverride'
 >;
 
-/** An authorised merge past a blocked gate: why, and what it skipped. */
 interface GateOverride {
   reason: string;
   bypassed: string[];
 }
 
-/** What the status was computed from, kept for the merge paths (null for an unfiled repository). */
 interface StatusContext {
   folder: QaProjectContext;
   evaluation: ProjectGateEvaluation;
 }
 
-/** What asking GitHub to carry one repository's uat head to main came to. */
 type RepositoryMergeOutcome =
   | {
       kind: 'merged';
@@ -99,7 +96,6 @@ type RepositoryMergeOutcome =
 
 const ALREADY_IN_MAIN_MESSAGE = 'main already contains this commit';
 
-/** The pull request we resolved to merge -- either found already open, or just created. */
 interface ResolvedPullRequest {
   number: number;
   url: string;
@@ -114,25 +110,6 @@ const NOTIFICATION_BODY_TRUNCATE_LENGTH = 300;
 const UNFILED_REASON =
   'This repository is not filed under a Project; QA requirements belong to Projects';
 
-/**
- * "Merge to main": the promotion gate (GET) and the merge action (POST) for
- * carrying a QA-approved uat commit to main.
- *
- * The gate is per PROJECT (docs/design/project-requirements.md, section 3): a
- * repository may merge only when the latest signed-off Project run is
- * Approved and still current for EVERY repository of its Project. A repository
- * filed under no Project is blocked (QA_PROJECT_REQUIRED on merge): it has no
- * requirements and no run.
- *
- * Reuses ProjectWorkspaceService.mergePullRequest's behaviour (return GitHub's
- * refusal text as merged:false; the write itself uses the GitHub App
- * installation token after every ALPHACI gate, the user's OAuth token only as
- * the fallback)
- * without depending on that service directly -- ProjectWorkspaceService
- * lives in a sibling application/workspace/ area with no shared module
- * boundary to this slice, and the flow here also needs the gate recheck and
- * PR discovery/creation woven in, which that service does not do.
- */
 @Injectable()
 export class QaPromotionService {
   constructor(
@@ -181,14 +158,10 @@ export class QaPromotionService {
       );
     }
 
-    // Recomputed here, never trusted from a prior GET: the frontend cannot
-    // be relied on to have called GET moments before, and even if it did,
-    // uat may have moved since.
     const { status, context } = await this.computeStatus(project, actor);
     if (status.scope === 'unfiled' || !context) {
       throw qaProjectRequired();
     }
-    // A delivered Iteration is closed: the code is already on main.
     if (context.evaluation.iteration.status === 'delivered') {
       throw iterationDelivered(context.evaluation.iteration.number);
     }
@@ -201,7 +174,6 @@ export class QaPromotionService {
         context.evaluation,
       );
     }
-    // Eligible implies every head was read; an override needs this one too.
     const headSha = status.headSha;
     if (!headSha) {
       throw new ConflictException({
@@ -211,10 +183,6 @@ export class QaPromotionService {
       });
     }
 
-    // Every gate above has passed. The GitHub writes below (promotion PR,
-    // merge) go out as the ALPHACI GitHub App: the org default permission is
-    // read, so a lead's own OAuth token cannot merge. The person's token is
-    // only the fallback; the audit event keeps naming them via actorUserId.
     const credential = await this.heads.resolveWriteCredential(
       project.repo_full_name,
       actor.userId,
@@ -247,8 +215,6 @@ export class QaPromotionService {
       };
     }
 
-    // Merged, or main already held the head: either way this repository is
-    // delivered. Record it and see whether that completes the Iteration.
     await this.settleSingle(project, actor, context, headSha, outcome);
 
     if (outcome.kind === 'already_in_main') {
@@ -272,13 +238,6 @@ export class QaPromotionService {
     };
   }
 
-  /**
-   * POST /delivery-projects/:id/promotion/merge-all: carry every covered
-   * repository's uat head to main, in a stable order, and keep going after a
-   * failure so one bad repository does not hide the others. Each repository is
-   * recorded as it lands, so a retry merges only what remains. The Iteration
-   * becomes Delivered when the last one is in.
-   */
   async mergeAll(
     deliveryProjectId: string,
     actor: QaRunActorContext,
@@ -383,8 +342,6 @@ export class QaPromotionService {
       iteration = settled.iteration;
     }
 
-    // Self-heal: everything may already be recorded (a crash after the last
-    // record, before the transition). Idempotent when already delivered.
     if (iteration.status === 'active') {
       iteration = (
         await this.delivery.settle({
@@ -405,10 +362,6 @@ export class QaPromotionService {
       iteration: this.iterations.toIteration(iteration),
     };
   }
-
-  // ---------------------------------------------------------------------
-  // Status assembly (shared by GET and POST's server-side recheck)
-  // ---------------------------------------------------------------------
 
   private async computeStatus(
     project: ProvisionedProjectRow,
@@ -458,8 +411,6 @@ export class QaPromotionService {
       };
     }
 
-    // Every repository of the Project, this one included even if its
-    // hierarchy row is somehow missing from the folder listing.
     const repositories = folder.repositories.some(
       (repository) => repository.projectId === self.projectId,
     )
@@ -467,8 +418,6 @@ export class QaPromotionService {
       : [self, ...folder.repositories];
     const scopedFolder: QaProjectContext = { ...folder, repositories };
 
-    // The gate looks at the Project's current Iteration only: its requirements
-    // and its latest signed-off run.
     const evaluation = await this.delivery.evaluateGate(
       folder.deliveryProjectId,
       repositories,
@@ -505,7 +454,6 @@ export class QaPromotionService {
         repositories: gate.repositories,
         requirementsChanged,
         checklists: this.toChecklists(evaluation),
-        // A delivered Iteration is closed whatever the gate would say.
         eligible: gate.eligible && !delivered,
         reasons: delivered
           ? [
@@ -530,10 +478,6 @@ export class QaPromotionService {
     };
   }
 
-  /**
-   * Deprecated: one entry per requirement, each carrying the Project-level
-   * result, for the frontend that predates Project requirements.
-   */
   private toChecklists(
     evaluation: ProjectGateEvaluation,
   ): QaPromotionChecklist[] {
@@ -575,9 +519,6 @@ export class QaPromotionService {
       repository.repoFullName,
       summary.number,
     );
-    // Extreme race: the PR was closed/merged between the two reads above.
-    // Reported as "no PR" rather than thrown -- the next GET will see
-    // whatever is true by then.
     if (!detail) {
       return null;
     }
@@ -589,16 +530,6 @@ export class QaPromotionService {
     };
   }
 
-  // ---------------------------------------------------------------------
-  // Write path (POST .../merge and merge-all)
-  // ---------------------------------------------------------------------
-
-  /**
-   * The gate said no. Without a reason that is the answer (409, as before).
-   * With one, only an admin or a deployment_override holder may go on, the
-   * reason must be written out, and QA must have signed off a run: the
-   * override skips the gate's checks, never QA's sign-off itself.
-   */
   private async authorizeOverride(
     actor: QaRunActorContext,
     reasons: string[],
@@ -640,7 +571,6 @@ export class QaPromotionService {
     return { reason, bypassed: [...reasons] };
   }
 
-  /** One repository of merge-all: its own credential, its own PR, its own failure. */
   private async mergeCoveredRepository(
     repository: { projectId: string; repoFullName: string; headSha: string },
     actor: QaRunActorContext,
@@ -689,7 +619,6 @@ export class QaPromotionService {
         override,
       });
     } catch (error) {
-      // One repository failing (uat moved, GitHub down) must not stop the rest.
       const message =
         error instanceof ConflictException
           ? this.conflictMessage(error)
@@ -707,11 +636,6 @@ export class QaPromotionService {
       : error.message;
   }
 
-  /**
-   * Carries `headSha` (the uat head the run approved) to main for ONE
-   * repository: nothing to do when main already holds it, otherwise the
-   * promotion PR (found or opened) is merged at exactly that sha.
-   */
   private async mergeRepository(input: {
     project: ProvisionedProjectRow;
     actor: QaRunActorContext;
@@ -723,8 +647,6 @@ export class QaPromotionService {
   }): Promise<RepositoryMergeOutcome> {
     const { project, actor, credential, headSha, evaluation, override } = input;
 
-    // GitHub refuses to open a promotion PR when there is nothing to merge, so
-    // ask first: "main already has it" is a fact to record, never an error.
     if (
       await this.delivery.mainContainsHead(
         credential.token,
@@ -798,7 +720,6 @@ export class QaPromotionService {
     };
   }
 
-  /** The delivery_json entry for a repository that just reached main. */
   private deliveredEntry(
     projectId: string,
     repoFullName: string,
@@ -816,11 +737,6 @@ export class QaPromotionService {
     };
   }
 
-  /**
-   * After a single-repository merge: record it, look at the other covered
-   * repositories (main may already hold their heads) and deliver the Iteration
-   * when every one is in.
-   */
   private async settleSingle(
     project: ProvisionedProjectRow,
     actor: QaRunActorContext,
@@ -972,10 +888,6 @@ export class QaPromotionService {
     return value.length > max ? `${value.slice(0, max)}…` : value;
   }
 
-  /**
-   * An override is never quiet: its own audit event (the reason and every
-   * bypassed gate reason) and a notification to every lead but the actor.
-   */
   private async recordOverride(
     project: ProvisionedProjectRow,
     actor: QaRunActorContext,
@@ -1021,10 +933,6 @@ export class QaPromotionService {
         ),
     );
   }
-
-  // ---------------------------------------------------------------------
-  // Access
-  // ---------------------------------------------------------------------
 
   private async requireVisibleProject(
     projectId: string,

@@ -18,7 +18,6 @@ const makeDatabaseService = (query: jest.Mock) =>
 
 const actor = { id: 'user-1', login: 'quinn' };
 
-/** Every field present, as UpdateQaRunItemPatch requires under exactOptionalPropertyTypes. */
 const patch = (
   fields: Partial<UpdateQaRunItemPatch>,
 ): UpdateQaRunItemPatch => ({
@@ -45,12 +44,6 @@ const signoffInput = (
   ...overrides,
 });
 
-/*
- * These pin the concurrency contract. Item writes and signoff each lock the
- * run row inside their own transaction (FOR SHARE vs FOR UPDATE), so a signoff
- * can never interleave with an item write: the service-level "is it open?"
- * check alone left a window where either could slip past the other.
- */
 describe('QaRunsRepository concurrency guards', () => {
   let query: jest.Mock;
   let repository: QaRunsRepository;
@@ -250,7 +243,6 @@ describe('QaRunsRepository concurrency guards', () => {
   });
 
   it('aborts the signoff when an item changed after the report was built', async () => {
-    // One item was edited in between: its row_version bumped, so the sum moved.
     query
       .mockResolvedValueOnce({ rows: [{ status: 'open' }] })
       .mockResolvedValueOnce({ rows: [{ count: '2', row_version_sum: '6' }] });
@@ -258,13 +250,10 @@ describe('QaRunsRepository concurrency guards', () => {
     await expect(
       repository.createSignoff(signoffInput()),
     ).rejects.toBeInstanceOf(QaRunItemsChangedError);
-    // Neither the status flip nor the signoff insert ran.
     expect(query).toHaveBeenCalledTimes(2);
   });
 
   it('aborts a Project signoff when an attachment was added or removed after the report was built', async () => {
-    // Attachments do not bump an item's row_version, so the report's own
-    // attachment ids are checked under the run lock.
     query
       .mockResolvedValueOnce({ rows: [{ status: 'open' }] })
       .mockResolvedValueOnce({ rows: [{ count: '2', row_version_sum: '5' }] })

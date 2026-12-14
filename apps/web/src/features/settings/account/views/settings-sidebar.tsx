@@ -90,7 +90,6 @@ export function SettingsSidebar({
 }: Readonly<{
   session: SettingsSession;
   isCompactLayout: boolean;
-  /** The rail's entries, in order (Team only for its Lead/admin). */
   sections: readonly SectionId[];
   activeSection: SectionId;
   onSelectSection: (sec: SectionId) => void;

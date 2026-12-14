@@ -29,7 +29,6 @@ interface ReportState {
 
 const LOADING: ReportState = { status: 'loading', report: null, error: null };
 
-/** The tab title doubles as the browser's "Save as PDF" file name. */
 function useDocumentTitle(report: QaProjectReport | null) {
   useEffect(() => {
     if (!report) return;
@@ -41,11 +40,6 @@ function useDocumentTitle(report: QaProjectReport | null) {
   }, [report]);
 }
 
-/**
- * ViewModel for the printable Project QA report: fetches the server-built
- * `qa-report/v2` once per run and, when opened by "Download PDF", prints it
- * once it is on screen.
- */
 export function useProjectReportViewModel(options: {
   deliveryProjectId: string;
   runId: string;

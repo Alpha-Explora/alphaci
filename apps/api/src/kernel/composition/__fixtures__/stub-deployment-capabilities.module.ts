@@ -10,7 +10,6 @@ const noCapabilities: CapabilityResolverPort = {
   deployment: () => new Set(),
 };
 
-/** Stands in for the global CompositionModule in runtime module specs. */
 @Global()
 @Module({
   providers: [

@@ -38,7 +38,6 @@ export interface QaAutomationDispatchResult {
   workflowFile: string;
   ref: string;
   headSha: string;
-  /** False when the FE should warn that results will attach to a newer commit than the run captured. */
   targetsRunCommit: boolean;
 }
 
@@ -51,27 +50,9 @@ export interface QaAutomationDispatchFailure {
 
 export interface QaProjectDispatchResult {
   dispatched: QaAutomationDispatchResult[];
-  /** Repositories the dispatch did not reach; empty when every one did. */
   failed: QaAutomationDispatchFailure[];
 }
 
-/**
- * "Run Playwright": re-dispatches the generated verify workflow of a Project
- * QA run's repositories, performed by the ALPHACI GitHub App after ALPHACI's own role, visibility
- * and sign-off checks (the signed-in user's token is only the fallback), and
- * the audit event names the person plus `via`.
- *
- * By default it dispatches in EVERY repository the run covers (a Project run
- * spans several); `projectId` narrows it to one. A repository that cannot be
- * dispatched is reported in `failed` rather than failing the others; only
- * when NOTHING could be dispatched does it answer with the first failure's
- * product-facing error.
- *
- * A separate service from QaProjectRunsService (not a method on it) because
- * its error shapes are entirely different - GitHub write refusals mapped to
- * product-facing codes - and it needs no automation *read* (that's
- * QaAutomationService, used by assembleRun instead).
- */
 @Injectable()
 export class QaAutomationDispatchService {
   constructor(
@@ -80,12 +61,8 @@ export class QaAutomationDispatchService {
     private readonly projectRuns: QaProjectRunsRepository,
     @Inject(GITHUB_PROJECT_PORT)
     private readonly githubService: GithubBranchesPort & GithubActionsPort,
-    // Concrete class token: a missing provider fails boot, and
-    // tests/architecture/http-boot.spec.ts reads it back to prove it resolved.
     private readonly heads: QaUatHeadsService,
     private readonly iterations: ProjectIterationsService,
-    // Runtime owns on-prem hosts; Projects only knows which environments a
-    // branch names.
     @Inject(ONPREM_ASSIGNMENT)
     private readonly onpremAssignment: OnpremAssignmentPort,
     @Inject(AuditEventPublisher)
@@ -178,7 +155,6 @@ export class QaAutomationDispatchService {
         runId,
         deliveryProjectId,
         branch: QA_BRANCH,
-        // The person is actorUserId; `via` is the credential GitHub saw.
         via: dispatched.every(
           (entry) => viaByRepo.get(entry.repoFullName) === 'github_app',
         )
@@ -234,10 +210,6 @@ export class QaAutomationDispatchService {
     const ref = QA_BRANCH;
 
     try {
-      // ALPHACI has already checked the role, visibility and sign-off rules;
-      // the write itself goes out as the GitHub App (the org's default
-      // repository permission is read, so the person's own token cannot
-      // dispatch). The person's token is only the fallback.
       const credential = await this.heads.resolveWriteCredential(
         target.repo_full_name,
         actor.userId,
@@ -253,7 +225,6 @@ export class QaAutomationDispatchService {
         };
       }
 
-      // Read with the token the dispatch itself uses below.
       const branches = await this.githubService.listBranches(
         credential.token,
         target.repo_full_name,
@@ -261,8 +232,6 @@ export class QaAutomationDispatchService {
       const head = branches.find((candidate) => candidate.name === ref);
       const headSha = head?.commitSha ?? target.head_sha;
 
-      // An environment pipeline's verify stage is told where to test: the
-      // address of this repository's environment on the QA branch.
       const address = await this.onpremAssignment.environmentAddress(
         target.project_id,
         await this.projectRuns.environmentIdsForBranch(target.project_id, ref),

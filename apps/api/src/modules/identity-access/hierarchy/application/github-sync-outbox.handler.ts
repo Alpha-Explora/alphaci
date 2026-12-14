@@ -40,7 +40,6 @@ function decodePayload(value: unknown): HierarchyOutboxJobPayload {
   return { assignmentId, actingUserId };
 }
 
-/** Registers hierarchy's GitHub sync topics with the one application relay. */
 @Injectable()
 export class GithubSyncOutboxHandler
   implements OnModuleInit, OutboxTopicHandler

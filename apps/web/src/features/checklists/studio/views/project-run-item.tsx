@@ -41,9 +41,7 @@ type ItemProps = Readonly<{
   index: number;
   editor: ProjectVerificationViewModel;
   onReload: () => void;
-  /** The run's screenshots; omitted, the item shows no Evidence section. */
   evidence?: RunEvidenceViewModel;
-  /** The story's test cases; omitted, the item shows no Test cases section. */
   testCases?: RunTestCasesViewModel;
   showEvidence?: boolean;
   canEditTestCases?: boolean;
@@ -116,11 +114,6 @@ function FixRequestNote({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   );
 }
 
-/**
- * What the item must do. Open while it still needs QA; folded once it passed,
- * so a mostly-passed run reads as a short list. The tester's own fold or
- * unfold stands until the item's Verification changes.
- */
 function AcceptanceCriteria({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   if (!item.acceptanceCriteria) return null;
   return (
@@ -131,7 +124,6 @@ function AcceptanceCriteria({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   );
 }
 
-/** The Developer's Progress on the item, shown to QA beside the Verification. */
 function ProgressTag({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   if (!item.progress)
     return <span className="pqa-progress-unknown">Progress unknown</span>;
@@ -143,13 +135,6 @@ function ProgressTag({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   );
 }
 
-/**
- * Verification in one click: a button per status this viewer may set, the
- * current one pressed. Pending, Passed and Blocked save at once; Failed and
- * Returned to dev open the details for their severity first. The current
- * status stays visible (pressed, not clickable) even where this viewer could
- * not have set it — Passed before a Developer marked the item Done.
- */
 function VerificationButtons({
   item,
   index,
@@ -158,7 +143,6 @@ function VerificationButtons({
   const allowed = editor.allowedStatuses(item);
   const draft = editor.openItemId === item.id ? editor.draft : null;
   const value = draft?.status ?? item.status;
-  // Pending, Passed and Failed; an item saved earlier as Blocked or Returned to dev still shows that value.
   const settable = VERIFICATION_STATUSES.filter(
     (status) => status === value || allowed.includes(status),
   );
@@ -373,11 +357,6 @@ function ItemControls({
   );
 }
 
-/**
- * One item of a Project run: what to check, its acceptance criteria, how far
- * the Developers say it is, what QA found, and — for the QA Team, Product
- * owners and admins — the Verification control.
- */
 export function ProjectRunItem(props: ItemProps) {
   const { item, index, editor } = props;
   const open = editor.openItemId === item.id;

@@ -1,11 +1,3 @@
-/* Pure Project QA run rules: reading the wire, what a viewer may record,
- * staleness copy and grouping. No React, no fetch.
- *
- * Every "may" mirrors a server rule and is never looser than it: the run's
- * permission flags win, the app-role allow-list stands in only when a flag is
- * missing, and "Passed" is offered only once a Developer marked the item Done
- * (the server refuses it otherwise with QA_PROGRESS_NOT_DONE). */
-
 import type { AppRole } from '@/shared/api/contracts';
 
 import { VERIFICATION_TYPE_OPTIONS } from './checklist-rules';
@@ -72,27 +64,18 @@ import { oneOf, record, records, text, type Loose } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
-/**
- * Every Verification QA can set on a Project run: Pending, Passed or Failed.
- * Failed always sends the story back to the Developers (the server puts its
- * Progress back to In progress), so there is no separate Blocked or Returned
- * to dev. Items saved earlier with those still show them.
- */
 export const VERIFICATION_STATUSES: ReadonlyArray<VerificationStatus> = [
   'pending',
   'passed',
   'failed',
 ];
 
-/** Failed, said where QA chooses it. */
 export const FAILED_RETURNS_NOTE =
   'Failed sends this story back to the Developers: its Progress returns to In progress.';
 
 const RUN_STATUSES: ReadonlyArray<QaRunStatus> = ['open', 'signed_off'];
 const VERIFICATION_TYPES: ReadonlyArray<ChecklistVerificationType> =
   VERIFICATION_TYPE_OPTIONS.map((option) => option.value);
-
-/* ── Reading the wire ───────────────────────────────────────────────────── */
 
 function actorFrom(value: unknown): QaActor | null {
   const raw = record(value);
@@ -135,7 +118,6 @@ function wholeOrNull(value: unknown): number | null {
     : null;
 }
 
-/** One repository's uat head, or null without a repository id and name. */
 export function normalizeHeadStatus(value: unknown): HeadStatus | null {
   const raw = record(value);
   const projectId = text(raw?.projectId);
@@ -152,7 +134,6 @@ export function normalizeHeadStatus(value: unknown): HeadStatus | null {
   };
 }
 
-/** "Moved" is the server's word; a differing pair of heads says it too. */
 function headMoved(
   flag: unknown,
   runSha: string | null,
@@ -187,7 +168,6 @@ function requirementOf(raw: Loose) {
   };
 }
 
-/** One run item, or null without an id, a title and a known status. */
 export function normalizeProjectRunItem(
   value: unknown,
   runId: string,
@@ -246,7 +226,6 @@ const DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'returned_to_dev',
 ];
 
-/** The run's tally, counted from its items (the server's own summary is not trusted to exist). */
 export function summarizeRunItems(
   items: ReadonlyArray<Pick<ProjectQaRunItem, 'status' | 'defectSeverity'>>,
 ): QaRunSummaryCounts {
@@ -292,23 +271,15 @@ function runStateFrom(raw: Loose, repositories: HeadStatus[]) {
   return {
     status: oneOf(raw.status, RUN_STATUSES) ?? 'open',
     signoff: signoffFrom(raw.signoff),
-    // The server sets `moved` on a repository that joined since the run, too.
     stale: raw.stale === true || repositories.some((head) => head.moved),
     requirementsChanged: raw.requirementsChanged === true,
   };
 }
 
-/** Whether the run's iteration was delivered: nothing on it may change any more. */
 export function isRunLocked(run: Pick<ProjectQaRun, 'iteration'>): boolean {
   return lockedIterationNumber(run.iteration) !== null;
 }
 
-/**
- * A delivered iteration's run, read-only whatever the payload's flags say:
- * the server refuses every write with ITERATION_DELIVERED, so no control may
- * look clickable. A run of an active iteration (or an older backend's) is
- * returned unchanged.
- */
 export function lockDeliveredRun(run: ProjectQaRun): ProjectQaRun {
   if (!isRunLocked(run)) return run;
   return {
@@ -327,7 +298,6 @@ export function lockDeliveredRun(run: ProjectQaRun): ProjectQaRun {
   };
 }
 
-/** A Project run, or null when the body has no id. */
 export function normalizeProjectRun(value: unknown): ProjectQaRun | null {
   const raw = record(value);
   const id = text(raw?.id);
@@ -353,7 +323,6 @@ export function normalizeProjectRun(value: unknown): ProjectQaRun | null {
   });
 }
 
-/** The current-heads answer. A body that is not one reads as "no run yet, heads unknown". */
 export function normalizeProjectRunCurrent(value: unknown): ProjectRunCurrent {
   const raw = record(value) ?? {};
   const run = normalizeProjectRun(raw.run);
@@ -367,19 +336,12 @@ export function normalizeProjectRunCurrent(value: unknown): ProjectRunCurrent {
   };
 }
 
-/**
- * A run from a write's reply: the run itself, or `{ run }` around it. Null
- * when the reply carries neither — the caller then reads the run again.
- */
 export function runFromReply(value: unknown): ProjectQaRun | null {
   const raw = record(value);
   if (raw && Array.isArray(raw.items)) return normalizeProjectRun(raw);
   return normalizeProjectRun(raw?.run);
 }
 
-/* ── Who may do what on a run ───────────────────────────────────────────── */
-
-/** The run's flags, each standing in with the app-role rule only when absent. */
 export function resolveProjectRunPermissions(
   run: Pick<ProjectQaRun, 'permissions'> | null,
   role: Role,
@@ -395,22 +357,18 @@ export function resolveProjectRunPermissions(
       flags?.canManageTestCases,
       canManageTestCases(role),
     ),
-    // Recording a test case's result is the QA Team's, like writing them.
     canRecordTestCases: resolveFlag(
       flags?.canRecordTestCases,
       canManageTestCases(role),
     ),
-    // Only a server that offers acceptance says so: no fallback.
     canAccept: flags?.canAccept === true,
   };
 }
 
-/** Starting a Project run: QA Team, Product owner or admin. No run carries a flag yet. */
 export function canStartProjectRun(role: Role): boolean {
   return canSetVerification(role);
 }
 
-/** Whether this viewer may record Verification on this item at all. */
 export function canVerifyItem(
   item: Pick<ProjectQaRunItem, 'rowVersion'> &
     Partial<Pick<ProjectQaRunItem, 'canUpdate'>>,
@@ -426,11 +384,6 @@ export function canVerifyItem(
   return item.canUpdate !== false;
 }
 
-/**
- * Passed needs a Developer's Done first, and every test case of the story
- * passed or not applicable (the server refuses it otherwise with
- * QA_PROGRESS_NOT_DONE or QA_TEST_CASES_OPEN).
- */
 export function canPass(
   item: Pick<ProjectQaRunItem, 'progress'> &
     Partial<Pick<ProjectQaRunItem, 'testCategories'>>,
@@ -441,7 +394,6 @@ export function canPass(
   );
 }
 
-/** Why Passed is not offered on this item, or null when it is. */
 export function passedUnavailableReason(
   item: Pick<ProjectQaRunItem, 'progress'> &
     Partial<Pick<ProjectQaRunItem, 'testCategories'>>,
@@ -450,7 +402,6 @@ export function passedUnavailableReason(
   return canPass(item) ? null : QA_ERROR_MESSAGES.QA_TEST_CASES_OPEN;
 }
 
-/** The Verification values this viewer can move the item to. Empty when read-only. */
 export function allowedVerificationStatuses(
   item: Pick<ProjectQaRunItem, 'rowVersion' | 'progress'> &
     Partial<Pick<ProjectQaRunItem, 'canUpdate' | 'testCategories'>>,
@@ -469,11 +420,6 @@ export function isVerificationStatus(
   return status !== 'in_progress';
 }
 
-/**
- * The PATCH body for a draft: the status (always sent), the row version read
- * and only the fields that changed. Null when nothing changed or the status
- * is not one a Project run accepts.
- */
 export function verificationPayload(
   item: ProjectQaRunItem,
   draft: QaItemDraft,
@@ -492,7 +438,6 @@ export function verificationPayload(
   return changed ? body : null;
 }
 
-/** Severity and reproduction steps, only where they differ from what is recorded. */
 function defectChanges(
   item: ProjectQaRunItem,
   draft: QaItemDraft,
@@ -505,24 +450,18 @@ function defectChanges(
   return changes;
 }
 
-/* ── What the run panel says ────────────────────────────────────────────── */
-
-/** "Org/orders-api" -> "orders-api". */
 export function repoShortName(repoFullName: string): string {
   const slash = repoFullName.lastIndexOf('/');
   return slash >= 0 ? repoFullName.slice(slash + 1) : repoFullName;
 }
 
-/** "orders-api @ 9f8e7d6", or the name alone when the head is unknown. */
 export function headLabel(name: string, sha: string | null): string {
   const short = shortSha(sha);
   return short ? `${repoShortName(name)} @ ${short}` : repoShortName(name);
 }
 
-/** What changed for one repository since the run, or null when nothing did. */
 export function headChangeMessage(head: HeadStatus): string | null {
   const name = repoShortName(head.repoFullName);
-  // No captured head: the repository joined since (the server says moved), or nothing is compared.
   if (head.runSha === null)
     return head.moved ? `${name} joined the Project since this run` : null;
   if (head.currentSha === null) return `Could not read the uat head of ${name}`;
@@ -530,7 +469,6 @@ export function headChangeMessage(head: HeadStatus): string | null {
   return `${name} moved since this run (${shortSha(head.runSha)} → ${shortSha(head.currentSha)})`;
 }
 
-/** Every repository that changed, in the server's order. */
 export function headChangeMessages(heads: ReadonlyArray<HeadStatus>): string[] {
   return heads
     .map(headChangeMessage)
@@ -545,12 +483,6 @@ export function requirementsChangedLabel(
     : 'Requirements changed since this run started';
 }
 
-/**
- * What a requirement change means for the run. Merge to main needs every
- * item passed in the signed-off run, and nothing changed after the sign-off;
- * new items join an open run as Pending, and reopening a signed-off run adds
- * whatever it lacks.
- */
 export function requirementsChangedNote(
   run: Pick<ProjectQaRun, 'status'>,
 ): string {
@@ -559,14 +491,12 @@ export function requirementsChangedNote(
     : 'New items join this run as Pending. Merge to main needs every item passed.';
 }
 
-/** The Project-level form of the head changes, for those who never see repositories. */
 export const PROJECT_CHANGED_SINCE_RUN =
   "The Project's code on uat changed since this run started.";
 
 export const STALE_RUN_NOTE =
   'The run no longer covers what is on uat. Start a new run so QA verifies the current heads; its results carry over as history.';
 
-/** "2 repositories" / "1 repository". */
 export function repositoriesLabel(count: number): string {
   return `${count} ${count === 1 ? 'repository' : 'repositories'}`;
 }
@@ -576,7 +506,6 @@ const KIND_ORDER: Record<RequirementKind, number> = {
   system: 1,
 };
 
-/** Run items grouped by requirement: Features first, then System requirements, in run order. */
 export function groupRunItems(
   items: ReadonlyArray<ProjectQaRunItem>,
 ): ProjectRunGroup[] {
@@ -606,12 +535,8 @@ export function groupRunItems(
     }));
 }
 
-/* ── The run list: filters and groups ───────────────────────────────────── */
-
-/** What the run list shows: every item, or the items in one Verification. */
 export type RunFilter = 'all' | VerificationStatus;
 
-/** Filter order: what still needs QA first, Passed last. */
 export const RUN_FILTERS: ReadonlyArray<RunFilter> = [
   'all',
   'pending',
@@ -643,12 +568,10 @@ const RUN_FILTER_EMPTY: Record<RunFilter, string> = {
   passed: 'No item has passed yet.',
 };
 
-/** What an empty filter says instead of an empty list. */
 export function runFilterEmptyText(filter: RunFilter): string {
   return RUN_FILTER_EMPTY[filter];
 }
 
-/** The Verification an item counts under; a stray `in_progress` reads as still to verify. */
 function filterStatus(
   item: Pick<ProjectQaRunItem, 'status'>,
 ): VerificationStatus {
@@ -675,11 +598,6 @@ export function runFilterCounts(
   return counts;
 }
 
-/**
- * The filters worth offering: All, every Verification some item is in, and
- * the one chosen even once it empties — passing the last item still to
- * verify leaves "To verify" chosen and empty, not a jump back to All.
- */
 export function visibleRunFilters(
   counts: Record<RunFilter, number>,
   active: RunFilter,
@@ -689,7 +607,6 @@ export function visibleRunFilters(
   );
 }
 
-/** Where each group's numbering starts, so items count 01, 02… across the whole run. */
 export function groupOffsets(
   groups: ReadonlyArray<Pick<ProjectRunGroup, 'items'>>,
 ): number[] {
@@ -698,18 +615,11 @@ export function groupOffsets(
   );
 }
 
-/** "2 of 3 passed": how far QA is through one requirement. */
 export function groupPassLabel(group: Pick<ProjectRunGroup, 'items'>): string {
   const passed = group.items.filter((item) => item.status === 'passed').length;
   return `${String(passed)} of ${String(group.items.length)} passed`;
 }
 
-/**
- * Which requirements open expanded: every one with something left for QA.
- * A requirement whose items all passed starts collapsed, so the list opens on
- * the work. Read once per run: an item passed while the list is on screen
- * never folds its group away under the tester's pointer.
- */
 export function initialExpandedGroups(
   groups: ReadonlyArray<ProjectRunGroup>,
 ): Record<string, boolean> {
@@ -722,7 +632,6 @@ export function initialExpandedGroups(
   );
 }
 
-/** Replace one run item (after a write that returned no run), recounting the summary. */
 export function replaceRunItem(
   run: ProjectQaRun,
   item: ProjectQaRunItem,
@@ -730,8 +639,6 @@ export function replaceRunItem(
   const items = run.items.map((entry) => (entry.id === item.id ? item : entry));
   return { ...run, items, summary: summarizeRunItems(items) };
 }
-
-/* ── My QA items (project-wide) ─────────────────────────────────────────── */
 
 export const MY_ITEMS_BUCKETS: ReadonlyArray<MyItemsBucket> = [
   'returned',
@@ -799,7 +706,6 @@ function feedFrom(value: unknown): ProjectFeedItem[] {
     .filter((entry): entry is ProjectFeedItem => entry !== null);
 }
 
-/** The four buckets. An absent bucket is empty; a broken row is dropped. */
 export function normalizeProjectMyItems(value: unknown): ProjectMyItems {
   const raw = record(value) ?? {};
   return {
@@ -820,7 +726,6 @@ export function feedItemKey(
   return `${entry.requirement.id}:${entry.item.id}`;
 }
 
-/** Fold a saved item (after a Progress write) into whichever bucket holds it. */
 export function applyItemToMyItems(
   data: ProjectMyItems,
   saved: RequirementItem,

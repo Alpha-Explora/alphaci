@@ -45,16 +45,9 @@ export interface VercelCiSecretNames {
   token: string;
   orgId: string;
   projectId: string;
-  /**
-   * Only present when installing it actually succeeded - see
-   * VercelCiSecretsService.installForTarget. A BYO account on a plan without
-   * Protection Bypass for Automation, or a token that cannot manage it, must
-   * not stop the rest of the target's secrets from installing.
-   */
   automationBypassSecret?: string;
 }
 
-/** Repository variables Vercel publishes, as opposed to its credentials. */
 export interface VercelCiVariableNames {
   [key: string]: string;
   alias: string;
@@ -126,20 +119,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
       input.target.providerProjectId,
     );
 
-    /*
-     * Where each branch's deployment can be reached.
-     *
-     * A CI-pushed deploy has no predictable address of its own: `vercel
-     * deploy` returns a per-deployment hostname, and Vercel only assigns the
-     * stable `<project>-git-<branch>-<scope>` name to deployments its own Git
-     * integration created. So the deploy job aliases each preview to a
-     * derived hostname, and this is the stem every one of them is derived
-     * from — written here because the platform already knows the project
-     * name, and nobody should be asked to paste back a value the system has.
-     *
-     * One variable, not one per branch: the branch is a prefix, and `main`
-     * needs no alias because a production deploy already lands on this host.
-     */
     const variableNames = this.vercelVariableNames();
     await this.githubService.setActionsVariableStrict(
       input.githubAccessToken,
@@ -174,17 +153,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
     return { githubSecrets, githubVariables: variableNames };
   }
 
-  /**
-   * An ALPHACI-managed project's previews (uat included) must open without a
-   * Vercel account: QA works in QA Studio, which frames them, and testers
-   * have no seat on ALPHACI's Vercel team. A project the customer connected
-   * with their own account is left exactly as they configured it.
-   *
-   * Best effort like the bypass secret: a refusal must not stop the
-   * repository's deployment secrets from installing. Runs on provisioning
-   * and again on "Reinstall deployment secrets", which is how an existing
-   * project is brought in line.
-   */
   private async makePreviewsPublic(
     target: DeploymentTargetSummary,
     vercelToken: string,
@@ -210,14 +178,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
     }
   }
 
-  /**
-   * Best-effort: the Playwright UI suite the verify stage runs needs this to
-   * reach a protected uat/main preview, but not every Vercel account can grant
-   * it (plan, or a token without permission over it), and a repository must
-   * still get the rest of its Vercel secrets when it cannot. Returns the
-   * installed secret's NAME on success, or null - never the secret itself,
-   * and never thrown further up.
-   */
   private async installAutomationBypassSecret(input: {
     githubAccessToken: string;
     owner: string;
@@ -250,7 +210,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
     }
   }
 
-  /** The same BYO-team scoping resolveOperationInput reads off providerMetadata. */
   private vercelTeamScope(target: DeploymentTargetSummary): {
     vercelTeamId?: string;
     vercelTeamSlug?: string;
@@ -277,10 +236,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
     return typeof value === 'string' && value.trim() ? value.trim() : null;
   }
 
-  /**
-   * Named through the same helper the workflow generator reads, so the name
-   * written here and the name the generated pipeline looks up cannot drift.
-   */
   vercelVariableNames(): VercelCiVariableNames {
     return { alias: VERCEL_ALIAS_VARIABLE };
   }
@@ -289,7 +244,6 @@ export class VercelCiSecretsService implements ProviderCiSecretsInstaller {
     slot: EnvTargetSlot,
     environmentSlug?: string | null,
   ): VercelCiSecretNames {
-    // The generator names them through the same function.
     return vercelCiSecretNames(slot, environmentSlug);
   }
 

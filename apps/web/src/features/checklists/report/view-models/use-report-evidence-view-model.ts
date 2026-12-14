@@ -14,11 +14,6 @@ import type {
 } from '../../model/qa-attachment-types';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-/**
- * `none`: the report has no per-item screenshots (or no report yet), so
- * nothing is read; `loading` while the run's signed URLs are read; `error`
- * when they could not be (the report still prints, with captions only).
- */
 export type ReportEvidenceStatus = 'none' | 'loading' | 'ready' | 'error';
 
 export interface ReportEvidenceItem {
@@ -28,11 +23,8 @@ export interface ReportEvidenceItem {
 
 export interface ReportEvidenceViewModel {
   status: ReportEvidenceStatus;
-  /** One item's images: its frozen refs, each with its signed URL once read. */
   forItem: (refs: ReadonlyArray<QaAttachmentRef>) => ReportEvidenceItem[];
-  /** An image finished (loaded or failed): print waits for every one. */
   imageSettled: (attachmentId: string) => void;
-  /** Every image the report shows is in (or there are none to wait for). */
   settled: boolean;
 }
 
@@ -41,7 +33,6 @@ interface Loaded {
   list: QaAttachment[] | null;
 }
 
-/** The images the page will actually draw: refs the run's list has a URL for. */
 function expectedImageIds(
   report: QaProjectReport,
   list: ReadonlyArray<QaAttachment>,
@@ -63,7 +54,6 @@ function statusOf(
   return loaded.list ? 'ready' : 'error';
 }
 
-/** Nothing to wait for, or every image the page draws has loaded or failed. */
 function isSettled(
   status: ReportEvidenceStatus,
   expected: ReadonlyArray<string>,
@@ -73,13 +63,6 @@ function isSettled(
   return status !== 'ready' || expected.every((id) => settled.has(id));
 }
 
-/**
- * ViewModel for the screenshots a Project report shows under each item. The
- * report's JSON names them (ids and captions, frozen at sign-off); their
- * images come from one read of the run's attachments, for its five-minute
- * signed URLs. The print dialog waits until every image has loaded or failed,
- * the same way the "Visual evidence" appendix does.
- */
 export function useReportEvidenceViewModel(options: {
   deliveryProjectId: string;
   runId: string;

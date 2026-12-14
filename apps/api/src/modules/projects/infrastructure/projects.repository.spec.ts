@@ -180,9 +180,6 @@ describe('ProjectsRepository', () => {
       string,
       unknown[],
     ];
-    // Must compare against $1 (the viewer), not just select the raw column —
-    // otherwise every row (including ones only visible via admin/manager
-    // oversight) would be misreported as owned by the viewer.
     expect(query).toContain('(pp.user_id = $1) AS is_owner');
   });
 
@@ -334,14 +331,6 @@ describe('ProjectsRepository', () => {
     expect(values[values.length - 1]).toBe(false);
   });
 
-  /**
-   * Guards the 2026-08-18 change: being in a team is enough to SEE that team's
-   * projects. The old rule required the manager tier, so a developer added to a
-   * team saw an empty Repositories section and adding them looked broken.
-   *
-   * The second test is the one that matters most — widening what a member can
-   * READ must not widen what they can DELETE.
-   */
   describe('project visibility', () => {
     it('lets any ACTIVE workspace member see the project, not just managers', async () => {
       await repo.listByUser('user-1');
@@ -349,7 +338,6 @@ describe('ProjectsRepository', () => {
 
       expect(query).toContain('orgs.workspace_members');
       expect(query).toContain("vm.member_status = 'active'");
-      // The manager-tier restriction is gone from the READ predicate.
       expect(query).not.toContain("vm.role IN ('admin', 'delegated_lead')");
     });
 
@@ -363,8 +351,6 @@ describe('ProjectsRepository', () => {
         unknown[],
       ];
 
-      // Delete is gated on a role array passed by the caller — untouched by the
-      // read-visibility change.
       expect(query).toContain('member.role = ANY($3::text[])');
       expect(values).toContain('user-1');
       expect(values[2]).toEqual(['admin', 'delegated_lead']);

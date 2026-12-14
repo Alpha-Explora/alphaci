@@ -1,20 +1,3 @@
-/**
- * Public deployment/runtime contracts.
- *
- * These are serialisable ports shared by Projects and Runtime.  Keeping them
- * below `src/kernel` prevents Projects from importing Runtime's implementation
- * barrel while preserving the same in-process tokens and public shapes.  The
- * projects context owns HTTP DTOs and validation; Runtime owns provider and
- * persistence implementations.
- *
- * The HTTP shapes in this port (deployment history, drift and drift repair,
- * env-var metadata, creation-time provisioning, target summaries) are defined once in
- * `@alphaci/api-contracts`, which the web app
- * imports too, and re-exported here under the names the API already uses.
- * Change them there: a change that breaks the web then fails its typecheck in
- * the same pull request.
- */
-
 import type {
   DeploymentOwnershipMode,
   DeploymentProvisioningRequest,
@@ -78,23 +61,13 @@ export interface DeploymentProvisioningInput {
   request: DeploymentProvisioningRequest | undefined;
 }
 
-/**
- * Project data the Deployments context is allowed to consume. The reference
- * is resolved by Projects at the composition boundary; Deployments never
- * receives a Project aggregate or repository row.
- */
 export interface DeploymentProjectReference {
   projectId: string;
   userId: string;
   repoFullName: string;
-  /** Optional project metadata needed by deployment-owned drift analysis. */
   repoUrl?: string | null;
   workflowPath?: string | null;
   projectOptions?: Record<string, unknown> | null;
-  /**
-   * How the app AlphaCI scaffolded for this repository runs in its container.
-   * Null for a repository AlphaCI did not scaffold (an imported repository).
-   */
   serviceRuntime?: ServiceRuntimeContract | null;
 }
 
@@ -103,12 +76,10 @@ export interface DeploymentProjectReferenceLookup {
     projectId: string,
     userId: string,
   ): Promise<DeploymentProjectReference | null>;
-  /** One environment of the project, or null when it belongs to another project. */
   findProjectEnvironment(
     projectId: string,
     environmentId: string,
   ): Promise<DeploymentProjectEnvironment | null>;
-  /** The project's environments in position order. */
   listProjectEnvironments(
     projectId: string,
   ): Promise<DeploymentProjectEnvironment[]>;
@@ -118,7 +89,6 @@ export const DEPLOYMENT_PROJECT_REFERENCE_LOOKUP = Symbol(
   'DEPLOYMENT_PROJECT_REFERENCE_LOOKUP',
 );
 
-/** The project environment facts a deployment target is keyed and checked by. */
 export interface DeploymentProjectEnvironment {
   id: string;
   slug: string;
@@ -127,7 +97,6 @@ export interface DeploymentProjectEnvironment {
   position: number;
 }
 
-/** The deployment target configured for one environment and slot. */
 export interface EnvironmentDeploymentTarget {
   id: string;
   projectId: string;
@@ -141,10 +110,6 @@ export interface EnvironmentDeploymentTarget {
 export type EnvironmentTargetUnavailableReason =
   'absent' | 'missing' | 'failed';
 
-/**
- * Thrown when an environment has no usable target for a slot. Callers must
- * stop; there is no fallback to another provider or to a branch lookup.
- */
 export class EnvironmentTargetUnavailableError extends Error {
   constructor(readonly reason: EnvironmentTargetUnavailableReason) {
     super(
@@ -168,30 +133,13 @@ export const ENVIRONMENT_DEPLOYMENT_TARGET_RESOLVER = Symbol(
   'ENVIRONMENT_DEPLOYMENT_TARGET_RESOLVER',
 );
 
-/**
- * An environment this project is configured to have, deployed or not.
- *
- * Deployment history answers "what happened". This answers "what exists", and
- * the two are not the same question: a project provisioned an hour ago has a
- * uat and a main environment with real addresses and nothing deployed to
- * either. Reporting only history left that project looking like it had no
- * environments at all, which is the opposite of what provisioning just did.
- *
- * Kept out of DeploymentHistoryItem deliberately. These are not deployments
- * and must never be counted as any - the history list stays a record of what
- * actually ran.
- */
 export interface DeploymentEnvironment {
   targetId: string;
   targetName: string;
   provider: DeploymentProvider;
-  /** The target's role, carried through for the same reason as on DeploymentHistoryItem. */
   slot: DeploymentSlot;
-  /** The branch that releases to it. */
   branch: string;
-  /** 'production' for the production tier, otherwise the branch's lane. */
   environment: string | null;
-  /** Where it will answer once something is released to it. */
   url: string | null;
   dashboardUrl: string;
 }
@@ -200,10 +148,6 @@ export interface DeploymentHistoryQuery {
   listDeployments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentHistoryResponse>;
-  /**
-   * Optional so a provider-less or older implementation keeps satisfying the
-   * port; callers fall back to history alone.
-   */
   listEnvironments?(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]>;
@@ -225,10 +169,6 @@ export interface DeploymentDriftQuery {
   listFindings(
     project: DeploymentProjectReference,
   ): Promise<DeploymentDriftResponse>;
-  /**
-   * `githubAccessToken` is optional: with it, detection also runs the live
-   * branch-protection probe; without it only local-snapshot checks run.
-   */
   runDetection(
     project: DeploymentProjectReference,
     options?: { githubAccessToken?: string | null },
@@ -237,7 +177,6 @@ export interface DeploymentDriftQuery {
 
 export const DEPLOYMENT_DRIFT_QUERY = Symbol('DEPLOYMENT_DRIFT_QUERY');
 
-/** Narrow persistence port used by drift detection and the project repair flow. */
 export interface DeploymentDriftFindingsStore {
   findActiveByProject(projectId: string): Promise<DeploymentDriftFinding[]>;
   findByIdForProject(
@@ -245,11 +184,6 @@ export interface DeploymentDriftFindingsStore {
     findingId: string,
   ): Promise<DeploymentDriftFinding | null>;
   markStatus(findingId: string, status: 'resolved' | 'ignored'): Promise<void>;
-  /**
-   * Replace a project's active findings with `findings`. A code listed in
-   * `unchecked` was not judged this run, so its active findings are kept as
-   * they are rather than resolved.
-   */
   replaceActiveFindings(
     projectId: string,
     findings: DeploymentDriftFindingInput[],
@@ -308,15 +242,6 @@ export interface ProviderResourcesTeardownResult {
   failed: ProviderResourceDeleteFailure[];
 }
 
-/**
- * Deletes the live provider resources (Render services, Vercel projects, …)
- * behind every deployment target of a project. Used by project deletion,
- * which must run it BEFORE the project row is removed: the FK cascade drops
- * the target rows, and with them the only record of the provider ids.
- *
- * Never throws for a provider-side failure — failures are reported so the
- * local delete can still go ahead.
- */
 export interface DeploymentProviderResourcesTeardown {
   deleteProviderResourcesForProject(
     projectId: string,
@@ -346,19 +271,7 @@ export const DEPLOYMENT_PROVISIONING_FACADE = Symbol(
   'DEPLOYMENT_PROVISIONING_FACADE',
 );
 
-/** Runtime-owned product default resolved through a provider-neutral port. */
 export interface DeploymentProvisioningDefaultsPort {
-  /**
-   * Product default hosting target for a role.
-   *
-   * Takes the role because there are two defaults, not one. This resolved only
-   * the backend default, so a frontend project was created with no hosting at
-   * all while a backend got Render automatically — the asymmetry was silent,
-   * and the frontend provider default existed but was never read.
-   *
-   * Returns undefined when the role's default provider declares no create
-   * target, so a caller distinguishes "no default configured" from a target.
-   */
   resolveDefaultCreateTarget(input: {
     role: DeploymentDefaultRole;
     serviceName: string;
@@ -367,7 +280,6 @@ export interface DeploymentProvisioningDefaultsPort {
   }): DeploymentProvisioningTarget | undefined;
 }
 
-/** Which half of a project a default hosting target is for. */
 export type DeploymentDefaultRole = 'backend' | 'frontend';
 
 export const DEPLOYMENT_PROVISIONING_DEFAULTS = Symbol(

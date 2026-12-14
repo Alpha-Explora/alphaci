@@ -1,9 +1,3 @@
-/* Home's reading of the team QA overview. Pure: no React, no fetch.
- *
- * Counts sum over a Project's live requirements (archived ones are left out,
- * as the Checklists page does). Verification comes from the Project's newest
- * run, so a Project with no run has none: it is "not verified", not zero. */
-
 import { PROJECT_MY_QA_ITEMS_HASH } from '@/features/checklists';
 
 import {
@@ -69,7 +63,6 @@ function addVerification(
   };
 }
 
-/** The Project's Verification on its newest run, over live requirements; null with no run. */
 export function verificationTotals(
   project: TeamQaProject,
 ): TeamQaVerificationCounts | null {
@@ -93,7 +86,6 @@ export function failedOrBlockedCount(project: TeamQaProject): number {
   return totals.failed + totals.blocked;
 }
 
-/** Items a Developer has In progress, over live requirements. */
 export function inProgressCount(project: TeamQaProject): number {
   return liveRequirements(project).reduce(
     (sum, requirement) => sum + requirement.progressCounts.in_progress,
@@ -101,7 +93,6 @@ export function inProgressCount(project: TeamQaProject): number {
   );
 }
 
-/** The newest run's state: `latestRun` when the server sent it, else any requirement's `latestRunStatus`. */
 export function projectRunStatus(project: TeamQaProject): QaRunStatus | null {
   if (project.latestRun) return project.latestRun.status;
   const withRun = project.requirements.find(
@@ -117,7 +108,6 @@ export function sumOver(
   return projects.reduce((sum, project) => sum + pick(project), 0);
 }
 
-/** Ready for re-test over these Projects; null when the server sent no counts at all. */
 export function readyForRetestTotal(
   overview: TeamQaOverview | null,
   projects: ReadonlyArray<TeamQaProject>,
@@ -130,13 +120,6 @@ function byName<T extends { name: string }>(a: T, b: T): number {
   return a.name.localeCompare(b.name);
 }
 
-/* ── Developer: Returned by QA ──────────────────────────────────────────── */
-
-/**
- * One row per Project with items returned to development, most first. The
- * row opens the Project page on its "My QA items" tab: the team works one
- * list per Project, so this is "returned in my Projects", not "to me".
- */
 export function returnedRows(
   projects: ReadonlyArray<TeamQaProject>,
   links: HomeLinkContext,
@@ -153,14 +136,11 @@ export function returnedRows(
     .sort((a, b) => b.returned - a.returned || byName(a, b));
 }
 
-/* ── QA Team ────────────────────────────────────────────────────────────── */
-
 const RUN_STATUS_ORDER: Readonly<Record<QaRunStatus, number>> = {
   open: 0,
   signed_off: 1,
 };
 
-/** Every Project with a run: open runs first, then signed off; each opens QA Studio. */
 export function verificationRows(
   projects: ReadonlyArray<TeamQaProject>,
   links: HomeLinkContext,
@@ -184,7 +164,6 @@ export function verificationRows(
   );
 }
 
-/** Projects with items ready for a re-test; null when the server sent no counts (an older backend). */
 export function retestRows(
   overview: TeamQaOverview | null,
   projects: ReadonlyArray<TeamQaProject>,
@@ -214,7 +193,6 @@ function addDefects(
   };
 }
 
-/** Open defects by severity over these Projects; null when the server sent none. */
 export function defectTotals(
   projects: ReadonlyArray<TeamQaProject>,
 ): TeamQaDefectCounts | null {
@@ -225,9 +203,6 @@ export function defectTotals(
   return counted.reduce(addDefects, ZERO_DEFECTS);
 }
 
-/* ── Product owner: Ready for production ────────────────────────────────── */
-
-/* Only Approved ships: the merge gate refuses Conditional (decision D3). */
 const SHIPPABLE_VERDICTS: ReadonlySet<QaVerdict> = new Set<QaVerdict>([
   'APPROVED',
 ]);
@@ -241,19 +216,12 @@ interface Shippable {
 function shippable(project: TeamQaProject): Shippable | null {
   const { latestRun: run, promotion } = project;
   if (run?.status !== 'signed_off' || !run.verdict || !promotion) return null;
-  // A delivered iteration is already in main: nothing left to promote.
   if (project.iteration?.status === 'delivered') return null;
   if (!SHIPPABLE_VERDICTS.has(run.verdict)) return null;
   if (promotion.mergedRepositories >= promotion.totalRepositories) return null;
   return { run, verdict: run.verdict, promotion };
 }
 
-/**
- * Signed off as Approved (Conditional does not open the merge gate), its
- * iteration not delivered yet, and not every repository merged to main yet
- * (the server's stored count). A Project whose promotion the server did not report is left out:
- * nothing says it still has something to promote.
- */
 export function isReadyForProduction(project: TeamQaProject): boolean {
   return shippable(project) !== null;
 }
@@ -315,11 +283,6 @@ function legacyRows(
   );
 }
 
-/**
- * What can ship: the Projects ready for production, and quieter, the ones
- * still being verified. A backend that sent no `latestRun` gives only each
- * Project's open or signed-off state.
- */
 export function productionView(
   overview: TeamQaOverview | null,
   links: HomeLinkContext,

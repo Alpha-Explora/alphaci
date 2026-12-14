@@ -41,7 +41,6 @@ jest.mock(
       reopen: jest.fn(),
       returnedItems: jest.fn(),
       dispatchAutomation: jest.fn(),
-      // The studio's promotion card reads this; these tests are not about it.
       promotion: jest.fn().mockResolvedValue({}),
     },
   }),
@@ -67,7 +66,6 @@ const checklists = checklistsRepository as jest.Mocked<
 const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
 const projects = projectsRepository as jest.Mocked<typeof projectsRepository>;
 
-/** One item per automated outcome, plus a manual item and one from an older backend (no field at all). */
 const ITEMS = [
   runItem(0, {
     title: 'Checkout completes with a saved card',
@@ -241,7 +239,6 @@ describe('QA Studio — item Automated badge', () => {
     );
     expect(badge('Phone layout')).toBeNull();
     expect(badge('Flags set')).toBeNull();
-    // The recorded status is still the tester's.
     expect(
       itemRow(container, 'Checkout completes with a saved card').querySelector(
         '.qa-pill',
@@ -471,7 +468,6 @@ describe('QA Studio — item Automated badge', () => {
     const container = await studio('qa');
     expect(container.textContent).toContain('Checkout works');
     expect(container.querySelector('.qa-auto-badge')).toBeNull();
-    // The Playwright tab says the server sends no results, and offers no dispatch.
     const playwright = container.querySelector(
       '[role="tabpanel"][data-tab="playwright"]',
     );
@@ -482,7 +478,6 @@ describe('QA Studio — item Automated badge', () => {
   });
 });
 
-/** Runs from a server that reports automation, with nothing reported yet. */
 const NOTHING_YET = { verify: null, quality: null };
 
 describe('QA Studio — Playwright tab results', () => {
@@ -504,7 +499,6 @@ describe('QA Studio — Playwright tab results', () => {
     expect(
       verify.querySelector<HTMLElement>('.qa-auto-stage__fill')?.style.width,
     ).toBe('90%');
-    // "2 failed" is the disclosure for the failures list, folded by default.
     const failedToggle = verify.querySelector<HTMLButtonElement>(
       'button.qa-auto-stage__failed',
     );
@@ -567,7 +561,6 @@ describe('QA Studio — Playwright tab results', () => {
     expect(verify.querySelector('.qa-auto-failures__note')?.textContent).toBe(
       '3 more failures not listed.',
     );
-    // The stage that has not reported says so instead of vanishing.
     expect(
       container.querySelector('.qa-auto-stage--missing')?.textContent,
     ).toBe('Quality — unit testsNot reported for abc1234 yet');
@@ -649,7 +642,6 @@ describe('QA Studio — Playwright tab results', () => {
 describe('QA Studio — Run Playwright', () => {
   it.each<[AppRole, boolean]>([
     ['qa', true],
-    // A Team lead has no Playwright tab at all (PO Studio is the acceptance only).
     ['lead', false],
     ['admin', true],
     ['member', false],
@@ -834,10 +826,6 @@ describe('QA report — automated results', () => {
     expect(rows[0].textContent).toContain('Failed');
     expect(rows[0].textContent).toContain('18 / 20');
     expect(rows[0].textContent).toContain('2 failed');
-    // The cell renders in the viewer's own zone, so derive the expectation from
-    // the same rule rather than hard-coding a date: 06:57Z is still 09-24 at
-    // UTC-7 and further west, and lands on :27 in half-hour zones (UTC+5:30).
-    // The rule itself is pinned to explicit zones in qa-report-rules.test.ts.
     expect(rows[0].textContent).toContain(
       formatReportDate(verifyFailure().reportedAt),
     );
