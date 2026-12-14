@@ -1,19 +1,12 @@
-export type CanonicalRepoShape =
-  'standalone' | 'monorepo' | 'microservices' | 'multi-repo';
+export const REPO_SHAPES = [
+  'standalone',
+  'mono',
+  'multi',
+  'microservices',
+] as const;
 
-export function normalizeRepoShape(
-  repoShape: string | null | undefined,
-): CanonicalRepoShape {
-  switch (repoShape) {
-    case 'mono':
-    case 'monorepo':
-      return 'monorepo';
-    case 'multi':
-    case 'multi-repo':
-      return 'multi-repo';
-    case 'microservices':
-      return 'microservices';
-    default:
-      return 'standalone';
-  }
+export type RepoShape = (typeof REPO_SHAPES)[number];
+
+export function repoShapeOf(repoShape: string | null | undefined): RepoShape {
+  return REPO_SHAPES.find((shape) => shape === repoShape) ?? 'standalone';
 }

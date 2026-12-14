@@ -4,6 +4,7 @@ import { DatabaseService } from '#kernel/db/database.service';
 import type { ProjectFolderLink } from '#kernel/ports/project-link.port';
 import {
   ACTIVE_PROJECT_NAME_EXISTS_SQL,
+  ProjectNameRequiredException,
   ProjectNameTakenException,
   projectNameLockKey,
 } from '../../domain/project-name';
@@ -12,8 +13,7 @@ export interface LinkProjectInput {
   projectId: string;
   workspaceId: string;
   name: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
   repoFullName: string;
   visibility: 'private' | 'public';
   createdBy: string;
@@ -296,25 +296,24 @@ export class HierarchyProjectLinkRepository {
   private async linkNewChain(
     input: LinkProjectInput,
   ): Promise<LinkResult | null> {
-    const chainName = input.chainName ?? input.name;
+    const chainName = input.projectName?.trim();
+    if (!chainName) throw new ProjectNameRequiredException();
     let nameTaken = false;
     const result = await this.databaseService.withClient(async (client) => {
       await client.query('BEGIN');
       try {
-        if (input.enforceUniqueChainName) {
-          await client.query(
-            `SELECT pg_advisory_xact_lock(hashtextextended($1, 0));`,
-            [projectNameLockKey(input.workspaceId, chainName)],
-          );
-          const clash = await client.query(ACTIVE_PROJECT_NAME_EXISTS_SQL, [
-            input.workspaceId,
-            chainName,
-          ]);
-          if (clash.rows.length > 0) {
-            await client.query('ROLLBACK');
-            nameTaken = true;
-            return null;
-          }
+        await client.query(
+          `SELECT pg_advisory_xact_lock(hashtextextended($1, 0));`,
+          [projectNameLockKey(input.workspaceId, chainName)],
+        );
+        const clash = await client.query(ACTIVE_PROJECT_NAME_EXISTS_SQL, [
+          input.workspaceId,
+          chainName,
+        ]);
+        if (clash.rows.length > 0) {
+          await client.query('ROLLBACK');
+          nameTaken = true;
+          return null;
         }
         const system = await client.query<{ id: string }>(
           `

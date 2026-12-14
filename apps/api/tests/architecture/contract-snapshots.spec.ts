@@ -20,6 +20,7 @@ const template: WorkflowTemplate = {
   categories: ['backend'],
   filePatterns: ['**/*.ts'],
   stack: 'nestjs',
+  kind: 'backend',
   propertiesPath: '/properties.json',
   workflowPath: '/workflow.yml',
 };
@@ -121,7 +122,6 @@ describe('post-consolidation public contract snapshots', () => {
       new DeploymentProvidersController(
         {
           deployment: () => new Set(['runtime.managed-host-delivery']),
-          for: () => new Set(['runtime.managed-host-delivery']),
         },
         registry,
       ).list(),

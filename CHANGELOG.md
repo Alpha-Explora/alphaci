@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.
 - **QA:** Iterations carry a release version (v1.0.0), and starting the next asks for a patch, minor or major revision. Apply `20261028020000_iteration_versions.sql` then `20261029000000_iteration_version_patch.sql`.
 - **QA:** Product owners and QA import Feature checklists and story test cases from Excel, CSV, TSV or Playwright files, with column mapping and a preview first.
 - **QA:** Paged progress and QA history on checklist items, QA items and Release history; the Dev and QA audit trail downloads as Excel. Apply `20261027000000_qa_progress_history.sql`.
@@ -56,6 +57,10 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.
 - **QA:** Older repository QA runs appear in their Project's QA history once the API restarts. The `/projects/:id/qa-runs`, `qa-my-items` and `qa-returned-items` API routes are removed.
 - **QA:** Team checklists with no Project are archived and read-only; create, edit, share and archive are gone, and requirements are written on a Project. Apply `20261212010000_archive_unassigned_checklists.sql`.
+- **Hosts:** Host-token registration and hand-made on-prem targets are retired. Existing token hosts keep working and are listed under Legacy hosts; assign an enrolled machine to replace one.
+- **Projects:** Project names are unique per team. Team repository creation must name or choose a Project (400 `PROJECT_NAME_REQUIRED`), and `POST /groups/{groupId}/systems` is gone. Apply `20261212000000_unique_project_names.sql`, which renames duplicates to "Name (2)", audited.
+- **Projects:** Repository shapes and project types have one id each, the catalog's (`mono`, `multi`, `nestjs`, `react` …); `monorepo`, `multi-repo` and ids such as `nestjs-api` are no longer accepted. Apply `20261211000000_one_repo_shape_and_stack_vocabulary.sql` to rewrite stored values.
+- **Configuration (breaking):** Rename `SUPABASE_DB_URL` to `DATABASE_URL`, `SUPABASE_DB_CA_CERT` to `DATABASE_CA_CERT`, `GITHUB_APP` to `GITHUB_APP_ID`, `GITHUB_PRIVATE_KEY` to `GITHUB_APP_PRIVATE_KEY` and (web build) `NEXT_PUBLIC_API_URL` to `NEXT_PUBLIC_API_BASE_URL` before upgrading; the old names are ignored. Self-hosted now honours `DATABASE_CA_CERT`.
 - **Projects:** Select and add multiple team accounts from Project members. Any accounts that fail stay selected for retry.
 - **Projects:** Removed the access explainer from the Project members section.
 - **Projects:** Hide the disabled Add repository button and its waiting message on Project cards before the first Feature.

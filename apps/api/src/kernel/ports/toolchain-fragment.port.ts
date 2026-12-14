@@ -5,6 +5,7 @@ export interface ToolchainFragmentContext {
   readonly centralWorkflowRef: string;
   readonly checkoutRef: string;
   readonly hasTestsDirectory: boolean | undefined;
+  readonly hasApiTestCollection: boolean | undefined;
   readonly buildBranchCondition: string;
   readonly policyJobId: string;
   readonly accessJobId: string;

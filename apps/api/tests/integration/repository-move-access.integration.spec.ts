@@ -6,7 +6,7 @@ import type { OutboxRepository } from '../../src/kernel/events/outbox.repository
 import { AssignmentsRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/assignments.repository';
 import { RepositoriesRepository } from '../../src/modules/identity-access/hierarchy/infrastructure/repositories.repository';
 
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
 describeDatabase(
