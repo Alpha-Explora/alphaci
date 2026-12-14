@@ -10,23 +10,13 @@ import type {
 export type {
   DeploymentLogLine,
   DeploymentLogsResponse,
+  DeploymentLogStreamEvent,
   LogFilterKey,
   LogLevel,
 } from '@/shared/api/contracts';
 export type LogType = LogLineType;
 export type LogSource = DeploymentLogsSource;
 export type LogCursor = DeploymentLogsWindow;
-
-export type DeploymentLogStreamEvent =
-  | ({ kind: 'snapshot' } & DeploymentLogsResponse)
-  | { kind: 'append'; source: LogSource; logs: DeploymentLogLine[] }
-  | {
-      kind: 'status';
-      source: LogSource;
-      reason?: string;
-      rateLimited?: boolean;
-      retryAfterMs?: number;
-    };
 
 export interface LogWindow {
   startTime: string;

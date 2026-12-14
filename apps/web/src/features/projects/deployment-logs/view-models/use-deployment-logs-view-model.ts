@@ -248,7 +248,7 @@ export function useDeploymentLogsViewModel(options: {
           }
           if (event.kind === 'status') {
             setState((prev) =>
-              event.rateLimited
+              'rateLimited' in event
                 ? applyRateLimited(prev, key, event.retryAfterMs, Date.now())
                 : applyStatus(prev, key, event.source, event.reason),
             );

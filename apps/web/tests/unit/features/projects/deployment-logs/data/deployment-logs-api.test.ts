@@ -38,11 +38,25 @@ describe('deployment logs data', () => {
     expect(deploymentLogsQueryString()).toBe('');
   });
 
-  it('fetches a page and reads it through the tolerant reader', async () => {
-    mockRequest.mockResolvedValue({
-      logs: [{ timestamp: 't', message: 'm', level: 'error' }],
+  it('fetches a page and returns it as the API sends it', async () => {
+    const page = {
       source: 'live',
-    });
+      logs: [
+        {
+          id: 'log_1',
+          timestamp: 't',
+          message: 'm',
+          level: 'error',
+          type: null,
+          instance: null,
+          labels: {},
+        },
+      ],
+      hasMore: false,
+      next: null,
+      filters: [],
+    };
+    mockRequest.mockResolvedValue(page);
 
     const response = await getDeploymentTargetLogs('p 1', 't/1', {
       endTime: '2026-09-24T11:00:00.000Z',
@@ -51,8 +65,7 @@ describe('deployment logs data', () => {
     expect(mockRequest).toHaveBeenCalledWith(
       '/projects/p%201/deployment-targets/t%2F1/logs?endTime=2026-09-24T11%3A00%3A00.000Z',
     );
-    expect(response.logs[0]).toMatchObject({ id: 't#m', level: 'error' });
-    expect(response.filters).toEqual([]);
+    expect(response).toBe(page);
   });
 
   it('builds the stream URL on the API origin', () => {
