@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { RepositoryAccessStatus } from '@alphaci/api-contracts';
 
 import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import {
@@ -116,24 +117,9 @@ export class GithubAccessSyncRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  async listAccessStatusForRepository(repositoryId: string): Promise<
-    Array<{
-      assignmentId: string;
-      repositoryId: string;
-      userId: string;
-      login: string | null;
-      name: string | null;
-      desiredState: DesiredState;
-      effectiveState: EffectiveState;
-      status: AssignmentStatus;
-      syncState: SyncState;
-      githubTeamSlug: string | null;
-      lastError: string | null;
-      retryCount: number;
-      lastSyncedAt: string | null;
-      isHighPriorityFailure: boolean;
-    }>
-  > {
+  async listAccessStatusForRepository(
+    repositoryId: string,
+  ): Promise<RepositoryAccessStatus[]> {
     const result = await this.databaseService.query<{
       assignment_id: string;
       repository_id: string;

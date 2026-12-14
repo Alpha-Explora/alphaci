@@ -1,4 +1,8 @@
-import type { Group, GroupRole } from '@alphaci/api-contracts';
+import type {
+  Group,
+  GroupDeleteResponse,
+  GroupRole,
+} from '@alphaci/api-contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { badRequest, forbidden } from '#kernel/http/coded-errors';
 import { groupNotFound, memberNotFound } from './hierarchy.errors';
@@ -166,7 +170,7 @@ export class GroupsService {
   async deleteGroup(
     groupId: string,
     userId: string,
-  ): Promise<{ id: string; deleted: true }> {
+  ): Promise<GroupDeleteResponse> {
     await this.accessService.assertGroupManagerOrPlatformAdmin(
       groupId,
       userId,
