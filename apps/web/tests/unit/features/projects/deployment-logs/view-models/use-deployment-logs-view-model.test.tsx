@@ -121,7 +121,7 @@ describe('useDeploymentLogsViewModel', () => {
 
     expect(current().status).toBe('loading');
     expect(current().tail).toBe('connecting');
-    expect(stream.params.get('mode')).toBe('append');
+    expect(stream.params.has('mode')).toBe(false);
     expect(stream.params.get('startTime')).toBe(LIVE.startTime);
     expect(stream.params.get('limit')).toBe('100');
 
@@ -471,9 +471,9 @@ describe('useDeploymentLogsViewModel', () => {
     expect(FakeEventSource.instances).toHaveLength(0);
   });
 
-  it("falls back to an older backend's one filter until the provider says", () => {
+  it('offers no filters until the provider says which it supports', () => {
     render(LIVE);
-    expect(current().supportedFilters).toEqual(['type']);
+    expect(current().supportedFilters).toEqual([]);
     act(() =>
       FakeEventSource.latest().emit({
         kind: 'snapshot',

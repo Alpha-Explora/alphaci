@@ -10,13 +10,12 @@ import type { AppRole } from '@/shared/api/contracts';
 import { AutomatedBadge } from '../../items';
 import {
   mergedNote,
+  NO_RUN_TEXT,
   NO_RUN_TITLE,
-  noRunText,
   PROJECT_RUN_BRANCH,
   notRunText,
   playwrightPanelState,
   repositoryHasResults,
-  UNSUPPORTED_TEXT,
   type PlaywrightItemRow,
   type PlaywrightRepository,
   type PlaywrightResults,
@@ -33,7 +32,6 @@ import {
   UNCONFIRMED_PASS_HINT,
 } from '../../model/qa-automation-rules';
 import { shortSha } from '../../model/qa-run-rules';
-import type { QaRun } from '../../model/qa-run-types';
 import {
   liveRepositories,
   NO_BROWSER_REPOSITORIES_TEXT,
@@ -45,24 +43,16 @@ import {
 import { useProjectAutomationViewModel } from '../view-models/use-project-automation-view-model';
 import type { ProjectRunViewModel } from '../view-models/use-project-run-view-model';
 import { useProjectReopenViewModel } from '../view-models/use-project-signoff-view-model';
-import {
-  useQaAutomationViewModel,
-  type AutomationDispatchControls,
-} from '../view-models/use-qa-automation-view-model';
+import type { AutomationDispatchControls } from '../view-models/use-project-automation-view-model';
 import {
   usePlaywrightLiveViewModel,
   type PlaywrightLiveViewModel,
 } from '../view-models/use-playwright-live-view-model';
 import {
   useProjectQaExportViewModel,
-  useQaExportViewModel,
   type QaExportViewModel,
 } from '../view-models/use-qa-export-view-model';
-import {
-  useQaReopenViewModel,
-  type QaReopenViewModel,
-} from '../view-models/use-qa-reopen-view-model';
-import type { QaRunViewModel } from '../view-models/use-qa-run-view-model';
+import type { QaReopenViewModel } from '../view-models/use-qa-reopen-view-model';
 import {
   AutomationStages,
   DispatchFeedback,
@@ -76,9 +66,10 @@ import { FlaskIcon } from './studio-icons';
 
 export type RenderRepositoryChecks = (repository: RepositoryRef) => ReactNode;
 
-export type PlaywrightSource =
-  | { kind: 'project'; deliveryProjectId: string; vm: ProjectRunViewModel }
-  | { kind: 'repository'; vm: QaRunViewModel };
+export interface PlaywrightSource {
+  deliveryProjectId: string;
+  vm: ProjectRunViewModel;
+}
 
 function Notice({
   title,
@@ -289,7 +280,7 @@ function useLiveProgress(
   return usePlaywrightLiveViewModel({
     repositories: liveRepositories(results.repositories, viewer.roles),
     branch: results.repositories[0]?.branch ?? PROJECT_RUN_BRANCH,
-    enabled: viewer.active && results.supported,
+    enabled: viewer.active,
     startedAt: controls.startedAt,
     onFinished: controls.refresh,
   });
@@ -312,8 +303,6 @@ function ResultsBody({
 }>) {
   const live = useLiveProgress(results, controls, viewer);
   const canStart = controls.canDispatch && !controls.blockedReason;
-  if (!results.supported)
-    return <Notice title="No automated results" text={UNSUPPORTED_TEXT} />;
   if (viewer.rules.browserOnly && results.repositories.length === 0) {
     return (
       <Notice
@@ -398,39 +387,6 @@ function ProjectResults({
   );
 }
 
-function RepositoryRunResults({
-  vm,
-  run,
-  ...common
-}: Readonly<CommonProps & { vm: QaRunViewModel; run: QaRun }>) {
-  const controls = useQaAutomationViewModel({
-    projectId: common.projectId,
-    run,
-    appRole: common.appRole,
-    onRun: vm.applyRun,
-  });
-  const reopen = useQaReopenViewModel({
-    projectId: common.projectId,
-    run,
-    onRun: vm.applyRun,
-  });
-  const exporter = useQaExportViewModel({
-    projectId: common.projectId,
-    runId: run.id,
-  });
-  if (!common.results) return null;
-  return (
-    <ResultsBody
-      results={common.results}
-      controls={controls}
-      reopen={reopen}
-      exporter={exporter}
-      checksFor={common.checksFor}
-      viewer={common.viewer}
-    />
-  );
-}
-
 function sourceReady(source: PlaywrightSource): boolean {
   return source.vm.status === 'ready' || source.vm.status === 'idle';
 }
@@ -439,23 +395,16 @@ function SourceBody({
   source,
   common,
 }: Readonly<{ source: PlaywrightSource; common: CommonProps }>) {
-  if (source.kind === 'project') {
-    const run = source.vm.run;
-    if (!run) return null;
-    return (
-      <ProjectResults
-        key={run.id}
-        deliveryProjectId={source.deliveryProjectId}
-        vm={source.vm}
-        run={run}
-        {...common}
-      />
-    );
-  }
   const run = source.vm.run;
   if (!run) return null;
   return (
-    <RepositoryRunResults key={run.id} vm={source.vm} run={run} {...common} />
+    <ProjectResults
+      key={run.id}
+      deliveryProjectId={source.deliveryProjectId}
+      vm={source.vm}
+      run={run}
+      {...common}
+    />
   );
 }
 
@@ -491,12 +440,7 @@ export function PlaywrightPanel({
       <div className="hier-skeleton qa-skeleton-card" aria-hidden="true" />
     );
   if (state === 'no-run')
-    return (
-      <Notice
-        title={NO_RUN_TITLE}
-        text={noRunText(source.kind === 'project')}
-      />
-    );
+    return <Notice title={NO_RUN_TITLE} text={NO_RUN_TEXT} />;
   const checksFor = (repository: PlaywrightRepository): ReactNode =>
     opened && renderRepositoryChecks ? (
       <div className="qa-pw-checks">

@@ -57,7 +57,7 @@ function Decision({
   if (item.poAcceptance.status === 'passed') {
     return <span className="po-check__accepted">Passed</span>;
   }
-  if (!acceptance.canAccept || item.rowVersion === null) return null;
+  if (!acceptance.canAccept) return null;
   const busy = acceptance.busyItemId !== null;
   const failing = acceptance.failing?.itemId === item.id;
   return (

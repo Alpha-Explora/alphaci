@@ -137,28 +137,26 @@ describe('QaProjectRunsRepository.listItemFactsByRunIds', () => {
 });
 
 describe('tallyVerificationByRequirement', () => {
-  it('counts per requirement, folds a legacy in_progress into pending, keeps a deleted requirement under null', () => {
+  it('counts per requirement and keeps a deleted requirement under null', () => {
     const counts = tallyVerificationByRequirement([
       { requirementId: 'req-1', status: 'passed' },
       { requirementId: 'req-1', status: 'passed' },
-      { requirementId: 'req-1', status: 'in_progress' },
-      { requirementId: 'req-1', status: 'returned_to_dev' },
+      { requirementId: 'req-1', status: 'pending' },
+      { requirementId: 'req-1', status: 'failed' },
       { requirementId: null, status: 'failed' },
     ]);
 
     expect(counts.get('req-1')).toEqual({
       pending: 1,
       passed: 2,
-      failed: 0,
+      failed: 1,
       blocked: 0,
-      returned_to_dev: 1,
     });
     expect(counts.get(null)).toEqual({
       pending: 0,
       passed: 0,
       failed: 1,
       blocked: 0,
-      returned_to_dev: 0,
     });
   });
 });

@@ -350,18 +350,5 @@ describe('HierarchyAccessService', () => {
         service.assertCanCreateUnderDeliveryProject('dp-1', 'user-1'),
       ).resolves.toEqual({ groupId: 'group-1' });
     });
-
-    it('createSystem (Project + repository in one step) is admin-only', async () => {
-      for (const role of ['lead', 'member', 'qa']) {
-        arrange(role);
-        await expect(
-          service.assertCanCreateInGroup('group-1', 'user-1'),
-        ).rejects.toBeInstanceOf(ForbiddenException);
-      }
-      arrange('admin');
-      await expect(
-        service.assertCanCreateInGroup('group-1', 'user-1'),
-      ).resolves.toBeUndefined();
-    });
   });
 });

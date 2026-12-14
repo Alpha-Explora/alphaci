@@ -1,3 +1,7 @@
+import type {
+  BrowserTestsAddResponse,
+  BrowserTestsStatusResponse,
+} from '@alphaci/api-contracts';
 import {
   ConflictException,
   Inject,
@@ -41,28 +45,7 @@ const BRANCH_BASE = 'alphaci/browser-tests';
 const PR_TITLE = 'Add ALPHACI browser tests';
 const MAX_BRANCH_ATTEMPTS = 10;
 
-export interface BrowserTestsStatusResponse {
-  installed: boolean;
-  branch: string;
-  missingFiles: string[];
-  presentFiles: string[];
-  hasLockfile: boolean;
-  playwrightVersion: string | null;
-  frontend: boolean;
-  ownTests: { count: number; paths: string[] } | null;
-  canAdd: boolean;
-  reason: string | null;
-  visual: { dev: boolean | null; uat: boolean | null };
-}
-
-export interface BrowserTestsAddResponse {
-  pullRequestNumber: number;
-  branch: string;
-  filesAdded: string[];
-  filesUpdated: string[];
-  filesSkipped: string[];
-  notes: string[];
-}
+export type { BrowserTestsAddResponse, BrowserTestsStatusResponse };
 
 interface RepoInspection {
   devBranchFound: boolean;
@@ -316,7 +299,7 @@ export class BrowserTestsService {
       );
     }
 
-    await this.audit.recordProjectEvent({
+    await this.audit.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'browser_tests_pull_request_created',

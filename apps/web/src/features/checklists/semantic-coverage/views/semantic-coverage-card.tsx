@@ -106,12 +106,6 @@ function Report({
 function Body({ vm }: Readonly<{ vm: SemanticCoverageViewModel }>) {
   if (vm.status === 'loading' || vm.status === 'idle')
     return <p className="semantic-coverage__detail">Checking stories…</p>;
-  if (vm.status === 'unavailable')
-    return (
-      <p className="semantic-coverage__detail">
-        This server cannot check coverage yet.
-      </p>
-    );
   if (vm.status === 'error' || !vm.coverage) {
     return (
       <p className="rq-form-error" role="alert">

@@ -1,14 +1,18 @@
+import type {
+  ProjectMyQaItemsWire,
+  ProjectQaCurrentRunWire,
+  ProjectQaRunWire,
+  QaProjectReportWire,
+} from '@/shared/api/contracts';
 import { request, requestBlob, requestText } from '@/shared/api/request';
 
 import { normalizeProjectReport } from '../model/project-report-rules';
 import { XLSX_TYPE } from '../model/qa-report-rules';
 import type { QaProjectReport } from '../model/project-report-types';
-import { normalizeProjectDispatch } from '../model/project-run-automation-rules';
 import {
   normalizeProjectMyItems,
   normalizeProjectRun,
   normalizeProjectRunCurrent,
-  runFromReply,
 } from '../model/project-run-rules';
 import type {
   ProjectDispatchResult,
@@ -20,7 +24,6 @@ import type {
 } from '../model/project-run-types';
 import type { QaSignoffInput } from '../model/qa-run-types';
 import type { SetTestCaseResultInput } from '../model/test-case-types';
-import { record } from '../model/wire-readers';
 
 const enc = encodeURIComponent;
 
@@ -38,16 +41,11 @@ function post(body?: unknown): RequestInit {
     : { method: 'POST', body: JSON.stringify(body) };
 }
 
-function runOrThrow(value: unknown): ProjectQaRun {
-  const run = runFromReply(value);
-  if (!run) throw new Error('The server did not return the QA run.');
-  return run;
-}
-
-function projectReportOrThrow(raw: unknown): QaProjectReport {
-  const report = normalizeProjectReport(raw);
-  if (!report) throw new Error('The server did not return the QA report.');
-  return report;
+async function runReply(
+  path: string,
+  init: RequestInit,
+): Promise<ProjectQaRun> {
+  return normalizeProjectRun(await request<ProjectQaRunWire>(path, init));
 }
 
 export interface ProjectRunStart {
@@ -58,21 +56,24 @@ export interface ProjectRunStart {
 export const projectQaRunsRepository = {
   async current(deliveryProjectId: string): Promise<ProjectRunCurrent> {
     return normalizeProjectRunCurrent(
-      await request<unknown>(`${runsPath(deliveryProjectId)}/current`),
+      await request<ProjectQaCurrentRunWire>(
+        `${runsPath(deliveryProjectId)}/current`,
+      ),
     );
   },
 
   async start(deliveryProjectId: string): Promise<ProjectRunStart> {
-    const raw = await request<unknown>(runsPath(deliveryProjectId), post());
-    return { created: record(raw)?.created !== false, run: runOrThrow(raw) };
+    const reply = await request<{ created: boolean; run: ProjectQaRunWire }>(
+      runsPath(deliveryProjectId),
+      post(),
+    );
+    return { created: reply.created, run: normalizeProjectRun(reply.run) };
   },
 
   async get(deliveryProjectId: string, runId: string): Promise<ProjectQaRun> {
-    const run = normalizeProjectRun(
-      await request<unknown>(runPath(deliveryProjectId, runId)),
+    return normalizeProjectRun(
+      await request<ProjectQaRunWire>(runPath(deliveryProjectId, runId)),
     );
-    if (!run) throw new Error('The server did not return the QA run.');
-    return run;
   },
 
   async setVerification(
@@ -80,15 +81,14 @@ export const projectQaRunsRepository = {
     runId: string,
     itemId: string,
     input: SetVerificationInput,
-  ): Promise<ProjectQaRun | null> {
-    const raw = await request<unknown>(
+  ): Promise<ProjectQaRun> {
+    return runReply(
       `${runPath(deliveryProjectId, runId)}/items/${enc(itemId)}`,
       {
         method: 'PATCH',
         body: JSON.stringify(input),
       },
     );
-    return runFromReply(raw);
   },
 
   async setTestCaseResult(
@@ -97,12 +97,11 @@ export const projectQaRunsRepository = {
     itemId: string,
     testCaseId: string,
     input: SetTestCaseResultInput,
-  ): Promise<ProjectQaRun | null> {
-    const raw = await request<unknown>(
+  ): Promise<ProjectQaRun> {
+    return runReply(
       `${runPath(deliveryProjectId, runId)}/items/${enc(itemId)}/test-cases/${enc(testCaseId)}`,
       { method: 'PATCH', body: JSON.stringify(input) },
     );
-    return runFromReply(raw);
   },
 
   async signoff(
@@ -110,11 +109,9 @@ export const projectQaRunsRepository = {
     runId: string,
     input: QaSignoffInput,
   ): Promise<ProjectQaRun> {
-    return runOrThrow(
-      await request<unknown>(
-        `${runPath(deliveryProjectId, runId)}/signoff`,
-        post(input),
-      ),
+    return runReply(
+      `${runPath(deliveryProjectId, runId)}/signoff`,
+      post(input),
     );
   },
 
@@ -122,12 +119,7 @@ export const projectQaRunsRepository = {
     deliveryProjectId: string,
     runId: string,
   ): Promise<ProjectQaRun> {
-    return runOrThrow(
-      await request<unknown>(
-        `${runPath(deliveryProjectId, runId)}/reopen`,
-        post(),
-      ),
-    );
+    return runReply(`${runPath(deliveryProjectId, runId)}/reopen`, post());
   },
 
   async acceptItem(
@@ -135,15 +127,11 @@ export const projectQaRunsRepository = {
     runId: string,
     itemId: string,
     input: PoAcceptanceInput,
-  ): Promise<ProjectQaRun | null> {
-    const raw = await request<unknown>(
+  ): Promise<ProjectQaRun> {
+    return runReply(
       `${runPath(deliveryProjectId, runId)}/items/${enc(itemId)}/acceptance`,
-      {
-        method: 'PATCH',
-        body: JSON.stringify(input),
-      },
+      { method: 'PATCH', body: JSON.stringify(input) },
     );
-    return runFromReply(raw);
   },
 
   async dispatchAutomation(
@@ -151,15 +139,17 @@ export const projectQaRunsRepository = {
     runId: string,
     projectId?: string,
   ): Promise<ProjectDispatchResult> {
-    const raw = await request<unknown>(
+    return request<ProjectDispatchResult>(
       `${runPath(deliveryProjectId, runId)}/automation/dispatch`,
       post(projectId ? { projectId } : undefined),
     );
-    return normalizeProjectDispatch(raw);
   },
 
-  reportBody(deliveryProjectId: string, runId: string): Promise<unknown> {
-    return request<unknown>(
+  reportBody(
+    deliveryProjectId: string,
+    runId: string,
+  ): Promise<QaProjectReportWire> {
+    return request<QaProjectReportWire>(
       `${runPath(deliveryProjectId, runId)}/report?format=json`,
     );
   },
@@ -168,7 +158,7 @@ export const projectQaRunsRepository = {
     deliveryProjectId: string,
     runId: string,
   ): Promise<QaProjectReport> {
-    return projectReportOrThrow(
+    return normalizeProjectReport(
       await projectQaRunsRepository.reportBody(deliveryProjectId, runId),
     );
   },
@@ -193,7 +183,7 @@ export const projectQaRunsRepository = {
 
   async myItems(deliveryProjectId: string): Promise<ProjectMyItems> {
     return normalizeProjectMyItems(
-      await request<unknown>(
+      await request<ProjectMyQaItemsWire>(
         `/delivery-projects/${enc(deliveryProjectId)}/qa/my-items`,
       ),
     );

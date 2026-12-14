@@ -35,7 +35,7 @@ const makeCatalogService = () =>
       recipes: [
         {
           id: 'backend-api-ci',
-          templateByProjectType: { 'nestjs-api': 'be-nestjs' },
+          templateByProjectType: { nestjs: 'be-nestjs' },
         },
       ],
     }),
@@ -140,8 +140,11 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
           .mockResolvedValue({ items: [{ id: 'workspace-1' }] }),
       },
       { record: jest.fn() } as never,
-      { recordProjectEvent: jest.fn() } as never,
-      { ensureLink: jest.fn() } as never,
+      { recordBestEffort: jest.fn() } as never,
+      {
+        ensureLink: jest.fn(),
+        assertProjectNameAvailableForCreate: jest.fn(),
+      } as never,
       createDefaultWorkflowFragmentRegistry(),
       { resolveDefaultCreateTarget: jest.fn() },
       {} as never,
@@ -177,7 +180,7 @@ describe('ProjectProvisioningApplicationService workflow authorization', () => {
         repoName: 'repo',
         visibility: 'private',
         repoShape: 'standalone',
-        projectTypeId: 'nestjs-api',
+        projectTypeId: 'nestjs',
         workflowRecipeId: 'backend-api-ci',
         serviceName: 'api',
       },

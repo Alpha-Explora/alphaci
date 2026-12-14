@@ -3,7 +3,6 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { DashboardWorkspaceOverview } from '../../../../../src/features/home/dashboard/views/workspace-overview';
 import type {
-  GroupActivityItem,
   GroupSummary,
   ProvisionedProject,
 } from '../../../../../src/features/home/model/home-types';
@@ -23,14 +22,6 @@ const PROJECT = {
   serviceName: 'api',
   status: 'provisioned',
 } as unknown as ProvisionedProject;
-const ACTIVITY = [
-  {
-    id: 'a1',
-    message: 'Added a member',
-    actorLabel: 'ana',
-    createdAt: '2026-09-30T10:00:00Z',
-  },
-] as unknown as GroupActivityItem[];
 
 let root: Root | null = null;
 
@@ -40,12 +31,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-function render(
-  canOpenActivity: boolean,
-  activity: GroupActivityItem[] = ACTIVITY,
-  projects: ProvisionedProject[] = [PROJECT],
-  showActivity: boolean | null = true,
-): HTMLElement {
+function render(projects: ProvisionedProject[] = [PROJECT]): HTMLElement {
   const container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -55,14 +41,11 @@ function render(
         group={GROUP}
         portfolio={[]}
         assignments={[]}
-        activity={activity}
         projects={projects}
         runs={[]}
         workflowHistoryCount={0}
         loading={false}
         reduced
-        canOpenActivity={canOpenActivity}
-        showActivity={showActivity ?? undefined}
         shortcuts={['create-project', 'projects', 'runs']}
       />,
     ),
@@ -70,39 +53,21 @@ function render(
   return container;
 }
 
-function activityLink(container: HTMLElement): Element | undefined {
-  return [...container.querySelectorAll('a')].find(
-    (a) => a.getAttribute('href') === '/groups/g1/activity',
-  );
-}
-
-describe('Home activity rail', () => {
-  it('shows no Activity rail and no Open link by default', () => {
-    const container = render(true, ACTIVITY, [PROJECT], null);
-    expect(activityLink(container)).toBeUndefined();
+describe('Home team overview', () => {
+  it('shows no Activity rail and no link to the activity page', () => {
+    const container = render();
+    expect(
+      [...container.querySelectorAll('a')].some(
+        (a) => a.getAttribute('href') === '/groups/g1/activity',
+      ),
+    ).toBe(false);
     expect(container.querySelector('#recent-activity-title')).toBeNull();
-  });
-
-  it('links to the activity page when the viewer may open it', () => {
-    expect(activityLink(render(true))).toBeDefined();
-  });
-
-  it('shows no link when the viewer may not open it', () => {
-    expect(activityLink(render(false))).toBeUndefined();
-  });
-
-  it('shows no group-lead teaser to a viewer who cannot open activity', () => {
-    const container = render(false, []);
-    expect(container.textContent).not.toContain('available to group leads');
-    expect(container.textContent).toContain(
-      'No recent activity in this workspace.',
-    );
   });
 });
 
 describe('Home empty team', () => {
   it('shows the get-started journey for a team with no projects', () => {
-    const container = render(false, [], []);
+    const container = render([]);
     expect(container.querySelector('.dashboard-flow--empty')).not.toBeNull();
   });
 });

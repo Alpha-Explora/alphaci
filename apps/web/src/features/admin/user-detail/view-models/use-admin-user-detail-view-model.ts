@@ -98,7 +98,7 @@ export function useAdminUserDetailViewModel(
     }
   }
 
-  const specialAccess = parseSpecialAccess(detail?.specialAccess);
+  const specialAccess = detail?.specialAccess ?? [];
 
   async function toggleSpecialAccess(grant: SpecialAccess, on: boolean) {
     const next = on

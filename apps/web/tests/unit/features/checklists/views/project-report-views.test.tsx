@@ -6,6 +6,7 @@ import { normalizeProjectReport } from '../../../../../src/features/checklists/m
 import { ProjectQaReportView } from '../../../../../src/features/checklists/report';
 import { ProjectQaReportDocument } from '../../../../../src/features/checklists/report/views/project-report-document';
 import { apiError } from '../checklist-fixtures';
+import type { QaProjectReportWire } from '../../../../../src/shared/api/contracts';
 import { projectReportWire } from '../project-report-fixtures';
 
 jest.mock(
@@ -56,8 +57,8 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
   return container;
 }
 
-function report(overrides: Record<string, unknown> = {}) {
-  return normalizeProjectReport(projectReportWire(overrides))!;
+function report(overrides: Partial<QaProjectReportWire> = {}) {
+  return normalizeProjectReport(projectReportWire(overrides));
 }
 
 describe('ProjectQaReportDocument', () => {
@@ -106,8 +107,8 @@ describe('ProjectQaReportDocument', () => {
       <ProjectQaReportDocument
         report={report({
           run: {
-            ...(projectReportWire().run as object),
-            automationByRepository: undefined,
+            ...projectReportWire().run,
+            automationByRepository: [],
           },
         })}
       />,
@@ -119,7 +120,7 @@ describe('ProjectQaReportDocument', () => {
   });
 
   it('says a repository with nothing reported has no stage results yet', async () => {
-    const run = projectReportWire().run as Record<string, unknown>;
+    const run = projectReportWire().run;
     const view = await render(
       <ProjectQaReportDocument
         report={report({
@@ -129,7 +130,7 @@ describe('ProjectQaReportDocument', () => {
               {
                 projectId: 'proj-fe',
                 repoFullName: 'tone/storefront-web',
-                automation: {},
+                automation: { verify: null, quality: null },
               },
             ],
           },

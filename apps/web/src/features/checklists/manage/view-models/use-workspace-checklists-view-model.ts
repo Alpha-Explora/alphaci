@@ -5,9 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { checklistsRepository } from '../../data/checklists-repository';
 import {
   checklistErrorMessage,
-  isArchived,
   sortChecklists,
-  upsertChecklist,
 } from '../../model/checklist-rules';
 import type {
   ChecklistsStatus,
@@ -17,10 +15,7 @@ import type {
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type ChecklistScreen =
-  | { kind: 'list' }
-  | { kind: 'view'; checklistId: string }
-  | { kind: 'edit'; checklistId: string }
-  | { kind: 'create' };
+  { kind: 'list' } | { kind: 'view'; checklistId: string };
 
 export interface WorkspaceChecklistsViewModel {
   status: ChecklistsStatus;
@@ -33,13 +28,8 @@ export interface WorkspaceChecklistsViewModel {
   screen: ChecklistScreen;
   selected: QaChecklist | null;
   openChecklist: (checklistId: string) => void;
-  editChecklist: (checklistId: string) => void;
-  startCreate: () => void;
   backToList: () => void;
   reload: () => void;
-  applySaved: (checklist: QaChecklist) => void;
-  applyShared: (checklist: QaChecklist) => void;
-  applyArchived: (checklist: QaChecklist) => void;
 }
 
 interface LoadResult {
@@ -56,12 +46,6 @@ function initialScreen(
   return checklistId ? { kind: 'view', checklistId } : { kind: 'list' };
 }
 
-function screenChecklistId(screen: ChecklistScreen): string | null {
-  return screen.kind === 'view' || screen.kind === 'edit'
-    ? screen.checklistId
-    : null;
-}
-
 function loadStatus(result: LoadResult | null): ChecklistsStatus {
   if (!result) return 'loading';
   return result.error ? 'error' : 'ready';
@@ -71,15 +55,9 @@ function resolveScreen(
   screen: ChecklistScreen,
   status: ChecklistsStatus,
   selected: QaChecklist | null,
-  canManage: boolean,
 ): ChecklistScreen {
-  if (screen.kind === 'create') return canManage ? screen : { kind: 'list' };
   if (screen.kind === 'list' || status !== 'ready') return screen;
-  if (!selected) return { kind: 'list' };
-  if (screen.kind === 'edit' && (!canManage || isArchived(selected))) {
-    return { kind: 'view', checklistId: selected.id };
-  }
-  return screen;
+  return selected ? screen : { kind: 'list' };
 }
 
 export function useWorkspaceChecklistsViewModel(options: {
@@ -121,7 +99,6 @@ export function useWorkspaceChecklistsViewModel(options: {
 
   const current = result?.key === key ? result : null;
   const status = loadStatus(current);
-  const canManage = current?.data?.canManage === true;
   const checklists = useMemo(
     () => sortChecklists(current?.data?.items ?? []),
     [current],
@@ -131,56 +108,26 @@ export function useWorkspaceChecklistsViewModel(options: {
     screenState.workspaceId === workspaceId
       ? screenState.screen
       : { kind: 'list' as const };
-  const selectedId = screenChecklistId(rawScreen);
+  const selectedId = rawScreen.kind === 'view' ? rawScreen.checklistId : null;
   const selected = checklists.find((item) => item.id === selectedId) ?? null;
-  const screen = resolveScreen(rawScreen, status, selected, canManage);
 
   const setScreen = useCallback(
     (next: ChecklistScreen) => setScreenState({ workspaceId, screen: next }),
     [workspaceId],
   );
 
-  const patchItems = useCallback(
-    (update: (items: QaChecklist[]) => QaChecklist[]) => {
-      setResult((previous) => {
-        if (!previous?.data) return previous;
-        return {
-          ...previous,
-          data: { ...previous.data, items: update(previous.data.items) },
-        };
-      });
-    },
-    [],
-  );
-
   return {
     status,
     error: current?.error ?? null,
     checklists,
-    canManage,
+    canManage: current?.data?.canManage === true,
     now,
     showArchived,
     setShowArchived,
-    screen,
+    screen: resolveScreen(rawScreen, status, selected),
     selected,
     openChecklist: (checklistId) => setScreen({ kind: 'view', checklistId }),
-    editChecklist: (checklistId) => setScreen({ kind: 'edit', checklistId }),
-    startCreate: () => setScreen({ kind: 'create' }),
     backToList: () => setScreen({ kind: 'list' }),
     reload: () => setNonce((value) => value + 1),
-    applySaved: (checklist) => {
-      patchItems((items) => upsertChecklist(items, checklist));
-      setScreen({ kind: 'view', checklistId: checklist.id });
-    },
-    applyShared: (checklist) =>
-      patchItems((items) => upsertChecklist(items, checklist)),
-    applyArchived: (checklist) => {
-      patchItems((items) =>
-        showArchived
-          ? upsertChecklist(items, checklist)
-          : items.filter((item) => item.id !== checklist.id),
-      );
-      setScreen({ kind: 'list' });
-    },
   };
 }

@@ -3,7 +3,6 @@ import {
   canCreateRepositoryInProject,
   canCreateRepositoryWithoutProject,
   creationRefusalMessage,
-  readFeatureCount,
   repositoryBlockedByFeatures,
   repositoryRequiresProject,
   resolveCanCreateProject,
@@ -100,18 +99,6 @@ describe('resolveCanCreateRepository', () => {
 });
 
 describe('Features before repositories', () => {
-  it.each([
-    [0, 0],
-    [3, 3],
-    [undefined, null],
-    [null, null],
-    [-1, null],
-    [1.5, null],
-    ['2', null],
-  ])('readFeatureCount(%p) is %p', (value, expected) => {
-    expect(readFeatureCount(value)).toBe(expected);
-  });
-
   it('blocks a Developer (and any unnamed role) from a Project with exactly 0 Features', () => {
     expect(repositoryBlockedByFeatures('member', 0)).toBe(true);
     expect(repositoryBlockedByFeatures('lead', 0)).toBe(true);

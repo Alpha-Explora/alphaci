@@ -15,7 +15,6 @@ import {
   RUNS,
   SHOP,
   LOYALTY,
-  olderOverview,
   overview,
   snapshot,
 } from '../home-persona-fixtures';
@@ -47,7 +46,7 @@ describe('buildPersonaDashboard: Developer', () => {
     expect(home.fallbackLine).toBeNull();
     expect(values(home.metrics)).toEqual([
       ['My Projects', 1, ''],
-      ['Returned by QA', 2, ''],
+      ['Returned by QA', 3, ''],
       ['In progress', 1, ''],
       ['Failing runs', 2, ''],
       ['Success rate', 50, '%'],
@@ -144,17 +143,8 @@ describe('buildPersonaDashboard: QA Team', () => {
       "You haven't been added to a Project as QA yet.",
     );
     expect(home.metrics.map((metric) => metric.value)).toEqual([
-      1, 2, 2, 2, 67,
+      1, 2, 4, 2, 67,
     ]);
-  });
-
-  it('dashes Ready for re-test on an older backend', () => {
-    const home = build('qa', true, olderOverview());
-    expect(
-      home.metrics.find((metric) => metric.id === 'ready-for-retest')?.value,
-    ).toBeNull();
-    expect(home.retest).toBeNull();
-    expect(home.defects).toBeNull();
   });
 });
 
@@ -172,14 +162,6 @@ describe('buildPersonaDashboard: Product owner', () => {
     expect(home.production.ready.map((row) => row.name)).toEqual(['Payments']);
     expect(home.needsAttention.map((row) => row.name)).toEqual(['Payments']);
     expect(home.createProjectHref).toBe('/workflows?group=ws-1&new=project');
-  });
-
-  it('dashes Awaiting promotion when the backend sent no latestRun', () => {
-    const home = build('admin', true, olderOverview());
-    expect(home.production.mode).toBe('legacy');
-    expect(
-      home.metrics.find((metric) => metric.id === 'awaiting-promotion')?.value,
-    ).toBeNull();
   });
 });
 

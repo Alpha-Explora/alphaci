@@ -196,40 +196,4 @@ describe('notificationHref', () => {
       ).toBeNull();
     });
   });
-
-  describe('tolerates fields an older backend never sends at all (not just null)', () => {
-    it('treats an absent projectId the same as an explicit null', () => {
-      const legacyItem = {
-        eventCode: 'qa.item.returned_to_dev',
-      } as unknown as LinkItem;
-      expect(notificationHref(legacyItem, 'member')).toBeNull();
-    });
-
-    it('treats absent groupId/deliveryProjectId the same as explicit null on project_created', () => {
-      const legacyItem = {
-        eventCode: 'project_created',
-        projectId: 'proj-1',
-      } as unknown as LinkItem;
-      expect(notificationHref(legacyItem, 'member')).toBe('/projects/proj-1');
-    });
-  });
-
-  it('URI-encodes every id it interpolates', () => {
-    expect(
-      notificationHref(
-        item({ eventCode: 'project_created', projectId: 'proj one' }),
-        'member',
-      ),
-    ).toBe('/projects/proj%20one');
-    expect(
-      notificationHref(
-        item({
-          eventCode: 'project_created',
-          groupId: 'group one',
-          deliveryProjectId: 'dp one',
-        }),
-        'member',
-      ),
-    ).toBe('/groups/group%20one/delivery-projects/dp%20one');
-  });
 });

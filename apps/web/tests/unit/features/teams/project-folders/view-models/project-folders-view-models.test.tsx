@@ -1,3 +1,4 @@
+import type { AppRole } from '../../../../../../src/shared/api/contracts';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -25,6 +26,10 @@ jest.mock(
 );
 
 const mockSession = { appRole: 'lead' as string | undefined };
+
+function servedRole(): AppRole | null {
+  return (mockSession.appRole ?? null) as AppRole | null;
+}
 jest.mock('../../../../../../src/features/auth/session', () => ({
   useAuthSession: () => ({ session: { appRole: mockSession.appRole } }),
 }));
@@ -74,7 +79,7 @@ async function flush() {
 
 describe('useProjectFoldersViewModel', () => {
   it("loads the team's Projects and their requirement counts", async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({ 'dp-1': 2 });
     const vm = renderHook(() =>
       useProjectFoldersViewModel({
@@ -106,7 +111,7 @@ describe('useProjectFoldersViewModel', () => {
   });
 
   it('opens a deep-linked Project once it loads, and only on its own team', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const vm = renderHook(() =>
       useProjectFoldersViewModel({
@@ -124,7 +129,7 @@ describe('useProjectFoldersViewModel', () => {
   });
 
   it('keeps an opened Project with its team: another team opens on its list', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = document.createElement('div');
     document.body.appendChild(container);
@@ -151,7 +156,9 @@ describe('useProjectFoldersViewModel', () => {
     act(() => latest!.openFolder('dp-1'));
     expect(latest!.selected?.deliveryProjectId).toBe('dp-1');
 
-    repo.list.mockResolvedValue(foldersSnapshot({ groupId: 'ws-2' }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ groupId: 'ws-2' }, servedRole()),
+    );
     act(() => root!.render(<Probe groupId="ws-2" onRender={capture} />));
     await flush();
     expect(latest!.status).toBe('ready');
@@ -159,8 +166,8 @@ describe('useProjectFoldersViewModel', () => {
   });
 
   it('never asks for requirement counts when the capability is off', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
     mockSession.appRole = 'qa';
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     const vm = renderHook(() =>
       useProjectFoldersViewModel({
         groupId: GROUP_ID,
@@ -217,10 +224,10 @@ describe('useProjectFoldersViewModel', () => {
       },
     ],
   ])(
-    'derives what %s may create from the app role when the server sends no flags',
+    'shows what %s may create, from the role while loading and from the server after',
     async (role, expected) => {
-      repo.list.mockResolvedValue(foldersSnapshot());
       mockSession.appRole = role;
+      repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
       const vm = renderHook(() =>
         useProjectFoldersViewModel({
           groupId: GROUP_ID,
@@ -236,7 +243,10 @@ describe('useProjectFoldersViewModel', () => {
 
   it("follows the server's canCreateProject / canCreateRepository once they arrive", async () => {
     repo.list.mockResolvedValue(
-      foldersSnapshot({ canCreateProject: false, canCreateRepository: true }),
+      foldersSnapshot(
+        { canCreateProject: false, canCreateRepository: true },
+        servedRole(),
+      ),
     );
     mockSession.appRole = 'lead';
     const vm = renderHook(() =>
@@ -253,7 +263,7 @@ describe('useProjectFoldersViewModel', () => {
   });
 
   it('gives QA Team QA Studio but not a Developer', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     mockSession.appRole = 'qa';
     let vm = renderHook(() =>
@@ -291,15 +301,15 @@ describe('useProjectFoldersViewModel', () => {
     expect(vm().status).toBe('error');
     expect(vm().error).toBe("This team's Projects are not available.");
 
-    repo.list.mockResolvedValueOnce(foldersSnapshot());
+    repo.list.mockResolvedValueOnce(foldersSnapshot({}, servedRole()));
     act(() => vm().reload());
     await flush();
     expect(vm().status).toBe('ready');
     expect(vm().error).toBeNull();
   });
 
-  it('keeps the Projects usable when the requirement counts cannot be read (an older backend)', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+  it('keeps the Projects usable when the requirement counts fail to load', async () => {
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockRejectedValue(apiError(404));
     const vm = renderHook(() =>
       useProjectFoldersViewModel({
@@ -315,7 +325,7 @@ describe('useProjectFoldersViewModel', () => {
 });
 
 describe('useMoveRepositoryViewModel', () => {
-  const { folders } = foldersSnapshot();
+  const { folders } = foldersSnapshot({}, servedRole());
   const source = folders[0];
   const repository = source.repositories[0];
 
@@ -485,7 +495,7 @@ describe('useMoveRepositoryViewModel', () => {
 });
 
 describe('useDeleteProjectViewModel', () => {
-  const folder = foldersSnapshot().folders[0];
+  const folder = foldersSnapshot({}, servedRole()).folders[0];
 
   it('requires an exact name match before it will call the server', async () => {
     const onDeleted = jest.fn();

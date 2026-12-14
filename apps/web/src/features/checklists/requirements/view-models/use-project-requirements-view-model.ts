@@ -46,13 +46,12 @@ interface LoadResult {
   key: string;
   data: ProjectRequirements | null;
   error: string | null;
-  missing: boolean;
 }
 
 const LOAD_ERROR =
   "This Project's requirements could not be loaded. Try again in a moment.";
 const MISSING_ERROR =
-  'Requirements could not be found for this Project. The server may not offer Project requirements yet, or you are no longer in its team.';
+  'This Project could not be found, or you are no longer in its team.';
 
 const LOCKED: RequirementPermissions = {
   canManage: false,
@@ -78,7 +77,6 @@ function lockedFrom(
 
 function loadStatus(result: LoadResult | null): RequirementsStatus {
   if (!result) return 'loading';
-  if (result.missing) return 'unavailable';
   return result.error ? 'error' : 'ready';
 }
 
@@ -100,17 +98,14 @@ export function useProjectRequirementsViewModel(options: {
     requirementsRepository
       .listForProject(deliveryProjectId)
       .then((data) => {
-        if (lease.isCurrent())
-          setResult({ key, data, error: null, missing: false });
+        if (lease.isCurrent()) setResult({ key, data, error: null });
       })
       .catch((cause: unknown) => {
         if (!lease.isCurrent()) return;
-        const missing = errorStatus(cause) === 404;
         setResult({
           key,
           data: null,
-          error: missing ? MISSING_ERROR : LOAD_ERROR,
-          missing,
+          error: errorStatus(cause) === 404 ? MISSING_ERROR : LOAD_ERROR,
         });
       });
   }, [enabled, deliveryProjectId, key, nonce, epoch, requests]);

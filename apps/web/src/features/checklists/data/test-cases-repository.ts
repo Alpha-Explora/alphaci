@@ -1,3 +1,4 @@
+import type { StoryTestCasesWire } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
 
 import { normalizeTestCategories } from '../model/test-case-rules';
@@ -5,7 +6,6 @@ import type {
   TestCaseInput,
   TestCategoryDefinition,
 } from '../model/test-case-types';
-import { record } from '../model/wire-readers';
 
 const enc = encodeURIComponent;
 
@@ -23,9 +23,9 @@ function send(
 }
 
 async function categoriesFrom(
-  promise: Promise<unknown>,
+  promise: Promise<StoryTestCasesWire>,
 ): Promise<TestCategoryDefinition[]> {
-  return normalizeTestCategories(record(await promise)?.testCategories);
+  return normalizeTestCategories((await promise).testCategories);
 }
 
 export const testCasesRepository = {
@@ -35,7 +35,7 @@ export const testCasesRepository = {
     name: string,
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-categories`,
         send('POST', { name }),
       ),
@@ -49,7 +49,7 @@ export const testCasesRepository = {
     input: { name: string; expectedRowVersion: number },
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-categories/${enc(categoryId)}`,
         send('PATCH', input),
       ),
@@ -62,7 +62,7 @@ export const testCasesRepository = {
     categoryId: string,
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-categories/${enc(categoryId)}`,
         send('DELETE'),
       ),
@@ -76,7 +76,7 @@ export const testCasesRepository = {
     input: TestCaseInput,
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-categories/${enc(categoryId)}/test-cases`,
         send('POST', input),
       ),
@@ -90,7 +90,7 @@ export const testCasesRepository = {
     input: TestCaseInput & { expectedRowVersion: number },
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-cases/${enc(testCaseId)}`,
         send('PATCH', input),
       ),
@@ -103,7 +103,7 @@ export const testCasesRepository = {
     testCaseId: string,
   ): Promise<TestCategoryDefinition[]> {
     return categoriesFrom(
-      request<unknown>(
+      request<StoryTestCasesWire>(
         `${storyPath(requirementId, itemId)}/test-cases/${enc(testCaseId)}`,
         send('DELETE'),
       ),

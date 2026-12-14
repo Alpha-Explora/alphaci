@@ -2,18 +2,9 @@ import type {
   ChecklistTargetPersona,
   ChecklistVerificationType,
 } from './checklist-types';
-import type {
-  QaAutomatedResultWire,
-  QaRunAutomationWire,
-} from './qa-automation-types';
+import type { QaAutomatedResultWire } from './qa-automation-types';
 
-export type QaRunItemStatus =
-  | 'pending'
-  | 'in_progress'
-  | 'passed'
-  | 'failed'
-  | 'blocked'
-  | 'returned_to_dev';
+export type QaRunItemStatus = 'pending' | 'passed' | 'failed' | 'blocked';
 
 export type QaDefectSeverity = 'blocker' | 'major' | 'minor';
 
@@ -76,80 +67,6 @@ export interface QaRunSummaryCounts {
   byStatus: Record<QaRunItemStatus, number>;
   openDefects: number;
   blockers: number;
-}
-
-export interface QaRunPermissions {
-  canUpdateItems: boolean;
-  canReturnToDev: boolean;
-  canRequestRetest: boolean;
-  canSignOff: boolean;
-  canReopen: boolean;
-}
-
-export interface QaRunListItem {
-  id: string;
-  projectId: string;
-  checklistId: string | null;
-  checklistName: string;
-  checklistVersion: number;
-  branch: string;
-  commitSha: string;
-  commitSource: QaCommitSource;
-  status: QaRunStatus;
-  createdBy: QaActor;
-  createdAt: string;
-  updatedAt: string;
-  summary: QaRunSummaryCounts;
-  signoff: QaSignoff | null;
-}
-
-export interface QaRun extends QaRunListItem {
-  items: QaRunItem[];
-  permissions: QaRunPermissions;
-  automation?: QaRunAutomationWire | null;
-  legacy?: boolean;
-}
-
-export interface QaRunListResponse {
-  items: QaRunListItem[];
-}
-
-export interface QaCurrentRunResponse {
-  commitSha: string | null;
-  commitSource: QaCommitSource | null;
-  run: QaRun | null;
-}
-
-export interface QaReturnedItem {
-  runId: string;
-  branch: string;
-  commitSha: string;
-  checklistName: string;
-  item: QaRunItem;
-}
-
-export interface QaReturnedItemsResponse {
-  items: QaReturnedItem[];
-}
-
-export type QaDeveloperItem = QaReturnedItem;
-
-export interface QaMyItemsResponse {
-  returned: QaReturnedItem[];
-  developerItems: QaDeveloperItem[];
-}
-
-export interface CreateQaRunInput {
-  checklistId: string;
-  branch: string;
-}
-
-export interface UpdateQaRunItemInput {
-  expectedRowVersion: number;
-  status?: QaRunItemStatus;
-  notes?: string | null;
-  defectSeverity?: QaDefectSeverity | null;
-  reproductionSteps?: string | null;
 }
 
 export interface QaSignoffInput {

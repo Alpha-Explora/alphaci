@@ -1,12 +1,14 @@
 import type { QaRunSignoffRow } from '../../infrastructure/qa-runs.repository';
-import type { QaRun, QaRunItem } from './qa-runs.contracts';
+import type {
+  QaRunItem,
+  QaRunSummaryCounts,
+  QaSignoff,
+} from './qa-runs.contracts';
 import {
-  buildQaReport,
   buildQaReportDefects,
   buildQaReportSummary,
   toSignoffHistoryEntry,
 } from './qa-report.mapper';
-import { QA_REPORT_SCHEMA_VERSION } from './qa-report.contracts';
 
 const item = (overrides: Partial<QaRunItem> = {}): QaRunItem => ({
   id: 'item-1',
@@ -34,59 +36,33 @@ const item = (overrides: Partial<QaRunItem> = {}): QaRunItem => ({
 function summaryFor(items: readonly QaRunItem[]) {
   const byStatus = {
     pending: 0,
-    in_progress: 0,
     passed: 0,
     failed: 0,
     blocked: 0,
-    returned_to_dev: 0,
   };
   let blockers = 0;
   for (const it of items) {
     byStatus[it.status] += 1;
     if (
-      (it.status === 'failed' ||
-        it.status === 'blocked' ||
-        it.status === 'returned_to_dev') &&
+      (it.status === 'failed' || it.status === 'blocked') &&
       it.defectSeverity === 'blocker'
     ) {
       blockers += 1;
     }
   }
-  const openDefects =
-    byStatus.failed + byStatus.blocked + byStatus.returned_to_dev;
+  const openDefects = byStatus.failed + byStatus.blocked;
   return { total: items.length, byStatus, openDefects, blockers };
 }
 
-const run = (overrides: Partial<QaRun> = {}): QaRun => {
+interface ReportRun {
+  items: QaRunItem[];
+  summary: QaRunSummaryCounts;
+  signoff: QaSignoff | null;
+}
+
+const run = (overrides: Partial<ReportRun> = {}): ReportRun => {
   const items = overrides.items ?? [item()];
-  return {
-    id: 'run-1',
-    scope: 'repository' as const,
-    legacy: true as const,
-    projectId: 'project-1',
-    checklistId: 'checklist-1',
-    checklistName: 'Release checklist',
-    checklistVersion: 2,
-    branch: 'main',
-    commitSha: 'a'.repeat(40),
-    commitSource: 'deployment',
-    status: 'open',
-    createdBy: { id: 'creator-1', login: 'creator' },
-    createdAt: '2026-09-25T00:00:00.000Z',
-    updatedAt: '2026-09-25T00:00:00.000Z',
-    summary: summaryFor(items),
-    signoff: null,
-    items,
-    permissions: {
-      canUpdateItems: true,
-      canReturnToDev: true,
-      canRequestRetest: true,
-      canSignOff: true,
-      canReopen: false,
-    },
-    automation: { verify: null, quality: null },
-    ...overrides,
-  };
+  return { summary: summaryFor(items), signoff: null, items, ...overrides };
 };
 
 const signoffRow = (
@@ -133,9 +109,7 @@ describe('buildQaReportSummary', () => {
     expect(summary.passed).toBe(2);
     expect(summary.failed).toBe(1);
     expect(summary.blocked).toBe(0);
-    expect(summary.returnedToDev).toBe(0);
     expect(summary.pending).toBe(1);
-    expect(summary.inProgress).toBe(0);
     expect(summary.openDefects).toBe(1);
     expect(summary.blockers).toBe(0);
     expect(summary.verdict).toBe('REJECTED');
@@ -164,19 +138,18 @@ describe('buildQaReportSummary', () => {
 });
 
 describe('buildQaReportDefects', () => {
-  it('includes only failed/blocked/returned_to_dev items', () => {
+  it('includes only failed and blocked items', () => {
     const items = [
       item({ id: 'a', status: 'passed' }),
       item({ id: 'b', status: 'pending' }),
       item({ id: 'c', status: 'failed', defectSeverity: 'minor' }),
       item({ id: 'd', status: 'blocked', defectSeverity: 'blocker' }),
-      item({ id: 'e', status: 'returned_to_dev', defectSeverity: 'major' }),
-      item({ id: 'f', status: 'in_progress' }),
+      item({ id: 'e', status: 'failed', defectSeverity: 'major' }),
     ];
     const defects = buildQaReportDefects(run({ items }));
     expect(defects.map((d) => d.status)).toEqual([
       'blocked',
-      'returned_to_dev',
+      'failed',
       'failed',
     ]);
   });
@@ -265,12 +238,6 @@ describe('buildQaReportDefects', () => {
     const defects = buildQaReportDefects(run({ items }));
     expect(defects[0]?.fixRequest).toEqual(fixRequest);
   });
-
-  it('tolerates a null checklistId (workspace deletion can remove the checklist)', () => {
-    expect(() =>
-      buildQaReportDefects(run({ checklistId: null })),
-    ).not.toThrow();
-  });
 });
 
 describe('toSignoffHistoryEntry', () => {
@@ -286,74 +253,5 @@ describe('toSignoffHistoryEntry', () => {
       signoffRow({ superseded_by: 'lead-1', superseded_by_login: null }),
     );
     expect(entry.supersededBy).toEqual({ id: 'lead-1', login: null });
-  });
-});
-
-describe('buildQaReport', () => {
-  it('assembles schemaVersion, frozen, project, run, and automatedResults from run.automation', () => {
-    const theRun = run();
-    const report = buildQaReport({
-      generatedAt: '2026-09-25T03:00:00.000Z',
-      frozen: true,
-      project: { id: 'project-1', repoFullName: 'org/repo', name: 'repo' },
-      run: theRun,
-      signoffHistory: [],
-    });
-
-    expect(report.schemaVersion).toBe(QA_REPORT_SCHEMA_VERSION);
-    expect(report.generatedAt).toBe('2026-09-25T03:00:00.000Z');
-    expect(report.frozen).toBe(true);
-    expect(report.project).toEqual({
-      id: 'project-1',
-      repoFullName: 'org/repo',
-      name: 'repo',
-    });
-    expect(report.run).toBe(theRun);
-    expect(report.automatedResults).toEqual({ verify: null, quality: null });
-  });
-
-  it('passes a populated run.automation through to automatedResults verbatim', () => {
-    const verifyStage = {
-      stage: 'verify' as const,
-      status: 'success' as const,
-      runId: 42,
-      runUrl: 'https://github.com/org/repo/actions/runs/42',
-      reportedAt: '2026-09-25T02:30:00.000Z',
-      tests: {
-        total: 3,
-        passed: 3,
-        failed: 0,
-        failures: [],
-        failuresTruncated: false,
-      },
-    };
-    const theRun = run({ automation: { verify: verifyStage, quality: null } });
-    const report = buildQaReport({
-      generatedAt: '2026-09-25T03:00:00.000Z',
-      frozen: false,
-      project: { id: 'project-1', repoFullName: 'org/repo', name: 'repo' },
-      run: theRun,
-      signoffHistory: [],
-    });
-
-    expect(report.automatedResults).toEqual({
-      verify: verifyStage,
-      quality: null,
-    });
-  });
-
-  it('tolerates a frozen run with no automation key at all (pre-Slice-5 report_json), reading it as null', () => {
-    const preSliceRun = run();
-    delete (preSliceRun as { automation?: unknown }).automation;
-
-    const report = buildQaReport({
-      generatedAt: '2026-09-25T03:00:00.000Z',
-      frozen: true,
-      project: { id: 'project-1', repoFullName: 'org/repo', name: 'repo' },
-      run: preSliceRun,
-      signoffHistory: [],
-    });
-
-    expect(report.automatedResults).toBeNull();
   });
 });

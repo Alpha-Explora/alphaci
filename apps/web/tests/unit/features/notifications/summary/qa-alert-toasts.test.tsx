@@ -77,12 +77,18 @@ afterEach(() => {
 
 describe('QA refusal pop-ups in the app shell', () => {
   it('pops up a refusal that arrives while the page is open, once', async () => {
-    list.mockResolvedValue({ enabled: true, unreadCount: 0, items: [] });
+    list.mockResolvedValue({
+      userId: 'qa-user',
+      enabled: true,
+      unreadCount: 0,
+      items: [],
+    });
     act(() => root?.render(<Harness />));
     await flush();
     expect(container.querySelector('.qa-alert')).toBeNull();
 
     list.mockResolvedValue({
+      userId: 'qa-user',
       enabled: true,
       unreadCount: 1,
       items: [refusal()],
@@ -126,6 +132,7 @@ describe('QA refusal pop-ups in the app shell', () => {
       });
       try {
         list.mockResolvedValue({
+          userId: 'qa-user',
           enabled: true,
           unreadCount: 1,
           items: [refusal()],
@@ -151,6 +158,7 @@ describe('QA refusal pop-ups in the app shell', () => {
 
   it('pops nothing up when in-app notifications are switched off', async () => {
     list.mockResolvedValue({
+      userId: 'qa-user',
       enabled: false,
       unreadCount: 1,
       items: [refusal()],

@@ -118,6 +118,14 @@ describe('PullRequestsTab review panel', () => {
           detailsUrl: 'https://github.com/o/r/runs/1',
           startedAt: null,
           completedAt: null,
+          id: null,
+          workflowName: null,
+          event: null,
+          jobId: null,
+          title: null,
+          summary: null,
+          description: null,
+          kind: 'check-run',
         },
         {
           name: 'SonarCloud Code Analysis',
@@ -126,9 +134,18 @@ describe('PullRequestsTab review panel', () => {
           detailsUrl: null,
           startedAt: null,
           completedAt: null,
+          id: null,
+          workflowName: null,
+          event: null,
+          jobId: null,
+          title: null,
+          summary: null,
+          description: null,
+          kind: 'check-run',
         },
       ],
       viewerIsAuthor: true,
+      conflicts: null,
     });
     mockedMerge.mockResolvedValue({
       merged: false,
@@ -253,6 +270,7 @@ describe('PullRequestsTab review panel', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      conflicts: null,
     });
 
     await render();
@@ -328,6 +346,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      conflicts: null,
     };
   }
 

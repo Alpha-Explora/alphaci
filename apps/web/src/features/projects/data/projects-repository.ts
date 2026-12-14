@@ -59,7 +59,6 @@ import type {
   ProjectPreviewsResponse,
   RemoveCustomDomainResponse,
 } from '../model/projects-types';
-import { normaliseProjectFolder } from '../detail/model/project-folder-rules';
 import type { ProjectFolderSummary } from '../detail/model/project-folder-types';
 
 export const projectsRepository = {
@@ -67,8 +66,8 @@ export const projectsRepository = {
     return getProjectOverview(projectId);
   },
 
-  async folder(projectId: string): Promise<ProjectFolderSummary | null> {
-    return normaliseProjectFolder(await getProjectFolder(projectId));
+  folder(projectId: string): Promise<ProjectFolderSummary> {
+    return getProjectFolder(projectId);
   },
 
   previews(projectId: string): Promise<ProjectPreviewsResponse> {

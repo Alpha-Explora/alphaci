@@ -15,10 +15,8 @@ import {
   passedUnavailableReason,
   VERIFICATION_STATUSES,
 } from '../../model/project-run-rules';
-import type {
-  ProjectQaRunItem,
-  VerificationStatus,
-} from '../../model/project-run-types';
+import type { ProjectQaRunItem } from '../../model/project-run-types';
+import type { QaRunItemStatus } from '../../model/qa-run-types';
 import {
   agoLabel,
   itemStatusLabel,
@@ -50,10 +48,7 @@ type ItemProps = Readonly<{
 function VerifiedLine({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   if (!item.verifiedBy || item.status === 'pending') return null;
   const ago = agoLabel(item.verifiedAt);
-  const verb =
-    item.status === 'returned_to_dev'
-      ? 'Returned'
-      : itemStatusLabel(item.status);
+  const verb = itemStatusLabel(item.status);
   return (
     <p className="qa-run-item__by">
       {verb} by <strong>@{item.verifiedBy.login}</strong>
@@ -146,9 +141,9 @@ function VerificationButtons({
   const settable = VERIFICATION_STATUSES.filter(
     (status) => status === value || allowed.includes(status),
   );
-  const offered = settable.includes(value as VerificationStatus)
+  const offered = settable.includes(value as QaRunItemStatus)
     ? settable
-    : [value as VerificationStatus, ...settable];
+    : [value as QaRunItemStatus, ...settable];
   return (
     <label className="pqa-verify">
       <span className="sr-only">Verification of item {String(index + 1)}</span>
@@ -158,10 +153,10 @@ function VerificationButtons({
         value={value}
         disabled={editor.savingItemId !== null}
         onChange={(event) =>
-          editor.chooseStatus(item, event.target.value as VerificationStatus)
+          editor.chooseStatus(item, event.target.value as QaRunItemStatus)
         }
       >
-        {offered.map((status: VerificationStatus) => (
+        {offered.map((status: QaRunItemStatus) => (
           <option
             key={status}
             value={status}

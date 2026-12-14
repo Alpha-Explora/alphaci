@@ -16,10 +16,8 @@ import type {
   ProviderRollbackInput,
   ProviderRollbackResult,
   ProviderDeploymentTarget,
-  ProviderLogEntry,
   ProviderLogPage,
   ProviderLogQuery,
-  ProviderLogsInput,
   ProviderProvisionResult,
   ProviderTargetStatus,
   ProviderTargetStatusInput,
@@ -667,20 +665,6 @@ export class VercelEnvClient implements DeploymentProvider {
     }).sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 
     return { logs, hasMore: false, next: null };
-  }
-
-  async getLogs(input: ProviderLogsInput): Promise<ProviderLogEntry[]> {
-    const { type, ...rest } = input;
-    const page = await this.queryLogs({
-      ...rest,
-      ...(type ? { type: [type] } : {}),
-    });
-
-    return page.logs.map((line) => ({
-      timestamp: line.timestamp,
-      message: line.message,
-      level: line.level,
-    }));
   }
 
   private async fetchVercelRuntimeLogLines(

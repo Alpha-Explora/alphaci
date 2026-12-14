@@ -1,3 +1,7 @@
+import type {
+  DeletedProjectRepository,
+  DeliveryProjectDeleteResponse,
+} from '@alphaci/api-contracts';
 import {
   ConflictException,
   HttpException,
@@ -33,19 +37,6 @@ import type { CreateDeliveryProjectDto } from '../api/dto/create-delivery-projec
 import type { DeleteDeliveryProjectDto } from '../api/dto/delete-delivery-project.dto';
 import type { UpdateDeliveryProjectDto } from '../api/dto/update-delivery-project.dto';
 import { badRequest, conflict } from '#kernel/http/coded-errors';
-
-export interface DeleteDeliveryProjectRepositoryResult {
-  repositoryId: string;
-  name: string;
-  projectId: string | null;
-  githubRepoDeleted: boolean;
-}
-
-export interface DeleteDeliveryProjectResult {
-  deliveryProjectId: string;
-  name: string;
-  deletedRepositories: DeleteDeliveryProjectRepositoryResult[];
-}
 
 const KEPT_CLAUSE_RE = /the project was kept so you can try again\.?$/i;
 
@@ -155,7 +146,7 @@ export class DeliveryProjectsService {
         return { system, deliveryProject };
       },
     );
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.systemCreated,
@@ -170,7 +161,7 @@ export class DeliveryProjectsService {
     deliveryProject: DeliveryProjectRecord,
     userId: string,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: deliveryProject.groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectCreated,
@@ -241,7 +232,7 @@ export class DeliveryProjectsService {
       throw deliveryProjectNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectUpdated,
@@ -266,7 +257,7 @@ export class DeliveryProjectsService {
       throw deliveryProjectNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectArchived,
@@ -302,7 +293,7 @@ export class DeliveryProjectsService {
       });
     }
     if (reopened) {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: userId,
         eventCode: HIERARCHY_EVENT_CODES.deliveryProjectReopened,
@@ -318,7 +309,7 @@ export class DeliveryProjectsService {
     userId: string,
     dto: DeleteDeliveryProjectDto,
     githubAccessToken?: string | null,
-  ): Promise<DeleteDeliveryProjectResult> {
+  ): Promise<DeliveryProjectDeleteResponse> {
     const { groupId } = await this.accessService.assertDeliveryProjectManager(
       deliveryProjectId,
       userId,
@@ -353,7 +344,7 @@ export class DeliveryProjectsService {
       `Deleting delivery project ${deliveryProjectId} ("${deliveryProject.name}") with ${repositories.length} repositor${repositories.length === 1 ? 'y' : 'ies'}.`,
     );
 
-    const deletedRepositories: DeleteDeliveryProjectRepositoryResult[] = [];
+    const deletedRepositories: DeletedProjectRepository[] = [];
     for (const repository of repositories) {
       try {
         let githubRepoDeleted = false;
@@ -440,7 +431,7 @@ export class DeliveryProjectsService {
       );
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectDeleted,

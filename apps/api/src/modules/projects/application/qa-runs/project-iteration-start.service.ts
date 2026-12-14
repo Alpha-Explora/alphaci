@@ -98,7 +98,7 @@ export class ProjectIterationStartService {
   ): Promise<void> {
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: project.groupId,
         projectId: anchor,
         actorUserId: actor.userId,

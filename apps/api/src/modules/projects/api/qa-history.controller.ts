@@ -15,7 +15,7 @@ import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { QueryString } from '#kernel/http/query-string.decorator';
 import { QaHistoryService } from '../application/qa-checklists/qa-history.service';
 import { QA_REPORT_XLSX_CONTENT_TYPE } from '../application/qa-runs/qa-report.workbook';
-import { requireUserId } from './qa-runs.controller';
+import { requireUserId } from './qa-request-context';
 
 @Controller('delivery-projects/:deliveryProjectId/qa-history')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

@@ -7,6 +7,7 @@ import { useHostsViewModel } from '../view-models/use-hosts-view-model';
 import { useHostAvailability } from '../view-models/use-host-availability';
 import { AddHostForm, EnrollmentCard, HostCard } from './host-cards';
 import { CertificatesPanel } from './certificates-panel';
+import { LegacyHostsPanel } from './legacy-hosts-panel';
 export function HostsPage() {
   return (
     <TeamPageShell
@@ -46,6 +47,7 @@ function WorkspaceHosts({
   return (
     <>
       <HostsContent vm={vm} canManage={canManage} />
+      <LegacyHostsPanel workspaceId={workspaceId} />
       <CertificatesPanel workspaceId={workspaceId} canManage={canManage} />
     </>
   );

@@ -84,10 +84,9 @@ import { testCaseAuthorsOf } from '../qa-checklists/test-case-authors';
 import { QaAutomationService } from './qa-automation.service';
 import { QaRunAttachmentsService } from './qa-run-attachments.service';
 import { matchAutomatedResult } from './qa-automation-matching';
-import {
-  buildQaProjectReport,
-  type QaProjectReport,
-} from './qa-project-report';
+import { buildQaProjectReport } from './qa-project-report';
+import type { QaProjectReport } from './qa-report.contracts';
+import { frozenRunFrom } from './qa-frozen-run';
 import { toSignoffHistoryEntry } from './qa-report.mapper';
 import { computeSummary, toRunItem, toSignoff } from './qa-run.mappers';
 import { groupRunTestCases } from './qa-run-test-cases';
@@ -120,7 +119,7 @@ import type { AcceptQaRunItemDto } from './dto/accept-qa-run-item.dto';
 import type { PatchRunTestCaseDto } from './dto/patch-run-test-case.dto';
 import type { SignoffQaRunDto } from './dto/signoff-qa-run.dto';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
 const QA_RUN_EVENTS = {
@@ -140,13 +139,11 @@ const QA_REFUSAL_NOTICES: Partial<
 > = {
   failed: { eventCode: 'qa.item.failed', verb: 'failed and returned' },
   blocked: { eventCode: 'qa.item.blocked', verb: 'blocked' },
-  returned_to_dev: { eventCode: 'qa.item.returned_to_dev', verb: 'returned' },
 };
 
 const OPEN_DEFECT_STATUSES: ReadonlySet<QaRunItemRow['status']> = new Set([
   'failed',
   'blocked',
-  'returned_to_dev',
 ]);
 const DISPLAY_HEAD_MAX_AGE_MS = 15_000;
 
@@ -358,7 +355,7 @@ export class QaProjectRunsService {
         : null;
     const frozen = activeSignoff !== null;
     const run = frozen
-      ? (activeSignoff.report_json as unknown as ProjectQaRun)
+      ? frozenRunFrom(activeSignoff.report_json)
       : this.withAttachmentRefs(
           await this.getById(project.deliveryProjectId, actor, runId),
           await this.attachments.referencesForRun(runRow.id),
@@ -1174,7 +1171,7 @@ export class QaProjectRunsService {
     if (openDefects > 0) {
       throw new ConflictException({
         code: 'QA_RUN_OPEN_DEFECTS',
-        message: `${openDefects} item${openDefects === 1 ? ' is' : 's are'} failed, blocked or returned to dev. Sign off once QA has verified the fix${openDefects === 1 ? '' : 'es'}.`,
+        message: `${openDefects} item${openDefects === 1 ? ' is' : 's are'} failed or blocked. Sign off once QA has verified the fix${openDefects === 1 ? '' : 'es'}.`,
         openDefects,
       });
     }
@@ -1188,12 +1185,10 @@ export class QaProjectRunsService {
       return;
     }
     if (dto.verdict === 'CONDITIONAL') {
-      const stillInProgress = items.some(
-        (item) => item.status === 'pending' || item.status === 'in_progress',
-      );
+      const stillInProgress = items.some((item) => item.status === 'pending');
       if (stillInProgress) {
         throw new ConflictException(
-          'A CONDITIONAL sign-off requires no item to remain pending or in progress.',
+          'A CONDITIONAL sign-off requires no item to remain pending.',
         );
       }
       if (!dto.conditions || dto.conditions.trim().length === 0) {
@@ -1420,7 +1415,7 @@ export class QaProjectRunsService {
     run: QaProjectRunRow,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId,
