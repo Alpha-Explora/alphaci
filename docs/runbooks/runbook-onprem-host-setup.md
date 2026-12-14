@@ -412,9 +412,10 @@ Regenerate workflows only when the signer identity changes.
 
 ## Legacy single-environment hosts
 
-A legacy host serves one environment with a host token, `/opt/alphaci/agent.env`, and `alphaci-agent.timer`. AlphaCI keeps an existing legacy registration until someone replaces it with a machine assignment. Use machine enrollment for new hosts.
+A legacy host serves one environment with a host token, `/opt/alphaci/agent.env`, and `alphaci-agent.timer`. AlphaCI keeps an existing legacy registration until someone replaces it with a machine assignment. New legacy hosts can no longer be registered; use machine enrollment.
 
-- Registration: the environment card's **Register host** in Hosting (`POST /projects/:projectId/environments/:environmentId/hosts`). The token is shown once. Registering again revokes the environment's earlier tokens; stop the old agent first.
+- Finding them: **Hosts** lists every active legacy host in the workspace under **Legacy hosts**, with its project, environment and token prefix (`GET /workspaces/:workspaceId/onprem-legacy-hosts`).
+- Moving one: enroll the machine in **Hosts**, then assign it to the same environment in the project's **Hosting** tab. The assignment revokes the host token; stop the legacy agent first.
 - Install: `sudo bash agent/install.sh` (no arguments). It installs `/opt/alphaci/bin/alphaci-agent`, the example `compose.example.yaml` and `Caddyfile.example` under `/opt/alphaci/compose/`, and `agent.env`. The timer is enabled only once `agent.env` has an HTTPS `ALPHACI_API_URL`, the token file (`/opt/alphaci/secrets/host-token`, mode 0600) exists, the Compose file (`/opt/alphaci/compose/compose.yaml`) exists, and the trust key (`/opt/alphaci/trust/release-signing.pub.pem`) is a public key. Rerun the installer after configuring them.
 - The legacy agent verifies each release with the single PEM at `ALPHACI_TRUST_KEY` and does not compare key IDs. `ALPHACI_HEALTH_URL` is optional and must answer 2xx after a deployment and after a restore.
 - Logs: `journalctl -u alphaci-agent.service`. Diagnostics: `sudo /opt/alphaci/bin/alphaci-agent support-bundle`.

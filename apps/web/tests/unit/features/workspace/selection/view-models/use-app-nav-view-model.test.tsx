@@ -32,23 +32,6 @@ jest.mock('../../../../../../src/features/notifications/summary', () => ({
 }));
 
 jest.mock(
-  '../../../../../../src/features/workspace/selection/model/workspace-types',
-  () => {
-    const actual = jest.requireActual<
-      typeof import('../../../../../../src/features/workspace/selection/model/workspace-types')
-    >(
-      '../../../../../../src/features/workspace/selection/model/workspace-types',
-    );
-    return {
-      ...actual,
-      sidebarMainItems: (
-        input: Parameters<typeof actual.sidebarMainItems>[0],
-      ) => actual.sidebarMainItems({ ...input, showActivity: true }),
-    };
-  },
-);
-
-jest.mock(
   '../../../../../../src/features/workspace/selection/data/workspace-repository',
   () => ({
     getWorkspaces: jest.fn(),
@@ -106,7 +89,7 @@ async function mainItemsFor(
   return captured.items;
 }
 
-describe('useAppNavViewModel Activity entry', () => {
+describe('useAppNavViewModel main items', () => {
   it('shows Hosts only when the on-prem provider is enabled', async () => {
     expect(await mainItemsFor('member', { appRole: 'member' })).not.toContain(
       'hosts',
@@ -117,46 +100,16 @@ describe('useAppNavViewModel Activity entry', () => {
     );
     mockHostAvailability = 'disabled';
   });
-  it("shows Activity to the header team's Lead", async () => {
-    expect(await mainItemsFor('admin', { appRole: 'lead' })).toContain(
-      'activity',
-    );
-  });
 
-  it('shows Activity to a Team lead whose stored team role is member', async () => {
-    expect(await mainItemsFor('member', { appRole: 'lead' })).toContain(
-      'activity',
-    );
-  });
-
-  it('hides Activity from a Developer with a stored Delegated lead role', async () => {
-    expect(
-      await mainItemsFor('delegated_lead', { appRole: 'member' }),
-    ).not.toContain('activity');
-  });
-
-  it('hides Activity from a QA Team member of the team', async () => {
-    const items = await mainItemsFor('member', { appRole: 'qa' });
-    expect(items).not.toContain('activity');
-    expect(items).toEqual(['home', 'projects', 'teams', 'inbox']);
-  });
-
-  it('hides Activity from a Developer', async () => {
-    expect(await mainItemsFor('member', { appRole: 'member' })).not.toContain(
-      'activity',
-    );
-  });
-
-  it('shows Activity to a platform admin on a team they only belong to as a member', async () => {
-    expect(await mainItemsFor('member', { appRole: 'admin' })).toContain(
-      'activity',
-    );
-    expect(
-      await mainItemsFor('member', {
-        appRole: 'member',
-        platformRole: 'super_admin',
-      }),
-    ).toContain('activity');
+  it('lists no Activity entry, for any role', async () => {
+    for (const appRole of ['admin', 'lead', 'qa', 'member'] as const) {
+      expect(await mainItemsFor('member', { appRole })).toEqual([
+        'home',
+        'projects',
+        'teams',
+        'inbox',
+      ]);
+    }
   });
 });
 

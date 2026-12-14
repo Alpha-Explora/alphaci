@@ -26,7 +26,7 @@ function summaryRow(
     repo_full_name: `Org/${name}`,
     service_name: name,
     repo_name: name,
-    repo_shape: 'multi-repo',
+    repo_shape: 'multi',
     project_type_id: type,
     status: 'provisioned',
   };

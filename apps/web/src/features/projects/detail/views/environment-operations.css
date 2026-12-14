@@ -186,8 +186,7 @@
   flex-wrap: wrap;
 }
 
-.envops-history > summary,
-.envops-advanced > summary {
+.envops-history > summary {
   cursor: pointer;
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -201,38 +200,4 @@
   list-style: disc;
   font-size: 0.78rem;
   color: var(--text-secondary);
-}
-
-.envops-advanced {
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.envops-advanced__body {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-
-.envops-inline-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.envops-field {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.envops-token {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.envops-token__value {
-  word-break: break-all;
 }

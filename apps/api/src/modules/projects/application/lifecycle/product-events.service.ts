@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import { NotificationEventPublisher } from '#kernel/events/platform-event-publisher.js';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
 @Injectable()
@@ -21,7 +21,7 @@ export class ProductEventsService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

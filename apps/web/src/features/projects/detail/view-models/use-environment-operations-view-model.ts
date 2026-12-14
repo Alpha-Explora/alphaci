@@ -2,19 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-import type {
-  AppRole,
-  DeploymentTarget,
-  EnvTargetSlot,
-} from '@/shared/api/contracts';
+import type { AppRole, DeploymentTarget } from '@/shared/api/contracts';
 import type { ProjectStatus } from '../../model/projects-types';
 import {
   getDeploymentProviders,
   getProjectEnvironments,
   getProjectReleases,
-  createOnpremEnvironmentTarget,
   promoteRelease,
-  registerOnpremHost,
 } from '../data/environments-api';
 import { apiErrorReason } from '../model/api-error-reason';
 import {
@@ -45,16 +39,8 @@ export interface EnvironmentOperationsViewModel {
   busyEnvironmentId: string | null;
   confirmingEnvironmentId: string | null;
   message: EnvironmentMessage | null;
-  hostToken: { environmentId: string; token: string } | null;
   promote: (row: EnvironmentRow) => Promise<void>;
   cancelPromotion: () => void;
-  registerHost: (environmentId: string, name: string) => Promise<void>;
-  addOnpremTarget: (
-    environmentId: string,
-    slot: EnvTargetSlot,
-    name: string,
-  ) => Promise<void>;
-  dismissHostToken: () => void;
 }
 
 interface Loaded {
@@ -88,9 +74,8 @@ export function useEnvironmentOperationsViewModel(options: {
   projectId: string;
   targets: readonly DeploymentTarget[];
   appRole?: AppRole | null;
-  onTargetCreated?: (target: DeploymentTarget) => void;
 }): EnvironmentOperationsViewModel {
-  const { projectId, targets, appRole, onTargetCreated } = options;
+  const { projectId, targets, appRole } = options;
   const [status, setStatus] = useState<ProjectStatus>('loading');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -102,8 +87,6 @@ export function useEnvironmentOperationsViewModel(options: {
     string | null
   >(null);
   const [message, setMessage] = useState<EnvironmentMessage | null>(null);
-  const [hostToken, setHostToken] =
-    useState<EnvironmentOperationsViewModel['hostToken']>(null);
   const requests = useLatestRequestSequence();
 
   useEffect(() => {
@@ -183,54 +166,6 @@ export function useEnvironmentOperationsViewModel(options: {
     }
   }
 
-  async function registerHost(environmentId: string, name: string) {
-    setBusyEnvironmentId(environmentId);
-    setMessage(null);
-    try {
-      const host = await registerOnpremHost(projectId, environmentId, name);
-      setHostToken({ environmentId, token: host.token });
-    } catch (error) {
-      setMessage({
-        environmentId,
-        tone: 'error',
-        text: apiErrorReason(error, 'Unable to register the host.'),
-      });
-    } finally {
-      setBusyEnvironmentId(null);
-    }
-  }
-
-  async function addOnpremTarget(
-    environmentId: string,
-    slot: EnvTargetSlot,
-    name: string,
-  ) {
-    setBusyEnvironmentId(environmentId);
-    setMessage(null);
-    try {
-      const target = await createOnpremEnvironmentTarget(projectId, {
-        environmentId,
-        slot,
-        name,
-      });
-      onTargetCreated?.(target);
-      setMessage({
-        environmentId,
-        tone: 'info',
-        text: `${slot} on-prem target added. Register a host to receive releases.`,
-      });
-      setReloads((count) => count + 1);
-    } catch (error) {
-      setMessage({
-        environmentId,
-        tone: 'error',
-        text: apiErrorReason(error, 'Unable to add the on-prem target.'),
-      });
-    } finally {
-      setBusyEnvironmentId(null);
-    }
-  }
-
   return {
     status,
     loadError,
@@ -242,7 +177,6 @@ export function useEnvironmentOperationsViewModel(options: {
     busyEnvironmentId,
     confirmingEnvironmentId,
     message,
-    hostToken,
     promote: async (row) => {
       if (
         !canPromoteEnvironment(appRole, row.environment.role === 'production')
@@ -251,8 +185,5 @@ export function useEnvironmentOperationsViewModel(options: {
       await promote(row);
     },
     cancelPromotion: () => setConfirmingEnvironmentId(null),
-    registerHost,
-    addOnpremTarget,
-    dismissHostToken: () => setHostToken(null),
   };
 }
