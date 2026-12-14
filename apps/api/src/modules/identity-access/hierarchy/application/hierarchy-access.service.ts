@@ -81,19 +81,6 @@ export class HierarchyAccessService {
     }
   }
 
-  async assertCanCreateInGroup(groupId: string, userId: string): Promise<void> {
-    if (await this.isPlatformAdmin(userId)) {
-      const group = await this.groupsRepository.findGroupById(groupId);
-      if (!group) {
-        throw groupNotFound();
-      }
-      return;
-    }
-    await this.assertGroupMembership(groupId, userId);
-    await this.assertCanCreateProjectRole(userId);
-    await this.assertCanCreateRepositoryRole(userId);
-  }
-
   async assertCanCreateProjectInGroup(
     groupId: string,
     userId: string,

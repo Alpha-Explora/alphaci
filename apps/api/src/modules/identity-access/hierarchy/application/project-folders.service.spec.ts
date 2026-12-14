@@ -1,9 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 
-import type {
-  ProjectLookupPort,
-  WorkspaceProjectSummary,
-} from '#kernel/ports/project-lookup.port';
+import type { WorkspaceProjectSummary } from '#kernel/ports/project-lookup.port';
 import type {
   ProjectFolderRow,
   ProjectFoldersRepository,
@@ -32,7 +29,7 @@ const summary = (
   repoFullName: 'Org/testfinals-fe',
   role: 'frontend',
   status: 'provisioned',
-  repoShape: 'multi-repo',
+  repoShape: 'multi',
   ...overrides,
 });
 
@@ -103,7 +100,7 @@ function setup({
   const service = new ProjectFoldersService(
     repository as unknown as ProjectFoldersRepository,
     access as unknown as HierarchyAccessService,
-    lookup as unknown as ProjectLookupPort,
+    lookup,
     readiness,
   );
   return { service, repository, access, lookup, readiness };
@@ -153,7 +150,7 @@ describe('ProjectFoldersService.listProjectFolders', () => {
               id: 'project-fe',
               role: 'frontend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
           expect.objectContaining({

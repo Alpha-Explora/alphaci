@@ -114,7 +114,7 @@ export class MicroservicesProjectProvisioner {
         repoFullName,
         repoUrl,
         bundle: backendBundle,
-        ...newChainLinkOptions(dto, dto.repoName),
+        ...newChainLinkOptions(dto),
       });
       backendRow = backendLink.row;
       await installPackedRepoSecrets({

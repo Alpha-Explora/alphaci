@@ -33,7 +33,7 @@ import {
   type UsageQuotaPort,
 } from '#kernel/ports/usage-quota.port';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 import {
   buildStagedWorkflowBundle,
@@ -283,7 +283,7 @@ export class ProjectWorkflowsService {
         workflowFiles,
       })) ?? null;
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'workflow_pr_created',

@@ -36,7 +36,7 @@ npm run check:documentation
 
 The architecture gates are available through `npm run boundaries`, `npm run check:application-boundaries`, `npm run check:provider-encapsulation`, `npm run check:schema-ownership`, and `npm run check:capabilities`. `npm run test:e2e` runs the end-to-end suite against a disposable PostgreSQL container and needs Docker. See the [local verification runbook](../../docs/runbooks/runbook-local-verification.md) for the complete sequence and evidence expectations.
 
-Apply the migrations to the configured database with `npm run db:apply:all` (Supabase, `SUPABASE_DB_URL`) or `npm run db:migrate:selfhost` (plain PostgreSQL, `DATABASE_URL`). See the [database migrations runbook](../../docs/runbooks/runbook-database-migrations.md).
+Apply the migrations to the configured database with `npm run db:apply:all` (Supabase) or `npm run db:migrate:selfhost` (plain PostgreSQL); both read `DATABASE_URL`. See the [database migrations runbook](../../docs/runbooks/runbook-database-migrations.md).
 
 Run a composition locally with a paired build profile and edition:
 

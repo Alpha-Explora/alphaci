@@ -12,14 +12,6 @@ import {
   type DeliveryProjectRepositoryProvisioningPort,
 } from '#kernel/ports/delivery-project-repository-provisioning.port';
 import {
-  GITHUB_PROJECT_PORT,
-  type GithubRepositoriesPort,
-} from '#kernel/ports/github.port';
-import {
-  PROJECT_LOOKUP,
-  type ProjectLookupPort,
-} from '#kernel/ports/project-lookup.port';
-import {
   PROJECT_REQUIREMENTS_READINESS,
   type ProjectRequirementsReadinessPort,
 } from '#kernel/ports/project-requirements-readiness.port';
@@ -32,7 +24,6 @@ import {
   RepositoriesRepository,
   type RepositoryRecord,
 } from '../infrastructure/repositories.repository';
-import type { CreateRepositoryDto } from '../api/dto/create-repository.dto';
 import {
   summarizeHosting,
   type CreateDeliveryProjectRepositoryDto,
@@ -71,10 +62,6 @@ export class RepositoriesService {
     private readonly repositoriesRepository: RepositoriesRepository,
     private readonly deliveryProjectsRepository: DeliveryProjectsRepository,
     private readonly accessService: HierarchyAccessService,
-    @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubRepositoriesPort,
-    @Inject(PROJECT_LOOKUP)
-    private readonly projectLookup: ProjectLookupPort,
     private readonly auditEventsService: AuditEventPublisher,
     @Inject(PROJECT_REQUIREMENTS_READINESS)
     private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
@@ -82,75 +69,6 @@ export class RepositoriesService {
     private readonly repositoryProvisioning: DeliveryProjectRepositoryProvisioningPort,
     private readonly membersService: DeliveryProjectMembersService,
   ) {}
-
-  async createBareRepository(
-    deliveryProjectId: string,
-    userId: string,
-    githubAccessToken: string | undefined,
-    dto: CreateRepositoryDto,
-  ): Promise<RepositoryRecord> {
-    const { groupId } =
-      await this.accessService.assertCanCreateUnderDeliveryProject(
-        deliveryProjectId,
-        userId,
-      );
-    if (!(await this.accessService.isPlatformAdmin(userId))) {
-      await assertProjectHasFeatureForRepositoryCreate(
-        this.requirementsReadiness,
-        await this.accessService.getAppRole(userId),
-        deliveryProjectId,
-      );
-    }
-    if (!githubAccessToken) {
-      throw badRequest(
-        'GITHUB_TOKEN_MISSING',
-        'GitHub access token not found. Re-authenticate via GitHub OAuth.',
-      );
-    }
-
-    const { repoUrl, ownerLogin, repoName } =
-      await this.githubService.createRepo(githubAccessToken, {
-        repoName: dto.name,
-        private: true,
-      });
-    const repoFullName = `${ownerLogin}/${repoName}`;
-
-    const provisionedProject =
-      await this.projectLookup.createHierarchyManagedProject({
-        userId,
-        repoFullName,
-        serviceName: repoName,
-        repoUrl,
-        workspaceId: groupId,
-      });
-
-    const repository = await this.repositoriesRepository.create({
-      deliveryProjectId,
-      groupId,
-      name: dto.name,
-      repoFullName,
-      createdBy: userId,
-      provisionedProjectId: provisionedProject.id,
-    });
-
-    await this.auditEventsService.recordProjectEvent({
-      workspaceId: groupId,
-      actorUserId: userId,
-      eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
-      message: `Repository "${repository.name}" created`,
-      projectId: provisionedProject.id,
-      metadata: { groupId, deliveryProjectId, repositoryId: repository.id },
-    });
-
-    await this.membersService.grantForNewRepositoryBestEffort({
-      repositoryId: repository.id,
-      deliveryProjectId,
-      creatorUserId: userId,
-      assignedBy: userId,
-    });
-
-    return repository;
-  }
 
   async createRepository(
     deliveryProjectId: string,
@@ -190,7 +108,7 @@ export class RepositoriesService {
       repoShape:
         dto.repoShape === undefined || dto.repoShape === 'standalone'
           ? 'standalone'
-          : 'monorepo',
+          : 'mono',
       ...(dto.workflowRecipeId !== undefined && {
         workflowRecipeId: dto.workflowRecipeId,
       }),
@@ -229,7 +147,7 @@ export class RepositoriesService {
       });
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
@@ -314,7 +232,7 @@ export class RepositoriesService {
       throw repositoryNotFound();
     }
     if (typeof dto.name === 'string') {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: userId,
         eventCode: HIERARCHY_EVENT_CODES.repositoryRenamed,
@@ -421,7 +339,7 @@ export class RepositoriesService {
         sourceDeliveryProjectId,
       );
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryMoved,
@@ -466,7 +384,7 @@ export class RepositoriesService {
       throw repositoryNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryArchived,

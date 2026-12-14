@@ -345,9 +345,27 @@ describe('CatalogService', () => {
         id: 'nestjs-be',
         name: 'NestJS Backend Pipeline',
         stack: 'nestjs',
+        kind: 'backend',
         categories: ['Backend', 'NestJS'],
       });
     });
+
+    it.each([
+      ['dotnet-service-pipeline', 'dotnet', 'backend'],
+      ['expo-service-pipeline', 'expo', 'frontend'],
+      ['react-native-service-pipeline', 'react-native', 'frontend'],
+    ])(
+      'gives %s a kind from its stack when the catalog has no entry for it',
+      async (templateId, stack, kind) => {
+        mockFs.access.mockResolvedValue(undefined);
+        mockReaddir([makeEntry(`${templateId}.properties.json`)]);
+        mockReadFile(JSON.stringify({ name: templateId, categories: [] }));
+
+        const [template] = await service.listTemplates();
+
+        expect(template).toMatchObject({ stack, kind });
+      },
+    );
 
     it('skips templates whose workflow file does not exist', async () => {
       mockFs.access

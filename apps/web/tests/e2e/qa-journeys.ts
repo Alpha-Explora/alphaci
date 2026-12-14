@@ -2478,7 +2478,7 @@ class QaMockBackend {
                   id: repo.projectId,
                   role: repo.role,
                   status: 'provisioned',
-                  repoShape: 'multi-repo',
+                  repoShape: 'multi',
                 }
               : null,
           })),
@@ -4257,10 +4257,9 @@ async function leadOrganisesProjects({
     page.locator('section.rq-section[data-kind="functional"]'),
     'the Features section',
   );
-  assert.equal(
-    await page.locator('section.rq-section[data-kind="system"]').count(),
-    0,
-    'no System requirements section',
+  await visible(
+    page.locator('section.rq-section[data-kind="system"]'),
+    'the System requirements section',
   );
   assert.equal(
     await page.locator('.pf-attach').count(),

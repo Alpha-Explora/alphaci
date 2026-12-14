@@ -10,6 +10,7 @@ import type { AppConfig } from './app.config.types';
 import { resolveCentralWorkflowRepo } from './central-workflow';
 import { parseCompositionConfig } from '#kernel/composition/composition-config.js';
 import { parseDeploymentMode, resolveStorageDriver } from './deployment-mode';
+import { parseGithubSyncMode } from './env.validation';
 
 export { authConfig, githubConfig, provisioningConfig, subscriptionConfig };
 export type { AppConfig, GithubTeamRoleSyncMode } from './app.config.types';
@@ -122,11 +123,11 @@ function featureFlagConfig(
   };
 }
 
-function supabaseConfig(env: NodeJS.ProcessEnv): AppConfig['supabase'] {
-  const dbCaCert = env['SUPABASE_DB_CA_CERT']?.trim();
+function databaseConfig(env: NodeJS.ProcessEnv): AppConfig['database'] {
+  const caCert = env['DATABASE_CA_CERT']?.trim();
   return {
-    dbUrl: env['DATABASE_URL']?.trim() || env['SUPABASE_DB_URL']?.trim(),
-    ...(dbCaCert ? { dbCaCert } : {}),
+    url: env['DATABASE_URL']?.trim() || undefined,
+    ...(caCert ? { caCert } : {}),
   };
 }
 
@@ -197,8 +198,7 @@ function trustProxyHops(env: NodeJS.ProcessEnv): number {
 function hierarchyConfig(env: NodeJS.ProcessEnv): AppConfig['hierarchy'] {
   return {
     enabled: env['HIERARCHY_ENABLED'] !== 'false',
-    githubSyncMode:
-      env['HIERARCHY_GITHUB_SYNC_MODE'] === 'live' ? 'live' : 'stub',
+    githubSyncMode: parseGithubSyncMode(env['HIERARCHY_GITHUB_SYNC_MODE']),
     encryptionKeyEnvVar:
       env['HIERARCHY_ENCRYPTION_KEY_ENV_VAR'] ??
       'ENV_PROVISIONING_ENCRYPTION_KEY',
@@ -246,7 +246,7 @@ export function buildAppConfig(env: NodeJS.ProcessEnv): AppConfig {
     envProvisioning: provisioningConfig(env),
     gcpDeployments: gcpDeploymentsConfig(env),
     ...featureFlagConfig(env),
-    supabase: supabaseConfig(env),
+    database: databaseConfig(env),
     session: sessionConfig(env),
     archivedAccountRetentionDays: Number(
       env['ARCHIVED_ACCOUNT_RETENTION_DAYS'] ?? 30,

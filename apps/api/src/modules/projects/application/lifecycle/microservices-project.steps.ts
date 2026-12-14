@@ -5,7 +5,7 @@ import type { DeploymentProvisioningResult } from '#kernel/ports/deployment-runt
 import { resolveDeploymentWorkflowTargets } from '../workflows/deployment-workflow-targets';
 import { workflowFileMetadata } from '../dashboard/project-overview.view';
 import { extractDeploymentProvider } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type {
   CreateProjectDto,
   DeploymentProvisioningRequestDto,
@@ -14,7 +14,10 @@ import type {
 import type { CreateProjectResponse } from './projects.service.types';
 import type { ProvisionedProjectRow } from '../../infrastructure/projects.repository';
 import type { StagedWorkflowFile } from '../workflows/index';
-import type { ProjectProvisioningSupport } from './project-provisioning.support';
+import {
+  newChainLinkOptions,
+  type ProjectProvisioningSupport,
+} from './project-provisioning.support';
 import {
   BRANCHES_CREATED_ON_PROVISION,
   PROVISIONED_BRANCHES,
@@ -96,6 +99,7 @@ export async function buildPackedBackendBundle(input: {
     coverageThreshold: dto.coverageThreshold,
     workflowVariant: 'backend',
     hasTestsDirectory: backendServicePath === 'backend',
+    hasApiTestCollection: backendServicePath === 'backend',
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
       'backend',
@@ -212,8 +216,7 @@ export async function persistPackedBackendRow(input: {
   repoUrl: string;
   bundle: PackedWorkflowBundle;
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
 }): Promise<{ row: ProvisionedProjectRow; deliveryProjectId: string | null }> {
   const {
     support,
@@ -225,8 +228,7 @@ export async function persistPackedBackendRow(input: {
     repoUrl,
     bundle,
     deliveryProjectId,
-    chainName,
-    enforceUniqueChainName,
+    projectName,
   } = input;
 
   return support.createProjectRow(
@@ -245,7 +247,7 @@ export async function persistPackedBackendRow(input: {
       status: 'provisioned',
       repoUrl,
       visibility: dto.visibility,
-      repoShape: normalizeRepoShape(dto.repoShape),
+      repoShape: repoShapeOf(dto.repoShape),
       projectTypeId: backend.projectTypeId,
       workflowRecipeId: backend.workflowRecipeId ?? null,
       ...(dto.environments ? { environments: dto.environments } : {}),
@@ -257,8 +259,7 @@ export async function persistPackedBackendRow(input: {
     },
     {
       ...(deliveryProjectId !== undefined && { deliveryProjectId }),
-      ...(chainName !== undefined && { chainName }),
-      ...(enforceUniqueChainName && { enforceUniqueChainName }),
+      ...(projectName !== undefined && { projectName }),
       accessGrant: 'new-repository',
     },
   );
@@ -420,7 +421,7 @@ export async function persistPackedFrontendRowIfPushed(input: {
         githubCommitUrl: input.frontendPushResult.commitUrl,
         repoUrl: input.repoUrl,
         visibility: input.dto.visibility,
-        repoShape: normalizeRepoShape(input.dto.repoShape),
+        repoShape: repoShapeOf(input.dto.repoShape),
         projectTypeId: input.frontend.projectTypeId,
         workflowRecipeId: input.frontend.workflowRecipeId ?? null,
         projectOptions: {
@@ -436,9 +437,7 @@ export async function persistPackedFrontendRowIfPushed(input: {
       {
         ...(input.pairDeliveryProjectId
           ? { deliveryProjectId: input.pairDeliveryProjectId }
-          : {
-              chainName: input.dto.projectName?.trim() || input.dto.repoName,
-            }),
+          : newChainLinkOptions(input.dto)),
         accessGrant: 'new-repository',
       },
     );

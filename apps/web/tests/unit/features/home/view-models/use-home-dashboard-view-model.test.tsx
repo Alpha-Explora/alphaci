@@ -73,7 +73,6 @@ beforeEach(() => {
     group: null,
     portfolio: [],
     assignments: [],
-    activity: [],
   });
   repo.projectFolders.mockResolvedValue(snapshot());
   repo.teamQaOverview.mockResolvedValue(overview());
@@ -143,7 +142,7 @@ describe('useHomeDashboardViewModel reads only what the layout shows', () => {
     expect(repo.teamQaOverview).not.toHaveBeenCalled();
   });
 
-  it('never reads the team walk, its Activity or history for a Developer', async () => {
+  it('never reads the team walk or history for a Developer', async () => {
     await mount('member');
     await poll(
       () =>
