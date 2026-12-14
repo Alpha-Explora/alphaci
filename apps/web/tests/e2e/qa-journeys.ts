@@ -489,7 +489,6 @@ class QaMockBackend {
   constructor(
     readonly role: AppRole,
     private readonly qaCapability: 'enabled' | 'absent' = 'enabled',
-    private readonly projectQa: 'enabled' | 'absent' = 'absent',
   ) {
     this.routes = this.buildRoutes();
   }
@@ -769,7 +768,7 @@ class QaMockBackend {
   }
 
   private projectRequirements(deliveryProjectId: string): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const folder = this.requireFolder(deliveryProjectId);
     const body: ProjectRequirementsResponseWire = {
       deliveryProject: {
@@ -793,7 +792,7 @@ class QaMockBackend {
     deliveryProjectId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     this.requireFolder(deliveryProjectId);
     if (!this.canManageRequirements())
       throw this.coded(
@@ -836,7 +835,7 @@ class QaMockBackend {
     deliveryProjectId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     this.requireFolder(deliveryProjectId);
     if (!this.canManageRequirements())
       throw this.coded(
@@ -916,7 +915,7 @@ class QaMockBackend {
     requirementId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const row = this.requireRequirement(requirementId);
     if (!this.canManageRequirements())
       throw this.coded(
@@ -937,7 +936,7 @@ class QaMockBackend {
     itemId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const item = this.requireRequirement(requirementId).items.find(
       (entry) => entry.id === itemId,
     );
@@ -962,7 +961,7 @@ class QaMockBackend {
   }
 
   private requirementsOverview(): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     return {
       body: {
         groups: this.folders
@@ -1069,7 +1068,7 @@ class QaMockBackend {
   }
 
   private currentProjectRun(deliveryProjectId: string): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const folder = this.requireFolder(deliveryProjectId);
     const run =
       this.projectRuns
@@ -1091,7 +1090,7 @@ class QaMockBackend {
     deliveryProjectId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const folder = this.requireFolder(deliveryProjectId);
     assert.deepEqual(
       body,
@@ -1315,7 +1314,7 @@ class QaMockBackend {
     itemId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const run = this.requireProjectRun(runId);
     const item = run.items.find((entry) => entry.id === itemId);
     if (!item) throw nestError(404, 'QA run item not found');
@@ -1391,7 +1390,7 @@ class QaMockBackend {
     itemId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const run = this.requireProjectRun(runId);
     const item = run.items.find((entry) => entry.id === itemId);
     if (!item) throw nestError(404, 'QA run item not found');
@@ -1456,7 +1455,7 @@ class QaMockBackend {
     runId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const run = this.requireProjectRun(runId);
     const verdict = body.verdict as QaVerdict;
     const failed = run.items.filter((item) => item.status === 'failed').length;
@@ -1498,7 +1497,7 @@ class QaMockBackend {
   }
 
   private projectMyItems(deliveryProjectId: string): ApiReply {
-    if (this.projectQa === 'absent') return this.absent();
+    if (this.qaCapability === 'absent') return this.absent();
     const folder = this.requireFolder(deliveryProjectId);
     const run =
       this.projectRuns
@@ -2828,7 +2827,9 @@ class QaMockBackend {
   promotion(projectId: string): QaPromotionStatusWire {
     this.requireProject(projectId);
     const folder =
-      this.projectQa === 'enabled' ? this.folderOfRepository(projectId) : null;
+      this.qaCapability === 'enabled'
+        ? this.folderOfRepository(projectId)
+        : null;
     if (folder) return this.projectPromotion(projectId, folder);
     return {
       qaBranch: QA_BRANCH,
@@ -4783,7 +4784,7 @@ export const JOURNEYS: Journey[] = [
     id: 'a',
     title:
       'Product owner: team checklists point to Projects; write a Feature with User stories on a Project',
-    backend: () => new QaMockBackend('lead', 'enabled', 'enabled'),
+    backend: () => new QaMockBackend('lead'),
     run: leadWritesProjectRequirements,
   },
   {
@@ -4791,7 +4792,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Developer: Project requirements read-only except Progress; Done reaches Ready for QA',
     backend: () => {
-      const backend = new QaMockBackend('member', 'enabled', 'enabled');
+      const backend = new QaMockBackend('member');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4809,7 +4810,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'QA Team: one Project run; Passed only after Done; Failed with a severity returns the story; no sign-off while it is failed',
     backend: () => {
-      const backend = new QaMockBackend('qa', 'enabled', 'enabled');
+      const backend = new QaMockBackend('qa');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4827,7 +4828,7 @@ export const JOURNEYS: Journey[] = [
     title:
       "QA Team: a twelve-item Project run scrolls inside QA Studio's column, also in full screen",
     backend: () => {
-      const backend = new QaMockBackend('qa', 'enabled', 'enabled');
+      const backend = new QaMockBackend('qa');
       seedLongProject(backend);
       backend.seedProjectRun(STOREFRONT_FOLDER, { verdict: 'APPROVED' });
       return backend;
@@ -4839,7 +4840,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Team lead: PO Studio keeps Merge to main in view and scrolls a long acceptance inside the pane',
     backend: () => {
-      const backend = new QaMockBackend('lead', 'enabled', 'enabled');
+      const backend = new QaMockBackend('lead');
       seedLongProject(backend);
       backend.seedProjectRun(STOREFRONT_FOLDER, { verdict: 'APPROVED' });
       return backend;
@@ -4851,7 +4852,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'QA Team: a test case holds its story until it passes; both stories pass; sign off Approved',
     backend: () => {
-      const backend = new QaMockBackend('qa', 'enabled', 'enabled');
+      const backend = new QaMockBackend('qa');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4866,7 +4867,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Developer: Progress shows what QA failed; Done sends the fixed story back to QA; no QA Studio tab',
     backend: () => {
-      const backend = new QaMockBackend('member', 'enabled', 'enabled');
+      const backend = new QaMockBackend('member');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4895,7 +4896,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Product owner: QA approved, not ready until the Product owner passes every item; then Merge to main delivers the repository',
     backend: () => {
-      const backend = new QaMockBackend('lead', 'enabled', 'enabled');
+      const backend = new QaMockBackend('lead');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4911,7 +4912,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Product owner: GitHub refuses the merge, its refusal shown verbatim',
     backend: () => {
-      const backend = new QaMockBackend('lead', 'enabled', 'enabled');
+      const backend = new QaMockBackend('lead');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4940,7 +4941,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Team lead: project explorer — Create project dialog, list, open, requirements and QA, move (409 + real), archive, no repository create',
     backend: () => {
-      const backend = new QaMockBackend('lead', 'enabled', 'enabled');
+      const backend = new QaMockBackend('lead');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'system',
         name: RELEASE_CHECKLIST.name,
@@ -4962,7 +4963,7 @@ export const JOURNEYS: Journey[] = [
     title:
       'Developer: Features before repositories — cards hide Add repository until the first Feature, then show it',
     backend: () => {
-      const backend = new QaMockBackend('member', 'enabled', 'enabled');
+      const backend = new QaMockBackend('member');
       backend.seedRequirement(STOREFRONT_FOLDER, {
         kind: 'functional',
         name: FEATURE.name,
@@ -4983,7 +4984,7 @@ export const JOURNEYS: Journey[] = [
     id: 'p',
     title:
       "Admin: the project's Pipeline, Hosting and Audit tabs and Settings render without a browser error",
-    backend: () => new QaMockBackend('admin', 'enabled', 'enabled'),
+    backend: () => new QaMockBackend('admin'),
     run: adminWalksProjectTabs,
   },
 ];

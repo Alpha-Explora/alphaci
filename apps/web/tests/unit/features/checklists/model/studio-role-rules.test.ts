@@ -205,7 +205,7 @@ describe('scopePlaywrightResults', () => {
     });
   });
 
-  it('keeps every repository when roles are not known (an older backend, outside a Project)', () => {
+  it('keeps every repository when roles are not known (outside a Project)', () => {
     const scoped = scopePlaywrightResults(
       results(),
       studioColumnRules('qa'),

@@ -308,7 +308,7 @@ describe('useProjectFoldersViewModel', () => {
     expect(vm().error).toBeNull();
   });
 
-  it('keeps the Projects usable when the requirement counts cannot be read (an older backend)', async () => {
+  it('keeps the Projects usable when the requirement counts fail to load', async () => {
     repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockRejectedValue(apiError(404));
     const vm = renderHook(() =>

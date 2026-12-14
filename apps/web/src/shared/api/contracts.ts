@@ -329,6 +329,10 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type {
+  BrowserTestsAddResponse,
+  BrowserTestsOwnTests,
+  BrowserTestsStatusResponse,
+  BrowserTestsVisual,
   AdminAccessLogResponse,
   AdminUserActivity,
   AdminUserDetail,

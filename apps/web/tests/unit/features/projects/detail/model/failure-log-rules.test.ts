@@ -51,7 +51,7 @@ describe('logUnavailableMessage', () => {
     );
   });
 
-  it('reads a missing reason from an older backend as expiry', () => {
+  it('reads a log without a reason as expired', () => {
     expect(logUnavailableMessage(undefined)).toBe(
       logUnavailableMessage('log-expired'),
     );

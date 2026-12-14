@@ -16,7 +16,9 @@ import {
 } from '../../../../../../src/features/projects/detail/model/visual-check-rules';
 import type { VisualChecksResponse } from '../../../../../../src/features/projects/detail/model/visual-check-types';
 
-function status(visual?: unknown): BrowserTestsStatus {
+function status(
+  visual: BrowserTestsStatus['visual'] = { dev: null, uat: null },
+): BrowserTestsStatus {
   const base: BrowserTestsStatus = {
     installed: true,
     branch: 'dev',
@@ -27,10 +29,10 @@ function status(visual?: unknown): BrowserTestsStatus {
     frontend: true,
     canAdd: true,
     reason: null,
+    ownTests: null,
+    visual,
   };
-  return visual === undefined
-    ? base
-    : ({ ...base, visual } as BrowserTestsStatus);
+  return base;
 }
 
 const NOTHING: VisualChecksResponse = {
@@ -65,27 +67,16 @@ function captured(
 }
 
 describe("reading the workflow's visual setting", () => {
-  it('is unknown when an older backend does not send it', () => {
-    expect(browserTestsVisual(status())).toBeNull();
+  it('is unknown without a status', () => {
     expect(browserTestsVisual(null)).toBeNull();
   });
 
-  it('reads each branch, with anything but a boolean as unknown', () => {
+  it('reads each branch as the workflow sets it', () => {
     expect(browserTestsVisual(status({ dev: true, uat: false }))).toEqual({
       dev: true,
       uat: false,
     });
-    expect(browserTestsVisual(status({ dev: null, uat: null }))).toEqual({
-      dev: null,
-      uat: null,
-    });
-    expect(browserTestsVisual(status({ dev: 'yes' }))).toEqual({
-      dev: null,
-      uat: null,
-    });
-    expect(browserTestsVisual(status(null))).toBeNull();
-    expect(browserTestsVisual(status([true, false]))).toBeNull();
-    expect(browserTestsVisual(status('off'))).toBeNull();
+    expect(browserTestsVisual(status())).toEqual({ dev: null, uat: null });
   });
 
   it('speaks for uat only: main is not reported and dev is never screenshotted', () => {
@@ -110,7 +101,7 @@ describe('the visual line in QA / PO Studio', () => {
     );
   });
 
-  it("keeps 'not captured yet' when visual is on or unknown (an older backend)", () => {
+  it("keeps 'not captured yet' when visual is on or unknown", () => {
     expect(studioVisualSummary(NOTHING, 'uat', true)).toBe(
       'Visual: not captured on uat yet',
     );
