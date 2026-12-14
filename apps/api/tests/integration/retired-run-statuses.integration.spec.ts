@@ -37,9 +37,26 @@ describeDatabase('folding the retired run item statuses', () => {
     : new Client({ connectionString: dbUrl });
   const qa = randomUUID();
   const repository = randomUUID();
+  const workspaceId = randomUUID();
   let runId = '';
   let returnedId = '';
   let workingId = '';
+
+  async function insertProject(id: string, owner: string, workspace: string) {
+    if (embeddedModule) {
+      await client.query(
+        'INSERT INTO projects.provisioned_projects (id) VALUES ($1);',
+        [id],
+      );
+      return;
+    }
+    await client.query(
+      `INSERT INTO projects.provisioned_projects
+         (id, user_id, repo_full_name, template_id, service_name, workflow_path, workspace_id)
+       VALUES ($1, $2, $3, 'tpl', $3, '.github/workflows/ci.yml', $4);`,
+      [id, owner, `acme/${id}`, workspace],
+    );
+  }
 
   async function insertItem(position: number, status: string) {
     const verified = status !== 'in_progress' && status !== 'pending';
@@ -99,12 +116,15 @@ describeDatabase('folding the retired run item statuses', () => {
         await client.query(readFileSync(join(migrationsRoot, file), 'utf8'));
       }
     }
-    if (embeddedModule) {
-      await client.query(
-        'INSERT INTO projects.provisioned_projects (id) VALUES ($1);',
-        [repository],
-      );
-    }
+    await client.query(
+      "INSERT INTO identity.app_users (id, login) VALUES ($1, 'qa');",
+      [qa],
+    );
+    await client.query(
+      "INSERT INTO orgs.workspaces (id, owner_user_id, name, kind) VALUES ($1, $2, 'Team', 'team');",
+      [workspaceId, qa],
+    );
+    await insertProject(repository, qa, workspaceId);
 
     runId = (
       await client.query<{ id: string }>(
