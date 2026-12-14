@@ -8,6 +8,7 @@ import {
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 import { getRuns } from '@/features/runs/data';
 import { getProjectBrowserTests } from '../../../../../../src/features/projects/detail/data/project-browser-tests-api';
+import { failureLog } from '../failure-log-fixtures';
 
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-workspace-api',
@@ -87,7 +88,7 @@ describe('PipelineRunsTab branch picker', () => {
       ],
     });
     mockedReports.mockResolvedValue({ runs: [] });
-    mockedFailureLog.mockResolvedValue({ available: false });
+    mockedFailureLog.mockResolvedValue(failureLog({ available: false }));
   });
 
   afterEach(() => {
@@ -221,23 +222,25 @@ describe('PipelineRunsTab failure output', () => {
       ],
     });
 
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      jobName: 'sonar / SonarCloud .NET Analysis',
-      stepName: 'Run SonarSource/sonarcloud-github-action',
-      jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
-      truncated: false,
-      foundErrorMarker: true,
-      lines: [
-        ...Array.from(
-          { length: 30 },
-          (_, i) => `Processing plugin: noise-${String(i)}`,
-        ),
-        'sonar-project.properties files are not understood by the SonarScanner for .NET.',
-        'Post-processing failed. Exit code: 1',
-        '##[error]Process completed with exit code 1.',
-      ],
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        jobName: 'sonar / SonarCloud .NET Analysis',
+        stepName: 'Run SonarSource/sonarcloud-github-action',
+        jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
+        truncated: false,
+        foundErrorMarker: true,
+        lines: [
+          ...Array.from(
+            { length: 30 },
+            (_, i) => `Processing plugin: noise-${String(i)}`,
+          ),
+          'sonar-project.properties files are not understood by the SonarScanner for .NET.',
+          'Post-processing failed. Exit code: 1',
+          '##[error]Process completed with exit code 1.',
+        ],
+      }),
+    );
   });
 
   afterEach(() => {
@@ -372,23 +375,25 @@ describe('PipelineRunsTab log excerpt', () => {
       ],
     });
 
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      jobName: 'sonar / SonarCloud .NET Analysis',
-      stepName: 'Run SonarSource/sonarcloud-github-action',
-      jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
-      truncated: false,
-      foundErrorMarker: true,
-      lines: [
-        ...Array.from(
-          { length: 30 },
-          (_, i) => `Processing plugin: noise-${String(i)}`,
-        ),
-        'sonar-project.properties files are not understood by the SonarScanner for .NET.',
-        'Post-processing failed. Exit code: 1',
-        '##[error]Process completed with exit code 1.',
-      ],
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        jobName: 'sonar / SonarCloud .NET Analysis',
+        stepName: 'Run SonarSource/sonarcloud-github-action',
+        jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
+        truncated: false,
+        foundErrorMarker: true,
+        lines: [
+          ...Array.from(
+            { length: 30 },
+            (_, i) => `Processing plugin: noise-${String(i)}`,
+          ),
+          'sonar-project.properties files are not understood by the SonarScanner for .NET.',
+          'Post-processing failed. Exit code: 1',
+          '##[error]Process completed with exit code 1.',
+        ],
+      }),
+    );
   });
 
   afterEach(() => {

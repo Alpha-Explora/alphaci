@@ -8,6 +8,7 @@ import {
   getProjectWorkflowRuns,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 import { getRuns } from '@/features/runs/data';
+import { failureLog } from '../failure-log-fixtures';
 
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-workspace-api',
@@ -160,7 +161,7 @@ function installFixtures() {
       },
     ],
   } as never);
-  mockedFailureLog.mockResolvedValue({ available: false });
+  mockedFailureLog.mockResolvedValue(failureLog({ available: false }));
   mockedJobs.mockResolvedValue([]);
 }
 
@@ -294,30 +295,32 @@ describe('PipelineRunsTab commit card', () => {
   });
 
   it("shows the promotion job's error under a stage that failed after passing", async () => {
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      jobId: 901,
-      jobName: 'promote-to-uat / Create Promotion PR',
-      lines: [
-        '##[error]GraphQL: Your token has not been granted the required scopes (read:org).',
-      ],
-      truncated: false,
-      foundErrorMarker: true,
-      hint: 'The token that opens promotion pull requests is missing the read:org scope.',
-      failures: [
-        {
-          jobId: 901,
-          jobName: 'promote-to-uat / Create Promotion PR',
-          stepName: 'Open the promotion PR',
-          lines: [
-            '##[error]GraphQL: Your token has not been granted the required scopes (read:org).',
-          ],
-          truncated: false,
-          foundErrorMarker: true,
-          hint: 'The token that opens promotion pull requests is missing the read:org scope.',
-        },
-      ],
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        jobId: 901,
+        jobName: 'promote-to-uat / Create Promotion PR',
+        lines: [
+          '##[error]GraphQL: Your token has not been granted the required scopes (read:org).',
+        ],
+        truncated: false,
+        foundErrorMarker: true,
+        hint: 'The token that opens promotion pull requests is missing the read:org scope.',
+        failures: [
+          {
+            jobId: 901,
+            jobName: 'promote-to-uat / Create Promotion PR',
+            stepName: 'Open the promotion PR',
+            lines: [
+              '##[error]GraphQL: Your token has not been granted the required scopes (read:org).',
+            ],
+            truncated: false,
+            foundErrorMarker: true,
+            hint: 'The token that opens promotion pull requests is missing the read:org scope.',
+          },
+        ],
+      }),
+    );
 
     await render();
 
@@ -366,22 +369,24 @@ describe('PipelineRunsTab commit card', () => {
       foundErrorMarker: true,
       ...(hint ? { hint } : {}),
     });
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      failures: [
-        failure(
-          901,
-          'promote-to-uat / Create Promotion PR',
-          'GraphQL: missing read:org',
-          'Add the read:org scope.',
-        ),
-        failure(
-          902,
-          'production-gate / Readiness',
-          '##[error]Readiness check failed: 2 open issues',
-        ),
-      ],
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        failures: [
+          failure(
+            901,
+            'promote-to-uat / Create Promotion PR',
+            'GraphQL: missing read:org',
+            'Add the read:org scope.',
+          ),
+          failure(
+            902,
+            'production-gate / Readiness',
+            '##[error]Readiness check failed: 2 open issues',
+          ),
+        ],
+      }),
+    );
     const job = (id: number, name: string, conclusion: string) => ({
       id,
       name,

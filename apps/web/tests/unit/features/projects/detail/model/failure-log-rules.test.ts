@@ -1,5 +1,4 @@
 import {
-  failureEntries,
   failureForJob,
   failurePreview,
   jobLogPendingMessage,
@@ -13,56 +12,10 @@ const ENTRY = {
   jobName: 'promote-to-uat',
   lines: ['boom'],
   truncated: false,
+  foundErrorMarker: true,
 };
 
-describe('failureEntries', () => {
-  it('prefers the full list of failed jobs', () => {
-    const entries = failureEntries({
-      available: true,
-      jobName: 'first',
-      lines: ['x'],
-      failures: [ENTRY, { ...ENTRY, jobId: 10, jobName: 'production-gate' }],
-    });
-
-    expect(entries.map((entry) => entry.jobName)).toEqual([
-      'promote-to-uat',
-      'production-gate',
-    ]);
-  });
-
-  it('falls back to the one job an older backend describes', () => {
-    const [entry] = failureEntries({
-      available: true,
-      jobName: 'lint',
-      stepName: 'Run lint',
-      lines: ['e'],
-      truncated: true,
-    });
-
-    expect(entry).toEqual({
-      jobId: undefined,
-      jobName: 'lint',
-      stepName: 'Run lint',
-      lines: ['e'],
-      truncated: true,
-      hint: undefined,
-    });
-  });
-
-  it('has nothing to show for an unavailable or empty log', () => {
-    expect(failureEntries({ available: false, reason: 'log-expired' })).toEqual(
-      [],
-    );
-    expect(failureEntries({ available: true, lines: [] })).toEqual([]);
-    expect(
-      failureEntries({
-        available: false,
-        reason: 'no-failed-job',
-        failures: [],
-      }),
-    ).toEqual([]);
-  });
-
+describe('failureForJob', () => {
   it('matches a job row to its entry by id', () => {
     const log = { available: true, failures: [ENTRY] };
 
