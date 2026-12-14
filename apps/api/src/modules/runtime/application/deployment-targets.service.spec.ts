@@ -24,6 +24,7 @@ describe('DeploymentTargetsService', () => {
     findProjectReference: jest.fn(),
     findProjectEnvironment: jest.fn(),
     listProjectEnvironments: jest.fn(),
+    listWorkspaceProjects: jest.fn().mockResolvedValue([]),
   };
   const deploymentTargetsRepository = {
     createDeploymentTarget: jest.fn(),

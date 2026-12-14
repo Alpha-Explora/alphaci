@@ -83,6 +83,9 @@ export interface DeploymentProjectReferenceLookup {
   listProjectEnvironments(
     projectId: string,
   ): Promise<DeploymentProjectEnvironment[]>;
+  listWorkspaceProjects(
+    workspaceId: string,
+  ): Promise<Array<{ projectId: string; repoFullName: string | null }>>;
 }
 
 export const DEPLOYMENT_PROJECT_REFERENCE_LOOKUP = Symbol(

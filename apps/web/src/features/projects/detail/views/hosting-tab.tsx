@@ -69,7 +69,6 @@ export function HostingTab({ project, vm }: TabProps) {
     <div className="hosting-tab">
       <EnvironmentOperationsPanel
         appRole={vm.appRole}
-        onTargetCreated={vm.handleTargetCreated}
         projectId={project.id}
         workspaceId={project.workspaceId ?? null}
         targets={vm.deploymentTargets}
