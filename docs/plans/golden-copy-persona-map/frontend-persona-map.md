@@ -757,7 +757,7 @@ Covers 28 pages, 12 project tabs, nine action groups and one read-only Enterpris
 - Surface: `/activity`
 - Feature owner: identity.hierarchy
 - Packs: SaaS, EDU, Enterprise
-- Contains: Team activity feed; sidebar and Home activity entry are currently hidden.
+- Contains: Team activity feed; the sidebar and Home have no Activity entry.
 
 | Persona | Frontend visibility and actions |
 |---|---|
@@ -766,7 +766,7 @@ Covers 28 pages, 12 project tabs, nine action groups and one read-only Enterpris
 | Developer | Hidden in sidebar; feed denied for Developer. |
 | Admin | Direct route: platform admin may read permitted team feed. |
 
-- Conditions / hidden or disabled behavior: SIDEBAR_SHOWS_ACTIVITY=false. A hidden navigation entry does not remove the route.
+- Conditions / hidden or disabled behavior: No sidebar or Home entry; the team pages link to the group feed.
 - Backend authorization: Pack availability, authentication, resource membership and server-returned action permissions still apply.
 - Evidence: `apps/web/src/app/(platform)/activity/page.tsx`, `apps/web/src/features/workspace/selection/model/workspace-types.ts`
 
@@ -775,7 +775,7 @@ Covers 28 pages, 12 project tabs, nine action groups and one read-only Enterpris
 - Surface: `/groups/[groupId]/activity`
 - Feature owner: identity.hierarchy
 - Packs: SaaS, EDU, Enterprise
-- Contains: Team activity feed; sidebar and Home activity entry are currently hidden.
+- Contains: Team activity feed; the sidebar and Home have no Activity entry.
 
 | Persona | Frontend visibility and actions |
 |---|---|
@@ -784,7 +784,7 @@ Covers 28 pages, 12 project tabs, nine action groups and one read-only Enterpris
 | Developer | Hidden in sidebar; feed denied for Developer. |
 | Admin | Direct route: platform admin may read permitted team feed. |
 
-- Conditions / hidden or disabled behavior: SIDEBAR_SHOWS_ACTIVITY=false. A hidden navigation entry does not remove the route.
+- Conditions / hidden or disabled behavior: No sidebar or Home entry; the team pages link to the group feed.
 - Backend authorization: Pack availability, authentication, resource membership and server-returned action permissions still apply.
 - Evidence: `apps/web/src/app/(platform)/groups/[groupId]/activity/page.tsx`, `apps/web/src/features/workspace/selection/model/workspace-types.ts`
 

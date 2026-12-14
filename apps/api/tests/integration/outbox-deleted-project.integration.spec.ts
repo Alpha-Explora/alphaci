@@ -10,7 +10,7 @@ import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infr
 import { NotificationEventsService } from '../../src/modules/platform-ops/notifications/application/notification-events.service';
 import { NotificationsRepository } from '../../src/modules/platform-ops/notifications/infrastructure/notifications.repository';
 
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
 describeDatabase('outbox relay for a Project deleted before delivery', () => {

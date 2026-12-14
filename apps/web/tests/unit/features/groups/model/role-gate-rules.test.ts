@@ -30,7 +30,7 @@ describe('roleGateMessage', () => {
   it.each([
     [
       403,
-      'ENV_VARS_LEAD_ONLY',
+      'ENV_VARS_ROLE_FORBIDDEN',
       'Developers and admins can change repository variables and secrets.',
     ],
     [
@@ -43,7 +43,9 @@ describe('roleGateMessage', () => {
   });
 
   it('is case-insensitive', () => {
-    expect(roleGateMessage(apiError(403, 'env_vars_lead_only'))).not.toBeNull();
+    expect(
+      roleGateMessage(apiError(403, 'env_vars_role_forbidden')),
+    ).not.toBeNull();
   });
 
   it('returns null for unknown codes, missing codes and non-API errors', () => {

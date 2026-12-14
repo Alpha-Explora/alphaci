@@ -37,6 +37,8 @@ export type {
   SubscriptionStatus,
 } from '@alphaci/api-contracts';
 
+export type { LegacyOnpremHost } from '@alphaci/api-contracts';
+
 export type CreatableEnvProvider = 'render' | 'vercel';
 export type DeploymentTargetProvider = CreatableEnvProvider | 'onprem-compose';
 export type EnvEnvironment = RenderEnvironmentName;

@@ -12,8 +12,6 @@ import {
   normalizeProjectRequirements,
   normalizeRequirement,
   normalizeRequirementItem,
-  REQUIREMENT_KINDS,
-  SHOWN_REQUIREMENT_KINDS,
 } from '../../../../../src/features/checklists/model/requirement-rules';
 import { ProjectQaWorkspace } from '../../../../../src/features/checklists/requirements/views/project-qa-workspace';
 import { ProjectRequirementsPanel } from '../../../../../src/features/checklists/requirements/views/project-requirements-panel';
@@ -127,8 +125,7 @@ function loadRequirements(role: AppRole) {
 }
 
 describe('ProjectRequirementsPanel', () => {
-  it('shows only the Features section by default, even when a System requirement exists', async () => {
-    expect(SHOWN_REQUIREMENT_KINDS).toEqual(['functional']);
+  it('shows the Features section, then the System requirements section', async () => {
     loadRequirements('lead');
     const container = await render(
       <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
@@ -136,10 +133,9 @@ describe('ProjectRequirementsPanel', () => {
     const sections = [...container.querySelectorAll('section.rq-section')];
     expect(
       sections.map((section) => section.getAttribute('data-kind')),
-    ).toEqual(['functional']);
-    expect(container.textContent).not.toContain('System requirements');
-    expect(container.textContent).not.toContain('Release smoke test');
-    expect(buttonNamed(container, 'New system requirement')).toBeUndefined();
+    ).toEqual(['functional', 'system']);
+    expect(container.textContent).toContain('Release smoke test');
+    expect(buttonNamed(container, 'New system requirement')).toBeDefined();
     expect(buttonNamed(container, 'New Feature')).toBeDefined();
   });
 
@@ -172,11 +168,7 @@ describe('ProjectRequirementsPanel', () => {
   it('gives a Product owner the Features first, with create, edit, reorder and Progress', async () => {
     loadRequirements('lead');
     const container = await render(
-      <ProjectRequirementsPanel
-        deliveryProjectId="dp-1"
-        appRole="lead"
-        kinds={REQUIREMENT_KINDS}
-      />,
+      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
     );
     const sections = [...container.querySelectorAll('section.rq-section')];
     expect(
@@ -298,14 +290,10 @@ describe('ProjectRequirementsPanel', () => {
     expect(rows()).toHaveLength(2);
   });
 
-  it('calls them items in the New system requirement dialog (when System is shown)', async () => {
+  it('calls them items in the New system requirement dialog', async () => {
     loadRequirements('lead');
     const container = await render(
-      <ProjectRequirementsPanel
-        deliveryProjectId="dp-1"
-        appRole="lead"
-        kinds={REQUIREMENT_KINDS}
-      />,
+      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
     );
     await act(async () =>
       buttonNamed(container, 'New system requirement')!.click(),
@@ -346,17 +334,10 @@ describe('ProjectRequirementsPanel', () => {
       });
     }
 
-    async function openNewFeature(
-      kinds?: ReadonlyArray<'functional' | 'system'>,
-      opener = 'New Feature',
-    ) {
+    async function openNewFeature(opener = 'New Feature') {
       loadRequirements('lead');
       const container = await render(
-        <ProjectRequirementsPanel
-          deliveryProjectId="dp-1"
-          appRole="lead"
-          kinds={kinds}
-        />,
+        <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
       );
       await act(async () => buttonNamed(container, opener)!.click());
       await act(async () => {
@@ -663,11 +644,8 @@ describe('ProjectRequirementsPanel', () => {
       expect(requirements.createBatch).not.toHaveBeenCalled();
     });
 
-    it('words the System requirement dialog in its own terms (when System is shown)', async () => {
-      const dialog = await openNewFeature(
-        REQUIREMENT_KINDS,
-        'New system requirement',
-      );
+    it('words the System requirement dialog in its own terms', async () => {
+      const dialog = await openNewFeature('New system requirement');
       expect(
         dialog.querySelector('[role="tablist"]')?.getAttribute('aria-label'),
       ).toBe('System requirements');
@@ -1338,9 +1316,9 @@ describe('The Project checklist (Developer and Product owner)', () => {
       ]),
     );
     expect(counts).toEqual({
-      all: '2',
+      all: '3',
       returned: '1',
-      todo: '0',
+      todo: '1',
       in_progress: '0',
       done: '1',
     });
@@ -1367,10 +1345,12 @@ describe('The Project checklist (Developer and Product owner)', () => {
     ).toEqual(['02']);
 
     await act(async () => chip(container, 'To do').click());
-    expect(container.querySelector('.rq-empty--filtered')?.textContent).toBe(
-      'Nothing left to do.',
-    );
-    expect(container.querySelector('article.rq-card')).toBeNull();
+    expect(rows(container)).toHaveLength(1);
+    expect(
+      rows(container)[0]
+        ?.closest('section.rq-section')
+        ?.getAttribute('data-kind'),
+    ).toBe('system');
   });
 
   it("opens on Returned by QA for Home's #my-qa-items link", async () => {
@@ -1396,7 +1376,7 @@ describe('The Project checklist (Developer and Product owner)', () => {
     expect(container.querySelector('.rq-item__verdict')).toBeNull();
     expect(
       chip(container, 'All').querySelector('.rq-filter__count')?.textContent,
-    ).toBe('2');
+    ).toBe('3');
   });
 
   it('gives the Product owner the same chips and verdicts, and keeps its authoring', async () => {

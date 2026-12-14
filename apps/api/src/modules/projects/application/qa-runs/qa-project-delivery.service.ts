@@ -347,7 +347,7 @@ export class QaProjectDeliveryService {
     try {
       const anchor = await this.projectContext.anchorProjectId(project);
       const version = this.iterations.versionOf(iteration).label;
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: project.groupId,
         projectId: anchor,
         actorUserId: actor.userId,

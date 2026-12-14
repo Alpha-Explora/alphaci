@@ -31,11 +31,7 @@ function assertStructuralContract(provider: RuntimeEnvProviderClient): void {
     }
   }
 
-  const optionalOperations = [
-    'getDeployHistory',
-    'getLogs',
-    'queryLogs',
-  ] as const;
+  const optionalOperations = ['getDeployHistory', 'queryLogs'] as const;
   for (const operation of optionalOperations) {
     if (
       provider[operation] !== undefined &&

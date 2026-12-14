@@ -65,7 +65,7 @@ describe('ProjectDeploymentsService', () => {
       } as never,
       { decrypt: jest.fn() } as never,
       { find: () => undefined } as never,
-      capabilityResolver as never,
+      capabilityResolver,
       { find: () => undefined } as never,
     );
   }
@@ -213,7 +213,7 @@ describe('ProjectDeploymentsService', () => {
         } as never,
         { decrypt: jest.fn() } as never,
         providerRegistry as never,
-        capabilityResolver as never,
+        capabilityResolver,
         { find: () => undefined } as never,
       );
     }
@@ -534,7 +534,7 @@ describe('ProjectDeploymentsService', () => {
         } as never,
         { decrypt: jest.fn() } as never,
         providerRegistry as never,
-        capabilityResolver as never,
+        capabilityResolver,
         { find: () => undefined } as never,
       );
     }

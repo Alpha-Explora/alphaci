@@ -293,7 +293,7 @@ export class CustomDomainsService {
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageHosting(role)) {
       throw forbidden(
-        'HOSTING_LEAD_ONLY',
+        'HOSTING_ROLE_FORBIDDEN',
         'Only Developers and admins can change custom domains.',
       );
     }
@@ -306,7 +306,7 @@ export class CustomDomainsService {
     message: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode,

@@ -38,7 +38,7 @@ A capability is dropped when its `requires` closure is unsatisfied.
 Subscription entitlement is **not** a narrowing layer. It is a per-request
 authorization decision that stays owned by Billing and is applied after
 resolution by `SubscriptionGuard`. `CapabilityGuard` enforces
-`@RequiresCapability(...)` metadata through the subject-scoped resolver path; a
+`@RequiresCapability(...)` metadata through the deployment composition; a
 capability absent from the resolved set is reported with a generic not-found
 response, while a capability present but unentitled reaches Billing's existing
 `402 Payment Required` response.

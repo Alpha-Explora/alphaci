@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { projectsRepository } from '../../../../../../src/features/projects/data/projects-repository';
-import { DRIFT_REPAIR_LEAD_ONLY_MESSAGE } from '../../../../../../src/features/projects/detail/model/drift-finding-rules';
+import { DRIFT_REPAIR_ROLE_MESSAGE } from '../../../../../../src/features/projects/detail/model/drift-finding-rules';
 import { ProjectDriftPanel } from '../../../../../../src/features/projects/detail/views/project-drift-panel';
 import type {
   AppRole,
@@ -201,7 +201,7 @@ describe('ProjectDriftPanel', () => {
     await render('member');
 
     expect(button('Repair')).toBeUndefined();
-    expect(text()).toContain(DRIFT_REPAIR_LEAD_ONLY_MESSAGE);
+    expect(text()).toContain(DRIFT_REPAIR_ROLE_MESSAGE);
   });
 
   it('says plainly when health checks are off for this deployment', async () => {

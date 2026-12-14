@@ -2,14 +2,9 @@
 
 import './environment-operations.css';
 
-import { useState } from 'react';
 import { HostAssignmentPanel } from '@/features/hosts';
 
-import type {
-  AppRole,
-  DeploymentTarget,
-  EnvTargetSlot,
-} from '@/shared/api/contracts';
+import type { AppRole, DeploymentTarget } from '@/shared/api/contracts';
 import {
   deploymentStatusLabel,
   shortCommit,
@@ -26,20 +21,17 @@ export function EnvironmentOperationsPanel({
   projectId,
   targets,
   appRole,
-  onTargetCreated,
   workspaceId,
 }: Readonly<{
   projectId: string;
   workspaceId?: string | null;
   targets: readonly DeploymentTarget[];
   appRole?: AppRole | null;
-  onTargetCreated?: (target: DeploymentTarget) => void;
 }>) {
   const vm = useEnvironmentOperationsViewModel({
     projectId,
     targets,
     appRole,
-    onTargetCreated,
   });
   if (vm.status === 'loading') {
     return <p className="env-empty-state">Loading environments...</p>;
@@ -149,8 +141,6 @@ function EnvironmentCard({
           </section>
         ) : null}
       </div>
-
-      <AdvancedHostTools row={row} vm={vm} />
     </article>
   );
 }
@@ -322,130 +312,6 @@ function EnvironmentMessageLine({
     >
       {vm.message.text}
     </p>
-  );
-}
-
-function AdvancedHostTools({
-  row,
-  vm,
-}: Readonly<{ row: EnvironmentRow; vm: EnvironmentOperationsViewModel }>) {
-  const showRegistration =
-    vm.hostsEnabled && vm.canManageHosts && row.hostDelivered;
-  const showTargets =
-    vm.hostsEnabled &&
-    vm.canManageHosts &&
-    row.targets.every((target) => target.provider === 'onprem-compose');
-  const tokenOnScreen = vm.hostToken?.environmentId === row.environment.id;
-  if (!showRegistration && !showTargets) return null;
-  return (
-    <details className="envops-advanced" open={tokenOnScreen}>
-      <summary>Advanced: legacy host token and extra targets</summary>
-      <div className="envops-advanced__body">
-        {showRegistration ? <HostRegistration row={row} vm={vm} /> : null}
-        {showTargets ? <OnpremTargetSetup row={row} vm={vm} /> : null}
-      </div>
-    </details>
-  );
-}
-
-function HostRegistration({
-  row,
-  vm,
-}: Readonly<{ row: EnvironmentRow; vm: EnvironmentOperationsViewModel }>) {
-  const [name, setName] = useState('');
-  const environmentId = row.environment.id;
-  if (vm.hostToken?.environmentId === environmentId) {
-    return (
-      <div role="status" className="envops-token">
-        <p className="envops-note">
-          Host registered. Copy this token into the host&apos;s agent
-          configuration now; it is not shown again.
-        </p>
-        <code className="envops-token__value">{vm.hostToken.token}</code>
-        <button
-          className="ghost-button"
-          onClick={vm.dismissHostToken}
-          type="button"
-        >
-          Done
-        </button>
-      </div>
-    );
-  }
-  return (
-    <form
-      className="envops-inline-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void vm.registerHost(environmentId, name.trim());
-      }}
-    >
-      <label className="envops-field">
-        <span>Legacy host name</span>
-        <input onChange={(event) => setName(event.target.value)} value={name} />
-      </label>
-      <button
-        className="ghost-button"
-        disabled={!name.trim() || vm.busyEnvironmentId !== null}
-        type="submit"
-      >
-        Register host
-      </button>
-    </form>
-  );
-}
-
-function OnpremTargetSetup({
-  row,
-  vm,
-}: Readonly<{ row: EnvironmentRow; vm: EnvironmentOperationsViewModel }>) {
-  const [slot, setSlot] = useState<EnvTargetSlot>('standalone');
-  const [name, setName] = useState('');
-  const slots: EnvTargetSlot[] = ['backend', 'frontend', 'standalone'];
-  const available = slots.filter(
-    (candidate) => !row.targets.some((target) => target.slot === candidate),
-  );
-  if (available.length === 0) return null;
-  const selectedSlot = available.includes(slot) ? slot : available[0];
-  return (
-    <form
-      aria-label={`Add on-prem target to ${row.environment.displayName}`}
-      className="envops-inline-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void vm.addOnpremTarget(row.environment.id, selectedSlot, name.trim());
-      }}
-    >
-      <label className="envops-field">
-        <span>Extra target slot</span>
-        <select
-          aria-label={`On-prem slot for ${row.environment.displayName}`}
-          onChange={(event) => setSlot(event.target.value as EnvTargetSlot)}
-          value={selectedSlot}
-        >
-          {available.map((candidate) => (
-            <option key={candidate} value={candidate}>
-              {candidate}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="envops-field">
-        <span>Label</span>
-        <input
-          aria-label={`On-prem host label for ${row.environment.displayName}`}
-          onChange={(event) => setName(event.target.value)}
-          value={name}
-        />
-      </label>
-      <button
-        className="ghost-button"
-        disabled={!name.trim() || vm.busyEnvironmentId !== null}
-        type="submit"
-      >
-        Add on-prem target
-      </button>
-    </form>
   );
 }
 
