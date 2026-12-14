@@ -174,7 +174,7 @@ export class ProjectLifecycleService {
       );
     }
 
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: userId,
       workspaceId: project.workspace_id ?? null,
       eventCode: 'project_disconnected',
@@ -537,7 +537,7 @@ export class ProjectLifecycleService {
     metadata: Record<string, unknown>;
   }): Promise<void> {
     await Promise.all([
-      this.auditEventPublisher.recordProjectEvent({
+      this.auditEventPublisher.recordBestEffort({
         actorUserId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,

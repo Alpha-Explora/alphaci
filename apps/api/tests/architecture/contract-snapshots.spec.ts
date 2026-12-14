@@ -121,7 +121,6 @@ describe('post-consolidation public contract snapshots', () => {
       new DeploymentProvidersController(
         {
           deployment: () => new Set(['runtime.managed-host-delivery']),
-          for: () => new Set(['runtime.managed-host-delivery']),
         },
         registry,
       ).list(),

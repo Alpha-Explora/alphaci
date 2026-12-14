@@ -50,7 +50,7 @@ function build(options: Fixture = {}) {
       .mockResolvedValue(['lead-1', 'dev-1']),
     listWorkspaceQaIds: jest.fn().mockResolvedValue(['qa-1']),
   });
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const service = new ProjectIterationStartService(
     access,
@@ -135,7 +135,7 @@ describe('ProjectIterationStartService.start', () => {
       status: 409,
       response: { code: 'ITERATION_ACTIVE', iterationNumber: 2 },
     });
-    expect(f.audit.recordProjectEvent).toHaveBeenCalledTimes(1);
+    expect(f.audit.recordBestEffort).toHaveBeenCalledTimes(1);
   });
 
   it('400 ITERATION_CARRY_INVALID when items are named to carry over: nothing is carried any more', async () => {
@@ -241,7 +241,7 @@ describe('ProjectIterationStartService.start', () => {
 
     await f.service.start(DP, actor, { goal: 'Loyalty points' });
 
-    expect(f.audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(f.audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: QA_ITERATION_STARTED_EVENT,
         actorUserId: 'lead-1',
@@ -278,7 +278,7 @@ describe('ProjectIterationStartService.start', () => {
 
   it('a failing audit or notification does not undo the start', async () => {
     const f = build();
-    f.audit.recordProjectEvent.mockRejectedValue(new Error('outbox down'));
+    f.audit.recordBestEffort.mockRejectedValue(new Error('outbox down'));
 
     await expect(f.service.start(DP, actor, {})).resolves.toMatchObject({
       iteration: { number: 2 },

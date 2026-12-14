@@ -978,7 +978,13 @@ describe('GithubService', () => {
     });
 
     it('rejects with a server-config error when App credentials are missing', async () => {
-      const noCreds = new GithubService(null, installationsRepository);
+      const noCreds = new GithubService(
+        makeConfigService({
+          ...appConfig,
+          github: { ...appConfig.github, appId: '', appPrivateKey: '' },
+        }),
+        installationsRepository,
+      );
 
       await expect(
         noCreds.getOrganizationProvisioningContextByLogin('Alpha-Explora'),
@@ -1599,9 +1605,15 @@ describe('GithubService', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('getEnforcedOrg is empty rather than guessing when ConfigService is absent', () => {
-      const noConfigService = new GithubService(null, installationsRepository);
-      expect(noConfigService.getEnforcedOrg()).toBe('');
+    it('getEnforcedOrg is empty rather than guessing when no org is configured', () => {
+      const noOrgService = new GithubService(
+        makeConfigService({
+          ...appConfig,
+          github: { ...appConfig.github, enforcedOrg: '' },
+        }),
+        installationsRepository,
+      );
+      expect(noOrgService.getEnforcedOrg()).toBe('');
     });
 
     it('creates an organization repository with a user OAuth token when an owner is selected', async () => {
