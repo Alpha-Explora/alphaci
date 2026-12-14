@@ -35,9 +35,9 @@ services:
         value: "120000"
       - key: HIERARCHY_ENABLED
         value: "true"
-      # Set this explicitly to `live` or `stub` for the deployment. The relay
-      # refuses to start when the mode is missing so it cannot acknowledge
-      # hierarchy events through an accidental no-op provider.
+      # Set this explicitly to `live` or `stub` for the deployment. The API
+      # and the relay refuse to start when the mode is missing, so neither can
+      # acknowledge hierarchy events through an accidental no-op provider.
       - key: HIERARCHY_GITHUB_SYNC_MODE
         sync: false
       - key: HIERARCHY_MAX_SYNC_RETRIES

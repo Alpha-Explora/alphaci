@@ -7,6 +7,7 @@ function validEnv(
     NODE_ENV: 'development',
     PORT: '3000',
     SESSION_SECRET: 'a'.repeat(32),
+    HIERARCHY_GITHUB_SYNC_MODE: 'stub',
     SUPABASE_URL: 'https://abc.supabase.co',
     SUPABASE_ANON_KEY: 'anon-key',
     SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
@@ -23,6 +24,27 @@ function validEnv(
 }
 
 describe('validateEnv', () => {
+  describe('HIERARCHY_GITHUB_SYNC_MODE', () => {
+    it('refuses to start without it, so stub is never chosen silently', () => {
+      expect(() =>
+        validateEnv(validEnv({ HIERARCHY_GITHUB_SYNC_MODE: undefined })),
+      ).toThrow(/HIERARCHY_GITHUB_SYNC_MODE must be set to live or stub/);
+    });
+
+    it('rejects a value other than live or stub', () => {
+      expect(() =>
+        validateEnv(validEnv({ HIERARCHY_GITHUB_SYNC_MODE: 'off' })),
+      ).toThrow(/got "off"/);
+    });
+
+    it('returns the chosen mode', () => {
+      expect(
+        validateEnv(validEnv({ HIERARCHY_GITHUB_SYNC_MODE: 'live' }))
+          .HIERARCHY_GITHUB_SYNC_MODE,
+      ).toBe('live');
+    });
+  });
+
   describe('happy path', () => {
     it('returns a fully typed config object for a valid env', () => {
       const result = validateEnv(validEnv());

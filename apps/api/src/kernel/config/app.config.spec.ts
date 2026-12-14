@@ -5,7 +5,11 @@ describe('appConfig factory', () => {
   const validSessionSecret = 'a'.repeat(32);
 
   beforeEach(() => {
-    process.env = { ...originalEnv, SESSION_SECRET: validSessionSecret };
+    process.env = {
+      ...originalEnv,
+      SESSION_SECRET: validSessionSecret,
+      HIERARCHY_GITHUB_SYNC_MODE: 'stub',
+    };
   });
 
   afterEach(() => {
@@ -266,6 +270,20 @@ describe('appConfig factory', () => {
     it('rejects none without a secure cookie, which browsers drop', () => {
       process.env['SESSION_COOKIE_SAMESITE'] = 'none';
       expect(() => appConfig()).toThrow(/requires SESSION_SECURE=true/);
+    });
+  });
+
+  describe('hierarchy GitHub sync mode', () => {
+    it('has no default', () => {
+      delete process.env['HIERARCHY_GITHUB_SYNC_MODE'];
+      expect(() => appConfig()).toThrow(/HIERARCHY_GITHUB_SYNC_MODE/);
+    });
+
+    it('reads live and stub as set', () => {
+      process.env['HIERARCHY_GITHUB_SYNC_MODE'] = 'live';
+      expect(appConfig().hierarchy.githubSyncMode).toBe('live');
+      process.env['HIERARCHY_GITHUB_SYNC_MODE'] = 'stub';
+      expect(appConfig().hierarchy.githubSyncMode).toBe('stub');
     });
   });
 

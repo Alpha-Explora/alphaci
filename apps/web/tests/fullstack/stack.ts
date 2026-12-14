@@ -360,6 +360,7 @@ function apiEnv(
     CI_RUN_LIVE_GITHUB_ENABLED: 'false',
     DEPLOYMENT_HISTORY_LIVE_PROVIDERS_ENABLED: 'false',
     MEMBER_DIRECTORY_SOURCE: 'accounts',
+    HIERARCHY_GITHUB_SYNC_MODE: 'stub',
     TEMPLATE_REPO_PATH: resolve(REPO_ROOT, templateRepo),
   };
 }
