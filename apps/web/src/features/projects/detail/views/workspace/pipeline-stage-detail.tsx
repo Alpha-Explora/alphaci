@@ -16,7 +16,6 @@ import {
 import type { FriendlyMessage, StageId } from '@/shared/api/contracts';
 
 import {
-  failureEntries,
   logUnavailableMessage,
   omittedFailuresLabel,
   type FailureEntry,
@@ -516,7 +515,7 @@ function FailedJobs({
   projectId,
   log,
 }: Readonly<{ projectId: string; log: RunFailureLogResponse }>) {
-  const entries = failureEntries(log);
+  const entries = log.failures;
   if (entries.length === 0) {
     return log.available ? null : (
       <p className="pipe-stage__reason">{logUnavailableMessage(log.reason)}</p>
@@ -525,12 +524,8 @@ function FailedJobs({
   const omitted = omittedFailuresLabel(log);
   return (
     <div className="pipe-failures">
-      {entries.map((entry, index) => (
-        <FailedJob
-          key={entry.jobId ?? `${entry.jobName}-${String(index)}`}
-          projectId={projectId}
-          entry={entry}
-        />
+      {entries.map((entry) => (
+        <FailedJob key={entry.jobId} projectId={projectId} entry={entry} />
       ))}
       {omitted && <p className="pipe-failures__more">{omitted}</p>}
     </div>

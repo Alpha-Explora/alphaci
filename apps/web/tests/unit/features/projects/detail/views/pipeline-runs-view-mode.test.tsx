@@ -8,6 +8,7 @@ import {
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 import { getRuns } from '@/features/runs/data';
 import type { AppRole } from '../../../../../../src/shared/api/contracts';
+import { failureLog } from '../failure-log-fixtures';
 
 jest.mock(
   '../../../../../../src/features/projects/detail/data/project-workspace-api',
@@ -113,15 +114,17 @@ describe('PipelineRunsTab summary vs deep debug', () => {
         },
       ],
     } as never);
-    mockedFailureLog.mockResolvedValue({
-      available: true,
-      jobName: 'sonar / Analysis',
-      stepName: 'Run scan',
-      jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
-      truncated: false,
-      foundErrorMarker: true,
-      lines: [LOG_LINE, '##[error]Process completed with exit code 1.'],
-    });
+    mockedFailureLog.mockResolvedValue(
+      failureLog({
+        available: true,
+        jobName: 'sonar / Analysis',
+        stepName: 'Run scan',
+        jobUrl: 'https://github.com/org/repo/actions/runs/999/job/1',
+        truncated: false,
+        foundErrorMarker: true,
+        lines: [LOG_LINE, '##[error]Process completed with exit code 1.'],
+      }),
+    );
   });
 
   afterEach(() => {

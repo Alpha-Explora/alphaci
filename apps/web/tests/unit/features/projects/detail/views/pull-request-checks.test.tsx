@@ -27,6 +27,14 @@ function check(
     detailsUrl: 'https://github.com/o/r/runs/1',
     startedAt: null,
     completedAt: null,
+    id: null,
+    kind: 'check-run',
+    workflowName: null,
+    event: null,
+    jobId: null,
+    title: null,
+    summary: null,
+    description: null,
     ...overrides,
   };
 }

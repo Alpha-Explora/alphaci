@@ -58,6 +58,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **QA:** A sign-off's stored report opens with today's run fields filled in. The QA run, its automated results and the Project report use the server's answer as sent, and the "doesn't report automated results" note is gone.
 - **QA:** Screenshots, Run Playwright and the live Playwright progress use the server's answer as sent. A test status the server never sends no longer shows as "In progress" or "Finished".
 - **Projects:** The repository switch and the QA scope read a Project's repositories in the server's order and with the server's names. A malformed reply is no longer quietly read as "no Project".
+- **Projects:** The Code, Pipeline and Pull requests tabs use the server's reply types, shared with the API. A failed run always lists its failed jobs; the single-job layout for older servers is gone.
 - **QA:** A delivered QA run and the waiting note always name the version by its number, such as Version 1.2.0. Merge to main stays off after a merge because the server reports the repository is in main.
 - **Home:** Ready for re-test, open defects and Awaiting promotion always show counts. The "Needs a newer backend" notes and the run-state-only production list for older servers are gone.
 - **Hosting:** Deployment logs over a fixed time range show the provider's rate-limit countdown and then a Retry button. The log stream always sends a snapshot followed by new lines; the older full-page stream is gone.
