@@ -92,8 +92,7 @@ describe('ProjectDeploymentsService', () => {
         providerProjectId: 'srv-1',
         providerProjectName: 'orders-api-test',
         branchName: 'test',
-        renderEnvironmentName: 'test',
-        providerMetadata: {},
+        providerMetadata: { renderEnvironmentName: 'test' },
       },
     ];
     deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce(
@@ -233,8 +232,7 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'srv-1',
           providerProjectName: 'orders-api-test',
           branchName: 'test',
-          renderEnvironmentName: 'test',
-          providerMetadata: {},
+          providerMetadata: { renderEnvironmentName: 'test' },
         },
       ]);
       configService.getOrThrow.mockReturnValue({
@@ -294,8 +292,7 @@ describe('ProjectDeploymentsService', () => {
             providerProjectId: 'srv-1',
             providerProjectName: 'orders-api-test',
             branchName: 'test',
-            renderEnvironmentName: 'test',
-            providerMetadata: {},
+            providerMetadata: { renderEnvironmentName: 'test' },
           },
         ]);
         configService.getOrThrow.mockReturnValue({
@@ -332,7 +329,6 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'prj-1',
           providerProjectName: 'web-app',
           branchName: 'main',
-          renderEnvironmentName: null,
           providerMetadata: {},
         },
       ]);
@@ -384,8 +380,7 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'srv-1',
           providerProjectName: 'orders-api-test',
           branchName: 'test',
-          renderEnvironmentName: 'test',
-          providerMetadata: {},
+          providerMetadata: { renderEnvironmentName: 'test' },
         },
       ]);
       configService.getOrThrow.mockReturnValue({
@@ -414,8 +409,7 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'srv-1',
           providerProjectName: 'orders-api-test',
           branchName: 'test',
-          renderEnvironmentName: 'test',
-          providerMetadata: {},
+          providerMetadata: { renderEnvironmentName: 'test' },
         },
         {
           id: 'target-render-2',
@@ -424,8 +418,7 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'srv-2',
           providerProjectName: 'orders-api-main',
           branchName: 'main',
-          renderEnvironmentName: 'production',
-          providerMetadata: {},
+          providerMetadata: { renderEnvironmentName: 'production' },
         },
       ]);
       configService.getOrThrow.mockReturnValue({
@@ -468,8 +461,7 @@ describe('ProjectDeploymentsService', () => {
           providerProjectId: 'srv-1',
           providerProjectName: 'orders-api-test',
           branchName: 'test',
-          renderEnvironmentName: 'test',
-          providerMetadata: {},
+          providerMetadata: { renderEnvironmentName: 'test' },
         },
       ]);
       configService.getOrThrow.mockReturnValue({

@@ -517,9 +517,7 @@ const RENDER_ENVIRONMENT_NAMES: readonly EnvEnvironment[] = [
   'production',
 ];
 
-export function renderEnvironmentNameOf(
-  value: string | null | undefined,
-): EnvEnvironment | null {
+export function renderEnvironmentNameOf(value: unknown): EnvEnvironment | null {
   return RENDER_ENVIRONMENT_NAMES.find((name) => name === value) ?? null;
 }
 

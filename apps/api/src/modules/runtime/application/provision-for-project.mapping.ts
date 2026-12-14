@@ -1,4 +1,4 @@
-import type { DeploymentProvisioningTarget } from '../core/deployment-provisioning.contract';
+import type { DeploymentProvisioningTarget } from '#kernel/ports/deployment-runtime.port';
 import type { CreateDeploymentTargetDto } from '../api/dto/create-deployment-target.dto';
 
 const DEFAULT_TARGET_BRANCH = 'uat';

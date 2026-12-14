@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { DeploymentPolicyViolation } from '../domain/deployment-target.policy';
 import type { CreateDeploymentTargetDto } from '../api/dto/create-deployment-target.dto';
 import {
+  buildCreateTargetPersistInput,
   buildCreateTargetTokenInput,
   mapSlotViolation,
 } from './create-deployment-target.steps';
@@ -45,6 +46,34 @@ describe('create-deployment-target.steps', () => {
       expect(() => mapSlotViolation(new Error('boom'))).not.toThrow(
         BadRequestException,
       );
+    });
+  });
+
+  describe('buildCreateTargetPersistInput', () => {
+    it('stores provider settings in provider metadata, over what the provider returned', () => {
+      const persisted = buildCreateTargetPersistInput({
+        projectId: 'project-1',
+        dto: tokenDto({ projectName: 'orders-api' }),
+        repoFullName: 'tone/orders-api',
+        target: {
+          id: 'srv-1',
+          name: 'orders-api-uat',
+          metadata: { renderServiceUrl: 'https://x', renderRegion: null },
+        },
+        providerTargetPolicy: {
+          settings: { renderRegion: 'singapore', renderEnvironmentName: 'uat' },
+          providerInput: {},
+          providerMetadata: {},
+        },
+        deploymentStrategy: 'render_git_connected',
+      });
+
+      expect(persisted.providerMetadata).toEqual({
+        renderServiceUrl: 'https://x',
+        renderRegion: 'singapore',
+        renderEnvironmentName: 'uat',
+      });
+      expect(persisted).not.toHaveProperty('renderRegion');
     });
   });
 

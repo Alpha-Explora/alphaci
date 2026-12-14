@@ -9,7 +9,7 @@ import type {
   DeploymentProviderConnectionScopeInput,
   DeploymentProviderLogEntry,
 } from '../../../domain/deployment-provider.policy';
-import type { DeploymentProvisioningTarget } from '../../../core/deployment-provisioning.contract';
+import type { DeploymentProvisioningTarget } from '#kernel/ports/deployment-runtime.port';
 import type { DeploymentStrategy } from '../../../core/deployments.types';
 import { RenderCostPolicyService } from './render-cost-policy.service';
 import {
@@ -146,36 +146,20 @@ export class RenderDeploymentPolicy implements DeploymentProviderPolicy {
     const renderRuntime = input.renderRuntime ?? 'node';
     const dockerfilePath = input.dockerfilePath?.trim() || 'Dockerfile';
     const deploymentStrategy = this.resolveStrategy(input);
+    const settings = {
+      renderServiceType: defaults.serviceType,
+      renderRuntime,
+      renderInstanceType: defaults.instanceType,
+      renderRegion: defaults.region,
+      renderEnvironmentName,
+      dockerContext,
+      dockerfilePath,
+    };
 
     return {
-      storage: {
-        renderServiceType: defaults.serviceType,
-        renderRuntime,
-        renderInstanceType: defaults.instanceType,
-        renderRegion: defaults.region,
-        renderEnvironmentName,
-        dockerContext,
-        dockerfilePath,
-      },
-      providerInput: {
-        renderServiceType: defaults.serviceType,
-        renderRuntime,
-        renderInstanceType: defaults.instanceType,
-        renderRegion: defaults.region,
-        renderEnvironmentName,
-        dockerContext,
-        dockerfilePath,
-      },
-      providerMetadata: {
-        deploymentStrategy,
-        renderServiceType: defaults.serviceType,
-        renderRuntime,
-        renderInstanceType: defaults.instanceType,
-        renderRegion: defaults.region,
-        renderEnvironmentName,
-        dockerContext,
-        dockerfilePath,
-      },
+      settings,
+      providerInput: settings,
+      providerMetadata: { deploymentStrategy, ...settings },
     };
   }
 

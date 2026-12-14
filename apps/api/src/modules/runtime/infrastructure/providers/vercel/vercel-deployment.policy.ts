@@ -14,7 +14,7 @@ import type {
   DeploymentProviderTargetPolicyResult,
   DeploymentProviderLogEntry,
 } from '../../../domain/deployment-provider.policy';
-import type { DeploymentProvisioningTarget } from '../../../core/deployment-provisioning.contract';
+import type { DeploymentProvisioningTarget } from '#kernel/ports/deployment-runtime.port';
 import type { DeploymentStrategy } from '../../../core/deployments.types';
 
 @Injectable()
@@ -74,7 +74,7 @@ export class VercelDeploymentPolicy implements DeploymentProviderPolicy {
     input: DeploymentProviderTargetPolicyInput,
   ): DeploymentProviderTargetPolicyResult {
     return {
-      storage: {},
+      settings: {},
       providerInput: this.resolveConnectionScope({
         ownershipMode: input.ownershipMode,
         connectionMetadata: input.connectionMetadata,

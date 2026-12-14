@@ -54,6 +54,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Hosting:** A deployment target's Render service type, plan, region, environment and Docker paths move into its provider metadata; the API no longer returns them as separate fields. Apply `20261214010000_deployment_target_provider_settings.sql`, then deploy API and web together.
 - **QA:** Stored "Returned to dev" results become Failed and "In progress" results become Pending, and the database refuses both values. Apply `20261212020000_fold_retired_run_statuses.sql`.
 - **QA:** Requirements, My items and the team overview use the server's permissions and counts as sent. The role-based guesses for a server that left a flag out are gone.
 - **QA:** A sign-off's stored report opens with today's run fields filled in. The QA run, its automated results and the Project report use the server's answer as sent, and the "doesn't report automated results" note is gone.

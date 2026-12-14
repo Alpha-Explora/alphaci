@@ -1,5 +1,5 @@
 import type { DeploymentTargetSummary } from '../../core/deployments.types';
-import type { DeploymentHistoryItem } from '../../core/deployment-provisioning.contract';
+import type { DeploymentHistoryItem } from '#kernel/ports/deployment-runtime.port';
 
 export interface DeploymentHistorySource {
   readonly provider: string;

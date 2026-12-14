@@ -641,9 +641,9 @@ describe('ProjectDeploymentProvisioningService', () => {
             providerProjectName: dto.projectName,
             deploymentStrategy: 'render_git_connected',
             branchName: branch,
-            renderEnvironmentName: branch === 'main' ? 'production' : branch,
             providerMetadata: {
               renderServiceUrl: `https://${dto.projectName}.onrender.com`,
+              renderEnvironmentName: branch === 'main' ? 'production' : branch,
             },
           });
         },
@@ -836,8 +836,8 @@ describe('ProjectDeploymentProvisioningService', () => {
         providerProjectName: 'demo-backend-main',
         providerMetadata: {
           renderServiceUrl: 'https://demo-backend-main.onrender.com',
+          renderEnvironmentName: 'production',
         },
-        renderEnvironmentName: 'production' as const,
         branchName: 'main',
         errorSummary: null,
         env: [],

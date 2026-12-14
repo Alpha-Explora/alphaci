@@ -4,12 +4,9 @@ import type {
   DeploymentStrategy,
   DeploymentTargetStatus,
   ProviderConnection as ProviderConnectionSummary,
-  RenderEnvironmentName,
-  RenderRuntime,
 } from '@alphaci/api-contracts';
 
 import type { DeploymentProviderId } from './deployment-provider-id';
-import type { RenderServiceType } from './deployment-target.types';
 
 export type {
   CustomDomain as CustomDomainSummary,
@@ -22,7 +19,7 @@ export type {
 } from '@alphaci/api-contracts';
 
 export type { DeploymentProviderId } from './deployment-provider-id';
-export type { RenderServiceType } from './deployment-target.types';
+export type { RenderServiceType } from '@alphaci/api-contracts';
 
 export type EnvProvider = DeploymentProviderId;
 
@@ -62,13 +59,6 @@ export interface DeploymentTargetSummary {
   rootDirectory: string | null;
   buildCommand: string | null;
   startCommand: string | null;
-  renderServiceType?: RenderServiceType | null;
-  renderRuntime?: RenderRuntime | null;
-  renderInstanceType?: string | null;
-  renderRegion?: string | null;
-  renderEnvironmentName?: RenderEnvironmentName | null;
-  dockerContext?: string | null;
-  dockerfilePath?: string | null;
   imageUrl?: string | null;
   environmentMap: Record<string, unknown>;
   deploymentStrategy: DeploymentStrategy;

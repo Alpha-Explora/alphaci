@@ -3,8 +3,9 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { DeploymentTargetSummary } from '../core/deployments.types';
 import { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
 import type { DeploymentProvider } from '../core/deployment-provider.contract';
-import type { DeploymentHistoryStatus } from '../core/deployment-provisioning.contract';
+import type { DeploymentHistoryStatus } from '#kernel/ports/deployment-runtime.port';
 import type { ProjectDeploymentHistoryItem } from './project-deployments.types';
+import { renderEnvironmentNameOf } from '../core/deployment-target-settings';
 
 export const LOCAL_DEPLOYMENT_HISTORY_OPTIONS =
   'LOCAL_DEPLOYMENT_HISTORY_OPTIONS';
@@ -43,7 +44,7 @@ export class LocalDeploymentHistoryProvider {
         targetName: target.providerProjectName,
         provider: target.provider,
         slot: target.slot,
-        environment: target.renderEnvironmentName ?? null,
+        environment: renderEnvironmentNameOf(target.providerMetadata),
         branch: target.branchName,
         commitSha: null,
         commitMessage: null,
@@ -116,7 +117,7 @@ export class LocalDeploymentHistoryProvider {
     return (
       presentation?.publicUrl(
         this.presentationTarget(target),
-        target.renderEnvironmentName === 'production' ||
+        renderEnvironmentNameOf(target.providerMetadata) === 'production' ||
           target.branchName === 'main'
           ? 'production'
           : 'preview',

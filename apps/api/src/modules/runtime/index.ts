@@ -39,41 +39,6 @@ export {
   type DeploymentUsageProviderId,
 } from './core/deployment-usage.contract';
 export {
-  DEPLOYMENT_PROVISIONING_FACADE,
-  DEPLOYMENT_HISTORY_QUERY,
-  DEPLOYMENT_DRIFT_QUERY,
-  DEPLOYMENT_DRIFT_FINDINGS_STORE,
-  DEPLOYMENT_TARGETS_QUERY,
-  DEPLOYMENT_ENV_METADATA_QUERY,
-  DEPLOYMENT_TARGET_DELETION,
-  DEPLOYMENT_PROVIDER_RESOURCES_TEARDOWN,
-  DEPLOYMENT_PROJECT_REFERENCE_LOOKUP,
-  type DeploymentProvisioningFacade,
-  type DeploymentProvisioningInput,
-  type DeploymentProjectReference,
-  type DeploymentProjectReferenceLookup,
-  type DeploymentProvisioningRequest,
-  type DeploymentProvisioningResult,
-  type DeploymentHistoryQuery,
-  type DeploymentHistoryResponse,
-  type DeploymentHistoryItem,
-  type DeploymentHistoryMode,
-  type DeploymentHistoryStatus,
-  type DeploymentDriftQuery,
-  type DeploymentDriftResponse,
-  type DeploymentDriftFinding,
-  type DeploymentDriftFindingInput,
-  type DeploymentDriftFindingsStore,
-  type DeploymentTargetsQuery,
-  type DeploymentEnvMetadataQuery,
-  type DeploymentTargetDeletion,
-} from './core/deployment-provisioning.contract';
-export {
-  DEPLOYMENT_PROVISIONING_DEFAULTS,
-  type DeploymentProvisioningDefaultsPort,
-} from './core/deployment-provisioning.defaults';
-
-export {
   isOnpremMachineRoute,
   ONPREM_AGENT_THROTTLERS,
   OnpremMachineThrottlerGuard,

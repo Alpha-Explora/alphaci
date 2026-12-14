@@ -1,4 +1,4 @@
-import type { DeploymentProvisioningTarget } from '../core/deployment-provisioning.contract';
+import type { DeploymentProvisioningTarget } from '#kernel/ports/deployment-runtime.port';
 
 import { toCreateDeploymentTargetDto } from './provision-for-project.mapping';
 

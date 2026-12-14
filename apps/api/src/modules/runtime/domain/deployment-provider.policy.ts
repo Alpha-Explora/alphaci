@@ -1,7 +1,7 @@
 import type {
   DeploymentProvisioningTarget,
   DeploymentEnvironmentLane,
-} from '../core/deployment-provisioning.contract';
+} from '#kernel/ports/deployment-runtime.port';
 import type {
   DeploymentStrategy,
   EnvOwnershipMode,
@@ -80,18 +80,8 @@ export interface DeploymentProviderTargetPolicyInput {
   managedConfig: Record<string, unknown>;
 }
 
-export interface DeploymentProviderStorageFields {
-  renderServiceType?: RenderServiceType | null;
-  renderRuntime?: RenderRuntime | null;
-  renderInstanceType?: string | null;
-  renderRegion?: string | null;
-  renderEnvironmentName?: RenderEnvironmentName | null;
-  dockerContext?: string | null;
-  dockerfilePath?: string | null;
-}
-
 export interface DeploymentProviderTargetPolicyResult {
-  storage: DeploymentProviderStorageFields;
+  settings: Record<string, unknown>;
   providerInput: Record<string, unknown>;
   providerMetadata: Record<string, unknown>;
 }

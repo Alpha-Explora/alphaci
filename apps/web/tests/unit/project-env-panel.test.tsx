@@ -186,10 +186,9 @@ const renderTarget = {
   rootDirectory: 'apps/api',
   buildCommand: 'npm run build',
   startCommand: 'npm run start:prod',
-  renderEnvironmentName: 'test' as const,
   environmentMap: {},
   deploymentStrategy: 'render_git_connected',
-  providerMetadata: {},
+  providerMetadata: { renderEnvironmentName: 'test' },
   status: 'active' as const,
 };
 
@@ -1234,7 +1233,7 @@ describe('Project env provisioning UI', () => {
       rootDirectory: null,
       buildCommand: null,
       startCommand: null,
-      renderEnvironmentName: 'uat',
+      providerMetadata: { renderEnvironmentName: 'uat' },
     });
     mockedProjectApi.syncDeploymentTarget.mockResolvedValue({
       mode: 'local_metadata',

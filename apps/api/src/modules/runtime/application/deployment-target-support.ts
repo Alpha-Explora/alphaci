@@ -12,7 +12,7 @@ import type { DeploymentLogsHubService } from './deployment-logs-hub.service';
 import type {
   DeploymentProjectReference,
   DeploymentProjectReferenceLookup,
-} from '../core/deployment-provisioning.contract';
+} from '#kernel/ports/deployment-runtime.port';
 import type { DeploymentProvider } from '../core/deployment-provider.contract';
 import type { DeploymentProviderPolicy } from '../domain/deployment-provider.policy';
 import type { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
@@ -34,6 +34,7 @@ import type { ProviderConnectionsRepository } from '../infrastructure/repositori
 import type { UsageQuotaPort } from '#kernel/ports/usage-quota.port';
 import { canManageHosting } from '#kernel/rules/persona-access.rules';
 import { forbidden } from '#kernel/http/coded-errors';
+import { renderEnvironmentNameOf } from '../core/deployment-target-settings';
 
 export interface DeploymentTargetDeps {
   readonly projectReferenceLookup: DeploymentProjectReferenceLookup;
@@ -283,7 +284,7 @@ export class DeploymentTargetSupport {
     return (
       presentation?.publicUrl(
         this.presentationTarget(target),
-        target.renderEnvironmentName === 'production' ||
+        renderEnvironmentNameOf(target.providerMetadata) === 'production' ||
           target.branchName === 'main'
           ? 'production'
           : 'preview',

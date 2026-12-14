@@ -8,7 +8,7 @@ import type {
   DetachDeploymentTargetResponse,
 } from '@alphaci/api-contracts';
 import type { DetachDeploymentTargetDto } from '../api/dto/detach-deployment-target.dto';
-import type { ProviderResourcesTeardownResult } from '../core/deployment-provisioning.contract';
+import type { ProviderResourcesTeardownResult } from '#kernel/ports/deployment-runtime.port';
 import type { UpdateDeploymentTargetMetadataInput } from '../core/deployments.types';
 import type {
   DeploymentTargetSupport,

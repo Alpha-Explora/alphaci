@@ -1,4 +1,4 @@
-import type { RenderServiceType } from './deployment-target.types';
+import type { RenderServiceType } from '@alphaci/api-contracts';
 import type { DeploymentProviderPolicy } from '../domain/deployment-provider.policy';
 import type { DeploymentProviderId } from './deployment-provider-id';
 import type { LogFilterKey } from './deployment-logs.types';

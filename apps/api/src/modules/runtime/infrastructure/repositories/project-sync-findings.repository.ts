@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
-import type { DeploymentDriftFindingsStore } from '../../core/deployment-provisioning.contract';
+import type { DeploymentDriftFindingsStore } from '#kernel/ports/deployment-runtime.port';
 import type {
   ProjectDriftFinding,
   ProjectDriftFindingInput,

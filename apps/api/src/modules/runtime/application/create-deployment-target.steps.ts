@@ -71,26 +71,12 @@ function trimOrDefault(value: string | undefined, fallback: string): string {
   return value?.trim() || fallback;
 }
 
-function orNull<T>(value: T | null | undefined): T | null {
-  return value ?? null;
-}
-
 function providerConnectionIdFromDto(
   dto: CreateDeploymentTargetDto,
 ): string | null {
   return dto.ownershipMode === 'byo'
     ? (dto.providerConnectionId ?? null)
     : null;
-}
-
-function mergeProviderMetadata(
-  metadata: Record<string, unknown> | undefined,
-  renderRuntime: DeploymentProviderTargetPolicyResult['storage']['renderRuntime'],
-): Record<string, unknown> {
-  return {
-    ...(metadata ?? {}),
-    ...(renderRuntime ? { renderRuntime } : {}),
-  };
 }
 
 export function buildCreateTargetPersistInput(input: {
@@ -109,7 +95,6 @@ export function buildCreateTargetPersistInput(input: {
     providerTargetPolicy,
     deploymentStrategy,
   } = input;
-  const storage = providerTargetPolicy.storage;
   return {
     projectId,
     slot: dto.slot,
@@ -123,18 +108,12 @@ export function buildCreateTargetPersistInput(input: {
     rootDirectory: trimOrNull(dto.rootDirectory),
     buildCommand: trimOrNull(dto.buildCommand),
     startCommand: trimOrNull(dto.startCommand),
-    renderServiceType: orNull(storage.renderServiceType),
-    renderInstanceType: orNull(storage.renderInstanceType),
-    renderRegion: orNull(storage.renderRegion),
-    renderEnvironmentName: orNull(storage.renderEnvironmentName),
-    dockerContext: orNull(storage.dockerContext),
-    dockerfilePath: orNull(storage.dockerfilePath),
     imageUrl: trimOrNull(dto.imageUrl),
     environmentMap: dto.environmentMap ?? {},
     deploymentStrategy,
-    providerMetadata: mergeProviderMetadata(
-      target.metadata,
-      storage.renderRuntime,
-    ),
+    providerMetadata: {
+      ...(target.metadata ?? {}),
+      ...providerTargetPolicy.settings,
+    },
   };
 }

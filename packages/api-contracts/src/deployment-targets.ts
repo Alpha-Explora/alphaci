@@ -23,13 +23,6 @@ export interface DeploymentTargetSummary {
   rootDirectory: string | null;
   buildCommand: string | null;
   startCommand: string | null;
-  renderServiceType?: string | null;
-  renderRuntime?: string | null;
-  renderInstanceType?: string | null;
-  renderRegion?: string | null;
-  renderEnvironmentName?: string | null;
-  dockerContext?: string | null;
-  dockerfilePath?: string | null;
   imageUrl?: string | null;
   environmentMap: Record<string, unknown>;
   deploymentStrategy: DeploymentStrategy;
