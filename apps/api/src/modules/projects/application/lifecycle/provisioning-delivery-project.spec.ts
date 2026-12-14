@@ -19,7 +19,7 @@ const makeCatalogService = () =>
       recipes: [
         {
           id: 'backend-api-ci',
-          templateByProjectType: { 'nestjs-api': 'be-nestjs' },
+          templateByProjectType: { nestjs: 'be-nestjs' },
         },
       ],
     }),
@@ -97,7 +97,7 @@ const baseDto = {
   repoName: 'repo',
   visibility: 'private' as const,
   repoShape: 'standalone',
-  projectTypeId: 'nestjs-api',
+  projectTypeId: 'nestjs',
   workflowRecipeId: 'backend-api-ci',
   serviceName: 'api',
   workspaceId: 'w1',
@@ -131,7 +131,7 @@ function makeService(
     { assertWithinQuota: jest.fn(), assertWithinLimit: jest.fn() } as never,
     { getMyWorkspaces: jest.fn().mockResolvedValue({ items: [] }) },
     (notificationEventPublisher ?? { record: jest.fn() }) as never,
-    { recordProjectEvent: jest.fn() } as never,
+    { recordBestEffort: jest.fn() } as never,
     hierarchyProjectLinkService,
     createDefaultWorkflowFragmentRegistry(),
     { resolveDefaultCreateTarget: jest.fn() },

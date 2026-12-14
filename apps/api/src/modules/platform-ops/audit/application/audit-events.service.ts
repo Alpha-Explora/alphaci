@@ -51,7 +51,7 @@ export class AuditEventsService
     await this.repository.create(input);
   }
 
-  async recordProjectEvent(input: CreateAuditEventInput): Promise<void> {
+  async recordBestEffort(input: CreateAuditEventInput): Promise<void> {
     try {
       await this.record(input);
     } catch (error) {

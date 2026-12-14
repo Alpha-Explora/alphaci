@@ -29,7 +29,7 @@ export class ProjectRenameAuditRelay implements OnApplicationBootstrap {
       await this.deliveryProjectsRepository.claimUnauditedRenames();
     for (const rename of renames) {
       const previousName = rename.previousName.trim();
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: rename.groupId,
         actorUserId: null,
         eventCode: HIERARCHY_EVENT_CODES.deliveryProjectUpdated,

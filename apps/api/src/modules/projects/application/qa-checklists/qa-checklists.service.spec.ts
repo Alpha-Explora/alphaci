@@ -103,7 +103,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -123,7 +123,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -143,7 +143,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -162,14 +162,14 @@ describe('QaChecklistsService — permission matrix', () => {
       }),
     });
     const access = makeAccess();
-    const recordProjectEvent = jest.fn().mockResolvedValue(undefined);
+    const recordBestEffort = jest.fn().mockResolvedValue(undefined);
     const service = new QaChecklistsService(
       repository,
       access,
       projectLink,
       iterations,
       {
-        recordProjectEvent,
+        recordBestEffort,
       },
     );
 
@@ -197,7 +197,7 @@ describe('QaChecklistsService — permission matrix', () => {
         },
       ],
     });
-    expect(recordProjectEvent).toHaveBeenCalledWith(
+    expect(recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.checklist.created' }),
     );
     expect(result).toMatchObject({
@@ -219,7 +219,7 @@ describe('QaChecklistsService — permission matrix', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -242,7 +242,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -268,7 +268,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -290,7 +290,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -318,7 +318,7 @@ describe('QaChecklistsService — versioning and archival', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     const result = await service.replaceItems('checklist-1', 'lead-1', {
@@ -362,21 +362,21 @@ describe('QaChecklistsService — versioning and archival', () => {
         ),
     });
     const access = makeAccess();
-    const recordProjectEvent = jest.fn().mockResolvedValue(undefined);
+    const recordBestEffort = jest.fn().mockResolvedValue(undefined);
     const service = new QaChecklistsService(
       repository,
       access,
       projectLink,
       iterations,
       {
-        recordProjectEvent,
+        recordBestEffort,
       },
     );
 
     const result = await service.archive('checklist-1', 'lead-1');
 
     expect(result.archivedAt).toBe('2026-09-01T00:00:00.000Z');
-    expect(recordProjectEvent).not.toHaveBeenCalled();
+    expect(recordBestEffort).not.toHaveBeenCalled();
   });
 });
 
@@ -392,7 +392,7 @@ describe('QaChecklistsService — sharing', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -410,14 +410,14 @@ describe('QaChecklistsService — sharing', () => {
       replaceSharedProjects: jest.fn().mockResolvedValue(['project-1']),
     });
     const access = makeAccess();
-    const recordProjectEvent = jest.fn().mockResolvedValue(undefined);
+    const recordBestEffort = jest.fn().mockResolvedValue(undefined);
     const service = new QaChecklistsService(
       repository,
       access,
       projectLink,
       iterations,
       {
-        recordProjectEvent,
+        recordBestEffort,
       },
     );
 
@@ -435,7 +435,7 @@ describe('QaChecklistsService — sharing', () => {
       'lead-1',
     );
     expect(result.sharedProjectIds).toEqual(['project-1']);
-    expect(recordProjectEvent).toHaveBeenCalledWith(
+    expect(recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.checklist.shared' }),
     );
   });
@@ -454,7 +454,7 @@ describe('QaChecklistsService — sharing', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -476,7 +476,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -496,7 +496,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'member-1');
@@ -520,7 +520,7 @@ describe('QaChecklistsService — project-scoped read', () => {
       access,
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'lead-1');
@@ -538,14 +538,14 @@ describe('QaChecklistsService — add/remove sharing', () => {
         .fn()
         .mockResolvedValue(['project-other', 'project-fe']),
     });
-    const recordProjectEvent = jest.fn().mockResolvedValue(undefined);
+    const recordBestEffort = jest.fn().mockResolvedValue(undefined);
     const service = new QaChecklistsService(
       repository,
       makeAccess(),
       projectLink,
       iterations,
       {
-        recordProjectEvent,
+        recordBestEffort,
       },
     );
 
@@ -566,7 +566,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
     );
     expect(repository.replaceSharedProjects).not.toHaveBeenCalled();
     expect(result.sharedProjectIds).toEqual(['project-other', 'project-fe']);
-    expect(recordProjectEvent).toHaveBeenCalledWith(
+    expect(recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.checklist.shared',
         metadata: expect.objectContaining({
@@ -587,7 +587,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await service.updateSharedProjects('checklist-1', 'lead-1', {
@@ -613,7 +613,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -633,7 +633,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(
@@ -654,7 +654,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess({ canManage: jest.fn().mockResolvedValue(false) }),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
     await expect(
       forbidden.updateSharedProjects('checklist-1', 'qa-user', {
@@ -673,7 +673,7 @@ describe('QaChecklistsService — add/remove sharing', () => {
       makeAccess(),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
     await expect(
       archived.updateSharedProjects('checklist-1', 'lead-1', {
@@ -726,7 +726,7 @@ describe('QaChecklistsService - checklists that belong to a Project', () => {
       makeAccess(),
       projectLink,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     await expect(call(service)).rejects.toMatchObject({
@@ -755,7 +755,7 @@ describe('QaChecklistsService - checklists that belong to a Project', () => {
       access,
       link,
       iterations,
-      { recordProjectEvent: jest.fn() },
+      { recordBestEffort: jest.fn() },
     );
 
     const result = await service.listForProject('project-1', 'lead-1');

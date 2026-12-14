@@ -21,24 +21,24 @@ function build(options: {
   const claimUnauditedRenames = jest.fn(() =>
     Promise.resolve(options.renames ?? [RENAME]),
   );
-  const recordProjectEvent = jest.fn(() => Promise.resolve());
+  const recordBestEffort = jest.fn(() => Promise.resolve());
   const relay = new ProjectRenameAuditRelay(
     {
       isEnabled: () => options.databaseEnabled ?? true,
     } as unknown as DatabaseService,
     { claimUnauditedRenames } as unknown as DeliveryProjectsRepository,
-    { recordProjectEvent } as unknown as AuditEventPublisher,
+    { recordBestEffort } as unknown as AuditEventPublisher,
   );
-  return { relay, claimUnauditedRenames, recordProjectEvent };
+  return { relay, claimUnauditedRenames, recordBestEffort };
 }
 
 describe('ProjectRenameAuditRelay', () => {
   it('records each migration rename on the team, naming the old and new name', async () => {
-    const { relay, recordProjectEvent } = build({});
+    const { relay, recordBestEffort } = build({});
 
     await expect(relay.relay()).resolves.toBe(1);
 
-    expect(recordProjectEvent).toHaveBeenCalledWith({
+    expect(recordBestEffort).toHaveBeenCalledWith({
       workspaceId: 'team-1',
       actorUserId: null,
       eventCode: 'hierarchy.delivery_project.updated',
@@ -55,10 +55,10 @@ describe('ProjectRenameAuditRelay', () => {
   });
 
   it('records nothing once every rename has been published', async () => {
-    const { relay, recordProjectEvent } = build({ renames: [] });
+    const { relay, recordBestEffort } = build({ renames: [] });
 
     await expect(relay.relay()).resolves.toBe(0);
-    expect(recordProjectEvent).not.toHaveBeenCalled();
+    expect(recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('does not touch the database when it is not configured', () => {

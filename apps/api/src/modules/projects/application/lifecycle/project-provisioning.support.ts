@@ -92,6 +92,7 @@ export interface WorkflowBundleOptions {
   workflowVariant?: 'backend' | 'frontend' | undefined;
   centralWorkflowRef?: string | undefined;
   hasTestsDirectory?: boolean | undefined;
+  hasApiTestCollection?: boolean | undefined;
   siblingRepoFullName?: string | undefined;
   environments?: StagedWorkflowEnvironment[] | undefined;
   environmentTargets?: StagedEnvironmentTarget[] | undefined;
@@ -680,7 +681,7 @@ export class ProjectProvisioningSupport {
     metadata?: Record<string, unknown>;
   }): Promise<void> {
     try {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: input.creatorUserId,
         workspaceId: input.workspaceId,
         projectId: input.projectId,
@@ -777,7 +778,7 @@ export class ProjectProvisioningSupport {
       );
     }
     try {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: input.userId,
         workspaceId: input.workspaceId ?? null,
         projectId: input.projectId,
@@ -838,7 +839,7 @@ export class ProjectProvisioningSupport {
     if (summary.failed) {
       this.logger.warn(`${repoFullName}: ${summary.message}`);
     }
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: input.userId,
       workspaceId: input.workspaceId ?? null,
       projectId: input.projectId,

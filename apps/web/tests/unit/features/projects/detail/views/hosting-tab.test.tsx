@@ -713,7 +713,7 @@ describe('Hosting tab: empty state', () => {
     expect(grid.lastElementChild).toBe(save);
   });
 
-  it('keeps the lead-only note for a role that cannot add hosting', () => {
+  it('keeps the role note for a role that cannot add hosting', () => {
     render(vmFor('lead', { deploymentTargets: [] }));
     expect(container.querySelector('.hosting-empty')?.textContent).toContain(
       'Developers and admins can change hosting services and custom domains.',

@@ -101,7 +101,7 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
     };
     auditEventsService = {
       record: jest.fn(),
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     } as unknown as jest.Mocked<AuditEventPublisher>;
     databaseService = {
       withTransaction: jest.fn(),
@@ -318,7 +318,7 @@ describe('GithubSyncService — assignment state machine (hierarchy state-machin
         'findSessionUser is not a function',
       ) as string,
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ workspaceId: 'group-1' }),
     );
     expect(provider.addMember).not.toHaveBeenCalled();

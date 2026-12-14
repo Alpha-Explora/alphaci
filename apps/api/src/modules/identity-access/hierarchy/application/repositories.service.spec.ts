@@ -72,7 +72,7 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
     isPlatformAdmin: jest.fn().mockResolvedValue(false),
     getAppRole: jest.fn().mockResolvedValue('member'),
   };
-  const auditEventsService = { recordProjectEvent: jest.fn() };
+  const auditEventsService = { recordBestEffort: jest.fn() };
   const provisioning = {
     provisionRepository: jest.fn().mockResolvedValue({
       provisionedProjectId: 'p-new',
@@ -138,7 +138,7 @@ describe('RepositoriesService.moveRepository', () => {
       sourceDeliveryProjectId: 'dp-source',
       sourceDeliveryProjectEmpty: true,
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         workspaceId: 'group-1',
         actorUserId: 'lead-1',
@@ -178,7 +178,7 @@ describe('RepositoriesService.moveRepository', () => {
 
     await service.moveRepository('repo-be', 'lead-1', 'dp-target');
 
-    const event = auditEventsService.recordProjectEvent.mock.calls[0][0];
+    const event = auditEventsService.recordBestEffort.mock.calls[0][0];
     expect(event).not.toHaveProperty('projectId');
   });
 
@@ -266,7 +266,7 @@ describe('RepositoriesService.moveRepository', () => {
       sourceDeliveryProjectEmpty: false,
     });
     expect(repositoriesRepository.moveToDeliveryProject).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('409s when a concurrent move changed the repository first', async () => {
@@ -276,7 +276,7 @@ describe('RepositoriesService.moveRepository', () => {
     await expect(
       service.moveRepository('repo-be', 'lead-1', 'dp-target'),
     ).rejects.toBeInstanceOf(ConflictException);
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
   });
 });
 
@@ -649,7 +649,7 @@ describe('RepositoriesService.moveRepository access', () => {
     expect(repositoriesRepository.moveToDeliveryProject).not.toHaveBeenCalled();
     expect(result.moved).toBe(true);
     expect(result.repository.deliveryProjectId).toBe('dp-target');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           accessRevokedUserIds: ['dev-a', 'dev-b'],
@@ -667,7 +667,7 @@ describe('RepositoriesService.moveRepository access', () => {
     await expect(
       service.moveRepository('repo-be', 'lead-1', 'dp-target', true),
     ).rejects.toThrow('moved by someone else');
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
     expect(
       membersService.grantForNewRepositoryBestEffort,
     ).not.toHaveBeenCalled();

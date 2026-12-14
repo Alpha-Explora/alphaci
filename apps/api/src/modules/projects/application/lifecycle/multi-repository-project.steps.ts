@@ -8,7 +8,7 @@ import {
   combineDeploymentProvisioningResults,
   extractDeploymentProvider,
 } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type {
   CreateProjectDto,
   DeploymentProvisioningRequestDto,
@@ -140,6 +140,7 @@ export async function buildMultiRepoBackendBundle(input: {
     nodeVersion: dto.nodeVersion,
     coverageThreshold: dto.coverageThreshold,
     hasTestsDirectory: true,
+    hasApiTestCollection: true,
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
       'backend',
@@ -250,7 +251,7 @@ export async function persistMultiRepoStandaloneRow(input: {
       status: 'provisioned',
       repoUrl,
       visibility: dto.visibility,
-      repoShape: normalizeRepoShape(dto.repoShape),
+      repoShape: repoShapeOf(dto.repoShape),
       projectTypeId: slot.projectTypeId,
       workflowRecipeId: slot.workflowRecipeId ?? null,
       ...(dto.environments ? { environments: dto.environments } : {}),
@@ -372,6 +373,7 @@ export async function finishMultiRepoPipeline(input: {
         nodeVersion: dto.nodeVersion,
         coverageThreshold: dto.coverageThreshold,
         hasTestsDirectory: true,
+        hasApiTestCollection: true,
         ...(input.siblingRepoFullName !== undefined && {
           siblingRepoFullName: input.siblingRepoFullName,
         }),
