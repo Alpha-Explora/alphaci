@@ -21,6 +21,9 @@ function status(
     playwrightVersion: null,
     canAdd: true,
     reason: null,
+    frontend: true,
+    ownTests: null,
+    visual: { dev: null, uat: null },
     ...overrides,
   };
 }
@@ -81,6 +84,7 @@ describe('which card shows', () => {
     expect(
       browserTestsCardState(
         status({
+          frontend: false,
           canAdd: false,
           reason:
             'This repository does not look like a frontend project (no Next.js or React dependency in package.json).',

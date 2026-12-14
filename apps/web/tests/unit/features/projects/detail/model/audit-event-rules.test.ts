@@ -11,14 +11,15 @@ import {
   filterAuditRows,
   githubEventLabel,
   normalizeAuditPage,
-  normalizeGithubSync,
   pushCommitsToggleLabel,
   showAuditFilters,
 } from '../../../../../../src/features/projects/detail/model/audit-event-rules';
 
+import type { ProjectAuditEvent } from '../../../../../../src/shared/api/contracts';
+
 const NOW = Date.parse('2026-10-02T12:00:00.000Z');
 
-function wire(overrides: Record<string, unknown> = {}) {
+function wire(overrides: Partial<ProjectAuditEvent> = {}): ProjectAuditEvent {
   return {
     id: 'ev-1',
     eventCode: 'pull_request_merged',
@@ -137,54 +138,10 @@ describe('normalizeAuditPage', () => {
           metadata: { backfilledFromOutbox: true },
         }),
       ],
+      next: null,
     }).items;
     expect(row.scope).toBe('project');
     expect(row.restored).toBe(true);
-  });
-
-  it("degrades an older backend's row: no login is System, no scope is the repository, no next is the last page", () => {
-    const page = normalizeAuditPage({
-      enabled: true,
-      items: [
-        {
-          id: 'ev-2',
-          eventCode: 'project_created',
-          message: 'Repository created',
-          actorUserId: null,
-          createdAt: '2026-10-01T00:00:00Z',
-        },
-      ],
-    });
-    expect(page.next).toBeNull();
-    expect(page.items[0]).toMatchObject({
-      actor: 'System',
-      scope: 'repository',
-      restored: false,
-    });
-    expect(page.items[0].detail).toBeNull();
-  });
-
-  it('drops malformed rows and survives junk', () => {
-    expect(
-      normalizeAuditPage({
-        enabled: true,
-        items: [{ id: 'x' }, null, 3, wire()],
-      }).items,
-    ).toHaveLength(1);
-    expect(normalizeAuditPage(null)).toEqual({
-      enabled: true,
-      items: [],
-      next: null,
-      githubSync: null,
-    });
-    expect(normalizeAuditPage({ items: 'nope' }).items).toEqual([]);
-  });
-
-  it('reads recording off only from an explicit false', () => {
-    expect(normalizeAuditPage({ enabled: false, items: [] }).enabled).toBe(
-      false,
-    );
-    expect(normalizeAuditPage({ items: [] }).enabled).toBe(true);
   });
 });
 
@@ -345,6 +302,7 @@ describe('normalizeAuditPage: GitHub activity', () => {
           },
         }),
       ],
+      next: null,
     }).items;
     expect(row).toMatchObject({
       label: 'Pushed 3 commits to dev',
@@ -366,50 +324,10 @@ describe('normalizeAuditPage: GitHub activity', () => {
           metadata: { number: 4, githubLogin: 'other' },
         }),
       ],
+      next: null,
     }).items;
     expect(row.actor).toBe('ana');
     expect(row.commits).toEqual([]);
-  });
-
-  it("reads an unscoped github.* row as GitHub's, and an unknown scope as the repository", () => {
-    const page = normalizeAuditPage({
-      enabled: true,
-      items: [
-        wire({
-          id: 'a',
-          eventCode: 'github.branch.created',
-          scope: undefined,
-          metadata: { branch: 'x' },
-        }),
-        wire({ id: 'b', scope: 'mystery' }),
-      ],
-    });
-    expect(page.items.map((row) => row.scope)).toEqual([
-      'github',
-      'repository',
-    ]);
-  });
-
-  it('reads githubSync, and drops one it cannot read', () => {
-    expect(
-      normalizeGithubSync({ status: 'ok', syncedAt: '2026-10-02T11:58:00Z' }),
-    ).toEqual({ status: 'ok', syncedAt: '2026-10-02T11:58:00Z' });
-    expect(normalizeGithubSync({ status: 'failed' })).toEqual({
-      status: 'failed',
-      syncedAt: null,
-    });
-    expect(normalizeGithubSync({ status: 'weird' })).toBeNull();
-    expect(normalizeGithubSync(null)).toBeNull();
-    expect(
-      normalizeAuditPage({
-        enabled: true,
-        items: [],
-        githubSync: { status: 'stale', syncedAt: null },
-      }).githubSync,
-    ).toEqual({
-      status: 'stale',
-      syncedAt: null,
-    });
   });
 
   it("keeps the first page's sync state when an older page has none", () => {
@@ -501,6 +419,7 @@ describe('the source filter', () => {
         eventCode: 'qa.requirement.created',
       }),
     ],
+    next: null,
   }).items;
 
   it("keeps everything, only ALPHACI's own events, or only GitHub's", () => {

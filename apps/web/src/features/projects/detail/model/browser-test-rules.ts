@@ -1,22 +1,13 @@
+import type {
+  BrowserTestsAddResponse,
+  BrowserTestsStatusResponse,
+  BrowserTestsVisual,
+} from '@/shared/api/contracts';
 import { ApiError } from '@/shared/api/request';
 
 import { apiErrorReason } from './api-error-reason';
 import { needsGithubSignIn } from './github-read-failure';
 import { reinstallSecretsSignInHref } from './project-detail-tab-rules';
-
-export interface BrowserTestsStatus {
-  installed: boolean;
-  branch: string;
-  missingFiles: string[];
-  presentFiles: string[];
-  hasLockfile: boolean;
-  playwrightVersion: string | null;
-  frontend?: boolean;
-  canAdd: boolean;
-  reason: string | null;
-  visual?: BrowserTestsVisual;
-  ownTests?: { count: number; paths: string[] } | null;
-}
 
 export function browserTestsLead(
   status: Pick<BrowserTestsStatus, 'ownTests'> | null,
@@ -34,40 +25,20 @@ export function browserTestsLead(
 export const VISUAL_UPDATE_HERE =
   'Open the workflow update pull request in the settings above: it turns visual testing on in dev.';
 
-export interface BrowserTestsVisual {
-  dev: boolean | null;
-  uat: boolean | null;
-}
-
-export interface BrowserTestsAdded {
-  pullRequestNumber: number;
-  branch: string;
-  filesAdded: string[];
-  filesSkipped: string[];
-  filesUpdated: string[];
-  notes: string[];
-}
+export type BrowserTestsStatus = BrowserTestsStatusResponse;
+export type { BrowserTestsVisual };
+export type BrowserTestsAdded = BrowserTestsAddResponse;
 
 export const INSTALLED_LINE =
   'Browser tests installed: page loads, links, accessibility, visual';
-
-const NOT_FRONTEND_REASON =
-  'This repository does not look like a frontend project';
 
 export type BrowserTestsCardState = 'hidden' | 'installed' | 'missing';
 
 export function browserTestsCardState(
   status: BrowserTestsStatus | null,
 ): BrowserTestsCardState {
-  if (!status) return 'hidden';
-  if (status.frontend === false) return 'hidden';
-  if (status.installed) return 'installed';
-  if (
-    status.frontend === undefined &&
-    status.reason?.startsWith(NOT_FRONTEND_REASON)
-  )
-    return 'hidden';
-  return 'missing';
+  if (!status || !status.frontend) return 'hidden';
+  return status.installed ? 'installed' : 'missing';
 }
 
 const FILE_LABELS: Readonly<Record<string, string>> = {
@@ -114,18 +85,10 @@ export function splitNote(note: string): BrowserTestsNote {
   };
 }
 
-function flag(value: unknown): boolean | null {
-  return typeof value === 'boolean' ? value : null;
-}
-
 export function browserTestsVisual(
   status: BrowserTestsStatus | null,
 ): BrowserTestsVisual | null {
-  const raw: unknown = status?.visual;
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
-    return null;
-  const value = raw as Record<string, unknown>;
-  return { dev: flag(value.dev), uat: flag(value.uat) };
+  return status?.visual ?? null;
 }
 
 export function visualCaptureOn(

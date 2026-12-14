@@ -1,21 +1,22 @@
-import type { StageId } from '@/shared/api/contracts';
+import type { PullRequestCheck, StageId } from '@/shared/api/contracts';
 
 import { stageName } from './pipeline-run-card-rules';
 
-export interface ReadableCheck {
-  name: string;
-  status: string;
-  conclusion: string | null;
-  id?: number | null;
-  kind?: 'check-run' | 'status';
-  workflowName?: string | null;
-  event?: string | null;
-  jobId?: number | null;
-  title?: string | null;
-  summary?: string | null;
-  description?: string | null;
-  annotations?: readonly unknown[];
-}
+export type ReadableCheck = Pick<
+  PullRequestCheck,
+  | 'name'
+  | 'status'
+  | 'conclusion'
+  | 'id'
+  | 'kind'
+  | 'workflowName'
+  | 'event'
+  | 'jobId'
+  | 'title'
+  | 'summary'
+  | 'description'
+  | 'annotations'
+>;
 
 export type CheckTone = 'success' | 'failure' | 'running' | 'neutral';
 
