@@ -1,25 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
+import type { HierarchyRepository } from '@alphaci/api-contracts';
+
 import type { RepositoryStatus } from '../domain/hierarchy.types';
 
-export interface RepositoryRecord {
-  id: string;
-  deliveryProjectId: string;
-  groupId: string;
-  name: string;
-  repoFullName: string | null;
-  githubRepoId: string | null;
-  visibility: 'private';
-  createdBy: string | null;
-  status: RepositoryStatus;
-  archivedAt: string | null;
-  provisionedProjectId: string | null;
-  createdAt: string;
-  updatedAt: string;
-  assignmentCount: number;
-  htmlUrl: string | null;
-}
+export type RepositoryRecord = HierarchyRepository;
 
 interface RepositoryRow {
   id: string;
