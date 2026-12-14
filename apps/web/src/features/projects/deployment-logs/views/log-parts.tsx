@@ -2,11 +2,7 @@
 
 import type { LogSource } from '../model/deployment-logs-types';
 import { timeZoneAbbreviation } from '../model/log-format';
-import {
-  isRateLimitReason,
-  LEGACY_RATE_LIMIT_TEXT,
-  rateLimitNotice,
-} from '../model/log-rate-limit';
+import { rateLimitNotice, rateLimitRetryNotice } from '../model/log-rate-limit';
 import { useSecondsLeft } from '../view-models/use-seconds-left';
 import type {
   DeploymentLogsViewModel,
@@ -91,11 +87,32 @@ export function TimeZoneLabel({ at }: Readonly<{ at: string | null }>) {
 function RateLimitNotice({
   until,
   providerLabel,
-}: Readonly<{ until: number; providerLabel: string }>) {
+  onRetry,
+}: Readonly<{
+  until: number;
+  providerLabel: string;
+  onRetry: (() => void) | null;
+}>) {
   const seconds = useSecondsLeft(until) ?? 0;
+  if (!onRetry) {
+    return (
+      <p className="deploy-logs__notice" role="status">
+        {rateLimitNotice(providerLabel, seconds)}
+      </p>
+    );
+  }
   return (
     <p className="deploy-logs__notice" role="status">
-      {rateLimitNotice(providerLabel, seconds)}
+      {rateLimitRetryNotice(providerLabel, seconds)}{' '}
+      {seconds === 0 ? (
+        <button
+          className="deploy-logs__older-button"
+          onClick={onRetry}
+          type="button"
+        >
+          Retry
+        </button>
+      ) : null}
     </p>
   );
 }
@@ -109,24 +126,11 @@ function ProviderNotices({
       <RateLimitNotice
         providerLabel={providerLabel}
         until={vm.rateLimitedUntil}
+        onRetry={vm.tail === 'closed' ? vm.restart : null}
       />
     );
   }
   if (vm.source !== 'unavailable') return null;
-  if (isRateLimitReason(vm.reason)) {
-    return (
-      <p className="deploy-logs__notice" role="status">
-        {LEGACY_RATE_LIMIT_TEXT}{' '}
-        <button
-          className="deploy-logs__older-button"
-          onClick={vm.restart}
-          type="button"
-        >
-          Retry
-        </button>
-      </p>
-    );
-  }
   return (
     <p
       className="deploy-logs__notice deploy-logs__notice--danger"
