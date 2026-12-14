@@ -3,11 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import {
-  AppNav,
-  canOpenTeamActivity,
-  useWorkspaceSelection,
-} from '@/features/workspace/selection';
+import { AppNav, useWorkspaceSelection } from '@/features/workspace/selection';
 import { FlowBackground } from '@/shared/layout/flow-background';
 import { WelcomeModal } from './welcome-modal';
 import type { useAuthSession } from '@/features/auth/session';
@@ -54,15 +50,9 @@ export function HomeDashboardContent({
 }>) {
   const appRole = session?.appRole;
   const vm = useHomeDashboardViewModel({ enabled, appRole });
-  const { selectedWorkspace, selectedWorkspaceId } = useWorkspaceSelection();
+  const { selectedWorkspaceId } = useWorkspaceSelection();
 
   const guest = isGuest(session);
-  const canOpenActivity = canOpenTeamActivity({
-    guest,
-    appRole,
-    platformRole: session?.platformRole,
-    teamRole: selectedWorkspace?.role ?? null,
-  });
   const layout = vm.layout;
   const error = sessionError;
   const welcomeDismissed = vm.welcomeDismissed;
@@ -78,7 +68,6 @@ export function HomeDashboardContent({
   const currentGroup = vm.workspace.data.group;
   const portfolio = vm.workspace.data.portfolio;
   const assignments = vm.workspace.data.assignments;
-  const activity = vm.workspace.data.activity;
   const workspaceOverviewLoading = vm.workspace.status === 'loading';
   const workspaceOverviewError = vm.workspace.error;
   const refreshDashboard = vm.reload;
@@ -146,13 +135,11 @@ export function HomeDashboardContent({
             group={currentGroup}
             portfolio={portfolio}
             assignments={assignments}
-            activity={activity}
             projects={projects}
             runs={recentRuns}
             workflowHistoryCount={history.length}
             loading={overviewBusy}
             reduced={prefersReducedMotion}
-            canOpenActivity={canOpenActivity}
             shortcuts={layout.shortcuts}
           />
         ) : (

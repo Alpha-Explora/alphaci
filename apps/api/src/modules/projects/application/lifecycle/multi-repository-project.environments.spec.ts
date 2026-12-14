@@ -46,6 +46,7 @@ const template: WorkflowTemplate = {
   categories: ['backend'],
   filePatterns: ['**/*.ts'],
   stack: 'nestjs',
+  kind: 'backend',
   propertiesPath: '/properties.json',
   workflowPath: '/template.yml',
 };
@@ -218,12 +219,12 @@ const onpremTargets = ['dev', 'main'].flatMap((environmentSlug) =>
 const dto = {
   repoName: 'orders',
   visibility: 'private',
-  repoShape: 'multi-repo',
-  projectTypeId: 'nestjs-api',
+  repoShape: 'multi',
+  projectTypeId: 'nestjs',
   serviceName: 'orders-be',
   multiRepoConfig: {
-    backend: { projectTypeId: 'nestjs-api', serviceName: 'orders-be' },
-    frontend: { projectTypeId: 'react-app', serviceName: 'orders-fe' },
+    backend: { projectTypeId: 'nestjs', serviceName: 'orders-be' },
+    frontend: { projectTypeId: 'react', serviceName: 'orders-fe' },
   },
   environments: [
     {

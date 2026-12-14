@@ -83,6 +83,9 @@ export interface DeploymentProjectReferenceLookup {
   listProjectEnvironments(
     projectId: string,
   ): Promise<DeploymentProjectEnvironment[]>;
+  listWorkspaceProjects(
+    workspaceId: string,
+  ): Promise<Array<{ projectId: string; repoFullName: string | null }>>;
 }
 
 export const DEPLOYMENT_PROJECT_REFERENCE_LOOKUP = Symbol(
@@ -148,7 +151,7 @@ export interface DeploymentHistoryQuery {
   listDeployments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentHistoryResponse>;
-  listEnvironments?(
+  listEnvironments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]>;
 }
