@@ -20,8 +20,8 @@ import type {
   GroupSummary,
 } from '../../src/features/groups/data/hierarchy-contracts';
 import type {
-  MoveRepositoryResponseWire,
-  ProjectFoldersResponseWire,
+  MoveOutcome,
+  ProjectFoldersSnapshot,
   RepoRole,
 } from '../../src/features/teams/project-folders/model/project-folder-types';
 import type { ProjectFolderWire } from '../../src/features/projects/detail/model/project-folder-types';
@@ -2444,7 +2444,7 @@ class QaMockBackend {
     };
   }
 
-  private projectFolders(groupId: string): ProjectFoldersResponseWire {
+  private projectFolders(groupId: string): ProjectFoldersSnapshot {
     if (groupId !== WORKSPACE.id) throw nestError(404, 'Group not found');
     const live = this.folders
       .filter((folder) => !folder.archived)
@@ -2464,16 +2464,15 @@ class QaMockBackend {
         systemId: SYSTEM_ID,
         name: folder.name,
         createdAt: folder.createdAt,
-        ...(this.projectQa === 'enabled'
-          ? { featureCount: this.featureCount(folder.id) }
-          : {}),
+        featureCount:
+          this.qaCapability === 'enabled' ? this.featureCount(folder.id) : 0,
         repositories: folder.repositories
           .filter((repo) => !repo.archived)
           .map((repo) => ({
             repositoryId: repo.id,
             name: repo.name,
             repoFullName: repo.repoFullName,
-            status: 'active',
+            status: 'active' as const,
             project: repo.projectId
               ? {
                   id: repo.projectId,
@@ -2607,7 +2606,7 @@ class QaMockBackend {
     }
     source.repositories.splice(source.repositories.indexOf(repo), 1);
     target.repositories.push(repo);
-    const reply: MoveRepositoryResponseWire = {
+    const reply: MoveOutcome & { repository: Record<string, unknown> } = {
       repository: { id: repo.id, deliveryProjectId: target.id },
       moved: true,
       sourceDeliveryProjectId: source.id,
@@ -4955,7 +4954,7 @@ export const JOURNEYS: Journey[] = [
     id: 'j',
     title:
       'Developer: no Create project; Add repository on a card and in the detail; the wizard asks for the Project',
-    backend: () => new QaMockBackend('member'),
+    backend: () => new QaMockBackend('member', 'absent'),
     run: developerAddsRepositoryToProject,
   },
   {

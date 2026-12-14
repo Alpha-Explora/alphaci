@@ -30,6 +30,7 @@ export type * from './repositories.js';
 export type * from './semantic-coverage.js';
 export type * from './session.js';
 export type * from './special-access.js';
+export type * from './team-project-folders.js';
 export type * from './usage.js';
 export type * from './workflows.js';
 export type * from './workspaces.js';
