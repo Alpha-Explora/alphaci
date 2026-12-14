@@ -5,7 +5,6 @@ const enterprisePack: ClientPolicyPack = {
   edition: 'enterprise',
   createSource: jest.fn(() => ({
     deployment: () => null,
-    for: () => null,
   })),
 };
 

@@ -125,6 +125,7 @@ GET /api/v1/systems/{systemId}
 GET /api/v1/workflows/history
 GET /api/v1/workspaces/{workspaceId}/onprem-certificates
 GET /api/v1/workspaces/{workspaceId}/onprem-hosts
+GET /api/v1/workspaces/{workspaceId}/onprem-legacy-hosts
 GET /api/v1/workspaces/{workspaceId}/qa-checklists
 GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview
 PATCH /api/v1/admin/feedback/{id}
@@ -179,7 +180,6 @@ POST /api/v1/github/repos
 POST /api/v1/github/webhooks
 POST /api/v1/groups/{groupId}/members
 POST /api/v1/groups/{groupId}/projects
-POST /api/v1/groups/{groupId}/systems
 POST /api/v1/groups/{groupId}/transfer
 POST /api/v1/notifications/{id}/read
 POST /api/v1/onprem/deployments/{deploymentId}/status
@@ -207,7 +207,6 @@ POST /api/v1/projects/{projectId}/env-vars/provision
 POST /api/v1/projects/{projectId}/env-vars/validate
 POST /api/v1/projects/{projectId}/environments
 POST /api/v1/projects/{projectId}/environments/{environmentId}/host-assignment
-POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts
 POST /api/v1/projects/{projectId}/environments/{environmentId}/promotions
 POST /api/v1/projects/{projectId}/qa/promotion/merge
 POST /api/v1/projects/{projectId}/workspace/branches

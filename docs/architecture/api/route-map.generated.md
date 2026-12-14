@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 267 current API routes."
+description: "Generated inventory of the 266 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **267 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **266 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -162,6 +162,7 @@ The current compiled API exposes **267 routes** under the global `/api/v1` prefi
 - `GET /api/v1/workspaces/{workspaceId}/members`
 - `GET /api/v1/workspaces/{workspaceId}/onprem-certificates`
 - `GET /api/v1/workspaces/{workspaceId}/onprem-hosts`
+- `GET /api/v1/workspaces/{workspaceId}/onprem-legacy-hosts`
 - `GET /api/v1/workspaces/{workspaceId}/qa-checklists`
 - `GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview`
 - `PATCH /api/v1/admin/feedback/{id}`
@@ -226,7 +227,6 @@ The current compiled API exposes **267 routes** under the global `/api/v1` prefi
 - `POST /api/v1/groups/{groupId}/members`
 - `POST /api/v1/groups/{groupId}/projects`
 - `POST /api/v1/groups/{groupId}/reopen`
-- `POST /api/v1/groups/{groupId}/systems`
 - `POST /api/v1/groups/{groupId}/transfer`
 - `POST /api/v1/notifications/{id}/read`
 - `POST /api/v1/onprem/deployments/{deploymentId}/status`
@@ -255,7 +255,6 @@ The current compiled API exposes **267 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/{projectId}/env-vars/validate`
 - `POST /api/v1/projects/{projectId}/environments`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/host-assignment`
-- `POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts`
 - `POST /api/v1/projects/{projectId}/environments/{environmentId}/promotions`
 - `POST /api/v1/projects/{projectId}/qa/promotion/merge`
 - `POST /api/v1/projects/{projectId}/workspace/branches`

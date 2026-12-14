@@ -54,7 +54,7 @@ export class ProjectPreviewsService {
 
     const [history, environments] = await Promise.all([
       this.deploymentsService.listDeployments(project),
-      this.listEnvironments(project),
+      this.deploymentsService.listEnvironments(project),
     ]);
 
     const stableUrls = new Map(
@@ -106,12 +106,6 @@ export class ProjectPreviewsService {
     };
   }
 
-  private async listEnvironments(
-    project: DeploymentProjectReference,
-  ): Promise<DeploymentEnvironment[]> {
-    return (await this.deploymentsService.listEnvironments?.(project)) ?? [];
-  }
-
   private recentPerBranch(
     deployments: DeploymentHistoryItem[],
   ): Map<string, DeploymentHistoryItem[]> {
@@ -141,8 +135,7 @@ export class ProjectPreviewsService {
     project: DeploymentProjectReference,
     groups: Map<string, DeploymentHistoryItem[]>,
   ): Promise<Map<string, DeploymentHistoryItem[]>> {
-    const lookup = this.commitMessages;
-    if (!lookup || !project.repoFullName) return groups;
+    if (!project.repoFullName) return groups;
     const filled = new Map<string, DeploymentHistoryItem[]>();
     await Promise.all(
       [...groups].map(async ([key, group]) => {
@@ -154,7 +147,7 @@ export class ProjectPreviewsService {
           filled.set(key, group);
           return;
         }
-        const messages = await lookup.forBranch(
+        const messages = await this.commitMessages.forBranch(
           project.repoFullName,
           project.userId,
           branch,

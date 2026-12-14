@@ -711,7 +711,7 @@ export class ProjectDriftRepairService {
     body: string;
     metadata: Record<string, unknown>;
   }): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: input.userId,
       projectId: input.projectId,
       eventCode: input.eventCode,

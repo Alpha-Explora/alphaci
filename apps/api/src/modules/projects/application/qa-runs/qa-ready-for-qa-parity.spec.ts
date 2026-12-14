@@ -215,7 +215,7 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     {
       listForRun: jest.fn().mockResolvedValue([]),
     } as unknown as QaTestCasesRepository,
-    { recordProjectEvent: jest.fn() },
+    { recordBestEffort: jest.fn() },
     { record: jest.fn() },
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: 'qa-team' },
@@ -275,7 +275,7 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     {
       listByItemIds: jest.fn().mockResolvedValue(new Map()),
     } as unknown as QaTestCasesRepository,
-    { recordProjectEvent: jest.fn() },
+    { recordBestEffort: jest.fn() },
     { record: jest.fn() },
     {} as never,
     capabilityOptionsFrom({

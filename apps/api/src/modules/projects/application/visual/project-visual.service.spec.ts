@@ -10,7 +10,7 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 describe('ProjectVisualService', () => {
   let projects: { findByIdAndUser: jest.Mock; findAppRole: jest.Mock };
   let visual: jest.Mocked<VisualRegressionPort>;
-  let audit: { recordProjectEvent: jest.Mock };
+  let audit: { recordBestEffort: jest.Mock };
   let service: ProjectVisualService;
 
   beforeEach(() => {
@@ -23,7 +23,7 @@ describe('ProjectVisualService', () => {
       readImage: jest.fn().mockResolvedValue(PNG),
       approve: jest.fn().mockResolvedValue(['a.png']),
     };
-    audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+    audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
     service = new ProjectVisualService(
       projects as unknown as ProjectsRepository,
       visual,
@@ -221,7 +221,7 @@ describe('ProjectVisualService', () => {
           approvedByUserId: 'u1',
           approvedByLogin: 'dev1',
         });
-        expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+        expect(audit.recordBestEffort).toHaveBeenCalledWith(
           expect.objectContaining({
             actorUserId: 'u1',
             projectId: 'p1',
@@ -240,7 +240,7 @@ describe('ProjectVisualService', () => {
           service.approve('p1', 'u1', 'x', input),
         ).rejects.toBeInstanceOf(ForbiddenException);
         expect(visual.approve).not.toHaveBeenCalled();
-        expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+        expect(audit.recordBestEffort).not.toHaveBeenCalled();
       },
     );
 
@@ -249,7 +249,7 @@ describe('ProjectVisualService', () => {
       await expect(service.approve('p1', 'u1', 'x', input)).rejects.toThrow(
         'conflict',
       );
-      expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+      expect(audit.recordBestEffort).not.toHaveBeenCalled();
     });
   });
 });

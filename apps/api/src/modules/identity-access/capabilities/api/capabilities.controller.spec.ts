@@ -12,7 +12,7 @@ import { CapabilitiesController } from './capabilities.controller';
 
 const noClientPolicy = {
   provide: CLIENT_POLICY_SOURCE,
-  useValue: { deployment: () => null, for: () => null },
+  useValue: { deployment: () => null },
 };
 
 const makeConfig = (
