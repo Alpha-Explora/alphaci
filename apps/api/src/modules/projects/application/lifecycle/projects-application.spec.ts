@@ -804,7 +804,7 @@ jobs:
 
   it('records audit and notification events after project creation', async () => {
     const auditEventsService = {
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     };
     const notificationEventsService = {
       record: jest.fn(),
@@ -859,7 +859,7 @@ jobs:
       coverageThreshold: 80,
     });
 
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -885,7 +885,7 @@ jobs:
       ),
     };
     const auditEventsService = {
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     };
     const notificationEventsService = {
       record: jest.fn(),
@@ -924,7 +924,7 @@ jobs:
     ).rejects.toThrow('Usage quota exceeded');
 
     expect(githubServiceMock.createRepo).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: null,
@@ -2170,7 +2170,7 @@ jobs:
       repoExists: jest.fn(),
     };
     const auditEventsService = {
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     };
     const notificationEventsService = {
       record: jest.fn(),
@@ -2224,7 +2224,7 @@ jobs:
     expect(result.overview.syncSnapshot.latest).toMatchObject({
       id: 'snapshot-warning',
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -2495,7 +2495,7 @@ jobs:
         Promise.resolve(b === 'dev' || b === 'uat'),
     );
     const auditEventsService = {
-      recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+      recordBestEffort: jest.fn().mockResolvedValue(undefined),
     };
     const notificationEventsService = {
       record: jest.fn().mockResolvedValue(undefined),
@@ -2571,7 +2571,7 @@ jobs:
         pullRequestUrl: 'https://github.com/tone/orders-api/pull/42',
       }),
     );
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith({
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith({
       actorUserId: 'user-1',
       projectId: 'project-1',
       eventCode: 'workflow_pr_created',
@@ -3099,7 +3099,7 @@ jobs:
         findAppRole: jest.Mock;
         deleteByIdAndUser: jest.Mock;
       }>;
-      auditEventsService?: { recordProjectEvent: jest.Mock };
+      auditEventsService?: { recordBestEffort: jest.Mock };
       notificationEventsService?: { record: jest.Mock };
     }) => {
       const githubServiceMock = {
@@ -3136,7 +3136,7 @@ jobs:
     };
 
     it('succeeds and calls GithubService.deleteRepoForUser when confirmRepoName matches', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const notificationEventsService = { record: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         auditEventsService,
@@ -3165,13 +3165,13 @@ jobs:
         'project-1',
         'user-1',
       );
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({ eventCode: 'project_github_repo_deleted' }),
       );
     });
 
     it('rejects a mismatched confirmRepoName without ever calling GitHub, and audits the rejection', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         auditEventsService,
       });
@@ -3187,7 +3187,7 @@ jobs:
 
       expect(githubServiceMock.deleteRepoForUser).not.toHaveBeenCalled();
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_rejected',
           metadata: expect.objectContaining({
@@ -3198,7 +3198,7 @@ jobs:
     });
 
     it('rejects deleteGithubRepo=true for a member-persona user via the app-layer pre-check (admin/lead only), and audits it', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         projectsRepositoryOverride: {
           findAppRole: jest.fn().mockResolvedValue('member'),
@@ -3225,7 +3225,7 @@ jobs:
       );
       expect(githubServiceMock.deleteRepoForUser).not.toHaveBeenCalled();
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_rejected',
           metadata: expect.objectContaining({ reason: 'insufficient_role' }),
@@ -3234,7 +3234,7 @@ jobs:
     });
 
     it('is a 404, fail closed, when the project is not visible to this user at all', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         projectsRepositoryOverride: {
           findByIdAndUser: jest.fn().mockResolvedValue(null),
@@ -3258,7 +3258,7 @@ jobs:
       expect(projectsRepository.findAppRole).not.toHaveBeenCalled();
       expect(githubServiceMock.deleteRepoForUser).not.toHaveBeenCalled();
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_rejected',
           metadata: expect.objectContaining({ reason: 'insufficient_role' }),
@@ -3267,7 +3267,7 @@ jobs:
     });
 
     it('keeps the project and fails with 409 when GitHub refuses the delete', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, projectsRepository } = buildService({
         githubServiceOverride: {
           deleteRepoForUser: jest
@@ -3300,7 +3300,7 @@ jobs:
       expect(body.message).toContain('restricts which apps');
       expect(body.message).toContain('The project was kept');
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_failed',
         }),
@@ -3308,7 +3308,7 @@ jobs:
     });
 
     it('records a verified missing scope under its own event', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, projectsRepository } = buildService({
         githubServiceOverride: {
           deleteRepoForUser: jest
@@ -3329,7 +3329,7 @@ jobs:
         ),
       ).rejects.toBeInstanceOf(ConflictException);
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_missing_scope',
         }),
@@ -3371,7 +3371,7 @@ jobs:
     });
 
     it('keeps the project and audits an "other" error when repo_full_name has no owner/repo split', async () => {
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const { service, githubServiceMock, projectsRepository } = buildService({
         projectsRepositoryOverride: {
           findByIdAndUser: jest
@@ -3396,7 +3396,7 @@ jobs:
       ).toBe('other');
       expect(githubServiceMock.deleteRepoForUser).not.toHaveBeenCalled();
       expect(projectsRepository.deleteByIdAndUser).not.toHaveBeenCalled();
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_github_repo_delete_failed',
           metadata: expect.objectContaining({ code: 'other' }),
@@ -3407,7 +3407,7 @@ jobs:
 
   it('returns an empty sync summary when the user has no projects', async () => {
     const auditEventsService = {
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     };
     const notificationEventsService = {
       record: jest.fn(),
@@ -3439,7 +3439,7 @@ jobs:
       reachable: 0,
       total: 0,
     });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: null,
@@ -3488,7 +3488,7 @@ jobs:
       markReachable: jest.fn().mockResolvedValue(1),
     };
     const auditEventsService = {
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     };
     const notificationEventsService = {
       record: jest.fn(),
@@ -3528,7 +3528,7 @@ jobs:
       ['project-2'],
       'user-1',
     );
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: null,
@@ -3661,7 +3661,7 @@ jobs:
           .fn()
           .mockResolvedValue([{ id: 'project-2', user_id: 'user-2' }]),
       };
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const notificationEventsService = { record: jest.fn() };
       const reconcileService = makeProjectsService(
         makeCatalogService(),
@@ -3695,7 +3695,7 @@ jobs:
       expect(projectsRepository.deleteByRepoFullName).toHaveBeenCalledWith(
         'Alpha-Explora/gone-api',
       );
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           actorUserId: 'user-2',
           projectId: null,
@@ -3729,7 +3729,7 @@ jobs:
           { id: 'project-9', user_id: 'user-9' },
         ]),
       };
-      const auditEventsService = { recordProjectEvent: jest.fn() };
+      const auditEventsService = { recordBestEffort: jest.fn() };
       const notificationEventsService = { record: jest.fn() };
       const reconcileService = makeProjectsService(
         makeCatalogService(),
@@ -3758,10 +3758,10 @@ jobs:
         skipped: 0,
         outOfScope: 0,
       });
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({ actorUserId: 'user-1', projectId: null }),
       );
-      expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+      expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({ actorUserId: 'user-9', projectId: null }),
       );
       expect(notificationEventsService.record).toHaveBeenCalledTimes(2);
