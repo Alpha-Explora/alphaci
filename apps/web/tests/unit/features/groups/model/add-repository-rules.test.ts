@@ -53,11 +53,15 @@ function created(
   return {
     id: 'r1',
     deliveryProjectId: 'dp1',
+    groupId: 'g1',
     name: 'checkout-web',
     status: 'active',
     visibility: 'private',
     provisionedProjectId: 'proj-9',
     repoFullName: 'org/checkout-web',
+    githubRepoId: null,
+    createdBy: null,
+    archivedAt: null,
     htmlUrl: null,
     assignmentCount: 0,
     createdAt: '2026-10-08T00:00:00Z',
@@ -69,6 +73,7 @@ function created(
       workflowPath: '.github/workflows/ci.yml',
       branchesCreated: ['main', 'uat'],
       hosting: { outcome, failures },
+      deploymentProvisioning: { status: 'skipped', targets: [] },
     },
   };
 }

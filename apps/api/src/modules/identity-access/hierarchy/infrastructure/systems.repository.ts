@@ -1,20 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
+import type { HierarchySystem } from '@alphaci/api-contracts';
+
 import type { LifecycleStatus } from '../domain/hierarchy.types';
 
-export interface SystemRecord {
-  id: string;
-  groupId: string;
-  name: string;
-  description: string | null;
-  ownerId: string | null;
-  status: LifecycleStatus;
-  archivedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  deliveryProjectCount: number;
-}
+export type SystemRecord = HierarchySystem;
 
 interface SystemRow {
   id: string;

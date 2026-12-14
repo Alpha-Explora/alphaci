@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type {
+  MyAssignedRepository,
+  RepositoryAssignment,
+} from '@alphaci/api-contracts';
 
 import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import {
@@ -11,18 +15,7 @@ import type {
   EffectiveState,
 } from '../domain/hierarchy.types';
 
-export interface AssignmentRecord {
-  id: string;
-  repositoryId: string;
-  userId: string;
-  accessLevel: 'write';
-  desiredState: DesiredState;
-  effectiveState: EffectiveState;
-  status: AssignmentStatus;
-  assignedBy: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type AssignmentRecord = RepositoryAssignment;
 
 interface AssignmentRow {
   id: string;
@@ -248,25 +241,9 @@ export class AssignmentsRepository {
     return result.rows.map((row) => this.toRecord(row));
   }
 
-  async listActiveOrPendingForUserWithRepository(userId: string): Promise<
-    Array<{
-      assignmentId: string;
-      repositoryId: string;
-      repositoryName: string;
-      repoFullName: string | null;
-      htmlUrl: string | null;
-      deliveryProjectId: string | null;
-      deliveryProjectName: string | null;
-      systemId: string | null;
-      systemName: string | null;
-      groupId: string | null;
-      groupName: string | null;
-      status: AssignmentStatus;
-      effectiveState: EffectiveState;
-      accessLevel: 'write';
-      updatedAt: string;
-    }>
-  > {
+  async listActiveOrPendingForUserWithRepository(
+    userId: string,
+  ): Promise<MyAssignedRepository[]> {
     const result = await this.databaseService.query<{
       assignment_id: string;
       repository_id: string;

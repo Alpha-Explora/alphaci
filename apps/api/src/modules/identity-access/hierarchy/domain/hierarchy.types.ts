@@ -1,3 +1,13 @@
+import type {
+  AssignmentDesiredState,
+  AssignmentEffectiveState,
+  AssignmentStatus,
+  ConfigurationEnvironmentScope,
+  DeliveryProjectMemberKind,
+  DeliveryProjectMemberStatus,
+  GithubAccessSyncState,
+  HierarchyRepositoryStatus,
+} from '@alphaci/api-contracts';
 import type { WorkspaceRole } from '#modules/identity-access/workspaces/index.js';
 import { OUTBOX_TOPICS } from '#kernel/events/outbox-topics';
 
@@ -16,23 +26,19 @@ export type LifecycleStatus = 'active' | 'archived';
 
 export type MemberStatus = 'invited' | 'active' | 'removed';
 
-export type RepositoryStatus = 'pending' | 'active' | 'archived';
+export type RepositoryStatus = HierarchyRepositoryStatus;
 
-export type DeliveryProjectMemberKind = 'developer' | 'qa';
+export type { DeliveryProjectMemberKind, DeliveryProjectMemberStatus };
 
-export type DeliveryProjectMemberStatus = 'active' | 'removed';
+export type DesiredState = AssignmentDesiredState;
 
-export type DesiredState = 'assigned' | 'unassigned';
+export type EffectiveState = AssignmentEffectiveState;
 
-export type EffectiveState =
-  'unknown' | 'pending' | 'active' | 'revoking' | 'revoked' | 'failed';
+export type { AssignmentStatus };
 
-export type AssignmentStatus = 'pending' | 'active' | 'revoked' | 'failed';
+export type SyncState = GithubAccessSyncState;
 
-export type SyncState =
-  'pending' | 'syncing' | 'verified' | 'failed' | 'drift_detected';
-
-export type EnvironmentScope = 'non_production' | 'production';
+export type EnvironmentScope = ConfigurationEnvironmentScope;
 
 export type ConfigurationType = 'variable' | 'secret';
 

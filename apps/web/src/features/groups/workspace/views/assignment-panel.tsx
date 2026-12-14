@@ -155,15 +155,9 @@ function AssignmentRow({
   return (
     <div className="hier-row" style={failedStyle}>
       <div className="hier-row-identity">
-        <Avatar
-          login={assignment.login}
-          name={assignment.name}
-          avatarUrl={assignment.avatarUrl}
-        />
+        <Avatar login={sync?.login} name={sync?.name} />
         <div className="hier-row-name">
-          <strong>
-            {assignment.name || assignment.login || assignment.userId}
-          </strong>
+          <strong>{sync?.name ?? sync?.login ?? assignment.userId}</strong>
           <AssignmentSyncText sync={sync} />
         </div>
       </div>
