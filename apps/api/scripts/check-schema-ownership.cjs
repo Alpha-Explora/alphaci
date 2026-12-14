@@ -223,18 +223,6 @@ const TRANSITIONAL_SOURCE_REFERENCES = new Map([
     pairs(['hierarchy.systems']),
   ],
   [
-    'src/modules/pipelines/ci/application/ci-reports.service.ts',
-    pairs(['projects.provisioned_projects', 'projects.project_environments']),
-  ],
-  [
-    'src/modules/pipelines/ci/infrastructure/ci-tokens.repository.ts',
-    pairs([
-      'projects.provisioned_projects',
-      'identity.app_users',
-      'billing.user_subscriptions',
-    ]),
-  ],
-  [
     'scripts/check-github-team-setup.ts',
     pairs([
       'information_schema.columns',
