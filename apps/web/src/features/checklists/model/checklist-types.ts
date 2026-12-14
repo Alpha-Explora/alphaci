@@ -1,7 +1,12 @@
-export type ChecklistTargetPersona = 'developer' | 'qa' | 'all';
+import type {
+  ChecklistTargetPersona,
+  ChecklistVerificationType,
+} from '@/shared/api/contracts';
 
-export type ChecklistVerificationType =
-  'manual' | 'playwright' | 'unit_test' | 'bruno';
+export type {
+  ChecklistTargetPersona,
+  ChecklistVerificationType,
+} from '@/shared/api/contracts';
 
 export interface QaChecklistItem {
   id: string;

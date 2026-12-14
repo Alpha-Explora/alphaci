@@ -21,7 +21,6 @@ import {
 } from '../../../../../src/features/checklists/model/iteration-rules';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import { qaCodeMessage } from '../../../../../src/features/checklists/model/qa-error-messages';
-import { normalizeTeamQaOverview } from '../../../../../src/features/checklists/model/team-qa-overview-rules';
 import { apiErrorWith } from '../qa-promotion-fixtures';
 import {
   currentWire,
@@ -148,28 +147,6 @@ describe('reading versions off the wire', () => {
       iteration: iterationWire({ status: 'delivered' }),
     });
     expect(mergeAllSummary(result)).toBe('Version 3.0.0 delivered.');
-  });
-
-  it("reads the overview's version per Project, null on an older backend", () => {
-    const overview = normalizeTeamQaOverview({
-      groups: [
-        {
-          deliveryProject: { id: 'dp-1', name: 'A' },
-          iteration: {
-            number: 2,
-            status: 'delivered',
-            deliveredAt: DELIVERED_AT,
-          },
-        },
-        { deliveryProject: { id: 'dp-2', name: 'B' } },
-      ],
-    });
-    expect(overview.projects[0].iteration).toEqual({
-      number: 2,
-      status: 'delivered',
-      deliveredAt: DELIVERED_AT,
-    });
-    expect(overview.projects[1].iteration).toBeNull();
   });
 });
 

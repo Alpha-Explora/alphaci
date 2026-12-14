@@ -1,59 +1,22 @@
-import type { QaRunStatus, QaVerdict } from './qa-run-types';
-import type { ProgressCounts, RequirementKind } from './requirement-types';
+export type {
+  TeamQaDefectCounts,
+  TeamQaIteration,
+  TeamQaLatestRun,
+  TeamQaMembership,
+  TeamQaProjectCounts,
+  TeamQaPromotion,
+  TeamQaRequirementSummary,
+  TeamQaVerificationCounts,
+} from '@/shared/api/contracts';
 
-export interface TeamQaVerificationCounts {
-  pending: number;
-  passed: number;
-  failed: number;
-  blocked: number;
-}
-
-export interface TeamQaRequirementSummary {
-  id: string;
-  kind: RequirementKind;
-  name: string;
-  itemCount: number;
-  progressCounts: ProgressCounts;
-  verification: TeamQaVerificationCounts | null;
-  latestRunStatus: QaRunStatus | null;
-  archivedAt: string | null;
-}
-
-export interface TeamQaLatestRun {
-  id: string;
-  status: QaRunStatus;
-  createdAt: string | null;
-  verdict: QaVerdict | null;
-  signedOffAt: string | null;
-  signedOffBy: string | null;
-}
-
-export interface TeamQaDefectCounts {
-  blocker: number;
-  major: number;
-  minor: number;
-  unrated: number;
-}
-
-export interface TeamQaProjectCounts {
-  readyForQa: number;
-  openDefects: TeamQaDefectCounts;
-  members: { developer: number; qa: number };
-}
-
-export interface TeamQaPromotion {
-  mergedRepositories: number;
-  totalRepositories: number;
-  lastMergedAt: string | null;
-}
-
-export interface TeamQaIteration {
-  number: number;
-  status: 'active' | 'delivered';
-  deliveredAt: string | null;
-}
-
-export type TeamQaMembership = 'developer' | 'qa';
+import type {
+  TeamQaIteration,
+  TeamQaLatestRun,
+  TeamQaMembership,
+  TeamQaProjectCounts,
+  TeamQaPromotion,
+  TeamQaRequirementSummary,
+} from '@/shared/api/contracts';
 
 export interface TeamQaProject {
   deliveryProject: { id: string; name: string };

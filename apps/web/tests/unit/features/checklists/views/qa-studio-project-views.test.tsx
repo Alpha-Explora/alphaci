@@ -11,6 +11,7 @@ import { QaStudioPanel } from '../../../../../src/features/checklists/studio/vie
 import type {
   AppRole,
   ProjectBranchPreview,
+  ProjectQaRunItemWire,
 } from '../../../../../src/shared/api/contracts';
 import { checklist } from '../checklist-fixtures';
 import { promotionWire } from '../qa-promotion-fixtures';
@@ -321,12 +322,11 @@ const PASSED_ITEMS = [
   }),
 ];
 
-function accepted(id: string) {
+function accepted(): ProjectQaRunItemWire['poAcceptance'] {
   return {
     status: 'passed',
     acceptedBy: { id: 'po-1', login: 'pia-po' },
     acceptedAt: '2026-10-02T09:00:00Z',
-    id,
   };
 }
 
@@ -463,7 +463,7 @@ describe('PO Studio', () => {
         runItemWire({
           status: 'passed',
           rowVersion: 2,
-          poAcceptance: accepted('run-item-1'),
+          poAcceptance: accepted(),
         }),
         PASSED_ITEMS[1],
       ],
@@ -601,13 +601,13 @@ describe('PO Studio', () => {
           items: [
             runItemWire({
               status: 'passed',
-              poAcceptance: accepted('run-item-1'),
+              poAcceptance: accepted(),
             }),
             runItemWire({
               id: 'run-item-2',
               position: 1,
               status: 'passed',
-              poAcceptance: accepted('run-item-2'),
+              poAcceptance: accepted(),
             }),
           ],
         }),

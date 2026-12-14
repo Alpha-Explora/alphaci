@@ -1,4 +1,4 @@
-import type { AppRole } from '@/shared/api/contracts';
+import type { AppRole, TestCategoryWire } from '@/shared/api/contracts';
 
 import type { QaActor } from './qa-run-types';
 import type {
@@ -133,40 +133,22 @@ export function normalizeRunTestCategories(value: unknown): RunTestCategory[] {
   });
 }
 
-function definitionFrom(raw: Loose): TestCaseDefinition | null {
-  const id = text(raw.id);
-  const title = text(raw.title);
-  if (!id || !title) return null;
-  return {
-    id,
-    position: positionOf(raw),
-    title,
-    expectedResult: text(raw.expectedResult),
-    rowVersion: versionOf(raw.rowVersion),
-  };
-}
-
 export function normalizeTestCategories(
-  value: unknown,
+  wire: ReadonlyArray<TestCategoryWire>,
 ): TestCategoryDefinition[] {
-  const categories = records(value).flatMap((raw) => {
-    const id = text(raw.id);
-    const name = text(raw.name);
-    if (!id || !name) return [];
-    const testCases = records(raw.testCases)
-      .map(definitionFrom)
-      .filter((testCase): testCase is TestCaseDefinition => testCase !== null);
-    return [
-      {
-        id,
-        position: positionOf(raw),
-        name,
-        rowVersion: versionOf(raw.rowVersion),
-        testCases: byPosition(testCases),
-      },
-    ];
-  });
-  return byPosition(categories);
+  return byPosition(
+    wire.map((category) => ({
+      id: category.id,
+      position: category.position,
+      name: category.name,
+      rowVersion: category.rowVersion,
+      testCases: byPosition(
+        category.testCases.map((testCase): TestCaseDefinition => ({
+          ...testCase,
+        })),
+      ),
+    })),
+  );
 }
 
 export function countTestCases(

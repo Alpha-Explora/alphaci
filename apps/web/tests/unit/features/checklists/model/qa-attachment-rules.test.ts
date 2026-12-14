@@ -162,12 +162,12 @@ describe('the Project run carries the attachment answers', () => {
         attachments: { enabled: true, canAdd: false },
         items: [
           runItemWire({ attachmentCount: 2 }),
-          runItemWire({ id: 'run-item-2', position: 1 }),
+          runItemWire({ id: 'run-item-2', position: 1, attachmentCount: 0 }),
         ],
       }),
     )!;
     expect(run.attachments).toEqual({ enabled: true, canAdd: false });
-    expect(run.items.map((item) => item.attachmentCount)).toEqual([2, null]);
+    expect(run.items.map((item) => item.attachmentCount)).toEqual([2, 0]);
     expect(run.items[0].attachments).toEqual([]);
   });
 

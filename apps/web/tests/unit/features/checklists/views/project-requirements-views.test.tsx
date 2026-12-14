@@ -19,8 +19,10 @@ import { useProjectRunViewModel } from '../../../../../src/features/checklists/s
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
 import {
+  feedItemWire,
   headWire,
   itemWire,
+  myItemsWire,
   projectRequirementsWire,
   projectRunWire,
   requirementWire,
@@ -105,6 +107,7 @@ function permissionsFor(role: AppRole) {
   return {
     canManage: role === 'lead' || role === 'admin',
     canSetProgress: role === 'member' || role === 'lead' || role === 'admin',
+    canManageTestCases: role === 'qa' || role === 'lead' || role === 'admin',
   };
 }
 
@@ -718,10 +721,12 @@ describe('ProjectRequirementsPanel', () => {
 
   it('explains an empty Project by role', async () => {
     requirements.listForProject.mockResolvedValue(
-      normalizeProjectRequirements({
-        requirements: [],
-        permissions: permissionsFor('member'),
-      }),
+      normalizeProjectRequirements(
+        projectRequirementsWire({
+          requirements: [],
+          permissions: permissionsFor('member'),
+        }),
+      ),
     );
     const container = await render(
       <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="member" />,
@@ -988,38 +993,32 @@ describe('ProjectRunPanel', () => {
 });
 
 describe('ProjectMyItemsCard', () => {
-  const feed = (overrides: Record<string, unknown> = {}) => ({
-    requirement: {
-      id: 'req-1',
-      name: 'Checkout with saved cards',
-      kind: 'functional',
-    },
-    item: itemWire(),
-    runId: null,
-    runItem: null,
-    ...overrides,
-  });
+  const feed = feedItemWire;
 
   it("lists the four buckets, with QA's findings on returned items", async () => {
     runs.myItems.mockResolvedValue(
-      normalizeProjectMyItems({
-        returned: [
-          feed({
-            runId: 'prun-1',
-            runItem: runItemWire({
-              status: 'failed',
-              defectSeverity: 'major',
-              notes: 'Card declined',
-              verifiedBy: { id: 'u', login: 'ana-qa' },
+      normalizeProjectMyItems(
+        myItemsWire({
+          returned: [
+            feed({
+              runId: 'prun-1',
+              runItem: runItemWire({
+                status: 'failed',
+                defectSeverity: 'major',
+                notes: 'Card declined',
+                verifiedBy: { id: 'u', login: 'ana-qa' },
+              }),
             }),
-          }),
-        ],
-        inProgress: [
-          feed({ item: itemWire({ id: 'i2', progress: 'in_progress' }) }),
-        ],
-        todo: [feed({ item: itemWire({ id: 'i3' }) })],
-        readyForQa: [feed({ item: itemWire({ id: 'i4', progress: 'done' }) })],
-      }),
+          ],
+          inProgress: [
+            feed({ item: itemWire({ id: 'i2', progress: 'in_progress' }) }),
+          ],
+          todo: [feed({ item: itemWire({ id: 'i3' }) })],
+          readyForQa: [
+            feed({ item: itemWire({ id: 'i4', progress: 'done' }) }),
+          ],
+        }),
+      ),
     );
     const container = await render(
       <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
@@ -1039,7 +1038,7 @@ describe('ProjectMyItemsCard', () => {
   });
 
   it('hides on the Overview when empty, and reports a Project that is gone', async () => {
-    runs.myItems.mockResolvedValue(normalizeProjectMyItems({}));
+    runs.myItems.mockResolvedValue(normalizeProjectMyItems(myItemsWire({})));
     const empty = await render(
       <ProjectMyItemsCard
         deliveryProjectId="dp-1"
@@ -1065,9 +1064,11 @@ describe('ProjectMyItemsCard', () => {
 
   it('gives the QA Team the list without Progress controls', async () => {
     runs.myItems.mockResolvedValue(
-      normalizeProjectMyItems({
-        readyForQa: [feed({ item: itemWire({ progress: 'done' }) })],
-      }),
+      normalizeProjectMyItems(
+        myItemsWire({
+          readyForQa: [feed({ item: itemWire({ progress: 'done' }) })],
+        }),
+      ),
     );
     const container = await render(
       <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="qa" />,
@@ -1083,7 +1084,7 @@ describe('ProjectQaWorkspace', () => {
     runs.current.mockResolvedValue(
       normalizeProjectRunCurrent({ run: projectRunWire() }),
     );
-    runs.myItems.mockResolvedValue(normalizeProjectMyItems({}));
+    runs.myItems.mockResolvedValue(normalizeProjectMyItems(myItemsWire({})));
   }
 
   it.each([

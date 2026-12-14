@@ -1,7 +1,12 @@
-export type QaChecklistTargetPersona = 'developer' | 'qa' | 'all';
+import type {
+  QaChecklistTargetPersona,
+  QaChecklistVerificationType,
+} from '@alphaci/api-contracts';
 
-export type QaChecklistVerificationType =
-  'manual' | 'playwright' | 'unit_test' | 'bruno';
+export type {
+  QaChecklistTargetPersona,
+  QaChecklistVerificationType,
+} from '@alphaci/api-contracts';
 
 export interface QaChecklistItem {
   id: string;

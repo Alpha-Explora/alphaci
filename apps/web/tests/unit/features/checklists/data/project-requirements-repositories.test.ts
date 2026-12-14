@@ -4,7 +4,10 @@ import { normalizeRequirementItem } from '../../../../../src/features/checklists
 import { request, requestText } from '../../../../../src/shared/api/request';
 import { projectReportWire } from '../project-report-fixtures';
 import {
+  feedItemWire,
   itemWire,
+  myItemsWire,
+  overviewGroupWire,
   projectRequirementsWire,
   projectRunWire,
   requirementWire,
@@ -69,7 +72,6 @@ describe('requirementsRepository', () => {
     mockedRequest.mockResolvedValue({
       requirements: [
         requirementWire({ id: 'req-a', name: 'Wallet' }),
-        { broken: true },
         requirementWire({ id: 'req-b', name: 'Refunds' }),
       ],
     });
@@ -87,26 +89,6 @@ describe('requirementsRepository', () => {
       },
     );
     expect(created.map((entry) => entry.id)).toEqual(['req-a', 'req-b']);
-
-    mockedRequest.mockResolvedValue({ requirements: [] });
-    await expect(
-      requirementsRepository.createBatch('dp-1', body),
-    ).rejects.toThrow(/did not return the requirements/);
-    mockedRequest.mockResolvedValue(null);
-    await expect(
-      requirementsRepository.createBatch('dp-1', body),
-    ).rejects.toThrow(/did not return the requirements/);
-  });
-
-  it('refuses a reply that is not a requirement', async () => {
-    mockedRequest.mockResolvedValue({});
-    await expect(
-      requirementsRepository.update('req-1', { expectedVersion: 1 }),
-    ).rejects.toThrow(/did not return/);
-    mockedRequest.mockResolvedValue(null);
-    await expect(
-      requirementsRepository.addItem('req-1', { title: 'T' }),
-    ).rejects.toThrow(/did not return/);
   });
 
   it('adds, edits, deletes and reorders items by id — never the legacy full replace', async () => {
@@ -174,9 +156,8 @@ describe('requirementsRepository', () => {
 
   it('reduces the team overview to counts per Project', async () => {
     mockedRequest.mockResolvedValue({
-      groups: [
-        { deliveryProject: { id: 'dp-1' }, requirements: [{ id: 'r' }] },
-      ],
+      groups: [overviewGroupWire()],
+      permissions: { canManage: true },
     });
     expect(await requirementsRepository.countsByProject('ws-1')).toEqual({
       'dp-1': 1,
@@ -188,13 +169,8 @@ describe('requirementsRepository', () => {
 
   it('reads the team overview whole, normalised', async () => {
     mockedRequest.mockResolvedValue({
-      groups: [
-        {
-          deliveryProject: { id: 'dp-1', name: 'Storefront' },
-          requirements: [],
-          viewerMembership: 'qa',
-        },
-      ],
+      groups: [overviewGroupWire({ viewerMembership: 'qa' })],
+      permissions: { canManage: true },
     });
     const overview = await requirementsRepository.teamOverview('ws 1');
     expect(mockedRequest).toHaveBeenCalledWith(
@@ -341,16 +317,7 @@ describe('projectQaRunsRepository', () => {
   });
 
   it('reads the project-wide My QA items', async () => {
-    mockedRequest.mockResolvedValue({
-      todo: [
-        {
-          requirement: { id: 'req-1', name: 'Pay', kind: 'functional' },
-          item: itemWire(),
-          runId: null,
-          runItem: null,
-        },
-      ],
-    });
+    mockedRequest.mockResolvedValue(myItemsWire({ todo: [feedItemWire()] }));
     const data = await projectQaRunsRepository.myItems('dp-1');
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp-1/qa/my-items',

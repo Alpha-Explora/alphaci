@@ -789,6 +789,7 @@ class QaMockBackend {
       permissions: {
         canManage: this.canManageRequirements(),
         canSetProgress: this.canMoveProgress(),
+        canManageTestCases: this.canWriteTestCases(),
       },
     };
     return { body };

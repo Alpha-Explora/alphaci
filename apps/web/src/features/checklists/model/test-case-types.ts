@@ -29,14 +29,14 @@ export interface TestCaseDefinition {
   position: number;
   title: string;
   expectedResult: string | null;
-  rowVersion: number | null;
+  rowVersion: number;
 }
 
 export interface TestCategoryDefinition {
   id: string;
   position: number;
   name: string;
-  rowVersion: number | null;
+  rowVersion: number;
   testCases: TestCaseDefinition[];
 }
 

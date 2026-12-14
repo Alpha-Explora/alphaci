@@ -6,6 +6,7 @@ import { testCasesRepository } from '../../../../../src/features/checklists/data
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
+import type { RunTestCaseWire } from '../../../../../src/shared/api/contracts';
 import { projectRunWire, runItemWire } from '../requirement-fixtures';
 
 jest.mock(
@@ -85,7 +86,7 @@ function Harness() {
   );
 }
 
-function current(testCases: Array<Record<string, unknown>>) {
+function current(testCases: RunTestCaseWire[]) {
   return normalizeProjectRunCurrent({
     run: projectRunWire({
       items: [

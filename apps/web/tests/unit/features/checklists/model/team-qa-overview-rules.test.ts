@@ -1,142 +1,45 @@
 import { normalizeTeamQaOverview } from '../../../../../src/features/checklists/model/team-qa-overview-rules';
+import {
+  overviewGroupWire,
+  overviewRequirementWire,
+} from '../requirement-fixtures';
 
-const requirement = {
-  id: 'req-1',
-  kind: 'functional',
-  name: 'Checkout',
-  itemCount: 4,
-  progressCounts: { todo: 1, in_progress: 2, done: 1 },
-  verification: {
-    pending: 1,
-    passed: 2,
-    failed: 0,
-    blocked: 1,
-  },
-  latestRunStatus: 'open',
-  archivedAt: null,
-};
-
-const newerGroup = {
-  deliveryProject: { id: 'dp-1', name: 'Storefront' },
-  requirements: [requirement],
-  latestRun: {
-    id: 'run-1',
-    status: 'signed_off',
-    createdAt: '2026-10-10T08:00:00Z',
-    verdict: 'CONDITIONAL',
-    signedOffAt: '2026-10-11T08:00:00Z',
-    signedOffBy: 'ana-qa',
-  },
-  counts: {
-    readyForQa: 3,
-    openDefects: { blocker: 1, major: 2, minor: 0, unrated: 4 },
-    members: { developer: 2, qa: 1 },
-  },
-  promotion: {
-    mergedRepositories: 1,
-    totalRepositories: 2,
-    lastMergedAt: null,
-  },
-  viewerMembership: 'developer',
-};
+const requirement = overviewRequirementWire();
+const group = overviewGroupWire();
 
 describe('normalizeTeamQaOverview', () => {
-  it('reads every field a newer backend sends', () => {
+  it('reads every field the API sends', () => {
     const overview = normalizeTeamQaOverview({
-      groups: [newerGroup],
-      unassigned: [],
+      groups: [group],
+      permissions: { canManage: true },
     });
     const [project] = overview.projects;
     expect(project.deliveryProject).toEqual({ id: 'dp-1', name: 'Storefront' });
     expect(project.requirements[0]).toEqual(requirement);
-    expect(project.latestRun).toEqual(newerGroup.latestRun);
-    expect(project.counts).toEqual(newerGroup.counts);
-    expect(project.promotion).toEqual(newerGroup.promotion);
+    expect(project.latestRun).toEqual(group.latestRun);
+    expect(project.counts).toEqual(group.counts);
+    expect(project.promotion).toEqual(group.promotion);
+    expect(project.iteration).toEqual(group.iteration);
     expect(project.viewerMembership).toBe('developer');
   });
 
-  it('reads a Project without a run, promotion or counts as empty', () => {
+  it('keeps a Project without a run, promotion or version', () => {
     const overview = normalizeTeamQaOverview({
       groups: [
         {
-          deliveryProject: { id: 'dp-1', name: 'Storefront' },
-          requirements: [requirement],
+          ...group,
+          latestRun: null,
+          promotion: null,
+          iteration: null,
+          viewerMembership: null,
         },
       ],
+      permissions: { canManage: false },
     });
     const [project] = overview.projects;
     expect(project.latestRun).toBeNull();
-    expect(project.counts).toEqual({
-      readyForQa: 0,
-      openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
-      members: { developer: 0, qa: 0 },
-    });
     expect(project.promotion).toBeNull();
+    expect(project.iteration).toBeNull();
     expect(project.viewerMembership).toBeNull();
-    expect(project.requirements[0].verification?.passed).toBe(2);
-  });
-
-  it('drops broken rows and reads malformed values safely', () => {
-    const overview = normalizeTeamQaOverview({
-      groups: [
-        { deliveryProject: {}, requirements: [] },
-        'not a group',
-        {
-          deliveryProject: { id: 'dp-2' },
-          requirements: [
-            { name: 'no id' },
-            { id: 'r-2', kind: 'odd', verification: 'x', progressCounts: null },
-          ],
-          latestRun: { id: 'run-2', status: 'closed' },
-          counts: {
-            readyForQa: -1,
-            openDefects: 'many',
-            members: { developer: 1.5 },
-          },
-          promotion: { mergedRepositories: 1 },
-          viewerMembership: 'lead',
-        },
-      ],
-    });
-    expect(overview.projects).toHaveLength(1);
-    const [project] = overview.projects;
-    expect(project.deliveryProject.name).toBe('Project');
-    expect(project.requirements).toEqual([
-      expect.objectContaining({
-        id: 'r-2',
-        kind: 'system',
-        name: 'Untitled requirement',
-        verification: null,
-        latestRunStatus: null,
-        progressCounts: { todo: 0, in_progress: 0, done: 0 },
-      }),
-    ]);
-    expect(project.latestRun).toBeNull();
-    expect(project.counts).toEqual({
-      readyForQa: 0,
-      openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
-      members: { developer: 0, qa: 0 },
-    });
-    expect(project.promotion).toBeNull();
-    expect(project.viewerMembership).toBeNull();
-  });
-
-  it('names the signer from an actor object too', () => {
-    const overview = normalizeTeamQaOverview({
-      groups: [
-        {
-          ...newerGroup,
-          latestRun: {
-            ...newerGroup.latestRun,
-            signedOffBy: { id: 'u1', login: 'ana' },
-          },
-        },
-      ],
-    });
-    expect(overview.projects[0].latestRun?.signedOffBy).toBe('ana');
-  });
-
-  it('reads a body that is not an overview as empty', () => {
-    expect(normalizeTeamQaOverview(null)).toEqual({ projects: [] });
   });
 });

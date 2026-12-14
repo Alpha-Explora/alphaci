@@ -31,7 +31,7 @@ export function folder(
 ): ProjectFolder {
   return {
     systemId: 'sys-1',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     featureCount: 1,
     repositories: [],
     ...overrides,
@@ -140,7 +140,7 @@ export const SHOP = qaProject('dp-shop', 'Storefront', {
   latestRun: {
     id: 'run-shop',
     status: 'open',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     verdict: null,
     signedOffAt: null,
     signedOffBy: null,
@@ -168,7 +168,7 @@ export const PAY = qaProject('dp-pay', 'Payments', {
   latestRun: {
     id: 'run-pay',
     status: 'signed_off',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     verdict: 'APPROVED',
     signedOffAt: '2026-10-12T12:00:00Z',
     signedOffBy: 'ana-qa',
