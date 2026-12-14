@@ -13,7 +13,6 @@ import {
   RUNS,
   SHOP,
   folder,
-  olderOverview,
   overview,
 } from '../home-persona-fixtures';
 
@@ -111,19 +110,12 @@ describe('myWorkProjects (Developer)', () => {
     expect(byName.get('Loyalty')).toBeNull();
   });
 
-  it('has no waiting line without the team overview or from an older backend', () => {
+  it('has no waiting line without the team overview', () => {
     expect(
       myWorkProjects(FOLDERS, latestRunByRepo(RUNS), links).every(
         (project) => project.waiting === null,
       ),
     ).toBe(true);
-    const older = myWorkProjects(
-      FOLDERS,
-      latestRunByRepo(RUNS),
-      links,
-      olderOverview(),
-    );
-    expect(older.every((project) => project.waiting === null)).toBe(true);
   });
 });
 
@@ -154,7 +146,7 @@ describe('needsAttentionRows (Product owner)', () => {
           featureCount: null,
         }),
       ],
-      olderOverview(),
+      overview([]),
       true,
       links,
     );

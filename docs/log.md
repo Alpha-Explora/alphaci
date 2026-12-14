@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Web reads capabilities and the team QA overview as the API sends them: no optional capability flags, no supports probe, no older-server Home modes (#128, slice 3).
 - **Update**: Deployment logs drop the pre-append log stream and the reason-text 429 sniffing; the REST read reports rateLimited and retryAfterMs in the shared contract (#128, slice 2).
 - **Update**: QA view models read a 404 as a Project that is gone or no longer reachable, and show an error to retry instead of hiding the card (#128, slice 1).
 - **Update**: #129: integration specs for run filing and the status fold now seed a real project row, so they pass on Postgres as well as PGlite.

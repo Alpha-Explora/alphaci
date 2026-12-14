@@ -1962,7 +1962,8 @@ class QaMockBackend {
   }
 
   private capabilities(): CapabilitiesResponse {
-    const capabilities: CapabilitiesResponse = {
+    const qa = this.qaCapability === 'enabled';
+    return {
       edition: 'enterprise',
       capabilityKeys: [],
       clientComposition: {
@@ -1978,6 +1979,8 @@ class QaMockBackend {
         environments: ['test', 'uat', 'production'],
         modes: ['flowci_managed'],
       },
+      managedHostDelivery: { enabled: true },
+      releaseGovernance: { enabled: qa },
       projectSyncSnapshots: {
         enabled: true,
         liveGithubEnabled: false,
@@ -1986,7 +1989,7 @@ class QaMockBackend {
       },
       workflowSettingsPreview: { enabled: true },
       workflowUpdatePr: { enabled: true },
-      qaChecklists: { enabled: true },
+      qaChecklists: { enabled: qa },
       projectTargetManagement: { enabled: true },
       ciRunTracking: {
         enabled: true,
@@ -2015,10 +2018,6 @@ class QaMockBackend {
       notifications: { enabled: true },
       hierarchy: { enabled: true, githubSyncMode: 'stub' },
     };
-    if (this.qaCapability === 'absent') {
-      delete capabilities.qaChecklists;
-    }
-    return capabilities;
   }
 
   private workspacesMe(): WorkspacesMeResponse {

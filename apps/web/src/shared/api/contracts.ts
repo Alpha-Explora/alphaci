@@ -89,17 +89,10 @@ export type ClientCompositionInfo = ApiClientCompositionInfo<
   CapabilityKey,
   CapabilityEdition
 >;
-type ApiCapabilities = ApiCapabilitiesResponse<
+export type CapabilitiesResponse = ApiCapabilitiesResponse<
   CapabilityKey,
   CapabilityEdition
 >;
-type LegacyOptionalCapability =
-  'releaseGovernance' | 'managedHostDelivery' | 'qaChecklists';
-export type CapabilitiesResponse = Omit<
-  ApiCapabilities,
-  LegacyOptionalCapability
-> &
-  Partial<Pick<ApiCapabilities, LegacyOptionalCapability>>;
 
 export type {
   CreateGithubRepoResponse,

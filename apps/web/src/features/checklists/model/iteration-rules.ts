@@ -406,7 +406,7 @@ const FIXED_COPY: Partial<Record<MergeAllErrorKind, string>> = {
   no_repositories: QA_ERROR_MESSAGES.PROJECT_HAS_NO_REPOSITORIES,
   forbidden: "Your role cannot merge this Project's repositories into main.",
   not_found:
-    'This Project could not be found, or this server cannot merge a whole Project yet.',
+    'This Project could not be found, or you are no longer in its team.',
 };
 
 function copyFor(kind: MergeAllErrorKind, cause: unknown): string {

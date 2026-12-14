@@ -88,22 +88,17 @@ export const NO_FEATURES_REASON =
   'No Features yet, so Developers cannot add repositories';
 export const NO_DEVELOPERS_REASON = 'No Developers yet';
 
-function developerCounts(
-  overview: TeamQaOverview | null,
-): Map<string, number | null> {
-  const counts = new Map<string, number | null>();
+function developerCounts(overview: TeamQaOverview | null): Map<string, number> {
+  const counts = new Map<string, number>();
   for (const project of overview?.projects ?? []) {
-    counts.set(
-      project.deliveryProject.id,
-      project.counts.members?.developer ?? null,
-    );
+    counts.set(project.deliveryProject.id, project.counts.members.developer);
   }
   return counts;
 }
 
 function attentionReasons(
   folder: ProjectFolder,
-  developers: number | null | undefined,
+  developers: number | undefined,
   qa: boolean,
 ): string[] {
   const reasons: string[] = [];

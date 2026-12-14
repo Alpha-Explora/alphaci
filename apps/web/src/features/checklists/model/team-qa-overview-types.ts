@@ -36,9 +36,9 @@ export interface TeamQaDefectCounts {
 }
 
 export interface TeamQaProjectCounts {
-  readyForQa: number | null;
-  openDefects: TeamQaDefectCounts | null;
-  members: { developer: number; qa: number } | null;
+  readyForQa: number;
+  openDefects: TeamQaDefectCounts;
+  members: { developer: number; qa: number };
 }
 
 export interface TeamQaPromotion {
@@ -65,14 +65,6 @@ export interface TeamQaProject {
   iteration: TeamQaIteration | null;
 }
 
-export interface TeamQaOverviewSupport {
-  latestRun: boolean;
-  counts: boolean;
-  promotion: boolean;
-  viewerMembership: boolean;
-}
-
 export interface TeamQaOverview {
   projects: TeamQaProject[];
-  supports: TeamQaOverviewSupport;
 }
