@@ -78,7 +78,7 @@ export class GroupsService {
       creatorUserId: userId,
     });
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: group.id,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.groupCreated,
@@ -130,7 +130,7 @@ export class GroupsService {
       throw groupNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.groupUpdated,
@@ -156,7 +156,7 @@ export class GroupsService {
       throw groupNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.groupArchived,
@@ -181,7 +181,7 @@ export class GroupsService {
       throw groupNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.groupDeleted,
@@ -221,7 +221,7 @@ export class GroupsService {
       throw groupNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.groupReopened,
@@ -270,7 +270,7 @@ export class GroupsService {
       );
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: actingUserId,
       eventCode: HIERARCHY_EVENT_CODES.groupManagerTransferred,
@@ -378,7 +378,7 @@ export class GroupsService {
     }
     if (alreadyRemoved) return removed;
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.memberRemoved,

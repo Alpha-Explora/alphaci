@@ -124,7 +124,7 @@ export class RepoConfigBrokerService {
       githubSyncState: 'synced',
     });
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode:
@@ -193,7 +193,7 @@ export class RepoConfigBrokerService {
       githubSyncState: 'synced',
     });
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode:
@@ -227,7 +227,7 @@ export class RepoConfigBrokerService {
     const role = await this.appRoleLookup.findAppRole(userId);
     if (!canManageEnvVars(role)) {
       throw forbidden(
-        'ENV_VARS_LEAD_ONLY',
+        'ENV_VARS_ROLE_FORBIDDEN',
         'Only Developers and admins can change repository secrets and variables.',
       );
     }

@@ -24,6 +24,7 @@ export {
   GROUP_ROLE_LABELS,
   groupDisplayName,
   isGlobalCreatorRole,
+  isAccessNotGranted,
   isGroupManagerRole,
   memberRoleLabel,
   projectStatusVariant,

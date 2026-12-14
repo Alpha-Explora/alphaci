@@ -138,11 +138,6 @@ export interface TeamProjectChoice {
   name: string;
 }
 
-export interface CreateSystemRequest {
-  name: string;
-  description?: string;
-}
-
 export interface UpdateSystemRequest {
   name?: string;
   description?: string;
@@ -166,7 +161,7 @@ export interface CreateRepositoryRequest {
   visibility?: 'private' | 'public';
   workflowRecipeId?: string;
   serviceName?: string;
-  repoShape?: 'standalone' | 'mono' | 'monorepo';
+  repoShape?: 'standalone' | 'mono';
   servicePath?: string;
   nodeVersion?: string;
   coverageThreshold?: number;

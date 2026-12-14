@@ -13,11 +13,10 @@ export interface EnvironmentVariables {
   ALPHACI_DEPLOYMENT_MODE?: string;
   STORAGE_DRIVER?: string;
   DATABASE_URL?: string;
-  SUPABASE_DB_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
-  SUPABASE_DB_CA_CERT?: string;
+  DATABASE_CA_CERT?: string;
   ALLOWED_ORIGINS: string;
   ALPHACI_CLIENT?: string;
   ALPHACI_CLIENT_CONFIG?: string;
@@ -57,6 +56,22 @@ export interface EnvironmentVariables {
   FLOWCI_SONAR_ORGANIZATION?: string;
   ALPHACI_EDITION?: string;
   ALPHACI_BUILD_PROFILE?: string;
+  HIERARCHY_GITHUB_SYNC_MODE: GithubSyncMode;
+}
+
+export const GITHUB_SYNC_MODES = ['live', 'stub'] as const;
+export type GithubSyncMode = (typeof GITHUB_SYNC_MODES)[number];
+
+export function parseGithubSyncMode(raw: unknown): GithubSyncMode {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  const mode = GITHUB_SYNC_MODES.find((allowed) => allowed === value);
+  if (!mode) {
+    throw new Error(
+      `[env] HIERARCHY_GITHUB_SYNC_MODE must be set to live or stub (got "${value}"). ` +
+        'live writes repository access to GitHub teams; stub grants nothing on GitHub and the product shows access as not granted.',
+    );
+  }
+  return mode;
 }
 
 type RawEnv = Record<string, unknown>;
@@ -91,18 +106,6 @@ function requireString(env: RawEnv, key: string): string {
     );
   }
   return value.trim();
-}
-
-function requireStringFromAny(env: RawEnv, keys: string[]): string {
-  const value = getTrimmedString(env, keys);
-  if (!value) {
-    throw new Error(
-      `[env] Missing required environment variable: ${keys[0]}` +
-        (keys.length > 1 ? ` (or alias ${keys.slice(1).join(', ')})` : '') +
-        `. Set it in .env or your deployment secrets before starting the service.`,
-    );
-  }
-  return value;
 }
 
 function requireEnum<T extends string>(
@@ -164,12 +167,12 @@ function validateDevQuickLoginFlag(env: RawEnv): void {
 function validateProductionGithubAppConfig(env: RawEnv): void {
   if (env['NODE_ENV'] !== 'production') return;
 
-  const appId = requireStringFromAny(env, ['GITHUB_APP_ID', 'GITHUB_APP']);
+  const appId = requireString(env, 'GITHUB_APP_ID');
   const appSlug = requireString(env, 'GITHUB_APP_SLUG');
-  const privateKey = requireStringFromAny(env, [
-    'GITHUB_APP_PRIVATE_KEY',
-    'GITHUB_PRIVATE_KEY',
-  ]).replaceAll('\\n', '\n');
+  const privateKey = requireString(env, 'GITHUB_APP_PRIVATE_KEY').replaceAll(
+    '\\n',
+    '\n',
+  );
 
   if (!/^\d+$/.test(appId)) {
     throw new Error('[env] GITHUB_APP_ID must contain digits only.');
@@ -210,9 +213,7 @@ function validateSelfhostedConfig(env: RawEnv): void {
       '[env] ALPHACI_DEPLOYMENT_MODE=selfhosted requires SESSION_STORE_DRIVER=postgres.',
     );
   }
-  if (
-    getTrimmedString(env, ['DATABASE_URL', 'SUPABASE_DB_URL']) === undefined
-  ) {
+  if (getTrimmedString(env, ['DATABASE_URL']) === undefined) {
     throw new Error(
       '[env] ALPHACI_DEPLOYMENT_MODE=selfhosted requires DATABASE_URL (the Postgres connection string).',
     );
@@ -243,6 +244,9 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
   validateDevQuickLoginFlag(env);
 
   parseCompositionConfig(env as NodeJS.ProcessEnv);
+  const HIERARCHY_GITHUB_SYNC_MODE = parseGithubSyncMode(
+    env['HIERARCHY_GITHUB_SYNC_MODE'],
+  );
 
   const deploymentMode = parseDeploymentMode(env);
   const storageDriver = resolveStorageDriver(env, deploymentMode);
@@ -281,5 +285,6 @@ export function validateEnv(env: RawEnv): EnvironmentVariables {
     ...(SUPABASE_ANON_KEY ? { SUPABASE_ANON_KEY } : {}),
     ...(SUPABASE_SERVICE_ROLE_KEY ? { SUPABASE_SERVICE_ROLE_KEY } : {}),
     ALLOWED_ORIGINS,
+    HIERARCHY_GITHUB_SYNC_MODE,
   };
 }

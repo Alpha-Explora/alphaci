@@ -41,8 +41,8 @@ export class CreateDeliveryProjectRepositoryDto {
   serviceName?: string;
 
   @IsOptional()
-  @IsIn(['standalone', 'mono', 'monorepo'])
-  repoShape?: 'standalone' | 'mono' | 'monorepo';
+  @IsIn(['standalone', 'mono'])
+  repoShape?: 'standalone' | 'mono';
 
   @IsOptional()
   @IsString()

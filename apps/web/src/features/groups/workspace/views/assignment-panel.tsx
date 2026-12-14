@@ -8,6 +8,7 @@ import type {
 } from '@/features/groups';
 import { timeAgo } from '@/features/groups';
 import {
+  isAccessNotGranted,
   shouldShowAssignmentReconcile,
   shouldShowAssignmentRevoke,
 } from '@/features/groups';
@@ -20,6 +21,7 @@ export function AssignmentPanel({
   assignments,
   accessStatus,
   canManage,
+  githubSyncLive,
   onAssignmentsChange,
   assignAction,
 }: {
@@ -27,6 +29,7 @@ export function AssignmentPanel({
   assignments: RepositoryAssignment[];
   accessStatus: RepositoryAccessStatus[];
   canManage: boolean;
+  githubSyncLive: boolean;
   onAssignmentsChange: (
     updater: (current: RepositoryAssignment[]) => RepositoryAssignment[],
   ) => void;
@@ -78,6 +81,7 @@ export function AssignmentPanel({
               assignment={assignment}
               sync={statusByAssignment.get(assignment.id)}
               canManage={canManage}
+              githubSyncLive={githubSyncLive}
               busy={actions.busyId === assignment.id}
               onReconcile={actions.reconcile}
               onRemove={actions.remove}
@@ -131,10 +135,35 @@ function RevocationAlert({ count }: Readonly<{ count: number }>) {
   );
 }
 
+function AssignmentIdentity({
+  userId,
+  sync,
+  githubSyncLive,
+}: Readonly<{
+  userId: string;
+  sync?: RepositoryAccessStatus;
+  githubSyncLive: boolean;
+}>) {
+  return (
+    <div className="hier-row-identity">
+      <Avatar login={sync?.login} name={sync?.name} />
+      <div className="hier-row-name">
+        <strong>{sync?.name ?? sync?.login ?? userId}</strong>
+        {githubSyncLive ? (
+          <AssignmentSyncText sync={sync} />
+        ) : (
+          <span>GitHub synchronization is off</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AssignmentRow({
   assignment,
   sync,
   canManage,
+  githubSyncLive,
   busy,
   onReconcile,
   onRemove,
@@ -142,6 +171,7 @@ function AssignmentRow({
   assignment: RepositoryAssignment;
   sync?: RepositoryAccessStatus;
   canManage: boolean;
+  githubSyncLive: boolean;
   busy: boolean;
   onReconcile: (assignment: RepositoryAssignment) => Promise<void>;
   onRemove: (assignment: RepositoryAssignment) => Promise<void>;
@@ -154,17 +184,16 @@ function AssignmentRow({
     : undefined;
   return (
     <div className="hier-row" style={failedStyle}>
-      <div className="hier-row-identity">
-        <Avatar login={sync?.login} name={sync?.name} />
-        <div className="hier-row-name">
-          <strong>{sync?.name ?? sync?.login ?? assignment.userId}</strong>
-          <AssignmentSyncText sync={sync} />
-        </div>
-      </div>
+      <AssignmentIdentity
+        userId={assignment.userId}
+        sync={sync}
+        githubSyncLive={githubSyncLive}
+      />
       <AssignmentActions
         assignment={assignment}
-        sync={sync}
+        sync={githubSyncLive ? sync : undefined}
         canManage={canManage}
+        githubSyncLive={githubSyncLive}
         busy={busy}
         onReconcile={onReconcile}
         onRemove={onRemove}
@@ -197,6 +226,7 @@ function AssignmentActions({
   assignment,
   sync,
   canManage,
+  githubSyncLive,
   busy,
   onReconcile,
   onRemove,
@@ -204,12 +234,13 @@ function AssignmentActions({
   assignment: RepositoryAssignment;
   sync?: RepositoryAccessStatus;
   canManage: boolean;
+  githubSyncLive: boolean;
   busy: boolean;
   onReconcile: (assignment: RepositoryAssignment) => Promise<void>;
   onRemove: (assignment: RepositoryAssignment) => Promise<void>;
 }>) {
   const showReconcile = shouldShowAssignmentReconcile(
-    canManage,
+    canManage && githubSyncLive,
     assignment.status,
     sync?.syncState,
   );
@@ -220,7 +251,10 @@ function AssignmentActions({
   );
   return (
     <div className="hier-row-actions">
-      <AccessStatusBadge status={assignment.status} />
+      <AccessStatusBadge
+        status={assignment.status}
+        notGranted={isAccessNotGranted(githubSyncLive, assignment.status)}
+      />
       {sync ? <SyncStateBadge state={sync.syncState} /> : null}
       {showReconcile ? (
         <button

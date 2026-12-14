@@ -34,7 +34,7 @@ export function foldersWire(
               id: 'proj-fe',
               role: 'frontend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
           {
@@ -46,7 +46,7 @@ export function foldersWire(
               id: 'proj-be',
               role: 'backend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
         ],

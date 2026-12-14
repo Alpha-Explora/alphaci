@@ -70,6 +70,7 @@ describe('AssignmentPanel', () => {
           assignments={[assignment]}
           accessStatus={accessStatus}
           canManage={false}
+          githubSyncLive
           onAssignmentsChange={() => undefined}
         />,
       );

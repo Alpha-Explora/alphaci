@@ -14,7 +14,7 @@ export interface ProvisionDeliveryProjectRepositoryInput {
   projectTypeId: string;
   workflowRecipeId?: string;
   serviceName: string;
-  repoShape?: 'standalone' | 'monorepo';
+  repoShape?: 'standalone' | 'mono';
   servicePath?: string;
   nodeVersion?: string;
   coverageThreshold?: number;

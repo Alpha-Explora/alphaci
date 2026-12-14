@@ -8,7 +8,7 @@ import { SetupProjectDto } from './setup-project.dto';
 const createBase = {
   repoName: 'repo',
   visibility: 'private',
-  projectTypeId: 'nestjs-api',
+  projectTypeId: 'nestjs',
   serviceName: 'api',
 };
 

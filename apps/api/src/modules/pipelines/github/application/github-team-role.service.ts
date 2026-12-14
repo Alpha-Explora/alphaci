@@ -340,7 +340,7 @@ export class GithubTeamRoleService {
     to: AppRole;
     trigger: string;
   }): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       actorUserId: null,
       eventCode: 'user.app_role.synced',
       message: `app_role ${input.from} → ${input.to} from GitHub teams (${input.trigger})`,
