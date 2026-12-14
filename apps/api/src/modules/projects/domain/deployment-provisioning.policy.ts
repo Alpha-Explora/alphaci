@@ -1,4 +1,4 @@
-import { normalizeRepoShape } from './repo-shape';
+import { repoShapeOf } from './repo-shape';
 import type {
   DeploymentProvisioningRequestDto,
   DeploymentProvisioningTargetDto,
@@ -162,7 +162,7 @@ export function withRepoShapeRootDirectory(
   if (!request) {
     return undefined;
   }
-  if (normalizeRepoShape(repoShape) === 'microservices') {
+  if (repoShapeOf(repoShape) === 'microservices') {
     return request;
   }
 

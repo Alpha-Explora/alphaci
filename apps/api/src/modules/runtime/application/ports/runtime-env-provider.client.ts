@@ -119,19 +119,6 @@ export interface ProviderDeployEvent {
   inspectorUrl: string | null;
 }
 
-export interface ProviderLogEntry {
-  timestamp: string;
-  message: string;
-  level: string;
-}
-
-export interface ProviderLogsInput extends ProviderTargetStatusInput {
-  type?: string;
-  startTime?: string;
-  endTime?: string;
-  renderOwnerId?: string;
-}
-
 export interface ProviderLogQuery extends ProviderTargetStatusInput {
   startTime?: string;
   endTime?: string;
@@ -198,7 +185,6 @@ export interface RuntimeEnvProviderClient {
   resumeDeploys?(
     input: ProviderTargetStatusInput,
   ): Promise<{ deployId: string | null }>;
-  getLogs?(input: ProviderLogsInput): Promise<ProviderLogEntry[]>;
   queryLogs?(input: ProviderLogQuery): Promise<ProviderLogPage>;
 
   addDomain?(input: AddProviderDomainInput): Promise<ProviderDomainResult>;
