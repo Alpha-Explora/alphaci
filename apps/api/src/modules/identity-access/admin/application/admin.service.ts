@@ -1,3 +1,8 @@
+import type {
+  AdminAccessLogResponse,
+  AdminUserErrorsResponse,
+  AdminUsersPage,
+} from '@alphaci/api-contracts';
 import {
   BadRequestException,
   ForbiddenException,
@@ -36,17 +41,11 @@ import {
   toAdminUserDetail,
   toAdminUserListItem,
   type AdminUserDetail,
-  type AdminUserListItem,
 } from './admin-user.view';
 
 const DEFAULT_PAGE_SIZE = 25;
 
-export interface AdminUsersPage {
-  items: AdminUserListItem[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+export type { AdminUsersPage };
 
 @Injectable()
 export class AdminService {
@@ -124,7 +123,10 @@ export class AdminService {
     });
   }
 
-  async getUserErrors(actorId: string, targetUserId: string) {
+  async getUserErrors(
+    actorId: string,
+    targetUserId: string,
+  ): Promise<AdminUserErrorsResponse> {
     const exists = await this.adminRepository.findUserById(targetUserId);
     if (!exists) {
       throw new NotFoundException('User not found');
@@ -333,7 +335,7 @@ export class AdminService {
     return updated;
   }
 
-  async getAccessLog(actorId: string) {
+  async getAccessLog(actorId: string): Promise<AdminAccessLogResponse> {
     const items = await this.adminRepository.listAdminAccessLog(100);
     await this.audit(
       actorId,

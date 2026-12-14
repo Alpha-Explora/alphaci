@@ -1,3 +1,4 @@
+export type * from './admin.js';
 export type * from './capabilities.js';
 export type * from './catalog.js';
 export type * from './ci-runs.js';
