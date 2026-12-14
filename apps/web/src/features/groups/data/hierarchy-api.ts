@@ -26,6 +26,8 @@ import type {
   UpdateRepositoryRequest,
   UpdateSystemRequest,
   ConfigurationType,
+  ConfigurationDeleteResponse,
+  GroupDeleteResponse,
 } from '@/features/groups/data/hierarchy-contracts';
 import { request } from '@/shared/api/request';
 
@@ -64,10 +66,8 @@ export function archiveGroup(groupId: string): Promise<GroupSummary> {
   });
 }
 
-export function deleteGroup(
-  groupId: string,
-): Promise<{ id: string; deleted: true }> {
-  return request<{ id: string; deleted: true }>(`/groups/${enc(groupId)}`, {
+export function deleteGroup(groupId: string): Promise<GroupDeleteResponse> {
+  return request<GroupDeleteResponse>(`/groups/${enc(groupId)}`, {
     method: 'DELETE',
   });
 }
@@ -114,8 +114,8 @@ export function addGroupMember(
 export function removeGroupMember(
   groupId: string,
   memberId: string,
-): Promise<{ id: string; removed: true }> {
-  return request<{ id: string; removed: true }>(
+): Promise<GroupMember> {
+  return request<GroupMember>(
     `/groups/${enc(groupId)}/members/${enc(memberId)}`,
     { method: 'DELETE' },
   );
@@ -338,8 +338,8 @@ export function deleteConfigurationEntry(
   repositoryId: string,
   configurationType: ConfigurationType,
   name: string,
-): Promise<{ deleted: true; name: string }> {
-  return request<{ deleted: true; name: string }>(
+): Promise<ConfigurationDeleteResponse> {
+  return request<ConfigurationDeleteResponse>(
     `/repositories/${enc(repositoryId)}/configuration/${enc(configurationType)}/${enc(name)}`,
     { method: 'DELETE' },
   );
