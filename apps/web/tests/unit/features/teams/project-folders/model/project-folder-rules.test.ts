@@ -18,12 +18,8 @@ import {
   moveTargets,
   MOVE_CONFLICT_MESSAGE,
   DELETE_NAME_MISMATCH_MESSAGE,
-  normaliseDeleteOutcome,
-  normaliseMoveOutcome,
-  normaliseProjectFolders,
   projectDashboardHref,
   projectNameError,
-  readRole,
   repoDisplayName,
   repoChipOpens,
   repoRoleLabel,
@@ -49,40 +45,29 @@ function pair(): ProjectFolder {
 }
 
 describe('Features before repositories', () => {
-  function withCount(featureCount: unknown) {
-    const wire = foldersWire();
-    (wire.folders[0] as unknown as Record<string, unknown>).featureCount =
-      featureCount;
-    return foldersSnapshot(wire).folders[0];
-  }
-
-  it('reads featureCount, and anything but a whole count as unknown', () => {
-    expect(withCount(0).featureCount).toBe(0);
-    expect(withCount(2).featureCount).toBe(2);
-    expect(withCount(undefined).featureCount).toBeNull();
-    expect(withCount('1').featureCount).toBeNull();
-    expect(withCount(-3).featureCount).toBeNull();
-  });
-
   const developer = {
     appRole: 'member' as const,
     canCreateRepository: true,
     canManageRequirements: false,
+    qaChecklistsEnabled: true,
   };
   const productOwner = {
     appRole: 'lead' as const,
     canCreateRepository: false,
     canManageRequirements: true,
+    qaChecklistsEnabled: true,
   };
   const admin = {
     appRole: 'admin' as const,
     canCreateRepository: true,
     canManageRequirements: true,
+    qaChecklistsEnabled: true,
   };
   const qa = {
     appRole: 'qa' as const,
     canCreateRepository: false,
     canManageRequirements: false,
+    qaChecklistsEnabled: true,
   };
 
   it("disables a Developer's Add repository (not hides it) while the Project has no Feature", () => {
@@ -96,13 +81,13 @@ describe('Features before repositories', () => {
     });
   });
 
-  it('never blocks on an unknown count: the server enforces it', () => {
+  it('never blocks with the QA capability off: the server sends 0 Features then and does not enforce the rule', () => {
     expect(
-      folderFeatureGate({ featureCount: null }, developer).addRepository,
+      folderFeatureGate(
+        { featureCount: 0 },
+        { ...developer, qaChecklistsEnabled: false },
+      ).addRepository,
     ).toBe('enabled');
-    expect(
-      folderFeatureGate({ featureCount: null }, productOwner).featureNudge,
-    ).toBe(false);
   });
 
   it('nudges a Product owner and an admin; an admin may still add a repository', () => {
@@ -128,8 +113,8 @@ describe('Features before repositories', () => {
 
   it("lays locally known counts over the server's, keeping untouched folders as they were", () => {
     const folders = foldersSnapshot().folders;
-    const next = withFeatureCounts(folders, { 'dp-2': 1 });
-    expect(next.map((folder) => folder.featureCount)).toEqual([null, 1]);
+    const next = withFeatureCounts(folders, { 'dp-2': 3 });
+    expect(next.map((folder) => folder.featureCount)).toEqual([1, 3]);
     expect(next[0]).toBe(folders[0]);
   });
 
@@ -143,143 +128,11 @@ describe('Features before repositories', () => {
   });
 });
 
-describe('normaliseProjectFolders', () => {
-  it("reads the contract shape, keeping the server's order", () => {
-    const snapshot = foldersSnapshot();
-    expect(snapshot.groupId).toBe(GROUP_ID);
-    expect(snapshot.canManage).toBe(true);
-    expect(snapshot.folders.map((folder) => folder.name)).toEqual([
-      'testfinals',
-      'wallet',
-    ]);
-    expect(
-      snapshot.folders[0].repositories.map((repo) => repo.repositoryId),
-    ).toEqual(['repo-fe', 'repo-be']);
-    expect(snapshot.folders[1].repositories).toEqual([]);
-    expect(snapshot.unfiled[0]).toEqual({
-      id: 'proj-blaine',
-      name: 'blaine',
-      repoFullName: 'Org/blaine',
-      role: 'app',
-      status: 'provisioned',
-      repoShape: 'standalone',
-    });
-  });
-
-  it('degrades a missing or malformed body to an empty, read-only explorer', () => {
-    for (const body of [
-      null,
-      undefined,
-      'nope',
-      [],
-      { folders: 'x', unfiled: 3 },
-    ]) {
-      expect(normaliseProjectFolders(body, 'ws-9')).toEqual({
-        groupId: 'ws-9',
-        canManage: false,
-        canCreateProject: null,
-        canCreateRepository: null,
-        folders: [],
-        unfiled: [],
-      });
-    }
-  });
-
-  it('never hands out lead actions unless canManage is exactly true', () => {
-    expect(
-      normaliseProjectFolders({ canManage: 'true' }, GROUP_ID).canManage,
-    ).toBe(false);
-    expect(normaliseProjectFolders({ canManage: 1 }, GROUP_ID).canManage).toBe(
-      false,
-    );
-  });
-
-  it('keeps the creation flags only when they are exact booleans', () => {
-    const sent = normaliseProjectFolders(
-      { canCreateProject: false, canCreateRepository: true },
-      GROUP_ID,
-    );
-    expect(sent).toMatchObject({
-      canCreateProject: false,
-      canCreateRepository: true,
-    });
-    const malformed = normaliseProjectFolders(
-      { canCreateProject: 'true', canCreateRepository: 1 },
-      GROUP_ID,
-    );
-    expect(malformed).toMatchObject({
-      canCreateProject: null,
-      canCreateRepository: null,
-    });
-  });
-
-  it('fills defaults for missing fields and drops rows without ids', () => {
-    const snapshot = normaliseProjectFolders(
-      {
-        folders: [
-          { name: 'no id' },
-          {
-            deliveryProjectId: 'dp-9',
-            repositories: [
-              { name: 'no id' },
-              {
-                repositoryId: 'r-1',
-                repoFullName: 'Org/api',
-                project: { role: 'backend' },
-              },
-              { repositoryId: 'r-2', project: { id: 'p-2', role: 'mystery' } },
-            ],
-          },
-        ],
-        unfiled: [{ name: 'no id' }, { id: 'p-3' }],
-      },
-      GROUP_ID,
-    );
-    expect(snapshot.folders).toHaveLength(1);
-    const folder = snapshot.folders[0];
-    expect(folder).toMatchObject({
-      name: 'Untitled Project',
-      systemId: '',
-      createdAt: null,
-    });
-    expect(folder.repositories).toEqual([
-      {
-        repositoryId: 'r-1',
-        name: 'Org/api',
-        repoFullName: 'Org/api',
-        status: 'unknown',
-        project: null,
-      },
-      {
-        repositoryId: 'r-2',
-        name: 'Unnamed repository',
-        repoFullName: null,
-        status: 'unknown',
-        project: { id: 'p-2', role: 'app', status: 'unknown', repoShape: null },
-      },
-    ]);
-    expect(snapshot.unfiled).toEqual([
-      {
-        id: 'p-3',
-        name: 'Unnamed project',
-        repoFullName: null,
-        role: 'app',
-        status: 'unknown',
-        repoShape: null,
-      },
-    ]);
-  });
-});
-
 describe('roles and labels', () => {
-  it('labels every role and reads unknown roles as App', () => {
+  it('labels every role', () => {
     expect(
-      ['frontend', 'backend', 'service', 'app'].map((role) =>
-        repoRoleLabel(readRole(role)),
-      ),
+      (['frontend', 'backend', 'service', 'app'] as const).map(repoRoleLabel),
     ).toEqual(['Frontend', 'Backend', 'Service', 'App']);
-    expect(readRole('database')).toBe('app');
-    expect(readRole(undefined)).toBe('app');
   });
 
   it('pluralises counts and shortens repository names', () => {
@@ -429,25 +282,6 @@ describe('verify, move and links', () => {
       '/workflows?tab=setup&group=ws-1',
     );
   });
-
-  it('reads a move outcome defensively', () => {
-    expect(
-      normaliseMoveOutcome({
-        moved: true,
-        sourceDeliveryProjectId: 'dp-1',
-        sourceDeliveryProjectEmpty: true,
-      }),
-    ).toEqual({
-      moved: true,
-      sourceDeliveryProjectId: 'dp-1',
-      sourceDeliveryProjectEmpty: true,
-    });
-    expect(normaliseMoveOutcome(null)).toEqual({
-      moved: true,
-      sourceDeliveryProjectId: null,
-      sourceDeliveryProjectEmpty: false,
-    });
-  });
 });
 
 describe('accessLossFrom', () => {
@@ -569,60 +403,6 @@ describe('delete Project', () => {
     expect(deleteConfirmMatches('Testfinals', 'testfinals')).toBe(false);
     expect(deleteConfirmMatches('testfinals ', 'testfinals')).toBe(false);
     expect(deleteConfirmMatches('', 'testfinals')).toBe(false);
-  });
-
-  it('reads the 200 outcome defensively, falling back to the requested id', () => {
-    expect(
-      normaliseDeleteOutcome(
-        {
-          deliveryProjectId: 'dp-1',
-          name: 'testfinals',
-          deletedRepositories: [
-            {
-              repositoryId: 'repo-fe',
-              name: 'testfinals-fe',
-              projectId: 'proj-fe',
-              githubRepoDeleted: true,
-            },
-            {
-              repositoryId: 'repo-be',
-              name: 'testfinals-be',
-              projectId: null,
-              githubRepoDeleted: false,
-            },
-          ],
-        },
-        'dp-1',
-      ),
-    ).toEqual({
-      deliveryProjectId: 'dp-1',
-      name: 'testfinals',
-      deletedRepositories: [
-        {
-          repositoryId: 'repo-fe',
-          name: 'testfinals-fe',
-          projectId: 'proj-fe',
-          githubRepoDeleted: true,
-        },
-        {
-          repositoryId: 'repo-be',
-          name: 'testfinals-be',
-          projectId: null,
-          githubRepoDeleted: false,
-        },
-      ],
-    });
-    expect(normaliseDeleteOutcome(null, 'dp-9')).toEqual({
-      deliveryProjectId: 'dp-9',
-      name: '',
-      deletedRepositories: [],
-    });
-    expect(
-      normaliseDeleteOutcome(
-        { deletedRepositories: [{ name: 'no id' }, {}] },
-        'dp-9',
-      ).deletedRepositories,
-    ).toEqual([]);
   });
 
   it("builds the explorer's status notice", () => {

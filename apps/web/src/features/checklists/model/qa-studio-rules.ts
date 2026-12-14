@@ -4,9 +4,8 @@ import type {
 } from '@/shared/api/contracts';
 import { QA_BRANCH } from '@/shared/api/pipeline-branches';
 
-import { normalizeRunAutomation } from './qa-automation-rules';
 import { passedLabel } from './qa-run-rules';
-import type { QaRun } from './qa-run-types';
+import type { ProjectQaRun } from './project-run-types';
 
 export { QA_BRANCH };
 
@@ -410,7 +409,7 @@ export function studioRailPinnedKey(studio: 'qa' | 'po'): string {
 }
 
 export function launcherLabel(
-  run: Pick<QaRun, 'summary'> | null,
+  run: Pick<ProjectQaRun, 'summary'> | null,
   title = 'QA checklist',
 ): string {
   return run ? `${title} · ${passedLabel(run)}` : title;
@@ -440,12 +439,11 @@ function signalTone(
 }
 
 export function automationSignal(
-  run: { automation?: unknown } | null,
+  run: Pick<ProjectQaRun, 'automation'> | null,
 ): AutomationSignal {
-  const automation = normalizeRunAutomation(run?.automation);
   const tone = signalTone([
-    automation.verify?.status ?? null,
-    automation.quality?.status ?? null,
+    run?.automation.verify?.status ?? null,
+    run?.automation.quality?.status ?? null,
   ]);
   return { tone, label: SIGNAL_LABELS[tone] };
 }

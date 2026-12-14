@@ -68,7 +68,7 @@ describe('UsageQuotaService', () => {
     new UsageQuotaService(
       makeDatabaseService(query, databaseEnabled),
       configService as never,
-      capabilityResolver as never,
+      capabilityResolver,
       directory as never,
       projectFootprint as never,
       runtimeUsage,

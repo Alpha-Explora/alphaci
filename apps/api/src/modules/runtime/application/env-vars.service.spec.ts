@@ -127,7 +127,7 @@ describe('EnvVarsService', () => {
         {
           provide: AuditEventPublisher,
           useValue: {
-            recordProjectEvent: jest.fn(),
+            recordBestEffort: jest.fn(),
             ...overrides.auditEventsService,
           },
         },
@@ -220,7 +220,7 @@ describe('EnvVarsService', () => {
     ).not.toContain('postgres://secret');
     expect(projectReferenceLookup.findProjectReference).not.toHaveBeenCalled();
     expect(appRoleLookup.findAppRole).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -349,7 +349,7 @@ describe('EnvVarsService', () => {
       'user-1',
       null,
     );
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -432,7 +432,7 @@ describe('EnvVarsService', () => {
 
         expect(error).toBeInstanceOf(ForbiddenException);
         expect((error as ForbiddenException).getResponse()).toMatchObject({
-          code: 'ENV_VARS_LEAD_ONLY',
+          code: 'ENV_VARS_ROLE_FORBIDDEN',
         });
       },
     );

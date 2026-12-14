@@ -2,19 +2,22 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { checklistsRepository } from '../../../../../src/features/checklists/data/checklists-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { projectsRepository } from '../../../../../src/features/projects/data/projects-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
-import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
+import {
+  normalizeProjectRun,
+  normalizeProjectRunCurrent,
+} from '../../../../../src/features/checklists/model/project-run-rules';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { QaStudioPanel } from '../../../../../src/features/checklists/studio/views/qa-studio-panel';
-import type { QaRun } from '../../../../../src/features/checklists/model/qa-run-types';
 import type {
   AppRole,
   ProjectBranchPreview,
+  ProjectQaRunItemWire,
 } from '../../../../../src/shared/api/contracts';
 import { checklist } from '../checklist-fixtures';
-import { apiErrorWith, promotionWire } from '../qa-promotion-fixtures';
+import { promotionWire } from '../qa-promotion-fixtures';
 
 jest.mock('@/features/capabilities/current', () => ({
   useCapabilities: jest.fn(() => ({ releaseGovernanceEnabled: true })),
@@ -27,9 +30,9 @@ jest.mock(
   }),
 );
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
+    qaPromotionRepository: {
       current: jest.fn(),
       create: jest.fn(),
       updateItem: jest.fn(),
@@ -64,7 +67,7 @@ jest.mock(
 const checklists = checklistsRepository as jest.Mocked<
   typeof checklistsRepository
 >;
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 const projects = projectsRepository as jest.Mocked<typeof projectsRepository>;
 const projectRuns = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
@@ -90,7 +93,7 @@ const PREVIEW: ProjectBranchPreview = branchPreview({
   surface: 'page',
 });
 
-function setup(promotion: unknown, run: QaRun | null = null) {
+function setup(promotion: unknown) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,
@@ -100,11 +103,6 @@ function setup(promotion: unknown, run: QaRun | null = null) {
   checklists.listForProject.mockResolvedValue({
     items: [checklist()],
     canManage: false,
-  });
-  runs.current.mockResolvedValue({
-    commitSha: '9f8e7d6c5b4a',
-    commitSource: 'deployment',
-    run,
   });
   runs.promotion.mockResolvedValue(promotion as never);
 }
@@ -174,6 +172,7 @@ async function click(element: Element | null | undefined) {
 
 import {
   headWire,
+  currentRunWire,
   projectRunWire,
   runItemWire,
   SHA_BE,
@@ -217,23 +216,10 @@ function projectGate(overrides: Record<string, unknown> = {}) {
 }
 
 describe('QA Studio — Project-level QA', () => {
-  it("verifies a repository filed under a Project on the Project's run, never a repository run", async () => {
-    setup(projectGate());
-    projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
-    );
-    const container = await studio('qa', PROJECT_SCOPE);
-    expect(container.textContent).toContain('QA testing');
-    expect(container.textContent).toContain('storefront');
-    expect(container.querySelectorAll('.pqa-group')).toHaveLength(2);
-    expect(runs.current).not.toHaveBeenCalled();
-    expect(checklists.listForProject).not.toHaveBeenCalled();
-  });
-
   it("shows the Project gate: the run, each repository's head and what blocks the merge", async () => {
     setup(projectGate());
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const container = await studio('lead', PROJECT_SCOPE);
     const { chip, popover: section } = readiness(container);
@@ -263,15 +249,7 @@ describe('QA Studio — Project-level QA', () => {
     ).toMatch(/QA signs the Project off Approved on its current uat build/);
   });
 
-  it('falls back to the repository run when the server has no Project runs', async () => {
-    setup(promotionWire());
-    projectRuns.current.mockRejectedValue(apiErrorWith(404));
-    const container = await studio('qa', PROJECT_SCOPE);
-    expect(runs.current).toHaveBeenCalled();
-    expect(container.textContent).toContain('Release smoke test');
-  });
-
-  it('blocks an unfiled repository and keeps its old runs as history', async () => {
+  it('blocks an unfiled repository: no run to start, only the notice', async () => {
     setup(
       projectGate({
         scope: 'unfiled',
@@ -287,25 +265,27 @@ describe('QA Studio — Project-level QA', () => {
     );
     expect(container.textContent).toContain('Not filed under a Project');
     expect(container.textContent).not.toContain('Start QA run on uat');
-    expect(container.textContent).toContain('No new repository runs');
+    expect(container.textContent).toContain('No Project to verify');
   });
 
   it('asks for a run on the moved heads when uat moved since the latest Project run', async () => {
     setup(projectGate());
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: null,
-        stale: true,
-        heads: [
-          headWire({
-            projectId: 'proj-be',
-            repoFullName: 'tone/orders-api',
-            runSha: SHA_BE,
-            currentSha: SHA_BE_NEW,
-            moved: true,
-          }),
-        ],
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: null,
+          stale: true,
+          heads: [
+            headWire({
+              projectId: 'proj-be',
+              repoFullName: 'tone/orders-api',
+              runSha: SHA_BE,
+              currentSha: SHA_BE_NEW,
+              moved: true,
+            }),
+          ],
+        }),
+      ),
     );
     const container = await studio('qa', PROJECT_SCOPE);
     expect(container.textContent).toContain(
@@ -320,10 +300,10 @@ describe('QA Studio — Project-level QA', () => {
 });
 
 const SIGNED_APPROVED = {
-  status: 'signed_off',
+  status: 'signed_off' as const,
   signoff: {
     id: 's1',
-    verdict: 'APPROVED',
+    verdict: 'APPROVED' as const,
     summary: null,
     conditions: null,
     signedBy: { id: 'u', login: 'ana-qa' },
@@ -348,12 +328,11 @@ const PASSED_ITEMS = [
   }),
 ];
 
-function accepted(id: string) {
+function accepted(): ProjectQaRunItemWire['poAcceptance'] {
   return {
     status: 'passed',
     acceptedBy: { id: 'po-1', login: 'pia-po' },
     acceptedAt: '2026-10-02T09:00:00Z',
-    id,
   };
 }
 
@@ -386,14 +365,16 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          items: [
-            runItemWire({ status: 'passed' }),
-            runItemWire({ id: 'run-item-2', position: 1 }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            items: [
+              runItemWire({ status: 'passed' }),
+              runItemWire({ id: 'run-item-2', position: 1 }),
+            ],
+          }),
         }),
-      }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
 
@@ -437,23 +418,25 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          items: [
-            runItemWire({
-              status: 'returned_to_dev',
-              defectSeverity: 'major',
-              notes: 'Card declined',
-              verifiedBy: { id: 'u', login: 'ana-qa' },
-            }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            items: [
+              runItemWire({
+                status: 'failed',
+                defectSeverity: 'major',
+                notes: 'Card declined',
+                verifiedBy: { id: 'u', login: 'ana-qa' },
+              }),
+            ],
+          }),
         }),
-      }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
     const item = container.querySelector('.po-check__item');
     expect(item?.querySelector('.qa-severity')).not.toBeNull();
-    expect(item?.textContent).toContain('Returned by @ana-qa');
+    expect(item?.textContent).toContain('Failed by @ana-qa');
     expect(item?.textContent).toContain('Card declined');
   });
 
@@ -471,9 +454,11 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({ ...SIGNED_APPROVED, items: PASSED_ITEMS }),
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ ...SIGNED_APPROVED, items: PASSED_ITEMS }),
+        }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
 
@@ -490,14 +475,12 @@ describe('PO Studio', () => {
         runItemWire({
           status: 'passed',
           rowVersion: 2,
-          poAcceptance: accepted('run-item-1'),
+          poAcceptance: accepted(),
         }),
         PASSED_ITEMS[1],
       ],
     });
-    projectRuns.acceptItem.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: reply }).run,
-    );
+    projectRuns.acceptItem.mockResolvedValue(normalizeProjectRun(reply));
     const promotionReads = runs.promotion.mock.calls.length;
     await click(
       buttonNamed(container.querySelectorAll('.po-check__item')[0]!, 'Pass'),
@@ -536,9 +519,11 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({ ...SIGNED_APPROVED, items: PASSED_ITEMS }),
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ ...SIGNED_APPROVED, items: PASSED_ITEMS }),
+        }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
 
@@ -577,9 +562,7 @@ describe('PO Studio', () => {
         PASSED_ITEMS[1],
       ],
     });
-    projectRuns.acceptItem.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: reopened }).run,
-    );
+    projectRuns.acceptItem.mockResolvedValue(normalizeProjectRun(reopened));
     typeInto(form.querySelector('textarea')!, 'Header is empty');
     await act(async () => form.requestSubmit());
     await settle();
@@ -622,23 +605,25 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          ...SIGNED_APPROVED,
-          items: [
-            runItemWire({
-              status: 'passed',
-              poAcceptance: accepted('run-item-1'),
-            }),
-            runItemWire({
-              id: 'run-item-2',
-              position: 1,
-              status: 'passed',
-              poAcceptance: accepted('run-item-2'),
-            }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            ...SIGNED_APPROVED,
+            items: [
+              runItemWire({
+                status: 'passed',
+                poAcceptance: accepted(),
+              }),
+              runItemWire({
+                id: 'run-item-2',
+                position: 1,
+                status: 'passed',
+                poAcceptance: accepted(),
+              }),
+            ],
+          }),
         }),
-      }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
 
@@ -664,9 +649,11 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({ items: [runItemWire()] }),
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ items: [runItemWire()] }),
+        }),
+      ),
     );
     const container = await studio('lead', PROJECT_SCOPE, {});
     const studioRoot = container.querySelector('.qa-studio')!;
@@ -701,7 +688,7 @@ describe('PO Studio', () => {
       }),
     );
     projectRuns.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: null }),
+      normalizeProjectRunCurrent(currentRunWire({ run: null })),
     );
     const container = await studio('lead', { kind: 'repository' }, {});
     expect(container.textContent).toContain(

@@ -31,6 +31,7 @@ const DETAIL: PullRequestDetailResponse = {
   repoFullName: 'org/repo',
   checks: [],
   viewerIsAuthor: true,
+  conflicts: null,
   pullRequest: {
     number: 1,
     title: 'Logistics management platform',

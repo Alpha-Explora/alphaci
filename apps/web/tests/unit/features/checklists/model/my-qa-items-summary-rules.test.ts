@@ -1,34 +1,16 @@
 import {
   checklistsTabShowsMyItems,
-  EMPTY_MY_QA_ITEMS_SUMMARY,
   myQaItemsDestination,
   myQaItemsSummaryTotal,
   projectMyItemsSummary,
-  repositoryMyItemsSummary,
   summaryChipLabel,
 } from '../../../../../src/features/checklists/model/my-qa-items-summary-rules';
-import {
-  myItemsCount,
-  normalizeMyQaItems,
-} from '../../../../../src/features/checklists/model/qa-my-items-rules';
 import type { ProjectMyItems } from '../../../../../src/features/checklists/model/project-run-types';
-import type { QaRunItemStatus } from '../../../../../src/features/checklists/model/qa-run-types';
 import {
   REPOSITORY_SCOPE,
   withProjectOnPage,
   type QaScope,
 } from '../../../../../src/features/checklists/model/qa-scope';
-import { runItem } from '../qa-run-fixtures';
-
-function entry(position: number, status: QaRunItemStatus) {
-  return {
-    runId: 'run-1',
-    branch: 'uat',
-    commitSha: '9f8e7d6c5b4a',
-    checklistName: 'Release smoke test',
-    item: { ...runItem(position, { targetPersona: 'developer' }), status },
-  };
-}
 
 function feed(count: number): ProjectMyItems['returned'] {
   return Array.from({ length: count }, (_, index) => ({
@@ -58,35 +40,6 @@ describe('projectMyItemsSummary', () => {
       readyForQa: 0,
     });
     expect(myQaItemsSummaryTotal(counts)).toBe(7);
-  });
-});
-
-describe('repositoryMyItemsSummary', () => {
-  it('folds returned items and developer items into the four buckets', () => {
-    const data = normalizeMyQaItems({
-      returned: [entry(0, 'returned_to_dev'), entry(1, 'pending')],
-      developerItems: [
-        entry(2, 'pending'),
-        entry(3, 'in_progress'),
-        entry(4, 'failed'),
-        entry(5, 'blocked'),
-        entry(6, 'passed'),
-      ],
-    });
-    const counts = repositoryMyItemsSummary(data);
-    expect(counts).toEqual({
-      returned: 1,
-      inProgress: 3,
-      todo: 1,
-      readyForQa: 2,
-    });
-    expect(myQaItemsSummaryTotal(counts)).toBe(myItemsCount(data));
-  });
-
-  it('is all zeros for empty lists', () => {
-    expect(
-      repositoryMyItemsSummary({ returned: [], developerItems: [] }),
-    ).toEqual(EMPTY_MY_QA_ITEMS_SUMMARY);
   });
 });
 

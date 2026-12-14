@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { qaRunsRepository } from '../../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../../src/features/checklists/data/qa-promotion-repository';
 import { OverviewTab } from '../../../../../../src/features/projects/detail/views/overview-tab';
 import type { ProjectDetailTabsViewModel } from '../../../../../../src/features/projects/detail/view-models/use-project-detail-tabs-view-model';
 import type {
@@ -11,9 +11,9 @@ import type {
 import { readyWire } from '../../../checklists/qa-promotion-fixtures';
 
 jest.mock(
-  '../../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: { promotion: jest.fn(), mergePromotion: jest.fn() },
+    qaPromotionRepository: { promotion: jest.fn(), mergePromotion: jest.fn() },
   }),
 );
 const summaryProps: Array<Record<string, unknown>> = [];
@@ -30,7 +30,7 @@ jest.mock('@/features/capabilities/current', () => ({
   useCapabilities: jest.fn(() => ({ releaseGovernanceEnabled: true })),
 }));
 
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 
 const PROJECT = {
   id: 'p1',
@@ -163,7 +163,6 @@ describe('Overview contents', () => {
     expect(summaryProps).toHaveLength(1);
     const props = summaryProps[0];
     expect(props.enabled).toBe(true);
-    expect(props.projectId).toBe('p1');
     (props.onOpenChecklists as () => void)();
     expect(openMyQaItems).toHaveBeenCalledTimes(1);
   });

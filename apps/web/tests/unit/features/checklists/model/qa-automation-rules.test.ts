@@ -1,58 +1,36 @@
 import {
-  AUTOMATED_DIFFERS_HINT,
-  UNCONFIRMED_PASS_HINT,
   automatedBadgeLabel,
-  automatedCellNote,
-  automatedDiffers,
-  automatedScopeLabel,
-  automatedSentence,
-  automatedSourceLabel,
   automatedStatusLabel,
   automatedStatusTone,
-  automationStages,
   dispatchBlockedReason,
-  dispatchConfirmation,
   dispatchError,
-  dispatchMovedWarning,
   failuresToggleLabel,
   hasStageResults,
   isUnconfirmedPass,
-  itemScopeLabel,
   listedFailures,
   MAX_LISTED_FAILURES,
-  noAutomationText,
   normalizeAutomatedResult,
-  normalizeDispatch,
   normalizeFailure,
   normalizeRunAutomation,
   stageTestCases,
   qaSignInHref,
   roleCanDispatch,
-  stageCoverage,
-  stageName,
   stagePassShare,
-  stageResultFor,
   stageRunLabel,
   stageRunTone,
   stageTestsLabel,
-  stageTitle,
-  unlinkedSentence,
-  unlinkedStageNote,
   unlistedFailuresNote,
   verifySettledSince,
 } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import type {
   QaAutomatedItemResult,
-  QaAutomatedScope,
   QaAutomatedStatus,
-  QaStageResult,
   QaStageTests,
 } from '../../../../../src/features/checklists/model/qa-automation-types';
 import { ApiError } from '../../../../../src/shared/api/request';
 import {
   automated,
   automation,
-  qualitySuccess,
   RUN_URL,
   verifyFailure,
 } from '../qa-automation-fixtures';
@@ -86,18 +64,6 @@ function tests(overrides: Partial<QaStageTests> = {}): QaStageTests {
   };
 }
 
-function stage(overrides: Partial<QaStageResult> = {}): QaStageResult {
-  return {
-    stage: 'verify',
-    status: 'failure',
-    runId: 1,
-    runUrl: null,
-    reportedAt: null,
-    tests: null,
-    ...overrides,
-  };
-}
-
 describe('labels', () => {
   it('names every automated status with its tone', () => {
     const expected: Array<[QaAutomatedStatus, string, string]> = [
@@ -112,28 +78,6 @@ describe('labels', () => {
     }
     expect(automatedStatusLabel('bogus' as QaAutomatedStatus)).toBe('Unknown');
     expect(automatedStatusTone('bogus' as QaAutomatedStatus)).toBe('neutral');
-  });
-
-  it('words the scope and the source', () => {
-    expect(automatedScopeLabel('spec')).toBe('This spec');
-    expect(automatedScopeLabel('suite')).toBe('Whole suite');
-    expect(automatedScopeLabel('stage')).toBe('Stage result');
-    expect(automatedScopeLabel(null)).toBeNull();
-    expect(automatedScopeLabel('bogus' as QaAutomatedScope)).toBeNull();
-    expect(automatedSourceLabel('playwright')).toBe('Playwright E2E');
-    expect(automatedSourceLabel('unit_test')).toBe('Unit test');
-    expect(automatedSourceLabel('bruno')).toBe('Bruno API');
-    expect(automatedSourceLabel(null)).toBe('Automated test');
-    expect(automatedSourceLabel('jest' as never)).toBe('Automated test');
-  });
-
-  it('titles the stages by what they run', () => {
-    expect(stageTitle('verify')).toBe('Verify — browser & API tests');
-    expect(stageTitle('quality')).toBe('Quality — unit tests');
-    expect(stageName('quality')).toBe('Quality');
-    expect(stageCoverage('verify')).toBe('browser & API tests');
-    expect(stageName('lint' as never)).toBe('lint');
-    expect(stageCoverage('lint' as never)).toBe('tests');
   });
 
   it('labels a stage run, with unknown for anything unrecognised', () => {
@@ -184,120 +128,25 @@ describe('normalizeRunAutomation', () => {
     expect(hasStageResults(result)).toBe(true);
   });
 
-  it.each([undefined, null, 'nope', 42, [], {}])(
-    'tolerates an absent or malformed automation (%p)',
-    (raw) => {
-      const result = normalizeRunAutomation(raw);
-      expect(result).toEqual({ verify: null, quality: null });
-      expect(hasStageResults(result)).toBe(false);
-    },
-  );
-
-  it('turns every missing or wrongly typed stage field into null', () => {
-    const result = normalizeRunAutomation({
-      verify: {},
-      quality: {
-        status: 'queued',
-        runId: '7',
-        runUrl: 3,
-        reportedAt: 'yesterday',
-        tests: 'x',
-      },
-    });
-    expect(result.verify).toEqual({
-      stage: 'verify',
-      status: null,
-      runId: null,
-      runUrl: null,
-      reportedAt: null,
-      tests: null,
-    });
-    expect(result.quality).toEqual({
-      stage: 'quality',
-      status: null,
-      runId: null,
-      runUrl: null,
-      reportedAt: null,
-      tests: null,
-    });
-  });
-
-  it('takes the stage from the key, not the payload', () => {
-    expect(
-      normalizeRunAutomation({
-        verify: { stage: 'quality', status: 'success' },
-      }).verify?.stage,
-    ).toBe('verify');
-  });
-
   it('keeps only http(s) run links', () => {
-    const link = (runUrl: unknown) =>
-      normalizeRunAutomation({ verify: { runUrl } }).verify?.runUrl;
+    const link = (runUrl: string) =>
+      normalizeRunAutomation({
+        verify: verifyFailure({ runUrl }),
+        quality: null,
+      }).verify?.runUrl;
     expect(link('javascript:alert(1)')).toBeNull();
     expect(link('//evil.example.com')).toBeNull();
     expect(link('https://')).toBeNull();
-    expect(link('  https://github.com/a/b/actions/runs/1  ')).toBe(
+    expect(link('https://github.com/a/b/actions/runs/1')).toBe(
       'https://github.com/a/b/actions/runs/1',
     );
   });
 
-  it('normalises partial test counts and failures', () => {
-    const result = normalizeRunAutomation({
-      verify: {
-        tests: {
-          total: 12.9,
-          passed: -1,
-          failures: [
-            { name: 'a' },
-            { message: 'no name' },
-            null,
-            { name: '  ' },
-            { name: 'b', message: 3 },
-          ],
-          failuresTruncated: 'yes',
-        },
-      },
-    });
-    expect(result.verify?.tests).toEqual({
-      total: 12,
-      passed: null,
-      failed: null,
-      failures: [
-        { name: 'a', message: '' },
-        { name: 'b', message: '' },
-      ],
-      failuresTruncated: false,
-      passes: null,
-      cases: null,
-    });
-    expect(
-      normalizeRunAutomation({ verify: { tests: { failures: 'x' } } }).verify
-        ?.tests?.failures,
-    ).toEqual([]);
-  });
-
-  it('lists the stages in display order and finds one by name', () => {
-    const result = normalizeRunAutomation({ quality: qualitySuccess() });
-    expect(
-      automationStages(result).map((entry) => [
-        entry.stage,
-        entry.result?.status ?? null,
-      ]),
-    ).toEqual([
-      ['verify', null],
-      ['quality', 'success'],
-    ]);
-    expect(stageResultFor(result, 'quality')?.status).toBe('success');
-    expect(stageResultFor(result, null)).toBeNull();
-  });
-
-  it('names a failure only when it has a name', () => {
+  it('trims a failure message', () => {
     expect(normalizeFailure({ name: 'x', message: ' boom ' })).toEqual({
       name: 'x',
       message: 'boom',
     });
-    expect(normalizeFailure({ message: 'boom' })).toBeNull();
-    expect(normalizeFailure('x')).toBeNull();
   });
 });
 
@@ -319,169 +168,11 @@ describe('normalizeAutomatedResult', () => {
       inferred: false,
     });
   });
-
-  it.each([undefined, null, 'failed', 1, []])(
-    'is null for a manual item or junk (%p)',
-    (raw) => {
-      expect(normalizeAutomatedResult(raw)).toBeNull();
-    },
-  );
-
-  it('reads an object with nothing recognisable as unknown, never as hidden', () => {
-    expect(normalizeAutomatedResult({})).toEqual({
-      source: null,
-      stage: null,
-      status: 'unknown',
-      scope: null,
-      matchedSpec: null,
-      failure: null,
-      runId: null,
-      runUrl: null,
-      reportedAt: null,
-      inferred: false,
-    });
-    expect(
-      normalizeAutomatedResult({
-        status: 'flaky',
-        scope: 'file',
-        source: 'cypress',
-      }),
-    ).toMatchObject({
-      status: 'unknown',
-      scope: null,
-      source: null,
-    });
-  });
-});
-
-describe('normalizeDispatch', () => {
-  it('reads the 202 body', () => {
-    expect(
-      normalizeDispatch({
-        workflowFile: 'verify.yml',
-        ref: 'main',
-        headSha: 'abc',
-        targetsRunCommit: false,
-      }),
-    ).toEqual({
-      workflowFile: 'verify.yml',
-      ref: 'main',
-      headSha: 'abc',
-      targetsRunCommit: false,
-    });
-  });
-
-  it('tolerates an empty 202', () => {
-    for (const raw of [undefined, null, {}, { targetsRunCommit: 'no' }]) {
-      expect(normalizeDispatch(raw)).toEqual({
-        workflowFile: null,
-        ref: null,
-        headSha: null,
-        targetsRunCommit: null,
-      });
-    }
-  });
-});
-
-describe('automatedSentence — every status × scope', () => {
-  const verifyStage = stage({ status: 'failure', tests: tests() });
-
-  it.each<[QaAutomatedStatus, QaAutomatedScope | null, string]>([
-    ['passed', 'spec', 'Automated: passed in e2e/checkout.spec.ts'],
-    ['passed', 'suite', 'Automated: passed (whole suite green)'],
-    ['passed', 'stage', 'Automated: verify stage passed'],
-    ['passed', null, 'Automated: passed'],
-    ['failed', 'spec', 'Automated: failed in e2e/checkout.spec.ts'],
-    ['failed', 'suite', 'Automated: failed (whole suite has failures)'],
-    ['failed', 'stage', 'Automated: verify stage failed'],
-    ['failed', null, 'Automated: failed'],
-    ['unknown', 'spec', 'Automated: unknown — CI could not tell for this item'],
-    [
-      'unknown',
-      'suite',
-      'Automated: unknown — CI could not tell for this item',
-    ],
-    [
-      'unknown',
-      'stage',
-      'Automated: unknown — CI could not tell for this item',
-    ],
-    ['unknown', null, 'Automated: unknown — CI could not tell for this item'],
-    ['not_run', 'spec', 'Automated: not run for a1b2c3d yet'],
-    ['not_run', 'suite', 'Automated: not run for a1b2c3d yet'],
-    ['not_run', 'stage', 'Automated: not run for a1b2c3d yet'],
-    ['not_run', null, 'Automated: not run for a1b2c3d yet'],
-  ])('%s at %s scope', (status, scope, sentence) => {
-    expect(
-      automatedSentence(item({ status, scope }), {
-        commitSha: 'a1b2c3d4e5f6',
-        stageResult: verifyStage,
-      }),
-    ).toBe(sentence);
-  });
-
-  it('falls back when the matched spec or stage is missing', () => {
-    expect(
-      automatedSentence(item({ status: 'passed', matchedSpec: null })),
-    ).toBe('Automated: passed (this spec)');
-    expect(
-      automatedSentence(item({ status: 'failed', matchedSpec: null })),
-    ).toBe('Automated: failed (this spec)');
-    expect(
-      automatedSentence(
-        item({ status: 'failed', scope: 'stage', stage: null }),
-      ),
-    ).toBe('Automated: CI stage failed');
-    expect(
-      automatedSentence(
-        item({ status: 'passed', scope: 'stage', source: 'bruno' }),
-      ),
-    ).toBe('Automated: verify stage passed');
-  });
-
-  it('says why a result is unknown', () => {
-    const unknown = item({ status: 'unknown' });
-    expect(
-      automatedSentence(unknown, { stageResult: stage({ status: 'running' }) }),
-    ).toBe('Automated: unknown — verify is still running');
-    expect(
-      automatedSentence(unknown, {
-        stageResult: stage({ tests: tests({ failuresTruncated: true }) }),
-      }),
-    ).toBe('Automated: unknown — more failures than listed');
-    expect(automatedSentence(unknown)).toBe(
-      'Automated: unknown — CI could not tell for this item',
-    );
-  });
-
-  it('says not run for this commit without a sha', () => {
-    expect(automatedSentence(item({ status: 'not_run' }))).toBe(
-      'Automated: not run for this commit yet',
-    );
-  });
-});
-
-describe('automatedDiffers', () => {
-  it('flags only a passed/failed disagreement', () => {
-    expect(automatedDiffers('passed', 'failed')).toBe(true);
-    expect(automatedDiffers('failed', 'passed')).toBe(true);
-    expect(automatedDiffers('passed', 'passed')).toBe(false);
-    expect(automatedDiffers('failed', 'failed')).toBe(false);
-    expect(automatedDiffers('pending', 'failed')).toBe(false);
-    expect(automatedDiffers('blocked', 'passed')).toBe(false);
-    expect(automatedDiffers('passed', 'unknown')).toBe(false);
-    expect(automatedDiffers('failed', 'not_run')).toBe(false);
-    expect(AUTOMATED_DIFFERS_HINT).toBe(
-      'Automated result differs from the recorded status',
-    );
-  });
 });
 
 describe('stage figures', () => {
-  it('says passed out of total only when both are known', () => {
+  it('says passed out of total', () => {
     expect(stageTestsLabel(tests())).toBe('18 / 20 passed');
-    expect(stageTestsLabel(tests({ total: null }))).toBeNull();
-    expect(stageTestsLabel(tests({ passed: null }))).toBeNull();
     expect(stageTestsLabel(null)).toBeNull();
   });
 
@@ -489,7 +180,6 @@ describe('stage figures', () => {
     expect(stagePassShare(tests())).toBe(90);
     expect(stagePassShare(tests({ passed: 30 }))).toBe(100);
     expect(stagePassShare(tests({ total: 0, passed: 0 }))).toBeNull();
-    expect(stagePassShare(tests({ passed: null }))).toBeNull();
     expect(stagePassShare(null)).toBeNull();
   });
 
@@ -519,7 +209,7 @@ describe('stage figures', () => {
     ).toBe('1 more failure not listed.');
     expect(
       unlistedFailuresNote(
-        tests({ failures: twenty, failed: null, failuresTruncated: true }),
+        tests({ failures: twenty, failed: 20, failuresTruncated: true }),
       ),
     ).toBe('More failures than listed — open the run for the full list.');
   });
@@ -537,7 +227,7 @@ describe('stage figures', () => {
       failuresToggleLabel(tests({ failures: two, failed: 23 }), false),
     ).toBe('Show 2 of 23 failures');
     expect(
-      failuresToggleLabel(tests({ failures: two, failed: null }), false),
+      failuresToggleLabel(tests({ failures: two, failed: 2 }), false),
     ).toBe('Show 2 failures');
     expect(
       failuresToggleLabel(tests({ failures: [], failed: 5 }), false),
@@ -553,24 +243,9 @@ describe('stage figures', () => {
     ).toBeNull();
     expect(unlistedFailuresNote(null)).toBeNull();
   });
-
-  it('words the empty state with the branch and short sha', () => {
-    expect(noAutomationText('main', 'a1b2c3d4e5f6')).toBe(
-      'No automated results for main @ a1b2c3d yet.',
-    );
-    expect(noAutomationText('main', null)).toBe(
-      'No automated results for main yet.',
-    );
-  });
 });
 
 describe('dispatch copy', () => {
-  const run = {
-    branch: 'main',
-    commitSha: 'a1b2c3d4e5f6',
-    status: 'open' as const,
-  };
-
   it('offers Run Playwright to the roles that start runs', () => {
     expect(roleCanDispatch('qa')).toBe(true);
     expect(roleCanDispatch('lead')).toBe(true);
@@ -584,52 +259,6 @@ describe('dispatch copy', () => {
     expect(dispatchBlockedReason({ status: 'signed_off' })).toBe(
       'This run is signed off, so Playwright cannot run on it until it is reopened.',
     );
-  });
-
-  it("confirms on the ref, falling back to the run's branch", () => {
-    const started = normalizeDispatch({
-      ref: 'release/1.2',
-      headSha: 'a1b2c3d4',
-      targetsRunCommit: true,
-    });
-    expect(dispatchConfirmation(started, run)).toBe(
-      'Playwright started on release/1.2. Results appear here when the run reports.',
-    );
-    expect(dispatchConfirmation(normalizeDispatch({}), run)).toBe(
-      'Playwright started on main. Results appear here when the run reports.',
-    );
-  });
-
-  it("warns when the branch has moved past the run's commit", () => {
-    const moved = normalizeDispatch({
-      ref: 'main',
-      headSha: '9f8e7d6c5b4a',
-      targetsRunCommit: false,
-    });
-    expect(dispatchMovedWarning(moved, run)).toBe(
-      "The branch has moved to 9f8e7d6 — results will attach to that commit, not this run's a1b2c3d.",
-    );
-    expect(
-      dispatchMovedWarning(normalizeDispatch({ targetsRunCommit: false }), run),
-    ).toBe(
-      "The branch has moved since this run started — results will attach to the newer commit, not this run's a1b2c3d.",
-    );
-    expect(
-      dispatchMovedWarning(
-        normalizeDispatch({ headSha: '9f8e7d6', targetsRunCommit: true }),
-        run,
-      ),
-    ).toBeNull();
-  });
-
-  it('compares shas itself when an older backend omits targetsRunCommit', () => {
-    expect(
-      dispatchMovedWarning(normalizeDispatch({ headSha: '9f8e7d6c' }), run),
-    ).toMatch(/moved to 9f8e7d6/);
-    expect(
-      dispatchMovedWarning(normalizeDispatch({ headSha: 'A1B2C3D' }), run),
-    ).toBeNull();
-    expect(dispatchMovedWarning(normalizeDispatch({}), run)).toBeNull();
   });
 
   it('maps each dispatch error to a clear message', () => {
@@ -790,6 +419,7 @@ describe('verifySettledSince', () => {
   it('is true once verify reported, finished, after the dispatch', () => {
     const after = normalizeRunAutomation({
       verify: verifyFailure({ reportedAt: '2026-09-25T07:03:00.000Z' }),
+      quality: null,
     });
     expect(verifySettledSince(after, since)).toBe(true);
   });
@@ -797,7 +427,7 @@ describe('verifySettledSince', () => {
   it('ignores an older report, a running one, and none at all', () => {
     expect(
       verifySettledSince(
-        normalizeRunAutomation({ verify: verifyFailure() }),
+        normalizeRunAutomation({ verify: verifyFailure(), quality: null }),
         since,
       ),
     ).toBe(false);
@@ -808,18 +438,22 @@ describe('verifySettledSince', () => {
             status: 'running',
             reportedAt: '2026-09-25T07:03:00.000Z',
           }),
+          quality: null,
         }),
         since,
       ),
     ).toBe(false);
-    expect(verifySettledSince(normalizeRunAutomation(undefined), since)).toBe(
-      false,
-    );
+    expect(
+      verifySettledSince(
+        normalizeRunAutomation({ verify: null, quality: null }),
+        since,
+      ),
+    ).toBe(false);
   });
 });
 
 describe('an inferred (unconfirmed) Playwright pass', () => {
-  it('reads the flag only when it is exactly true', () => {
+  it('reads the flag', () => {
     expect(
       normalizeAutomatedResult(
         automated({ status: 'passed', failure: null, inferred: true }),
@@ -828,12 +462,6 @@ describe('an inferred (unconfirmed) Playwright pass', () => {
     expect(
       normalizeAutomatedResult(automated({ status: 'passed', failure: null }))
         ?.inferred,
-    ).toBe(false);
-    expect(
-      normalizeAutomatedResult({
-        ...automated({ status: 'passed' }),
-        inferred: 'true',
-      })?.inferred,
     ).toBe(false);
   });
 
@@ -846,21 +474,6 @@ describe('an inferred (unconfirmed) Playwright pass', () => {
     );
     expect(isUnconfirmedPass(item({ status: 'failed', inferred: true }))).toBe(
       false,
-    );
-  });
-
-  it('labels and explains it, leaving a confirmed pass unchanged', () => {
-    expect(automatedBadgeLabel('passed', true)).toBe('Passed (not confirmed)');
-    expect(automatedBadgeLabel('passed')).toBe('Passed');
-    expect(automatedBadgeLabel('failed', true)).toBe('Failed');
-    expect(automatedSentence(item({ status: 'passed', inferred: true }))).toBe(
-      'Automated: passed in e2e/checkout.spec.ts (not confirmed)',
-    );
-    expect(automatedSentence(item({ status: 'passed' }))).toBe(
-      'Automated: passed in e2e/checkout.spec.ts',
-    );
-    expect(UNCONFIRMED_PASS_HINT).toBe(
-      "Older pipeline: this test wasn't in the failure list, but its pass wasn't reported. Update the pipeline to confirm passes.",
     );
   });
 });
@@ -902,13 +515,14 @@ describe('stageTestCases', () => {
 
   it('reads the records and the names off the wire', () => {
     const tests = normalizeRunAutomation({
-      verify: {
+      verify: verifyFailure({
         tests: {
           ...base,
-          passes: ['a > fine', 3],
-          cases: [{ title: 'a > fine', status: 'passed' }, { nope: 1 }],
+          passes: ['a > fine'],
+          cases: [{ title: 'a > fine', status: 'passed' }],
         },
-      },
+      }),
+      quality: null,
     }).verify?.tests;
     expect(tests?.passes).toEqual(['a > fine']);
     expect(tests?.cases).toEqual([
@@ -918,25 +532,12 @@ describe('stageTestCases', () => {
 });
 
 describe('an unlinked item (no test identifier)', () => {
-  const unlinked = item({
-    status: 'unlinked',
-    scope: 'stage',
-    matchedSpec: null,
-    failure: null,
-  });
-
-  it('parses the status the backend sends, and still survives an unknown one', () => {
+  it('reads the status the backend sends', () => {
     expect(
-      normalizeAutomatedResult({
-        source: 'playwright',
-        stage: 'verify',
-        status: 'unlinked',
-        scope: 'stage',
-      })?.status,
+      normalizeAutomatedResult(
+        automated({ status: 'unlinked', scope: 'stage', matchedSpec: null }),
+      ).status,
     ).toBe('unlinked');
-    expect(normalizeAutomatedResult({ status: 'something_new' })?.status).toBe(
-      'unknown',
-    );
   });
 
   it('reads neutral, never as a pass', () => {
@@ -946,88 +547,5 @@ describe('an unlinked item (no test identifier)', () => {
     expect(isUnconfirmedPass({ status: 'unlinked', inferred: true })).toBe(
       false,
     );
-  });
-
-  it('says to check it by hand, whatever the stage did', () => {
-    const context = {
-      commitSha: 'a1b2c3d',
-      stageResult: stage({ status: 'success' }),
-    };
-    expect(automatedSentence(unlinked, context)).toBe(
-      'Not linked to a Playwright test. Check this by hand.',
-    );
-    expect(
-      automatedSentence(
-        item({ ...unlinked, source: 'unit_test', stage: 'quality' }),
-        context,
-      ),
-    ).toBe('Not linked to a unit test. Check this by hand.');
-    expect(
-      automatedSentence(item({ ...unlinked, source: null, stage: 'quality' })),
-    ).toBe('Not linked to a unit test. Check this by hand.');
-    expect(automatedSentence(item({ ...unlinked, source: 'bruno' }))).toBe(
-      'Not linked to an API test. Check this by hand.',
-    );
-    expect(
-      automatedSentence(item({ ...unlinked, source: null, stage: null })),
-    ).toBe('Not linked to a Playwright test. Check this by hand.');
-    expect(unlinkedSentence({ source: 'unit_test', stage: null })).toBe(
-      'Not linked to a unit test. Check this by hand.',
-    );
-  });
-
-  it("keeps the stage verdict as context that is plainly not the item's", () => {
-    expect(unlinkedStageNote(unlinked, stage({ status: 'success' }))).toBe(
-      'For context: the Verify stage passed, but no test in it is linked to this item.',
-    );
-    expect(unlinkedStageNote(unlinked, stage({ status: 'failure' }))).toBe(
-      'For context: the Verify stage failed, but no test in it is linked to this item.',
-    );
-    expect(
-      unlinkedStageNote(
-        item({ ...unlinked, stage: 'quality' }),
-        stage({ stage: 'quality', status: 'running' }),
-      ),
-    ).toBe(
-      'For context: the Quality stage is still running, but no test in it is linked to this item.',
-    );
-    expect(unlinkedStageNote(unlinked, stage({ status: 'cancelled' }))).toBe(
-      'For context: the Verify stage was cancelled, but no test in it is linked to this item.',
-    );
-    expect(unlinkedStageNote(unlinked, null)).toBeNull();
-    expect(unlinkedStageNote(unlinked, stage({ status: null }))).toBeNull();
-    expect(
-      unlinkedStageNote(
-        item({ ...unlinked, stage: null }),
-        stage({ status: 'success' }),
-      ),
-    ).toBeNull();
-    expect(
-      unlinkedStageNote(
-        item({ status: 'passed', scope: 'stage' }),
-        stage({ status: 'success' }),
-      ),
-    ).toBeNull();
-  });
-
-  it("drops the 'Stage result' scope and prints the sentence in report cells", () => {
-    expect(itemScopeLabel(unlinked)).toBeNull();
-    expect(itemScopeLabel(item({ status: 'passed', scope: 'stage' }))).toBe(
-      'Stage result',
-    );
-    expect(automatedCellNote(unlinked)).toBe(
-      'Not linked to a Playwright test. Check this by hand.',
-    );
-    expect(automatedCellNote(item({ status: 'failed', scope: 'spec' }))).toBe(
-      'This spec',
-    );
-    expect(
-      automatedCellNote(item({ status: 'passed', scope: null })),
-    ).toBeNull();
-  });
-
-  it('never differs from a recorded status', () => {
-    expect(automatedDiffers('passed', 'unlinked')).toBe(false);
-    expect(automatedDiffers('failed', 'unlinked')).toBe(false);
   });
 });

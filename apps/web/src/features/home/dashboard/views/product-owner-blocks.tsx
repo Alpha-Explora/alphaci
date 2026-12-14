@@ -6,14 +6,12 @@ import type { ReactNode } from 'react';
 import {
   countLabel,
   mergedLabel,
-  runStatusBadge,
   signedOffLine,
   verdictBadge,
 } from '../../model/home-label-rules';
 import { homeBlockState } from '../../model/home-layout-rules';
 import type {
   AttentionRow,
-  LegacyRunRow,
   OpenRunRow,
   ProductionView,
   ReadyForProductionRow,
@@ -67,22 +65,6 @@ function OpenRunLink({ row }: Readonly<{ row: OpenRunRow }>) {
   );
 }
 
-function LegacyRunLink({ row }: Readonly<{ row: LegacyRunRow }>) {
-  const badge = runStatusBadge(row.status, null);
-  return (
-    <Link href={row.href} className="team-project-row">
-      <StatusDot tone={badge.tone} />
-      <span className="team-project-copy">
-        <strong>{row.name}</strong>
-        <small>QA testing {badge.label.toLowerCase()}</small>
-      </span>
-      <span className={`team-status-badge team-status-badge--${badge.tone}`}>
-        {badge.label}
-      </span>
-    </Link>
-  );
-}
-
 function ReadyList({
   production,
   reduced,
@@ -118,29 +100,10 @@ function StillVerifying({
   );
 }
 
-function LegacyList({
-  production,
-  reduced,
-}: Readonly<{ production: ProductionView; reduced: boolean | null }>) {
-  if (!production.legacy.length)
-    return <EmptyLine>No Project is in QA testing yet.</EmptyLine>;
-  return (
-    <HomeRowList label="Projects in QA testing" reduced={reduced}>
-      {production.legacy.map((row) => (
-        <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-          <LegacyRunLink row={row} />
-        </HomeRow>
-      ))}
-    </HomeRowList>
-  );
-}
-
 function ProductionBody({
   production,
   reduced,
 }: Readonly<{ production: ProductionView; reduced: boolean | null }>) {
-  if (production.mode === 'legacy')
-    return <LegacyList production={production} reduced={reduced} />;
   return (
     <>
       <ReadyList production={production} reduced={reduced} />

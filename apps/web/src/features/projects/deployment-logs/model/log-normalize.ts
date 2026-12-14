@@ -16,8 +16,6 @@ const SOURCES: ReadonlySet<string> = new Set([
   'simulated',
 ]);
 
-export const LEGACY_LOG_FILTERS: readonly LogFilterKey[] = ['type'];
-
 type Raw = Record<string, unknown>;
 
 function text(value: unknown): string {
@@ -84,7 +82,7 @@ function cursor(value: unknown): DeploymentLogsResponse['next'] {
 function filters(value: unknown): LogFilterKey[] {
   return Array.isArray(value)
     ? (value.filter((entry) => typeof entry === 'string') as LogFilterKey[])
-    : [...LEGACY_LOG_FILTERS];
+    : [];
 }
 
 function reason(value: unknown): { reason?: string } {

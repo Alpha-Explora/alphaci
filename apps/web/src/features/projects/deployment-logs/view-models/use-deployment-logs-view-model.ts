@@ -34,7 +34,6 @@ import {
   stateFor,
   type LogState,
 } from '../model/log-state';
-import { LEGACY_LOG_FILTERS } from '../model/log-normalize';
 import { useHiddenPause } from './use-hidden-pause';
 
 export const LOG_SEARCH_DEBOUNCE_MS = 350;
@@ -108,7 +107,7 @@ function readState(state: LogState, key: string, on: boolean) {
     source: state.source,
     reason: state.reason,
     rateLimitedUntil: state.rateLimitedUntil,
-    supportedFilters: state.filters ?? LEGACY_LOG_FILTERS,
+    supportedFilters: state.filters ?? [],
     atLive: state.buffer.atLive,
     error: state.error,
   };

@@ -1,8 +1,9 @@
-import { errorStatus, oneOf, text, type Loose } from './wire-readers';
+import { errorStatus } from './wire-readers';
 import { qaCodeMessage } from './qa-error-messages';
 import type {
   BacklogPriority,
   RequirementItem,
+  RequirementItemWire,
   RequirementProgress,
 } from './requirement-types';
 
@@ -25,14 +26,10 @@ export function priorityLabel(priority: BacklogPriority): string {
 }
 
 export function scheduleFrom(
-  raw: Loose,
+  wire: Pick<RequirementItemWire, 'dueDate' | 'priority'>,
 ): Pick<RequirementItem, 'dueDate' | 'priority'> {
-  if (!('dueDate' in raw) && !('priority' in raw)) return {};
-  const dueDate = text(raw.dueDate);
-  return {
-    dueDate: dueDate && /^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate : null,
-    priority: oneOf(raw.priority, BACKLOG_PRIORITIES),
-  };
+  if (wire.dueDate === undefined && wire.priority === undefined) return {};
+  return { dueDate: wire.dueDate ?? null, priority: wire.priority ?? null };
 }
 
 export function canSchedule(item: Pick<RequirementItem, 'dueDate'>): boolean {
@@ -120,6 +117,6 @@ export function scheduleErrorMessage(cause: unknown): string {
   if (errorStatus(cause) === 403)
     return 'Only a Product owner or admin can schedule stories.';
   if (errorStatus(cause) === 404)
-    return 'This story could not be found, or this server cannot schedule stories yet.';
+    return 'This story could not be found. Reload the backlog.';
   return 'The schedule could not be saved. Try again in a moment.';
 }

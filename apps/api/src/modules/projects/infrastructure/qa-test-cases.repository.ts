@@ -234,7 +234,8 @@ export class QaTestCasesRepository {
         );
       await client.query(
         `SELECT id FROM projects.qa_verification_runs
-        WHERE iteration_id = $1 AND status = 'open' ORDER BY id FOR SHARE;`,
+        WHERE scope = 'project' AND iteration_id = $1 AND status = 'open'
+        ORDER BY id FOR SHARE;`,
         [iterationId],
       );
       await client.query(
@@ -683,7 +684,8 @@ export class QaTestCasesRepository {
       if (iterationId)
         await client.query(
           `SELECT id FROM projects.qa_verification_runs
-        WHERE iteration_id = $1 AND status = 'open' ORDER BY id FOR SHARE;`,
+        WHERE scope = 'project' AND iteration_id = $1 AND status = 'open'
+        ORDER BY id FOR SHARE;`,
           [iterationId],
         );
       const value = await run(client);

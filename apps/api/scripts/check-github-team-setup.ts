@@ -14,17 +14,12 @@ const developerTeam = (
   process.env['GITHUB_TEAM_DEVELOPER_SLUG'] ?? 'developers'
 ).trim();
 const syncMode = (process.env['GITHUB_TEAM_ROLE_SYNC'] ?? 'off').trim();
-const appId = (
-  process.env['GITHUB_APP_ID'] ??
-  process.env['GITHUB_APP'] ??
-  ''
-).trim();
-const appPrivateKey = (
-  process.env['GITHUB_APP_PRIVATE_KEY'] ??
-  process.env['GITHUB_PRIVATE_KEY'] ??
-  ''
-).replace(/\\n/g, '\n');
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const appId = (process.env['GITHUB_APP_ID'] ?? '').trim();
+const appPrivateKey = (process.env['GITHUB_APP_PRIVATE_KEY'] ?? '').replace(
+  /\\n/g,
+  '\n',
+);
+const dbUrl = process.env['DATABASE_URL'];
 
 let failures = 0;
 let warnings = 0;
@@ -190,13 +185,13 @@ async function checkTeam(
 async function checkDatabase(): Promise<void> {
   section('Database');
   if (!dbUrl) {
-    warn('SUPABASE_DB_URL set', 'skipping DB checks');
+    warn('DATABASE_URL set', 'skipping DB checks');
     return;
   }
 
   const client = new Client({
     connectionString: dbUrl,
-    ssl: postgresSslConfig(dbUrl, process.env['SUPABASE_DB_CA_CERT']),
+    ssl: postgresSslConfig(dbUrl, process.env['DATABASE_CA_CERT']),
   });
 
   try {

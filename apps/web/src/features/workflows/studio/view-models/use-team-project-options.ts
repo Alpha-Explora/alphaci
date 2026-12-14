@@ -26,8 +26,9 @@ interface Loaded<T> {
 export function useTeamProjectOptions(options: {
   groupId: string | null;
   enabled: boolean;
+  featureRuleOn: boolean;
 }): TeamProjectOptions {
-  const { groupId, enabled } = options;
+  const { groupId, enabled, featureRuleOn } = options;
   const [loaded, setLoaded] = useState<Loaded<ProjectChoiceOption[]> | null>(
     null,
   );
@@ -42,13 +43,16 @@ export function useTeamProjectOptions(options: {
       .list(groupId)
       .then((snapshot) => {
         if (!lease.isCurrent()) return;
-        setLoaded({ groupId, value: projectChoiceOptions(snapshot.folders) });
+        setLoaded({
+          groupId,
+          value: projectChoiceOptions(snapshot.folders, featureRuleOn),
+        });
         setFailed(null);
       })
       .catch(() => {
         if (lease.isCurrent()) setFailed(groupId);
       });
-  }, [enabled, groupId, nonce, requests]);
+  }, [enabled, featureRuleOn, groupId, nonce, requests]);
 
   const retry = useCallback(() => {
     setFailed(null);

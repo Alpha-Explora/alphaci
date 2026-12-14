@@ -3,9 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { checklistsRepository } from '../../../../../src/features/checklists/data/checklists-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { normalizeProjectRunCurrent } from '../../../../../src/features/checklists/model/project-run-rules';
-import type { QaRun } from '../../../../../src/features/checklists/model/qa-run-types';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import type { RenderRepositoryChecks } from '../../../../../src/features/checklists/studio';
 import { QaStudioPanel } from '../../../../../src/features/checklists/studio/views/qa-studio-panel';
@@ -13,8 +12,10 @@ import { projectsRepository } from '../../../../../src/features/projects/data/pr
 import type {
   AppRole,
   ProjectBranchPreview,
+  ProjectQaRunWire,
 } from '../../../../../src/shared/api/contracts';
 import { ApiError } from '../../../../../src/shared/api/request';
+import { normalizeTestCases } from '../../../../../src/features/runs/test-report';
 import { checklist } from '../checklist-fixtures';
 import {
   automated,
@@ -23,8 +24,12 @@ import {
 } from '../qa-automation-fixtures';
 import { promotionWire } from '../qa-promotion-fixtures';
 import realCases from '../../runs/test-report/real-playwright-cases.json';
-import { runAs, runItem } from '../qa-run-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  type ProjectRunWireOverrides,
+  runItemWire,
+} from '../requirement-fixtures';
 import { branchPreview } from '../../../../support/branch-preview';
 
 jest.mock(
@@ -34,9 +39,9 @@ jest.mock(
   }),
 );
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: {
+    qaPromotionRepository: {
       current: jest.fn(),
       create: jest.fn(),
       get: jest.fn(),
@@ -82,7 +87,7 @@ jest.mock(
 const checklists = checklistsRepository as jest.Mocked<
   typeof checklistsRepository
 >;
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 const projectRuns = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
@@ -126,7 +131,7 @@ const VERIFY_API = verifyFailure({
   },
 });
 
-function automatedRun(overrides: Record<string, unknown> = {}) {
+function automatedRun(overrides: ProjectRunWireOverrides = {}) {
   return projectRunWire({
     automation: automation(),
     automationByRepository: [
@@ -179,10 +184,7 @@ function automatedRun(overrides: Record<string, unknown> = {}) {
   });
 }
 
-function setup(
-  projectRun: unknown | 'none' = automatedRun(),
-  repositoryRun: QaRun | null = null,
-) {
+function setup(projectRun: ProjectQaRunWire | null = automatedRun()) {
   projects.previews.mockResolvedValue({
     enabled: true,
     liveProvidersEnabled: true,
@@ -193,16 +195,13 @@ function setup(
     items: [checklist()],
     canManage: false,
   });
-  runs.current.mockResolvedValue({
-    commitSha: '9f8e7d6c5b4a',
-    commitSource: 'deployment',
-    run: repositoryRun,
-  });
   runs.promotion.mockResolvedValue(promotionWire() as never);
   projectRuns.current.mockResolvedValue(
-    normalizeProjectRunCurrent({
-      run: projectRun === 'none' ? null : projectRun,
-    }),
+    normalizeProjectRunCurrent(
+      currentRunWire({
+        run: projectRun,
+      }),
+    ),
   );
 }
 
@@ -452,24 +451,6 @@ describe('Studio column — the Checklist tab', () => {
     ).not.toBeNull();
     expect(buttonNamed(container, 'Run Playwright')).toBeUndefined();
   });
-
-  it('keeps the per-repository run for a repository outside a Project', async () => {
-    setup(
-      'none',
-      runAs('qa', {
-        items: [runItem(0, { title: 'Pays', automated: automated() })],
-        automation: automation(),
-      }),
-    );
-    const container = await studio('qa', { scope: { kind: 'repository' } });
-    const checklistPanel = panel(container, 'checklist');
-    expect(checklistPanel.querySelector('.qa-run-item')).not.toBeNull();
-    expect(checklistPanel.querySelector('.qa-auto-badge')).not.toBeNull();
-    expect(checklistPanel.querySelector('.qa-auto-stage')).toBeNull();
-    expect(
-      panel(container, 'playwright').querySelectorAll('.qa-auto-stage'),
-    ).toHaveLength(1);
-  });
 });
 
 describe('Studio column — the Playwright tab', () => {
@@ -518,7 +499,7 @@ describe('Studio column — the Playwright tab', () => {
         failed: 1,
         failures: [],
         failuresTruncated: false,
-        cases: realCases,
+        cases: normalizeTestCases(realCases)!,
       },
     });
     setup(
@@ -654,52 +635,6 @@ describe('Studio column — the Playwright tab', () => {
     ).toBeNull();
   });
 
-  it('exports a repository outside a Project from the repository report', async () => {
-    setup(
-      'none',
-      runAs('qa', {
-        items: [runItem(0, { title: 'Pays', automated: automated() })],
-        automation: automation(),
-      }),
-    );
-    const container = await studio('qa', { scope: { kind: 'repository' } });
-    const playwright = panel(container, 'playwright');
-    await click(playwright.querySelector('.qa-export__trigger'));
-    const pdf = playwright.querySelector<HTMLAnchorElement>(
-      '[role="menuitem"][href]',
-    );
-    expect(pdf?.getAttribute('href')).toMatch(
-      /^\/projects\/project-1\/qa\/report\/.+\?print=1$/,
-    );
-  });
-
-  it("runs Playwright on the Project run's endpoint and confirms in the live region", async () => {
-    setup();
-    projectRuns.dispatchAutomation.mockResolvedValue({
-      dispatched: [
-        {
-          projectId: 'proj-fe',
-          repoFullName: 'tone/storefront-web',
-          ref: 'uat',
-          headSha: 'a1b2c3d',
-          targetsRunCommit: true,
-        },
-      ],
-      failed: [],
-    });
-    const container = await studio('qa');
-    await click(buttonNamed(panel(container, 'playwright'), 'Run Playwright'));
-    expect(projectRuns.dispatchAutomation).toHaveBeenCalledWith(
-      'dp-1',
-      'prun-1',
-    );
-    expect(runs.dispatchAutomation).not.toHaveBeenCalled();
-    expect(
-      panel(container, 'playwright').querySelector('[role="status"]')
-        ?.textContent,
-    ).toContain('Playwright started on uat in storefront-web.');
-  });
-
   it('lists each refused repository under the confirmation after a partial start', async () => {
     setup();
     projectRuns.dispatchAutomation.mockResolvedValue({
@@ -709,6 +644,7 @@ describe('Studio column — the Playwright tab', () => {
           repoFullName: 'tone/storefront-web',
           ref: 'uat',
           headSha: 'a1b2c3d',
+          workflowFile: 'qa-verify.yml',
           targetsRunCommit: true,
         },
       ],
@@ -716,7 +652,7 @@ describe('Studio column — the Playwright tab', () => {
         {
           projectId: 'proj-be',
           repoFullName: 'tone/logistics2cicd-fe',
-          code: 'GITHUB_FORBIDDEN',
+          code: 'DISPATCH_REFUSED',
           message: 'Resource not accessible by integration',
         },
       ],
@@ -813,7 +749,7 @@ describe('Studio column — the Playwright tab', () => {
           {
             projectId: 'proj-fe',
             repoFullName: 'tone/storefront-web',
-            automation: {},
+            automation: { verify: null, quality: null },
           },
         ],
       }),
@@ -826,21 +762,8 @@ describe('Studio column — the Playwright tab', () => {
     expect(buttonNamed(playwright, 'Run Playwright')).toBeDefined();
   });
 
-  it("says the server doesn't report automated results on an older backend, with no dispatch", async () => {
-    setup(projectRunWire());
-    const container = await studio('qa');
-    const playwright = panel(container, 'playwright');
-    expect(playwright.textContent).toContain(
-      "This server doesn't report automated results.",
-    );
-    expect(buttonNamed(playwright, 'Run Playwright')).toBeUndefined();
-    expect(
-      tab(container, 'playwright').querySelector('.qa-coltab__status'),
-    ).toBeNull();
-  });
-
   it('asks for a run first when the Project has none', async () => {
-    setup('none');
+    setup(null);
     const container = await studio('qa');
     expect(panel(container, 'playwright').textContent).toContain(
       'No QA run yet',
@@ -858,7 +781,7 @@ describe('Studio column — the Playwright tab', () => {
 
 const SIGNOFF = {
   id: 's1',
-  verdict: 'APPROVED',
+  verdict: 'APPROVED' as const,
   summary: null,
   conditions: null,
   signedBy: { id: 'u', login: 'ana-qa' },
@@ -928,16 +851,18 @@ describe('Studio column — Reopen beside a blocked Run Playwright', () => {
 
   it('reopens the Project run on confirm; the run refreshes, Run Playwright is enabled and readiness is re-read', async () => {
     setup(signedRun(true));
-    const reopened = normalizeProjectRunCurrent({
-      run: automatedRun({
-        permissions: {
-          canSetVerification: true,
-          canSignOff: true,
-          canReopen: false,
-          canDispatch: true,
-        },
+    const reopened = normalizeProjectRunCurrent(
+      currentRunWire({
+        run: automatedRun({
+          permissions: {
+            canSetVerification: true,
+            canSignOff: true,
+            canReopen: false,
+            canDispatch: true,
+          },
+        }),
       }),
-    }).run!;
+    ).run!;
     projectRuns.reopen.mockResolvedValue(reopened);
     const container = await studio('admin');
     const reads = runs.promotion.mock.calls.length;
@@ -1001,28 +926,6 @@ describe('Studio column — Reopen beside a blocked Run Playwright', () => {
     const container = await studio('admin');
     expect(runPlaywright(container).disabled).toBe(false);
     expect(reopenButton(container)).toBeUndefined();
-  });
-
-  it('reopens a signed-off repository run too, through its own route', async () => {
-    const signed = runAs('admin', {
-      status: 'signed_off',
-      signoff: { ...SIGNOFF, verdict: 'APPROVED' as const },
-      items: [runItem(0, { title: 'Pays', automated: automated() })],
-      automation: automation(),
-    });
-    setup('none', signed);
-    runs.reopen.mockResolvedValue({ ...signed, status: 'open', signoff: null });
-    const container = await studio('admin', { scope: { kind: 'repository' } });
-    expect(runPlaywright(container).disabled).toBe(true);
-    await click(reopenButton(container));
-    await click(
-      [...dialog()!.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Reopen run',
-      ),
-    );
-    expect(runs.reopen).toHaveBeenCalledWith('project-1', 'run-1');
-    expect(projectRuns.reopen).not.toHaveBeenCalled();
-    expect(runPlaywright(container).disabled).toBe(false);
   });
 
   it("the Checklist tab's Reopen run goes through the same confirmation", async () => {

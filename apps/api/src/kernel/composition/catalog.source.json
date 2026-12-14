@@ -980,7 +980,7 @@
         "Repository access and deployed UAT heads; verification and sign-off preconditions"
       ],
       "evidence": [
-        "apps/api/src/modules/projects/api/qa-runs.controller.spec.ts",
+        "apps/api/src/modules/projects/application/qa-runs/qa-project-runs.service.spec.ts",
         "apps/api/src/modules/projects/api/qa-run-attachments.controller.spec.ts"
       ]
     },
@@ -992,7 +992,7 @@
         "key": "projects.release-governance"
       },
       "implementation": [
-        "apps/api/src/modules/projects/api/qa-runs.controller.ts"
+        "apps/api/src/modules/projects/api/qa-promotion.controller.ts"
       ],
       "permissions": [
         "apps/api/src/modules/projects/domain/qa-run-access.rules.ts"
@@ -1001,7 +1001,7 @@
         "Lead or admin; signed-off run, accepted items, and promotion gate"
       ],
       "evidence": [
-        "apps/api/src/modules/projects/api/qa-runs.controller.spec.ts",
+        "apps/api/src/modules/projects/api/qa-promotion.controller.spec.ts",
         "apps/api/src/modules/projects/domain/qa-run-access.rules.spec.ts"
       ],
       "origin": {

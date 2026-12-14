@@ -2,21 +2,15 @@
 
 import type { ReactNode } from 'react';
 
-import { itemStatusLabel, shortSha } from '../../model/qa-run-rules';
+import { itemStatusLabel } from '../../model/qa-run-rules';
 import {
-  actorLabel,
-  commitSourceShortLabel,
-  formatReportDate,
   percentFloor,
   reportStateLabel,
   reportVerdictLabel,
   reportVerdictTone,
-  runStatusLabel,
   summaryBreakdown,
 } from '../../model/qa-report-rules';
-import type { QaReport } from '../../model/qa-report-types';
-import { AutomatedResultsBody } from './qa-report-automation';
-import { ChecklistTable, DefectLog, SignoffRecord } from './qa-report-sections';
+import type { QaReportSummary } from '../../model/qa-report-types';
 import { LockIcon, PulseIcon } from './report-icons';
 
 export function ReportSection({
@@ -59,7 +53,7 @@ export function Meta({
 
 export function VerdictStamp({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const verdict = report.summary.verdict;
   return (
     <div
@@ -70,25 +64,6 @@ export function VerdictStamp({
         {reportVerdictLabel(verdict)}
       </span>
     </div>
-  );
-}
-
-function Masthead({ report }: Readonly<{ report: QaReport }>) {
-  const { project } = report;
-  return (
-    <header className="qa-report-masthead">
-      <div className="qa-report-masthead__title">
-        <p className="qa-report-masthead__eyebrow">
-          ALPHACI · Quality assurance
-        </p>
-        <h1>QA Report</h1>
-        <p className="qa-report-masthead__project">
-          <span className="qa-report-masthead__name">{project.name}</span>
-          <span className="qa-report-mono">{project.repoFullName}</span>
-        </p>
-      </div>
-      <VerdictStamp report={report} />
-    </header>
   );
 }
 
@@ -108,47 +83,9 @@ export function StateNote({ frozen }: Readonly<{ frozen: boolean }>) {
   );
 }
 
-function MetaGrid({ report }: Readonly<{ report: QaReport }>) {
-  const { run } = report;
-  const signoff = run.signoff;
-  return (
-    <dl className="qa-report-meta">
-      <Meta label="Branch">
-        <span className="qa-report-mono">{run.branch}</span>
-      </Meta>
-      <Meta label="Commit">
-        <span className="qa-report-mono">{shortSha(run.commitSha)}</span>
-        <span className="qa-report-meta__aside">
-          {commitSourceShortLabel(run.commitSource)}
-        </span>
-      </Meta>
-      <Meta label="Checklist">
-        {run.checklistName}
-        <span className="qa-report-meta__aside">
-          Version {run.checklistVersion}
-        </span>
-      </Meta>
-      <Meta label="Run status">{runStatusLabel(run.status)}</Meta>
-      <Meta label="Signed off by">
-        {signoff ? (
-          <>
-            {actorLabel(signoff.signedBy)}
-            <span className="qa-report-meta__aside">
-              {formatReportDate(signoff.signedAt)}
-            </span>
-          </>
-        ) : (
-          <span className="qa-report-muted">Not signed off</span>
-        )}
-      </Meta>
-      <Meta label="Generated">{formatReportDate(report.generatedAt)}</Meta>
-    </dl>
-  );
-}
-
 function CompletionBar({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const { summary } = report;
   const breakdown = summaryBreakdown(summary);
   const label = breakdown.length
@@ -203,7 +140,7 @@ function SummaryFact({
 
 export function ExecutiveSummary({
   report,
-}: Readonly<{ report: Pick<QaReport, 'summary'> }>) {
+}: Readonly<{ report: { summary: QaReportSummary } }>) {
   const { summary } = report;
   return (
     <ReportSection id="qa-report-summary" number="01" title="Executive summary">
@@ -235,51 +172,5 @@ export function ExecutiveSummary({
         </div>
       </div>
     </ReportSection>
-  );
-}
-
-function AutomatedResults({ report }: Readonly<{ report: QaReport }>) {
-  return (
-    <ReportSection
-      id="qa-report-automated"
-      number="03"
-      title="Automated results"
-    >
-      <AutomatedResultsBody report={report} />
-    </ReportSection>
-  );
-}
-
-export function QaReportDocument({ report }: Readonly<{ report: QaReport }>) {
-  return (
-    <article
-      className={`qa-report-sheet qa-report qa-report--${reportVerdictTone(report.summary.verdict)}`}
-      aria-label="QA Report"
-    >
-      <Masthead report={report} />
-      <StateNote frozen={report.frozen} />
-      <MetaGrid report={report} />
-      <ExecutiveSummary report={report} />
-      <ReportSection id="qa-report-checklist" number="02" title="Checklist">
-        <ChecklistTable items={report.run.items} />
-      </ReportSection>
-      <AutomatedResults report={report} />
-      <ReportSection id="qa-report-defects" number="04" title="Defect log">
-        <DefectLog defects={report.defects} />
-      </ReportSection>
-      <ReportSection id="qa-report-signoff" number="05" title="Sign-off">
-        <SignoffRecord report={report} />
-      </ReportSection>
-      <footer className="qa-report-footer">
-        <span>
-          Run <span className="qa-report-mono">{report.run.id}</span> ·{' '}
-          {report.schemaVersion}
-        </span>
-        <span>
-          Generated by ALPHACI · {formatReportDate(report.generatedAt)} ·{' '}
-          {report.frozen ? 'Frozen at sign-off' : 'Live'}
-        </span>
-      </footer>
-    </article>
   );
 }

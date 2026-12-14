@@ -1,39 +1,26 @@
-export type QaAttachmentKind = 'evidence' | 'fix_proof' | 'automated';
+import type {
+  QaAttachmentContentTypeName,
+  QaAttachmentSource,
+  QaAttachmentWire,
+  QaRunAttachmentsState,
+  QaRunItemAttachmentRef,
+} from '@/shared/api/contracts';
 
-export type QaAttachmentSource = 'capture' | 'paste' | 'upload' | 'playwright';
+export type {
+  QaAttachmentKind,
+  QaAttachmentSource,
+  QaAttachmentWire,
+} from '@/shared/api/contracts';
 
-export type QaImageType = 'image/png' | 'image/jpeg' | 'image/webp';
+export type QaImageType = QaAttachmentContentTypeName;
 
-export interface QaAttachment {
-  id: string;
-  runId: string;
-  runItemId: string;
-  kind: QaAttachmentKind;
-  contentType: QaImageType | null;
-  byteSize: number | null;
-  width: number | null;
-  height: number | null;
-  caption: string | null;
-  source: QaAttachmentSource | null;
-  testTitle: string | null;
-  createdByLogin: string | null;
-  createdAt: string | null;
+export interface QaAttachment extends Omit<QaAttachmentWire, 'url'> {
   url: string | null;
-  urlExpiresAt: string | null;
-  canDelete: boolean;
 }
 
-export interface QaAttachmentRef {
-  id: string;
-  caption: string | null;
-  kind: QaAttachmentKind;
-  contentType: QaImageType | null;
-}
+export type QaAttachmentRef = QaRunItemAttachmentRef;
 
-export interface QaRunAttachmentSettings {
-  enabled: boolean;
-  canAdd: boolean;
-}
+export type QaRunAttachmentSettings = QaRunAttachmentsState;
 
 export interface EvidenceUploadInput {
   file: Blob;

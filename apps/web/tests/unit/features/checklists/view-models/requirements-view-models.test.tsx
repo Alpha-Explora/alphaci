@@ -107,7 +107,11 @@ describe('useProjectRequirementsViewModel', () => {
     repo.listForProject.mockResolvedValue(
       normalizeProjectRequirements(
         projectRequirementsWire({
-          permissions: { canManage: false, canSetProgress: true },
+          permissions: {
+            canManage: false,
+            canSetProgress: true,
+            canManageTestCases: false,
+          },
         }),
       ),
     );
@@ -120,18 +124,6 @@ describe('useProjectRequirementsViewModel', () => {
     expect(vm.current().permissions).toEqual({
       canManage: false,
       canSetProgress: true,
-    });
-  });
-
-  it('falls back to the role when the server sends no flags, never to yes', async () => {
-    repo.listForProject.mockResolvedValue(
-      normalizeProjectRequirements({ requirements: [] }),
-    );
-    const vm = hook({ dp: 'dp-1', role: 'qa' });
-    await flush();
-    expect(vm.current().permissions).toEqual({
-      canManage: false,
-      canSetProgress: false,
     });
   });
 
@@ -173,12 +165,14 @@ describe('useProjectRequirementsViewModel', () => {
     ]);
   });
 
-  it('separates a missing route (404) from a failure, and reloads', async () => {
+  it('separates a Project that is gone (404) from a failure, and reloads', async () => {
     repo.listForProject.mockRejectedValueOnce(apiErrorWith(404));
     const vm = hook({ dp: 'dp-1', role: 'member' });
     await flush();
-    expect(vm.current().status).toBe('unavailable');
-    expect(vm.current().error).toMatch(/could not be found/);
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
 
     repo.listForProject.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());
@@ -593,16 +587,13 @@ describe('useItemProgressViewModel', () => {
     expect(vm.current().status).toBe('idle');
   });
 
-  it('sends nothing for the same value or an item without a row version', async () => {
+  it('sends nothing for the same value', async () => {
     const item = normalizeRequirementItem(itemWire(), 'req-1')!;
     const vm = renderHook(
       () => useItemProgressViewModel({ onSaved: jest.fn() }),
       undefined,
     );
     await act(async () => vm.current().setProgress(item, 'todo'));
-    await act(async () =>
-      vm.current().setProgress({ ...item, rowVersion: null }, 'done'),
-    );
     expect(repo.setProgress).not.toHaveBeenCalled();
   });
 

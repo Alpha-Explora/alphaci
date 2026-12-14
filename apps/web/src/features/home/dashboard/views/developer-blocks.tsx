@@ -28,10 +28,7 @@ import {
 
 const SEVERITIES = ['blocker', 'major', 'minor'] as const;
 
-function DefectChips({
-  defects,
-}: Readonly<{ defects: TeamQaDefectCounts | null }>) {
-  if (!defects) return null;
+function DefectChips({ defects }: Readonly<{ defects: TeamQaDefectCounts }>) {
   const shown = SEVERITIES.filter((severity) => defects[severity] > 0);
   if (!shown.length) return null;
   return (

@@ -46,6 +46,8 @@ import type { AppRole } from '../../../../../src/shared/api/contracts';
 import { apiErrorWith } from '../qa-promotion-fixtures';
 import {
   itemWire,
+  overviewGroupWire,
+  overviewRequirementWire,
   projectRequirementsWire,
   requirementWire,
   systemRequirementWire,
@@ -94,24 +96,18 @@ describe('who may do what (allow-lists, section 4.1)', () => {
     });
     expect(
       resolveRequirementPermissions(
-        { permissions: { canManage: false, canSetProgress: null } },
+        { permissions: { canManage: false, canSetProgress: false } },
         'lead',
       ),
-    ).toEqual({ canManage: false, canSetProgress: true });
+    ).toEqual({ canManage: false, canSetProgress: false });
   });
 
-  it('lets an item be moved only with a row version, a live requirement and both answers yes', () => {
+  it('lets an item be moved only on a live requirement when both answers are yes', () => {
     const item = normalizeRequirementItem(itemWire(), 'req-1')!;
     expect(itemProgressEditable(item, true)).toBe(true);
     expect(itemProgressEditable(item, false)).toBe(false);
     expect(itemProgressEditable(item, true, true)).toBe(false);
     expect(itemProgressEditable({ ...item, canSetProgress: false }, true)).toBe(
-      false,
-    );
-    expect(itemProgressEditable({ ...item, canSetProgress: null }, true)).toBe(
-      true,
-    );
-    expect(itemProgressEditable({ ...item, rowVersion: null }, true)).toBe(
       false,
     );
   });
@@ -141,38 +137,6 @@ describe('reading the wire', () => {
     ]);
   });
 
-  it('degrades missing and malformed fields to safe defaults', () => {
-    const value = normalizeRequirement({
-      id: 'r',
-      kind: 'epic',
-      items: [
-        {
-          id: 'i',
-          title: 'T',
-          progress: 'maybe',
-          verificationType: 'x',
-          position: 3,
-        },
-        { title: 'no id' },
-        null,
-      ],
-    })!;
-    expect(value.kind).toBe('system');
-    expect(value.name).toBe('Untitled requirement');
-    expect(value.version).toBeNull();
-    expect(value.items).toHaveLength(1);
-    expect(value.items[0]).toMatchObject({
-      progress: 'todo',
-      verificationType: 'manual',
-      rowVersion: null,
-      canSetProgress: null,
-      progressBy: null,
-    });
-    expect(value.progressCounts).toEqual({ todo: 1, in_progress: 0, done: 0 });
-    expect(normalizeRequirement({ name: 'no id' })).toBeNull();
-    expect(normalizeRequirement('x')).toBeNull();
-  });
-
   it('keeps items in position order and reads the actor', () => {
     const value = normalizeRequirement(
       requirementWire({
@@ -191,7 +155,7 @@ describe('reading the wire', () => {
     expect(value.items[0].progressBy).toEqual({ id: 'u', login: 'miguel-dev' });
   });
 
-  it("reads the Project's requirements and leaves missing flags unknown", () => {
+  it("reads the Project's requirements and the server's flags", () => {
     const data = normalizeProjectRequirements(projectRequirementsWire());
     expect(data.deliveryProject).toEqual({
       id: 'dp-1',
@@ -200,18 +164,9 @@ describe('reading the wire', () => {
     });
     expect(data.requirements).toHaveLength(2);
     expect(data.permissions).toEqual({ canManage: true, canSetProgress: true });
-    expect(normalizeProjectRequirements(null)).toEqual({
-      deliveryProject: null,
-      requirements: [],
-      permissions: { canManage: null, canSetProgress: null },
-    });
-    expect(
-      normalizeProjectRequirements({ permissions: { canManage: 'yes' } })
-        .permissions.canManage,
-    ).toBeNull();
   });
 
-  it("reads a Progress reply, keeping the caller's item when the reply has none", () => {
+  it('reads a Progress reply', () => {
     const previous = normalizeRequirementItem(itemWire(), 'req-1')!;
     expect(
       normalizeProgressResult(
@@ -225,26 +180,26 @@ describe('reading the wire', () => {
       item: { ...previous, progress: 'done', rowVersion: 2 },
       readyForQaNotified: true,
     });
-    expect(normalizeProgressResult({}, previous)).toEqual({
-      item: previous,
-      readyForQaNotified: false,
-    });
   });
 
   it('counts live requirements per Project from the team overview', () => {
     expect(
       requirementCountsByProject({
         groups: [
-          {
-            deliveryProject: { id: 'dp-1' },
-            requirements: [{ id: 'a' }, { id: 'b', archivedAt: '2026-10-01' }],
-          },
-          { deliveryProject: { id: 'dp-2' }, requirements: [] },
-          { deliveryProject: {}, requirements: [{ id: 'x' }] },
+          overviewGroupWire({
+            requirements: [
+              overviewRequirementWire({ id: 'a' }),
+              overviewRequirementWire({ id: 'b', archivedAt: '2026-10-01' }),
+            ],
+          }),
+          overviewGroupWire({
+            deliveryProject: { id: 'dp-2', name: 'Backend' },
+            requirements: [],
+          }),
         ],
+        permissions: { canManage: true },
       }),
     ).toEqual({ 'dp-1': 1, 'dp-2': 0 });
-    expect(requirementCountsByProject(null)).toEqual({});
     expect(requirementCountLabel(0)).toBe('No requirements');
     expect(requirementCountLabel(1)).toBe('1 requirement');
     expect(requirementCountLabel(3)).toBe('3 requirements');
@@ -430,12 +385,6 @@ describe('requirement drafts', () => {
     expect(
       updateRequirementPayload(value, { ...draft, description: '  ' }),
     ).toEqual({ expectedVersion: 1, description: null });
-    expect(
-      updateRequirementPayload(
-        { ...value, version: null },
-        { ...draft, name: 'x' },
-      ),
-    ).toBeNull();
   });
 });
 
@@ -516,12 +465,6 @@ describe('item drafts', () => {
       verificationType: 'unit_test',
       testIdentifier: 'src/a.test.ts',
     });
-    expect(
-      updateItemPayload(
-        { ...item, rowVersion: null },
-        { ...draft, title: 'x' },
-      ),
-    ).toBeNull();
   });
 });
 

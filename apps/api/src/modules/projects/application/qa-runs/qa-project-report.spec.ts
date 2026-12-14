@@ -32,6 +32,8 @@ const item = (overrides: Partial<ProjectQaRunItem> = {}): ProjectQaRunItem => ({
   acceptanceCriteria: 'Receipt | shown',
   progress: 'done',
   attachmentCount: 0,
+  testCategories: [],
+  poAcceptance: { status: 'pending', acceptedBy: null, acceptedAt: null },
   ...overrides,
 });
 
@@ -40,6 +42,7 @@ const run = (items: ProjectQaRunItem[]): ProjectQaRun => ({
   scope: 'project',
   deliveryProjectId: 'dp-1',
   deliveryProjectName: 'Checkout / Web',
+  iteration: null,
   branch: 'uat',
   status: 'signed_off',
   createdBy: { id: 'qa-1', login: 'qa' },
@@ -49,11 +52,9 @@ const run = (items: ProjectQaRunItem[]): ProjectQaRun => ({
     total: items.length,
     byStatus: {
       pending: 0,
-      in_progress: 0,
       passed: items.filter((i) => i.status === 'passed').length,
       failed: items.filter((i) => i.status === 'failed').length,
       blocked: 0,
-      returned_to_dev: 0,
     },
     openDefects: items.filter((i) => i.status === 'failed').length,
     blockers: 0,

@@ -37,12 +37,6 @@ export function resolveCanCreateRepository(
 
 const FEATURELESS_REPOSITORY_CREATORS: ReadonlyArray<AppRole> = ['admin'];
 
-export function readFeatureCount(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
-    ? value
-    : null;
-}
-
 export function repositoryBlockedByFeatures(
   appRole: Role,
   featureCount: number | null,

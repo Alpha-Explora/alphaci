@@ -4,8 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import type { ProjectQaRun } from '../../../../../src/features/checklists/model/project-run-types';
-import { useProjectAutomationViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-automation-view-model';
-import type { AutomationDispatchControls } from '../../../../../src/features/checklists/studio/view-models/use-qa-automation-view-model';
+import {
+  useProjectAutomationViewModel,
+  type AutomationDispatchControls,
+} from '../../../../../src/features/checklists/studio/view-models/use-project-automation-view-model';
 import {
   useStudioColumnTab,
   type StudioColumnTabViewModel,
@@ -45,6 +47,7 @@ const BOTH_STARTED = {
       repoFullName: 'tone/storefront-web',
       ref: 'uat',
       headSha: 'a1b2c3d',
+      workflowFile: 'qa-verify.yml',
       targetsRunCommit: true,
     },
     {
@@ -52,6 +55,7 @@ const BOTH_STARTED = {
       repoFullName: 'tone/orders-api',
       ref: 'uat',
       headSha: 'fff0000',
+      workflowFile: 'qa-verify.yml',
       targetsRunCommit: false,
     },
   ],
@@ -252,7 +256,7 @@ describe('Project run — Run Playwright', () => {
         {
           projectId: 'proj-x',
           repoFullName: 'tone/logistics2cicd-fe',
-          code: 'GITHUB_FORBIDDEN',
+          code: 'DISPATCH_REFUSED',
           message: 'Resource not accessible by integration',
         },
       ],
@@ -277,13 +281,13 @@ describe('Project run — Run Playwright', () => {
           {
             projectId: 'proj-fe',
             repoFullName: 'tone/logistics2cicd-fe',
-            code: 'GITHUB_FORBIDDEN',
+            code: 'DISPATCH_REFUSED',
             message: 'Must have admin rights to Repository.',
           },
           {
             projectId: 'proj-be',
             repoFullName: 'tone/logistics2cicd-be',
-            code: 'GITHUB_FORBIDDEN',
+            code: 'DISPATCH_REFUSED',
             message: 'Must have admin rights to Repository.',
           },
         ],

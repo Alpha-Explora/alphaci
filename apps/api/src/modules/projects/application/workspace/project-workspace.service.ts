@@ -15,16 +15,10 @@ import {
 } from '#kernel/config/pipeline-branches';
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import type {
-  GitHubBranchComparison,
   GitHubBranchSummary,
   GitHubContentListing,
-  GitHubPathCommits,
-  GitHubPullRequestCheck,
-  GitHubPullRequestDetail,
   GitHubPullRequestFile,
-  GitHubPullRequestSummary,
   GitHubRunJob,
-  GitHubWorkflowRunSummary,
 } from '#kernel/ports/github.port';
 import {
   GITHUB_PROJECT_PORT,
@@ -44,8 +38,38 @@ import {
 import { classifyFailureHint } from './classify-failure-hint';
 import { extractFailureExcerpt } from './extract-failure-excerpt';
 import { forbidden } from '#kernel/http/coded-errors';
+import type {
+  ProjectBranchComparisonResponse,
+  ProjectBranchesResponse,
+  ProjectFileCommitsResponse,
+  ProjectJobLogResponse,
+  ProjectLogUnavailableReason,
+  ProjectPullRequestCreateInput,
+  ProjectPullRequestCreateResponse,
+  ProjectPullRequestDetailResponse,
+  ProjectPullRequestMergeResponse,
+  ProjectPullRequestsResponse,
+  ProjectRunFailureEntry,
+  ProjectRunFailureLogResponse,
+  ProjectWorkflowRunsResponse,
+} from '@alphaci/api-contracts';
 
-export type ProjectLogUnavailableReason = 'log-expired' | 'log-no-access';
+export type {
+  ProjectBranchComparisonResponse,
+  ProjectBranchesResponse,
+  ProjectFileCommitsResponse,
+  ProjectJobLogResponse,
+  ProjectLogUnavailableReason,
+  ProjectPullRequestConflicts,
+  ProjectPullRequestCreateInput,
+  ProjectPullRequestCreateResponse,
+  ProjectPullRequestDetailResponse,
+  ProjectPullRequestMergeResponse,
+  ProjectPullRequestsResponse,
+  ProjectRunFailureEntry,
+  ProjectRunFailureLogResponse,
+  ProjectWorkflowRunsResponse,
+} from '@alphaci/api-contracts';
 
 const GITHUB_LOG_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_FAILURES_EXPLAINED = 10;
@@ -70,97 +94,6 @@ async function mapWithConcurrency<T, R>(
   );
   return results;
 }
-
-export interface ProjectFileCommitsResponse extends GitHubPathCommits {
-  path: string;
-  ref: string;
-}
-
-export interface ProjectBranchesResponse {
-  defaultBranch: string;
-  branches: GitHubBranchSummary[];
-  canCreateBranch: boolean;
-}
-
-export interface ProjectWorkflowRunsResponse {
-  repoFullName: string;
-  actionsUrl: string;
-  runs: GitHubWorkflowRunSummary[];
-}
-
-export interface ProjectPullRequestsResponse {
-  repoFullName: string;
-  pullsUrl: string;
-  pullRequests: GitHubPullRequestSummary[];
-}
-
-export interface ProjectJobLogResponse {
-  available: boolean;
-  content: string;
-  truncated: boolean;
-  reason?: ProjectLogUnavailableReason;
-}
-
-export interface ProjectRunFailureLogResponse {
-  available: boolean;
-  reason?: 'no-failed-job' | ProjectLogUnavailableReason;
-  jobId?: number;
-  jobName?: string;
-  stepName?: string;
-  jobUrl?: string;
-  lines?: string[];
-  truncated?: boolean;
-  foundErrorMarker?: boolean;
-  hint?: string;
-  failures: ProjectRunFailureEntry[];
-  omittedFailures?: number;
-}
-
-export interface ProjectRunFailureEntry {
-  jobId: number;
-  jobName: string;
-  stepName?: string;
-  jobUrl?: string;
-  lines: string[];
-  truncated: boolean;
-  foundErrorMarker: boolean;
-  reason?: ProjectLogUnavailableReason;
-  hint?: string;
-}
-
-export interface ProjectPullRequestDetailResponse {
-  repoFullName: string;
-  pullRequest: GitHubPullRequestDetail;
-  checks: GitHubPullRequestCheck[];
-  viewerIsAuthor: boolean;
-  conflicts: { files: ConflictCandidate[]; truncated: boolean } | null;
-}
-
-export interface ProjectPullRequestMergeResponse {
-  merged: boolean;
-  message: string;
-  sha: string | null;
-}
-
-export interface ProjectBranchComparisonResponse {
-  repoFullName: string;
-  base: string;
-  head: string;
-  comparison: GitHubBranchComparison;
-  existingPullRequest: GitHubPullRequestSummary | null;
-}
-
-export interface ProjectPullRequestCreateInput {
-  base: string;
-  head: string;
-  title: string;
-  body?: string;
-  draft?: boolean;
-}
-
-export type ProjectPullRequestCreateResponse =
-  | { created: true; pullRequest: GitHubPullRequestSummary }
-  | { created: false; message: string };
 
 @Injectable()
 export class ProjectWorkspaceService {
@@ -233,7 +166,7 @@ export class ProjectWorkspaceService {
       branchName,
       WORKING_BRANCH,
     );
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: userId,
       projectId,
       eventCode: 'repository_branch_created',
@@ -605,7 +538,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.merged) {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_merged',
@@ -693,7 +626,7 @@ export class ProjectWorkspaceService {
     );
 
     if (result.created) {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: userId,
         projectId,
         eventCode: 'pull_request_created',

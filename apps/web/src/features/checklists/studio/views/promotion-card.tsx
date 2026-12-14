@@ -95,7 +95,7 @@ function ReadyCard({
 }
 
 export function PromotionCard({ vm, action }: CardProps) {
-  if (vm.status === 'unavailable') return null;
+  if (vm.status === 'idle') return null;
   if (vm.status === 'loading')
     return (
       <div className="hier-skeleton qa-promo-skeleton" aria-hidden="true" />

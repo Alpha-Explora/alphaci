@@ -216,17 +216,6 @@ export const qaProgressNotDone = () =>
     ),
   );
 
-export const qaRunLegacyReadonly = (projectRunsUrl: string | null) =>
-  new ConflictException(
-    body(
-      409,
-      'Conflict',
-      'QA_RUN_LEGACY_READONLY',
-      'Repository-level QA runs are read-only history. QA now verifies once per Project.',
-      { projectRunsUrl },
-    ),
-  );
-
 export const qaProjectRequired = () =>
   new ConflictException(
     body(

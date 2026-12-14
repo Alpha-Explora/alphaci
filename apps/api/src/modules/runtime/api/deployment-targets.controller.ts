@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -55,6 +56,13 @@ export class DeploymentTargetsController {
     @Param('projectId') projectId: string,
     @Body() body: CreateDeploymentTargetDto,
   ) {
+    if (body.provider === 'onprem-compose') {
+      throw new BadRequestException({
+        code: 'ONPREM_TARGET_MANUAL_CREATE_RETIRED',
+        message:
+          'On-prem targets are created with the project. Assign an enrolled machine to the environment from its Hosting tab.',
+      });
+    }
     return this.service.createDeploymentTarget(
       projectId,
       req.session.user!.id,
@@ -197,7 +205,6 @@ export class DeploymentTargetsController {
     @Req() req: Request,
     @Param('projectId') projectId: string,
     @Param('targetId') targetId: string,
-    @QueryString('mode') mode?: string,
     @QueryString('type') type?: string,
     @QueryString('startTime') startTime?: string,
     @QueryString('endTime') endTime?: string,
@@ -221,33 +228,17 @@ export class DeploymentTargetsController {
       this.service.openLogsReader(projectId, targetId, userId),
     );
 
-    if (mode === 'append') {
-      return reader$.pipe(
-        switchMap((reader) => this.logsHub.appendStream(reader, filters)),
-        map((data) => ({ data })),
-        catchError((error: unknown) =>
-          of({
-            data: {
-              kind: 'status' as const,
-              source: 'unavailable' as const,
-              reason: error instanceof Error ? error.message : String(error),
-            },
-          } as MessageEvent),
-        ),
-      );
-    }
-
     return reader$.pipe(
-      switchMap((reader) => this.logsHub.legacyStream(reader, filters)),
+      switchMap((reader) => this.logsHub.appendStream(reader, filters)),
       map((data) => ({ data })),
       catchError((error: unknown) =>
         of({
           data: {
-            source: 'simulated' as const,
+            kind: 'status' as const,
+            source: 'unavailable' as const,
             reason: error instanceof Error ? error.message : String(error),
-            logs: [],
           },
-        }),
+        } as MessageEvent),
       ),
     );
   }

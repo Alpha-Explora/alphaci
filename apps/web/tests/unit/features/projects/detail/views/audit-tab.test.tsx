@@ -374,7 +374,7 @@ describe('Audit tab: GitHub activity', () => {
     );
   });
 
-  it('has no chips or sync line on an older backend', async () => {
+  it('has no chips or sync line when the server reports no GitHub sync', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [event()],

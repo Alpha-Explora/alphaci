@@ -106,7 +106,7 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
     overrides: {
       teamIds?: string[] | Error;
       record?: jest.Mock;
-      audit?: { recordProjectEvent: jest.Mock };
+      audit?: { recordBestEffort: jest.Mock };
     } = {},
   ) => {
     const record = overrides.record ?? jest.fn().mockResolvedValue(undefined);
@@ -127,7 +127,7 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
       workspacesService: {} as never,
       notificationEventPublisher: { record } as never,
       auditEventPublisher: (overrides.audit ?? {
-        recordProjectEvent: jest.fn(),
+        recordBestEffort: jest.fn(),
       }) as never,
       hierarchyProjectLinkService: {} as never,
       workflowFragmentRegistry: { deliveredByHost: () => false } as never,
@@ -185,13 +185,13 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
   });
 
   it('records the audit row exactly once', async () => {
-    const audit = { recordProjectEvent: jest.fn() };
+    const audit = { recordBestEffort: jest.fn() };
     const { support } = build({ audit, teamIds: ['lead-1'] });
 
     await support.notifyProjectCreated(input);
 
-    expect(audit.recordProjectEvent).toHaveBeenCalledTimes(1);
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledTimes(1);
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'creator',
         projectId: 'project-1',
@@ -239,7 +239,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
 
   const make = (
     ensure: jest.Mock,
-    publisher: { recordProjectEvent: jest.Mock } | undefined,
+    publisher: { recordBestEffort: jest.Mock } | undefined,
     owners: Record<string, jest.Mock> = personalAccountOwners(),
     adminLogins: string[] = ['lloydlim1'],
   ) =>
@@ -286,7 +286,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
 
   it('requires a pull request on dev, uat and main, seeding the env-guard check, and records it', async () => {
     const ensure = jest.fn().mockResolvedValue({ status: 'applied' });
-    const publisher = { recordProjectEvent: jest.fn() };
+    const publisher = { recordBestEffort: jest.fn() };
 
     await make(ensure, publisher).protectPipelineBranches(input);
 
@@ -299,7 +299,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
         { seedStatusChecks: ['env-guard'] },
       ]),
     );
-    expect(publisher.recordProjectEvent).toHaveBeenCalledWith(
+    expect(publisher.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'project_branch_protection_applied',
         projectId: 'project-1',
@@ -319,7 +319,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
       .mockResolvedValueOnce({ status: 'applied' })
       .mockResolvedValueOnce({ status: 'failed', error: 'HTTP 403 on uat' })
       .mockRejectedValueOnce(new Error('network down'));
-    const publisher = { recordProjectEvent: jest.fn() };
+    const publisher = { recordBestEffort: jest.fn() };
 
     await expect(
       make(ensure, publisher).protectPipelineBranches(input),
@@ -328,7 +328,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('uat (HTTP 403 on uat); main (network down)'),
     );
-    expect(publisher.recordProjectEvent).toHaveBeenCalledWith(
+    expect(publisher.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'project_branch_protection_failed',
         message: 'Branch protection could not be applied to uat, main',
@@ -401,7 +401,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
             return Promise.resolve({ status: 'applied' });
           },
         );
-      const publisher = { recordProjectEvent: jest.fn() };
+      const publisher = { recordBestEffort: jest.fn() };
 
       await make(ensure, publisher, owners).protectPipelineBranches(input);
 
@@ -445,7 +445,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
         'storefront',
         { branches: ['dev', 'uat', 'main'], bypassAppId: 123456 },
       );
-      expect(publisher.recordProjectEvent).toHaveBeenCalledWith(
+      expect(publisher.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_pipeline_owners_applied',
           message: 'Workflow changes now need a pipeline owner review',
@@ -467,7 +467,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
 
     it('writes no CODEOWNERS and no ruleset for a personal account', async () => {
       const owners = personalAccountOwners();
-      const publisher = { recordProjectEvent: jest.fn() };
+      const publisher = { recordBestEffort: jest.fn() };
 
       await make(
         jest.fn().mockResolvedValue({ status: 'applied' }),
@@ -477,7 +477,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
 
       expect(owners.putFileContent).not.toHaveBeenCalled();
       expect(owners.ensurePipelineOwnersRuleset).not.toHaveBeenCalled();
-      expect(publisher.recordProjectEvent).toHaveBeenCalledWith(
+      expect(publisher.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_pipeline_owners_applied',
           message: expect.stringContaining('not review-gated') as string,
@@ -509,7 +509,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
         status: 'failed',
         error: 'HTTP 403 writing the ruleset',
       });
-      const publisher = { recordProjectEvent: jest.fn() };
+      const publisher = { recordBestEffort: jest.fn() };
 
       await make(
         jest.fn().mockResolvedValue({ status: 'applied' }),
@@ -517,7 +517,7 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
         owners,
       ).protectPipelineBranches(input);
 
-      expect(publisher.recordProjectEvent).toHaveBeenCalledWith(
+      expect(publisher.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'project_pipeline_owners_failed',
           message: expect.stringContaining(

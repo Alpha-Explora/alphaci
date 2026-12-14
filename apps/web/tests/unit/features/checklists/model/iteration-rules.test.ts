@@ -15,48 +15,30 @@ import {
   mergeAllSummary,
   normalizeCurrentIteration,
   normalizeIteration,
-  normalizeIterationRef,
   normalizeMergeAll,
   pendingRepositories,
 } from '../../../../../src/features/checklists/model/iteration-rules';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import { qaCodeMessage } from '../../../../../src/features/checklists/model/qa-error-messages';
-import { normalizeTeamQaOverview } from '../../../../../src/features/checklists/model/team-qa-overview-rules';
 import { apiErrorWith } from '../qa-promotion-fixtures';
-import { currentWire, DELIVERED_AT } from '../iteration-fixtures';
+import {
+  currentWire,
+  DELIVERED_AT,
+  iterationWire,
+} from '../iteration-fixtures';
 import { projectRunWire } from '../requirement-fixtures';
 
 describe('reading versions off the wire', () => {
-  it('reads a ref only when id, number and status are all there', () => {
-    expect(
-      normalizeIterationRef({ id: 'it-1', number: 1, status: 'active' }),
-    ).toEqual({ id: 'it-1', number: 1, status: 'active' });
-    expect(
-      normalizeIterationRef({ id: 'it-1', number: 0, status: 'active' }),
-    ).toBeNull();
-    expect(
-      normalizeIterationRef({ id: 'it-1', number: 1, status: 'shipped' }),
-    ).toBeNull();
-    expect(normalizeIterationRef(undefined)).toBeNull();
-  });
-
-  it('reads who delivered it from the actor object or a plain login', () => {
-    const fromActor = normalizeIteration({
-      id: 'it-1',
-      number: 1,
-      status: 'delivered',
-      deliveredAt: DELIVERED_AT,
-      deliveredBy: { id: 'u', login: 'ana' },
-    });
-    expect(fromActor?.deliveredByLogin).toBe('ana');
-    expect(
-      normalizeIteration({
-        id: 'it-1',
-        number: 1,
+  it('reads who delivered it from the actor', () => {
+    const delivered = normalizeIteration(
+      iterationWire({
         status: 'delivered',
-        deliveredByLogin: 'bo',
-      })?.deliveredByLogin,
-    ).toBe('bo');
+        deliveredAt: DELIVERED_AT,
+        deliveredBy: { id: 'u', login: 'ana' },
+      }),
+    );
+    expect(delivered.deliveredByLogin).toBe('ana');
+    expect(normalizeIteration(iterationWire()).deliveredByLogin).toBeNull();
   });
 
   it('reads the current version with its covered and delivered repositories', () => {
@@ -72,20 +54,22 @@ describe('reading versions off the wire', () => {
             how: 'merged',
             at: DELIVERED_AT,
           },
-          { projectId: 'bad', how: 'teleported' },
         ],
       }),
     );
-    expect(current?.iteration).toEqual({
+    expect(current.iteration).toEqual({
       id: 'it-3',
       number: 3,
       status: 'active',
+      versionLabel: 'v3.0.0',
+      version: { major: 3, minor: 0, patch: 0, label: 'v3.0.0' },
+      revisionType: 'major',
       goal: null,
       deliveredAt: null,
       deliveredByLogin: null,
     });
-    expect(current?.canMergeAll).toBe(true);
-    expect(current?.deliveredRepositories).toEqual([
+    expect(current.canMergeAll).toBe(true);
+    expect(current.deliveredRepositories).toEqual([
       {
         projectId: 'proj-fe',
         repoFullName: 'tone/storefront-web',
@@ -95,23 +79,11 @@ describe('reading versions off the wire', () => {
       },
     ]);
     expect(
-      current?.coveredRepositories.map((repository) => repository.delivered),
+      current.coveredRepositories.map((repository) => repository.delivered),
     ).toEqual([true, false]);
   });
 
-  it('is null for a reply that names no iteration, and the Phase 1 shape reads with empty lists', () => {
-    expect(normalizeCurrentIteration({})).toBeNull();
-    expect(normalizeCurrentIteration('nope')).toBeNull();
-    const phase1 = normalizeCurrentIteration({
-      iteration: currentWire().iteration,
-      canStartNext: false,
-      deliveredRepositories: [],
-    });
-    expect(phase1?.coveredRepositories).toEqual([]);
-    expect(phase1?.canMergeAll).toBe(false);
-  });
-
-  it('reads a Merge all answer; `merged` and `delivered` only when exactly true', () => {
+  it('reads a Merge all answer that left one repository behind', () => {
     const result = normalizeMergeAll({
       repositories: [
         {
@@ -136,8 +108,8 @@ describe('reading versions off the wire', () => {
           message: 'main already contains this commit',
         },
       ],
-      delivered: 'true',
-      iteration: null,
+      delivered: false,
+      iteration: iterationWire(),
     });
     expect(result.delivered).toBe(false);
     expect(result.repositories.map(mergeAllRowState)).toEqual([
@@ -157,31 +129,9 @@ describe('reading versions off the wire', () => {
     const result = normalizeMergeAll({
       repositories: [],
       delivered: true,
-      iteration: { id: 'it-3', number: 3, status: 'delivered' },
+      iteration: iterationWire({ status: 'delivered' }),
     });
-    expect(mergeAllSummary(result)).toBe('Version 3 delivered.');
-  });
-
-  it("reads the overview's version per Project, null on an older backend", () => {
-    const overview = normalizeTeamQaOverview({
-      groups: [
-        {
-          deliveryProject: { id: 'dp-1', name: 'A' },
-          iteration: {
-            number: 2,
-            status: 'delivered',
-            deliveredAt: DELIVERED_AT,
-          },
-        },
-        { deliveryProject: { id: 'dp-2', name: 'B' } },
-      ],
-    });
-    expect(overview.projects[0].iteration).toEqual({
-      number: 2,
-      status: 'delivered',
-      deliveredAt: DELIVERED_AT,
-    });
-    expect(overview.projects[1].iteration).toBeNull();
+    expect(mergeAllSummary(result)).toBe('Version 3.0.0 delivered.');
   });
 });
 
@@ -371,7 +321,12 @@ describe("a delivered iteration's run", () => {
   it('is read-only whatever its flags say', () => {
     const run = normalizeProjectRun(
       projectRunWire({
-        iteration: { id: 'it-3', number: 3, status: 'delivered' },
+        iteration: {
+          id: 'it-3',
+          number: 3,
+          status: 'delivered',
+          versionLabel: 'v3.0.0',
+        },
         attachments: { enabled: true, canAdd: true },
       }),
     )!;
@@ -379,6 +334,7 @@ describe("a delivered iteration's run", () => {
       id: 'it-3',
       number: 3,
       status: 'delivered',
+      versionLabel: 'v3.0.0',
     });
     expect(run.permissions).toEqual({
       canSetVerification: false,
@@ -393,15 +349,17 @@ describe("a delivered iteration's run", () => {
     expect(run.attachments).toEqual({ enabled: true, canAdd: false });
   });
 
-  it('is unchanged on an active version and on an older backend', () => {
+  it('is unchanged on an active version', () => {
     const active = normalizeProjectRun(
       projectRunWire({
-        iteration: { id: 'it-3', number: 3, status: 'active' },
+        iteration: {
+          id: 'it-3',
+          number: 3,
+          status: 'active',
+          versionLabel: 'v3.0.0',
+        },
       }),
-    )!;
+    );
     expect(active.permissions.canSetVerification).toBe(true);
-    const older = normalizeProjectRun(projectRunWire())!;
-    expect(older.iteration).toBeNull();
-    expect(older.permissions.canSetVerification).toBe(true);
   });
 });

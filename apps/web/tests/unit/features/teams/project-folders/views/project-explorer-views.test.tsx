@@ -1,3 +1,4 @@
+import type { AppRole } from '../../../../../../src/shared/api/contracts';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -6,7 +7,6 @@ import {
   ProjectExplorerHost,
   type ProjectExplorerActions,
 } from '../../../../../../src/features/teams/project-folders/views/project-explorer';
-import { normaliseProjectFolders } from '../../../../../../src/features/teams/project-folders/model/project-folder-rules';
 import {
   apiError,
   foldersSnapshot,
@@ -56,6 +56,10 @@ jest.mock('../../../../../../src/features/checklists/requirements', () => ({
 }));
 
 const mockSession = { appRole: 'lead' as string };
+
+function servedRole(): AppRole | null {
+  return (mockSession.appRole ?? null) as AppRole | null;
+}
 
 jest.mock('../../../../../../src/features/groups/project-members', () => ({
   ProjectMembersSection: ({
@@ -184,11 +188,11 @@ function featureSnapshot(
   overrides: Parameters<typeof foldersWire>[0] = {},
   counts: number[] = [1, 0],
 ) {
-  const wire = foldersWire(overrides);
+  const wire = foldersWire(overrides, servedRole());
   wire.folders.forEach((folder, index) => {
     folder.featureCount = counts[index];
   });
-  return normaliseProjectFolders(wire, GROUP_ID);
+  return wire;
 }
 
 describe('Features before repositories', () => {
@@ -243,7 +247,9 @@ describe('Features before repositories', () => {
 
   it('never blocks on a missing count: the server decides', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot({ canManage: false }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ canManage: false }, servedRole()),
+    );
     const container = await renderExplorer(false);
     expect(addToCard(container, 'wallet')).not.toBeNull();
     expect(container.querySelector('.pf-add--blocked')).toBeNull();
@@ -310,7 +316,7 @@ describe('Features before repositories', () => {
 
 describe('ProjectExplorer', () => {
   it('lists Project cards with repository and requirement counts, then the unfiled group', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({ 'dp-1': 1 });
     const container = await renderExplorer();
     expect(lastCount).toBe(2);
@@ -336,7 +342,7 @@ describe('ProjectExplorer', () => {
   });
 
   it("opens the Empty project dialog from the heading's action", async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(container.querySelector('[role="dialog"]')).toBeNull();
@@ -348,7 +354,9 @@ describe('ProjectExplorer', () => {
 
   it('hides lead actions, requirement counts and QA from a Developer without the capability', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot({ canManage: false }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ canManage: false }, servedRole()),
+    );
     const container = await renderExplorer(false);
     expect(lastActions).toEqual({
       createEmptyProject: null,
@@ -367,7 +375,9 @@ describe('ProjectExplorer', () => {
 
   it('gives a Developer Add repository on each card and in the detail, filed in that Project', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot({ canManage: false }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ canManage: false }, servedRole()),
+    );
     const container = await renderExplorer(false);
 
     const add = addToCard(container, 'testfinals')!;
@@ -406,7 +416,10 @@ describe('ProjectExplorer', () => {
   it("follows the server's canCreateRepository over the app role", async () => {
     mockSession.appRole = 'member';
     repo.list.mockResolvedValue(
-      foldersSnapshot({ canManage: false, canCreateRepository: false }),
+      foldersSnapshot(
+        { canManage: false, canCreateRepository: false },
+        servedRole(),
+      ),
     );
     const container = await renderExplorer(false);
     expect(container.querySelector('a.pf-card__add')).toBeNull();
@@ -414,7 +427,7 @@ describe('ProjectExplorer', () => {
 
   it('gives an admin both: Create project, the unfiled Add repository, and per-Project Add repository', async () => {
     mockSession.appRole = 'admin';
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(lastActions?.createEmptyProject).toEqual(expect.any(Function));
@@ -426,7 +439,9 @@ describe('ProjectExplorer', () => {
 
   it('gives QA Team neither Create project nor Add repository', async () => {
     mockSession.appRole = 'qa';
-    repo.list.mockResolvedValue(foldersSnapshot({ canManage: false }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ canManage: false }, servedRole()),
+    );
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(lastActions).toEqual({
@@ -450,11 +465,14 @@ describe('ProjectExplorer', () => {
     async (role, line, offersCreate) => {
       mockSession.appRole = role;
       repo.list.mockResolvedValue(
-        foldersSnapshot({
-          folders: [],
-          unfiled: [],
-          canManage: role === 'lead',
-        }),
+        foldersSnapshot(
+          {
+            folders: [],
+            unfiled: [],
+            canManage: role === 'lead',
+          },
+          servedRole(),
+        ),
       );
       repo.requirementCounts.mockResolvedValue({});
       const container = await renderExplorer();
@@ -472,7 +490,7 @@ describe('ProjectExplorer', () => {
   );
 
   it('opens the New Project dialog on arrival for a Product owner, never for a Developer', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     let container = await renderExplorer(true, null, true);
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
@@ -483,6 +501,7 @@ describe('ProjectExplorer', () => {
     document.body.innerHTML = '';
 
     mockSession.appRole = 'member';
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     container = await renderExplorer(true, null, true);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
@@ -490,7 +509,7 @@ describe('ProjectExplorer', () => {
   it('shows loading, then the error state with a retry', async () => {
     repo.list
       .mockRejectedValueOnce(apiError(404))
-      .mockResolvedValueOnce(foldersSnapshot());
+      .mockResolvedValueOnce(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(container.textContent).toContain('Projects did not load');
@@ -503,7 +522,9 @@ describe('ProjectExplorer', () => {
   });
 
   it('shows an empty state that lets a lead create the first Project', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot({ folders: [], unfiled: [] }));
+    repo.list.mockResolvedValue(
+      foldersSnapshot({ folders: [], unfiled: [] }, servedRole()),
+    );
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(container.textContent).toContain('No Projects yet');
@@ -516,7 +537,7 @@ describe('ProjectExplorer', () => {
   });
 
   it('opens a Project: PO Studio, create-in-Project, move, and its requirements and QA', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({ 'dp-1': 2 });
     const container = await renderExplorer();
     await act(async () => manage(container, 'testfinals')!.click());
@@ -556,7 +577,7 @@ describe('ProjectExplorer', () => {
     ['qa', false],
   ])("offers %s the Project's Members: %s", async (role, offered) => {
     mockSession.appRole = role;
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     await act(async () => manage(container, 'testfinals')!.click());
@@ -582,7 +603,7 @@ describe('ProjectExplorer', () => {
   it('lets the QA Team and Product owners open only the frontend repository', async () => {
     for (const role of ['lead', 'qa']) {
       mockSession.appRole = role;
-      repo.list.mockResolvedValue(foldersSnapshot());
+      repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
       repo.requirementCounts.mockResolvedValue({});
       const container = await renderExplorer();
       await act(async () => manage(container, 'testfinals')!.click());
@@ -598,7 +619,7 @@ describe('ProjectExplorer', () => {
 
   it('lets a Developer open every repository of a Project', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     await act(async () => manage(container, 'testfinals')!.click());
@@ -612,7 +633,7 @@ describe('ProjectExplorer', () => {
 
   it('keeps the requirements for a Project member with no repository yet', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({ 'dp-2': 0 });
     const container = await renderExplorer();
     await act(async () => button(container, 'wallet')!.click());
@@ -625,7 +646,7 @@ describe('ProjectExplorer', () => {
 
   it('keeps QA off the Project page for a Developer outside the Project', async () => {
     mockSession.appRole = 'member';
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     await act(async () => button(container, 'wallet')!.click());
@@ -633,7 +654,7 @@ describe('ProjectExplorer', () => {
   });
 
   it('offers create-in-Project on an empty Project', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     await act(async () => button(container, 'wallet')!.click());
@@ -649,7 +670,7 @@ describe('ProjectExplorer', () => {
   });
 
   it('deletes a Project from the danger zone and returns to the list with a notice', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     repo.deleteProject.mockResolvedValue({
       deliveryProjectId: 'dp-1',
@@ -712,7 +733,7 @@ describe('ProjectExplorer', () => {
   });
 
   it("opens a Project on its frontend's page, with Manage beside the card for the detail", async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     const [testfinals, wallet] = [...container.querySelectorAll('li.pf-card')];
@@ -737,10 +758,10 @@ describe('ProjectExplorer', () => {
   });
 
   it('opens on the first linked repository when the frontend is not linked', async () => {
-    const wire = foldersWire();
+    const wire = foldersWire({}, servedRole());
     const [frontend, backend] = wire.folders[0].repositories;
     wire.folders[0].repositories = [{ ...frontend, project: null }, backend];
-    repo.list.mockResolvedValue(normaliseProjectFolders(wire, GROUP_ID));
+    repo.list.mockResolvedValue(wire);
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(
@@ -749,7 +770,7 @@ describe('ProjectExplorer', () => {
   });
 
   it("opens the deep-linked Project's detail on arrival", async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer(true, 'dp-1');
     expect(container.querySelector('.pf-detail__title')?.textContent).toBe(
@@ -760,7 +781,7 @@ describe('ProjectExplorer', () => {
   });
 
   it('shows the list when the deep-linked Project is not in this team', async () => {
-    repo.list.mockResolvedValue(foldersSnapshot());
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer(true, 'dp-elsewhere');
     expect(container.querySelector('.pf-detail__title')).toBeNull();

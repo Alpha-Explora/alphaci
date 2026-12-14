@@ -6,7 +6,7 @@ import {
 } from '#kernel/composition/index.js';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { QaSemanticCoverageService } from '../application/qa-checklists/qa-semantic-coverage.service';
-import { requireUserId } from './qa-runs.controller';
+import { requireUserId } from './qa-request-context';
 
 @Controller('delivery-projects/:deliveryProjectId/semantic-coverage')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

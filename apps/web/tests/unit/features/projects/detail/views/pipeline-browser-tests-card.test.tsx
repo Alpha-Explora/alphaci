@@ -46,6 +46,9 @@ function status(
     playwrightVersion: null,
     canAdd: true,
     reason: null,
+    frontend: true,
+    ownTests: null,
+    visual: { dev: null, uat: null },
     ...overrides,
   };
 }
@@ -125,6 +128,7 @@ describe('Browser tests card', () => {
     act(() => root?.unmount());
     await render(
       status({
+        frontend: false,
         canAdd: false,
         reason:
           'This repository does not look like a frontend project (no Next.js or React dependency in package.json).',
@@ -369,7 +373,7 @@ describe('Browser tests card — visual testing off in the workflow', () => {
     );
   }
 
-  it('stays one quiet line for an older backend that does not report it', async () => {
+  it('stays one quiet line when the workflow does not say', async () => {
     await renderWith(status(INSTALLED), 'open', jest.fn());
     expect(host.textContent).toBe(
       'Browser tests installed: page loads, links, accessibility, visual',

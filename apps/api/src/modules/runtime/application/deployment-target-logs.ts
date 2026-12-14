@@ -44,6 +44,8 @@ export class DeploymentTargetLogs {
         return {
           source: 'unavailable',
           reason: err.message,
+          rateLimited: true,
+          retryAfterMs: err.retryAfterMs,
           logs: [],
           hasMore: false,
           next: null,

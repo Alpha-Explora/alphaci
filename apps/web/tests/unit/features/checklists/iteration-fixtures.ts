@@ -1,13 +1,27 @@
+import type {
+  ProjectIterationCurrentWire,
+  ProjectIterationWire,
+} from '../../../../src/shared/api/contracts';
+
 export const DELIVERED_AT = '2026-10-14T10:00:00.000Z';
 
+export function iterationWire(
+  overrides: Partial<ProjectIterationWire> = {},
+): ProjectIterationWire {
+  return { ...currentWire().iteration, ...overrides };
+}
+
 export function currentWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<ProjectIterationCurrentWire> = {},
+): ProjectIterationCurrentWire {
   return {
     iteration: {
       id: 'it-3',
       deliveryProjectId: 'dp-1',
       number: 3,
+      versionLabel: 'v3.0.0',
+      version: { major: 3, minor: 0, patch: 0, label: 'v3.0.0' },
+      revisionType: 'major',
       goal: null,
       status: 'active',
       startedAt: '2026-10-01T09:00:00.000Z',
@@ -38,11 +52,11 @@ export function currentWire(
 }
 
 export function deliveredWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<ProjectIterationCurrentWire> = {},
+): ProjectIterationCurrentWire {
   return currentWire({
     iteration: {
-      ...(currentWire().iteration as Record<string, unknown>),
+      ...currentWire().iteration,
       status: 'delivered',
       deliveredAt: DELIVERED_AT,
       deliveredBy: { id: 'u2', login: 'ana' },
@@ -88,13 +102,13 @@ export function deliveredWire(
 }
 
 export function startableWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<ProjectIterationCurrentWire> = {},
+): ProjectIterationCurrentWire {
   return deliveredWire({ canStartNext: true, ...overrides });
 }
 
 export function waitingWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<ProjectIterationCurrentWire> = {},
+): ProjectIterationCurrentWire {
   return deliveredWire({ canStartNext: false, ...overrides });
 }

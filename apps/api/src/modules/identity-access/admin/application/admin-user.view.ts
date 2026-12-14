@@ -1,3 +1,7 @@
+import type {
+  AdminUserDetail,
+  AdminUserListItem,
+} from '@alphaci/api-contracts';
 import type { UserActivityRow } from '#kernel/ports/audit.port';
 import type {
   UserFailedRunRow,
@@ -6,45 +10,7 @@ import type {
   UserWorkflowRow,
 } from '#kernel/ports/user-footprint.port';
 import type { AdminUserRow } from '../infrastructure/admin.repository';
-import type {
-  AppRole,
-  AppRoleSource,
-} from '../infrastructure/platform-admins.repository';
-import {
-  parseSpecialAccess,
-  type SpecialAccess,
-} from '#kernel/rules/special-access.rules';
-
-export interface AdminUserListItem {
-  id: string;
-  login: string;
-  displayName: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  provider: string;
-  createdAt: string;
-  lastLoginAt: string | null;
-  archivedAt: string | null;
-  onboardingCompleted: boolean;
-  appRole: AppRole;
-  appRoleSource: AppRoleSource;
-  specialAccess: SpecialAccess[];
-  projectCount: number;
-  errorCount: number;
-}
-
-export interface AdminUserDetail extends AdminUserListItem {
-  subscription: {
-    plan: string;
-    planCode: string;
-    status: string;
-    currentPeriodEnd: string | null;
-  } | null;
-  projects: UserProjectRow[];
-  workflows: UserWorkflowRow[];
-  recentErrors: UserFailedRunRow[];
-  recentActivity: UserActivityRow[];
-}
+import { parseSpecialAccess } from '#kernel/rules/special-access.rules';
 
 export interface AdminUserCounts {
   projectCount: number;

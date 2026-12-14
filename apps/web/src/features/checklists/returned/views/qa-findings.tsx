@@ -19,7 +19,6 @@ function Detail({
 }
 
 const VERDICT_VERBS: Partial<Record<ProjectQaRunItem['status'], string>> = {
-  returned_to_dev: 'Returned',
   failed: 'Failed',
   blocked: 'Blocked',
 };

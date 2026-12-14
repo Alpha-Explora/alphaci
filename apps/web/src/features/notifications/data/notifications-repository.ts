@@ -2,13 +2,13 @@ import { request } from '@/shared/api/request';
 
 import type {
   NotificationPreferences,
-  NotificationsResponse,
+  NotificationsListResponse,
   UpdateNotificationPreferencesRequest,
 } from '../model/notifications-types';
 
 export const notificationsRepository = {
-  async list(): Promise<NotificationsResponse> {
-    return request<NotificationsResponse>('/notifications');
+  async list(): Promise<NotificationsListResponse> {
+    return request<NotificationsListResponse>('/notifications');
   },
 
   async markRead(id: string): Promise<{ id: string; read: true }> {

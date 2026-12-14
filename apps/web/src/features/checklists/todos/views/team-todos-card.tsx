@@ -190,8 +190,7 @@ export function TeamTodosCard({
 }: Readonly<{ deliveryProjectId: string; enabled?: boolean }>) {
   const vm = useTeamTodosViewModel(deliveryProjectId, enabled);
   const headingId = useId();
-  if (!enabled || vm.status === 'loading' || vm.status === 'unavailable')
-    return null;
+  if (!enabled || vm.status === 'loading') return null;
   const today = todayDateOnly();
   const open = openTodos(vm.list.todos);
   const done = doneTodos(vm.list.todos);

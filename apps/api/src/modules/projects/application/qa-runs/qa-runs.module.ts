@@ -20,11 +20,8 @@ import {
 } from '../../api/qa-requirements.controller';
 import {
   DeliveryProjectPromotionController,
-  ProjectQaMyItemsController,
   ProjectQaPromotionController,
-  ProjectQaReturnedItemsController,
-  ProjectQaRunsController,
-} from '../../api/qa-runs.controller';
+} from '../../api/qa-promotion.controller';
 import { QaProjectRunsRepository } from '../../infrastructure/qa-project-runs.repository';
 import { QaRunAttachmentsRepository } from '../../infrastructure/qa-run-attachments.repository';
 import { QaRunsRepository } from '../../infrastructure/qa-runs.repository';
@@ -41,8 +38,7 @@ import { QaProjectRunsService } from './qa-project-runs.service';
 import { QaRunAttachmentsService } from './qa-run-attachments.service';
 import { QaProjectDeliveryService } from './qa-project-delivery.service';
 import { QaPromotionService } from './qa-promotion.service';
-import { QaReportService } from './qa-report.service';
-import { QaRunsService } from './qa-runs.service';
+import { RepositoryRunsFilingService } from './repository-runs-filing.service';
 import { QaHistoryController } from '../../api/qa-history.controller';
 import { QaImportController } from '../../api/qa-import.controller';
 import { ProjectTodosController } from '../../api/project-todos.controller';
@@ -65,9 +61,6 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaChecklistsModule,
   ],
   controllers: [
-    ProjectQaRunsController,
-    ProjectQaReturnedItemsController,
-    ProjectQaMyItemsController,
     ProjectQaPromotionController,
     DeliveryProjectPromotionController,
     DeliveryProjectIterationsController,
@@ -102,18 +95,11 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaCommitResolutionService,
     QaAutomationService,
     QaAutomationDispatchService,
-    QaRunsService,
-    QaReportService,
     QaProjectDeliveryService,
     ProjectIterationStartService,
     QaPromotionService,
+    RepositoryRunsFilingService,
   ],
-  exports: [
-    QaRunsService,
-    QaReportService,
-    QaPromotionService,
-    QaRequirementsService,
-    QaProjectRunsService,
-  ],
+  exports: [QaPromotionService, QaRequirementsService, QaProjectRunsService],
 })
 export class QaRunsModule {}

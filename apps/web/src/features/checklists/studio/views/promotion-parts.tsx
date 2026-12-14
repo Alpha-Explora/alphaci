@@ -13,34 +13,14 @@ import {
   deliveredNote,
   mergeConfirmText,
   projectReasons,
-  promotionChecklistState,
   promotionRunState,
 } from '../../model/qa-promotion-rules';
-import type {
-  QaPromotionChecklist,
-  QaPromotionStatus,
-} from '../../model/qa-promotion-types';
+import type { QaPromotionStatus } from '../../model/qa-promotion-types';
 import { shortSha } from '../../model/qa-run-rules';
 import type { QaPromotionViewModel } from '../view-models/use-qa-promotion-view-model';
 import { useShowRepositories } from '../view-models/repository-visibility';
 import { PullRequestRef } from './promotion-outcome';
 import { CheckIcon, MergeIcon } from './studio-icons';
-
-function ChecklistRow({ entry }: Readonly<{ entry: QaPromotionChecklist }>) {
-  const state = promotionChecklistState(entry);
-  return (
-    <li className="qa-promo__row" data-tone={state.tone}>
-      <span className="qa-promo__tick" aria-hidden="true">
-        {state.approved ? <CheckIcon /> : <span className="qa-promo__dot" />}
-      </span>
-      <span className="qa-promo__row-text">
-        <span className="qa-promo__name">{entry.name}</span>
-        <span className="qa-promo__state">{state.label}</span>
-      </span>
-      {entry.verdict ? <VerdictPill verdict={entry.verdict} /> : null}
-    </li>
-  );
-}
 
 function ProjectGate({ data }: Readonly<{ data: QaPromotionStatus }>) {
   const state = promotionRunState(data);
@@ -132,9 +112,7 @@ function CardFoot({
       ) : null}
       {vm.canMerge ? null : (
         <span className="qa-promo__muted">
-          {data.scope
-            ? `Team members merge ${data.qaBranch} into ${data.targetBranch} once QA signs the Project off Approved.`
-            : `Team members merge ${data.qaBranch} into ${data.targetBranch} once every checklist is approved.`}
+          {`Team members merge ${data.qaBranch} into ${data.targetBranch} once QA signs the Project off Approved.`}
         </span>
       )}
     </div>
@@ -148,16 +126,6 @@ export function PromotionDetails({
   return (
     <>
       {data.scope === 'project' ? <ProjectGate data={data} /> : null}
-      {!data.scope && data.checklists.length > 0 ? (
-        <ul
-          className="qa-promo__rows"
-          aria-label="Shared checklists on this commit"
-        >
-          {data.checklists.map((entry) => (
-            <ChecklistRow key={entry.id} entry={entry} />
-          ))}
-        </ul>
-      ) : null}
       {data.iterationDelivered ? (
         <p className="qa-promo__delivered">{deliveredNote(data)}</p>
       ) : null}

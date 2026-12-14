@@ -13,10 +13,17 @@ import { QA_ATTACHMENT_ERROR_MESSAGES } from '../../../../../src/features/checkl
 import { PreviewCaptureContext } from '../../../../../src/features/checklists/studio/view-models/preview-capture-target';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
-import type { AppRole } from '../../../../../src/shared/api/contracts';
+import type {
+  AppRole,
+  ProjectQaRunItemWire,
+} from '../../../../../src/shared/api/contracts';
 import { attachment } from '../attachment-fixtures';
 import { apiError } from '../checklist-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -129,7 +136,7 @@ function StudioHarness({
 
 function loadRun(
   overrides: Record<string, unknown> = {},
-  items?: Record<string, unknown>[],
+  items?: ProjectQaRunItemWire[],
 ) {
   const wire = projectRunWire({
     attachments: { enabled: true, canAdd: true },
@@ -148,7 +155,7 @@ function loadRun(
     ...overrides,
   });
   runs.current.mockResolvedValue(
-    normalizeProjectRunCurrent({ run: wire, heads: [] }),
+    normalizeProjectRunCurrent(currentRunWire({ run: wire, heads: [] })),
   );
 }
 
@@ -234,7 +241,9 @@ async function typeCaption(container: HTMLElement, value: string) {
 describe('Evidence on a Project run item', () => {
   it('stays hidden, with no request, on a backend without screenshots', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire(), heads: [] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: projectRunWire(), heads: [] }),
+      ),
     );
     const container = await render(<RunHarness role="qa" />);
     expect(container.querySelector('.qa-run-item')).not.toBeNull();

@@ -4,7 +4,7 @@
   "packageVersion": "0.2.0",
   "sourceRepository": "github.com/Alpha-Explora/alphaci",
   "authoritativeSource": "apps/api/src/kernel/composition/catalog.source.json",
-  "catalogSourceDigest": "sha256:5f74e688233b0db42e790ee2836dc31c65f2c131c562571c528042285a93a906",
+  "catalogSourceDigest": "sha256:fa5ca72500264c79c9e017e5672bc1d8765eb2879c26164250a90ba47933f623",
   "canonicalFiles": [
     "package.json",
     "catalog.json",

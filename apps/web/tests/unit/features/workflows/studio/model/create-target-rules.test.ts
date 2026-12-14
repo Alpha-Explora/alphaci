@@ -50,16 +50,24 @@ describe('parseCreateTargetParams', () => {
 });
 
 describe("a Developer's Project choice", () => {
+  const FOLDERS = [
+    { deliveryProjectId: 'dp-2', name: 'wallet', featureCount: 0 },
+    { deliveryProjectId: 'dp-1', name: 'testfinals', featureCount: 3 },
+  ];
+
   it("lists the team's Projects as options, in the server's order", () => {
-    expect(
-      projectChoiceOptions([
-        { deliveryProjectId: 'dp-2', name: 'wallet', featureCount: 0 },
-        { deliveryProjectId: 'dp-1', name: 'testfinals', featureCount: null },
-      ]),
-    ).toEqual([
+    expect(projectChoiceOptions(FOLDERS, true)).toEqual([
       { id: 'dp-2', name: 'wallet', featureCount: 0 },
-      { id: 'dp-1', name: 'testfinals', featureCount: null },
+      { id: 'dp-1', name: 'testfinals', featureCount: 3 },
     ]);
+  });
+
+  it('drops the Feature counts with the QA capability off, so no option is blocked', () => {
+    const options = projectChoiceOptions(FOLDERS, false);
+    expect(options.map((option) => option.featureCount)).toEqual([null, null]);
+    expect(
+      projectChoiceEntries(options, 'member').some((entry) => entry.disabled),
+    ).toBe(false);
   });
 
   it('files a pick in the team it was picked in', () => {
@@ -82,25 +90,22 @@ describe("a Developer's Project choice", () => {
   const OPTIONS = [
     { id: 'dp-1', name: 'testfinals', featureCount: 2 },
     { id: 'dp-2', name: 'wallet', featureCount: 0 },
-    { id: 'dp-3', name: 'legacy', featureCount: null },
   ];
 
   it('shows a Developer the Projects with no Feature yet, disabled and saying so', () => {
     expect(projectChoiceEntries(OPTIONS, 'member')).toEqual([
       { id: 'dp-1', label: 'testfinals', disabled: false },
       { id: 'dp-2', label: 'wallet (no Features yet)', disabled: true },
-      { id: 'dp-3', label: 'legacy', disabled: false },
     ]);
     expect(
       projectChoiceEntries(OPTIONS, 'admin').every((entry) => !entry.disabled),
     ).toBe(true);
   });
 
-  it('blocks a linked or picked Project with no Feature, and leaves unknown ones to the server', () => {
+  it('blocks a linked or picked Project with no Feature, and leaves an unknown one to the server', () => {
     const sentence = 'Waiting for your Product owner to add the first Feature.';
     expect(projectFeaturesBlocker('dp-2', OPTIONS, 'member')).toBe(sentence);
     expect(projectFeaturesBlocker('dp-1', OPTIONS, 'member')).toBeNull();
-    expect(projectFeaturesBlocker('dp-3', OPTIONS, 'member')).toBeNull();
     expect(projectFeaturesBlocker('dp-unknown', OPTIONS, 'member')).toBeNull();
     expect(projectFeaturesBlocker(undefined, OPTIONS, 'member')).toBeNull();
     expect(projectFeaturesBlocker('dp-2', OPTIONS, 'admin')).toBeNull();

@@ -11,54 +11,13 @@ export type QaAutomatedStatus =
 
 export type QaAutomatedScope = 'spec' | 'suite' | 'stage';
 
-export interface QaTestFailureWire {
-  name?: string;
-  message?: string;
-}
-
-export interface QaStageTestsWire {
-  total?: number;
-  passed?: number;
-  failed?: number;
-  failures?: QaTestFailureWire[];
-  failuresTruncated?: boolean;
-  passes?: string[];
-  cases?: unknown[];
-}
-
-export interface QaStageAutomationWire {
-  stage?: QaAutomationStage;
-  status?: QaStageRunStatus;
-  runId?: number;
-  runUrl?: string;
-  reportedAt?: string;
-  tests?: QaStageTestsWire | null;
-}
-
-export interface QaRunAutomationWire {
-  verify?: QaStageAutomationWire | null;
-  quality?: QaStageAutomationWire | null;
-}
-
-export interface QaAutomatedResultWire {
-  source?: QaAutomatedSource;
-  stage?: QaAutomationStage;
-  status?: QaAutomatedStatus;
-  scope?: QaAutomatedScope;
-  matchedSpec?: string | null;
-  failure?: QaTestFailureWire | null;
-  runId?: number | null;
-  runUrl?: string | null;
-  reportedAt?: string | null;
-  inferred?: boolean;
-}
-
-export interface QaAutomationDispatchWire {
-  workflowFile?: string;
-  ref?: string;
-  headSha?: string;
-  targetsRunCommit?: boolean;
-}
+export type {
+  QaAutomatedResultWire,
+  QaRunAutomationWire,
+  QaStageAutomationWire,
+  QaStageTestsWire,
+  QaTestFailureWire,
+} from '@/shared/api/contracts';
 
 export interface QaTestFailure {
   name: string;
@@ -66,9 +25,9 @@ export interface QaTestFailure {
 }
 
 export interface QaStageTests {
-  total: number | null;
-  passed: number | null;
-  failed: number | null;
+  total: number;
+  passed: number;
+  failed: number;
   failures: QaTestFailure[];
   failuresTruncated: boolean;
   passes?: string[] | null;
@@ -77,12 +36,11 @@ export interface QaStageTests {
 
 export interface QaStageResult {
   stage: QaAutomationStage;
-  status: QaStageRunStatus | null;
-  runId: number | null;
+  status: QaStageRunStatus;
+  runId: number;
   runUrl: string | null;
-  reportedAt: string | null;
+  reportedAt: string;
   tests: QaStageTests | null;
-  reason?: string;
 }
 
 export interface QaRunAutomationResult {
@@ -91,21 +49,14 @@ export interface QaRunAutomationResult {
 }
 
 export interface QaAutomatedItemResult {
-  source: QaAutomatedSource | null;
-  stage: QaAutomationStage | null;
+  source: QaAutomatedSource;
+  stage: QaAutomationStage;
   status: QaAutomatedStatus;
-  scope: QaAutomatedScope | null;
+  scope: QaAutomatedScope;
   matchedSpec: string | null;
   failure: QaTestFailure | null;
   runId: number | null;
   runUrl: string | null;
   reportedAt: string | null;
   inferred: boolean;
-}
-
-export interface QaAutomationDispatch {
-  workflowFile: string | null;
-  ref: string | null;
-  headSha: string | null;
-  targetsRunCommit: boolean | null;
 }

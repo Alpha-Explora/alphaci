@@ -7,11 +7,16 @@ import {
   historySignoffLabel,
   normalizeIterationHistory,
 } from '../../../../../src/features/checklists/model/iteration-history-rules';
+import type { ProjectIterationWire } from '../../../../../src/shared/api/contracts';
 
-const ONE = {
+const ONE: ProjectIterationWire = {
   id: 'it-1',
+  deliveryProjectId: 'dp-1',
   number: 1,
   status: 'delivered',
+  versionLabel: 'v1.0.0',
+  version: { major: 1, minor: 0, patch: 0, label: 'v1.0.0' },
+  revisionType: 'major',
   goal: null,
   startedAt: '2026-10-02T13:36:19.000Z',
   startedBy: { id: 'u-1', login: 'lloyd' },
@@ -20,10 +25,14 @@ const ONE = {
   signoffRunId: 'run-9',
 };
 
-const TWO = {
+const TWO: ProjectIterationWire = {
   id: 'it-2',
+  deliveryProjectId: 'dp-1',
   number: 2,
   status: 'active',
+  versionLabel: 'v1.1.0',
+  version: { major: 1, minor: 1, patch: 0, label: 'v1.1.0' },
+  revisionType: 'minor',
   goal: 'Loyalty points',
   startedAt: '2026-10-16T08:00:00.000Z',
   startedBy: { id: 'u-1', login: 'lloyd' },
@@ -48,14 +57,6 @@ describe('normalizeIterationHistory', () => {
       goal: 'Loyalty points',
       signoffRunId: null,
     });
-  });
-
-  it('drops what is not a version and reads a body that is not a list as empty', () => {
-    expect(
-      normalizeIterationHistory({ iterations: [ONE, { id: 'x' }, null] }),
-    ).toHaveLength(1);
-    expect(normalizeIterationHistory(null)).toEqual([]);
-    expect(normalizeIterationHistory({ iterations: 'nope' })).toEqual([]);
   });
 });
 

@@ -108,7 +108,7 @@ export interface ReturnedRow {
   deliveryProjectId: string;
   name: string;
   returned: number;
-  defects: TeamQaDefectCounts | null;
+  defects: TeamQaDefectCounts;
   href: string;
 }
 
@@ -171,18 +171,10 @@ export interface OpenRunRow {
   href: string;
 }
 
-export interface LegacyRunRow {
-  deliveryProjectId: string;
-  name: string;
-  status: QaRunStatus;
-  href: string;
-}
-
 export interface ProductionView {
-  mode: 'full' | 'legacy' | 'unavailable';
+  mode: 'full' | 'unavailable';
   ready: ReadyForProductionRow[];
   open: OpenRunRow[];
-  legacy: LegacyRunRow[];
 }
 
 export type BranchName = 'dev' | 'uat' | 'main';
@@ -213,7 +205,7 @@ export interface PersonaDashboard {
   verification: VerificationRow[];
   uatAutomation: UatAutomationRow[];
   retest: RetestRow[] | null;
-  defects: TeamQaDefectCounts | null;
+  defects: TeamQaDefectCounts;
   production: ProductionView;
   branchHealth: BranchHealthRow[];
   needsAttention: AttentionRow[];
