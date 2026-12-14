@@ -45,6 +45,22 @@ describeDatabase('filing repository QA runs into Project QA history', () => {
   const deliveryProject = randomUUID();
   let runId = '';
 
+  async function insertProject(id: string, owner: string, workspace: string) {
+    if (embeddedModule) {
+      await client.query(
+        'INSERT INTO projects.provisioned_projects (id) VALUES ($1);',
+        [id],
+      );
+      return;
+    }
+    await client.query(
+      `INSERT INTO projects.provisioned_projects
+         (id, user_id, repo_full_name, template_id, service_name, workflow_path, workspace_id)
+       VALUES ($1, $2, $3, 'tpl', $3, '.github/workflows/ci.yml', $4);`,
+      [id, owner, `acme/${id}`, workspace],
+    );
+  }
+
   const database = (): DatabaseService =>
     ({
       query: (sql: string, values?: unknown[]) => client.query(sql, values),
@@ -107,12 +123,6 @@ describeDatabase('filing repository QA runs into Project QA history', () => {
       }
     }
 
-    if (embeddedModule) {
-      await client.query(
-        'INSERT INTO projects.provisioned_projects (id) VALUES ($1), ($2);',
-        [repository, looseRepository],
-      );
-    }
     await client.query(
       "INSERT INTO identity.app_users (id, login) VALUES ($1, 'qa');",
       [owner],
@@ -121,6 +131,8 @@ describeDatabase('filing repository QA runs into Project QA history', () => {
       "INSERT INTO orgs.workspaces (id, owner_user_id, name, kind) VALUES ($1, $2, 'Team', 'team');",
       [workspaceId, owner],
     );
+    await insertProject(repository, owner, workspaceId);
+    await insertProject(looseRepository, owner, workspaceId);
 
     runId = await repositoryRun(repository);
     const itemId = (
@@ -203,11 +215,7 @@ describeDatabase('filing repository QA runs into Project QA history', () => {
       [other],
     );
     const later = randomUUID();
-    if (embeddedModule)
-      await client.query(
-        'INSERT INTO projects.provisioned_projects (id) VALUES ($1);',
-        [later],
-      );
+    await insertProject(later, owner, workspaceId);
     const laterRun = await repositoryRun(later);
 
     await expect(runs().fileRepositoryRuns(later, other)).resolves.toBe(1);
