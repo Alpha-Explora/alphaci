@@ -25,7 +25,9 @@ import { EnvironmentDeploymentTargetsController } from './api/environment-deploy
 import { EnvironmentReleasesController } from './api/environment-releases.controller';
 import { OnpremAgentController } from './api/onprem-agent.controller';
 import { OnpremCertificatesController } from './api/onprem-certificates.controller';
+import { OnpremLegacyHostsController } from './api/onprem-legacy-hosts.controller';
 import { OnpremCertificatesService } from './application/onprem/onprem-certificates.service';
+import { OnpremLegacyHostsService } from './application/onprem/onprem-legacy-hosts.service';
 import { OnpremCertificatesRepository } from './infrastructure/repositories/onprem-certificates.repository';
 import { OnpremReadinessController } from './api/onprem-readiness.controller';
 import { OnpremReadinessService } from './application/onprem/onprem-readiness.service';
@@ -150,6 +152,7 @@ import {
     EnvironmentReleasesController,
     OnpremAgentController,
     OnpremCertificatesController,
+    OnpremLegacyHostsController,
     OnpremReadinessController,
     ProjectReleasesController,
     EnvVarsController,
@@ -160,6 +163,7 @@ import {
     OnpremAssignmentsRepository,
     OnpremCertificatesRepository,
     OnpremCertificatesService,
+    OnpremLegacyHostsService,
     OnpremServiceLinksService,
     { provide: ONPREM_ASSIGNMENT, useExisting: OnpremAssignmentsService },
     ProviderConnectionsRepository,

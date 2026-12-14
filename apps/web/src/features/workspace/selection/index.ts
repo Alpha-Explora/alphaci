@@ -22,9 +22,5 @@ export type {
   WorkspaceSummary,
   WorkspacesMeResponse,
 } from './model/workspace-types';
-export {
-  canCreateWorkspace,
-  canOpenTeamActivity,
-  SIDEBAR_SHOWS_ACTIVITY,
-} from './model/workspace-types';
+export { canCreateWorkspace } from './model/workspace-types';
 export type * from './data/workspaces-api';

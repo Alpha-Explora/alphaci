@@ -130,25 +130,6 @@ function ChecklistsIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-function ActivityIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <polyline points="12 7 12 12 15.5 14" />
-    </svg>
-  );
-}
-
 function SettingsIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
@@ -355,7 +336,6 @@ export function AppNav({
     userId: !isLoggingOut && session?.authenticated ? session.user.id : null,
     isPlatformAdmin,
     appRole: session?.appRole ?? null,
-    platformRole: session?.platformRole ?? null,
     pageWorkspaceId,
   });
   const [hoverSuppressed, setHoverSuppressed] = useState(false);
@@ -592,12 +572,6 @@ const MAIN_ITEMS: Record<
     label: 'Checklists',
     icon: ChecklistsIcon,
     isActive: (p) => p === '/checklists',
-  },
-  activity: {
-    href: '/activity',
-    label: 'Activity',
-    icon: ActivityIcon,
-    isActive: (p) => p === '/activity',
   },
   inbox: {
     href: '/inbox',

@@ -55,7 +55,7 @@ The repository says which settings exist. The `enterprise-gce` environment (repo
 
 GitHub does not accept variable or secret names that start with `GITHUB_`. For those keys, the environment holds `GH_` instead: `GITHUB_APP_ID` is the variable `GH_APP_ID`, and `secrets/github_app_private_key` is the secret `GH_APP_PRIVATE_KEY`.
 
-A variable holds one line. Write a line break in a value, such as the PEM in `SUPABASE_DB_CA_CERT`, as `\n`.
+A variable holds one line. Write a line break in a value, such as the PEM in `DATABASE_CA_CERT`, as `\n`.
 
 ### Change a setting
 
