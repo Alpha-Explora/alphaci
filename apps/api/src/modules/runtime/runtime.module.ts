@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { OnpremHostsModule } from './onprem-hosts.module';
+import { RuntimeLookupsModule } from './runtime-lookups.module';
 import { OnpremAssignmentsService } from './application/onprem/onprem-assignments.service';
 import { OnpremServiceLinksService } from './application/onprem/onprem-service-links.service';
 import { OnpremAssignmentsRepository } from './infrastructure/repositories/onprem-assignments.repository';
@@ -41,7 +42,6 @@ import {
 } from './core/deployment-history-source.registry';
 import {
   ENVIRONMENT_DEPLOYMENT_TARGET_RESOLVER,
-  DEPLOYMENT_DRIFT_FINDINGS_STORE,
   DEPLOYMENT_DRIFT_QUERY,
   DEPLOYMENT_ENV_METADATA_QUERY,
   DEPLOYMENT_HISTORY_QUERY,
@@ -90,7 +90,6 @@ import { LegacyDeploymentProvidersModule } from './infrastructure/providers/lega
 import { LocalDeploymentHistoryProvider } from './application/local-deployment-history.provider';
 import { ProjectDeploymentsService } from './application/project-deployments.service';
 import { ProjectDriftService } from './application/project-drift.service';
-import { ProjectSyncFindingsRepository } from './infrastructure/repositories/project-sync-findings.repository';
 import { PROVIDER_CLIENT_REGISTRY } from './application/ports/provider-client-registry.port';
 import { RuntimeCoreModule } from './core/runtime-core.module';
 import { DeploymentProviderRegistry } from './core/deployment-provider.registry';
@@ -125,10 +124,12 @@ import {
   GITHUB_ACTIONS_SECRETS,
   type GithubActionsSecretsPort,
 } from './application/ports/github-actions-secrets.port';
+import { ProjectManageAccess } from './infrastructure/project-manage-access';
 
 @Module({
   imports: [
     OnpremHostsModule,
+    RuntimeLookupsModule,
     AuditModule,
     DatabaseModule,
     EventsModule,
@@ -167,6 +168,7 @@ import {
     OnpremServiceLinksService,
     { provide: ONPREM_ASSIGNMENT, useExisting: OnpremAssignmentsService },
     ProviderConnectionsRepository,
+    ProjectManageAccess,
     DeploymentTargetsRepository,
     EnvVarsRepository,
     CustomDomainsRepository,
@@ -367,7 +369,6 @@ import {
       useExisting: ProviderCiSecretsInstallerRegistry,
     },
     LocalDeploymentHistoryProvider,
-    ProjectSyncFindingsRepository,
     ProjectDeploymentsService,
     {
       provide: DEPLOYMENT_HISTORY_QUERY,
@@ -377,10 +378,6 @@ import {
     {
       provide: DEPLOYMENT_DRIFT_QUERY,
       useExisting: ProjectDriftService,
-    },
-    {
-      provide: DEPLOYMENT_DRIFT_FINDINGS_STORE,
-      useExisting: ProjectSyncFindingsRepository,
     },
     ProjectDeploymentProvisioningService,
     DeploymentProvisioningDefaultsService,
@@ -419,7 +416,6 @@ import {
     DEPLOYMENT_PROVISIONING_DEFAULTS,
     DEPLOYMENT_HISTORY_QUERY,
     DEPLOYMENT_DRIFT_QUERY,
-    DEPLOYMENT_DRIFT_FINDINGS_STORE,
     DEPLOYMENT_TARGETS_QUERY,
     DEPLOYMENT_ENV_METADATA_QUERY,
     DEPLOYMENT_TARGET_DELETION,

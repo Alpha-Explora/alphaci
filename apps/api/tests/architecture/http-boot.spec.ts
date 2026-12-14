@@ -117,6 +117,9 @@ const { QaRunAttachmentsService } =
 const { APP_ROLE_LOOKUP } =
   require('../../src/kernel/ports/app-role.port.js') as typeof import('../../src/kernel/ports/app-role.port.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const { AccessDirectoryService } =
+  require('../../src/modules/identity-access/access-directory/access-directory.service.js') as typeof import('../../src/modules/identity-access/access-directory/access-directory.service.js');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { CustomDomainsService } =
   require('../../src/modules/runtime/application/custom-domains.service.js') as typeof import('../../src/modules/runtime/application/custom-domains.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -606,7 +609,7 @@ describe('HTTP application boot', () => {
 
       try {
         const lookup = app.get(APP_ROLE_LOOKUP, { strict: false });
-        expect(lookup).toBeInstanceOf(ProjectsRepository);
+        expect(lookup).toBeInstanceOf(AccessDirectoryService);
         const resolved: unknown = app.get(target(), { strict: false });
         const instance = resolved as {
           appRoleLookup?: unknown;

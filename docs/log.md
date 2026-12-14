@@ -2,6 +2,7 @@
 
 ## 2026-12-14
 
+- **Update**: Identity-access owns user, role and membership reads through `ACCESS_DIRECTORY` (an `AccessScope` per user), and projects owns project ownership through `PROJECT_OWNERSHIP`. Projects, runtime deployment targets and env vars, and workspace project roles no longer read another context's tables; project sync findings moved into projects. Deployment-target and env-var access now needs an active workspace membership (#144, part 1).
 - **Update**: Deployment targets keep Render and Docker settings in provider metadata; the runtime compatibility re-exports are gone (#134).
 - **Update**: #128 slice 15: team hierarchy reply types (systems, repositories, assignments, access, configuration, members, activity, directory) moved to @alphaci/api-contracts; member access names people from the access-status row.
 - **Update**: Removed the e2e mock's older-backend QA mode and the remaining older-backend fallbacks: PR checks, audit rows, browser-tests status (#128).

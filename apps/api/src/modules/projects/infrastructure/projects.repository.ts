@@ -1,41 +1,41 @@
 import { createHash } from 'node:crypto';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
-import type { AppRoleLookup } from '#kernel/ports/app-role.port';
-import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
 import {
-  parseSpecialAccess,
-  type SpecialAccess,
-} from '#kernel/rules/special-access.rules';
+  ACCESS_DIRECTORY,
+  workspaceIdsWithRole,
+  type AccessDirectoryPort,
+  type AccessScope,
+} from '#kernel/ports/access-directory.port';
+import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
+import type { ProjectOwnership } from '#kernel/ports/project-ownership.port';
+import type { SpecialAccess } from '#kernel/rules/special-access.rules';
 import type { ProjectVisibilityLookup } from '#kernel/ports/project-visibility.port';
 import type {
   ProjectEnvironmentInput,
   ProjectEnvironmentRecord,
 } from '../domain/project-environment.policy';
 
-function projectVisibilitySql(userParam: string): string {
-  return `
-    EXISTS (SELECT 1 FROM identity.app_users vu
-             WHERE vu.id = ${userParam} AND vu.app_role = 'admin')
-    OR EXISTS (SELECT 1 FROM identity.platform_admins vpa
-                WHERE vpa.user_id = ${userParam})
-    OR pp.user_id = ${userParam}
-    OR EXISTS (
-      SELECT 1 FROM orgs.workspace_members vm
-       WHERE vm.workspace_id = pp.workspace_id
-         AND vm.user_id = ${userParam}
-         AND vm.member_status = 'active'
-    )
-    OR EXISTS (
-      SELECT 1
-        FROM hierarchy.repositories vhr
-        JOIN hierarchy.repository_assignments vra ON vra.repository_id = vhr.id
-       WHERE vhr.provisioned_project_id = pp.id
-         AND vra.user_id = ${userParam}
-         AND vra.status IN ('active', 'pending')
-    )`;
+const MANAGING_WORKSPACE_ROLES = ['admin', 'delegated_lead', 'member'] as const;
+
+function projectVisibilitySql(first: number): string {
+  return `(
+    $${first}::boolean
+    OR pp.user_id = $${first + 1}
+    OR pp.workspace_id = ANY($${first + 2}::uuid[])
+    OR pp.id = ANY($${first + 3}::uuid[])
+  )`;
+}
+
+function visibilityParams(scope: AccessScope): unknown[] {
+  return [
+    scope.platformAdmin,
+    scope.userId,
+    workspaceIdsWithRole(scope),
+    [...scope.assignedProjectIds],
+  ];
 }
 
 export interface WorkspaceProjectSummaryRow {
@@ -97,12 +97,14 @@ export interface CreateProvisionedProjectInput {
 }
 
 @Injectable()
-export class ProjectsRepository
-  implements ProjectVisibilityLookup, AppRoleLookup
-{
+export class ProjectsRepository implements ProjectVisibilityLookup {
   private readonly logger = new Logger(ProjectsRepository.name);
 
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly accessDirectory: AccessDirectoryPort,
+  ) {}
 
   async create(
     data: CreateProvisionedProjectInput,
@@ -336,10 +338,14 @@ export class ProjectsRepository
       ? Math.max(1, Math.min(100, Math.trunc(limit)))
       : 25;
 
-    const workspaceFilter = workspaceId ? 'AND pp.workspace_id = $3' : '';
-    const values = workspaceId
-      ? [userId, safeLimit, workspaceId]
-      : [userId, safeLimit];
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
+    const workspaceFilter = workspaceId ? 'AND pp.workspace_id = $7' : '';
+    const values = [
+      userId,
+      safeLimit,
+      ...visibilityParams(scope),
+      ...(workspaceId ? [workspaceId] : []),
+    ];
 
     const result = await this.databaseService.query<ProvisionedProjectRow>(
       `
@@ -366,7 +372,7 @@ export class ProjectsRepository
           pp.created_at,
           pp.updated_at
         FROM projects.provisioned_projects AS pp
-        WHERE (${projectVisibilitySql('$1')})
+        WHERE ${projectVisibilitySql(3)}
         ${workspaceFilter}
         ORDER BY pp.created_at DESC
         LIMIT $2;
@@ -381,101 +387,42 @@ export class ProjectsRepository
     userId: string,
     workspaceId: string,
   ): Promise<boolean> {
-    const result = await this.databaseService.query<{ allowed: boolean }>(
-      `
-        SELECT (
-          EXISTS (
-            SELECT 1 FROM orgs.workspace_members m
-             WHERE m.workspace_id = $2 AND m.user_id = $1
-               AND m.member_status = 'active'
-          )
-          OR EXISTS (SELECT 1 FROM identity.app_users u
-                      WHERE u.id = $1 AND u.app_role = 'admin')
-          OR EXISTS (SELECT 1 FROM identity.platform_admins pa
-                      WHERE pa.user_id = $1)
-        ) AS allowed;
-      `,
-      [userId, workspaceId],
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
+    return (
+      scope.platformAdmin || workspaceIdsWithRole(scope).includes(workspaceId)
     );
-    return result.rows[0]?.allowed ?? false;
   }
 
-  async listAdminGithubLogins(): Promise<string[]> {
-    const result = await this.databaseService.query<{ login: string }>(
-      `
-        SELECT DISTINCT u.login
-          FROM identity.app_users u
-          LEFT JOIN identity.platform_admins pa ON pa.user_id = u.id
-         WHERE (u.app_role = 'admin' OR pa.user_id IS NOT NULL)
-           AND u.archived_at IS NULL
-           AND u.github_user_id IS NOT NULL
-         ORDER BY u.login;
-      `,
-    );
-    return result.rows.map((row) => row.login);
+  listAdminGithubLogins(): Promise<string[]> {
+    return this.accessDirectory.listAdminGithubLogins();
   }
 
-  async findAppRole(userId: string): Promise<PlatformAppRole> {
-    const result = await this.databaseService.query<{
-      app_role: PlatformAppRole;
-    }>(
-      `
-        SELECT (
-          CASE
-            WHEN EXISTS (
-              SELECT 1 FROM identity.platform_admins pa WHERE pa.user_id = $1
-            ) THEN 'admin'
-            ELSE COALESCE(
-              (SELECT u.app_role FROM identity.app_users u WHERE u.id = $1),
-              'member'
-            )
-          END
-        ) AS app_role;
-      `,
-      [userId],
-    );
-    return result.rows[0]?.app_role ?? 'member';
+  findAppRole(userId: string): Promise<PlatformAppRole> {
+    return this.accessDirectory.findEffectiveAppRole(userId);
   }
 
-  async findSpecialAccess(userId: string): Promise<SpecialAccess[]> {
-    const result = await this.databaseService.query<{
-      special_access: string[] | null;
-    }>(`SELECT special_access FROM identity.app_users WHERE id = $1 LIMIT 1;`, [
-      userId,
-    ]);
-    return parseSpecialAccess(result.rows[0]?.special_access ?? []);
+  findSpecialAccess(userId: string): Promise<SpecialAccess[]> {
+    return this.accessDirectory.findSpecialAccess(userId);
   }
 
   async listWorkspaceLeadIds(workspaceId: string): Promise<string[]> {
-    const result = await this.databaseService.query<{ id: string }>(
-      `
-        SELECT DISTINCT u.id
-        FROM orgs.workspace_members m
-        JOIN identity.app_users u ON u.id = m.user_id
-        WHERE m.workspace_id = $1
-          AND m.member_status = 'active'
-          AND u.app_role = 'lead';
-      `,
-      [workspaceId],
-    );
-    return result.rows.map((row) => row.id);
+    const members =
+      await this.accessDirectory.listActiveWorkspaceMembers(workspaceId);
+    return members
+      .filter((member) => member.appRole === 'lead')
+      .map((member) => member.id);
   }
 
   async listWorkspaceLeadAndDeveloperIds(
     workspaceId: string,
   ): Promise<string[]> {
-    const result = await this.databaseService.query<{ id: string }>(
-      `
-        SELECT DISTINCT u.id
-        FROM orgs.workspace_members m
-        JOIN identity.app_users u ON u.id = m.user_id
-        WHERE m.workspace_id = $1
-          AND m.member_status = 'active'
-          AND u.app_role IN ('lead', 'member');
-      `,
-      [workspaceId],
-    );
-    return result.rows.map((row) => row.id);
+    const members =
+      await this.accessDirectory.listActiveWorkspaceMembers(workspaceId);
+    return members
+      .filter(
+        (member) => member.appRole === 'lead' || member.appRole === 'member',
+      )
+      .map((member) => member.id);
   }
 
   async listWorkspaceMembers(
@@ -483,25 +430,54 @@ export class ProjectsRepository
   ): Promise<
     Array<{ id: string; login: string | null; role: PlatformAppRole }>
   > {
+    const members =
+      await this.accessDirectory.listActiveWorkspaceMembers(workspaceId);
+    return members
+      .filter((member) => !member.archived)
+      .map((member) => ({
+        id: member.id,
+        login: member.login,
+        role: member.effectiveRole,
+      }));
+  }
+
+  async findOwnership(projectId: string): Promise<ProjectOwnership | null> {
     const result = await this.databaseService.query<{
       id: string;
-      login: string | null;
-      role: PlatformAppRole;
+      user_id: string;
+      workspace_id: string | null;
+      repo_full_name: string | null;
+      status: string;
     }>(
-      `
-        SELECT DISTINCT u.id, u.login, CASE WHEN pa.user_id IS NOT NULL THEN 'admin' ELSE u.app_role END AS role
-        FROM orgs.workspace_members m
-        JOIN identity.app_users u ON u.id = m.user_id
-        LEFT JOIN identity.platform_admins pa ON pa.user_id = u.id
-        WHERE m.workspace_id = $1
-          AND m.member_status = 'active'
-          AND u.app_role IN ('lead', 'member', 'qa', 'admin')
-          AND u.archived_at IS NULL
-        ORDER BY u.login;
-      `,
-      [workspaceId],
+      `SELECT id, user_id, workspace_id, repo_full_name, status FROM projects.provisioned_projects WHERE id = $1 LIMIT 1;`,
+      [projectId],
     );
-    return result.rows;
+    const row = result.rows[0];
+    return row
+      ? {
+          projectId: row.id,
+          ownerId: row.user_id,
+          workspaceId: row.workspace_id,
+          repoFullName: row.repo_full_name,
+          status: row.status,
+        }
+      : null;
+  }
+
+  async findProjectsWithEnvironments(
+    projectIds: readonly string[],
+  ): Promise<Set<string>> {
+    const wanted = [...new Set(projectIds)];
+    if (wanted.length === 0) return new Set();
+    const result = await this.databaseService.query<{ project_id: string }>(
+      `
+        SELECT DISTINCT project_id
+        FROM projects.project_environments
+        WHERE project_id = ANY($1::uuid[]);
+      `,
+      [wanted],
+    );
+    return new Set(result.rows.map((row) => row.project_id));
   }
 
   async findOwnerId(projectId: string): Promise<string | null> {
@@ -513,11 +489,8 @@ export class ProjectsRepository
   }
 
   async findUserLogin(userId: string): Promise<string | null> {
-    const result = await this.databaseService.query<{ login: string }>(
-      `SELECT login FROM identity.app_users WHERE id = $1 LIMIT 1;`,
-      [userId],
-    );
-    return result.rows[0]?.login ?? null;
+    const [user] = await this.accessDirectory.findUsers([userId]);
+    return user?.login ?? null;
   }
 
   async listWorkspaceProjectSummaries(workspaceId: string): Promise<
@@ -557,15 +530,16 @@ export class ProjectsRepository
     userId: string,
   ): Promise<WorkspaceProjectSummaryRow[]> {
     if (ids.length === 0) return [];
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
     const result = await this.databaseService.query<WorkspaceProjectSummaryRow>(
       `
         SELECT pp.id, pp.repo_full_name, pp.service_name, pp.repo_name,
                pp.repo_shape, pp.project_type_id, pp.status
         FROM projects.provisioned_projects AS pp
         WHERE pp.id = ANY($1::uuid[])
-          AND (${projectVisibilitySql('$2')});
+          AND ${projectVisibilitySql(2)};
       `,
-      [ids, userId],
+      [ids, ...visibilityParams(scope)],
     );
     return result.rows;
   }
@@ -600,27 +574,10 @@ export class ProjectsRepository
           pp.updated_at
         FROM projects.provisioned_projects AS pp
         WHERE pp.id = $1
-          AND (
-            CASE WHEN $3::text[] IS NOT NULL THEN
-              -- Restricted mode (e.g. destructive delete): owner OR a workspace
-              -- member holding one of the explicitly allowed roles. Unchanged.
-              pp.user_id = $2
-              OR EXISTS (
-                SELECT 1
-                FROM orgs.workspace_members AS member
-                WHERE member.workspace_id = pp.workspace_id
-                  AND member.user_id = $2
-                  AND member.role = ANY($3::text[])
-              )
-            ELSE
-              -- Default read: same role-aware visibility as the dashboard list
-              -- (global admin / owner / group manager / assigned member).
-              ${projectVisibilitySql('$2')}
-            END
-          )
+          AND ${projectVisibilitySql(2)}
         LIMIT 1;
       `,
-      [id, userId, allowedRoles ?? null],
+      [id, ...(await this.accessParams(userId, allowedRoles))],
     );
 
     return result.rows[0] ?? null;
@@ -631,17 +588,18 @@ export class ProjectsRepository
     workspaceId?: string,
     repoFullName?: string,
   ): Promise<string[]> {
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
     const result = await this.databaseService.query<{ id: string }>(
       `
         SELECT pp.id
         FROM projects.provisioned_projects AS pp
         WHERE pp.status = 'provisioned'
           AND pp.repo_full_name IS NOT NULL
-          AND ($2::uuid IS NULL OR pp.workspace_id = $2::uuid)
-          AND ($3::text IS NULL OR lower(pp.repo_full_name) = lower($3))
-          AND (${projectVisibilitySql('$1')});
+          AND ($1::uuid IS NULL OR pp.workspace_id = $1::uuid)
+          AND ($2::text IS NULL OR lower(pp.repo_full_name) = lower($2))
+          AND ${projectVisibilitySql(3)};
       `,
-      [userId, workspaceId ?? null, repoFullName ?? null],
+      [workspaceId ?? null, repoFullName ?? null, ...visibilityParams(scope)],
     );
     return result.rows.map((r) => r.id);
   }
@@ -651,6 +609,7 @@ export class ProjectsRepository
   ): Promise<
     Array<{ id: string; repo_full_name: string; workspace_id: string | null }>
   > {
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
     const result = await this.databaseService.query<{
       id: string;
       repo_full_name: string;
@@ -661,10 +620,10 @@ export class ProjectsRepository
         FROM projects.provisioned_projects AS pp
         WHERE pp.status = 'provisioned'
           AND pp.repo_full_name IS NOT NULL
-          AND (${projectVisibilitySql('$1')})
+          AND ${projectVisibilitySql(1)}
         ORDER BY lower(pp.repo_full_name), pp.created_at;
       `,
-      [userId],
+      visibilityParams(scope),
     );
     return result.rows;
   }
@@ -713,24 +672,10 @@ export class ProjectsRepository
       `
         DELETE FROM projects.provisioned_projects AS pp
         WHERE pp.id = $1
-          AND (
-            CASE WHEN $3::text[] IS NULL THEN
-              ${projectVisibilitySql('$2')}
-            ELSE
-              pp.user_id = $2
-              OR EXISTS (
-                SELECT 1
-                FROM orgs.workspace_members AS member
-                WHERE member.workspace_id = pp.workspace_id
-                  AND member.user_id = $2
-                  AND member.member_status = 'active'
-                  AND member.role = ANY($3::text[])
-              )
-            END
-          )
+          AND ${projectVisibilitySql(2)}
         RETURNING id;
       `,
-      [id, userId, allowedRoles ?? null],
+      [id, ...(await this.accessParams(userId, allowedRoles))],
     );
     return (result.rowCount ?? 0) > 0;
   }
@@ -738,27 +683,16 @@ export class ProjectsRepository
   async markOrphaned(ids: string[], userId: string): Promise<number> {
     if (ids.length === 0) return 0;
 
-    const placeholders = ids.map((_, i) => `$${i + 2}`).join(', ');
-
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
     const result = await this.databaseService.query(
       `
         UPDATE projects.provisioned_projects
         SET status = 'orphaned', updated_at = NOW()
-        WHERE (
-            user_id = $1
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = projects.provisioned_projects.workspace_id
-                AND member.user_id = $1
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-                AND member.member_status = 'active'
-            )
-          )
-          AND id = ANY(ARRAY[${placeholders}]::uuid[])
+        WHERE (user_id = $1 OR workspace_id = ANY($2::uuid[]))
+          AND id = ANY($3::uuid[])
           AND status <> 'orphaned';
       `,
-      [userId, ...ids],
+      [userId, workspaceIdsWithRole(scope, MANAGING_WORKSPACE_ROLES), ids],
     );
     return result.rowCount ?? 0;
   }
@@ -766,27 +700,16 @@ export class ProjectsRepository
   async markReachable(ids: string[], userId: string): Promise<number> {
     if (ids.length === 0) return 0;
 
-    const placeholders = ids.map((_, i) => `$${i + 2}`).join(', ');
-
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
     const result = await this.databaseService.query(
       `
         UPDATE projects.provisioned_projects
         SET status = 'provisioned', updated_at = NOW()
-        WHERE (
-            user_id = $1
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = projects.provisioned_projects.workspace_id
-                AND member.user_id = $1
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-                AND member.member_status = 'active'
-            )
-          )
-          AND id = ANY(ARRAY[${placeholders}]::uuid[])
+        WHERE (user_id = $1 OR workspace_id = ANY($2::uuid[]))
+          AND id = ANY($3::uuid[])
           AND status = 'orphaned';
       `,
-      [userId, ...ids],
+      [userId, workspaceIdsWithRole(scope, MANAGING_WORKSPACE_ROLES), ids],
     );
     return result.rowCount ?? 0;
   }
@@ -849,5 +772,21 @@ export class ProjectsRepository
         ].join('\n'),
       )
       .digest('hex');
+  }
+
+  private async accessParams(
+    userId: string,
+    allowedRoles: readonly string[] | undefined,
+  ): Promise<unknown[]> {
+    const scope = await this.accessDirectory.resolveAccessScope(userId);
+    if (!allowedRoles) return visibilityParams(scope);
+    return [
+      false,
+      userId,
+      scope.memberships
+        .filter((grant) => allowedRoles.includes(grant.role))
+        .map((grant) => grant.workspaceId),
+      [],
+    ];
   }
 }

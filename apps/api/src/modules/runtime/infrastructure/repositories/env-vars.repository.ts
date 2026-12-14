@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import { ProjectManageAccess } from '../project-manage-access';
 import type {
   EnvLane,
   EnvProvider,
@@ -44,7 +45,10 @@ export interface CountExistingActiveKeysInput extends EnvVarScope {
 
 @Injectable()
 export class EnvVarsRepository {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly projectAccess: ProjectManageAccess,
+  ) {}
 
   async listEnvMetadata(projectId: string): Promise<EnvVarMetadata[]> {
     const result = await this.databaseService.query<EnvVarMetadataRow>(
@@ -65,30 +69,8 @@ export class EnvVarsRepository {
     projectId: string,
     userId: string,
   ): Promise<EnvVarMetadata[]> {
-    const result = await this.databaseService.query<EnvVarMetadataRow>(
-      `
-        SELECT metadata.*
-        FROM env_provisioning.project_env_var_metadata AS metadata
-        JOIN projects.provisioned_projects AS project
-          ON project.id = metadata.project_id
-        WHERE metadata.project_id = $1
-          AND (
-            project.user_id = $2
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = project.workspace_id
-                AND member.user_id = $2
-                AND member.role IN ('admin', 'delegated_lead', 'member', 'viewer')
-            )
-          )
-          AND metadata.removed_at IS NULL
-        ORDER BY metadata.deployment_target_id, metadata.environment, metadata.git_branch NULLS FIRST, metadata.key;
-      `,
-      [projectId, userId],
-    );
-
-    return result.rows.map((row) => this.toMetadata(row));
+    if (!(await this.projectAccess.canRead(projectId, userId))) return [];
+    return this.listEnvMetadata(projectId);
   }
 
   async upsertEnvMetadataBatch(
@@ -183,31 +165,11 @@ export class EnvVarsRepository {
     metadataId: string,
     userId: string,
   ): Promise<EnvVarMetadata | null> {
-    const result = await this.databaseService.query<EnvVarMetadataRow>(
-      `
-        SELECT metadata.*
-        FROM env_provisioning.project_env_var_metadata AS metadata
-        JOIN projects.provisioned_projects AS project
-          ON project.id = metadata.project_id
-        WHERE metadata.id = $1
-          AND (
-            project.user_id = $2
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = project.workspace_id
-                AND member.user_id = $2
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-            )
-          )
-          AND metadata.removed_at IS NULL
-        LIMIT 1;
-      `,
-      [metadataId, userId],
-    );
-
-    const row = result.rows[0];
-    return row ? this.toMetadata(row) : null;
+    const row = await this.findActiveMetadataRow(metadataId);
+    if (!row || !(await this.projectAccess.canManage(row.project_id, userId))) {
+      return null;
+    }
+    return this.toMetadata(row);
   }
 
   async markEnvMetadataRemoved(
@@ -215,32 +177,47 @@ export class EnvVarsRepository {
     userId: string,
     errorSummary: string | null,
   ): Promise<EnvVarMetadata | null> {
+    const current = await this.databaseService.query<{ project_id: string }>(
+      `SELECT project_id FROM env_provisioning.project_env_var_metadata WHERE id = $1 LIMIT 1;`,
+      [metadataId],
+    );
+    const projectId = current.rows[0]?.project_id;
+    if (
+      !projectId ||
+      !(await this.projectAccess.canManage(projectId, userId))
+    ) {
+      return null;
+    }
     const result = await this.databaseService.query<EnvVarMetadataRow>(
       `
         UPDATE env_provisioning.project_env_var_metadata AS metadata
         SET removed_at = NOW(),
-            error_summary = $3,
+            error_summary = $2,
             updated_at = NOW()
-        FROM projects.provisioned_projects AS project
-        WHERE project.id = metadata.project_id
-          AND metadata.id = $1
-          AND (
-            project.user_id = $2
-            OR EXISTS (
-              SELECT 1
-              FROM orgs.workspace_members AS member
-              WHERE member.workspace_id = project.workspace_id
-                AND member.user_id = $2
-                AND member.role IN ('admin', 'delegated_lead', 'member')
-            )
-          )
+        WHERE metadata.id = $1
         RETURNING metadata.*;
       `,
-      [metadataId, userId, errorSummary],
+      [metadataId, errorSummary],
     );
 
     const row = result.rows[0];
     return row ? this.toMetadata(row) : null;
+  }
+
+  private async findActiveMetadataRow(
+    metadataId: string,
+  ): Promise<EnvVarMetadataRow | undefined> {
+    const result = await this.databaseService.query<EnvVarMetadataRow>(
+      `
+        SELECT metadata.*
+        FROM env_provisioning.project_env_var_metadata AS metadata
+        WHERE metadata.id = $1
+          AND metadata.removed_at IS NULL
+        LIMIT 1;
+      `,
+      [metadataId],
+    );
+    return result.rows[0];
   }
 
   private toMetadata(row: EnvVarMetadataRow): EnvVarMetadata {

@@ -1,5 +1,6 @@
 import {
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,10 @@ import {
   type WorkspaceRole,
 } from '../infrastructure/workspaces.repository';
 import type { WorkspaceAccessPort } from '#kernel/ports/workspaces.port';
+import {
+  PROJECT_OWNERSHIP,
+  type ProjectOwnershipLookup,
+} from '#kernel/ports/project-ownership.port';
 
 const ROLE_RANK: Record<WorkspaceRole, number> = {
   admin: 4,
@@ -20,7 +25,11 @@ const ROLE_RANK: Record<WorkspaceRole, number> = {
 
 @Injectable()
 export class WorkspaceAccessService implements WorkspaceAccessPort {
-  constructor(private readonly repository: WorkspacesRepository) {}
+  constructor(
+    private readonly repository: WorkspacesRepository,
+    @Inject(PROJECT_OWNERSHIP)
+    private readonly projectOwnership: ProjectOwnershipLookup,
+  ) {}
 
   async assertWorkspaceRole(
     workspaceId: string,
@@ -43,10 +52,10 @@ export class WorkspaceAccessService implements WorkspaceAccessPort {
     userId: string,
     allowedRoles: WorkspaceRole[],
   ): Promise<WorkspaceMembership | null> {
-    const membership = await this.repository.findProjectMembership(
-      projectId,
-      userId,
-    );
+    const ownership = await this.projectOwnership.findOwnership(projectId);
+    const membership = ownership?.workspaceId
+      ? await this.repository.findMembership(ownership.workspaceId, userId)
+      : null;
     if (!membership) {
       return null;
     }
