@@ -41,7 +41,6 @@ export default defineConfig({
         timeout: 600_000,
         env: {
           NEXT_PUBLIC_API_BASE_URL: '/api/v1',
-          NEXT_PUBLIC_USE_MOCK: 'false',
           NEXT_PUBLIC_DEV_QUICK_LOGIN: 'false',
         },
       },

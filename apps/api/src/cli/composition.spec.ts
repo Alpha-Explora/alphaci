@@ -12,6 +12,7 @@ describe('composition operator command', () => {
     const secret = 'composition-test-secret-never-returned';
     const report = await compositionReport({
       SESSION_SECRET: secret,
+      HIERARCHY_GITHUB_SYNC_MODE: 'stub',
       ALPHACI_BUILD_PROFILE: 'hosted',
       ALPHACI_EDITION: 'saas',
       NOTIFICATIONS_ENABLED: 'false',
@@ -32,6 +33,7 @@ describe('composition operator command', () => {
     async (edition) => {
       const env = {
         SESSION_SECRET: 'composition-test-secret-never-returned',
+        HIERARCHY_GITHUB_SYNC_MODE: 'stub',
         ALPHACI_BUILD_PROFILE: 'hosted',
         ALPHACI_EDITION: edition,
         ENV_PROVISIONING_ENABLED: 'true',

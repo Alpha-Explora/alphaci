@@ -5,7 +5,7 @@ import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { AuditEventsService } from '../../src/modules/platform-ops/audit/application/audit-events.service';
 import { AuditEventsRepository } from '../../src/modules/platform-ops/audit/infrastructure/audit-events.repository';
 
-const dbUrl = process.env['SUPABASE_DB_URL'];
+const dbUrl = process.env['DATABASE_URL'];
 const describeDatabase = dbUrl ? describe : describe.skip;
 
 describeDatabase('Audit tab paging with tied timestamps (postgres)', () => {
