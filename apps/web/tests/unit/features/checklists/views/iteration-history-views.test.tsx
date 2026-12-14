@@ -70,8 +70,12 @@ const HISTORY = normalizeIterationHistory({
   iterations: [
     {
       id: 'it-1',
+      deliveryProjectId: 'dp-1',
       number: 1,
       status: 'delivered',
+      versionLabel: 'v1.0.0',
+      version: { major: 1, minor: 0, patch: 0, label: 'v1.0.0' },
+      revisionType: 'major',
       goal: null,
       startedAt: '2026-10-02T13:36:19.000Z',
       startedBy: { id: 'u-1', login: 'lloyd' },
@@ -81,8 +85,12 @@ const HISTORY = normalizeIterationHistory({
     },
     {
       id: 'it-2',
+      deliveryProjectId: 'dp-1',
       number: 2,
       status: 'active',
+      versionLabel: 'v1.1.0',
+      version: { major: 1, minor: 1, patch: 0, label: 'v1.1.0' },
+      revisionType: 'minor',
       goal: 'Loyalty points',
       startedAt: '2026-10-16T08:00:00.000Z',
       startedBy: { id: 'u-1', login: 'lloyd' },
@@ -118,7 +126,12 @@ function frozenRun(): ProjectQaRun {
           status: 'passed',
         }),
       ],
-      iteration: { id: 'it-1', number: 1, status: 'delivered' },
+      iteration: {
+        id: 'it-1',
+        number: 1,
+        status: 'delivered',
+        versionLabel: 'v1.0.0',
+      },
     }),
   );
   if (!run) throw new Error('fixture is not a run');
@@ -150,8 +163,8 @@ describe('IterationHistoryPanel', () => {
       'Logistics2 release history',
     );
     expect(toggles(container).map((toggle) => toggle.textContent)).toEqual([
-      'Version 2 · Loyalty points',
-      'Version 1',
+      'Version 1.1.0 · Loyalty points',
+      'Version 1.0.0',
     ]);
     expect(
       toggles(container).every(

@@ -1,31 +1,32 @@
+import type {
+  IterationRevisionType,
+  IterationVersion,
+} from '@/shared/api/contracts';
+
+export type { IterationVersion };
+
 export type IterationStatus = 'active' | 'delivered';
 
-export type RevisionType = 'major' | 'minor' | 'patch';
+export type RevisionType = IterationRevisionType;
 
-export interface IterationVersion {
-  major: number;
-  minor: number;
-  patch: number;
-  label: string;
-}
-
-export type VersionNumbers = Pick<IterationVersion, 'major' | 'minor'> & {
-  patch?: number;
-};
+export type VersionNumbers = Pick<
+  IterationVersion,
+  'major' | 'minor' | 'patch'
+>;
 
 export interface IterationRef {
   id: string;
   number: number;
   status: IterationStatus;
-  versionLabel?: string;
+  versionLabel: string;
 }
 
 export interface ProjectIteration extends IterationRef {
   goal: string | null;
   deliveredAt: string | null;
   deliveredByLogin: string | null;
-  version?: IterationVersion | null;
-  revisionType?: RevisionType | null;
+  version: IterationVersion;
+  revisionType: RevisionType;
 }
 
 export interface HistoryIteration extends ProjectIteration {
@@ -56,7 +57,7 @@ export interface CurrentIteration {
   deliveredRepositories: DeliveredRepository[];
   coveredRepositories: CoveredRepository[];
   canMergeAll: boolean;
-  canStartNext: boolean | null;
+  canStartNext: boolean;
 }
 
 export interface StartIterationInput {
@@ -65,7 +66,7 @@ export interface StartIterationInput {
 }
 
 export interface StartedIteration {
-  iteration: ProjectIteration | null;
+  iteration: ProjectIteration;
 }
 
 export type IterationNextStep =
@@ -84,7 +85,7 @@ export interface MergeAllRepositoryResult {
 export interface MergeAllResult {
   repositories: MergeAllRepositoryResult[];
   delivered: boolean;
-  iteration: ProjectIteration | null;
+  iteration: ProjectIteration;
 }
 
 export type MergeAllErrorKind =

@@ -193,7 +193,7 @@ describe('useQaPromotionViewModel — merge', () => {
     expect(repo.mergePromotion).not.toHaveBeenCalled();
   });
 
-  it('merged: shows the merge commit, refreshes the status, and does not offer the same head again', async () => {
+  it("merged: shows the merge commit, then reads the server's refreshed status", async () => {
     const vm = await readyLead();
     let resolve!: (value: unknown) => void;
     repo.mergePromotion.mockReturnValue(
@@ -204,6 +204,7 @@ describe('useQaPromotionViewModel — merge', () => {
       pending = vm.current().confirmMerge();
     });
     expect(vm.current().mergeState).toBe('merging');
+    repo.promotion.mockResolvedValue(readyWire({ repositoryDelivered: true }));
     await act(async () => {
       resolve({
         merged: true,
@@ -236,6 +237,7 @@ describe('useQaPromotionViewModel — merge', () => {
     const vm = await readyLead();
     repo.mergePromotion.mockResolvedValue({
       merged: false,
+      how: null,
       sha: null,
       message:
         'At least 1 approving review is required by reviewers with write access.',

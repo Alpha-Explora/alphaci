@@ -104,7 +104,7 @@ describe('myWorkProjects (Developer)', () => {
       projects.map((project) => [project.name, project.waiting]),
     );
     expect(byName.get('Storefront')).toMatch(
-      /^Version 3 was delivered on .+\. Waiting for the Product owner to start version 4\.$/,
+      /^Version 3 was delivered on .+\. Waiting for the Product owner to start the next version\.$/,
     );
     expect(byName.get('Payments')).toBeNull();
     expect(byName.get('Loyalty')).toBeNull();

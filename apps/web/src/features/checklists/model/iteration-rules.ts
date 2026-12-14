@@ -1,4 +1,9 @@
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  MergeAllResultWire,
+  ProjectIterationCurrentWire,
+  ProjectIterationWire,
+} from '@/shared/api/contracts';
 
 import type {
   CoveredRepository,
@@ -7,13 +12,11 @@ import type {
   DeliveryHow,
   IterationRef,
   IterationStatus,
-  IterationVersion,
   MergeAllError,
   MergeAllErrorKind,
   MergeAllRepositoryResult,
   MergeAllResult,
   ProjectIteration,
-  RevisionType,
   VersionNumbers,
 } from './iteration-types';
 import { QA_ERROR_MESSAGES, qaCodeMessage } from './qa-error-messages';
@@ -26,150 +29,67 @@ import {
   oneOf,
   positiveInt,
   record,
-  records,
   text,
   texts,
-  type Loose,
 } from './wire-readers';
 
 const STATUSES: ReadonlyArray<IterationStatus> = ['active', 'delivered'];
-const HOWS: ReadonlyArray<DeliveryHow> = ['merged', 'already_in_main'];
-const REVISIONS: ReadonlyArray<RevisionType> = ['major', 'minor', 'patch'];
 
 export function normalizeIterationRef(value: unknown): IterationRef | null {
   const raw = record(value);
   const id = text(raw?.id);
   const number = positiveInt(raw?.number);
   const status = oneOf(raw?.status, STATUSES);
-  if (!id || !number || !status) return null;
   const versionLabel = text(raw?.versionLabel);
-  return versionLabel
-    ? { id, number, status, versionLabel }
-    : { id, number, status };
-}
-
-function deliveredLogin(raw: Loose): string | null {
-  return text(raw.deliveredByLogin) ?? text(record(raw.deliveredBy)?.login);
-}
-
-function wholeNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
-    ? value
-    : null;
+  if (!id || !number || !status || !versionLabel) return null;
+  return { id, number, status, versionLabel };
 }
 
 export function versionNumberText(version: VersionNumbers): string {
-  return `${String(version.major)}.${String(version.minor)}.${String(version.patch ?? 0)}`;
+  return `${String(version.major)}.${String(version.minor)}.${String(version.patch)}`;
 }
 
-export function normalizeIterationVersion(
-  value: unknown,
-): IterationVersion | null {
-  const raw = record(value);
-  const major = wholeNumber(raw?.major);
-  const minor = wholeNumber(raw?.minor);
-  if (major === null || minor === null) return null;
-  const patch = wholeNumber(raw?.patch) ?? 0;
+export function normalizeIteration(
+  wire: ProjectIterationWire,
+): ProjectIteration {
   return {
-    major,
-    minor,
-    patch,
-    label: `v${versionNumberText({ major, minor, patch })}`,
+    id: wire.id,
+    number: wire.number,
+    status: wire.status,
+    versionLabel: wire.versionLabel,
+    goal: wire.goal,
+    deliveredAt: wire.deliveredAt,
+    deliveredByLogin: wire.deliveredBy?.login ?? null,
+    version: wire.version,
+    revisionType: wire.revisionType,
   };
-}
-
-function versionFields(
-  raw: Loose,
-): Pick<ProjectIteration, 'version' | 'revisionType'> {
-  const version = normalizeIterationVersion(raw.version);
-  return version
-    ? { version, revisionType: oneOf(raw.revisionType, REVISIONS) }
-    : {};
-}
-
-export function normalizeIteration(value: unknown): ProjectIteration | null {
-  const ref = normalizeIterationRef(value);
-  const raw = record(value);
-  if (!ref || !raw) return null;
-  return {
-    ...ref,
-    goal: text(raw.goal),
-    deliveredAt: text(raw.deliveredAt),
-    deliveredByLogin: deliveredLogin(raw),
-    ...versionFields(raw),
-  };
-}
-
-function deliveredRepositoryFrom(raw: Loose): DeliveredRepository | null {
-  const projectId = text(raw.projectId);
-  const how = oneOf(raw.how, HOWS);
-  if (!projectId || !how) return null;
-  return {
-    projectId,
-    repoFullName: text(raw.repoFullName) ?? 'Repository',
-    how,
-    mergeSha: text(raw.mergeSha),
-    prNumber: positiveInt(raw.prNumber),
-  };
-}
-
-function coveredRepositoryFrom(raw: Loose): CoveredRepository | null {
-  const projectId = text(raw.projectId);
-  if (!projectId) return null;
-  const how = oneOf(raw.how, HOWS);
-  return {
-    projectId,
-    repoFullName: text(raw.repoFullName) ?? 'Repository',
-    delivered: raw.delivered === true || how !== null,
-    how,
-  };
-}
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
 }
 
 export function normalizeCurrentIteration(
-  value: unknown,
-): CurrentIteration | null {
-  const raw = record(value) ?? {};
-  const iteration = normalizeIteration(raw.iteration);
-  if (!iteration) return null;
-  const canStartNext =
-    typeof raw.canStartNext === 'boolean' ? raw.canStartNext : null;
+  wire: ProjectIterationCurrentWire,
+): CurrentIteration {
   return {
-    iteration,
-    deliveredRepositories: records(raw.deliveredRepositories)
-      .map(deliveredRepositoryFrom)
-      .filter(present),
-    coveredRepositories: records(raw.coveredRepositories)
-      .map(coveredRepositoryFrom)
-      .filter(present),
-    canMergeAll: raw.canMergeAll === true,
-    canStartNext,
+    iteration: normalizeIteration(wire.iteration),
+    deliveredRepositories: wire.deliveredRepositories.map(
+      (repository): DeliveredRepository => ({
+        projectId: repository.projectId,
+        repoFullName: repository.repoFullName,
+        how: repository.how,
+        mergeSha: repository.mergeSha,
+        prNumber: repository.prNumber,
+      }),
+    ),
+    coveredRepositories: wire.coveredRepositories,
+    canMergeAll: wire.canMergeAll,
+    canStartNext: wire.canStartNext,
   };
 }
 
-function mergeAllRowFrom(raw: Loose): MergeAllRepositoryResult | null {
-  const projectId = text(raw.projectId);
-  if (!projectId) return null;
+export function normalizeMergeAll(wire: MergeAllResultWire): MergeAllResult {
   return {
-    projectId,
-    repoFullName: text(raw.repoFullName) ?? 'Repository',
-    merged: raw.merged === true,
-    how: oneOf(raw.how, HOWS),
-    message: text(raw.message),
-  };
-}
-
-export function normalizeMergeAll(value: unknown): MergeAllResult {
-  const raw = record(value) ?? {};
-  return {
-    repositories: records(raw.repositories)
-      .map(mergeAllRowFrom)
-      .filter(present),
-    delivered: raw.delivered === true,
-    iteration: normalizeIteration(raw.iteration),
+    repositories: wire.repositories,
+    delivered: wire.delivered,
+    iteration: normalizeIteration(wire.iteration),
   };
 }
 

@@ -1,6 +1,6 @@
 import { iterationsRepository } from '../../../../../src/features/checklists/data/iterations-repository';
 import { request } from '../../../../../src/shared/api/request';
-import { currentWire } from '../iteration-fixtures';
+import { currentWire, iterationWire } from '../iteration-fixtures';
 
 jest.mock('../../../../../src/shared/api/request', () => {
   const actual = jest.requireActual('../../../../../src/shared/api/request');
@@ -18,41 +18,35 @@ describe('iterationsRepository', () => {
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp%2F1/iterations/current',
     );
-    expect(current?.iteration.number).toBe(3);
-    expect(current?.coveredRepositories).toHaveLength(2);
-  });
-
-  it('answers null for a reply that names no iteration', async () => {
-    mockedRequest.mockResolvedValue({});
-    await expect(iterationsRepository.current('dp-1')).resolves.toBeNull();
+    expect(current.iteration.number).toBe(3);
+    expect(current.coveredRepositories).toHaveLength(2);
   });
 
   it('posts Merge all with no body', async () => {
     mockedRequest.mockResolvedValue({
       repositories: [],
       delivered: false,
-      iteration: null,
+      iteration: iterationWire(),
     });
     const result = await iterationsRepository.mergeAll('dp-1');
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp-1/promotion/merge-all',
       { method: 'POST' },
     );
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       repositories: [],
       delivered: false,
-      iteration: null,
+      iteration: { id: 'it-3', versionLabel: 'v3.0.0' },
     });
   });
 
   it('starts the next version with the goal as JSON, and normalises the 201', async () => {
     mockedRequest.mockResolvedValue({
-      iteration: {
+      iteration: iterationWire({
         id: 'it-4',
         number: 4,
-        status: 'active',
         goal: 'Loyalty points',
-      },
+      }),
     });
     const started = await iterationsRepository.start('dp/1', {
       goal: 'Loyalty points',
@@ -69,7 +63,7 @@ describe('iterationsRepository', () => {
     });
   });
 
-  it("lets a 404 through for the caller to read as 'no versions here'", async () => {
+  it('lets a 404 through for the caller to handle', async () => {
     mockedRequest.mockRejectedValue(
       Object.assign(new Error('Not found'), { status: 404 }),
     );

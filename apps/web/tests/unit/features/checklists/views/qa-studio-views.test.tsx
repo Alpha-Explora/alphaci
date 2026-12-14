@@ -24,7 +24,15 @@ jest.mock(
   '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
     qaPromotionRepository: {
-      promotion: jest.fn().mockResolvedValue({}),
+      promotion: jest.fn(() =>
+        Promise.resolve(
+          (
+            jest.requireActual('../qa-promotion-fixtures') as {
+              promotionWire: () => unknown;
+            }
+          ).promotionWire(),
+        ),
+      ),
       mergePromotion: jest.fn(),
     },
   }),

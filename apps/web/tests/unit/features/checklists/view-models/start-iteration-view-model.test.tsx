@@ -11,7 +11,12 @@ import {
 import { normalizeCurrentIteration } from '../../../../../src/features/checklists/model/iteration-rules';
 import type { StartedIteration } from '../../../../../src/features/checklists/model/iteration-types';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
-import { currentWire, startableWire, waitingWire } from '../iteration-fixtures';
+import {
+  currentWire,
+  iterationWire,
+  startableWire,
+  waitingWire,
+} from '../iteration-fixtures';
 import { apiErrorWith } from '../qa-promotion-fixtures';
 
 jest.mock('@/features/capabilities/current', () => ({
@@ -38,6 +43,9 @@ const STARTED: StartedIteration = {
     id: 'it-4',
     number: 4,
     status: 'active',
+    versionLabel: 'v3.1.0',
+    version: { major: 3, minor: 1, patch: 0, label: 'v3.1.0' },
+    revisionType: 'minor',
     goal: 'Loyalty points',
     deliveredAt: null,
     deliveredByLogin: null,
@@ -151,15 +159,15 @@ describe('useStartIterationViewModel', () => {
       releaseGovernanceEnabled: true,
     });
   });
-  it('offers Start version 4 to a Product owner, saying it starts with an empty checklist', async () => {
+  it('offers Start version 3.1.0 to a Product owner, saying it starts with an empty checklist', async () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
     await mount('lead');
     expect(vm().step.kind).toBe('start');
-    expect(vm().label).toBe('Start version 4');
+    expect(vm().label).toBe('Start version 3.1.0');
     expect(vm().description).toBe(
-      "Name what this version is for. Version 4 starts with an empty checklist: Version 3's requirements and QA results stay with Version 3, read-only.",
+      "Name what this version is for. Version 3.1.0 starts with an empty checklist: Version 3.0.0's requirements and QA results stay with Version 3.0.0, read-only.",
     );
     expect(vm().open).toBe(false);
     await run((model) => model.openDialog());
@@ -167,7 +175,7 @@ describe('useStartIterationViewModel', () => {
     expect(vm()).not.toHaveProperty('groups');
   });
 
-  it('submits the trimmed goal only, closes, and re-reads the Project', async () => {
+  it('submits the trimmed goal and the revision, closes, and re-reads the Project', async () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
@@ -180,18 +188,18 @@ describe('useStartIterationViewModel', () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(
         currentWire({
-          iteration: {
+          iteration: iterationWire({
             id: 'it-4',
             number: 4,
-            status: 'active',
             goal: 'Loyalty points',
-          },
+          }),
         }),
       ),
     );
     await run((model) => model.submit());
     expect(iterations.start).toHaveBeenCalledWith('dp-submit', {
       goal: 'Loyalty points',
+      revisionType: 'minor',
     });
     expect(onStarted).toHaveBeenCalledWith(STARTED);
     expect(vm().open).toBe(false);
@@ -199,7 +207,7 @@ describe('useStartIterationViewModel', () => {
     expect((await until((model) => model.step.kind === 'none')).label).toBe('');
   });
 
-  it('sends an empty body without a goal', async () => {
+  it('sends only the revision without a goal', async () => {
     iterations.current.mockResolvedValue(
       normalizeCurrentIteration(startableWire()),
     );
@@ -207,7 +215,9 @@ describe('useStartIterationViewModel', () => {
     await mount('lead', { project: 'dp-empty' });
     await run((model) => model.openDialog());
     await run((model) => model.submit());
-    expect(iterations.start).toHaveBeenCalledWith('dp-empty', {});
+    expect(iterations.start).toHaveBeenCalledWith('dp-empty', {
+      revisionType: 'minor',
+    });
   });
 
   it('keeps the dialog open with a product sentence when the server refuses', async () => {

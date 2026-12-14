@@ -1,136 +1,74 @@
 import { OVERRIDE_REASON_MIN_LENGTH } from '@alphaci/persona-rules';
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  QaPromotionMergeWire,
+  QaPromotionStatusWire,
+} from '@/shared/api/contracts';
 import { QA_BRANCH } from '@/shared/api/pipeline-branches';
 
-import {
-  iterationDateLabel,
-  iterationVersionName,
-  normalizeIterationRef,
-} from './iteration-rules';
-import { normalizeHeads } from './project-run-rules';
+import { iterationDateLabel, iterationVersionName } from './iteration-rules';
 import { QA_ERROR_MESSAGES, qaCodeMessage } from './qa-error-messages';
 import type {
-  QaPromotionIteration,
   QaPromotionMergeError,
   QaPromotionMergeErrorKind,
   QaPromotionMergeResult,
   QaPromotionPullRequest,
-  QaPromotionRun,
-  QaPromotionScope,
   QaPromotionStatus,
 } from './qa-promotion-types';
-import {
-  QA_VERDICTS,
-  shortSha,
-  verdictLabel,
-  type QaTone,
-} from './qa-run-rules';
+import { shortSha, verdictLabel, type QaTone } from './qa-run-rules';
 import {
   errorCode,
   errorDetails,
   errorMessage,
   errorStatus,
   httpsUrl,
-  positiveInt,
-  record,
-  oneOf,
-  text,
   texts,
-  type Loose,
 } from './wire-readers';
 
 export const PROMOTION_TARGET_BRANCH = 'main';
 
-const SCOPES: ReadonlyArray<QaPromotionScope> = ['project', 'unfiled'];
-
-function pullRequestFrom(value: unknown): QaPromotionPullRequest | null {
-  const raw = record(value);
-  const number = positiveInt(raw?.number);
-  const url = httpsUrl(raw?.url);
-  if (!number || !url) return null;
-  return { number, url, headSha: text(raw?.headSha) };
+function pullRequestFrom(
+  pullRequest: QaPromotionStatusWire['pullRequest'],
+): QaPromotionPullRequest | null {
+  return pullRequest && httpsUrl(pullRequest.url) ? pullRequest : null;
 }
 
-function deliveryProjectFrom(
-  value: unknown,
-): QaPromotionStatus['deliveryProject'] {
-  const raw = record(value);
-  const id = text(raw?.id);
-  return id ? { id, name: text(raw?.name) ?? 'Project' } : null;
-}
-
-function promotionRunFrom(value: unknown): QaPromotionRun | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!id) return null;
+export function normalizePromotionStatus(
+  wire: QaPromotionStatusWire,
+): QaPromotionStatus {
   return {
-    id,
-    verdict: oneOf(raw?.verdict, QA_VERDICTS),
-    signedAt: text(raw?.signedAt),
-    stale: raw?.stale === true,
+    qaBranch: wire.qaBranch,
+    targetBranch: wire.targetBranch,
+    headSha: wire.headSha,
+    eligible: wire.eligible,
+    reasons: wire.reasons,
+    pullRequest: pullRequestFrom(wire.pullRequest),
+    canMerge: wire.canMerge,
+    canOverride: wire.canOverride,
+    scope: wire.scope,
+    deliveryProject: wire.deliveryProject,
+    run: wire.run,
+    repositories: wire.repositories,
+    requirementsChanged: wire.requirementsChanged,
+    repositoryDelivered: wire.repositoryDelivered,
+    iterationDelivered: wire.iterationDelivered,
+    iteration: wire.iteration,
   };
 }
-
-function promotionIterationFrom(value: unknown): QaPromotionIteration | null {
-  const ref = normalizeIterationRef(value);
-  return ref ? { ...ref, deliveredAt: text(record(value)?.deliveredAt) } : null;
-}
-
-function deliveryFrom(raw: Loose) {
-  return {
-    repositoryDelivered:
-      typeof raw.repositoryDelivered === 'boolean'
-        ? raw.repositoryDelivered
-        : null,
-    iterationDelivered: raw.iterationDelivered === true,
-    iteration: promotionIterationFrom(raw.iteration),
-  };
-}
-
-function projectGateFrom(raw: Loose) {
-  return {
-    scope: oneOf(raw.scope, SCOPES) ?? 'unfiled',
-    deliveryProject: deliveryProjectFrom(raw.deliveryProject),
-    run: promotionRunFrom(raw.run),
-    repositories: normalizeHeads(raw.repositories),
-    requirementsChanged: raw.requirementsChanged === true,
-  };
-}
-
-export function normalizePromotionStatus(value: unknown): QaPromotionStatus {
-  const raw = record(value) ?? {};
-  return {
-    ...projectGateFrom(raw),
-    ...deliveryFrom(raw),
-    qaBranch: text(raw.qaBranch) ?? QA_BRANCH,
-    targetBranch: text(raw.targetBranch) ?? PROMOTION_TARGET_BRANCH,
-    headSha: text(raw.headSha),
-    eligible: raw.eligible === true,
-    reasons: texts(raw.reasons),
-    pullRequest: pullRequestFrom(raw.pullRequest),
-    canMerge: raw.canMerge === true,
-    canOverride: raw.canOverride === true,
-  };
-}
-
-const MERGED_FALLBACK = `Merged into ${PROMOTION_TARGET_BRANCH}.`;
-const REFUSED_FALLBACK =
-  'GitHub did not merge the pull request and gave no reason.';
 
 export function normalizePromotionMerge(
-  value: unknown,
+  wire: QaPromotionMergeWire,
 ): QaPromotionMergeResult {
-  const raw = record(value) ?? {};
-  const merged = raw.merged === true;
-  const pr = record(raw.pullRequest);
-  const number = positiveInt(pr?.number);
-  const url = httpsUrl(pr?.url);
+  const pullRequest =
+    wire.pullRequest && httpsUrl(wire.pullRequest.url)
+      ? wire.pullRequest
+      : null;
   return {
-    merged,
-    sha: merged ? text(raw.sha) : null,
-    message: text(raw.message) ?? (merged ? MERGED_FALLBACK : REFUSED_FALLBACK),
-    pullRequest: number && url ? { number, url } : null,
-    alreadyInMain: !merged && raw.how === 'already_in_main',
+    merged: wire.merged,
+    sha: wire.merged ? wire.sha : null,
+    message: wire.message,
+    pullRequest,
+    alreadyInMain: !wire.merged && wire.how === 'already_in_main',
   };
 }
 
@@ -350,20 +288,7 @@ type MergeReasonStatus = Pick<
     >
   >;
 
-function alreadyInMain(
-  status: MergeReasonStatus,
-  mergedHead: string | null,
-): boolean {
-  return (
-    status.repositoryDelivered ??
-    (mergedHead !== null && mergedHead === status.headSha)
-  );
-}
-
-export function mergeDisabledReason(
-  status: MergeReasonStatus,
-  mergedHead: string | null,
-): string | null {
+export function mergeDisabledReason(status: MergeReasonStatus): string | null {
   if (status.scope === 'unfiled') return UNFILED_REASON;
   if (status.iterationDelivered)
     return `${deliveredTitle(status)}: every repository is already in ${status.targetBranch}.`;
@@ -372,7 +297,7 @@ export function mergeDisabledReason(
   if (!status.eligible) {
     return `Merging opens once QA signs the Project off Approved on its current ${status.qaBranch} build.`;
   }
-  if (alreadyInMain(status, mergedHead)) {
+  if (status.repositoryDelivered) {
     return `${status.qaBranch} @ ${shortSha(status.headSha)} is already merged into ${status.targetBranch}.`;
   }
   return null;

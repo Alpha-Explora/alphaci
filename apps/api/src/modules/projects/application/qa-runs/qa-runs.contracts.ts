@@ -1,3 +1,5 @@
+import type { QaHeadStatus, QaVerdict } from '@alphaci/api-contracts';
+
 import type { CiTestCase } from '#kernel/ports/ci-stage-results.port';
 
 import type { ProjectIterationRef } from '../qa-checklists/project-iterations.contracts';
@@ -14,7 +16,7 @@ export type QaRunItemStatus = 'pending' | 'passed' | 'failed' | 'blocked';
 
 export type QaDefectSeverity = 'blocker' | 'major' | 'minor';
 
-export type QaVerdict = 'APPROVED' | 'REJECTED' | 'CONDITIONAL';
+export type { QaHeadStatus, QaVerdict } from '@alphaci/api-contracts';
 
 export type QaRunStatus = 'open' | 'signed_off';
 
@@ -168,14 +170,6 @@ export const QA_PROJECT_VERIFICATION_STATUSES: readonly QaProjectVerificationSta
   ['pending', 'passed', 'failed'];
 
 export type { QaVerificationStatusCounts };
-
-export interface QaHeadStatus {
-  projectId: string;
-  repoFullName: string;
-  runSha: string | null;
-  currentSha: string | null;
-  moved: boolean;
-}
 
 export interface ProjectQaRunItem extends QaRunItem {
   sourceItemId: string | null;

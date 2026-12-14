@@ -1,9 +1,9 @@
-import type { QaPromotionStatusWire } from '../../../../src/features/checklists/model/qa-promotion-types';
+import type { QaPromotionStatusWire } from '../../../../src/shared/api/contracts';
 
 export const HEAD_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 
 export function promotionWire(
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<QaPromotionStatusWire> = {},
 ): QaPromotionStatusWire {
   return {
     qaBranch: 'uat',
@@ -20,12 +20,19 @@ export function promotionWire(
       headSha: HEAD_SHA,
     },
     canMerge: true,
+    canOverride: false,
+    repositories: [],
+    requirementsChanged: false,
+    repositoryDelivered: false,
+    iterationDelivered: false,
+    iteration: null,
+    reasonCodes: [],
     ...overrides,
   };
 }
 
 export function readyWire(
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<QaPromotionStatusWire> = {},
 ): QaPromotionStatusWire {
   return promotionWire({
     run: {

@@ -18,6 +18,8 @@ export type * from './projects.js';
 export type * from './provider-connections.js';
 export type * from './qa-history.js';
 export type * from './qa-imports.js';
+export type * from './qa-iterations.js';
+export type * from './qa-promotion.js';
 export type * from './repositories.js';
 export type * from './semantic-coverage.js';
 export type * from './session.js';

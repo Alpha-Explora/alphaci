@@ -45,59 +45,21 @@ describe('normalizePromotionStatus', () => {
       run: null,
       repositories: [],
       requirementsChanged: false,
-      repositoryDelivered: null,
+      repositoryDelivered: false,
       iterationDelivered: false,
       iteration: null,
     });
   });
 
-  it.each([undefined, null, 'nope', 42, []])(
-    'degrades %p to a not-ready, read-only status',
-    (input) => {
-      expect(normalizePromotionStatus(input)).toEqual({
-        qaBranch: 'uat',
-        targetBranch: 'main',
-        headSha: null,
-        eligible: false,
-        reasons: [],
-        pullRequest: null,
-        canMerge: false,
-        canOverride: false,
-        scope: 'unfiled',
-        deliveryProject: null,
-        run: null,
-        repositories: [],
-        requirementsChanged: false,
-        repositoryDelivered: null,
-        iterationDelivered: false,
-        iteration: null,
-      });
-    },
-  );
-
-  it('never reads a truthy non-boolean as eligible or mergeable', () => {
-    const status = normalizePromotionStatus(
-      readyWire({ eligible: 'true', canMerge: 1 }),
-    );
-    expect(status.eligible).toBe(false);
-    expect(status.canMerge).toBe(false);
-  });
-
-  it('drops blank reasons, unknown scopes and anything but https PR links', () => {
-    const status = normalizePromotionStatus(
-      promotionWire({
-        scope: 'repository',
-        reasons: ['  ', 7, ' Real reason '],
-        pullRequest: { number: 42, url: 'javascript:alert(1)' },
-      }),
-    );
-    expect(status.scope).toBe('unfiled');
-    expect(status.reasons).toEqual(['Real reason']);
-    expect(status.pullRequest).toBeNull();
+  it('drops a pull request link that is not https', () => {
     expect(
       normalizePromotionStatus(
         promotionWire({
-          pullRequest: { number: 0, url: 'https://github.com/x/y/pull/0' },
+          pullRequest: {
+            number: 42,
+            url: 'javascript:alert(1)',
+            headSha: HEAD_SHA,
+          },
         }),
       ).pullRequest,
     ).toBeNull();
@@ -105,54 +67,52 @@ describe('normalizePromotionStatus', () => {
 });
 
 describe('normalizePromotionMerge', () => {
+  const PULL_REQUEST = { number: 42, url: 'https://github.com/t/s/pull/42' };
+
   it('reads a merge', () => {
     expect(
       normalizePromotionMerge({
         merged: true,
         sha: 'abc1234ffff',
         message: 'Pull Request successfully merged',
-        pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+        pullRequest: PULL_REQUEST,
+        how: 'merged',
       }),
     ).toEqual({
       merged: true,
       sha: 'abc1234ffff',
       message: 'Pull Request successfully merged',
-      pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+      pullRequest: PULL_REQUEST,
       alreadyInMain: false,
     });
   });
 
-  it("keeps GitHub's refusal text verbatim", () => {
+  it("keeps GitHub's refusal text verbatim, and never shows a sha for a refusal", () => {
     const result = normalizePromotionMerge({
       merged: false,
-      sha: null,
+      sha: 'abc',
       message:
         'At least 1 approving review is required by reviewers with write access.',
-      pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+      pullRequest: PULL_REQUEST,
+      how: null,
     });
     expect(result.merged).toBe(false);
+    expect(result.sha).toBeNull();
     expect(result.message).toBe(
       'At least 1 approving review is required by reviewers with write access.',
     );
   });
 
-  it('never claims a merge from a partial reply, and never shows a sha for a refusal', () => {
-    expect(normalizePromotionMerge(undefined)).toEqual({
-      merged: false,
-      sha: null,
-      message: 'GitHub did not merge the pull request and gave no reason.',
-      pullRequest: null,
-      alreadyInMain: false,
-    });
-    expect(normalizePromotionMerge({ merged: 'true', sha: 'abc' }).merged).toBe(
-      false,
-    );
+  it('says when main already had the commit', () => {
     expect(
-      normalizePromotionMerge({ merged: false, sha: 'abc' }).sha,
-    ).toBeNull();
-    expect(normalizePromotionMerge({ merged: true }).message).toBe(
-      'Merged into main.',
-    );
+      normalizePromotionMerge({
+        merged: false,
+        sha: null,
+        message: 'main already contains this commit',
+        pullRequest: null,
+        how: 'already_in_main',
+      }).alreadyInMain,
+    ).toBe(true);
   });
 });
 
@@ -185,13 +145,6 @@ describe('promotionChip', () => {
       short: 'Unknown',
     });
     expect(promotionChip('loading', { eligible: true }).tone).toBe('ready');
-  });
-
-  it("never reads ready from anything but the server's exact true", () => {
-    expect(
-      promotionChip('ready', normalizePromotionStatus({ eligible: 'true' }))
-        .tone,
-    ).toBe('blocked');
   });
 });
 
@@ -239,17 +192,16 @@ describe('who may merge, and when', () => {
 
   it('explains a disabled button', () => {
     const ready = normalizePromotionStatus(readyWire());
-    expect(mergeDisabledReason(ready, null)).toBeNull();
-    expect(mergeDisabledReason({ ...ready, eligible: false }, null)).toBe(
+    expect(mergeDisabledReason(ready)).toBeNull();
+    expect(mergeDisabledReason({ ...ready, eligible: false })).toBe(
       'Merging opens once QA signs the Project off Approved on its current uat build.',
     );
-    expect(mergeDisabledReason({ ...ready, headSha: null }, null)).toBe(
+    expect(mergeDisabledReason({ ...ready, headSha: null })).toBe(
       "uat's current commit could not be resolved.",
     );
-    expect(mergeDisabledReason(ready, HEAD_SHA)).toBe(
+    expect(mergeDisabledReason({ ...ready, repositoryDelivered: true })).toBe(
       'uat @ 9f8e7d6 is already merged into main.',
     );
-    expect(mergeDisabledReason(ready, 'some-older-sha')).toBeNull();
   });
 
   it('names the project, commit and pull request in the confirmation', () => {

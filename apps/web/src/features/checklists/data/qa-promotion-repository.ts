@@ -1,9 +1,8 @@
-import { request } from '@/shared/api/request';
-
 import type {
   QaPromotionMergeWire,
   QaPromotionStatusWire,
-} from '../model/qa-promotion-types';
+} from '@/shared/api/contracts';
+import { request } from '@/shared/api/request';
 
 function promotionPath(projectId: string): string {
   return `/projects/${encodeURIComponent(projectId)}/qa/promotion`;
