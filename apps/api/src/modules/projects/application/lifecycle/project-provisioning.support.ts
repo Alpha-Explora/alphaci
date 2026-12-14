@@ -92,6 +92,7 @@ export interface WorkflowBundleOptions {
   workflowVariant?: 'backend' | 'frontend' | undefined;
   centralWorkflowRef?: string | undefined;
   hasTestsDirectory?: boolean | undefined;
+  hasApiTestCollection?: boolean | undefined;
   siblingRepoFullName?: string | undefined;
   environments?: StagedWorkflowEnvironment[] | undefined;
   environmentTargets?: StagedEnvironmentTarget[] | undefined;
@@ -99,23 +100,19 @@ export interface WorkflowBundleOptions {
 
 export interface NewProjectLinkOptions {
   deliveryProjectId?: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string;
   accessGrant?: 'new-repository' | 'none';
 }
 
-export function newChainLinkOptions(
-  dto: { projectName?: string; deliveryProjectId?: string },
-  legacyChainName?: string,
-): NewProjectLinkOptions {
+export function newChainLinkOptions(dto: {
+  projectName?: string;
+  deliveryProjectId?: string;
+}): NewProjectLinkOptions {
   if (dto.deliveryProjectId) {
     return { deliveryProjectId: dto.deliveryProjectId };
   }
   const projectName = dto.projectName?.trim();
-  if (projectName) {
-    return { chainName: projectName, enforceUniqueChainName: true };
-  }
-  return legacyChainName !== undefined ? { chainName: legacyChainName } : {};
+  return projectName ? { projectName } : {};
 }
 
 export class ProjectProvisioningSupport {
@@ -573,11 +570,8 @@ export class ProjectProvisioningSupport {
         visibility: input.visibility ?? null,
         createdBy: input.userId,
         projectStatus: input.status ?? 'provisioning',
-        ...(linkOptions?.chainName !== undefined && {
-          chainName: linkOptions.chainName,
-        }),
-        ...(linkOptions?.enforceUniqueChainName && {
-          enforceUniqueChainName: true,
+        ...(linkOptions?.projectName !== undefined && {
+          projectName: linkOptions.projectName,
         }),
         ...(linkOptions?.deliveryProjectId !== undefined && {
           deliveryProjectId: linkOptions.deliveryProjectId,
@@ -603,11 +597,10 @@ export class ProjectProvisioningSupport {
     deliveryProjectId: string | undefined;
     workspaceId: string | null;
   }): Promise<void> {
-    const name = input.projectName?.trim();
-    if (!name || input.deliveryProjectId || !input.workspaceId) return;
+    if (input.deliveryProjectId || !input.workspaceId) return;
     await this.hierarchyProjectLinkService.assertProjectNameAvailableForCreate({
       workspaceId: input.workspaceId,
-      name,
+      name: input.projectName?.trim(),
     });
   }
 
@@ -688,7 +681,7 @@ export class ProjectProvisioningSupport {
     metadata?: Record<string, unknown>;
   }): Promise<void> {
     try {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: input.creatorUserId,
         workspaceId: input.workspaceId,
         projectId: input.projectId,
@@ -785,7 +778,7 @@ export class ProjectProvisioningSupport {
       );
     }
     try {
-      await this.auditEventPublisher.recordProjectEvent({
+      await this.auditEventPublisher.recordBestEffort({
         actorUserId: input.userId,
         workspaceId: input.workspaceId ?? null,
         projectId: input.projectId,
@@ -846,7 +839,7 @@ export class ProjectProvisioningSupport {
     if (summary.failed) {
       this.logger.warn(`${repoFullName}: ${summary.message}`);
     }
-    await this.auditEventPublisher.recordProjectEvent({
+    await this.auditEventPublisher.recordBestEffort({
       actorUserId: input.userId,
       workspaceId: input.workspaceId ?? null,
       projectId: input.projectId,

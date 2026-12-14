@@ -360,6 +360,7 @@ function apiEnv(
     CI_RUN_LIVE_GITHUB_ENABLED: 'false',
     DEPLOYMENT_HISTORY_LIVE_PROVIDERS_ENABLED: 'false',
     MEMBER_DIRECTORY_SOURCE: 'accounts',
+    HIERARCHY_GITHUB_SYNC_MODE: 'stub',
     TEMPLATE_REPO_PATH: resolve(REPO_ROOT, templateRepo),
   };
 }
@@ -381,7 +382,6 @@ function webAppEnv(ports: StackPorts): ChildEnv {
     API_PROXY_TARGET: loopbackOrigin(ports.api),
     ALPHACI_BUILD_PROFILE: 'enterprise',
     ALPHACI_EDITION: 'enterprise',
-    NEXT_PUBLIC_USE_MOCK: 'false',
     NEXT_PUBLIC_DEV_QUICK_LOGIN: 'false',
     NEXT_TELEMETRY_DISABLED: '1',
   };

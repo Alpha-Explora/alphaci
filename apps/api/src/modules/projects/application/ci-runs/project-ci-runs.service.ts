@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import type {
   ProjectCiRunRerunResponse,
   ProjectCiRunsResponse,
+  WorkflowStage,
 } from '@alphaci/api-contracts';
 
 import {
@@ -20,6 +21,7 @@ import type { WorkflowFileMetadata } from '../workflows/index';
 import { LocalCiRunsProvider } from './local-ci-runs.provider';
 import type {
   CiRunsProjectContext,
+  CiRunsWorkflowFile,
   ProjectCiRun,
 } from './project-ci-runs.types';
 import {
@@ -31,6 +33,19 @@ export type {
   ProjectCiRunRerunResponse,
   ProjectCiRunsResponse,
 } from '@alphaci/api-contracts';
+
+const WORKFLOW_STAGES: Record<WorkflowStage, true> = {
+  access: true,
+  quality: true,
+  package: true,
+  verify: true,
+  guard: true,
+  promote: true,
+};
+
+function isWorkflowStage(value: unknown): value is WorkflowStage {
+  return typeof value === 'string' && Object.hasOwn(WORKFLOW_STAGES, value);
+}
 
 @Injectable()
 export class ProjectCiRunsService {
@@ -119,24 +134,37 @@ export class ProjectCiRunsService {
 
   private workflowFilesFromRow(
     row: Pick<ProvisionedProjectRow, 'workflow_path' | 'project_options'>,
-  ): Array<Pick<WorkflowFileMetadata, 'name' | 'path'>> {
+  ): CiRunsWorkflowFile[] {
     const files = row.project_options?.['workflowFiles'];
     if (Array.isArray(files)) {
       return files
-        .filter((file): file is Pick<WorkflowFileMetadata, 'name' | 'path'> => {
-          return (
-            typeof (file as { name?: unknown }).name === 'string' &&
-            typeof (file as { path?: unknown }).path === 'string'
-          );
-        })
+        .filter(
+          (
+            file,
+          ): file is Pick<WorkflowFileMetadata, 'name' | 'path'> & {
+            stage?: unknown;
+          } => {
+            return (
+              typeof (file as { name?: unknown }).name === 'string' &&
+              typeof (file as { path?: unknown }).path === 'string'
+            );
+          },
+        )
         .map((file) => ({
           name: file.name,
           path: file.path,
+          stage: isWorkflowStage(file.stage) ? file.stage : 'unknown',
         }));
     }
 
     return row.workflow_path
-      ? [{ name: 'ALPHACI Workflow', path: row.workflow_path }]
+      ? [
+          {
+            name: 'ALPHACI Workflow',
+            path: row.workflow_path,
+            stage: 'unknown',
+          },
+        ]
       : [];
   }
 

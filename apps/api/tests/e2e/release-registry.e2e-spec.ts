@@ -14,6 +14,7 @@ import {
   type SignedInAgent,
 } from './support/application';
 import { required } from './support/database';
+import { seedLegacyHost } from './support/legacy-host';
 
 type Deployment = {
   id: string;
@@ -237,21 +238,12 @@ describe('Release registry and promotion', () => {
     projectName: 'lab-api',
   });
 
-  const addHost = async (project: Project, environmentId: string) =>
-    (
-      (
-        await agent
-          .post(
-            '/api/v1/projects/' +
-              project.projectId +
-              '/environments/' +
-              environmentId +
-              '/hosts',
-          )
-          .send({ name: 'lab-' + environmentId.slice(0, 8) })
-          .expect(201)
-      ).body as { token: string }
-    ).token;
+  const addHost = (project: Project, environmentId: string) =>
+    seedLegacyHost(e2e, {
+      projectId: project.projectId,
+      environmentId,
+      createdBy: userId,
+    });
 
   async function releaseCount(projectId: string) {
     const [row] = await e2e.query<{ count: string }>(
@@ -272,7 +264,7 @@ describe('Release registry and promotion', () => {
   }
 
   describe('with on-prem hosts disabled', () => {
-    it('does not expose host registration or the host agent', async () => {
+    it('does not expose the host agent', async () => {
       delete process.env['ONPREM_RELEASES_ENABLED'];
       const disabled = await startApplication();
       try {
@@ -284,16 +276,6 @@ describe('Release registry and promotion', () => {
            RETURNING id`,
           [signedIn.userId, 'e2e-org/onprem-off-' + String(Date.now())],
         );
-        await signedIn.agent
-          .post(
-            '/api/v1/projects/' +
-              required(project).id +
-              '/environments/' +
-              randomUuid() +
-              '/hosts',
-          )
-          .send({ name: 'lab' })
-          .expect(404);
         await request(disabled.http)
           .get('/api/v1/onprem/assignments')
           .set({ Authorization: 'Bearer aoh_anything' })
@@ -311,7 +293,9 @@ describe('Release registry and promotion', () => {
           )
           .send(onpremTarget(required(environment).id))
           .expect(400);
-        expect(JSON.stringify(refused.body)).toMatch(/not enabled/);
+        expect(refused.body).toMatchObject({
+          code: 'ONPREM_TARGET_MANUAL_CREATE_RETIRED',
+        });
         expect(await onpremDiscovery(signedIn.agent)).toMatchObject({
           enabled: false,
           capabilities: { connectivity: 'indirect' },
@@ -465,50 +449,6 @@ describe('Release registry and promotion', () => {
       expect((await status('rolled_back').expect(201)).body).toEqual(
         result.body,
       );
-    });
-
-    it('replaces the active host token only in its own environment, including concurrent registrations', async () => {
-      const project = await releaseProject(['dev', 'uat']);
-      const otherProject = await releaseProject(['dev']);
-      const original = await addHost(project, project.dev);
-      const otherEnvironment = await addHost(project, project.uat);
-      const otherProjectToken = await addHost(otherProject, otherProject.dev);
-      const release = await register(project);
-      await attach(project, release, signedManifest(project, release)).expect(
-        200,
-      );
-      const poll = (token: string) =>
-        request(e2e.http)
-          .get('/api/v1/onprem/assignments')
-          .set({ Authorization: 'Bearer ' + token });
-      expect((await poll(original).expect(200)).body).toHaveLength(1);
-
-      const replacement = await addHost(project, project.dev);
-      await poll(original).expect(401);
-      await request(e2e.http)
-        .post(
-          '/api/v1/onprem/deployments/' +
-            required(release.deployments[0]).id +
-            '/status',
-        )
-        .set({ Authorization: 'Bearer ' + original })
-        .send({ status: 'deploying' })
-        .expect(401);
-      expect((await poll(replacement).expect(200)).body).toHaveLength(1);
-
-      const replacements = await Promise.all([
-        addHost(project, project.dev),
-        addHost(project, project.dev),
-      ]);
-      await poll(replacement).expect(401);
-      const outcomes = await Promise.all(
-        replacements.map((token) => poll(token)),
-      );
-      expect(
-        outcomes.map(({ status }) => status).sort((a, b) => a - b),
-      ).toEqual([200, 401]);
-      await poll(otherEnvironment).expect(200);
-      await poll(otherProjectToken).expect(200);
     });
 
     it('keeps CI from taking over a signed host deployment', async () => {
@@ -754,21 +694,8 @@ describe('Release registry and promotion', () => {
       const project = await releaseProject(['uat']);
       const release = await devRelease(project);
 
-      const host = async (environmentId: string) =>
-        (
-          await agent
-            .post(
-              '/api/v1/projects/' +
-                project.projectId +
-                '/environments/' +
-                environmentId +
-                '/hosts',
-            )
-            .send({ name: 'lab-' + environmentId.slice(0, 8) })
-            .expect(201)
-        ).body as { token: string };
-      const uatHost = await host(project.uat);
-      const devHost = await host(project.dev);
+      const uatHost = { token: await addHost(project, project.uat) };
+      const devHost = { token: await addHost(project, project.dev) };
       const promoted = (
         await promote(project, project.uat, release).expect(201)
       ).body as Deployment;
@@ -834,20 +761,7 @@ describe('Release registry and promotion', () => {
       expect(refused.body).toMatchObject({
         code: 'DEPLOYMENT_HOST_UNASSIGNED',
       });
-      const [host] = [
-        (
-          await agent
-            .post(
-              '/api/v1/projects/' +
-                project.projectId +
-                '/environments/' +
-                project.uat +
-                '/hosts',
-            )
-            .send({ name: 'lab-uat' })
-            .expect(201)
-        ).body as { token: string },
-      ];
+      const host = { token: await addHost(project, project.uat) };
       const uat = (await promote(project, project.uat, release).expect(201))
         .body as Deployment;
       for (const value of ['deploying', 'healthy']) {
@@ -870,51 +784,23 @@ describe('Release registry and promotion', () => {
       });
     });
 
-    it('creates an on-prem target as a record only, and keeps each environment delivered one way', async () => {
+    it('refuses to create an on-prem target by hand', async () => {
       const project = await releaseProject();
       const start = e2e.externalCalls.length;
 
-      const created = await createTarget(
+      const refused = await createTarget(
         project,
         onpremTarget(project.main),
-      ).expect(201);
-      expect(created.body).toMatchObject({
-        provider: 'onprem-compose',
-        providerProjectName: 'lab-api',
-        environmentId: project.main,
-        branchName: 'main',
+      ).expect(400);
+      expect(refused.body).toMatchObject({
+        code: 'ONPREM_TARGET_MANUAL_CREATE_RETIRED',
       });
-
-      await createTarget(project, onpremTarget(undefined)).expect(400);
-      await createTarget(project, {
-        ...onpremTarget(project.main),
-        slot: 'frontend',
-        ownershipMode: 'flowci_managed',
-      }).expect(400);
-      await createTarget(project, {
-        ...onpremTarget(project.uat),
-        slot: 'frontend',
-      }).expect(409);
-
-      const [owner, repo] = project.repo.split('/') as [string, string];
-      expect(e2e.externalCalls.slice(start)).toEqual([
-        {
-          port: 'githubActions',
-          method: 'setActionsVariableStrict',
-          args: [
-            githubAccessToken,
-            owner,
-            repo,
-            'ALPHACI_RELEASE_KMS_KEY_VERSION',
-            releaseKeyId,
-          ],
-        },
-      ]);
+      expect(e2e.externalCalls.slice(start)).toEqual([]);
       expect(await onpremDiscovery(agent)).toMatchObject({ enabled: true });
     });
 
     it('promotes to an on-prem environment without a workflow, and only its host reports it', async () => {
-      const project = await releaseProject();
+      const project = await releaseProject(['main']);
       const release = await devRelease(project);
       const uat = (await promote(project, project.uat, release).expect(201))
         .body as Deployment;
@@ -926,7 +812,7 @@ describe('Release registry and promotion', () => {
       await reportCi(uat.id, 'deploying').expect(200);
       await reportCi(uat.id, 'healthy').expect(200);
 
-      await createTarget(project, onpremTarget(project.main)).expect(201);
+      await project.addMainTarget();
       const hostToken = await addHost(project, project.main);
       const start = e2e.externalCalls.length;
 
@@ -1029,7 +915,7 @@ describe('Release registry and promotion', () => {
       await report(project, promoted.id, 'failed').expect(409);
     });
 
-    it('enforces promotion and host setup personas through HTTP', async () => {
+    it('enforces promotion personas through HTTP', async () => {
       const project = await releaseProject(['uat', 'main']);
       const release = await devRelease(project);
       await addHost(project, project.uat);
@@ -1042,18 +928,6 @@ describe('Release registry and promotion', () => {
           await promote(project, project.main, release).expect(
             role === 'lead' ? 409 : 403,
           );
-          if (role === 'qa' || role === 'lead') {
-            await agent
-              .post(
-                '/api/v1/projects/' +
-                  project.projectId +
-                  '/environments/' +
-                  project.uat +
-                  '/hosts',
-              )
-              .send({ name: 'refused-host' })
-              .expect(403);
-          }
         }
         await e2e.query(
           "UPDATE identity.app_users SET app_role = 'member' WHERE id = $1",
@@ -1132,29 +1006,11 @@ describe('Release registry and promotion', () => {
   });
 });
 
-function randomUuid(): string {
-  return uuidFrom(randomBytes(16).toString('hex'));
-}
-
 async function onpremDiscovery(signedIn: SignedInAgent) {
   const response = await signedIn
     .get('/api/v1/deployment-providers')
     .expect(200);
   return (response.body as { providers: Array<{ id: string }> }).providers.find(
     ({ id }) => id === 'onprem-compose',
-  );
-}
-
-function uuidFrom(hex: string): string {
-  return (
-    hex.slice(0, 8) +
-    '-' +
-    hex.slice(8, 12) +
-    '-4' +
-    hex.slice(13, 16) +
-    '-a' +
-    hex.slice(17, 20) +
-    '-' +
-    hex.slice(20, 32)
   );
 }

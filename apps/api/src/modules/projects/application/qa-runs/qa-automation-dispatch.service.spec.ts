@@ -119,7 +119,7 @@ function setup({
     dispatchWorkflow: jest.fn().mockResolvedValue(dispatchResult),
   } as unknown as jest.Mocked<GithubProjectPort>;
   const audit = {
-    recordProjectEvent: jest.fn().mockResolvedValue(undefined),
+    recordBestEffort: jest.fn().mockResolvedValue(undefined),
   } as unknown as jest.Mocked<AuditEventPublisher>;
   const heads = {
     resolveWriteCredential: jest
@@ -190,7 +190,7 @@ describe('QaAutomationDispatchService (Project runs)', () => {
     expect(result.dispatched.every((entry) => entry.targetsRunCommit)).toBe(
       true,
     );
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.automation.dispatched',
         projectId: 'p-web',
@@ -231,7 +231,7 @@ describe('QaAutomationDispatchService (Project runs)', () => {
       'uat',
       undefined,
     );
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({ via: 'user_token' }) as Record<
           string,
