@@ -10,7 +10,7 @@ import type { AppRole } from '../../../../../../src/shared/api/contracts';
 const NON_LEAD_ROLES: ReadonlyArray<AppRole> = ['qa', 'member'];
 
 describe('canManageEnvVars', () => {
-  it("allows only Developers and Admins — the backend's env-var allow-list (ENV_VARS_LEAD_ONLY)", () => {
+  it("allows only Developers and Admins — the backend's env-var allow-list (ENV_VARS_ROLE_FORBIDDEN)", () => {
     expect(canManageEnvVars('admin')).toBe(true);
     expect(canManageEnvVars('member')).toBe(true);
     expect(canManageEnvVars('lead')).toBe(false);
