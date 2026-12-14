@@ -2,6 +2,10 @@ import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
   type CapabilityResolverPort,
 } from '#kernel/composition/capability-resolver.port';
+import type {
+  DeploymentProviderAvailability,
+  DeploymentProvidersResponse,
+} from '@alphaci/api-contracts';
 import { Controller, Get, Inject } from '@nestjs/common';
 
 import type { DeploymentProvider } from '../core/deployment-provider.contract';
@@ -16,10 +20,10 @@ export class DeploymentProvidersController {
   ) {}
 
   @Get()
-  list() {
+  list(): DeploymentProvidersResponse {
     return {
       providers: this.providerRegistry.list().map((provider) => {
-        const availability =
+        const availability: DeploymentProviderAvailability =
           provider.capabilities.connectivity === 'indirect' &&
           !this.capabilities.deployment().has('runtime.managed-host-delivery')
             ? {
@@ -31,8 +35,7 @@ export class DeploymentProvidersController {
         return {
           id: provider.id,
           label: provider.label,
-          enabled: availability.enabled,
-          ...(availability.reason ? { reason: availability.reason } : {}),
+          ...availability,
           supportedSlots: [...provider.supportedSlots],
           capabilities: provider.capabilities,
           configSchema: provider.configSchema,

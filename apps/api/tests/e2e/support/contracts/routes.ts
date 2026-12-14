@@ -13,6 +13,7 @@ import {
   ProjectCiRunsResponseSchema,
   RunsResponseSchema,
 } from './ci-runs';
+import { DeploymentProvidersResponseSchema } from './deployment-providers';
 import {
   DeliveryProjectSchema,
   GroupMemberSchema,
@@ -78,11 +79,16 @@ export const CI_RUNS_CONTRACTS = {
     ProjectCiRunRerunResponseSchema,
 } as const;
 
+export const DEPLOYMENT_PROVIDER_CONTRACTS = {
+  'GET /api/v1/deployment-providers': DeploymentProvidersResponseSchema,
+} as const;
+
 export const ROUTE_CONTRACTS = {
   ...HIERARCHY_CONTRACTS,
   ...QA_TRACKER_CONTRACTS,
   ...ACCOUNT_CONTRACTS,
   ...CI_RUNS_CONTRACTS,
+  ...DEPLOYMENT_PROVIDER_CONTRACTS,
 } as const;
 
 export type ContractRoute = keyof typeof ROUTE_CONTRACTS;

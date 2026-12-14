@@ -2,6 +2,9 @@ import { request } from '@/shared/api/request';
 
 import type {
   DeploymentProviderSummary,
+  DeploymentProvidersResponse,
+} from '@/shared/api/contracts';
+import type {
   EnvironmentDeployment,
   ProjectEnvironment,
   ProjectRelease,
@@ -27,7 +30,7 @@ export function getProjectReleases(
 export async function getDeploymentProviders(): Promise<
   DeploymentProviderSummary[]
 > {
-  const response = await request<{ providers: DeploymentProviderSummary[] }>(
+  const response = await request<DeploymentProvidersResponse>(
     '/deployment-providers',
   );
   return response.providers;

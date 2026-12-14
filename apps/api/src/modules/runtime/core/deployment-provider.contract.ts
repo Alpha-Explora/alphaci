@@ -1,34 +1,19 @@
-import type { RenderServiceType } from '@alphaci/api-contracts';
+import type {
+  DeploymentProviderAvailability,
+  DeploymentProviderCapabilities,
+  DeploymentProviderFormField,
+  DeploymentProviderFormSchema,
+  RenderServiceType,
+} from '@alphaci/api-contracts';
 import type { DeploymentProviderPolicy } from '../domain/deployment-provider.policy';
 import type { DeploymentProviderId } from './deployment-provider-id';
-import type { LogFilterKey } from './deployment-logs.types';
 
 export type { DeploymentProviderId } from './deployment-provider-id';
 
-export interface ProviderCapabilities {
-  envVars: boolean;
-  logs: boolean;
-  deployHistory: boolean;
-  teardown: boolean;
-  managedMode: boolean;
-  liveStatus: boolean;
-  connectivity: 'direct' | 'indirect';
-  enumerable: boolean;
-  credentialCustody: 'platform' | 'external';
-  envProvisioning?: boolean;
-  previewDeployments?: boolean;
-  logFilters?: readonly LogFilterKey[];
-}
+export type ProviderCapabilities = DeploymentProviderCapabilities;
 
-export interface ProviderFormField {
-  key: string;
-  label: string;
-  required: boolean;
-}
-
-export interface ProviderFormSchema {
-  fields: ProviderFormField[];
-}
+export type ProviderFormField = DeploymentProviderFormField;
+export type ProviderFormSchema = DeploymentProviderFormSchema;
 
 export interface DeploymentProviderPresentationTarget {
   providerProjectId: string;
@@ -92,6 +77,6 @@ export interface DeploymentProvider {
   prepareConnection?(
     input: DeploymentProviderConnectionPreparationInput,
   ): Promise<Record<string, unknown>>;
-  isEnabled(): { enabled: boolean; reason?: string };
+  isEnabled(): DeploymentProviderAvailability;
   validateConfig(config: Record<string, unknown>): void;
 }

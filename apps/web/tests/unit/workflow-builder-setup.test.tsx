@@ -1879,7 +1879,7 @@ describe('WorkflowBuilder project setup', () => {
   });
   describe('On-prem hosting', () => {
     const ONPREM_NOTICE =
-      "Every environment runs on your on-prem host. After the project is created, register the host on the project's Hosting tab.";
+      "Every environment runs on your on-prem host. After the project is created, assign an enrolled machine to each environment on the project's Hosting tab.";
 
     async function openDeliveryStep(projectTypeId: string) {
       await renderBuilder('admin', 'workspace-1');

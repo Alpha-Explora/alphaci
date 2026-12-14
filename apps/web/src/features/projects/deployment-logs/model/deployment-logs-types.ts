@@ -1,6 +1,4 @@
 import type {
-  DeploymentLogLine,
-  DeploymentLogsResponse,
   DeploymentLogsSource,
   DeploymentLogsWindow,
   LogLevel,

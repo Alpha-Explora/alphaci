@@ -1,3 +1,4 @@
+import type { DeploymentProviderAvailability } from '@alphaci/api-contracts';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 
 import type {
@@ -49,7 +50,7 @@ export class OnpremComposeDeploymentProvider
     this.registry.register(this);
   }
 
-  isEnabled(): { enabled: boolean; reason?: string } {
+  isEnabled(): DeploymentProviderAvailability {
     return this.enabled
       ? { enabled: true }
       : {

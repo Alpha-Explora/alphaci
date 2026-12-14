@@ -145,6 +145,12 @@ export type {
   LogLineType,
 } from '@alphaci/api-contracts';
 
+export type {
+  DeploymentProviderAvailability,
+  DeploymentProviderSummary,
+  DeploymentProvidersResponse,
+} from '@alphaci/api-contracts';
+
 export interface CreateDeploymentTargetRequest extends Omit<
   ApiCreateDeploymentTargetRequest,
   'provider'

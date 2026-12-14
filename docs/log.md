@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-15
+
+- **Update**: Deployment log pages and stream frames, and the deployment provider list, are read as the API sends them: `log-normalize` is gone, `GET /deployment-providers` has package types (a disabled provider always carries its reason), and the create wizard says to assign an enrolled machine rather than register a host (#128).
+
 ## 2026-12-14
 
 - **Update**: Deployment targets keep Render and Docker settings in provider metadata; the runtime compatibility re-exports are gone (#134).
