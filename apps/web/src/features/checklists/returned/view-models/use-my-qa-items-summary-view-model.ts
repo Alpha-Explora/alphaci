@@ -63,7 +63,7 @@ export function useMyQaItemsSummaryViewModel(options: {
     enabled: enabled && inProject,
   });
   const waiting = useWaitingSentence(enabled, qaScope);
-  const shown = enabled && inProject && project.status !== 'unavailable';
+  const shown = enabled && inProject;
   const counts = shown
     ? projectMyItemsSummary(project.data)
     : EMPTY_MY_QA_ITEMS_SUMMARY;

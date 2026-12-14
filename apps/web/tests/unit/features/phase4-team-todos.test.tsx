@@ -151,12 +151,14 @@ describe('TeamTodosCard', () => {
     });
   }
 
-  it('draws nothing on a backend without to-dos', async () => {
+  it('offers a retry when the to-dos do not load', async () => {
     repo.list.mockRejectedValue(
       Object.assign(new Error('not found'), { status: 404 }),
     );
     await mount();
-    expect(host.innerHTML).toBe('');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+      'Team to-dos did not load.',
+    );
   });
 
   it('lists open to-dos and ticks one done with its row version', async () => {

@@ -55,6 +55,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 ### Changed
 
 - **QA:** Stored "Returned to dev" results become Failed and "In progress" results become Pending, and the database refuses both values. Apply `20261212020000_fold_retired_run_statuses.sql`.
+- **QA:** When a Project is gone or you lost access, its QA testing, requirements, my items, readiness, to-dos, coverage and versions show an error you can retry instead of disappearing.
 - **QA:** QA Studio, My QA items and Merge to main work only through a Project. A repository outside a Project shows a notice, and the per-repository run report page is gone.
 - **QA:** Older repository QA runs appear in their Project's QA history once the API restarts. The `/projects/:id/qa-runs`, `qa-my-items` and `qa-returned-items` API routes are removed.
 - **QA:** Team checklists with no Project are archived and read-only; create, edit, share and archive are gone, and requirements are written on a Project. Apply `20261212010000_archive_unassigned_checklists.sql`.

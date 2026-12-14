@@ -262,11 +262,11 @@ describe('IterationHistoryPanel', () => {
     expect(container.textContent).toContain('2/2 passed');
   });
 
-  it('says so on a backend without iterations, and when there are none yet', async () => {
+  it('offers a retry when versions do not load, and says so when there are none yet', async () => {
     iterations.list.mockRejectedValue(apiErrorWith(404));
-    const older = await render(panel());
-    expect(older.textContent).toContain(
-      'This server does not keep versions yet.',
+    const failed = await render(panel());
+    expect(failed.querySelector('[role="alert"]')?.textContent).toContain(
+      'Try again',
     );
     act(() => root?.unmount());
 

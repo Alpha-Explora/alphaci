@@ -165,4 +165,4 @@ export interface RequirementItemDraft {
   testIdentifier: string;
 }
 
-export type RequirementsStatus = 'loading' | 'ready' | 'error' | 'unavailable';
+export type RequirementsStatus = 'loading' | 'ready' | 'error';

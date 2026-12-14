@@ -15,7 +15,7 @@ import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export type ProjectRunViewStatus =
-  'idle' | 'loading' | 'ready' | 'error' | 'unavailable' | 'starting';
+  'idle' | 'loading' | 'ready' | 'error' | 'starting';
 
 export interface ProjectRunViewModel {
   status: ProjectRunViewStatus;
@@ -36,10 +36,11 @@ interface LoadResult {
   key: string;
   data: ProjectRunCurrent | null;
   error: string | null;
-  missing: boolean;
 }
 
 const LOAD_ERROR = 'QA testing could not be loaded. Try again in a moment.';
+const MISSING_ERROR =
+  'This Project could not be found, or you are no longer in its team.';
 const START_ERROR = 'QA testing could not be started. Try again in a moment.';
 
 function viewStatus(
@@ -50,7 +51,6 @@ function viewStatus(
   if (!active) return 'idle';
   if (starting) return 'starting';
   if (!current) return 'loading';
-  if (current.missing) return 'unavailable';
   return current.error ? 'error' : 'ready';
 }
 
@@ -118,17 +118,14 @@ export function useProjectRunViewModel(options: {
     projectQaRunsRepository
       .current(deliveryProjectId)
       .then((data) => {
-        if (lease.isCurrent())
-          setResult({ key, data, error: null, missing: false });
+        if (lease.isCurrent()) setResult({ key, data, error: null });
       })
       .catch((cause: unknown) => {
         if (!lease.isCurrent()) return;
-        const missing = errorStatus(cause) === 404;
         setResult({
           key,
           data: null,
-          error: missing ? null : LOAD_ERROR,
-          missing,
+          error: errorStatus(cause) === 404 ? MISSING_ERROR : LOAD_ERROR,
         });
       });
   }, [active, deliveryProjectId, key, requests]);
@@ -145,7 +142,6 @@ export function useProjectRunViewModel(options: {
         key,
         data: fromRun(outcome.run),
         error: null,
-        missing: false,
       });
       setLastStart({
         key: projectKey,
@@ -184,8 +180,7 @@ export function useProjectRunViewModel(options: {
     projectQaRunsRepository
       .current(deliveryProjectId)
       .then((data) => {
-        if (lease.isCurrent())
-          setResult({ key: at, data, error: null, missing: false });
+        if (lease.isCurrent()) setResult({ key: at, data, error: null });
       })
       .catch(() => {
         if (lease.isCurrent()) setNonce((value) => value + 1);

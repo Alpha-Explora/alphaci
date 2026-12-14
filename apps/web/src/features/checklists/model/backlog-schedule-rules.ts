@@ -120,6 +120,6 @@ export function scheduleErrorMessage(cause: unknown): string {
   if (errorStatus(cause) === 403)
     return 'Only a Product owner or admin can schedule stories.';
   if (errorStatus(cause) === 404)
-    return 'This story could not be found, or this server cannot schedule stories yet.';
+    return 'This story could not be found. Reload the backlog.';
   return 'The schedule could not be saved. Try again in a moment.';
 }

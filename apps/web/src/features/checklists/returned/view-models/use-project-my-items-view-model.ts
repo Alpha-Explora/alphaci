@@ -13,8 +13,7 @@ import type { RequirementItem } from '../../model/requirement-types';
 import { errorStatus } from '../../model/wire-readers';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
-export type ProjectMyItemsStatus =
-  'idle' | 'loading' | 'ready' | 'error' | 'unavailable';
+export type ProjectMyItemsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface ProjectMyItemsViewModel {
   status: ProjectMyItemsStatus;
@@ -28,11 +27,12 @@ interface LoadResult {
   key: string;
   data: ProjectMyItems | null;
   error: string | null;
-  missing: boolean;
 }
 
 const LOAD_ERROR =
   "The Project's progress could not be loaded. Try again in a moment.";
+const MISSING_ERROR =
+  'This Project could not be found, or you are no longer in its team.';
 
 function loadStatus(
   active: boolean,
@@ -40,7 +40,6 @@ function loadStatus(
 ): ProjectMyItemsStatus {
   if (!active) return 'idle';
   if (!result) return 'loading';
-  if (result.missing) return 'unavailable';
   return result.error ? 'error' : 'ready';
 }
 
@@ -62,17 +61,14 @@ export function useProjectMyItemsViewModel(options: {
     projectQaRunsRepository
       .myItems(deliveryProjectId)
       .then((data) => {
-        if (lease.isCurrent())
-          setResult({ key, data, error: null, missing: false });
+        if (lease.isCurrent()) setResult({ key, data, error: null });
       })
       .catch((cause: unknown) => {
         if (!lease.isCurrent()) return;
-        const missing = errorStatus(cause) === 404;
         setResult({
           key,
           data: null,
-          error: missing ? null : LOAD_ERROR,
-          missing,
+          error: errorStatus(cause) === 404 ? MISSING_ERROR : LOAD_ERROR,
         });
       });
   }, [active, deliveryProjectId, key, nonce, epoch, requests]);

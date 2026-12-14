@@ -130,11 +130,14 @@ describe('useQaPromotionViewModel — status', () => {
     expect(vm.current().canMerge).toBe(true);
   });
 
-  it('treats a backend without the route (404) as no card, and a failure as an error to retry', async () => {
+  it('reads a 404 as a Project that is gone, and a failure as an error to retry', async () => {
     repo.promotion.mockRejectedValue(apiErrorWith(404));
     const missing = promotionHook({ role: 'lead', watch: null });
     await flush();
-    expect(missing.current().status).toBe('unavailable');
+    expect(missing.current().status).toBe('error');
+    expect(missing.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
 
     repo.promotion.mockRejectedValue(apiErrorWith(500));
     const failing = promotionHook({ role: 'lead', watch: null });
@@ -146,7 +149,8 @@ describe('useQaPromotionViewModel — status', () => {
   });
 
   it('does not load while disabled', () => {
-    promotionHook({ role: 'lead', watch: null, enabled: false });
+    const vm = promotionHook({ role: 'lead', watch: null, enabled: false });
+    expect(vm.current().status).toBe('idle');
     expect(repo.promotion).not.toHaveBeenCalled();
   });
 

@@ -242,8 +242,7 @@ function cardState(
   ready: boolean,
   hideWhenEmpty: boolean,
 ): CardState {
-  if (!enabled || status === 'idle' || status === 'unavailable')
-    return 'hidden';
+  if (!enabled || status === 'idle') return 'hidden';
   if (status === 'error') return 'error';
   if (status === 'loading') return hideWhenEmpty ? 'hidden' : 'loading';
   return !ready && hideWhenEmpty ? 'hidden' : 'list';

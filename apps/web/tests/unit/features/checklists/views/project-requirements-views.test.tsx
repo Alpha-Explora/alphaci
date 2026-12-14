@@ -1038,7 +1038,7 @@ describe('ProjectMyItemsCard', () => {
     expect(container.querySelectorAll('fieldset.rq-progress')).toHaveLength(4);
   });
 
-  it('hides on the Overview when empty, and when the server has no Project list', async () => {
+  it('hides on the Overview when empty, and reports a Project that is gone', async () => {
     runs.myItems.mockResolvedValue(normalizeProjectMyItems({}));
     const empty = await render(
       <ProjectMyItemsCard
@@ -1058,7 +1058,9 @@ describe('ProjectMyItemsCard', () => {
     const missing = await render(
       <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
     );
-    expect(missing.textContent).toBe('');
+    expect(missing.querySelector('[role="alert"]')?.textContent).toContain(
+      'could not be found',
+    );
   });
 
   it('gives the QA Team the list without Progress controls', async () => {
