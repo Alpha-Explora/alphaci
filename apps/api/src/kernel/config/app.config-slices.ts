@@ -45,14 +45,10 @@ function githubAppCredentials(
 > {
   const isProduction = env['NODE_ENV'] === 'production';
   return {
-    appId: (env['GITHUB_APP_ID'] ?? env['GITHUB_APP'] ?? '').trim(),
+    appId: (env['GITHUB_APP_ID'] ?? '').trim(),
     appSlug:
       env['GITHUB_APP_SLUG']?.trim() || (isProduction ? '' : 'my-github-app'),
-    appPrivateKey: (
-      env['GITHUB_APP_PRIVATE_KEY'] ??
-      env['GITHUB_PRIVATE_KEY'] ??
-      ''
-    ).replace(/\\n/g, '\n'),
+    appPrivateKey: (env['GITHUB_APP_PRIVATE_KEY'] ?? '').replace(/\\n/g, '\n'),
     appWebhookSecret: env['GITHUB_APP_WEBHOOK_SECRET'] ?? '',
   };
 }

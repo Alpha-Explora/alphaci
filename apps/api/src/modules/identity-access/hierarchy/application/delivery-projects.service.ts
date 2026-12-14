@@ -146,7 +146,7 @@ export class DeliveryProjectsService {
         return { system, deliveryProject };
       },
     );
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.systemCreated,
@@ -161,7 +161,7 @@ export class DeliveryProjectsService {
     deliveryProject: DeliveryProjectRecord,
     userId: string,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: deliveryProject.groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectCreated,
@@ -232,7 +232,7 @@ export class DeliveryProjectsService {
       throw deliveryProjectNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectUpdated,
@@ -257,7 +257,7 @@ export class DeliveryProjectsService {
       throw deliveryProjectNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectArchived,
@@ -293,7 +293,7 @@ export class DeliveryProjectsService {
       });
     }
     if (reopened) {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: userId,
         eventCode: HIERARCHY_EVENT_CODES.deliveryProjectReopened,
@@ -431,7 +431,7 @@ export class DeliveryProjectsService {
       );
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.deliveryProjectDeleted,

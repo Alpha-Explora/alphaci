@@ -11,20 +11,9 @@ function resolveApiBaseUrl(): string {
     return normalizeApiBaseUrl(canonicalApiBaseUrl);
   }
 
-  const legacyApiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (legacyApiUrl) {
-    if (process.env.NODE_ENV === 'production') {
-      console.warn(
-        'NEXT_PUBLIC_API_URL is a legacy alias; set NEXT_PUBLIC_API_BASE_URL ' +
-          'to the active backend URL to silence this warning.',
-      );
-    }
-    return normalizeApiBaseUrl(legacyApiUrl);
-  }
-
   if (process.env.NODE_ENV === 'production') {
     console.error(
-      '[api] Neither NEXT_PUBLIC_API_BASE_URL nor NEXT_PUBLIC_API_URL was set ' +
+      '[api] NEXT_PUBLIC_API_BASE_URL was not set ' +
         'at build time — falling back to http://localhost:4000. Login and all ' +
         'API calls will fail in this deployment. Set NEXT_PUBLIC_API_BASE_URL ' +
         "to the backend URL in this environment's settings and REDEPLOY " +

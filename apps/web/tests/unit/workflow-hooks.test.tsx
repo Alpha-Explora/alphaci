@@ -83,6 +83,7 @@ const template: CatalogTemplate = {
   categories: ['frontend'],
   filePatterns: ['package.json'],
   stack: 'react',
+  kind: 'frontend',
   propertiesPath: 'workflow-templates/frontend-react.properties.json',
   workflowPath: 'workflow-templates/frontend-react.yml',
 };
@@ -102,7 +103,7 @@ const projectOptions: ProjectOptionsResponse = {
       description: 'One repository contains one app or service.',
     },
     {
-      id: 'monorepo',
+      id: 'mono',
       label: 'Monorepo',
       enabled: false,
       description: 'Reserved for later.',
@@ -118,7 +119,7 @@ const projectOptions: ProjectOptionsResponse = {
       framework: 'nextjs',
       starterPath: 'starter-templates/nextjs-app',
       repoShapes: ['single-app'],
-      reservedRepoShapes: ['monorepo'],
+      reservedRepoShapes: ['mono'],
       defaultRecipe: 'frontend-standard-ci',
       allowedRecipes: ['frontend-standard-ci'],
       defaultOptions: {
@@ -389,7 +390,7 @@ describe('workflow hooks', () => {
       docker: false,
     });
 
-    act(() => current?.setSelectedRepoShapeId('monorepo'));
+    act(() => current?.setSelectedRepoShapeId('mono'));
     await flushMicrotasks();
     expect(current?.selectedRepoShapeId).toBe('single-app');
   });
@@ -765,7 +766,7 @@ describe('workflow hooks', () => {
         projectName: 'Checkout platform',
         isMicroservicesShape: false,
         isMultiRepoShape: true,
-        repoShapeId: 'multi-repo',
+        repoShapeId: 'multi',
         projectTypeId: '',
         workflowRecipeId: '',
         tests: {
@@ -785,7 +786,7 @@ describe('workflow hooks', () => {
       ok: true,
       payload: expect.objectContaining({
         repoName: 'example-platform',
-        repoShape: 'multi-repo',
+        repoShape: 'multi',
         serviceName: 'example-platform-backend',
         servicePath: 'backend/',
         deploymentProvisioning: {

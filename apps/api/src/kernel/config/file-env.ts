@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 
 export const FILE_ENV_ALLOW_LIST: readonly string[] = [
   'DATABASE_URL',
-  'SUPABASE_DB_URL',
   'SESSION_SECRET',
   'GITHUB_CLIENT_SECRET',
   'GITHUB_APP_PRIVATE_KEY',

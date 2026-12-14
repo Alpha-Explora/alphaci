@@ -3,7 +3,6 @@ import { requirementsRepository } from '@/features/checklists/data';
 import { projectFoldersRepository } from '@/features/teams/project-folders/data';
 import {
   getDeliveryProjectRepositories,
-  getGroupActivity,
   getGroupSystems,
   getMyAssignedRepositories,
   getMyGroups,
@@ -12,11 +11,9 @@ import {
 import { getWorkflowHistory } from '@/features/workflows/data';
 import { getProjects } from '@/features/projects/data';
 import { getRuns } from '@/features/runs/data';
-import { isGroupManagerRole } from '@/features/groups';
 
 import type {
   DeliveryPortfolioNode,
-  GroupActivityItem,
   GroupSummary,
   MyAssignedRepository,
   ProjectFoldersSnapshot,
@@ -28,13 +25,11 @@ import type {
 
 const HISTORY_LIMIT = 25;
 const PROJECTS_LIMIT = 25;
-const ACTIVITY_LIMIT = 4;
 
 export interface WorkspaceOverview {
   group: GroupSummary | null;
   portfolio: DeliveryPortfolioNode[];
   assignments: MyAssignedRepository[];
-  activity: GroupActivityItem[];
 }
 
 export const homeRepository = {
@@ -75,7 +70,7 @@ export const homeRepository = {
         );
 
     if (!group) {
-      return { group: null, portfolio: [], assignments, activity: [] };
+      return { group: null, portfolio: [], assignments };
     }
 
     const systems = await getGroupSystems(group.id);
@@ -94,11 +89,7 @@ export const homeRepository = {
       }),
     );
 
-    const activity = isGroupManagerRole(group.role)
-      ? (await getGroupActivity(group.id, { limit: ACTIVITY_LIMIT })).items
-      : [];
-
-    return { group, portfolio, assignments, activity };
+    return { group, portfolio, assignments };
   },
 
   projectFolders(groupId: string): Promise<ProjectFoldersSnapshot> {

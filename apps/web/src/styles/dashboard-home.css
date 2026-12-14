@@ -354,7 +354,6 @@ html:not([data-theme='light']) .dash-shell {
   outline-offset: 3px;
 }
 
-.dashboard-activity-dot,
 .dashboard-tree-node-dot {
   width: 0.55rem;
   height: 0.55rem;
@@ -406,8 +405,7 @@ html:not([data-theme='light']) .dash-shell {
 .dashboard-tree-system-head strong,
 .dashboard-project-row strong,
 .dashboard-run-row strong,
-.dashboard-work-row strong,
-.dashboard-activity-row strong {
+.dashboard-work-row strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -417,16 +415,14 @@ html:not([data-theme='light']) .dash-shell {
 .dashboard-tree-system-head small,
 .dashboard-project-row small,
 .dashboard-run-row small,
-.dashboard-work-row small,
-.dashboard-activity-row small {
+.dashboard-work-row small {
   color: var(--text-muted);
   font-size: 0.68rem;
 }
 
 .dashboard-project-list,
 .dashboard-work-list,
-.dashboard-runs-list,
-.dashboard-activity-list {
+.dashboard-runs-list {
   display: flex;
   flex-direction: column;
 }
@@ -441,8 +437,7 @@ html:not([data-theme='light']) .dash-shell {
 .dashboard-status--failed,
 .dashboard-status--orphaned,
 .dashboard-status--archived,
-.dashboard-work-row,
-.dashboard-activity-row {
+.dashboard-work-row {
   display: flex;
   align-items: center;
   min-height: 3.55rem;
@@ -450,26 +445,16 @@ html:not([data-theme='light']) .dash-shell {
   border-bottom: 1px solid var(--border-soft);
 }
 
-.dashboard-work-row:last-child,
-.dashboard-activity-row:last-child {
+.dashboard-work-row:last-child {
   border-bottom: 0;
 }
 
-.dashboard-work-row > span:nth-child(2),
-.dashboard-activity-row > span:nth-child(2) {
+.dashboard-work-row > span:nth-child(2) {
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
   gap: 0.12rem;
-}
-
-.dashboard-activity-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  background: var(--accent-violet);
-  box-shadow: 0 0 0 4px
-    color-mix(in srgb, var(--accent-violet) 12%, transparent);
 }
 
 .dashboard-load-errors {
