@@ -16,10 +16,8 @@ import type {
   ProviderRollbackInput,
   ProviderRollbackResult,
   ProviderDeploymentTarget,
-  ProviderLogEntry,
   ProviderLogPage,
   ProviderLogQuery,
-  ProviderLogsInput,
   ProviderProvisionResult,
   ProviderTargetStatus,
   ProviderTargetStatusInput,
@@ -350,20 +348,6 @@ export class RenderEnvClient implements DeploymentProvider {
     const data = (await response.json()) as RenderLogsPayload;
 
     return mapRenderLogsPage(data, input.direction ?? 'backward');
-  }
-
-  async getLogs(input: ProviderLogsInput): Promise<ProviderLogEntry[]> {
-    const { type, ...rest } = input;
-    const page = await this.queryLogs({
-      ...rest,
-      ...(type ? { type: [type] } : {}),
-    });
-
-    return page.logs.map((line) => ({
-      timestamp: line.timestamp,
-      message: line.message,
-      level: line.level,
-    }));
   }
 
   private async getDefaultOwnerId(token: string): Promise<string> {
