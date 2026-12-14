@@ -1,11 +1,9 @@
+import type { ProjectTodoStatus, TodoPerson } from '@/shared/api/contracts';
+
 import type { BacklogPriority } from './requirement-types';
 
-export type TeamTodoStatus = 'open' | 'done';
-
-export interface TodoPerson {
-  id: string;
-  login: string | null;
-}
+export type { TodoPerson };
+export type TeamTodoStatus = ProjectTodoStatus;
 
 export interface TeamTodo {
   id: string;

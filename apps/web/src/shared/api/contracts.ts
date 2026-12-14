@@ -331,6 +331,8 @@ export type {
   ProjectSemanticCoverage,
   ProjectTodo,
   ProjectTodoList,
+  ProjectTodoStatus,
+  TodoPerson,
   QaHistoryEvent,
   QaHistoryPage,
   QaImportPreviewResponse,
