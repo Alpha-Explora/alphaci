@@ -119,7 +119,7 @@ import type { AcceptQaRunItemDto } from './dto/accept-qa-run-item.dto';
 import type { PatchRunTestCaseDto } from './dto/patch-run-test-case.dto';
 import type { SignoffQaRunDto } from './dto/signoff-qa-run.dto';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 
 const QA_RUN_EVENTS = {
@@ -1415,7 +1415,7 @@ export class QaProjectRunsService {
     run: QaProjectRunRow,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId,

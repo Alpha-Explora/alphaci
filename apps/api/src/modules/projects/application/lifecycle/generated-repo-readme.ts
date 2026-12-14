@@ -1,5 +1,5 @@
 import { normalizeProjectStack } from '../../scaffolds/service-runtime-contract';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 
 export function describeGeneratedStack(stack: string | undefined): string {
   switch (normalizeProjectStack(stack)) {
@@ -25,9 +25,9 @@ export function generatedStructureLines(opts: {
   backendServiceName?: string;
 }): string[] {
   const stack = normalizeProjectStack(opts.stack);
-  const repoShape = normalizeRepoShape(opts.repoShape);
+  const repoShape = repoShapeOf(opts.repoShape);
 
-  if (repoShape === 'monorepo') {
+  if (repoShape === 'mono') {
     return [
       '- `package.json`, `tsconfig.json`, `jest.config.ts`, and `eslint.config.mjs` define the workspace-level toolchain.',
       `- \`packages/core/\` contains the ${describeGeneratedStack(opts.stack)} starter package and tests.`,
@@ -100,7 +100,7 @@ export function gettingStartedCommands(
   if (
     stack !== undefined &&
     normalizeProjectStack(stack) === 'dotnet' &&
-    normalizeRepoShape(repoShape) !== 'microservices'
+    repoShapeOf(repoShape) !== 'microservices'
   ) {
     return [
       '```bash',
@@ -112,7 +112,7 @@ export function gettingStartedCommands(
     ];
   }
 
-  if (normalizeRepoShape(repoShape) === 'microservices') {
+  if (repoShapeOf(repoShape) === 'microservices') {
     return [
       '```bash',
       'cd backend',
@@ -141,12 +141,12 @@ export function gettingStartedCommands(
 }
 
 export function repoShapeLabel(repoShape?: string): string {
-  switch (normalizeRepoShape(repoShape)) {
-    case 'monorepo':
+  switch (repoShapeOf(repoShape)) {
+    case 'mono':
       return 'monorepo workspace';
     case 'microservices':
       return 'microservices repository';
-    case 'multi-repo':
+    case 'multi':
       return 'single-service repository in a multi-repo project';
     case 'standalone':
     default:

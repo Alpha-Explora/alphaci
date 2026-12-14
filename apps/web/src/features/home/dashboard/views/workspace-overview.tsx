@@ -3,8 +3,6 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
-import { SIDEBAR_SHOWS_ACTIVITY } from '@/features/workspace/selection';
-
 import {
   RUN_STAGE_LABELS,
   buildWorkspaceAttentionItems,
@@ -15,12 +13,10 @@ import {
   projectTone,
   shortRepoName,
   syncingAccessAssignments,
-  timeAgo,
   workspacePortfolioCounts,
 } from '../../model/home-rules';
 import type {
   DeliveryPortfolioNode,
-  GroupActivityItem,
   GroupSummary,
   MyAssignedRepository,
   ProvisionedProject,
@@ -260,63 +256,10 @@ export function QualityCard({
   );
 }
 
-function ActivityRail({
-  group,
-  activity,
-  canOpenActivity,
-}: Readonly<{
-  group: GroupSummary | null;
-  activity: GroupActivityItem[];
-  canOpenActivity: boolean;
-}>) {
-  return (
-    <section
-      className="side-rail-block side-rail-block--divided side-rail-block--grow"
-      aria-labelledby="recent-activity-title"
-    >
-      <div className="side-rail-head">
-        <p className="dashboard-section-kicker" id="recent-activity-title">
-          ACTIVITY
-        </p>
-        {group && canOpenActivity ? (
-          <Link
-            href={`/groups/${group.id}/activity`}
-            className="dashboard-inline-link"
-          >
-            Open <span aria-hidden="true">→</span>
-          </Link>
-        ) : null}
-      </div>
-      <div className="side-rail-scroll">
-        {activity.length ? (
-          <div className="dashboard-activity-list">
-            {activity.slice(0, 8).map((item) => (
-              <div className="dashboard-activity-row" key={item.id}>
-                <span className="dashboard-activity-dot" aria-hidden="true" />
-                <span>
-                  <strong>{item.message}</strong>
-                  <small>
-                    {item.actorLabel} · {timeAgo(item.createdAt)}
-                  </small>
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="dashboard-empty">
-            No recent activity in this workspace.
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
 function WorkspacePopulatedOverview({
   group,
   projects,
   runs,
-  activity,
   deliveryProjectCount,
   repositoryCount,
   workflowHistoryCount,
@@ -324,14 +267,11 @@ function WorkspacePopulatedOverview({
   reduced,
   runStats,
   attentionItems,
-  canOpenActivity,
-  showActivity,
   shortcuts,
 }: Readonly<{
   group: GroupSummary | null;
   projects: ProvisionedProject[];
   runs: RunGroup[];
-  activity: GroupActivityItem[];
   deliveryProjectCount: number;
   repositoryCount: number;
   workflowHistoryCount: number;
@@ -339,8 +279,6 @@ function WorkspacePopulatedOverview({
   reduced: boolean | null;
   runStats: RunStats;
   attentionItems: WorkspaceAttentionItem[];
-  canOpenActivity: boolean;
-  showActivity: boolean;
   shortcuts: ReadonlyArray<HomeShortcutId>;
 }>) {
   return (
@@ -379,13 +317,6 @@ function WorkspacePopulatedOverview({
             loading={loading}
           />
           <QualityCard runStats={runStats} loading={loading} />
-          {showActivity ? (
-            <ActivityRail
-              group={group}
-              activity={activity}
-              canOpenActivity={canOpenActivity}
-            />
-          ) : null}
         </motion.aside>
       </div>
 
@@ -398,27 +329,21 @@ export function DashboardWorkspaceOverview({
   group,
   portfolio,
   assignments,
-  activity,
   projects,
   runs,
   workflowHistoryCount,
   loading,
   reduced,
-  canOpenActivity,
-  showActivity = SIDEBAR_SHOWS_ACTIVITY,
   shortcuts,
 }: Readonly<{
   group: GroupSummary | null;
   portfolio: DeliveryPortfolioNode[];
   assignments: MyAssignedRepository[];
-  activity: GroupActivityItem[];
   projects: ProvisionedProject[];
   runs: RunGroup[];
   workflowHistoryCount: number;
   loading: boolean;
   reduced: boolean | null;
-  canOpenActivity: boolean;
-  showActivity?: boolean;
   shortcuts: ReadonlyArray<HomeShortcutId>;
 }>) {
   const { deliveryProjectCount, repositoryCount } =
@@ -459,7 +384,6 @@ export function DashboardWorkspaceOverview({
         group={group}
         projects={projects}
         runs={runs}
-        activity={activity}
         deliveryProjectCount={deliveryProjectCount}
         repositoryCount={repositoryCount}
         workflowHistoryCount={workflowHistoryCount}
@@ -467,8 +391,6 @@ export function DashboardWorkspaceOverview({
         reduced={reduced}
         runStats={runStats}
         attentionItems={attentionItems}
-        canOpenActivity={canOpenActivity}
-        showActivity={showActivity}
         shortcuts={shortcuts}
       />
     </div>
