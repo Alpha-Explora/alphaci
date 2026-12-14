@@ -38,32 +38,46 @@ const todo = (overrides: Partial<TeamTodo> = {}): TeamTodo => ({
 });
 
 describe('team to-do rules', () => {
-  it('reads the list, dropping broken rows', () => {
+  it('reads the list as the server sends it', () => {
+    const ana = { id: 'u', login: 'ana' };
     const list = normalizeTeamTodoList({
       todos: [
         {
           id: 't1',
+          deliveryProjectId: 'dp-1',
           title: 'A',
-          status: 'done',
-          rowVersion: 2,
-          canEdit: true,
-          assignee: { id: 'u', login: 'ana' },
+          notes: null,
+          assignee: ana,
           dueDate: '2026-11-01',
           priority: 'high',
+          status: 'done',
+          createdBy: { id: 'd', login: 'dev' },
+          createdAt: '2026-10-01T00:00:00.000Z',
+          updatedAt: '2026-10-02T00:00:00.000Z',
+          completedAt: '2026-10-02T00:00:00.000Z',
+          completedByLogin: 'ana',
+          rowVersion: 2,
+          canEdit: true,
         },
-        { id: 't2' },
       ],
-      assignees: [{ id: 'u', login: 'ana' }, { login: 'nobody' }],
+      assignees: [ana],
     });
-    expect(list.todos).toHaveLength(1);
-    expect(list.todos[0]).toMatchObject({
-      status: 'done',
-      rowVersion: 2,
-      canEdit: true,
-      dueDate: '2026-11-01',
-      priority: 'high',
-    });
-    expect(list.assignees).toEqual([{ id: 'u', login: 'ana' }]);
+    expect(list.todos).toEqual([
+      {
+        id: 't1',
+        title: 'A',
+        notes: null,
+        assignee: ana,
+        dueDate: '2026-11-01',
+        priority: 'high',
+        status: 'done',
+        createdByLogin: 'dev',
+        completedByLogin: 'ana',
+        rowVersion: 2,
+        canEdit: true,
+      },
+    ]);
+    expect(list.assignees).toEqual([ana]);
   });
 
   it('sends only what was filled in', () => {

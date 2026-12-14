@@ -17,12 +17,6 @@ function path(deliveryProjectId: string, todoId?: string): string {
   return todoId ? `${base}/${encodeURIComponent(todoId)}` : base;
 }
 
-function todoOrThrow(value: unknown): TeamTodo {
-  const todo = normalizeTeamTodo(value);
-  if (!todo) throw new Error('The server did not return the to-do.');
-  return todo;
-}
-
 export const teamTodosRepository = {
   async list(deliveryProjectId: string): Promise<TeamTodoList> {
     return normalizeTeamTodoList(
@@ -33,7 +27,7 @@ export const teamTodosRepository = {
     deliveryProjectId: string,
     input: CreateTeamTodoInput,
   ): Promise<TeamTodo> {
-    return todoOrThrow(
+    return normalizeTeamTodo(
       await request<ProjectTodo>(path(deliveryProjectId), {
         method: 'POST',
         body: JSON.stringify(input),
@@ -45,7 +39,7 @@ export const teamTodosRepository = {
     todoId: string,
     input: UpdateTeamTodoInput,
   ): Promise<TeamTodo> {
-    return todoOrThrow(
+    return normalizeTeamTodo(
       await request<ProjectTodo>(path(deliveryProjectId, todoId), {
         method: 'PATCH',
         body: JSON.stringify(input),
