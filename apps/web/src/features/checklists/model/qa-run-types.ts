@@ -4,13 +4,7 @@ import type {
 } from './checklist-types';
 import type { QaAutomatedResultWire } from './qa-automation-types';
 
-export type QaRunItemStatus =
-  | 'pending'
-  | 'in_progress'
-  | 'passed'
-  | 'failed'
-  | 'blocked'
-  | 'returned_to_dev';
+export type QaRunItemStatus = 'pending' | 'passed' | 'failed' | 'blocked';
 
 export type QaDefectSeverity = 'blocker' | 'major' | 'minor';
 

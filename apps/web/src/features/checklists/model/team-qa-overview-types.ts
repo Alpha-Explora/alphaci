@@ -6,7 +6,6 @@ export interface TeamQaVerificationCounts {
   passed: number;
   failed: number;
   blocked: number;
-  returned_to_dev: number;
 }
 
 export interface TeamQaRequirementSummary {

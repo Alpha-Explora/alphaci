@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-14
+
+- **Update**: #129: integration specs for run filing and the status fold now seed a real project row, so they pass on Postgres as well as PGlite.
+- **Update**: `20261212020000_fold_retired_run_statuses.sql` turns stored run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, and narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The API and web run item types, verification counts and report summaries drop both values (ADR-0014 amendment 19). The home "Returned by QA" count now counts `failed`.
 ## 2026-12-12
 
 - **Update**: The repository-scope QA run API is gone: `/projects/:id/qa-runs` and every route under it, `qa-my-items`, `qa-returned-items`, `QA_RUN_LEGACY_READONLY` and the promotion status's `checklists`. At startup the API files each repository's older runs under its Project's Iteration 1, and the Project's `qa-history` lists them (ADR-0014 amendment 18, `docs/design/project-requirements.md`).

@@ -1052,7 +1052,6 @@ function zeroCounts(): QaVerificationStatusCounts {
     passed: 0,
     failed: 0,
     blocked: 0,
-    returned_to_dev: 0,
   };
 }
 

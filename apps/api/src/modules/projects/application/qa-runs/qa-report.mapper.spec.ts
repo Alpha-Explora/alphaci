@@ -36,26 +36,21 @@ const item = (overrides: Partial<QaRunItem> = {}): QaRunItem => ({
 function summaryFor(items: readonly QaRunItem[]) {
   const byStatus = {
     pending: 0,
-    in_progress: 0,
     passed: 0,
     failed: 0,
     blocked: 0,
-    returned_to_dev: 0,
   };
   let blockers = 0;
   for (const it of items) {
     byStatus[it.status] += 1;
     if (
-      (it.status === 'failed' ||
-        it.status === 'blocked' ||
-        it.status === 'returned_to_dev') &&
+      (it.status === 'failed' || it.status === 'blocked') &&
       it.defectSeverity === 'blocker'
     ) {
       blockers += 1;
     }
   }
-  const openDefects =
-    byStatus.failed + byStatus.blocked + byStatus.returned_to_dev;
+  const openDefects = byStatus.failed + byStatus.blocked;
   return { total: items.length, byStatus, openDefects, blockers };
 }
 
@@ -114,9 +109,7 @@ describe('buildQaReportSummary', () => {
     expect(summary.passed).toBe(2);
     expect(summary.failed).toBe(1);
     expect(summary.blocked).toBe(0);
-    expect(summary.returnedToDev).toBe(0);
     expect(summary.pending).toBe(1);
-    expect(summary.inProgress).toBe(0);
     expect(summary.openDefects).toBe(1);
     expect(summary.blockers).toBe(0);
     expect(summary.verdict).toBe('REJECTED');
@@ -145,19 +138,18 @@ describe('buildQaReportSummary', () => {
 });
 
 describe('buildQaReportDefects', () => {
-  it('includes only failed/blocked/returned_to_dev items', () => {
+  it('includes only failed and blocked items', () => {
     const items = [
       item({ id: 'a', status: 'passed' }),
       item({ id: 'b', status: 'pending' }),
       item({ id: 'c', status: 'failed', defectSeverity: 'minor' }),
       item({ id: 'd', status: 'blocked', defectSeverity: 'blocker' }),
-      item({ id: 'e', status: 'returned_to_dev', defectSeverity: 'major' }),
-      item({ id: 'f', status: 'in_progress' }),
+      item({ id: 'e', status: 'failed', defectSeverity: 'major' }),
     ];
     const defects = buildQaReportDefects(run({ items }));
     expect(defects.map((d) => d.status)).toEqual([
       'blocked',
-      'returned_to_dev',
+      'failed',
       'failed',
     ]);
   });

@@ -47,7 +47,7 @@ describe('buildPersonaDashboard: Developer', () => {
     expect(home.fallbackLine).toBeNull();
     expect(values(home.metrics)).toEqual([
       ['My Projects', 1, ''],
-      ['Returned by QA', 2, ''],
+      ['Returned by QA', 3, ''],
       ['In progress', 1, ''],
       ['Failing runs', 2, ''],
       ['Success rate', 50, '%'],
@@ -144,7 +144,7 @@ describe('buildPersonaDashboard: QA Team', () => {
       "You haven't been added to a Project as QA yet.",
     );
     expect(home.metrics.map((metric) => metric.value)).toEqual([
-      1, 2, 2, 2, 67,
+      1, 2, 4, 2, 67,
     ]);
   });
 

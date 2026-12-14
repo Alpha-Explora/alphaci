@@ -27,7 +27,6 @@ export interface QaVerificationStatusCounts {
   passed: number;
   failed: number;
   blocked: number;
-  returned_to_dev: number;
 }
 
 export interface QaProgressCounts {

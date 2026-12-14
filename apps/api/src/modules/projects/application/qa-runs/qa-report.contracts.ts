@@ -8,16 +8,14 @@ import type {
 
 export type QaReportFormat = 'json' | 'md' | 'xlsx';
 
-export type QaReportDefectStatus = 'failed' | 'blocked' | 'returned_to_dev';
+export type QaReportDefectStatus = 'failed' | 'blocked';
 
 export interface QaReportSummary {
   totalItems: number;
   passed: number;
   failed: number;
   blocked: number;
-  returnedToDev: number;
   pending: number;
-  inProgress: number;
   completionRate: number;
   openDefects: number;
   blockers: number;

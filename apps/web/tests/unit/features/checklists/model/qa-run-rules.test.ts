@@ -21,24 +21,10 @@ import { qaRun, runItem } from '../qa-run-fixtures';
 describe('labels', () => {
   it('names every status, severity and verdict as the product does', () => {
     expect(
-      (
-        [
-          'pending',
-          'in_progress',
-          'passed',
-          'failed',
-          'blocked',
-          'returned_to_dev',
-        ] as const
-      ).map(itemStatusLabel),
-    ).toEqual([
-      'Pending',
-      'In progress',
-      'Passed',
-      'Failed',
-      'Blocked',
-      'Returned to dev',
-    ]);
+      (['pending', 'passed', 'failed', 'blocked'] as const).map(
+        itemStatusLabel,
+      ),
+    ).toEqual(['Pending', 'Passed', 'Failed', 'Blocked']);
     expect((['blocker', 'major', 'minor'] as const).map(severityLabel)).toEqual(
       ['Blocker', 'Major', 'Minor'],
     );
@@ -51,20 +37,15 @@ describe('labels', () => {
     expect(itemStatusTone('passed')).toBe('success');
     expect(itemStatusTone('failed')).toBe('danger');
     expect(itemStatusTone('blocked')).toBe('danger');
-    expect(itemStatusTone('returned_to_dev')).toBe('warning');
-    expect(itemStatusTone('in_progress')).toBe('brand');
     expect(itemStatusTone('pending')).toBe('neutral');
   });
 });
 
 describe('item drafts', () => {
-  it('requires a severity for Failed and Returned to dev, not for the rest', () => {
+  it('requires a severity for Failed, not for the rest', () => {
     const item = runItem(0);
     expect(itemDraftError(itemDraftFrom(item, 'failed'))).toBe(
       'Choose a severity before marking this item Failed.',
-    );
-    expect(itemDraftError(itemDraftFrom(item, 'returned_to_dev'))).toMatch(
-      /Returned to dev/,
     );
     expect(
       itemDraftError({
@@ -110,7 +91,7 @@ describe('signoff eligibility', () => {
     expect(defaultVerdict(allPassed)).toBe('APPROVED');
 
     const twoOpen = qaRun({
-      items: [runItem(0, { status: 'in_progress' }), runItem(1)],
+      items: [runItem(0), runItem(1)],
     });
     const approved = signoffEligibility(twoOpen)[0];
     expect(approved).toEqual({
@@ -120,17 +101,14 @@ describe('signoff eligibility', () => {
     });
   });
 
-  it('allows Conditional once nothing is pending or in progress, with conditions written', () => {
+  it('allows Conditional once nothing is pending, with conditions written', () => {
     const pending = qaRun({
-      items: [
-        runItem(0, { status: 'in_progress' }),
-        runItem(1, { status: 'passed' }),
-      ],
+      items: [runItem(0), runItem(1, { status: 'passed' })],
     });
     expect(signoffEligibility(pending)[1]).toEqual({
       verdict: 'CONDITIONAL',
       allowed: false,
-      reason: '1 item is still pending or in progress.',
+      reason: '1 item is still pending.',
     });
     const settled = qaRun({
       items: [
@@ -156,7 +134,7 @@ describe('signoff eligibility', () => {
       ],
     });
     const reason =
-      '2 items are failed, blocked or returned to dev. Sign off once QA has verified the fixes.';
+      '2 items are failed or blocked. Sign off once QA has verified the fixes.';
     expect(signoffBlockedReason(open)).toBe(reason);
     expect(signoffEligibility(open)).toEqual([
       { verdict: 'APPROVED', allowed: false, reason },
@@ -165,10 +143,10 @@ describe('signoff eligibility', () => {
     ]);
     expect(
       signoffBlockedReason(
-        qaRun({ items: [runItem(0, { status: 'returned_to_dev' })] }),
+        qaRun({ items: [runItem(0, { status: 'failed' })] }),
       ),
     ).toBe(
-      '1 item is failed, blocked or returned to dev. Sign off once QA has verified the fix.',
+      '1 item is failed or blocked. Sign off once QA has verified the fix.',
     );
     expect(
       signoffBlockedReason(

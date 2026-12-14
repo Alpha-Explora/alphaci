@@ -521,7 +521,7 @@ describe('QaProjectRunsService.updateItem (Verification track)', () => {
     });
   });
 
-  it('failed and returned_to_dev need a severity', async () => {
+  it('failed needs a severity', async () => {
     const { service } = setup();
 
     await expect(
@@ -727,7 +727,7 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
   });
 
   it.each(['APPROVED', 'REJECTED', 'CONDITIONAL'] as const)(
-    'refuses a %s sign-off while an item is failed, blocked or returned to dev',
+    'refuses a %s sign-off while an item is failed or blocked',
     async (verdict) => {
       const { service, runs } = setup({
         items: [
@@ -934,7 +934,7 @@ describe('QaProjectRunsService.myItems', () => {
       itemRow({
         id: 'ri-1',
         source_item_id: 'item-1',
-        status: 'returned_to_dev',
+        status: 'failed',
         defect_severity: 'major',
         verified_by: 'qa-1',
         verified_by_login: 'qa',

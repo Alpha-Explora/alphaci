@@ -870,11 +870,10 @@ describeDatabase('project_requirements migration', () => {
         requireProgressDoneForPass: true,
         resetProgressOnReturn: true,
       };
-      const patch = (status: 'passed' | 'returned_to_dev') => ({
+      const patch = (status: 'passed' | 'failed') => ({
         status,
         notes: undefined,
-        defectSeverity:
-          status === 'returned_to_dev' ? ('major' as const) : undefined,
+        defectSeverity: status === 'failed' ? ('major' as const) : undefined,
         reproductionSteps: undefined,
       });
 
@@ -912,12 +911,12 @@ describeDatabase('project_requirements migration', () => {
         runId,
         itemId,
         passed!.row_version,
-        patch('returned_to_dev'),
+        patch('failed'),
         qa,
         'passed',
         rules,
       );
-      expect(returned?.status).toBe('returned_to_dev');
+      expect(returned?.status).toBe('failed');
       const source = await requirements.findItem(featureId, storyB);
       expect(source?.progress).toBe('in_progress');
 
@@ -988,7 +987,6 @@ describeDatabase('project_requirements migration', () => {
         passed: 0,
         failed: 0,
         blocked: 0,
-        returned_to_dev: 0,
       });
     });
 

@@ -58,13 +58,12 @@ import type {
   ProjectRunCurrent,
   ProjectRunGroup,
   SetVerificationInput,
-  VerificationStatus,
 } from './project-run-types';
 import { oneOf, record, records, text, type Loose } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
-export const VERIFICATION_STATUSES: ReadonlyArray<VerificationStatus> = [
+export const VERIFICATION_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'pending',
   'passed',
   'failed',
@@ -220,11 +219,7 @@ function itemShapeFrom(raw: Loose) {
   };
 }
 
-const DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = [
-  'failed',
-  'blocked',
-  'returned_to_dev',
-];
+const DEFECT_STATUSES: ReadonlyArray<QaRunItemStatus> = ['failed', 'blocked'];
 
 export function summarizeRunItems(
   items: ReadonlyArray<Pick<ProjectQaRunItem, 'status' | 'defectSeverity'>>,
@@ -407,25 +402,18 @@ export function allowedVerificationStatuses(
     Partial<Pick<ProjectQaRunItem, 'canUpdate' | 'testCategories'>>,
   run: Pick<ProjectQaRun, 'status'>,
   permissions: Pick<ProjectQaRunPermissions, 'canSetVerification'>,
-): VerificationStatus[] {
+): QaRunItemStatus[] {
   if (!canVerifyItem(item, run, permissions)) return [];
   return VERIFICATION_STATUSES.filter(
     (status) => status !== 'passed' || canPass(item),
   );
 }
 
-export function isVerificationStatus(
-  status: QaRunItemStatus,
-): status is VerificationStatus {
-  return status !== 'in_progress';
-}
-
 export function verificationPayload(
   item: ProjectQaRunItem,
   draft: QaItemDraft,
 ): SetVerificationInput | null {
-  if (item.rowVersion === null || !isVerificationStatus(draft.status))
-    return null;
+  if (item.rowVersion === null) return null;
   const body: SetVerificationInput = {
     status: draft.status,
     expectedRowVersion: item.rowVersion,
@@ -535,13 +523,12 @@ export function groupRunItems(
     }));
 }
 
-export type RunFilter = 'all' | VerificationStatus;
+export type RunFilter = 'all' | QaRunItemStatus;
 
 export const RUN_FILTERS: ReadonlyArray<RunFilter> = [
   'all',
   'pending',
   'failed',
-  'returned_to_dev',
   'blocked',
   'passed',
 ];
@@ -550,7 +537,6 @@ const RUN_FILTER_LABELS: Record<RunFilter, string> = {
   all: 'All',
   pending: 'To verify',
   failed: 'Failed',
-  returned_to_dev: 'Returned',
   blocked: 'Blocked',
   passed: 'Passed',
 };
@@ -563,7 +549,6 @@ const RUN_FILTER_EMPTY: Record<RunFilter, string> = {
   all: 'This run has no items.',
   pending: 'Nothing left to verify.',
   failed: 'No item has failed.',
-  returned_to_dev: 'Nothing is returned to dev.',
   blocked: 'Nothing is blocked.',
   passed: 'No item has passed yet.',
 };
@@ -572,17 +557,11 @@ export function runFilterEmptyText(filter: RunFilter): string {
   return RUN_FILTER_EMPTY[filter];
 }
 
-function filterStatus(
-  item: Pick<ProjectQaRunItem, 'status'>,
-): VerificationStatus {
-  return item.status === 'in_progress' ? 'pending' : item.status;
-}
-
 export function itemMatchesRunFilter(
   item: Pick<ProjectQaRunItem, 'status'>,
   filter: RunFilter,
 ): boolean {
-  return filter === 'all' || filterStatus(item) === filter;
+  return filter === 'all' || item.status === filter;
 }
 
 export function runFilterCounts(
@@ -593,7 +572,7 @@ export function runFilterCounts(
   ) as Record<RunFilter, number>;
   for (const item of items) {
     counts.all += 1;
-    counts[filterStatus(item)] += 1;
+    counts[item.status] += 1;
   }
   return counts;
 }

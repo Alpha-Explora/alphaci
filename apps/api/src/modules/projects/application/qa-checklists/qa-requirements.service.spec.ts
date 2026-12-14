@@ -613,7 +613,7 @@ describe('QaRequirementsService reads', () => {
           'run-1',
           [
             runFact({ status: 'passed' }),
-            runFact({ sourceItemId: 'item-2', status: 'in_progress' }),
+            runFact({ sourceItemId: 'item-2', status: 'pending' }),
           ],
         ],
       ]),
@@ -628,7 +628,6 @@ describe('QaRequirementsService reads', () => {
         passed: 1,
         failed: 0,
         blocked: 0,
-        returned_to_dev: 0,
       },
     });
   });
@@ -1078,10 +1077,10 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
           [
             runFact({ status: 'failed', defectSeverity: 'blocker' }),
             runFact({ status: 'blocked', defectSeverity: 'blocker' }),
-            runFact({ status: 'returned_to_dev', defectSeverity: 'major' }),
+            runFact({ status: 'failed', defectSeverity: 'major' }),
             runFact({ status: 'failed', defectSeverity: 'minor' }),
             runFact({ status: 'failed', defectSeverity: null }),
-            runFact({ status: 'returned_to_dev', defectSeverity: null }),
+            runFact({ status: 'failed', defectSeverity: null }),
             runFact({ status: 'passed', defectSeverity: 'major' }),
             runFact({ status: 'pending', defectSeverity: 'blocker' }),
           ],
@@ -1118,7 +1117,6 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             done('i-failed'),
             done('i-blocked'),
             done('i-returned'),
-            done('i-legacy'),
             itemRow({ id: 'i-todo', progress: 'todo' }),
             itemRow({ id: 'i-working', progress: 'in_progress' }),
             itemRow({ id: 'i-todo-pending', progress: 'todo' }),
@@ -1139,8 +1137,7 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             runFact({ sourceItemId: 'i-passed', status: 'passed' }),
             runFact({ sourceItemId: 'i-failed', status: 'failed' }),
             runFact({ sourceItemId: 'i-blocked', status: 'blocked' }),
-            runFact({ sourceItemId: 'i-returned', status: 'returned_to_dev' }),
-            runFact({ sourceItemId: 'i-legacy', status: 'in_progress' }),
+            runFact({ sourceItemId: 'i-returned', status: 'failed' }),
             runFact({ sourceItemId: 'i-todo-pending', status: 'pending' }),
             runFact({ sourceItemId: null, status: 'pending' }),
           ],

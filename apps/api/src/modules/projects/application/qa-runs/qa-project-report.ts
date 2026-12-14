@@ -119,11 +119,9 @@ const EM_DASH = '—';
 
 const STATUS_LABELS: Record<QaRunItemStatus, string> = {
   pending: 'Pending',
-  in_progress: 'In progress',
   passed: 'Passed',
   failed: 'Failed',
   blocked: 'Blocked',
-  returned_to_dev: 'Returned to dev',
 };
 
 function cell(value: string | null): string {
@@ -269,7 +267,7 @@ export function renderQaProjectReportMarkdown(report: QaProjectReport): string {
       '## Executive summary',
       '',
       `- **Verdict:** ${summary.verdict ?? 'Not signed off'}`,
-      `- **Items:** ${summary.totalItems} (${summary.passed} passed, ${summary.failed} failed, ${summary.blocked} blocked, ${summary.returnedToDev} returned to dev, ${summary.pending} pending)`,
+      `- **Items:** ${summary.totalItems} (${summary.passed} passed, ${summary.failed} failed, ${summary.blocked} blocked, ${summary.pending} pending)`,
       `- **Completion:** ${(summary.completionRate * 100).toFixed(1)}%`,
       `- **Open defects:** ${summary.openDefects} (${summary.blockers} blocker${summary.blockers === 1 ? '' : 's'})`,
     ].join('\n'),

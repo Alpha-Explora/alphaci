@@ -91,8 +91,6 @@ const SUMMARY_FIELDS: ReadonlyArray<[QaRunItemStatus, keyof QaReportSummary]> =
     ['passed', 'passed'],
     ['failed', 'failed'],
     ['blocked', 'blocked'],
-    ['returned_to_dev', 'returnedToDev'],
-    ['in_progress', 'inProgress'],
     ['pending', 'pending'],
   ];
 

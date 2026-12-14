@@ -257,7 +257,10 @@ function embeddedClient(modulePath: string): Client {
     PGlite: new () => {
       waitReady: Promise<void>;
       close(): Promise<void>;
-      query(sql: string, params: unknown[]): Promise<unknown>;
+      query(
+        sql: string,
+        params: unknown[],
+      ): Promise<{ rows: unknown[]; affectedRows?: number }>;
       exec(sql: string): Promise<unknown[]>;
     };
   };
@@ -266,7 +269,10 @@ function embeddedClient(modulePath: string): Client {
     connect: () => db.waitReady,
     end: () => db.close(),
     query: async (sql: string, params?: unknown[]) => {
-      if (params?.length) return db.query(sql, params);
+      if (params?.length) {
+        const result = await db.query(sql, params);
+        return { ...result, rowCount: result.affectedRows ?? 0 };
+      }
       const results = await db.exec(sql);
       return results.at(-1) ?? { rows: [], rowCount: 0 };
     },

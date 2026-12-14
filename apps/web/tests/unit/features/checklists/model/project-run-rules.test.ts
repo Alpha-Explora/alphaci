@@ -14,7 +14,6 @@ import {
   headLabel,
   initialExpandedGroups,
   itemMatchesRunFilter,
-  isVerificationStatus,
   normalizeHeadStatus,
   normalizeProjectMyItems,
   normalizeProjectRun,
@@ -192,7 +191,7 @@ describe('reading the wire', () => {
   it('tallies defects and blockers from the items', () => {
     const summary = summarizeRunItems([
       { status: 'failed', defectSeverity: 'blocker' },
-      { status: 'returned_to_dev', defectSeverity: 'minor' },
+      { status: 'blocked', defectSeverity: 'minor' },
       { status: 'passed', defectSeverity: null },
     ]);
     expect(summary).toMatchObject({ total: 3, openDefects: 2, blockers: 1 });
@@ -323,8 +322,6 @@ describe('who may record Verification', () => {
       allowedVerificationStatuses(item, OPEN, { canSetVerification: false }),
     ).toEqual([]);
     expect(canVerifyItem({ rowVersion: null }, OPEN, CAN)).toBe(false);
-    expect(isVerificationStatus('in_progress')).toBe(false);
-    expect(isVerificationStatus('blocked')).toBe(true);
   });
 
   it('always sends the status, plus only the fields that changed', () => {
@@ -336,13 +333,13 @@ describe('who may record Verification', () => {
     });
     expect(
       verificationPayload(item, {
-        status: 'returned_to_dev',
+        status: 'failed',
         notes: ' Broken ',
         defectSeverity: 'major',
         reproductionSteps: '1. Pay',
       }),
     ).toEqual({
-      status: 'returned_to_dev',
+      status: 'failed',
       expectedRowVersion: 1,
       notes: 'Broken',
       defectSeverity: 'major',
@@ -355,9 +352,6 @@ describe('who may record Verification', () => {
       expectedRowVersion: 1,
       notes: 'seen',
     });
-    expect(
-      verificationPayload(item, itemDraftFrom(item, 'in_progress')),
-    ).toBeNull();
     expect(
       verificationPayload(
         { ...item, rowVersion: null },
@@ -486,7 +480,7 @@ describe('My QA items (project-wide)', () => {
     item: itemWire({ progress: 'in_progress' }),
     runId: 'prun-1',
     runItem: runItemWire({
-      status: 'returned_to_dev',
+      status: 'failed',
       defectSeverity: 'major',
       notes: 'Broken',
     }),
@@ -504,7 +498,7 @@ describe('My QA items (project-wide)', () => {
     });
     expect(data.returned).toHaveLength(1);
     expect(data.returned[0].runItem).toMatchObject({
-      status: 'returned_to_dev',
+      status: 'failed',
       notes: 'Broken',
     });
     expect(data.returned[0].item.requirementId).toBe('req-1');
@@ -573,22 +567,18 @@ describe('the run list: filters and groups', () => {
     { status: 'passed' as const },
     { status: 'pending' as const },
     { status: 'pending' as const },
-    { status: 'returned_to_dev' as const },
-    { status: 'in_progress' as const },
+    { status: 'failed' as const },
   ];
 
-  it('counts every Verification, a stray in_progress as still to verify', () => {
+  it('counts every Verification', () => {
     expect(runFilterCounts(items)).toEqual({
-      all: 5,
-      pending: 3,
-      failed: 0,
-      returned_to_dev: 1,
+      all: 4,
+      pending: 2,
+      failed: 1,
       blocked: 0,
       passed: 1,
     });
-    expect(itemMatchesRunFilter({ status: 'in_progress' }, 'pending')).toBe(
-      true,
-    );
+    expect(itemMatchesRunFilter({ status: 'pending' }, 'pending')).toBe(true);
     expect(itemMatchesRunFilter({ status: 'failed' }, 'pending')).toBe(false);
     expect(itemMatchesRunFilter({ status: 'failed' }, 'all')).toBe(true);
   });
@@ -598,18 +588,18 @@ describe('the run list: filters and groups', () => {
     expect(visibleRunFilters(counts, 'all')).toEqual([
       'all',
       'pending',
-      'returned_to_dev',
+      'failed',
       'passed',
     ]);
     expect(visibleRunFilters(counts, 'blocked')).toEqual([
       'all',
       'pending',
-      'returned_to_dev',
+      'failed',
       'blocked',
       'passed',
     ]);
     expect(runFilterLabel('pending')).toBe('To verify');
-    expect(runFilterLabel('returned_to_dev')).toBe('Returned');
+    expect(runFilterLabel('failed')).toBe('Failed');
     expect(runFilterEmptyText('pending')).toBe('Nothing left to verify.');
   });
 

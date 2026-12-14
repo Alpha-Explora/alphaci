@@ -44,10 +44,10 @@ const ITEMS: Array<[string, QaProgress, QaRunItemStatus | null]> = [
   ['c', 'done', 'passed'],
   ['d', 'done', 'failed'],
   ['e', 'done', 'blocked'],
-  ['f', 'done', 'returned_to_dev'],
+  ['f', 'done', 'failed'],
   ['g', 'in_progress', 'pending'],
   ['h', 'todo', null],
-  ['i', 'in_progress', 'returned_to_dev'],
+  ['i', 'in_progress', 'failed'],
   ['j', 'done', 'pending'],
 ];
 const READY_WITH_RUN = 3;

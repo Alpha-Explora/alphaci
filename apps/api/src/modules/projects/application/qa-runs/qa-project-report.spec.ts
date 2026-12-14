@@ -49,11 +49,9 @@ const run = (items: ProjectQaRunItem[]): ProjectQaRun => ({
     total: items.length,
     byStatus: {
       pending: 0,
-      in_progress: 0,
       passed: items.filter((i) => i.status === 'passed').length,
       failed: items.filter((i) => i.status === 'failed').length,
       blocked: 0,
-      returned_to_dev: 0,
     },
     openDefects: items.filter((i) => i.status === 'failed').length,
     blockers: 0,

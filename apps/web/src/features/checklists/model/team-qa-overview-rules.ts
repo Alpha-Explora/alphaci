@@ -57,7 +57,6 @@ function verificationFrom(value: unknown): TeamQaVerificationCounts | null {
     passed: count(raw.passed),
     failed: count(raw.failed),
     blocked: count(raw.blocked),
-    returned_to_dev: count(raw.returned_to_dev),
   };
 }
 

@@ -43,11 +43,9 @@ export interface QaSheet {
 
 const STATUS_LABELS: Record<QaRunItemStatus, string> = {
   pending: 'Pending',
-  in_progress: 'In progress',
   passed: 'Passed',
   failed: 'Failed',
   blocked: 'Blocked',
-  returned_to_dev: 'Returned to dev',
 };
 
 const AUTOMATED_LABELS: Record<QaAutomationItemStatus, string> = {
@@ -122,8 +120,6 @@ function summarySheet(report: QaProjectReport): QaSheet {
     ['Passed', summary.passed],
     ['Failed', summary.failed],
     ['Blocked', summary.blocked],
-    ['Returned to dev', summary.returnedToDev],
-    ['In progress', summary.inProgress],
     ['Pending', summary.pending],
     ['Completion', { value: summary.completionRate, numFmt: PERCENT_FORMAT }],
     ['Open defects', summary.openDefects],

@@ -15,11 +15,9 @@ export interface RunFixture extends Pick<
 
 const EMPTY_COUNTS: Record<QaRunItemStatus, number> = {
   pending: 0,
-  in_progress: 0,
   passed: 0,
   failed: 0,
   blocked: 0,
-  returned_to_dev: 0,
 };
 
 export function runItem(

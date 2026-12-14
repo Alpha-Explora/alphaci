@@ -11,7 +11,6 @@ const requirement = {
     passed: 2,
     failed: 0,
     blocked: 1,
-    returned_to_dev: 0,
   },
   latestRunStatus: 'open',
   archivedAt: null,

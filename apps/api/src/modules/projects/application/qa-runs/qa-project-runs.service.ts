@@ -140,13 +140,11 @@ const QA_REFUSAL_NOTICES: Partial<
 > = {
   failed: { eventCode: 'qa.item.failed', verb: 'failed and returned' },
   blocked: { eventCode: 'qa.item.blocked', verb: 'blocked' },
-  returned_to_dev: { eventCode: 'qa.item.returned_to_dev', verb: 'returned' },
 };
 
 const OPEN_DEFECT_STATUSES: ReadonlySet<QaRunItemRow['status']> = new Set([
   'failed',
   'blocked',
-  'returned_to_dev',
 ]);
 const DISPLAY_HEAD_MAX_AGE_MS = 15_000;
 
@@ -1174,7 +1172,7 @@ export class QaProjectRunsService {
     if (openDefects > 0) {
       throw new ConflictException({
         code: 'QA_RUN_OPEN_DEFECTS',
-        message: `${openDefects} item${openDefects === 1 ? ' is' : 's are'} failed, blocked or returned to dev. Sign off once QA has verified the fix${openDefects === 1 ? '' : 'es'}.`,
+        message: `${openDefects} item${openDefects === 1 ? ' is' : 's are'} failed or blocked. Sign off once QA has verified the fix${openDefects === 1 ? '' : 'es'}.`,
         openDefects,
       });
     }
@@ -1188,12 +1186,10 @@ export class QaProjectRunsService {
       return;
     }
     if (dto.verdict === 'CONDITIONAL') {
-      const stillInProgress = items.some(
-        (item) => item.status === 'pending' || item.status === 'in_progress',
-      );
+      const stillInProgress = items.some((item) => item.status === 'pending');
       if (stillInProgress) {
         throw new ConflictException(
-          'A CONDITIONAL sign-off requires no item to remain pending or in progress.',
+          'A CONDITIONAL sign-off requires no item to remain pending.',
         );
       }
       if (!dto.conditions || dto.conditions.trim().length === 0) {

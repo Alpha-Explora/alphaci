@@ -110,15 +110,6 @@ export function BlockedIcon() {
   );
 }
 
-export function ReturnIcon() {
-  return (
-    <Glyph>
-      <path d="M6 3.25 2.75 6.5 6 9.75" />
-      <path d="M2.75 6.5h6.5a3.25 3.25 0 0 1 0 6.5H7.5" />
-    </Glyph>
-  );
-}
-
 export function HistoryIcon() {
   return (
     <Glyph size={14}>

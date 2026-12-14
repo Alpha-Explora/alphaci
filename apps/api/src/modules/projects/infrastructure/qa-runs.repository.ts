@@ -547,27 +547,27 @@ export class QaRunsRepository {
             reproduction_steps = CASE WHEN $9::boolean THEN $10 ELSE reproduction_steps END,
             verified_by = CASE
               WHEN $4::text IS NULL THEN verified_by
-              WHEN $4::text IN ('pending', 'in_progress') THEN NULL
+              WHEN $4::text = 'pending' THEN NULL
               ELSE $11
             END,
             verified_by_login = CASE
               WHEN $4::text IS NULL THEN verified_by_login
-              WHEN $4::text IN ('pending', 'in_progress') THEN NULL
+              WHEN $4::text = 'pending' THEN NULL
               ELSE $12
             END,
             verified_at = CASE
               WHEN $4::text IS NULL THEN verified_at
-              WHEN $4::text IN ('pending', 'in_progress') THEN NULL
+              WHEN $4::text = 'pending' THEN NULL
               ELSE NOW()
             END,
             -- Failing or returning an item opens a new fix round: the previous
             -- round's "fixed, please re-test" request no longer applies (it
             -- stays in qa_run_item_events). Leaving it set made a re-returned
             -- item look already-fixed and hid the developer's re-test action.
-            fix_requested_at = CASE WHEN $4::text IN ('failed', 'returned_to_dev') THEN NULL ELSE fix_requested_at END,
-            fix_requested_by = CASE WHEN $4::text IN ('failed', 'returned_to_dev') THEN NULL ELSE fix_requested_by END,
-            fix_requested_by_login = CASE WHEN $4::text IN ('failed', 'returned_to_dev') THEN NULL ELSE fix_requested_by_login END,
-            fix_note = CASE WHEN $4::text IN ('failed', 'returned_to_dev') THEN NULL ELSE fix_note END,
+            fix_requested_at = CASE WHEN $4::text = 'failed' THEN NULL ELSE fix_requested_at END,
+            fix_requested_by = CASE WHEN $4::text = 'failed' THEN NULL ELSE fix_requested_by END,
+            fix_requested_by_login = CASE WHEN $4::text = 'failed' THEN NULL ELSE fix_requested_by_login END,
+            fix_note = CASE WHEN $4::text = 'failed' THEN NULL ELSE fix_note END,
             -- A new QA result is not what the Product owner accepted.
             po_status = CASE WHEN $4::text IS NULL THEN po_status ELSE 'pending' END,
             po_by = CASE WHEN $4::text IS NULL THEN po_by ELSE NULL END,
@@ -637,7 +637,7 @@ export class QaRunsRepository {
 
       if (
         rules?.resetProgressOnReturn &&
-        (patch.status === 'failed' || patch.status === 'returned_to_dev') &&
+        patch.status === 'failed' &&
         updated.source_item_id
       ) {
         await client.query(
@@ -736,7 +736,7 @@ export class QaRunsRepository {
             verified_at = NULL,
             row_version = row_version + 1,
             updated_at = NOW()
-          WHERE id = $1 AND run_id = $2 AND status IN ('failed', 'returned_to_dev')
+          WHERE id = $1 AND run_id = $2 AND status = 'failed'
           RETURNING *;
         `,
         [itemId, runId, actor.id, actor.login, note],
@@ -761,7 +761,7 @@ export class QaRunsRepository {
           actor.id,
           actor.login,
           JSON.stringify({ note }),
-          before.rows[0]?.status ?? 'returned_to_dev',
+          before.rows[0]?.status ?? 'failed',
         ],
       );
 
