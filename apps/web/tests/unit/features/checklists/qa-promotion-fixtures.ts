@@ -1,58 +1,46 @@
-import type { QaPromotionStatusWire } from '../../../../src/features/checklists/model/qa-promotion-types';
+import type { QaPromotionStatusWire } from '../../../../src/shared/api/contracts';
 
 export const HEAD_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 
 export function promotionWire(
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<QaPromotionStatusWire> = {},
 ): QaPromotionStatusWire {
   return {
     qaBranch: 'uat',
     targetBranch: 'main',
     headSha: HEAD_SHA,
-    checklists: [
-      {
-        id: 'cl-1',
-        name: 'Release smoke test',
-        runId: 'run-1',
-        verdict: 'APPROVED',
-        runStatus: 'signed_off',
-        approvedForHead: true,
-      },
-      {
-        id: 'cl-2',
-        name: 'Accessibility pass',
-        runId: null,
-        verdict: null,
-        runStatus: null,
-        approvedForHead: false,
-      },
-    ],
+    scope: 'project',
+    deliveryProject: { id: 'dp-1', name: 'Storefront' },
+    run: null,
     eligible: false,
-    reasons: ['Accessibility pass has no QA run on uat @ 9f8e7d6.'],
+    reasons: ['QA has not signed the Project off on uat yet.'],
     pullRequest: {
       number: 42,
       url: 'https://github.com/tone/storefront-web/pull/42',
       headSha: HEAD_SHA,
     },
     canMerge: true,
+    canOverride: false,
+    repositories: [],
+    requirementsChanged: false,
+    repositoryDelivered: false,
+    iterationDelivered: false,
+    iteration: null,
+    reasonCodes: [],
     ...overrides,
   };
 }
 
 export function readyWire(
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<QaPromotionStatusWire> = {},
 ): QaPromotionStatusWire {
   return promotionWire({
-    checklists: [
-      {
-        id: 'cl-1',
-        name: 'Release smoke test',
-        runId: 'run-1',
-        verdict: 'APPROVED',
-        runStatus: 'signed_off',
-        approvedForHead: true,
-      },
-    ],
+    run: {
+      id: 'prun-1',
+      verdict: 'APPROVED',
+      signedAt: '2026-10-01T10:00:00Z',
+      stale: false,
+    },
     eligible: true,
     reasons: [],
     ...overrides,

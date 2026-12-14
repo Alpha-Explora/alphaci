@@ -15,11 +15,9 @@ import {
 export function computeSummary(items: QaRunItemRow[]): QaRunSummaryCounts {
   const byStatus: Record<QaRunItemStatus, number> = {
     pending: 0,
-    in_progress: 0,
     passed: 0,
     failed: 0,
     blocked: 0,
-    returned_to_dev: 0,
   };
   let blockers = 0;
   for (const item of items) {

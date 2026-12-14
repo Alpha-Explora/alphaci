@@ -40,7 +40,7 @@ describe('DeploymentProvidersController', () => {
       isEnabled: () => ({ enabled: true }),
     });
     const denied = new DeploymentProvidersController(
-      { deployment: () => new Set(), for: () => new Set() },
+      { deployment: () => new Set() },
       hostRegistry,
     ).list();
     expect(
@@ -56,7 +56,6 @@ describe('DeploymentProvidersController', () => {
     const controller = new DeploymentProvidersController(
       {
         deployment: () => new Set(['runtime.managed-host-delivery']),
-        for: () => new Set(['runtime.managed-host-delivery']),
       },
       registry,
     );

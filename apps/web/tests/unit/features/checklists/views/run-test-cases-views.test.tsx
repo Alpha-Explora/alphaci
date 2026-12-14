@@ -14,7 +14,12 @@ import {
   type RunTestCasesViewModel,
 } from '../../../../../src/features/checklists/studio/view-models/use-run-test-cases-view-model';
 import { apiErrorWith } from '../qa-promotion-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import type { RunTestCaseWire } from '../../../../../src/shared/api/contracts';
+import {
+  projectRunWire,
+  runItemWire,
+  runTestCaseWire,
+} from '../requirement-fixtures';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -69,25 +74,16 @@ const DEVELOPER: ProjectQaRunPermissions = {
   canAccept: false,
 };
 
-function testCase(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 'rtc-1',
-    sourceTestCaseId: 'tc-1',
-    position: 0,
-    title: 'Logs in with a saved password',
-    expectedResult: 'The profile shows in the header',
-    status: 'pending',
-    notes: null,
-    verifiedBy: null,
-    verifiedAt: null,
+function testCase(overrides: Partial<RunTestCaseWire> = {}) {
+  return runTestCaseWire({
     rowVersion: 3,
     definitionRowVersion: 2,
     ...overrides,
-  };
+  });
 }
 
 function runWith(
-  testCases: Array<Record<string, unknown>>,
+  testCases: RunTestCaseWire[],
   overrides: Record<string, unknown> = {},
 ): ProjectQaRun {
   return normalizeProjectRun(

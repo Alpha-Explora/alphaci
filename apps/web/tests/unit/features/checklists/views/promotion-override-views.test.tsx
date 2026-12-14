@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import { useQaPromotionViewModel } from '../../../../../src/features/checklists/studio/view-models/use-qa-promotion-view-model';
 import {
   OverrideDialog,
@@ -9,16 +9,16 @@ import {
 } from '../../../../../src/features/checklists/studio/views/promotion-override';
 
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: { promotion: jest.fn(), mergePromotion: jest.fn() },
+    qaPromotionRepository: { promotion: jest.fn(), mergePromotion: jest.fn() },
   }),
 );
 jest.mock('@/features/capabilities/current', () => ({
   useCapabilities: jest.fn(() => ({ releaseGovernanceEnabled: true })),
 }));
 
-const runs = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const runs = qaPromotionRepository as jest.Mocked<typeof qaPromotionRepository>;
 
 const BLOCKED = {
   eligible: false,

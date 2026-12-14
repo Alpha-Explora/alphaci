@@ -1,156 +1,74 @@
 import { OVERRIDE_REASON_MIN_LENGTH } from '@alphaci/persona-rules';
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  QaPromotionMergeWire,
+  QaPromotionStatusWire,
+} from '@/shared/api/contracts';
 import { QA_BRANCH } from '@/shared/api/pipeline-branches';
 
-import {
-  iterationDateLabel,
-  iterationVersionName,
-  normalizeIterationRef,
-} from './iteration-rules';
-import { normalizeHeads } from './project-run-rules';
+import { iterationDateLabel, iterationVersionName } from './iteration-rules';
 import { QA_ERROR_MESSAGES, qaCodeMessage } from './qa-error-messages';
 import type {
-  QaPromotionChecklist,
-  QaPromotionIteration,
   QaPromotionMergeError,
   QaPromotionMergeErrorKind,
   QaPromotionMergeResult,
   QaPromotionPullRequest,
-  QaPromotionRun,
-  QaPromotionScope,
   QaPromotionStatus,
 } from './qa-promotion-types';
-import {
-  QA_VERDICTS,
-  shortSha,
-  verdictLabel,
-  type QaTone,
-} from './qa-run-rules';
-import type { QaRunStatus } from './qa-run-types';
+import { shortSha, verdictLabel, type QaTone } from './qa-run-rules';
 import {
   errorCode,
   errorDetails,
   errorMessage,
   errorStatus,
   httpsUrl,
-  positiveInt,
-  record,
-  records,
-  oneOf,
-  text,
   texts,
-  type Loose,
 } from './wire-readers';
 
 export const PROMOTION_TARGET_BRANCH = 'main';
 
-const RUN_STATUSES: ReadonlyArray<QaRunStatus> = ['open', 'signed_off'];
-const SCOPES: ReadonlyArray<QaPromotionScope> = ['project', 'unfiled'];
+function pullRequestFrom(
+  pullRequest: QaPromotionStatusWire['pullRequest'],
+): QaPromotionPullRequest | null {
+  return pullRequest && httpsUrl(pullRequest.url) ? pullRequest : null;
+}
 
-function checklistFrom(raw: Loose): QaPromotionChecklist | null {
-  const id = text(raw.id);
-  if (!id) return null;
+export function normalizePromotionStatus(
+  wire: QaPromotionStatusWire,
+): QaPromotionStatus {
   return {
-    id,
-    name: text(raw.name) ?? 'Untitled checklist',
-    runId: text(raw.runId),
-    verdict: oneOf(raw.verdict, QA_VERDICTS),
-    runStatus: oneOf(raw.runStatus, RUN_STATUSES),
-    approvedForHead: raw.approvedForHead === true,
+    qaBranch: wire.qaBranch,
+    targetBranch: wire.targetBranch,
+    headSha: wire.headSha,
+    eligible: wire.eligible,
+    reasons: wire.reasons,
+    pullRequest: pullRequestFrom(wire.pullRequest),
+    canMerge: wire.canMerge,
+    canOverride: wire.canOverride,
+    scope: wire.scope,
+    deliveryProject: wire.deliveryProject,
+    run: wire.run,
+    repositories: wire.repositories,
+    requirementsChanged: wire.requirementsChanged,
+    repositoryDelivered: wire.repositoryDelivered,
+    iterationDelivered: wire.iterationDelivered,
+    iteration: wire.iteration,
   };
 }
-
-function pullRequestFrom(value: unknown): QaPromotionPullRequest | null {
-  const raw = record(value);
-  const number = positiveInt(raw?.number);
-  const url = httpsUrl(raw?.url);
-  if (!number || !url) return null;
-  return { number, url, headSha: text(raw?.headSha) };
-}
-
-function deliveryProjectFrom(
-  value: unknown,
-): QaPromotionStatus['deliveryProject'] {
-  const raw = record(value);
-  const id = text(raw?.id);
-  return id ? { id, name: text(raw?.name) ?? 'Project' } : null;
-}
-
-function promotionRunFrom(value: unknown): QaPromotionRun | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  if (!id) return null;
-  return {
-    id,
-    verdict: oneOf(raw?.verdict, QA_VERDICTS),
-    signedAt: text(raw?.signedAt),
-    stale: raw?.stale === true,
-  };
-}
-
-function promotionIterationFrom(value: unknown): QaPromotionIteration | null {
-  const ref = normalizeIterationRef(value);
-  return ref ? { ...ref, deliveredAt: text(record(value)?.deliveredAt) } : null;
-}
-
-function deliveryFrom(raw: Loose) {
-  return {
-    repositoryDelivered:
-      typeof raw.repositoryDelivered === 'boolean'
-        ? raw.repositoryDelivered
-        : null,
-    iterationDelivered: raw.iterationDelivered === true,
-    iteration: promotionIterationFrom(raw.iteration),
-  };
-}
-
-function projectGateFrom(raw: Loose) {
-  return {
-    scope: oneOf(raw.scope, SCOPES),
-    deliveryProject: deliveryProjectFrom(raw.deliveryProject),
-    run: promotionRunFrom(raw.run),
-    repositories: normalizeHeads(raw.repositories),
-    requirementsChanged: raw.requirementsChanged === true,
-  };
-}
-
-export function normalizePromotionStatus(value: unknown): QaPromotionStatus {
-  const raw = record(value) ?? {};
-  return {
-    ...projectGateFrom(raw),
-    ...deliveryFrom(raw),
-    qaBranch: text(raw.qaBranch) ?? QA_BRANCH,
-    targetBranch: text(raw.targetBranch) ?? PROMOTION_TARGET_BRANCH,
-    headSha: text(raw.headSha),
-    checklists: records(raw.checklists)
-      .map(checklistFrom)
-      .filter((entry): entry is QaPromotionChecklist => entry !== null),
-    eligible: raw.eligible === true,
-    reasons: texts(raw.reasons),
-    pullRequest: pullRequestFrom(raw.pullRequest),
-    canMerge: raw.canMerge === true,
-    canOverride: raw.canOverride === true,
-  };
-}
-
-const MERGED_FALLBACK = `Merged into ${PROMOTION_TARGET_BRANCH}.`;
-const REFUSED_FALLBACK =
-  'GitHub did not merge the pull request and gave no reason.';
 
 export function normalizePromotionMerge(
-  value: unknown,
+  wire: QaPromotionMergeWire,
 ): QaPromotionMergeResult {
-  const raw = record(value) ?? {};
-  const merged = raw.merged === true;
-  const pr = record(raw.pullRequest);
-  const number = positiveInt(pr?.number);
-  const url = httpsUrl(pr?.url);
+  const pullRequest =
+    wire.pullRequest && httpsUrl(wire.pullRequest.url)
+      ? wire.pullRequest
+      : null;
   return {
-    merged,
-    sha: merged ? text(raw.sha) : null,
-    message: text(raw.message) ?? (merged ? MERGED_FALLBACK : REFUSED_FALLBACK),
-    pullRequest: number && url ? { number, url } : null,
-    alreadyInMain: !merged && raw.how === 'already_in_main',
+    merged: wire.merged,
+    sha: wire.merged ? wire.sha : null,
+    message: wire.message,
+    pullRequest,
+    alreadyInMain: !wire.merged && wire.how === 'already_in_main',
   };
 }
 
@@ -228,9 +146,15 @@ export function promotionRoute(
   return `${from} → ${status.targetBranch}`;
 }
 
+export interface PromotionGateState {
+  tone: QaTone;
+  label: string;
+  approved: boolean;
+}
+
 export function promotionRunState(
   status: Pick<QaPromotionStatus, 'run'>,
-): PromotionChecklistState {
+): PromotionGateState {
   const run = status.run;
   if (!run?.verdict)
     return {
@@ -265,62 +189,12 @@ export function promotionRunState(
 }
 
 export function approvedCountLabel(
-  status: Pick<QaPromotionStatus, 'checklists'> &
-    Partial<Pick<QaPromotionStatus, 'scope' | 'run'>>,
+  status: Pick<QaPromotionStatus, 'scope'> &
+    Partial<Pick<QaPromotionStatus, 'run'>>,
 ): string {
-  if (status.scope === 'unfiled') return 'Not filed under a Project';
   if (status.scope === 'project')
     return promotionRunState({ run: status.run ?? null }).label;
-  const total = status.checklists.length;
-  if (total === 0) return 'No checklist shared';
-  const approved = status.checklists.filter(
-    (entry) => entry.approvedForHead,
-  ).length;
-  return `${approved} of ${total} ${total === 1 ? 'checklist' : 'checklists'} approved`;
-}
-
-export interface PromotionChecklistState {
-  tone: QaTone;
-  label: string;
-  approved: boolean;
-}
-
-export function promotionChecklistState(
-  entry: QaPromotionChecklist,
-): PromotionChecklistState {
-  if (entry.approvedForHead)
-    return {
-      tone: 'success',
-      label: 'Approved for this commit',
-      approved: true,
-    };
-  if (!entry.runId)
-    return {
-      tone: 'neutral',
-      label: 'Not verified on this commit yet',
-      approved: false,
-    };
-  if (entry.runStatus !== 'signed_off' || !entry.verdict) {
-    return {
-      tone: 'brand',
-      label: 'Run in progress — not signed off yet',
-      approved: false,
-    };
-  }
-  if (entry.verdict === 'REJECTED')
-    return { tone: 'danger', label: 'Signed off Rejected', approved: false };
-  if (entry.verdict === 'CONDITIONAL') {
-    return {
-      tone: 'warning',
-      label: `Conditional — ${PROMOTION_TARGET_BRANCH} needs Approved`,
-      approved: false,
-    };
-  }
-  return {
-    tone: 'warning',
-    label: 'Approved, but not for this commit',
-    approved: false,
-  };
+  return 'Not filed under a Project';
 }
 
 export const UNFILED_REASON = QA_ERROR_MESSAGES.QA_PROJECT_REQUIRED;
@@ -339,22 +213,15 @@ export function projectReasons(reasons: ReadonlyArray<string>): string[] {
 export function blockingReasons(
   status: Pick<
     QaPromotionStatus,
-    'eligible' | 'reasons' | 'checklists' | 'qaBranch'
+    'eligible' | 'reasons' | 'qaBranch' | 'scope'
   > &
-    Partial<Pick<QaPromotionStatus, 'scope' | 'iterationDelivered'>>,
+    Partial<Pick<QaPromotionStatus, 'iterationDelivered'>>,
 ): string[] {
   if (status.eligible || status.iterationDelivered) return [];
   if (status.reasons.length > 0) return status.reasons;
   if (status.scope === 'unfiled') return [UNFILED_REASON];
-  if (status.scope === 'project') {
-    return [
-      `QA must sign the Project off Approved on its current ${status.qaBranch} build.`,
-    ];
-  }
-  if (status.checklists.length === 0)
-    return ['No QA checklist is shared with this project yet.'];
   return [
-    `Every shared checklist must be signed off Approved on ${status.qaBranch}'s current commit.`,
+    `QA must sign the Project off Approved on its current ${status.qaBranch} build.`,
   ];
 }
 
@@ -421,32 +288,16 @@ type MergeReasonStatus = Pick<
     >
   >;
 
-function alreadyInMain(
-  status: MergeReasonStatus,
-  mergedHead: string | null,
-): boolean {
-  return (
-    status.repositoryDelivered ??
-    (mergedHead !== null && mergedHead === status.headSha)
-  );
-}
-
-export function mergeDisabledReason(
-  status: MergeReasonStatus,
-  mergedHead: string | null,
-): string | null {
+export function mergeDisabledReason(status: MergeReasonStatus): string | null {
   if (status.scope === 'unfiled') return UNFILED_REASON;
   if (status.iterationDelivered)
     return `${deliveredTitle(status)}: every repository is already in ${status.targetBranch}.`;
   if (!status.headSha)
     return `${status.qaBranch}'s current commit could not be resolved.`;
-  if (!status.eligible && status.scope === 'project') {
+  if (!status.eligible) {
     return `Merging opens once QA signs the Project off Approved on its current ${status.qaBranch} build.`;
   }
-  if (!status.eligible) {
-    return `Merging opens once every shared checklist is signed off Approved on ${status.qaBranch} @ ${shortSha(status.headSha)}.`;
-  }
-  if (alreadyInMain(status, mergedHead)) {
+  if (status.repositoryDelivered) {
     return `${status.qaBranch} @ ${shortSha(status.headSha)} is already merged into ${status.targetBranch}.`;
   }
   return null;
@@ -514,7 +365,7 @@ function copyFor(kind: QaPromotionMergeErrorKind, cause: unknown): string {
   if (kind === 'blocked')
     return (
       server ??
-      `QA has not approved every shared checklist on ${QA_BRANCH}'s current commit.`
+      `QA has not signed the Project off Approved on ${QA_BRANCH}'s current build.`
     );
   if (kind === 'delivered')
     return qaCodeMessage(cause) ?? QA_ERROR_MESSAGES.ITERATION_DELIVERED;

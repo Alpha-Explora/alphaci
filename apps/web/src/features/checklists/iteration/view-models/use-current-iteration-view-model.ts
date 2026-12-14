@@ -59,7 +59,7 @@ export function useCurrentIterationViewModel(options: {
     Promise.resolve()
       .then(() => iterationsRepository.current(key))
       .then((current) => {
-        if (lease.isCurrent()) setLoaded({ key, current: current ?? null });
+        if (lease.isCurrent()) setLoaded({ key, current });
       })
       .catch(() => {
         if (!lease.isCurrent()) return;

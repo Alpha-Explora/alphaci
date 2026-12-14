@@ -46,14 +46,6 @@ export function canCreateRun(role: PlatformAppRole): boolean {
   return role === 'qa' || role === 'lead' || role === 'admin';
 }
 
-export function canSetReturnedToDev(role: PlatformAppRole): boolean {
-  return role === 'qa' || role === 'lead' || role === 'admin';
-}
-
-export function canRequestRetest(role: PlatformAppRole): boolean {
-  return role === 'member' || role === 'lead' || role === 'admin';
-}
-
 export function canSignOff(role: PlatformAppRole): boolean {
   return role === 'qa' || role === 'lead' || role === 'admin';
 }

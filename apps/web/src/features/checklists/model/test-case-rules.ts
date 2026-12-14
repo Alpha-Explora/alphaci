@@ -1,8 +1,10 @@
-import type { AppRole } from '@/shared/api/contracts';
-
-import type { QaActor } from './qa-run-types';
 import type {
-  RunTestCase,
+  AppRole,
+  RunTestCategoryWire,
+  TestCategoryWire,
+} from '@/shared/api/contracts';
+
+import type {
   RunTestCategory,
   TestCaseCounts,
   TestCaseDefinition,
@@ -10,7 +12,6 @@ import type {
   TestCaseStatus,
   TestCategoryDefinition,
 } from './test-case-types';
-import { oneOf, record, records, text, type Loose } from './wire-readers';
 
 type Role = AppRole | null | undefined;
 
@@ -72,101 +73,39 @@ export function canManageTestCases(role: Role): boolean {
   return role === 'qa' || role === 'admin';
 }
 
-function positionOf(raw: Loose): number {
-  return typeof raw.position === 'number' && Number.isFinite(raw.position)
-    ? raw.position
-    : 0;
-}
-
-function versionOf(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value > 0
-    ? value
-    : null;
-}
-
-function actorFrom(value: unknown): QaActor | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const login = text(raw?.login);
-  return id && login ? { id, login } : null;
-}
-
 function byPosition<T extends { position: number }>(list: T[]): T[] {
   return list.sort((a, b) => a.position - b.position);
 }
 
-function runTestCaseFrom(raw: Loose): RunTestCase | null {
-  const id = text(raw.id);
-  const title = text(raw.title);
-  const status = oneOf(raw.status, TEST_CASE_STATUSES);
-  if (!id || !title || !status) return null;
-  return {
-    id,
-    sourceTestCaseId: text(raw.sourceTestCaseId),
-    position: positionOf(raw),
-    title,
-    expectedResult: text(raw.expectedResult),
-    status,
-    notes: text(raw.notes),
-    verifiedBy: actorFrom(raw.verifiedBy),
-    verifiedAt: text(raw.verifiedAt),
-    rowVersion: versionOf(raw.rowVersion),
-    definitionRowVersion: versionOf(raw.definitionRowVersion),
-  };
-}
-
-export function normalizeRunTestCategories(value: unknown): RunTestCategory[] {
-  return records(value).flatMap((raw) => {
-    const name = text(raw.name);
-    if (!name) return [];
-    const testCases = records(raw.testCases)
-      .map(runTestCaseFrom)
-      .filter((testCase): testCase is RunTestCase => testCase !== null);
-    return [
-      {
-        id: text(raw.id),
-        name,
-        rowVersion: versionOf(raw.rowVersion),
-        testCases: byPosition(testCases),
-      },
-    ];
-  });
-}
-
-function definitionFrom(raw: Loose): TestCaseDefinition | null {
-  const id = text(raw.id);
-  const title = text(raw.title);
-  if (!id || !title) return null;
-  return {
-    id,
-    position: positionOf(raw),
-    title,
-    expectedResult: text(raw.expectedResult),
-    rowVersion: versionOf(raw.rowVersion),
-  };
+export function normalizeRunTestCategories(
+  wire: ReadonlyArray<RunTestCategoryWire>,
+): RunTestCategory[] {
+  return wire.map((category) => ({
+    id: category.id,
+    name: category.name,
+    rowVersion: category.rowVersion,
+    testCases: byPosition(
+      category.testCases.map((testCase) => ({ ...testCase })),
+    ),
+  }));
 }
 
 export function normalizeTestCategories(
-  value: unknown,
+  wire: ReadonlyArray<TestCategoryWire>,
 ): TestCategoryDefinition[] {
-  const categories = records(value).flatMap((raw) => {
-    const id = text(raw.id);
-    const name = text(raw.name);
-    if (!id || !name) return [];
-    const testCases = records(raw.testCases)
-      .map(definitionFrom)
-      .filter((testCase): testCase is TestCaseDefinition => testCase !== null);
-    return [
-      {
-        id,
-        position: positionOf(raw),
-        name,
-        rowVersion: versionOf(raw.rowVersion),
-        testCases: byPosition(testCases),
-      },
-    ];
-  });
-  return byPosition(categories);
+  return byPosition(
+    wire.map((category) => ({
+      id: category.id,
+      position: category.position,
+      name: category.name,
+      rowVersion: category.rowVersion,
+      testCases: byPosition(
+        category.testCases.map((testCase): TestCaseDefinition => ({
+          ...testCase,
+        })),
+      ),
+    })),
+  );
 }
 
 export function countTestCases(

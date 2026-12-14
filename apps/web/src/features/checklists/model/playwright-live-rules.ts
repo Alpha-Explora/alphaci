@@ -1,160 +1,43 @@
 import type {
+  PlaywrightLiveResponseWire,
+  PlaywrightLiveTestWire,
+} from '@/shared/api/contracts';
+
+import type {
   PlaywrightLiveRun,
-  PlaywrightLiveRunningTest,
   PlaywrightLiveStatus,
   PlaywrightLiveTest,
   PlaywrightLiveTestStatus,
 } from './playwright-live-types';
 import type { QaTone } from './qa-run-rules';
-import { record, records, text, type Loose } from './wire-readers';
 
-const RUN_STATUSES: Readonly<Record<string, PlaywrightLiveStatus>> = {
-  queued: 'queued',
-  waiting: 'queued',
-  pending: 'queued',
-  starting: 'starting',
-  running: 'running',
-  in_progress: 'running',
+const TEST_STATUSES: Readonly<
+  Record<PlaywrightLiveTestWire['status'], PlaywrightLiveTestStatus>
+> = {
   passed: 'passed',
-  success: 'passed',
   failed: 'failed',
-  failure: 'failed',
-  cancelled: 'cancelled',
-  canceled: 'cancelled',
-  timedout: 'timedout',
-  timed_out: 'timedout',
-};
-
-const TEST_STATUSES: Readonly<Record<string, PlaywrightLiveTestStatus>> = {
-  passed: 'passed',
-  expected: 'passed',
-  flaky: 'passed',
-  failed: 'failed',
-  unexpected: 'failed',
-  timedout: 'failed',
-  timed_out: 'failed',
+  timedOut: 'failed',
   interrupted: 'failed',
   skipped: 'skipped',
 };
 
-function lowered(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
-}
-
-export function liveRunStatus(value: unknown): PlaywrightLiveStatus {
-  return RUN_STATUSES[lowered(value)] ?? 'unknown';
-}
-
-export function liveTestStatus(value: unknown): PlaywrightLiveTestStatus {
-  return TEST_STATUSES[lowered(value)] ?? 'unknown';
-}
-
-function count(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? Math.trunc(value)
-    : null;
-}
-
-function runNumber(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function isoDate(value: unknown): string | null {
-  const candidate = text(value);
-  return candidate && !Number.isNaN(Date.parse(candidate)) ? candidate : null;
-}
-
-function testTitle(value: Loose): string | null {
-  return text(value.title) ?? text(value.file);
-}
-
-function testId(value: Loose, title: string, index: number): string {
-  return (
-    text(value.id) ?? `${text(value.file) ?? ''}:${title}:${String(index)}`
-  );
-}
-
-function normalizeRunning(
-  value: Loose,
-  index: number,
-): PlaywrightLiveRunningTest | null {
-  const title = testTitle(value);
-  if (!title) return null;
-  return {
-    id: testId(value, title, index),
-    file: text(value.file),
-    title,
-    project: text(value.project),
-    startedAt: isoDate(value.startedAt),
-  };
-}
-
-function normalizeTest(value: Loose, index: number): PlaywrightLiveTest | null {
-  const title = testTitle(value);
-  if (!title) return null;
-  const status = liveTestStatus(value.status);
-  return {
-    id: testId(value, title, index),
-    file: text(value.file),
-    title,
-    project: text(value.project),
-    status,
-    durationMs: count(value.durationMs),
-    error: status === 'failed' ? text(value.error) : null,
-  };
-}
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
-
-function tally(
-  tests: ReadonlyArray<PlaywrightLiveTest>,
-  status: PlaywrightLiveTestStatus,
-): number {
-  return tests.filter((test) => test.status === status).length;
-}
-
-function counts(value: Loose, tests: ReadonlyArray<PlaywrightLiveTest>) {
-  return {
-    total: count(value.total),
-    done: count(value.done) ?? tests.length,
-    passed: count(value.passed) ?? tally(tests, 'passed'),
-    failed: count(value.failed) ?? tally(tests, 'failed'),
-    skipped: count(value.skipped) ?? tally(tests, 'skipped'),
-  };
-}
-
-function normalizeRun(value: Loose): PlaywrightLiveRun {
-  const tests = records(value.tests).map(normalizeTest).filter(present);
-  return {
-    runId: runNumber(value.runId),
-    runAttempt: runNumber(value.runAttempt),
-    commitSha: text(value.commitSha),
-    branch: text(value.branch),
-    status: liveRunStatus(value.status),
-    stage: text(value.stage),
-    startedAt: isoDate(value.startedAt),
-    updatedAt: isoDate(value.updatedAt),
-    finishedAt: isoDate(value.finishedAt),
-    ...counts(value, tests),
-    running: records(value.running).map(normalizeRunning).filter(present),
-    tests,
-  };
+function normalizeTest(wire: PlaywrightLiveTestWire): PlaywrightLiveTest {
+  const status = TEST_STATUSES[wire.status];
+  return { ...wire, status, error: status === 'failed' ? wire.error : null };
 }
 
 export function normalizePlaywrightLive(
-  raw: unknown,
+  wire: PlaywrightLiveResponseWire,
 ): PlaywrightLiveRun | null {
-  const run = record(record(raw)?.run);
-  return run ? normalizeRun(run) : null;
+  return wire.run
+    ? { ...wire.run, tests: wire.run.tests.map(normalizeTest) }
+    : null;
 }
 
 const ACTIVE: ReadonlyArray<PlaywrightLiveStatus> = [
   'queued',
   'starting',
   'running',
-  'unknown',
 ];
 
 export function isLiveActive(
@@ -198,7 +81,6 @@ const LABELS: Record<PlaywrightLiveStatus, string> = {
   failed: 'Failed',
   cancelled: 'Cancelled',
   timedout: 'Timed out',
-  unknown: 'In progress',
 };
 
 const TONES: Record<PlaywrightLiveStatus, QaTone> = {
@@ -209,7 +91,6 @@ const TONES: Record<PlaywrightLiveStatus, QaTone> = {
   failed: 'danger',
   cancelled: 'neutral',
   timedout: 'warning',
-  unknown: 'brand',
 };
 
 export function formatLiveDuration(ms: number | null): string | null {
@@ -301,7 +182,6 @@ const TEST_STATUS_WORDS: Record<PlaywrightLiveTestStatus, string> = {
   passed: 'Passed',
   failed: 'Failed',
   skipped: 'Skipped',
-  unknown: 'Finished',
 };
 
 export function liveTestStatusWord(status: PlaywrightLiveTestStatus): string {

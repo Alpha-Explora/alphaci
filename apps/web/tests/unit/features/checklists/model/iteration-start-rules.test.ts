@@ -18,44 +18,25 @@ import {
   startIterationLabel,
   waitingForNextIterationText,
 } from '../../../../../src/features/checklists/model/iteration-start-rules';
-import type { CurrentIteration } from '../../../../../src/features/checklists/model/iteration-types';
 import {
   currentWire,
   DELIVERED_AT,
   deliveredWire,
+  iterationWire,
   startableWire,
   waitingWire,
 } from '../iteration-fixtures';
 import { apiErrorWith } from '../qa-promotion-fixtures';
 
-function current(wire: Record<string, unknown>): CurrentIteration {
-  const normalized = normalizeCurrentIteration(wire);
-  if (!normalized) throw new Error('fixture names no iteration');
-  return normalized;
-}
+const current = normalizeCurrentIteration;
 
 const WAITING_TEXT =
-  'Version 3 was delivered on 14 Oct 2026. Waiting for the Product owner to start version 4.';
+  'Version 3.0.0 was delivered on 14 Oct 2026. Waiting for the Product owner to start the next version.';
 
-describe('normalizeCurrentIteration: the phase 3 fields', () => {
-  it('reads canStartNext, and nothing about carrying work over', () => {
-    const startable = current(
-      startableWire({
-        carryOver: { fromIterationNumber: 3, requirements: [] },
-      }),
-    );
-    expect(startable.canStartNext).toBe(true);
-    expect(startable).not.toHaveProperty('carryOver');
+describe('normalizeCurrentIteration: whether the next version can start', () => {
+  it('reads canStartNext', () => {
+    expect(current(startableWire()).canStartNext).toBe(true);
     expect(current(waitingWire()).canStartNext).toBe(false);
-  });
-
-  it('an older backend: no canStartNext means null', () => {
-    const wire = deliveredWire();
-    delete wire.canStartNext;
-    expect(current(wire).canStartNext).toBeNull();
-    expect(
-      current(deliveredWire({ canStartNext: 'yes' })).canStartNext,
-    ).toBeNull();
   });
 });
 
@@ -66,7 +47,7 @@ describe('iterationNextStep', () => {
     ).toEqual({
       kind: 'start',
       nextNumber: 4,
-      text: 'Version 3 was delivered on 14 Oct 2026.',
+      text: 'Version 3.0.0 was delivered on 14 Oct 2026.',
     });
     expect(
       iterationNextStep(current(startableWire()), 'admin', 'en-GB').kind,
@@ -82,16 +63,13 @@ describe('iterationNextStep', () => {
     }
   });
 
-  it('says nothing while a version is active, or when the server did not say', () => {
+  it('says nothing while a version is active, or to a role that cannot start one', () => {
     expect(iterationNextStep(current(currentWire()), 'lead')).toEqual({
       kind: 'none',
     });
     expect(
       iterationNextStep(current(currentWire({ canStartNext: false })), 'qa'),
     ).toEqual({ kind: 'none' });
-    const older = deliveredWire();
-    delete older.canStartNext;
-    expect(iterationNextStep(current(older), 'qa')).toEqual({ kind: 'none' });
     expect(
       iterationNextStep(current(deliveredWire({ canStartNext: true })), 'lead')
         .kind,
@@ -115,12 +93,12 @@ describe('the sentences', () => {
   it('waiting, with and without a date', () => {
     expect(
       waitingForNextIterationText(
-        { number: 3, deliveredAt: DELIVERED_AT },
+        { number: 3, versionLabel: 'v3.0.0', deliveredAt: DELIVERED_AT },
         'en-GB',
       ),
     ).toBe(WAITING_TEXT);
     expect(waitingForNextIterationText({ number: 3, deliveredAt: null })).toBe(
-      'Version 3 was delivered. Waiting for the Product owner to start version 4.',
+      'Version 3 was delivered. Waiting for the Product owner to start the next version.',
     );
     expect(
       iterationDeliveredOnText({ number: 7, deliveredAt: 'not a date' }),
@@ -170,27 +148,31 @@ describe('the goal and the request', () => {
   });
 
   it('reads the 201 answer', () => {
+    const version = { major: 3, minor: 1, patch: 0, label: 'v3.1.0' };
     expect(
       normalizeStartedIteration({
-        iteration: {
+        iteration: iterationWire({
           id: 'it-4',
           number: 4,
-          status: 'active',
+          versionLabel: 'v3.1.0',
+          version,
+          revisionType: 'minor',
           goal: 'Loyalty points',
-        },
-        carriedRequirements: 2,
+        }),
       }),
     ).toEqual({
       iteration: {
         id: 'it-4',
         number: 4,
         status: 'active',
+        versionLabel: 'v3.1.0',
+        version,
+        revisionType: 'minor',
         goal: 'Loyalty points',
         deliveredAt: null,
         deliveredByLogin: null,
       },
     });
-    expect(normalizeStartedIteration(null)).toEqual({ iteration: null });
   });
 
   it('says the new version starts empty and the delivered one keeps its work', () => {
@@ -236,7 +218,7 @@ describe('startIterationErrorMessage', () => {
       ),
     ).toBe('Only a Product owner or admin can start the next version.');
     expect(startIterationErrorMessage(apiErrorWith(404))).toBe(
-      'This Project could not be found, or this server cannot start versions yet.',
+      'This Project could not be found, or you are no longer in its team.',
     );
     expect(startIterationErrorMessage(apiErrorWith(401))).toBe(
       'Your session has ended. Sign in again to start the next version.',

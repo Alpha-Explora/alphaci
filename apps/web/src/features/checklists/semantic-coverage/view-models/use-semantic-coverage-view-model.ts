@@ -4,10 +4,8 @@ import { useCallback, useRef, useState } from 'react';
 
 import { semanticCoverageRepository } from '../../data/semantic-coverage-repository';
 import type { SemanticCoverage } from '../../model/semantic-coverage-types';
-import { errorStatus } from '../../model/wire-readers';
 
-export type SemanticCoverageStatus =
-  'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
+export type SemanticCoverageStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export interface SemanticCoverageViewModel {
   status: SemanticCoverageStatus;
@@ -35,8 +33,8 @@ export function useSemanticCoverageViewModel(
         await semanticCoverageRepository.forProject(deliveryProjectId),
       );
       setStatus('ready');
-    } catch (cause) {
-      setStatus(errorStatus(cause) === 404 ? 'unavailable' : 'error');
+    } catch {
+      setStatus('error');
     } finally {
       loading.current = false;
     }

@@ -46,15 +46,14 @@ describe('QaRequirementsRepository is scoped by Iteration', () => {
     expect(params).toEqual(['it-1', 'functional']);
   });
 
-  it('the team overview keeps unassigned legacy checklists and only the given Iterations of the rest', async () => {
+  it('the team overview reads only the given Iterations', async () => {
     const { query, repository } = build();
 
     await repository.listByWorkspace('ws-1', false, ['it-1', 'it-2']);
 
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain(
-      '(delivery_project_id IS NULL OR iteration_id = ANY($3::uuid[]))',
-    );
+    expect(sql).toContain('AND iteration_id = ANY($3::uuid[])');
+    expect(sql).not.toContain('delivery_project_id IS NULL');
     expect(params).toEqual(['ws-1', false, ['it-1', 'it-2']]);
   });
 });

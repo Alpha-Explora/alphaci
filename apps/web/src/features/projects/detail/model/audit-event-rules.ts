@@ -1,4 +1,8 @@
-import type { ProjectAuditEventsResponse } from '@/shared/api/contracts';
+import type {
+  ProjectAuditEvent,
+  ProjectAuditEventsResponse,
+  ProjectAuditGithubSync,
+} from '@/shared/api/contracts';
 
 import { commitTitle } from './commit-list-rules';
 
@@ -25,10 +29,7 @@ export interface AuditRow {
   moreCommits: number;
 }
 
-export interface AuditGithubSync {
-  status: 'ok' | 'stale' | 'failed';
-  syncedAt: string | null;
-}
+export type AuditGithubSync = ProjectAuditGithubSync;
 
 export interface AuditPage {
   enabled: boolean;
@@ -268,22 +269,8 @@ export function auditAbsoluteTime(iso: string): string {
   }).format(at);
 }
 
-function record(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value : null;
-}
-
-const SCOPES: ReadonlyArray<AuditScope> = ['repository', 'project', 'github'];
-
-function scopeOf(scope: unknown, eventCode: string): AuditScope {
-  const known = SCOPES.find((entry) => entry === scope);
-  if (known) return known;
-  return eventCode.startsWith('github.') ? 'github' : 'repository';
 }
 
 function describe(
@@ -307,48 +294,28 @@ function pushCommitsOf(
   return { commits, moreCommits: Math.max(0, size - commits.length) };
 }
 
-function rowFrom(value: unknown): AuditRow | null {
-  const raw = record(value);
-  const id = text(raw?.id);
-  const eventCode = text(raw?.eventCode);
-  const createdAt = text(raw?.createdAt);
-  if (!raw || !id || !eventCode || !createdAt) return null;
-  const metadata = record(raw.metadata) ?? {};
+function rowFrom(event: ProjectAuditEvent): AuditRow {
+  const { eventCode, metadata } = event;
   return {
-    id,
+    id: event.id,
     eventCode,
-    ...describe(eventCode, text(raw.message), metadata),
-    actor: auditActorLabel(text(raw.actorLogin) ?? text(metadata.githubLogin)),
-    createdAt,
-    scope: scopeOf(raw.scope, eventCode),
+    ...describe(eventCode, text(event.message), metadata),
+    actor: auditActorLabel(event.actorLogin ?? text(metadata.githubLogin)),
+    createdAt: event.createdAt,
+    scope: event.scope,
     restored: metadata.backfilledFromOutbox === true,
     ...pushCommitsOf(eventCode, metadata),
   };
 }
 
-const SYNC_STATUSES: ReadonlyArray<AuditGithubSync['status']> = [
-  'ok',
-  'stale',
-  'failed',
-];
-
-export function normalizeGithubSync(value: unknown): AuditGithubSync | null {
-  const raw = record(value);
-  const status = SYNC_STATUSES.find((entry) => entry === raw?.status);
-  if (!status) return null;
-  return { status, syncedAt: text(raw?.syncedAt) };
-}
-
 export function normalizeAuditPage(
-  value: ProjectAuditEventsResponse | unknown,
+  response: ProjectAuditEventsResponse,
 ): AuditPage {
-  const raw = record(value);
-  const items = Array.isArray(raw?.items) ? raw.items : [];
   return {
-    enabled: raw?.enabled !== false,
-    items: items.map(rowFrom).filter((row): row is AuditRow => row !== null),
-    next: text(raw?.next),
-    githubSync: normalizeGithubSync(raw?.githubSync),
+    enabled: response.enabled,
+    items: response.items.map(rowFrom),
+    next: response.next,
+    githubSync: response.githubSync ?? null,
   };
 }
 

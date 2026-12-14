@@ -3,7 +3,25 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { DeploymentLogsConsole } from '../../../../../../src/features/projects/deployment-logs';
 import { timeZoneAbbreviation } from '../../../../../../src/features/projects/deployment-logs/model/log-format';
+import { getDeploymentTargetLogs } from '../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api';
 import { FakeEventSource, line, page } from '../log-fixtures';
+
+jest.mock(
+  '../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api',
+  () => {
+    const actual = jest.requireActual<
+      typeof import('../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api')
+    >(
+      '../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api',
+    );
+    return {
+      ...actual,
+      getDeploymentTargetLogs: jest.fn(actual.getDeploymentTargetLogs),
+    };
+  },
+);
+
+const readLogs = jest.mocked(getDeploymentTargetLogs);
 
 describe('DeploymentLogsConsole', () => {
   let container: HTMLDivElement;
@@ -98,6 +116,9 @@ describe('DeploymentLogsConsole', () => {
       ),
     ).toBe(false);
     const first = FakeEventSource.latest();
+    act(() =>
+      first.emit({ kind: 'snapshot', ...page([], { filters: ['type'] }) }),
+    );
 
     change(select('Log type'), 'build');
     const typed = FakeEventSource.latest();
@@ -122,6 +143,12 @@ describe('DeploymentLogsConsole', () => {
         [
           ...container.querySelectorAll<HTMLElement>('.deploy-logs__notice'),
         ].find((el) => el.textContent?.includes('limiting log reads')) ?? null
+      );
+    }
+
+    function retryButton(): HTMLButtonElement | undefined {
+      return [...container.querySelectorAll('button')].find(
+        (b) => b.textContent === 'Retry',
       );
     }
 
@@ -165,30 +192,48 @@ describe('DeploymentLogsConsole', () => {
       expect(container.querySelectorAll('.deploy-logs__line')).toHaveLength(3);
     });
 
-    it("shows the friendly text, not the raw JSON, for an older backend's 429", () => {
-      render(LIVE);
-      const stream = FakeEventSource.latest();
-      act(() =>
-        stream.emit({
+    it('offers a Retry once the cooldown ends on a fixed range, and reloads it', async () => {
+      jest.useFakeTimers();
+      try {
+        readLogs.mockResolvedValue({
+          ...page([]),
           source: 'unavailable',
-          reason:
-            'Render logs could not be loaded: 429 {"message": "rate limit exceeded"}',
-          logs: [],
-        }),
-      );
-      const text = container.textContent ?? '';
-      expect(text).toContain(
-        'The host is rate-limiting log reads right now. Retry in a minute.',
-      );
-      expect(text).not.toContain('rate limit exceeded');
-      const retry = [...container.querySelectorAll('button')].find(
-        (b) => b.textContent === 'Retry',
-      );
-      expect(retry).toBeDefined();
+          reason: 'Render rate limit exceeded; retry in 2s',
+          rateLimited: true,
+          retryAfterMs: 2_000,
+        });
+        render({
+          startTime: '2026-09-24T09:59:00.000Z',
+          endTime: '2026-09-24T10:05:00.000Z',
+        });
+        await act(async () => {
+          await Promise.resolve();
+        });
+        const text = () => notice()?.textContent?.trim() ?? '';
+        expect(text()).toBe('Render is limiting log reads · try again in 2s');
+        expect(retryButton()).toBeUndefined();
 
-      const before = FakeEventSource.instances.length;
-      act(() => retry?.click());
-      expect(FakeEventSource.instances.length).toBe(before + 1);
+        act(() => {
+          jest.advanceTimersByTime(2_000);
+        });
+        expect(text()).toContain('you can try again now');
+        const calls = readLogs.mock.calls.length;
+        await act(async () => {
+          retryButton()?.click();
+          await Promise.resolve();
+        });
+        expect(readLogs.mock.calls.length).toBe(calls + 1);
+      } finally {
+        readLogs.mockReset();
+        readLogs.mockImplementation(
+          jest.requireActual<
+            typeof import('../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api')
+          >(
+            '../../../../../../src/features/projects/deployment-logs/data/deployment-logs-api',
+          ).getDeploymentTargetLogs,
+        );
+        jest.useRealTimers();
+      }
     });
 
     it('still shows other provider failures as unavailable', () => {

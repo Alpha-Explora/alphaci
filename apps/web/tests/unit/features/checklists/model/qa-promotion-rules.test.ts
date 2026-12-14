@@ -10,34 +10,19 @@ import {
   mergedLabel,
   normalizePromotionMerge,
   normalizePromotionStatus,
-  promotionChecklistState,
   promotionChip,
   promotionMergeError,
   promotionRoute,
   promotionTitle,
   roleCanMerge,
+  UNFILED_REASON,
 } from '../../../../../src/features/checklists/model/qa-promotion-rules';
-import type { QaPromotionChecklist } from '../../../../../src/features/checklists/model/qa-promotion-types';
 import {
   apiErrorWith,
   HEAD_SHA,
   promotionWire,
   readyWire,
 } from '../qa-promotion-fixtures';
-
-function checklist(
-  overrides: Partial<QaPromotionChecklist> = {},
-): QaPromotionChecklist {
-  return {
-    id: 'cl-1',
-    name: 'Smoke',
-    runId: 'run-1',
-    verdict: null,
-    runStatus: 'open',
-    approvedForHead: false,
-    ...overrides,
-  };
-}
 
 describe('normalizePromotionStatus', () => {
   it('reads the contract as sent', () => {
@@ -46,26 +31,8 @@ describe('normalizePromotionStatus', () => {
       qaBranch: 'uat',
       targetBranch: 'main',
       headSha: HEAD_SHA,
-      checklists: [
-        {
-          id: 'cl-1',
-          name: 'Release smoke test',
-          runId: 'run-1',
-          verdict: 'APPROVED',
-          runStatus: 'signed_off',
-          approvedForHead: true,
-        },
-        {
-          id: 'cl-2',
-          name: 'Accessibility pass',
-          runId: null,
-          verdict: null,
-          runStatus: null,
-          approvedForHead: false,
-        },
-      ],
       eligible: false,
-      reasons: ['Accessibility pass has no QA run on uat @ 9f8e7d6.'],
+      reasons: ['QA has not signed the Project off on uat yet.'],
       pullRequest: {
         number: 42,
         url: 'https://github.com/tone/storefront-web/pull/42',
@@ -73,83 +40,26 @@ describe('normalizePromotionStatus', () => {
       },
       canMerge: true,
       canOverride: false,
-      scope: null,
-      deliveryProject: null,
+      scope: 'project',
+      deliveryProject: { id: 'dp-1', name: 'Storefront' },
       run: null,
       repositories: [],
       requirementsChanged: false,
-      repositoryDelivered: null,
+      repositoryDelivered: false,
       iterationDelivered: false,
       iteration: null,
     });
   });
 
-  it.each([undefined, null, 'nope', 42, []])(
-    'degrades %p to a not-ready, read-only status',
-    (input) => {
-      expect(normalizePromotionStatus(input)).toEqual({
-        qaBranch: 'uat',
-        targetBranch: 'main',
-        headSha: null,
-        checklists: [],
-        eligible: false,
-        reasons: [],
-        pullRequest: null,
-        canMerge: false,
-        canOverride: false,
-        scope: null,
-        deliveryProject: null,
-        run: null,
-        repositories: [],
-        requirementsChanged: false,
-        repositoryDelivered: null,
-        iterationDelivered: false,
-        iteration: null,
-      });
-    },
-  );
-
-  it('never reads a truthy non-boolean as eligible or mergeable', () => {
-    const status = normalizePromotionStatus(
-      readyWire({ eligible: 'true', canMerge: 1 }),
-    );
-    expect(status.eligible).toBe(false);
-    expect(status.canMerge).toBe(false);
-  });
-
-  it('drops broken rows, unknown verdicts and anything but https PR links', () => {
-    const status = normalizePromotionStatus(
-      promotionWire({
-        checklists: [
-          { id: '', name: 'no id' },
-          'junk',
-          {
-            id: 'cl-9',
-            verdict: 'MAYBE',
-            runStatus: 'paused',
-            approvedForHead: 'yes',
-          },
-        ],
-        reasons: ['  ', 7, ' Real reason '],
-        pullRequest: { number: 42, url: 'javascript:alert(1)' },
-      }),
-    );
-    expect(status.checklists).toEqual([
-      {
-        id: 'cl-9',
-        name: 'Untitled checklist',
-        runId: null,
-        verdict: null,
-        runStatus: null,
-        approvedForHead: false,
-      },
-    ]);
-    expect(status.reasons).toEqual(['Real reason']);
-    expect(status.pullRequest).toBeNull();
+  it('drops a pull request link that is not https', () => {
     expect(
       normalizePromotionStatus(
         promotionWire({
-          pullRequest: { number: 0, url: 'https://github.com/x/y/pull/0' },
+          pullRequest: {
+            number: 42,
+            url: 'javascript:alert(1)',
+            headSha: HEAD_SHA,
+          },
         }),
       ).pullRequest,
     ).toBeNull();
@@ -157,54 +67,52 @@ describe('normalizePromotionStatus', () => {
 });
 
 describe('normalizePromotionMerge', () => {
+  const PULL_REQUEST = { number: 42, url: 'https://github.com/t/s/pull/42' };
+
   it('reads a merge', () => {
     expect(
       normalizePromotionMerge({
         merged: true,
         sha: 'abc1234ffff',
         message: 'Pull Request successfully merged',
-        pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+        pullRequest: PULL_REQUEST,
+        how: 'merged',
       }),
     ).toEqual({
       merged: true,
       sha: 'abc1234ffff',
       message: 'Pull Request successfully merged',
-      pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+      pullRequest: PULL_REQUEST,
       alreadyInMain: false,
     });
   });
 
-  it("keeps GitHub's refusal text verbatim", () => {
+  it("keeps GitHub's refusal text verbatim, and never shows a sha for a refusal", () => {
     const result = normalizePromotionMerge({
       merged: false,
-      sha: null,
+      sha: 'abc',
       message:
         'At least 1 approving review is required by reviewers with write access.',
-      pullRequest: { number: 42, url: 'https://github.com/t/s/pull/42' },
+      pullRequest: PULL_REQUEST,
+      how: null,
     });
     expect(result.merged).toBe(false);
+    expect(result.sha).toBeNull();
     expect(result.message).toBe(
       'At least 1 approving review is required by reviewers with write access.',
     );
   });
 
-  it('never claims a merge from a partial reply, and never shows a sha for a refusal', () => {
-    expect(normalizePromotionMerge(undefined)).toEqual({
-      merged: false,
-      sha: null,
-      message: 'GitHub did not merge the pull request and gave no reason.',
-      pullRequest: null,
-      alreadyInMain: false,
-    });
-    expect(normalizePromotionMerge({ merged: 'true', sha: 'abc' }).merged).toBe(
-      false,
-    );
+  it('says when main already had the commit', () => {
     expect(
-      normalizePromotionMerge({ merged: false, sha: 'abc' }).sha,
-    ).toBeNull();
-    expect(normalizePromotionMerge({ merged: true }).message).toBe(
-      'Merged into main.',
-    );
+      normalizePromotionMerge({
+        merged: false,
+        sha: null,
+        message: 'main already contains this commit',
+        pullRequest: null,
+        how: 'already_in_main',
+      }).alreadyInMain,
+    ).toBe(true);
   });
 });
 
@@ -238,13 +146,6 @@ describe('promotionChip', () => {
     });
     expect(promotionChip('loading', { eligible: true }).tone).toBe('ready');
   });
-
-  it("never reads ready from anything but the server's exact true", () => {
-    expect(
-      promotionChip('ready', normalizePromotionStatus({ eligible: 'true' }))
-        .tone,
-    ).toBe('blocked');
-  });
 });
 
 describe('labels', () => {
@@ -254,71 +155,25 @@ describe('labels', () => {
     expect(promotionTitle({ eligible: true })).toBe('Ready for production');
     expect(promotionRoute(status)).toBe('uat @ 9f8e7d6 → main');
     expect(promotionRoute({ ...status, headSha: null })).toBe('uat → main');
-    expect(approvedCountLabel(status)).toBe('1 of 2 checklists approved');
-    expect(
-      approvedCountLabel({
-        checklists: [checklist({ approvedForHead: true })],
-      }),
-    ).toBe('1 of 1 checklist approved');
-    expect(approvedCountLabel({ checklists: [] })).toBe('No checklist shared');
-  });
-
-  it.each([
-    [
-      checklist({
-        approvedForHead: true,
-        verdict: 'APPROVED',
-        runStatus: 'signed_off',
-      }),
-      'success',
-      'Approved for this commit',
-      true,
-    ],
-    [
-      checklist({ runId: null, runStatus: null }),
-      'neutral',
-      'Not verified on this commit yet',
-      false,
-    ],
-    [
-      checklist({ runStatus: 'open' }),
-      'brand',
-      'Run in progress — not signed off yet',
-      false,
-    ],
-    [
-      checklist({ runStatus: 'signed_off', verdict: 'REJECTED' }),
-      'danger',
-      'Signed off Rejected',
-      false,
-    ],
-    [
-      checklist({ runStatus: 'signed_off', verdict: 'CONDITIONAL' }),
-      'warning',
-      'Conditional — main needs Approved',
-      false,
-    ],
-    [
-      checklist({ runStatus: 'signed_off', verdict: 'APPROVED' }),
-      'warning',
-      'Approved, but not for this commit',
-      false,
-    ],
-  ])('checklist row %#', (entry, tone, label, approved) => {
-    expect(promotionChecklistState(entry)).toEqual({ tone, label, approved });
+    expect(approvedCountLabel(status)).toBe(
+      'QA has not signed the Project off yet',
+    );
+    expect(approvedCountLabel({ scope: 'unfiled' })).toBe(
+      'Not filed under a Project',
+    );
   });
 
   it("uses the server's reasons, and still gives the rule when it sends none", () => {
     const status = normalizePromotionStatus(promotionWire());
     expect(blockingReasons(status)).toEqual([
-      'Accessibility pass has no QA run on uat @ 9f8e7d6.',
+      'QA has not signed the Project off on uat yet.',
     ]);
     expect(blockingReasons({ ...status, reasons: [] })).toEqual([
-      "Every shared checklist must be signed off Approved on uat's current commit.",
+      'QA must sign the Project off Approved on its current uat build.',
     ]);
-    expect(blockingReasons({ ...status, reasons: [], checklists: [] })).toEqual(
-      ['No QA checklist is shared with this project yet.'],
-    );
+    expect(
+      blockingReasons({ ...status, reasons: [], scope: 'unfiled' }),
+    ).toEqual([UNFILED_REASON]);
     expect(blockingReasons({ ...status, eligible: true })).toEqual([]);
   });
 });
@@ -337,17 +192,16 @@ describe('who may merge, and when', () => {
 
   it('explains a disabled button', () => {
     const ready = normalizePromotionStatus(readyWire());
-    expect(mergeDisabledReason(ready, null)).toBeNull();
-    expect(mergeDisabledReason({ ...ready, eligible: false }, null)).toBe(
-      'Merging opens once every shared checklist is signed off Approved on uat @ 9f8e7d6.',
+    expect(mergeDisabledReason(ready)).toBeNull();
+    expect(mergeDisabledReason({ ...ready, eligible: false })).toBe(
+      'Merging opens once QA signs the Project off Approved on its current uat build.',
     );
-    expect(mergeDisabledReason({ ...ready, headSha: null }, null)).toBe(
+    expect(mergeDisabledReason({ ...ready, headSha: null })).toBe(
       "uat's current commit could not be resolved.",
     );
-    expect(mergeDisabledReason(ready, HEAD_SHA)).toBe(
+    expect(mergeDisabledReason({ ...ready, repositoryDelivered: true })).toBe(
       'uat @ 9f8e7d6 is already merged into main.',
     );
-    expect(mergeDisabledReason(ready, 'some-older-sha')).toBeNull();
   });
 
   it('names the project, commit and pull request in the confirmation', () => {

@@ -212,6 +212,7 @@ export class QaPromotionService {
         pullRequest: outcome.pullRequest
           ? { number: outcome.pullRequest.number, url: outcome.pullRequest.url }
           : null,
+        how: null,
       };
     }
 
@@ -399,7 +400,6 @@ export class QaPromotionService {
             },
           ],
           requirementsChanged: false,
-          checklists: [],
           eligible: false,
           reasons: [UNFILED_REASON],
           pullRequest,
@@ -453,7 +453,6 @@ export class QaPromotionService {
         run: gate.run,
         repositories: gate.repositories,
         requirementsChanged,
-        checklists: this.toChecklists(evaluation),
         eligible: gate.eligible && !delivered,
         reasons: delivered
           ? [
@@ -831,7 +830,7 @@ export class QaPromotionService {
     evaluation: ProjectGateEvaluation,
     via: QaWriteVia,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,
@@ -895,7 +894,7 @@ export class QaPromotionService {
     headSha: string,
     override: GateOverride,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.workspace_id ?? null,
       projectId: project.id,
       actorUserId: actor.userId,

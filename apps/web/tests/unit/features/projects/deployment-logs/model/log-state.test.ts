@@ -7,8 +7,8 @@ import {
 import {
   cooldownEnd,
   DEFAULT_RETRY_AFTER_MS,
-  isRateLimitReason,
   rateLimitNotice,
+  rateLimitRetryNotice,
   secondsUntil,
 } from '../../../../../../src/features/projects/deployment-logs/model/log-rate-limit';
 import { line, page } from '../log-fixtures';
@@ -66,18 +66,6 @@ describe('rate-limit state', () => {
 });
 
 describe('rate-limit helpers', () => {
-  it('recognises a raw provider 429 reason', () => {
-    expect(
-      isRateLimitReason(
-        'Render logs could not be loaded: 429 {"message": "rate limit exceeded"}',
-      ),
-    ).toBe(true);
-    expect(isRateLimitReason('Rate-limited by host')).toBe(true);
-    expect(isRateLimitReason('Render returned 503')).toBe(false);
-    expect(isRateLimitReason('took 4290ms')).toBe(false);
-    expect(isRateLimitReason(null)).toBe(false);
-  });
-
   it('counts whole seconds up, never below zero', () => {
     expect(cooldownEnd(1000, 2500)).toBe(3500);
     expect(secondsUntil(3500, 1000)).toBe(3);
@@ -90,6 +78,15 @@ describe('rate-limit helpers', () => {
     );
     expect(rateLimitNotice('The host', 0)).toBe(
       'The host is limiting log reads · retrying now',
+    );
+  });
+
+  it('words the notice for a fixed range, which waits for a retry', () => {
+    expect(rateLimitRetryNotice('Render', 42)).toBe(
+      'Render is limiting log reads · try again in 42s',
+    );
+    expect(rateLimitRetryNotice('Render', 0)).toBe(
+      'Render is limiting log reads · you can try again now',
     );
   });
 });

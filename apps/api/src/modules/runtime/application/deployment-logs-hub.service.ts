@@ -22,8 +22,6 @@ export const APPEND_TICK_PAGE_CAP = 5;
 
 const LOG_PAGE_LIMIT = 100;
 
-const LEGACY_SHARE_TTL_MS = LOG_STREAM_POLL_INTERVAL_MS - 500;
-
 export interface DeploymentLogsReader {
   provider: string;
   filters: LogFilterKey[];
@@ -32,15 +30,9 @@ export interface DeploymentLogsReader {
   read(query: DeploymentLogsQuery): Promise<DeploymentLogsResponse>;
 }
 
-import type {
-  DeploymentLogStreamEvent,
-  LegacyDeploymentLogStreamEvent,
-} from '@alphaci/api-contracts';
+import type { DeploymentLogStreamEvent } from '@alphaci/api-contracts';
 
-export type {
-  DeploymentLogStreamEvent,
-  LegacyDeploymentLogStreamEvent,
-} from '@alphaci/api-contracts';
+export type { DeploymentLogStreamEvent } from '@alphaci/api-contracts';
 
 interface TailSubscriber {
   out: Subscriber<DeploymentLogStreamEvent>;
@@ -76,7 +68,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
   async read(
     reader: DeploymentLogsReader,
     query: DeploymentLogsQuery,
-    ttlMs = 0,
   ): Promise<DeploymentLogsResponse> {
     const remaining = this.cooldowns.remainingMs(reader.bucketKey);
     if (remaining > 0) {
@@ -85,7 +76,7 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
 
     return this.reads.run(
       `${reader.targetKey}|${stableKey(query)}`,
-      ttlMs,
+      0,
       async () => {
         try {
           const response = await reader.read(query);
@@ -162,77 +153,6 @@ export class DeploymentLogsHubService implements OnModuleDestroy {
           clearTimeout(retryTimer);
         }
         leaveTail?.();
-      };
-    });
-  }
-
-  legacyStream(
-    reader: DeploymentLogsReader,
-    filters: DeploymentLogsQuery,
-  ): Observable<LegacyDeploymentLogStreamEvent> {
-    return new Observable<LegacyDeploymentLogStreamEvent>((out) => {
-      let disposed = false;
-      let busy = false;
-      let announcedUntil = 0;
-
-      const announce = (until: number, retryAfterMs: number): void => {
-        if (announcedUntil !== until) {
-          announcedUntil = until;
-          out.next({
-            source: 'live',
-            rateLimited: true,
-            retryAfterMs,
-            logs: [],
-          });
-        }
-      };
-
-      const tick = async (): Promise<void> => {
-        if (busy) {
-          return;
-        }
-        busy = true;
-        try {
-          const until = this.cooldowns.untilMs(reader.bucketKey);
-          if (until > 0) {
-            announce(until, until - Date.now());
-            return;
-          }
-          const result = await this.read(reader, filters, LEGACY_SHARE_TTL_MS);
-          if (!disposed) {
-            out.next(result);
-          }
-        } catch (err) {
-          if (disposed) {
-            return;
-          }
-          if (err instanceof ProviderRateLimitedError) {
-            announce(
-              this.cooldowns.untilMs(reader.bucketKey),
-              err.retryAfterMs,
-            );
-            return;
-          }
-          out.next({
-            source: 'simulated',
-            reason: err instanceof Error ? err.message : String(err),
-            logs: [],
-          });
-          out.complete();
-        } finally {
-          busy = false;
-        }
-      };
-
-      void tick();
-      const timer = setInterval(() => {
-        void tick();
-      }, LOG_STREAM_POLL_INTERVAL_MS);
-      unrefTimer(timer);
-
-      return () => {
-        disposed = true;
-        clearInterval(timer);
       };
     });
   }

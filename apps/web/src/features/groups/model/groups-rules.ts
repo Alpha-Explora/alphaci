@@ -31,6 +31,14 @@ export function shouldShowAssignmentReconcile(
   return syncState === 'failed' || syncState === 'drift_detected';
 }
 
+export function isAccessNotGranted(
+  githubSyncLive: boolean,
+  assignmentStatus: string,
+): boolean {
+  if (githubSyncLive) return false;
+  return assignmentStatus === 'pending' || assignmentStatus === 'active';
+}
+
 export function shouldShowAssignmentRevoke(
   canManage: boolean,
   desiredState: string,

@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { iterationsRepository } from '../../../../../src/features/checklists/data/iterations-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
-import { qaRunsRepository } from '../../../../../src/features/checklists/data/qa-runs-repository';
+import { qaPromotionRepository } from '../../../../../src/features/checklists/data/qa-promotion-repository';
 import {
   normalizeProjectMyItems,
   normalizeProjectRun,
@@ -22,8 +22,11 @@ import { useStudioRunsViewModel } from '../../../../../src/features/checklists/s
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { apiErrorWith, promotionWire } from '../qa-promotion-fixtures';
 import {
+  feedItemWire,
   headWire,
   itemWire,
+  myItemsWire,
+  currentRunWire,
   projectRunWire,
   runItemWire,
 } from '../requirement-fixtures';
@@ -54,9 +57,9 @@ jest.mock(
 );
 
 jest.mock(
-  '../../../../../src/features/checklists/data/qa-runs-repository',
+  '../../../../../src/features/checklists/data/qa-promotion-repository',
   () => ({
-    qaRunsRepository: { current: jest.fn(), promotion: jest.fn() },
+    qaPromotionRepository: { promotion: jest.fn() },
   }),
 );
 
@@ -74,7 +77,9 @@ jest.mock(
 const repo = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
-const legacy = qaRunsRepository as jest.Mocked<typeof qaRunsRepository>;
+const promotions = qaPromotionRepository as jest.Mocked<
+  typeof qaPromotionRepository
+>;
 const iterations = iterationsRepository as jest.Mocked<
   typeof iterationsRepository
 >;
@@ -152,12 +157,13 @@ describe('useProjectRunViewModel', () => {
 
   it('loads the run on the current heads', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire(),
-        heads: [headWire()],
-        stale: false,
-        requirementsChanged: true,
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ requirementsChanged: true }),
+          heads: [headWire()],
+          stale: false,
+        }),
+      ),
     );
     const vm = hook('dp-1');
     expect(vm.current().status).toBe('loading');
@@ -168,12 +174,14 @@ describe('useProjectRunViewModel', () => {
     expect(vm.current().requirementsChanged).toBe(true);
   });
 
-  it('reads a 404 as unavailable (an older backend) and any other failure as an error', async () => {
+  it('reads a 404 as a Project that is gone and any other failure as a load error', async () => {
     repo.current.mockRejectedValueOnce(apiErrorWith(404));
     const vm = hook('dp-1');
     await flush();
-    expect(vm.current().status).toBe('unavailable');
-    expect(vm.current().error).toBeNull();
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
     repo.current.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());
     await flush();
@@ -183,7 +191,9 @@ describe('useProjectRunViewModel', () => {
 
   it('starts a run, and remembers whether the server created it or found one', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: null, heads: [headWire()] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: null, heads: [headWire()] }),
+      ),
     );
     repo.start.mockResolvedValue({ created: false, run: run() });
     const vm = hook('dp-1');
@@ -197,7 +207,9 @@ describe('useProjectRunViewModel', () => {
   });
 
   it('explains a refused start in product words', async () => {
-    repo.current.mockResolvedValue(normalizeProjectRunCurrent({ run: null }));
+    repo.current.mockResolvedValue(
+      normalizeProjectRunCurrent(currentRunWire({ run: null })),
+    );
     repo.start.mockRejectedValue(
       apiErrorWith(409, { code: 'QA_NO_REQUIREMENTS' }),
     );
@@ -209,7 +221,7 @@ describe('useProjectRunViewModel', () => {
 
   it('adopts a run a write returned, and ignores another run', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -224,7 +236,7 @@ describe('useProjectRunViewModel', () => {
 
   it('refreshes in the background: the run stays on screen until the new one arrives', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -239,9 +251,11 @@ describe('useProjectRunViewModel', () => {
 
     await act(async () =>
       resolve(
-        normalizeProjectRunCurrent({
-          run: projectRunWire({ status: 'signed_off' }),
-        }),
+        normalizeProjectRunCurrent(
+          currentRunWire({
+            run: projectRunWire({ status: 'signed_off' }),
+          }),
+        ),
       ),
     );
     await flush();
@@ -251,7 +265,7 @@ describe('useProjectRunViewModel', () => {
 
   it('falls back to a full reload when a background refresh fails', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -266,7 +280,6 @@ describe('useProjectRunViewModel', () => {
 describe('useProjectVerificationViewModel', () => {
   function hook(value: ProjectQaRun, permissions = ALL) {
     const onRun = jest.fn();
-    const onReload = jest.fn();
     const vm = renderHook(
       () =>
         useProjectVerificationViewModel({
@@ -274,11 +287,10 @@ describe('useProjectVerificationViewModel', () => {
           run: value,
           permissions,
           onRun,
-          onReload,
         }),
       undefined,
     );
-    return { vm, onRun, onReload };
+    return { vm, onRun };
   }
 
   it('saves Passed at once on a Done item', async () => {
@@ -309,8 +321,8 @@ describe('useProjectVerificationViewModel', () => {
 
   it('asks for a severity before Failed (which sends it back to the Developers), then sends it', async () => {
     const value = run();
-    repo.setVerification.mockResolvedValue(null);
-    const { vm, onReload } = hook(value);
+    repo.setVerification.mockResolvedValue(value);
+    const { vm, onRun } = hook(value);
     act(() => vm.current().chooseStatus(value.items[0], 'failed'));
     expect(vm.current().openItemId).toBe('run-item-1');
     expect(repo.setVerification).not.toHaveBeenCalled();
@@ -333,7 +345,7 @@ describe('useProjectVerificationViewModel', () => {
         defectSeverity: 'major',
       },
     );
-    expect(onReload).toHaveBeenCalled();
+    expect(onRun).toHaveBeenCalledWith(value);
     expect(vm.current().openItemId).toBeNull();
   });
 
@@ -361,7 +373,7 @@ describe('useProjectVerificationViewModel', () => {
     expect(vm.current().openItemId).toBeNull();
   });
 
-  it('never sends Blocked or Returned to dev: QA picks Pending, Passed or Failed', async () => {
+  it('never sends Blocked: QA picks Pending, Passed or Failed', async () => {
     const value = run();
     const { vm } = hook(value);
     expect(vm.current().allowedStatuses(value.items[0])).toEqual([
@@ -370,7 +382,6 @@ describe('useProjectVerificationViewModel', () => {
       'failed',
     ]);
     act(() => vm.current().chooseStatus(value.items[0], 'blocked'));
-    act(() => vm.current().chooseStatus(value.items[0], 'returned_to_dev'));
     await flush();
     expect(repo.setVerification).not.toHaveBeenCalled();
   });
@@ -458,15 +469,14 @@ describe('Project sign-off and reopen', () => {
 });
 
 describe('useProjectMyItemsViewModel', () => {
-  const feed = {
+  const feed = feedItemWire({
     requirement: { id: 'req-1', name: 'Pay', kind: 'functional' },
-    item: itemWire(),
-    runId: null,
-    runItem: null,
-  };
+  });
 
   it('loads the four buckets and re-reads after a Progress write', async () => {
-    repo.myItems.mockResolvedValue(normalizeProjectMyItems({ todo: [feed] }));
+    repo.myItems.mockResolvedValue(
+      normalizeProjectMyItems(myItemsWire({ todo: [feed] })),
+    );
     const vm = renderHook(
       () =>
         useProjectMyItemsViewModel({
@@ -490,7 +500,7 @@ describe('useProjectMyItemsViewModel', () => {
     expect(repo.myItems).toHaveBeenCalledTimes(2);
   });
 
-  it('is idle without a Project, unavailable on a 404, an error otherwise', async () => {
+  it('is idle without a Project, and an error on a 404 or any other failure', async () => {
     const idle = renderHook(
       () =>
         useProjectMyItemsViewModel({ deliveryProjectId: null, enabled: true }),
@@ -510,7 +520,10 @@ describe('useProjectMyItemsViewModel', () => {
       undefined,
     );
     await flush();
-    expect(vm.current().status).toBe('unavailable');
+    expect(vm.current().status).toBe('error');
+    expect(vm.current().error).toMatch(
+      /could not be found, or you are no longer in its team/,
+    );
     repo.myItems.mockRejectedValueOnce(apiErrorWith(500));
     act(() => vm.current().reload());
     await flush();
@@ -534,41 +547,38 @@ describe('useStudioRunsViewModel', () => {
           projectId: 'proj-fe',
           appRole: 'qa',
           qaScope: p.scope,
-          branch: 'uat',
         }),
       { scope },
     );
   }
 
-  it('uses the Project run for a repository filed under a Project, and loads no repository run', async () => {
+  it('uses the Project run for a repository filed under a Project', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
-    legacy.promotion.mockResolvedValue(promotionWire());
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);
     await flush();
     expect(vm.current().projectMode).toBe(true);
     expect(vm.current().status).toBe('ready');
-    expect(legacy.current).not.toHaveBeenCalled();
     expect(iterations.current).toHaveBeenCalledWith('dp-1');
   });
 
-  it('falls back to the repository run when the server has no Project runs', async () => {
+  it('stays in Project mode and reports an error when the Project is gone', async () => {
     repo.current.mockRejectedValue(apiErrorWith(404));
-    legacy.promotion.mockResolvedValue(promotionWire());
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);
     await flush();
-    expect(vm.current().projectMode).toBe(false);
-    expect(vm.current().status).toBe('unavailable');
+    expect(vm.current().projectMode).toBe(true);
+    expect(vm.current().status).toBe('error');
     expect(vm.current().delivery.canMergeAll).toBe(false);
   });
 
-  it("waits while the repository's Project is read, then keeps repository runs when it has none", async () => {
-    legacy.promotion.mockResolvedValue(promotionWire());
+  it("waits while the repository's Project is read, then loads no run when it has none", async () => {
+    promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook({ kind: 'pending' });
     await flush();
     expect(vm.current().projectMode).toBe(false);
-    expect(vm.current().checklists.status).toBe('loading');
     vm.rerender({ scope: { kind: 'repository' } });
     await flush();
     expect(repo.current).not.toHaveBeenCalled();

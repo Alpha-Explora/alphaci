@@ -43,31 +43,31 @@ export class DatabaseService implements OnModuleDestroy {
   constructor(private readonly configService: ConfigService) {
     this.config = this.configService.getOrThrow<AppConfig>('app');
 
-    if (!this.config.supabase.dbUrl) {
+    if (!this.config.database.url) {
       this.pool = null;
       this.logger.warn(
-        'DATABASE_URL (or SUPABASE_DB_URL) is missing. Database-backed features are disabled.',
+        'DATABASE_URL is missing. Database-backed features are disabled.',
       );
       return;
     }
 
-    this.logConnectionFingerprint(this.config.supabase.dbUrl);
+    this.logConnectionFingerprint(this.config.database.url);
 
     const sslConfig = postgresSslConfig(
-      this.config.supabase.dbUrl,
-      this.config.supabase.dbCaCert,
+      this.config.database.url,
+      this.config.database.caCert,
     );
 
     const sslMode =
       sslConfig === false
         ? 'disabled (local database)'
         : typeof sslConfig === 'object'
-          ? 'verify with pinned CA (SUPABASE_DB_CA_CERT)'
-          : 'verify against system CA bundle (no SUPABASE_DB_CA_CERT set)';
+          ? 'verify with pinned CA (DATABASE_CA_CERT)'
+          : 'verify against system CA bundle (no DATABASE_CA_CERT set)';
     this.logger.log(`Postgres pool initialising; TLS mode: ${sslMode}`);
 
     this.pool = new Pool({
-      connectionString: this.config.supabase.dbUrl,
+      connectionString: this.config.database.url,
       ssl: sslConfig,
       max: 3,
       connectionTimeoutMillis: 10_000,
@@ -140,7 +140,7 @@ export class DatabaseService implements OnModuleDestroy {
 
     if (code === '28P01' || code === '28000') {
       this.logger.error(
-        `Database rejected credentials (SQLSTATE ${code}). This is a credential/connection problem, not an application bug — verify SUPABASE_DB_URL's user/password against the live Supabase project (e.g. after a password rotation or a deploy with a stale env var).`,
+        `Database rejected credentials (SQLSTATE ${code}). This is a credential/connection problem, not an application bug — verify DATABASE_URL's user/password against the live database (e.g. after a password rotation or a deploy with a stale env var).`,
       );
       return new ServiceUnavailableException(
         'Database authentication failed. The service cannot reach its database.',

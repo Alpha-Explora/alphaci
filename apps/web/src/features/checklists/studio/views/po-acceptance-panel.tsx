@@ -52,7 +52,6 @@ function PoRunCheck({
     run,
     canAccept: permissions.canAccept && !delivered,
     onRun: vm.applyRun,
-    onReload: vm.refresh,
     onChanged,
   });
   return (

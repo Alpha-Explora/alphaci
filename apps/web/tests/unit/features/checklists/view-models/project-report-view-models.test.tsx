@@ -27,7 +27,7 @@ const repo = projectQaRunsRepository as jest.Mocked<
   typeof projectQaRunsRepository
 >;
 const download = downloadBlob as jest.MockedFunction<typeof downloadBlob>;
-const REPORT = normalizeProjectReport(projectReportWire())!;
+const REPORT = normalizeProjectReport(projectReportWire());
 
 let root: Root | null = null;
 
@@ -107,10 +107,12 @@ describe('useProjectQaExportViewModel', () => {
   });
 
   it("saves the server's qa-report/v2 body untouched, under the Project report's file name", async () => {
-    const body = projectReportWire({
-      automatedResults: { verify: null, quality: null },
+    const body = {
+      ...projectReportWire({
+        automatedResults: { verify: null, quality: null },
+      }),
       extra: 'kept',
-    });
+    };
     repo.reportBody.mockResolvedValue(body);
     const vm = renderHook(() =>
       useProjectQaExportViewModel({
@@ -130,21 +132,6 @@ describe('useProjectQaExportViewModel', () => {
     expect(blob?.type).toBe('application/json');
     expect(JSON.parse(await textOf(blob!))).toEqual(body);
     expect(vm().status).toBe('idle');
-  });
-
-  it('fails the download when the body is not a report it can name', async () => {
-    repo.reportBody.mockResolvedValue({ schemaVersion: 'qa-report/v2' });
-    const vm = renderHook(() =>
-      useProjectQaExportViewModel({
-        deliveryProjectId: 'dp-1',
-        runId: 'run-1',
-      }),
-    );
-    await act(async () => {
-      await vm().downloadJson();
-    });
-    expect(download).not.toHaveBeenCalled();
-    expect(vm().status).toBe('failed');
   });
 
   it('says the download failed when the report cannot be read', async () => {

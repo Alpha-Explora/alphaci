@@ -2,8 +2,6 @@ import {
   MERGED_RESULTS_NAME,
   mergedNote,
   namesList,
-  noRunText,
-  notRunText,
   playwrightItemRows,
   playwrightPanelState,
   playwrightTabStatus,
@@ -12,15 +10,16 @@ import {
   projectDispatchWarning,
   projectPlaywrightResults,
   projectVerifySettledSince,
-  repositoryPlaywrightResults,
   resolveStudioColumnTab,
   studioColumnTabKey,
-  UNSUPPORTED_TEXT,
   type PlaywrightResults,
 } from '../../../../../src/features/checklists/model/playwright-tab-rules';
-import { normalizeProjectDispatch } from '../../../../../src/features/checklists/model/project-run-automation-rules';
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import type { ProjectQaRun } from '../../../../../src/features/checklists/model/project-run-types';
+import type {
+  ProjectDispatchResult,
+  QaStageAutomationWire,
+} from '../../../../../src/shared/api/contracts';
 import { normalizeRunAutomation } from '../../../../../src/features/checklists/model/qa-automation-rules';
 import {
   automated,
@@ -28,8 +27,8 @@ import {
   qualitySuccess,
   verifyFailure,
 } from '../qa-automation-fixtures';
-import { qaRun, runItem } from '../qa-run-fixtures';
 import {
+  type ProjectRunWireOverrides,
   projectRunWire,
   runItemWire,
   SHA_BE,
@@ -47,13 +46,11 @@ const VERIFY_API = verifyFailure({
   },
 });
 
-function run(overrides: Record<string, unknown> = {}): ProjectQaRun {
-  const value = normalizeProjectRun(projectRunWire(overrides));
-  if (!value) throw new Error('fixture did not normalise');
-  return value;
+function run(overrides: ProjectRunWireOverrides = {}): ProjectQaRun {
+  return normalizeProjectRun(projectRunWire(overrides));
 }
 
-function withAutomation(overrides: Record<string, unknown> = {}): ProjectQaRun {
+function withAutomation(overrides: ProjectRunWireOverrides = {}): ProjectQaRun {
   return run({
     automation: automation(),
     automationByRepository: [
@@ -88,98 +85,17 @@ describe('Project run automation — normalising', () => {
         runItemWire({ id: 'run-item-2', position: 1 }),
       ],
     });
-    expect(value.automation?.verify?.tests?.passed).toBe(18);
+    expect(value.automation.verify?.tests?.passed).toBe(18);
     expect(value.automationByRepository).toHaveLength(1);
-    expect(value.automationByRepository?.[0].automation.quality?.status).toBe(
+    expect(value.automationByRepository[0].automation.quality?.status).toBe(
       'success',
     );
     expect(value.items[0].automated?.status).toBe('failed');
     expect(value.items[1].automated).toBeNull();
   });
 
-  it('reads an older backend (no fields at all) as null, never a crash', () => {
-    const value = run();
-    expect(value.automation).toBeNull();
-    expect(value.automationByRepository).toBeNull();
-    expect(value.items.every((item) => item.automated === null)).toBe(true);
-  });
-
-  it('reads partial and malformed data as null parts', () => {
-    const value = run({
-      automation: null,
-      automationByRepository: [
-        {
-          projectId: 'proj-fe',
-          repoFullName: 'tone/storefront-web',
-          automation: { verify: { status: 'nonsense' } },
-        },
-        { repoFullName: 'no id' },
-        'junk',
-      ],
-      items: [runItemWire({ automated: { status: 'weird' } })],
-    });
-    expect(value.automation).toEqual({ verify: null, quality: null });
-    expect(value.automationByRepository).toHaveLength(1);
-    expect(
-      value.automationByRepository?.[0].automation.verify?.status,
-    ).toBeNull();
-    expect(value.items[0].automated?.status).toBe('unknown');
-    expect(
-      run({ automationByRepository: 'nope' }).automationByRepository,
-    ).toBeNull();
-  });
-
-  it('normalises the dispatch reply, dropping rows without a repository id', () => {
-    expect(
-      normalizeProjectDispatch({
-        dispatched: [
-          {
-            projectId: 'proj-fe',
-            repoFullName: 'tone/storefront-web',
-            ref: 'uat',
-            headSha: SHA_FE,
-            targetsRunCommit: true,
-          },
-          { ref: 'uat' },
-        ],
-        failed: [
-          {
-            projectId: 'proj-be',
-            repoFullName: 'tone/orders-api',
-            code: 'VERIFY_WORKFLOW_MISSING',
-          },
-        ],
-      }),
-    ).toEqual({
-      dispatched: [
-        {
-          projectId: 'proj-fe',
-          repoFullName: 'tone/storefront-web',
-          ref: 'uat',
-          headSha: SHA_FE,
-          targetsRunCommit: true,
-        },
-      ],
-      failed: [
-        {
-          projectId: 'proj-be',
-          repoFullName: 'tone/orders-api',
-          code: 'VERIFY_WORKFLOW_MISSING',
-          message: 'Playwright could not be started in this repository.',
-        },
-      ],
-    });
-    expect(normalizeProjectDispatch(undefined)).toEqual({
-      dispatched: [],
-      failed: [],
-    });
-  });
-});
-
-describe('Playwright tab — what it lists', () => {
   it('lists each covered repository on the head the run captured', () => {
     const results = projectPlaywrightResults(withAutomation());
-    expect(results.supported).toBe(true);
     expect(
       results.repositories.map((repo) => [
         repo.name,
@@ -206,33 +122,6 @@ describe('Playwright tab — what it lists', () => {
     expect(mergedNote(merged.covers)).toBe(
       'Combined for storefront-web and orders-api: the first report of each stage.',
     );
-  });
-
-  it('is unsupported on an older backend', () => {
-    const results = projectPlaywrightResults(run());
-    expect(results.supported).toBe(false);
-    expect(results.repositories).toEqual([]);
-  });
-
-  it('reads a repository run as one repository on its branch and commit', () => {
-    const results = repositoryPlaywrightResults(
-      qaRun({ automation: automation() }),
-      { projectId: 'project-1', repoFullName: 'tone/storefront-web' },
-    );
-    expect(results.supported).toBe(true);
-    expect(
-      results.repositories.map((repo) => [
-        repo.name,
-        repo.branch,
-        repo.commitSha,
-      ]),
-    ).toEqual([['storefront-web', 'main', qaRun().commitSha]]);
-    expect(
-      repositoryPlaywrightResults(qaRun(), {
-        projectId: 'project-1',
-        repoFullName: null,
-      }).supported,
-    ).toBe(false);
   });
 
   it('orders the requirement ↔ test rows failed first, and marks an inferred pass', () => {
@@ -328,22 +217,6 @@ describe('Playwright tab — what it lists', () => {
       rows.filter((row) => row.id !== 'u').every((row) => row.note === null),
     ).toBe(true);
   });
-
-  it("lists a repository run's automated items", () => {
-    const results = repositoryPlaywrightResults(
-      qaRun({
-        automation: automation(),
-        items: [
-          runItem(0, { title: 'Pays', automated: automated() }),
-          runItem(1, { title: 'Manual' }),
-        ],
-      }),
-      { projectId: 'project-1', repoFullName: 'tone/storefront-web' },
-    );
-    expect(results.items.map((row) => [row.title, row.status])).toEqual([
-      ['Pays', 'failed'],
-    ]);
-  });
 });
 
 function normal(status: 'passed' | 'failed' | 'not_run' | 'unlinked') {
@@ -361,9 +234,10 @@ function normal(status: 'passed' | 'failed' | 'not_run' | 'unlinked') {
   };
 }
 
-function results(verifies: unknown[]): PlaywrightResults {
+function results(
+  verifies: Array<QaStageAutomationWire | null>,
+): PlaywrightResults {
   return {
-    supported: true,
     items: [],
     repositories: verifies.map((verify, index) => ({
       key: String(index),
@@ -373,7 +247,7 @@ function results(verifies: unknown[]): PlaywrightResults {
       covers: [],
       branch: 'uat',
       commitSha: null,
-      automation: normalizeRunAutomation({ verify }),
+      automation: normalizeRunAutomation({ verify, quality: null }),
       checks: [],
     })),
   };
@@ -424,25 +298,40 @@ describe('Playwright tab — the label', () => {
 
   it("says running while any repository's verify stage runs", () => {
     expect(
-      playwrightTabStatus(results([verifyFailure(), { status: 'running' }])),
+      playwrightTabStatus(
+        results([
+          verifyFailure(),
+          verifyFailure({ status: 'running', tests: null }),
+        ]),
+      ),
     ).toMatchObject({ text: 'running', tone: 'running' });
   });
 
   it('falls back to failing / passed when a stage sent no counts', () => {
     expect(
-      playwrightTabStatus(results([{ status: 'failure' }, VERIFY_API])),
+      playwrightTabStatus(
+        results([
+          verifyFailure({ status: 'failure', tests: null }),
+          VERIFY_API,
+        ]),
+      ),
     ).toMatchObject({ text: 'failing', tone: 'failed' });
-    expect(playwrightTabStatus(results([{ status: 'success' }]))).toMatchObject(
-      { text: 'passed', tone: 'passed' },
-    );
     expect(
-      playwrightTabStatus(results([{ status: 'cancelled' }])).text,
+      playwrightTabStatus(
+        results([verifyFailure({ status: 'success', tests: null })]),
+      ),
+    ).toMatchObject({ text: 'passed', tone: 'passed' });
+    expect(
+      playwrightTabStatus(
+        results([verifyFailure({ status: 'cancelled', tests: null })]),
+      ).text,
     ).toBeNull();
   });
 
   it('reads only the verify stage: a quality result alone says nothing', () => {
     const only = results([null]);
     only.repositories[0].automation = normalizeRunAutomation({
+      verify: null,
       quality: qualitySuccess(),
     });
     expect(playwrightTabStatus(only).text).toBeNull();
@@ -450,7 +339,7 @@ describe('Playwright tab — the label', () => {
 });
 
 describe('Playwright tab — which empty state shows', () => {
-  it('loads, then needs a run, then says the server reports nothing, then shows results', () => {
+  it('loads, then needs a run, then shows results', () => {
     expect(playwrightPanelState({ ready: false, results: null })).toBe(
       'loading',
     );
@@ -458,40 +347,29 @@ describe('Playwright tab — which empty state shows', () => {
     expect(
       playwrightPanelState({
         ready: true,
-        results: projectPlaywrightResults(run()),
-      }),
-    ).toBe('unsupported');
-    expect(
-      playwrightPanelState({
-        ready: true,
         results: projectPlaywrightResults(withAutomation()),
       }),
     ).toBe('results');
   });
-
-  it('has the copy the tab shows', () => {
-    expect(notRunText('uat')).toBe("Playwright hasn't run on uat yet");
-    expect(UNSUPPORTED_TEXT).toBe(
-      "This server doesn't report automated results.",
-    );
-    expect(noRunText(true)).toMatch(/Project's QA testing/);
-    expect(noRunText(false)).toMatch(/a QA run/);
-  });
 });
 
 describe('Playwright tab — Run Playwright on a Project run', () => {
-  const started = normalizeProjectDispatch({
+  const started: ProjectDispatchResult = {
     dispatched: [
       {
         projectId: 'proj-fe',
         repoFullName: 'tone/storefront-web',
         ref: 'uat',
+        headSha: SHA_FE,
+        workflowFile: 'qa-verify.yml',
         targetsRunCommit: true,
       },
       {
         projectId: 'proj-be',
         repoFullName: 'tone/orders-api',
         ref: 'uat',
+        headSha: SHA_BE,
+        workflowFile: 'qa-verify.yml',
         targetsRunCommit: false,
       },
     ],
@@ -499,10 +377,11 @@ describe('Playwright tab — Run Playwright on a Project run', () => {
       {
         projectId: 'proj-x',
         repoFullName: 'tone/admin',
+        code: 'VERIFY_WORKFLOW_MISSING',
         message: "This repository's pipeline has no verify workflow yet.",
       },
     ],
-  });
+  };
 
   it('confirms where it started and warns about a moved head and a repository it could not reach', () => {
     expect(projectDispatchConfirmation(started)).toBe(
@@ -529,19 +408,18 @@ describe('Playwright tab — Run Playwright on a Project run', () => {
     const since = Date.parse('2026-09-25T06:00:00.000Z');
     const late = verifyFailure({ reportedAt: '2026-09-25T07:00:00.000Z' });
     const early = verifyFailure({ reportedAt: '2026-09-25T05:00:00.000Z' });
-    const byRepo = (fe: unknown, be: unknown) =>
+    const byRepo = (fe: QaStageAutomationWire, be: QaStageAutomationWire) =>
       run({
-        automation: {},
         automationByRepository: [
           {
             projectId: 'proj-fe',
             repoFullName: 'tone/storefront-web',
-            automation: { verify: fe },
+            automation: { verify: fe, quality: null },
           },
           {
             projectId: 'proj-be',
             repoFullName: 'tone/orders-api',
-            automation: { verify: be },
+            automation: { verify: be, quality: null },
           },
         ],
       });
@@ -564,7 +442,7 @@ describe('Playwright tab — Run Playwright on a Project run', () => {
     ).toBe(true);
     expect(
       projectVerifySettledSince(
-        run({ automation: { verify: late } }),
+        run({ automation: { verify: late, quality: null } }),
         ['proj-fe'],
         since,
       ),

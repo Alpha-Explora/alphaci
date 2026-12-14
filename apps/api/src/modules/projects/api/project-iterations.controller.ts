@@ -23,7 +23,7 @@ import { ProjectIterationsService } from '../application/qa-checklists/project-i
 import { StartIterationDto } from '../application/qa-runs/dto/start-iteration.dto';
 import { ProjectIterationStartService } from '../application/qa-runs/project-iteration-start.service';
 import { QaProjectDeliveryService } from '../application/qa-runs/qa-project-delivery.service';
-import { actorContext, requireUserId } from './qa-runs.controller';
+import { actorContext, requireUserId } from './qa-request-context';
 
 @Controller('delivery-projects/:deliveryProjectId/iterations')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

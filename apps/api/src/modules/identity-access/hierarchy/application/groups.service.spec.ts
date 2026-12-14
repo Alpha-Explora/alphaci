@@ -112,7 +112,7 @@ describe('GroupsService — role enforcement (hard constraint: developer -> 403 
     } as unknown as jest.Mocked<GithubSyncService>;
     auditEventsService = {
       record: jest.fn(),
-      recordProjectEvent: jest.fn(),
+      recordBestEffort: jest.fn(),
     } as unknown as jest.Mocked<AuditEventPublisher>;
     directory = {
       listEligible: jest.fn().mockResolvedValue([]),
@@ -472,7 +472,7 @@ describe('GroupsService — role enforcement (hard constraint: developer -> 403 
     expect(databaseService.withTransaction).toHaveBeenCalled();
     expect(githubSyncService.requestRevokeWithClient).toHaveBeenCalledTimes(1);
     expect(githubSyncService.requestRevoke).not.toHaveBeenCalled();
-    expect(auditEventsService.recordProjectEvent).not.toHaveBeenCalled();
+    expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
   });
 
   const created = {

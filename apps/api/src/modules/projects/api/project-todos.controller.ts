@@ -21,7 +21,7 @@ import {
   UpdateProjectTodoDto,
 } from '../application/qa-checklists/dto/project-todo.dto';
 import { ProjectTodosService } from '../application/qa-checklists/project-todos.service';
-import { actorContext, requireUserId } from './qa-runs.controller';
+import { actorContext, requireUserId } from './qa-request-context';
 
 @Controller('delivery-projects/:deliveryProjectId/todos')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

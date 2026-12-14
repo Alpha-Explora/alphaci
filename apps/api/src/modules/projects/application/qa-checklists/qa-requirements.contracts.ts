@@ -1,9 +1,46 @@
-import type { QaChecklistVerificationType } from './qa-checklists.contracts';
-import type { BacklogPriority } from '../../domain/backlog-schedule.rules';
+import type {
+  QaChecklistVerificationType,
+  QaOverviewDefectCounts,
+  QaOverviewIteration,
+  QaOverviewLatestRun,
+  QaOverviewProjectCounts,
+  QaOverviewPromotion,
+  QaProgress,
+  QaRequirement,
+  QaRequirementItem,
+  QaRequirementKind,
+  QaRequirementList,
+  QaRequirementProgressResult,
+  QaRequirementSummary,
+  QaRequirementTestCase,
+  QaRequirementTestCategory,
+  QaRequirementsOverview,
+  QaStoryTestCases,
+  QaRequirementsOverviewGroup,
+} from '@alphaci/api-contracts';
 
-export type QaRequirementKind = 'functional' | 'system';
+export type {
+  QaDeliveryProjectRef,
+  QaProgress,
+  QaProgressCounts,
+  QaRequirementKind,
+  QaVerificationStatusCounts,
+} from '@alphaci/api-contracts';
 
-export type QaProgress = 'todo' | 'in_progress' | 'done';
+export type RequirementItem = QaRequirementItem;
+export type TestCase = QaRequirementTestCase;
+export type TestCaseCategory = QaRequirementTestCategory;
+export type Requirement = QaRequirement;
+export type RequirementListResult = QaRequirementList;
+export type RequirementProgressResult = QaRequirementProgressResult;
+export type RequirementSummary = QaRequirementSummary;
+export type OverviewDefectCounts = QaOverviewDefectCounts;
+export type OverviewLatestRun = QaOverviewLatestRun;
+export type OverviewProjectCounts = QaOverviewProjectCounts;
+export type OverviewPromotion = QaOverviewPromotion;
+export type OverviewIteration = QaOverviewIteration;
+export type RequirementsOverviewGroup = QaRequirementsOverviewGroup;
+export type RequirementsOverview = QaRequirementsOverview;
 
 export const QA_REQUIREMENT_KINDS: readonly QaRequirementKind[] = [
   'functional',
@@ -22,156 +59,7 @@ export const QA_REQUIREMENT_BATCH_MAX = 20;
 export const QA_TEST_CATEGORIES_MAX = 30;
 export const QA_TEST_CASES_PER_CATEGORY_MAX = 100;
 
-export interface QaVerificationStatusCounts {
-  pending: number;
-  passed: number;
-  failed: number;
-  blocked: number;
-  returned_to_dev: number;
-}
-
-export interface QaProgressCounts {
-  todo: number;
-  in_progress: number;
-  done: number;
-}
-
-export interface RequirementItem {
-  id: string;
-  position: number;
-  title: string;
-  acceptanceCriteria: string | null;
-  verificationType: QaChecklistVerificationType;
-  testIdentifier: string | null;
-  progress: QaProgress;
-  progressBy: { id: string; login: string } | null;
-  progressAt: string | null;
-  rowVersion: number;
-  canSetProgress: boolean;
-  testCategories: TestCaseCategory[];
-  dueDate?: string | null;
-  priority?: BacklogPriority | null;
-}
-
-export interface TestCase {
-  id: string;
-  position: number;
-  title: string;
-  expectedResult: string | null;
-  rowVersion: number;
-}
-
-export interface TestCaseCategory {
-  id: string;
-  position: number;
-  name: string;
-  rowVersion: number;
-  testCases: TestCase[];
-}
-
-export interface StoryTestCases {
-  itemId: string;
-  testCategories: TestCaseCategory[];
-}
-
-export interface Requirement {
-  id: string;
-  kind: QaRequirementKind;
-  deliveryProjectId: string | null;
-  workspaceId: string;
-  name: string;
-  description: string | null;
-  version: number;
-  archivedAt: string | null;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
-  legacyChecklistId: string | null;
-  items: RequirementItem[];
-  progressCounts: QaProgressCounts;
-}
-
-export interface QaDeliveryProjectRef {
-  id: string;
-  name: string;
-  groupId: string;
-}
-
-export interface RequirementListResult {
-  deliveryProject: QaDeliveryProjectRef;
-  requirements: Requirement[];
-  permissions: {
-    canManage: boolean;
-    canSetProgress: boolean;
-    canManageTestCases: boolean;
-  };
-}
-
-export interface RequirementProgressResult {
-  item: RequirementItem;
-  readyForQaNotified: boolean;
-}
-
-export interface RequirementSummary {
-  id: string;
-  kind: QaRequirementKind;
-  name: string;
-  itemCount: number;
-  progressCounts: QaProgressCounts;
-  verification: QaVerificationStatusCounts | null;
-  latestRunStatus: 'open' | 'signed_off' | null;
-  archivedAt: string | null;
-}
-
-export interface OverviewDefectCounts {
-  blocker: number;
-  major: number;
-  minor: number;
-  unrated: number;
-}
-
-export interface OverviewLatestRun {
-  id: string;
-  status: 'open' | 'signed_off';
-  createdAt: string;
-  verdict: 'APPROVED' | 'REJECTED' | 'CONDITIONAL' | null;
-  signedOffAt: string | null;
-  signedOffBy: string | null;
-}
-
-export interface OverviewProjectCounts {
-  readyForQa: number;
-  openDefects: OverviewDefectCounts;
-  members: { developer: number; qa: number };
-}
-
-export interface OverviewPromotion {
-  mergedRepositories: number;
-  totalRepositories: number;
-  lastMergedAt: string | null;
-}
-
-export interface OverviewIteration {
-  number: number;
-  status: 'active' | 'delivered';
-  deliveredAt: string | null;
-}
-
-export interface RequirementsOverviewGroup {
-  deliveryProject: { id: string; name: string };
-  requirements: RequirementSummary[];
-  latestRun: OverviewLatestRun | null;
-  counts: OverviewProjectCounts;
-  promotion: OverviewPromotion | null;
-  iteration: OverviewIteration | null;
-  viewerMembership: 'developer' | 'qa' | null;
-}
-
-export interface RequirementsOverview {
-  groups: RequirementsOverviewGroup[];
-  unassigned: RequirementSummary[];
-  permissions: { canManage: boolean };
-}
+export type StoryTestCases = QaStoryTestCases;
 
 export interface RequirementItemInput {
   title: string;

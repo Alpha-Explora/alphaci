@@ -212,7 +212,7 @@ function setup({
       .fn()
       .mockResolvedValue(new Map([[DP, overviewFacts({ viewerKind: 'qa' })]])),
   } as unknown as jest.Mocked<QaProjectContextService>;
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const { service: iterations, repository: iterationRepository } =
     fakeIterations(iteration);
@@ -314,7 +314,7 @@ describe('QaRequirementsService - who may define requirements', () => {
         progress: 'todo',
         canSetProgress: true,
       });
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({ eventCode: 'qa.requirement.created' }),
       );
     },
@@ -580,16 +580,9 @@ describe('QaRequirementsService reads', () => {
     ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_KIND_INVALID' } });
   });
 
-  it('the overview groups requirements by Project, with unassigned apart and no verification before a run', async () => {
+  it('the overview groups requirements by Project, with no verification before a run', async () => {
     const { service, requirements } = setup({ role: 'qa' });
-    requirements.listByWorkspace.mockResolvedValue([
-      requirementRow(),
-      requirementRow({
-        id: 'req-2',
-        delivery_project_id: null,
-        kind: 'system',
-      }),
-    ]);
+    requirements.listByWorkspace.mockResolvedValue([requirementRow()]);
 
     const overview = await service.overview('group-1', 'qa-1', false);
 
@@ -606,7 +599,6 @@ describe('QaRequirementsService reads', () => {
         }),
       ],
     });
-    expect(overview.unassigned.map((row) => row.id)).toEqual(['req-2']);
     expect(overview.permissions.canManage).toBe(false);
   });
 
@@ -621,7 +613,7 @@ describe('QaRequirementsService reads', () => {
           'run-1',
           [
             runFact({ status: 'passed' }),
-            runFact({ sourceItemId: 'item-2', status: 'in_progress' }),
+            runFact({ sourceItemId: 'item-2', status: 'pending' }),
           ],
         ],
       ]),
@@ -636,7 +628,6 @@ describe('QaRequirementsService reads', () => {
         passed: 1,
         failed: 0,
         blocked: 0,
-        returned_to_dev: 0,
       },
     });
   });
@@ -691,8 +682,8 @@ describe('QaRequirementsService.createBatch', () => {
       progress: 'todo',
       canSetProgress: true,
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledTimes(3);
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledTimes(3);
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.requirement.created' }),
     );
   });
@@ -707,7 +698,7 @@ describe('QaRequirementsService.createBatch', () => {
         requirements: [draft('A'), draft('B')],
       }),
     ).rejects.toThrow('boom');
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('maps a unique violation inside the transaction to REQUIREMENT_NAME_TAKEN with the index', async () => {
@@ -724,7 +715,7 @@ describe('QaRequirementsService.createBatch', () => {
     ).rejects.toMatchObject({
       response: { code: 'REQUIREMENT_NAME_TAKEN', index: 1, statusCode: 409 },
     });
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('refuses a name that collides with an existing active requirement, naming the index', async () => {
@@ -1086,10 +1077,10 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
           [
             runFact({ status: 'failed', defectSeverity: 'blocker' }),
             runFact({ status: 'blocked', defectSeverity: 'blocker' }),
-            runFact({ status: 'returned_to_dev', defectSeverity: 'major' }),
+            runFact({ status: 'failed', defectSeverity: 'major' }),
             runFact({ status: 'failed', defectSeverity: 'minor' }),
             runFact({ status: 'failed', defectSeverity: null }),
-            runFact({ status: 'returned_to_dev', defectSeverity: null }),
+            runFact({ status: 'failed', defectSeverity: null }),
             runFact({ status: 'passed', defectSeverity: 'major' }),
             runFact({ status: 'pending', defectSeverity: 'blocker' }),
           ],
@@ -1126,7 +1117,6 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             done('i-failed'),
             done('i-blocked'),
             done('i-returned'),
-            done('i-legacy'),
             itemRow({ id: 'i-todo', progress: 'todo' }),
             itemRow({ id: 'i-working', progress: 'in_progress' }),
             itemRow({ id: 'i-todo-pending', progress: 'todo' }),
@@ -1147,8 +1137,7 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
             runFact({ sourceItemId: 'i-passed', status: 'passed' }),
             runFact({ sourceItemId: 'i-failed', status: 'failed' }),
             runFact({ sourceItemId: 'i-blocked', status: 'blocked' }),
-            runFact({ sourceItemId: 'i-returned', status: 'returned_to_dev' }),
-            runFact({ sourceItemId: 'i-legacy', status: 'in_progress' }),
+            runFact({ sourceItemId: 'i-returned', status: 'failed' }),
             runFact({ sourceItemId: 'i-todo-pending', status: 'pending' }),
             runFact({ sourceItemId: null, status: 'pending' }),
           ],
@@ -1324,11 +1313,7 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
     const overview = await service.overview('group-1', 'lead-1', false);
 
     expect(overview.groups).toHaveLength(5);
-    expect(Object.keys(overview).sort()).toEqual([
-      'groups',
-      'permissions',
-      'unassigned',
-    ]);
+    expect(Object.keys(overview).sort()).toEqual(['groups', 'permissions']);
     expect(Object.keys(overview.groups[0] ?? {}).sort()).toEqual([
       'counts',
       'deliveryProject',
@@ -1582,7 +1567,7 @@ describe('QaRequirementsService.setItemSchedule - backlog deadlines (phase 4)', 
       priority: 'high',
       rowVersion: 1,
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           change: 'scheduled',

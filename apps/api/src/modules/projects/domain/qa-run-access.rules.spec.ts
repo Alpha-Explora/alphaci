@@ -7,9 +7,7 @@ import {
   canMergeQaPromotion,
   canRecordTestCaseResults,
   canReopenRun,
-  canRequestRetest,
   canSetProgress,
-  canSetReturnedToDev,
   canSetVerification,
   canSignOff,
 } from './qa-run-access.rules';
@@ -22,7 +20,6 @@ const EXPECTED: Array<
   ['canManageRequirements', canManageRequirements, ['admin', 'lead']],
   ['canSetProgress', canSetProgress, ['admin', 'lead', 'member']],
   ['canSetVerification', canSetVerification, ['admin', 'lead', 'qa']],
-  ['canSetReturnedToDev', canSetReturnedToDev, ['admin', 'lead', 'qa']],
   ['canCreateRun', canCreateRun, ['admin', 'lead', 'qa']],
   ['canSignOff', canSignOff, ['admin', 'lead', 'qa']],
   ['canDispatchAutomation', canDispatchAutomation, ['admin', 'lead', 'qa']],
@@ -32,7 +29,6 @@ const EXPECTED: Array<
     canMergeQaPromotion,
     ['admin', 'lead', 'qa', 'member'],
   ],
-  ['canRequestRetest', canRequestRetest, ['admin', 'lead', 'member']],
 ];
 
 describe.each(EXPECTED)('%s', (_name, rule, allowed) => {

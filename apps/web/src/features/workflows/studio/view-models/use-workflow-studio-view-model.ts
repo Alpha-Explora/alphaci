@@ -106,9 +106,15 @@ export function useWorkflowStudioViewModel(options: {
   const requiresProject = !guest && repositoryRequiresProject(appRole);
   const asksForProject =
     requiresProject && createTarget.linkedProjectName === null;
+  const {
+    deploymentOwnershipMode,
+    envProvisioningEnabled,
+    qaChecklistsEnabled,
+  } = useCapabilities();
   const teamProjects = useTeamProjectOptions({
     groupId: createWorkspaceId,
     enabled: requiresProject && activeView === 'setup',
+    featureRuleOn: qaChecklistsEnabled,
   });
   const featuresBlocker = projectFeaturesBlocker(
     createTarget.deliveryProjectIdFor(createWorkspaceId),
@@ -121,7 +127,6 @@ export function useWorkflowStudioViewModel(options: {
   const history = useWorkflowHistory(setStatusMessage);
   const projects = useProvisionedProjects(setStatusMessage);
   const createForm = useCreateProjectForm();
-  const { deploymentOwnershipMode, envProvisioningEnabled } = useCapabilities();
   const github = useGithubInstallations(setStatusMessage, () => undefined);
   const onpremHosting = useOnpremHosting({
     guest,

@@ -1,24 +1,29 @@
 import { ApiError } from '../../../../../src/shared/api/request';
-import { normaliseProjectFolders } from '../../../../../src/features/teams/project-folders/model/project-folder-rules';
-import type {
-  ProjectFoldersResponseWire,
-  ProjectFoldersSnapshot,
-} from '../../../../../src/features/teams/project-folders/model/project-folder-types';
+import {
+  canCreateProjectFolder,
+  canCreateRepositoryInProject,
+} from '../../../../../src/features/groups/model/creation-role-rules';
+import type { AppRole } from '../../../../../src/shared/api/contracts';
+import type { ProjectFoldersSnapshot } from '../../../../../src/features/teams/project-folders/model/project-folder-types';
 
 export const GROUP_ID = 'ws-1';
 
 export function foldersWire(
-  overrides: Partial<ProjectFoldersResponseWire> = {},
-): ProjectFoldersResponseWire {
+  overrides: Partial<ProjectFoldersSnapshot> = {},
+  role: AppRole | null | undefined = 'lead',
+): ProjectFoldersSnapshot {
   return {
     groupId: GROUP_ID,
     canManage: true,
+    canCreateProject: canCreateProjectFolder(role),
+    canCreateRepository: canCreateRepositoryInProject(role),
     folders: [
       {
         deliveryProjectId: 'dp-1',
         systemId: 'sys-1',
         name: 'testfinals',
         createdAt: '2026-09-20T00:00:00.000Z',
+        featureCount: 1,
         repositories: [
           {
             repositoryId: 'repo-fe',
@@ -29,7 +34,7 @@ export function foldersWire(
               id: 'proj-fe',
               role: 'frontend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
           {
@@ -41,7 +46,7 @@ export function foldersWire(
               id: 'proj-be',
               role: 'backend',
               status: 'provisioned',
-              repoShape: 'multi-repo',
+              repoShape: 'multi',
             },
           },
         ],
@@ -51,6 +56,7 @@ export function foldersWire(
         systemId: 'sys-1',
         name: 'wallet',
         createdAt: '2026-09-21T00:00:00.000Z',
+        featureCount: 1,
         repositories: [],
       },
     ],
@@ -69,9 +75,10 @@ export function foldersWire(
 }
 
 export function foldersSnapshot(
-  overrides: Partial<ProjectFoldersResponseWire> = {},
+  overrides: Partial<ProjectFoldersSnapshot> = {},
+  role: AppRole | null | undefined = 'lead',
 ): ProjectFoldersSnapshot {
-  return normaliseProjectFolders(foldersWire(overrides), GROUP_ID);
+  return foldersWire(overrides, role);
 }
 
 export function apiError(status: number, details?: unknown): ApiError {

@@ -2,14 +2,9 @@ import type {
   DeletedRepository,
   DeleteProjectFailure,
   DeleteProjectOutcome,
-  FolderProject,
-  FolderRepository,
   MoveAccessLoss,
-  MoveOutcome,
   ProjectFolder,
-  ProjectFoldersSnapshot,
   RepoRole,
-  UnfiledProject,
 } from './project-folder-types';
 
 import {
@@ -17,7 +12,6 @@ import {
   PROJECT_CREATE_FORBIDDEN_MESSAGE,
   PROJECT_FEATURES_REQUIRED_MESSAGE,
   creationRefusalMessage,
-  readFeatureCount,
   repositoryBlockedByFeatures,
 } from '@/features/groups';
 import { seesProjectAsProduct, studioTabFor } from '@/features/projects/detail';
@@ -35,112 +29,12 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function readString(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback;
-}
-
-function readFlag(value: unknown): boolean | null {
-  return typeof value === 'boolean' ? value : null;
-}
-
 function readOptionalString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
-const ROLES: ReadonlyArray<RepoRole> = [
-  'frontend',
-  'backend',
-  'service',
-  'app',
-];
-
-export function readRole(value: unknown): RepoRole {
-  return ROLES.includes(value as RepoRole) ? (value as RepoRole) : 'app';
-}
-
-function readFolderProject(value: unknown): FolderProject | null {
-  const raw = asRecord(value);
-  const id = readOptionalString(raw?.id);
-  if (!raw || !id) return null;
-  return {
-    id,
-    role: readRole(raw.role),
-    status: readString(raw.status, 'unknown'),
-    repoShape: readOptionalString(raw.repoShape),
-  };
-}
-
-function readRepository(value: unknown): FolderRepository | null {
-  const raw = asRecord(value);
-  const repositoryId = readOptionalString(raw?.repositoryId);
-  if (!raw || !repositoryId) return null;
-  const repoFullName = readOptionalString(raw.repoFullName);
-  return {
-    repositoryId,
-    name: readOptionalString(raw.name) ?? repoFullName ?? 'Unnamed repository',
-    repoFullName,
-    status: readString(raw.status, 'unknown'),
-    project: readFolderProject(raw.project),
-  };
-}
-
 function isPresent<T>(value: T | null): value is T {
   return value !== null;
-}
-
-function readFolder(value: unknown): ProjectFolder | null {
-  const raw = asRecord(value);
-  const deliveryProjectId = readOptionalString(raw?.deliveryProjectId);
-  if (!raw || !deliveryProjectId) return null;
-  return {
-    deliveryProjectId,
-    systemId: readString(raw.systemId),
-    name: readOptionalString(raw.name) ?? 'Untitled Project',
-    createdAt: readOptionalString(raw.createdAt),
-    featureCount: readFeatureCount(raw.featureCount),
-    repositories: asArray(raw.repositories)
-      .map(readRepository)
-      .filter(isPresent),
-  };
-}
-
-function readUnfiled(value: unknown): UnfiledProject | null {
-  const raw = asRecord(value);
-  const id = readOptionalString(raw?.id);
-  if (!raw || !id) return null;
-  const repoFullName = readOptionalString(raw.repoFullName);
-  return {
-    id,
-    name: readOptionalString(raw.name) ?? repoFullName ?? 'Unnamed project',
-    repoFullName,
-    role: readRole(raw.role),
-    status: readString(raw.status, 'unknown'),
-    repoShape: readOptionalString(raw.repoShape),
-  };
-}
-
-export function normaliseProjectFolders(
-  value: unknown,
-  requestedGroupId: string,
-): ProjectFoldersSnapshot {
-  const raw = asRecord(value) ?? {};
-  return {
-    groupId: readOptionalString(raw.groupId) ?? requestedGroupId,
-    canManage: raw.canManage === true,
-    canCreateProject: readFlag(raw.canCreateProject),
-    canCreateRepository: readFlag(raw.canCreateRepository),
-    folders: asArray(raw.folders).map(readFolder).filter(isPresent),
-    unfiled: asArray(raw.unfiled).map(readUnfiled).filter(isPresent),
-  };
-}
-
-export function normaliseMoveOutcome(value: unknown): MoveOutcome {
-  const raw = asRecord(value) ?? {};
-  return {
-    moved: raw.moved !== false,
-    sourceDeliveryProjectId: readOptionalString(raw.sourceDeliveryProjectId),
-    sourceDeliveryProjectEmpty: raw.sourceDeliveryProjectEmpty === true,
-  };
 }
 
 function readDeletedRepository(value: unknown): DeletedRepository | null {
@@ -152,20 +46,6 @@ function readDeletedRepository(value: unknown): DeletedRepository | null {
     name: readOptionalString(raw.name) ?? 'Unnamed repository',
     projectId: readOptionalString(raw.projectId),
     githubRepoDeleted: raw.githubRepoDeleted === true,
-  };
-}
-
-export function normaliseDeleteOutcome(
-  value: unknown,
-  requestedId: string,
-): DeleteProjectOutcome {
-  const raw = asRecord(value) ?? {};
-  return {
-    deliveryProjectId: readOptionalString(raw.deliveryProjectId) ?? requestedId,
-    name: readOptionalString(raw.name) ?? '',
-    deletedRepositories: asArray(raw.deletedRepositories)
-      .map(readDeletedRepository)
-      .filter(isPresent),
   };
 }
 
@@ -265,12 +145,12 @@ export function folderFeatureGate(
     appRole: AppRole | null | undefined;
     canCreateRepository: boolean;
     canManageRequirements: boolean;
+    qaChecklistsEnabled: boolean;
   },
 ): FolderFeatureGate {
-  const blocked = repositoryBlockedByFeatures(
-    caller.appRole,
-    folder.featureCount,
-  );
+  const blocked =
+    caller.qaChecklistsEnabled &&
+    repositoryBlockedByFeatures(caller.appRole, folder.featureCount);
   let addRepository: AddRepositoryState = 'hidden';
   if (caller.canCreateRepository)
     addRepository = blocked ? 'blocked' : 'enabled';

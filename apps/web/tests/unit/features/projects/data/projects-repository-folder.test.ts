@@ -11,40 +11,25 @@ const mockedRequest = request as jest.MockedFunction<typeof request>;
 afterEach(() => jest.clearAllMocks());
 
 describe('projectsRepository.folder', () => {
-  it('reads and normalises GET /projects/:id/folder', async () => {
-    mockedRequest.mockResolvedValue({
+  it('reads GET /projects/:id/folder as the server sends it', async () => {
+    const reply = {
       deliveryProjectId: 'dp-1',
       groupId: 'ws-1',
       name: 'shop',
       repositories: [
         {
-          projectId: 'proj-be',
-          name: 'shop-be',
-          repoFullName: 'Org/shop-be',
-          role: 'backend',
-          status: 'provisioned',
-        },
-        {
           projectId: 'proj-fe',
           name: 'shop-fe',
           repoFullName: 'Org/shop-fe',
-          role: 'frontend',
+          role: 'frontend' as const,
           status: 'provisioned',
         },
       ],
-    });
-    const folder = await projectsRepository.folder('proj 1');
+      canAccessQa: true,
+    };
+    mockedRequest.mockResolvedValue(reply);
+    expect(await projectsRepository.folder('proj 1')).toEqual(reply);
     expect(mockedRequest).toHaveBeenCalledWith('/projects/proj%201/folder');
-    expect(folder?.name).toBe('shop');
-    expect(folder?.repositories.map((repo) => repo.role)).toEqual([
-      'frontend',
-      'backend',
-    ]);
-  });
-
-  it('returns null for a body that is not a folder', async () => {
-    mockedRequest.mockResolvedValue({ unexpected: true });
-    await expect(projectsRepository.folder('proj-1')).resolves.toBeNull();
   });
 
   it('lets a 404 through for the view-model to read as unavailable', async () => {

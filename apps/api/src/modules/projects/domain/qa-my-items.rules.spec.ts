@@ -9,9 +9,6 @@ describe('bucketMyQaItem', () => {
     ['done', 'failed', 'returned'],
     ['in_progress', 'failed', 'returned'],
     ['todo', 'failed', 'returned'],
-    ['done', 'returned_to_dev', 'returned'],
-    ['in_progress', 'returned_to_dev', 'returned'],
-    ['todo', 'returned_to_dev', 'returned'],
     ['in_progress', null, 'inProgress'],
     ['in_progress', 'pending', 'inProgress'],
     ['in_progress', 'passed', 'inProgress'],
@@ -21,7 +18,6 @@ describe('bucketMyQaItem', () => {
     ['done', 'pending', 'readyForQa'],
     ['done', 'passed', null],
     ['done', 'blocked', null],
-    ['done', 'in_progress', null],
   ];
 
   it.each(cases)(

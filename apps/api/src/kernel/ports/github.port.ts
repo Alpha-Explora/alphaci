@@ -1,6 +1,37 @@
-import type { GitHubRepo } from '@alphaci/api-contracts';
+import type {
+  GitHubBranchComparison,
+  GitHubBranchSummary,
+  GitHubContentListing,
+  GitHubPathCommits,
+  GitHubPullRequestCheck,
+  GitHubPullRequestDetail,
+  GitHubPullRequestFile,
+  GitHubPullRequestSummary,
+  GitHubRepo,
+  GitHubRunJob,
+  GitHubWorkflowRunSummary,
+} from '@alphaci/api-contracts';
 
-export type { GitHubRepo } from '@alphaci/api-contracts';
+export type {
+  GitHubBranchComparison,
+  GitHubBranchSummary,
+  GitHubCheckAnnotation,
+  GitHubComparisonCommit,
+  GitHubContentEntry,
+  GitHubContentEntryType,
+  GitHubContentListing,
+  GitHubFileContent,
+  GitHubPathCommit,
+  GitHubPathCommits,
+  GitHubPullRequestCheck,
+  GitHubPullRequestDetail,
+  GitHubPullRequestFile,
+  GitHubPullRequestSummary,
+  GitHubRepo,
+  GitHubRunJob,
+  GitHubRunStep,
+  GitHubWorkflowRunSummary,
+} from '@alphaci/api-contracts';
 
 export interface GithubCreateRepoInput {
   repoName: string;
@@ -30,143 +61,6 @@ export interface GithubRepositoryDeletedEvent {
   repoFullName: string;
 }
 
-export interface GitHubBranchSummary {
-  name: string;
-  protected: boolean;
-  commitSha: string;
-}
-
-export type GitHubContentEntryType = 'file' | 'dir' | 'symlink' | 'submodule';
-
-export interface GitHubContentEntry {
-  name: string;
-  path: string;
-  type: GitHubContentEntryType;
-  size: number;
-  sha: string;
-}
-
-export interface GitHubContentListing {
-  path: string;
-  ref: string;
-  entries: GitHubContentEntry[];
-  file: GitHubFileContent | null;
-}
-
-export interface GitHubFileContent {
-  name: string;
-  path: string;
-  size: number;
-  sha: string;
-  content: string | null;
-  truncated: boolean;
-  htmlUrl: string | null;
-}
-
-export interface GitHubPathCommit {
-  sha: string;
-  shortSha: string;
-  message: string;
-  committedAt: string;
-  authorLogin: string | null;
-  authorName: string | null;
-  authorAvatarUrl: string | null;
-}
-
-export interface GitHubPathCommits {
-  latest: GitHubPathCommit | null;
-  totalCommits: number | null;
-  entries: Record<string, GitHubPathCommit | null>;
-}
-
-export interface GitHubWorkflowRunSummary {
-  id: number;
-  name: string;
-  displayTitle: string;
-  headBranch: string;
-  headSha: string;
-  event: string;
-  status: string;
-  conclusion: string | null;
-  runNumber: number;
-  runAttempt: number;
-  htmlUrl: string;
-  actor: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface GitHubRunStep {
-  name: string;
-  status: string;
-  conclusion: string | null;
-  number: number;
-  startedAt: string | null;
-  completedAt: string | null;
-}
-
-export interface GitHubRunJob {
-  id: number;
-  name: string;
-  status: string;
-  conclusion: string | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  htmlUrl: string | null;
-  steps: GitHubRunStep[];
-}
-
-export interface GitHubPullRequestSummary {
-  number: number;
-  title: string;
-  state: 'open' | 'closed';
-  draft: boolean;
-  merged: boolean;
-  htmlUrl: string;
-  headRef: string;
-  baseRef: string;
-  author: string | null;
-  authorAvatarUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
-  additions: number | null;
-  deletions: number | null;
-  changedFiles: number | null;
-}
-
-export interface GitHubPullRequestDetail extends GitHubPullRequestSummary {
-  mergeable: boolean | null;
-  mergeableState: string;
-  headSha: string;
-  body: string | null;
-}
-
-export interface GitHubCheckAnnotation {
-  path: string;
-  line: number | null;
-  level: string;
-  title: string | null;
-  message: string;
-}
-
-export interface GitHubPullRequestCheck {
-  name: string;
-  status: string;
-  conclusion: string | null;
-  detailsUrl: string | null;
-  startedAt: string | null;
-  completedAt: string | null;
-  id: number | null;
-  kind: 'check-run' | 'status';
-  workflowName: string | null;
-  event: string | null;
-  jobId: number | null;
-  title: string | null;
-  summary: string | null;
-  description: string | null;
-  annotations?: GitHubCheckAnnotation[];
-}
-
 export type GitHubJobLogResult =
   | { status: 'ok'; content: string; truncated: boolean }
   | { status: 'expired' }
@@ -178,35 +72,9 @@ export interface GitHubMergeResult {
   sha: string | null;
 }
 
-export interface GitHubPullRequestFile {
-  filename: string;
-  status: string;
-  additions: number;
-  deletions: number;
-  changes: number;
-  patch: string | null;
-}
-
-export interface GitHubComparisonCommit {
-  sha: string;
-  headline: string;
-  author: string | null;
-  authoredAt: string | null;
-}
-
 export interface GitHubCommitAuthor {
   login: string | null;
   isMergeCommit: boolean;
-}
-
-export interface GitHubBranchComparison {
-  status: 'ahead' | 'behind' | 'diverged' | 'identical';
-  aheadBy: number;
-  behindBy: number;
-  totalCommits: number;
-  commits: GitHubComparisonCommit[];
-  files: GitHubPullRequestFile[];
-  filesTruncated: boolean;
 }
 
 export type GitHubBranchRelation = GitHubBranchComparison['status'];
