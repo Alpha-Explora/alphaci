@@ -12,6 +12,14 @@ import {
 
 export type DeliveryProjectRecord = DeliveryProject;
 
+export interface DeliveryProjectRename {
+  deliveryProjectId: string;
+  groupId: string;
+  previousName: string;
+  name: string;
+  reason: string;
+}
+
 interface DeliveryProjectRow {
   id: string;
   system_id: string;
@@ -249,6 +257,30 @@ export class DeliveryProjectsRepository {
       [systemId],
     );
     return result.rows[0]?.count ?? 0;
+  }
+
+  async claimUnauditedRenames(): Promise<DeliveryProjectRename[]> {
+    const result = await this.databaseService.query<{
+      delivery_project_id: string;
+      group_id: string;
+      previous_name: string;
+      name: string;
+      reason: string;
+    }>(
+      `
+        UPDATE hierarchy.delivery_project_renames
+        SET audited_at = NOW()
+        WHERE audited_at IS NULL
+        RETURNING delivery_project_id, group_id, previous_name, name, reason;
+      `,
+    );
+    return result.rows.map((row) => ({
+      deliveryProjectId: row.delivery_project_id,
+      groupId: row.group_id,
+      previousName: row.previous_name,
+      name: row.name,
+      reason: row.reason,
+    }));
   }
 
   async deleteById(deliveryProjectId: string): Promise<boolean> {

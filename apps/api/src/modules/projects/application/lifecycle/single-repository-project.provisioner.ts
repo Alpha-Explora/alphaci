@@ -9,7 +9,7 @@ import {
   withDefaultCreateDeploymentProvisioning,
   withRepoShapeRootDirectory,
 } from '../../domain/deployment-provisioning.policy';
-import { normalizeRepoShape } from '../../domain/repo-shape';
+import { repoShapeOf } from '../../domain/repo-shape';
 import type { CreateProjectDto } from '../../api/dto/create-project.dto';
 import type { SetupProjectDto } from '../../api/dto/setup-project.dto';
 import type {
@@ -44,7 +44,7 @@ export class SingleRepositoryProjectProvisioner {
     provisioningOwnerLogin: string | undefined,
     dto: CreateProjectDto,
   ): Promise<CreateProjectResponse> {
-    const repoShape = normalizeRepoShape(dto.repoShape);
+    const repoShape = repoShapeOf(dto.repoShape);
     const templateId = this.support.resolveTemplateId(
       dto.projectTypeId,
       dto.workflowRecipeId,
@@ -71,6 +71,7 @@ export class SingleRepositoryProjectProvisioner {
         coverageThreshold: dto.coverageThreshold,
         customOutputFileName: dto.outputFileName,
         hasTestsDirectory: repoShape === 'standalone',
+        hasApiTestCollection: repoShape === 'standalone',
         deploymentProvider: extractDeploymentProvider(
           effectiveDeploymentProvisioning,
           'backend',
@@ -307,6 +308,7 @@ export class SingleRepositoryProjectProvisioner {
         coverageThreshold: dto.coverageThreshold,
         customOutputFileName: dto.outputFileName,
         hasTestsDirectory: input.repoShape === 'standalone',
+        hasApiTestCollection: input.repoShape === 'standalone',
       },
     });
 

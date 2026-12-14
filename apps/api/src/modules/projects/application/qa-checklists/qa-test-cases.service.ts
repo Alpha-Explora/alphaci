@@ -45,7 +45,7 @@ import {
   type StoryTestCases,
 } from './qa-requirements.contracts';
 
-type AuditEventSink = Pick<AuditEventPublisher, 'recordProjectEvent'>;
+type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
 
 const TEST_CASES_CHANGED_EVENT = 'qa.requirement.test_cases_changed';
 
@@ -356,7 +356,7 @@ export class QaTestCasesService {
     scope: StoryScope,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: scope.requirement.workspace_id,
       actorUserId: scope.userId,
       eventCode: TEST_CASES_CHANGED_EVENT,

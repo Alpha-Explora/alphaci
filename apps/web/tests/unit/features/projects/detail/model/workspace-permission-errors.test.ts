@@ -28,7 +28,7 @@ describe('workspacePermissionErrorMessage', () => {
       'Pull requests into main are restricted to the PO Studio promotion flow.',
     ],
     [
-      'ENV_VARS_LEAD_ONLY',
+      'ENV_VARS_ROLE_FORBIDDEN',
       'Developers and admins can change environment variables.',
     ],
     [
@@ -36,7 +36,7 @@ describe('workspacePermissionErrorMessage', () => {
       'Only Product owners and admins can make this change.',
     ],
     [
-      'HOSTING_LEAD_ONLY',
+      'HOSTING_ROLE_FORBIDDEN',
       'Developers and admins can change hosting services and custom domains.',
     ],
     [

@@ -21,7 +21,7 @@ describe('outbox scheduler wiring', () => {
     expect(renderBlueprint).toContain('schedule: "*/1 * * * *"');
     expect(renderBlueprint).toContain('key: OUTBOX_MAX_ATTEMPTS');
     expect(renderBlueprint).toContain('key: OUTBOX_RETRY_DELAY_SECONDS');
-    expect(renderBlueprint).toContain('key: SUPABASE_DB_CA_CERT');
+    expect(renderBlueprint).toContain('key: DATABASE_CA_CERT');
     expect(
       renderBlueprint.match(
         /dockerCommand:\s+node scripts\/process-outbox\.cjs/g,

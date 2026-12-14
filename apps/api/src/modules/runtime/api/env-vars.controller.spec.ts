@@ -154,7 +154,7 @@ describe('EnvVarsController', () => {
     async (_name, call) => {
       const service = makeService();
       service.assertHttpAccess.mockRejectedValue(
-        new ForbiddenException({ code: 'ENV_VARS_LEAD_ONLY' }),
+        new ForbiddenException({ code: 'ENV_VARS_ROLE_FORBIDDEN' }),
       );
       const controller = new EnvVarsController(service);
       const req = { session: { user: { id: 'user-1' } } } as never;

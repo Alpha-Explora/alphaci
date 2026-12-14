@@ -30,7 +30,7 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
         },
       ),
     };
-    const auditEventsService = { recordProjectEvent: jest.fn() };
+    const auditEventsService = { recordBestEffort: jest.fn() };
     const service = new ProjectLifecycleService(
       {} as never,
       projectsRepository as never,
@@ -54,7 +54,7 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
       message: 'Automatic Analysis is disabled.',
     });
     expect(sonar.disableAutomaticAnalysis).toHaveBeenCalledWith('tone_shop-fe');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'project_sonar_autoscan_disabled' }),
     );
   });
@@ -71,7 +71,7 @@ describe('ProjectLifecycleService.disableSonarAutomaticAnalysis', () => {
     await expect(
       service.disableSonarAutomaticAnalysis('project-1', 'user-1'),
     ).resolves.toMatchObject({ disabled: false });
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'project_sonar_autoscan_disable_failed',
       }),

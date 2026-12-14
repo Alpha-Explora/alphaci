@@ -17,9 +17,7 @@ const compose = loadYaml(
 const migrate = compose.services.migrate;
 
 describe('self-hosted compose: migrate', () => {
-  const databaseUrls = ['DATABASE_URL', 'SUPABASE_DB_URL'];
-
-  it.each(FILE_ENV_ALLOW_LIST.filter((key) => !databaseUrls.includes(key)))(
+  it.each(FILE_ENV_ALLOW_LIST.filter((key) => key !== 'DATABASE_URL'))(
     'blanks %s_FILE, which it has no secret mounted for',
     (key) => {
       expect(migrate.environment?.[`${key}_FILE`]).toBe('');

@@ -12,11 +12,11 @@ export function canWriteRepositoryConfiguration(
   return appRole != null && CONFIGURATION_WRITE_ROLES.has(appRole);
 }
 
-export const CONFIGURATION_LEAD_ONLY_NOTE =
+export const CONFIGURATION_ROLE_NOTE =
   'Developers and admins can add or delete variables and secrets.';
 
 const MESSAGES: Readonly<Record<string, string>> = {
-  env_vars_lead_only:
+  env_vars_role_forbidden:
     'Developers and admins can change repository variables and secrets.',
   assignment_role_not_allowed:
     'Only Developers are assigned repositories; QA and leads already see every repository in the team.',

@@ -32,7 +32,7 @@
   "src/modules/pipelines/ci/application/visual-regression.service.ts": 2,
   "src/modules/pipelines/github/infrastructure/github-actions-config.client.ts": 6,
   "src/modules/pipelines/github/infrastructure/github-activity.client.ts": 4,
-  "src/modules/pipelines/github/infrastructure/github-app-tokens.ts": 15,
+  "src/modules/pipelines/github/infrastructure/github-app-tokens.ts": 14,
   "src/modules/pipelines/github/infrastructure/github-branches.client.ts": 7,
   "src/modules/pipelines/github/infrastructure/github-http.ts": 1,
   "src/modules/pipelines/github/infrastructure/github-installation-linker.ts": 5,
@@ -120,7 +120,7 @@
   "src/modules/runtime/application/onprem/onprem-hosts.service.ts": 8,
   "src/modules/runtime/application/onprem/onprem-readiness.service.ts": 2,
   "src/modules/runtime/application/provider-connections.service.ts": 3,
-  "src/modules/runtime/application/release-registry.service.ts": 49,
+  "src/modules/runtime/application/release-registry.service.ts": 46,
   "src/modules/runtime/application/releases.service.ts": 9,
   "src/modules/runtime/infrastructure/providers/render/render-ci-secrets.service.ts": 1,
   "src/modules/runtime/infrastructure/providers/render/render-cost-policy.service.ts": 3,
@@ -130,6 +130,5 @@
   "src/modules/runtime/infrastructure/providers/vercel/vercel-deployment.policy.ts": 3,
   "src/modules/runtime/infrastructure/repositories/onprem-assignments.repository.ts": 14,
   "src/modules/runtime/infrastructure/repositories/onprem-certificates.repository.ts": 2,
-  "src/modules/runtime/infrastructure/repositories/onprem-machines.repository.ts": 10,
-  "src/modules/runtime/infrastructure/repositories/release-registry.repository.ts": 1
+  "src/modules/runtime/infrastructure/repositories/onprem-machines.repository.ts": 10
 }
