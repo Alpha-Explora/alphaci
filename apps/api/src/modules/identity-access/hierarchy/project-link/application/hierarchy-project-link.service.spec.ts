@@ -200,13 +200,13 @@ describe('HierarchyProjectLinkService', () => {
       );
     });
 
-    it('passes chainName through for a naming override without touching the repository name', async () => {
+    it('names the new Project after the caller, without touching the repository name', async () => {
       const { service, link } = build();
-      await service.ensureLink({ ...BASE, chainName: 'payments' });
+      await service.ensureLink({ ...BASE, projectName: 'Payments' });
       expect(link).toHaveBeenCalledWith(
         expect.objectContaining({
           name: 'payments-api',
-          chainName: 'payments',
+          projectName: 'Payments',
         }),
       );
     });
@@ -371,6 +371,17 @@ describe('HierarchyProjectLinkService', () => {
       });
     });
 
+    it('requires a name for a new Project in a team', async () => {
+      const { service, repository } = build();
+      await expect(
+        service.assertProjectNameAvailableForCreate({
+          workspaceId: 'w1',
+          name: '  ',
+        }),
+      ).rejects.toMatchObject({ response: { code: 'PROJECT_NAME_REQUIRED' } });
+      expect(repository.isProjectNameTaken).not.toHaveBeenCalled();
+    });
+
     it('skips personal workspaces (no hierarchy, no Projects)', async () => {
       const { service, repository } = build({
         isTeamWorkspace: jest.fn(() => Promise.resolve(false)),
@@ -386,18 +397,15 @@ describe('HierarchyProjectLinkService', () => {
   });
 
   describe('ensureLink name enforcement', () => {
-    it('passes chainName and enforceUniqueChainName through to the repository', async () => {
-      const { service, link } = build();
-      await service.ensureLink({
-        ...BASE,
-        chainName: 'Payments',
-        enforceUniqueChainName: true,
+    it('propagates a missing Project name (400) instead of swallowing it', async () => {
+      const { ProjectNameRequiredException } = jest.requireActual<
+        typeof import('../../domain/project-name')
+      >('../../domain/project-name');
+      const { service } = build({
+        link: jest.fn(() => Promise.reject(new ProjectNameRequiredException())),
       });
-      expect(link).toHaveBeenCalledWith(
-        expect.objectContaining({
-          chainName: 'Payments',
-          enforceUniqueChainName: true,
-        }),
+      await expect(service.ensureLink(BASE)).rejects.toBeInstanceOf(
+        ProjectNameRequiredException,
       );
     });
 
@@ -411,11 +419,7 @@ describe('HierarchyProjectLinkService', () => {
         ),
       });
       await expect(
-        service.ensureLink({
-          ...BASE,
-          chainName: 'Payments',
-          enforceUniqueChainName: true,
-        }),
+        service.ensureLink({ ...BASE, projectName: 'Payments' }),
       ).rejects.toBeInstanceOf(ProjectNameTakenException);
     });
 

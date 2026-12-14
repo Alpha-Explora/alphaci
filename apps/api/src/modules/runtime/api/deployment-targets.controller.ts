@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -55,6 +56,13 @@ export class DeploymentTargetsController {
     @Param('projectId') projectId: string,
     @Body() body: CreateDeploymentTargetDto,
   ) {
+    if (body.provider === 'onprem-compose') {
+      throw new BadRequestException({
+        code: 'ONPREM_TARGET_MANUAL_CREATE_RETIRED',
+        message:
+          'On-prem targets are created with the project. Assign an enrolled machine to the environment from its Hosting tab.',
+      });
+    }
     return this.service.createDeploymentTarget(
       projectId,
       req.session.user!.id,

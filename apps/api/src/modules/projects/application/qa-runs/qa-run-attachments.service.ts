@@ -86,7 +86,7 @@ export class QaRunAttachmentsService {
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: Pick<
       AuditEventPublisher,
-      'recordProjectEvent'
+      'recordBestEffort'
     >,
   ) {}
 
@@ -443,7 +443,7 @@ export class QaRunAttachmentsService {
     run: QaProjectRunRow,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: project.groupId,
       projectId: await this.projectContext.anchorProjectId(project),
       actorUserId: actor.userId,

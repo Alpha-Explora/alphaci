@@ -41,6 +41,7 @@ import { MeController } from './api/me.controller';
 import { ProjectFoldersController } from './api/project-folders.controller';
 import { ProjectFoldersRepository } from './infrastructure/project-folders.repository';
 import { ProjectFoldersService } from './application/project-folders.service';
+import { ProjectRenameAuditRelay } from './application/project-rename-audit.relay';
 import { RepositoriesController } from './api/repositories.controller';
 import { RepositoriesRepository } from './infrastructure/repositories.repository';
 import { RepositoriesService } from './application/repositories.service';
@@ -80,6 +81,7 @@ import { SystemsService } from './application/systems.service';
     SystemsService,
     DeliveryProjectsRepository,
     DeliveryProjectsService,
+    ProjectRenameAuditRelay,
     DeliveryProjectMembersRepository,
     DeliveryProjectMembersService,
     ProjectFoldersRepository,

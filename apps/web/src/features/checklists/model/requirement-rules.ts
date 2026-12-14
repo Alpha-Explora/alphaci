@@ -36,9 +36,6 @@ export const REQUIREMENT_KINDS: ReadonlyArray<RequirementKind> = [
   'system',
 ];
 
-export const SHOWN_REQUIREMENT_KINDS: ReadonlyArray<RequirementKind> = [
-  'functional',
-];
 export const PROGRESS_VALUES: ReadonlyArray<RequirementProgress> = [
   'todo',
   'in_progress',

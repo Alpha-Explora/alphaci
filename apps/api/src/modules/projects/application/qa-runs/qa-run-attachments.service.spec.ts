@@ -168,7 +168,7 @@ function setup({
     requireProject: jest.fn().mockResolvedValue(project),
     anchorProjectId: jest.fn().mockResolvedValue('p-web'),
   } as unknown as jest.Mocked<QaProjectContextService>;
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
 
   const service = new QaRunAttachmentsService(
     runs,
@@ -250,7 +250,7 @@ describe('QaRunAttachmentsService.add', () => {
       expect(new Date(result.urlExpiresAt).getTime()).toBeGreaterThan(
         Date.now() + 4 * 60 * 1000,
       );
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
           eventCode: 'qa.item.attachment_added',
           actorUserId: 'qa-1',
@@ -612,7 +612,7 @@ describe('QaRunAttachmentsService.remove', () => {
 
     expect(order).toEqual(['row', 'object']);
     expect(storage.remove).toHaveBeenCalledWith([mine.storage_path]);
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         eventCode: 'qa.item.attachment_removed',
         metadata: expect.objectContaining({
@@ -705,7 +705,7 @@ describe('QaRunAttachmentsService.remove', () => {
     await expect(
       service.remove(DP, actor('qa-1'), 'run-1', 'mine'),
     ).resolves.toBeUndefined();
-    expect(audit.recordProjectEvent).toHaveBeenCalledTimes(1);
+    expect(audit.recordBestEffort).toHaveBeenCalledTimes(1);
   });
 });
 

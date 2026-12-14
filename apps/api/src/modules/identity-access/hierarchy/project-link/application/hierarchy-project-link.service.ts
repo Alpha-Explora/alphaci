@@ -9,7 +9,10 @@ import type {
   ProjectFolderLink,
   ProjectLinkPort,
 } from '#kernel/ports/project-link.port';
-import { ProjectNameTakenException } from '../../domain/project-name';
+import {
+  ProjectNameRequiredException,
+  ProjectNameTakenException,
+} from '../../domain/project-name';
 import { DeliveryProjectsRepository } from '../../infrastructure/delivery-projects.repository';
 import { DeliveryProjectMembersService } from '../../application/delivery-project-members.service';
 import { HierarchyAccessService } from '../../application/hierarchy-access.service';
@@ -19,8 +22,7 @@ export interface EnsureProjectLinkInput {
   projectId: string;
   workspaceId: string | null;
   name: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string | undefined;
   repoFullName: string;
   visibility?: string | null;
   createdBy: string;
@@ -129,8 +131,9 @@ export class HierarchyProjectLinkService
         projectId: input.projectId,
         workspaceId: input.workspaceId,
         name,
-        ...(input.chainName !== undefined && { chainName: input.chainName }),
-        ...(input.enforceUniqueChainName && { enforceUniqueChainName: true }),
+        ...(input.projectName !== undefined && {
+          projectName: input.projectName,
+        }),
         repoFullName: input.repoFullName,
         visibility: input.visibility === 'public' ? 'public' : 'private',
         createdBy: input.createdBy,
@@ -151,7 +154,12 @@ export class HierarchyProjectLinkService
       }
       return linked;
     } catch (error) {
-      if (error instanceof ProjectNameTakenException) throw error;
+      if (
+        error instanceof ProjectNameTakenException ||
+        error instanceof ProjectNameRequiredException
+      ) {
+        throw error;
+      }
       this.logger.warn(
         `Could not link project ${input.projectId} into the hierarchy: ${
           error instanceof Error ? error.message : JSON.stringify(error)
@@ -163,10 +171,11 @@ export class HierarchyProjectLinkService
 
   async assertProjectNameAvailableForCreate(input: {
     workspaceId: string;
-    name: string;
+    name: string | undefined;
   }): Promise<void> {
-    const name = input.name.trim();
     if (!(await this.repository.isTeamWorkspace(input.workspaceId))) return;
+    const name = input.name?.trim();
+    if (!name) throw new ProjectNameRequiredException();
     if (await this.repository.isProjectNameTaken(input.workspaceId, name)) {
       throw new ProjectNameTakenException(name);
     }
