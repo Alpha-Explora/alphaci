@@ -26,6 +26,7 @@ import {
   headWire,
   itemWire,
   myItemsWire,
+  currentRunWire,
   projectRunWire,
   runItemWire,
 } from '../requirement-fixtures';
@@ -156,12 +157,13 @@ describe('useProjectRunViewModel', () => {
 
   it('loads the run on the current heads', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire(),
-        heads: [headWire()],
-        stale: false,
-        requirementsChanged: true,
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ requirementsChanged: true }),
+          heads: [headWire()],
+          stale: false,
+        }),
+      ),
     );
     const vm = hook('dp-1');
     expect(vm.current().status).toBe('loading');
@@ -189,7 +191,9 @@ describe('useProjectRunViewModel', () => {
 
   it('starts a run, and remembers whether the server created it or found one', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: null, heads: [headWire()] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: null, heads: [headWire()] }),
+      ),
     );
     repo.start.mockResolvedValue({ created: false, run: run() });
     const vm = hook('dp-1');
@@ -203,7 +207,9 @@ describe('useProjectRunViewModel', () => {
   });
 
   it('explains a refused start in product words', async () => {
-    repo.current.mockResolvedValue(normalizeProjectRunCurrent({ run: null }));
+    repo.current.mockResolvedValue(
+      normalizeProjectRunCurrent(currentRunWire({ run: null })),
+    );
     repo.start.mockRejectedValue(
       apiErrorWith(409, { code: 'QA_NO_REQUIREMENTS' }),
     );
@@ -215,7 +221,7 @@ describe('useProjectRunViewModel', () => {
 
   it('adopts a run a write returned, and ignores another run', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -230,7 +236,7 @@ describe('useProjectRunViewModel', () => {
 
   it('refreshes in the background: the run stays on screen until the new one arrives', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -245,9 +251,11 @@ describe('useProjectRunViewModel', () => {
 
     await act(async () =>
       resolve(
-        normalizeProjectRunCurrent({
-          run: projectRunWire({ status: 'signed_off' }),
-        }),
+        normalizeProjectRunCurrent(
+          currentRunWire({
+            run: projectRunWire({ status: 'signed_off' }),
+          }),
+        ),
       ),
     );
     await flush();
@@ -257,7 +265,7 @@ describe('useProjectRunViewModel', () => {
 
   it('falls back to a full reload when a background refresh fails', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     const vm = hook('dp-1');
     await flush();
@@ -272,7 +280,6 @@ describe('useProjectRunViewModel', () => {
 describe('useProjectVerificationViewModel', () => {
   function hook(value: ProjectQaRun, permissions = ALL) {
     const onRun = jest.fn();
-    const onReload = jest.fn();
     const vm = renderHook(
       () =>
         useProjectVerificationViewModel({
@@ -280,11 +287,10 @@ describe('useProjectVerificationViewModel', () => {
           run: value,
           permissions,
           onRun,
-          onReload,
         }),
       undefined,
     );
-    return { vm, onRun, onReload };
+    return { vm, onRun };
   }
 
   it('saves Passed at once on a Done item', async () => {
@@ -315,8 +321,8 @@ describe('useProjectVerificationViewModel', () => {
 
   it('asks for a severity before Failed (which sends it back to the Developers), then sends it', async () => {
     const value = run();
-    repo.setVerification.mockResolvedValue(null);
-    const { vm, onReload } = hook(value);
+    repo.setVerification.mockResolvedValue(value);
+    const { vm, onRun } = hook(value);
     act(() => vm.current().chooseStatus(value.items[0], 'failed'));
     expect(vm.current().openItemId).toBe('run-item-1');
     expect(repo.setVerification).not.toHaveBeenCalled();
@@ -339,7 +345,7 @@ describe('useProjectVerificationViewModel', () => {
         defectSeverity: 'major',
       },
     );
-    expect(onReload).toHaveBeenCalled();
+    expect(onRun).toHaveBeenCalledWith(value);
     expect(vm.current().openItemId).toBeNull();
   });
 
@@ -548,7 +554,7 @@ describe('useStudioRunsViewModel', () => {
 
   it('uses the Project run for a repository filed under a Project', async () => {
     repo.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     promotions.promotion.mockResolvedValue(promotionWire());
     const vm = hook(project);

@@ -5,6 +5,7 @@ import { projectQaRunsRepository } from '../../../../../src/features/checklists/
 import { requirementsRepository } from '../../../../../src/features/checklists/data/requirements-repository';
 import {
   normalizeProjectMyItems,
+  normalizeProjectRun,
   normalizeProjectRunCurrent,
 } from '../../../../../src/features/checklists/model/project-run-rules';
 import {
@@ -24,6 +25,7 @@ import {
   itemWire,
   myItemsWire,
   projectRequirementsWire,
+  currentRunWire,
   projectRunWire,
   requirementWire,
   runItemWire,
@@ -748,7 +750,9 @@ function RunHarness({ role }: Readonly<{ role: AppRole }>) {
 describe('ProjectRunPanel', () => {
   it('offers Passed only on the item a Developer marked Done', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire(), heads: [] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: projectRunWire(), heads: [] }),
+      ),
     );
     const container = await render(<RunHarness role="qa" />);
     const controls = [
@@ -778,9 +782,13 @@ describe('ProjectRunPanel', () => {
 
   it('records Passed in one click, and opens the details for Failed', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire(), heads: [] }),
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: projectRunWire(), heads: [] }),
+      ),
     );
-    runs.setVerification.mockResolvedValue(null);
+    runs.setVerification.mockResolvedValue(
+      normalizeProjectRun(projectRunWire()),
+    );
     const container = await render(<RunHarness role="qa" />);
     const choose = async (control: HTMLElement, status: string) => {
       const select = control.querySelector<HTMLSelectElement>('select')!;
@@ -814,22 +822,24 @@ describe('ProjectRunPanel', () => {
 
   it('folds a fully passed requirement and filters to what is left to verify', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          items: [
-            runItemWire({ status: 'passed' }),
-            runItemWire({
-              id: 'run-item-2',
-              position: 1,
-              title: 'Checkout works',
-              requirementId: 'req-sys',
-              requirementName: 'Release smoke test',
-              requirementKind: 'system',
-            }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            items: [
+              runItemWire({ status: 'passed' }),
+              runItemWire({
+                id: 'run-item-2',
+                position: 1,
+                title: 'Checkout works',
+                requirementId: 'req-sys',
+                requirementName: 'Release smoke test',
+                requirementKind: 'system',
+              }),
+            ],
+          }),
+          heads: [],
         }),
-        heads: [],
-      }),
+      ),
     );
     const container = await render(<RunHarness role="qa" />);
     const toggles = [
@@ -881,16 +891,18 @@ describe('ProjectRunPanel', () => {
 
   it('shows a Developer the run read-only', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          permissions: {
-            canSetVerification: false,
-            canSignOff: false,
-            canReopen: false,
-            canDispatch: false,
-          },
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            permissions: {
+              canSetVerification: false,
+              canSignOff: false,
+              canReopen: false,
+              canDispatch: false,
+            },
+          }),
         }),
-      }),
+      ),
     );
     const container = await render(<RunHarness role="member" />);
     expect(container.querySelector('.pqa-verify')).toBeNull();
@@ -899,21 +911,23 @@ describe('ProjectRunPanel', () => {
 
   it('names the repository that moved, and offers QA a run on the current heads', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          stale: true,
-          repositories: [
-            headWire(),
-            headWire({
-              projectId: 'proj-be',
-              repoFullName: 'tone/orders-api',
-              runSha: SHA_BE,
-              currentSha: SHA_BE_NEW,
-              moved: true,
-            }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            stale: true,
+            repositories: [
+              headWire(),
+              headWire({
+                projectId: 'proj-be',
+                repoFullName: 'tone/orders-api',
+                runSha: SHA_BE,
+                currentSha: SHA_BE_NEW,
+                moved: true,
+              }),
+            ],
+          }),
         }),
-      }),
+      ),
     );
     const admin = await render(<RunHarness role="admin" />);
     expect(admin.textContent).toContain('This run is stale');
@@ -939,21 +953,23 @@ describe('ProjectRunPanel', () => {
 
   it('says when requirements changed since sign-off', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          status: 'signed_off',
-          requirementsChanged: true,
-          items: [runItemWire({ status: 'passed' })],
-          signoff: {
-            id: 's1',
-            verdict: 'APPROVED',
-            summary: null,
-            conditions: null,
-            signedBy: { id: 'u', login: 'ana-qa' },
-            signedAt: '2026-10-01T10:00:00Z',
-          },
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            status: 'signed_off',
+            requirementsChanged: true,
+            items: [runItemWire({ status: 'passed' })],
+            signoff: {
+              id: 's1',
+              verdict: 'APPROVED',
+              summary: null,
+              conditions: null,
+              signedBy: { id: 'u', login: 'ana-qa' },
+              signedAt: '2026-10-01T10:00:00Z',
+            },
+          }),
         }),
-      }),
+      ),
     );
     const container = await render(<RunHarness role="lead" />);
     expect(container.textContent).toContain(
@@ -964,14 +980,17 @@ describe('ProjectRunPanel', () => {
 
   it('lets QA start the first run and tells a Developer who can', async () => {
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: null,
-        heads: [headWire({ runSha: null })],
-      }),
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: null,
+          heads: [headWire({ runSha: null })],
+        }),
+      ),
     );
     runs.start.mockResolvedValue({
       created: true,
-      run: normalizeProjectRunCurrent({ run: projectRunWire() }).run!,
+      run: normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() }))
+        .run!,
     });
     const qa = await render(<RunHarness role="qa" />);
     expect(qa.textContent).not.toContain('storefront-web');
@@ -1082,7 +1101,7 @@ describe('ProjectQaWorkspace', () => {
   function loadAll(role: AppRole) {
     loadRequirements(role);
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({ run: projectRunWire() }),
+      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
     );
     runs.myItems.mockResolvedValue(normalizeProjectMyItems(myItemsWire({})));
   }
@@ -1222,26 +1241,28 @@ describe('The Project checklist (Developer and Product owner)', () => {
   function loadReturnedRun() {
     loadRequirements('member');
     runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({
-          items: [
-            runItemWire({
-              sourceItemId: 'item-1',
-              status: 'failed',
-              defectSeverity: 'major',
-              notes: 'Card declined',
-              reproductionSteps: 'Pay with the saved Visa',
-              verifiedBy: { id: 'u', login: 'ana-qa' },
-            }),
-            runItemWire({
-              id: 'run-item-2',
-              position: 1,
-              sourceItemId: 'item-2',
-              status: 'pending',
-            }),
-          ],
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({
+            items: [
+              runItemWire({
+                sourceItemId: 'item-1',
+                status: 'failed',
+                defectSeverity: 'major',
+                notes: 'Card declined',
+                reproductionSteps: 'Pay with the saved Visa',
+                verifiedBy: { id: 'u', login: 'ana-qa' },
+              }),
+              runItemWire({
+                id: 'run-item-2',
+                position: 1,
+                sourceItemId: 'item-2',
+                status: 'pending',
+              }),
+            ],
+          }),
         }),
-      }),
+      ),
     );
   }
 

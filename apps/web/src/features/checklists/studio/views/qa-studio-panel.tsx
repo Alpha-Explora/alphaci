@@ -16,7 +16,7 @@ import {
 } from '../../model/playwright-tab-rules';
 import { UNFILED_REASON } from '../../model/qa-promotion-rules';
 import { passedLabel } from '../../model/qa-run-rules';
-import type { QaRunSummaryCounts } from '../../model/qa-run-types';
+import type { ProjectQaRun } from '../../model/project-run-types';
 import {
   REPOSITORY_SCOPE,
   type QaScope,
@@ -178,7 +178,7 @@ function PreviewColumn({
   return <PreviewPane vm={vm} frameRef={frameRef} />;
 }
 
-type DrawerRun = { summary: QaRunSummaryCounts; automation?: unknown };
+type DrawerRun = Pick<ProjectQaRun, 'summary' | 'automation'>;
 
 function PanelHeader({
   title,
@@ -246,7 +246,7 @@ function RailSummary({
   run,
   title,
 }: Readonly<{ run: DrawerRun | null; title: string }>) {
-  const signal = automationSignal(run ? { automation: run.automation } : null);
+  const signal = automationSignal(run);
   const summary = launcherLabel(run, title);
   return (
     <div className="qa-rail__summary" title={summary}>
@@ -557,7 +557,7 @@ function RailTabs({
     },
     playwright: {
       status: playwrightTabStatus(results),
-      signal: automationSignal(run ? { automation: run.automation } : null),
+      signal: automationSignal(run),
     },
   };
   return (

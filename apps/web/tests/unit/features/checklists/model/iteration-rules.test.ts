@@ -15,7 +15,6 @@ import {
   mergeAllSummary,
   normalizeCurrentIteration,
   normalizeIteration,
-  normalizeIterationRef,
   normalizeMergeAll,
   pendingRepositories,
 } from '../../../../../src/features/checklists/model/iteration-rules';
@@ -30,20 +29,6 @@ import {
 import { projectRunWire } from '../requirement-fixtures';
 
 describe('reading versions off the wire', () => {
-  it('reads a ref only when id, number, status and version label are all there', () => {
-    const ref = {
-      id: 'it-1',
-      number: 1,
-      status: 'active',
-      versionLabel: 'v1.0.0',
-    };
-    expect(normalizeIterationRef(ref)).toEqual(ref);
-    expect(normalizeIterationRef({ ...ref, number: 0 })).toBeNull();
-    expect(normalizeIterationRef({ ...ref, status: 'shipped' })).toBeNull();
-    expect(normalizeIterationRef({ ...ref, versionLabel: '' })).toBeNull();
-    expect(normalizeIterationRef(undefined)).toBeNull();
-  });
-
   it('reads who delivered it from the actor', () => {
     const delivered = normalizeIteration(
       iterationWire({
@@ -364,15 +349,17 @@ describe("a delivered iteration's run", () => {
     expect(run.attachments).toEqual({ enabled: true, canAdd: false });
   });
 
-  it('is unchanged on an active version and on an older backend', () => {
+  it('is unchanged on an active version', () => {
     const active = normalizeProjectRun(
       projectRunWire({
-        iteration: { id: 'it-3', number: 3, status: 'active' },
+        iteration: {
+          id: 'it-3',
+          number: 3,
+          status: 'active',
+          versionLabel: 'v3.0.0',
+        },
       }),
-    )!;
+    );
     expect(active.permissions.canSetVerification).toBe(true);
-    const older = normalizeProjectRun(projectRunWire())!;
-    expect(older.iteration).toBeNull();
-    expect(older.permissions.canSetVerification).toBe(true);
   });
 });

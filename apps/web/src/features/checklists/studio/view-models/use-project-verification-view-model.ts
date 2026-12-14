@@ -48,9 +48,8 @@ export function useProjectVerificationViewModel(options: {
   run: ProjectQaRun;
   permissions: ProjectQaRunPermissions;
   onRun: (run: ProjectQaRun) => void;
-  onReload: () => void;
 }): ProjectVerificationViewModel {
-  const { deliveryProjectId, run, permissions, onRun, onReload } = options;
+  const { deliveryProjectId, run, permissions, onRun } = options;
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [draft, setDraft] = useState<QaItemDraft | null>(null);
@@ -93,8 +92,7 @@ export function useProjectVerificationViewModel(options: {
         item.id,
         body,
       );
-      if (saved) onRun(saved);
-      else onReload();
+      onRun(saved);
       if (openItemId === item.id) closeDetails();
     } catch (cause) {
       setError({ itemId: item.id, ...qaActionError(cause, SAVE_ERROR) });

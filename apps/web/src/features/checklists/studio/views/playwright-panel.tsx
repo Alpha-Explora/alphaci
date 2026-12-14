@@ -16,7 +16,6 @@ import {
   notRunText,
   playwrightPanelState,
   repositoryHasResults,
-  UNSUPPORTED_TEXT,
   type PlaywrightItemRow,
   type PlaywrightRepository,
   type PlaywrightResults,
@@ -281,7 +280,7 @@ function useLiveProgress(
   return usePlaywrightLiveViewModel({
     repositories: liveRepositories(results.repositories, viewer.roles),
     branch: results.repositories[0]?.branch ?? PROJECT_RUN_BRANCH,
-    enabled: viewer.active && results.supported,
+    enabled: viewer.active,
     startedAt: controls.startedAt,
     onFinished: controls.refresh,
   });
@@ -304,8 +303,6 @@ function ResultsBody({
 }>) {
   const live = useLiveProgress(results, controls, viewer);
   const canStart = controls.canDispatch && !controls.blockedReason;
-  if (!results.supported)
-    return <Notice title="No automated results" text={UNSUPPORTED_TEXT} />;
   if (viewer.rules.browserOnly && results.repositories.length === 0) {
     return (
       <Notice

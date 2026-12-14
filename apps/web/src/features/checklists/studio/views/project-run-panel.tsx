@@ -503,7 +503,6 @@ function RunBody({
     run,
     permissions,
     onRun: vm.applyRun,
-    onReload: vm.reload,
   });
   const signoff = useProjectSignoffViewModel({
     deliveryProjectId,

@@ -7,7 +7,11 @@ import { normalizeProjectRunCurrent } from '../../../../../src/features/checklis
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
 import type { RunTestCaseWire } from '../../../../../src/shared/api/contracts';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -87,19 +91,21 @@ function Harness() {
 }
 
 function current(testCases: RunTestCaseWire[]) {
-  return normalizeProjectRunCurrent({
-    run: projectRunWire({
-      items: [
-        runItemWire({
-          sourceItemId: 'story-1',
-          testCategories: [
-            { id: 'cat-1', name: 'Happy path', rowVersion: 1, testCases },
-          ],
-        }),
-      ],
+  return normalizeProjectRunCurrent(
+    currentRunWire({
+      run: projectRunWire({
+        items: [
+          runItemWire({
+            sourceItemId: 'story-1',
+            testCategories: [
+              { id: 'cat-1', name: 'Happy path', rowVersion: 1, testCases },
+            ],
+          }),
+        ],
+      }),
+      heads: [],
     }),
-    heads: [],
-  });
+  );
 }
 
 function button(name: string): HTMLButtonElement {

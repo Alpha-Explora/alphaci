@@ -71,7 +71,6 @@ export interface PlaywrightItemRow {
 }
 
 export interface PlaywrightResults {
-  supported: boolean;
   repositories: PlaywrightRepository[];
   items: PlaywrightItemRow[];
 }
@@ -171,13 +170,11 @@ function merged(
 }
 
 export function projectPlaywrightResults(run: ProjectQaRun): PlaywrightResults {
-  const byRepository = run.automationByRepository ?? [];
-  let repositories: PlaywrightRepository[] = [];
-  if (byRepository.length > 0)
-    repositories = byRepository.map((entry) => perRepository(run, entry));
-  else if (run.automation) repositories = [merged(run, run.automation)];
+  const repositories =
+    run.automationByRepository.length > 0
+      ? run.automationByRepository.map((entry) => perRepository(run, entry))
+      : [merged(run, run.automation)];
   return {
-    supported: run.automation !== null || run.automationByRepository !== null,
     repositories,
     items: playwrightItemRows(
       run.items.map((item) => ({
@@ -191,8 +188,7 @@ export function projectPlaywrightResults(run: ProjectQaRun): PlaywrightResults {
   };
 }
 
-export type PlaywrightPanelState =
-  'loading' | 'no-run' | 'unsupported' | 'results';
+export type PlaywrightPanelState = 'loading' | 'no-run' | 'results';
 
 export function playwrightPanelState(input: {
   ready: boolean;
@@ -200,10 +196,8 @@ export function playwrightPanelState(input: {
 }): PlaywrightPanelState {
   if (!input.ready) return 'loading';
   if (!input.results) return 'no-run';
-  return input.results.supported ? 'results' : 'unsupported';
+  return 'results';
 }
-
-export const UNSUPPORTED_TEXT = "This server doesn't report automated results.";
 
 export const NO_RUN_TITLE = 'No QA run yet';
 

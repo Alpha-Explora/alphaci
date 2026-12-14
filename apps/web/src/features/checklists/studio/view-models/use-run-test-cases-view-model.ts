@@ -189,13 +189,7 @@ export function useRunTestCasesViewModel(options: {
     testCase: RunTestCase,
     status: TestCaseStatus,
   ) {
-    if (
-      !canRecord ||
-      busyKey ||
-      status === testCase.status ||
-      testCase.rowVersion === null
-    )
-      return;
+    if (!canRecord || busyKey || status === testCase.status) return;
     const expectedRowVersion = testCase.rowVersion;
     void write(item, testCase.id, RESULT_ERROR, () =>
       projectQaRunsRepository.setTestCaseResult(

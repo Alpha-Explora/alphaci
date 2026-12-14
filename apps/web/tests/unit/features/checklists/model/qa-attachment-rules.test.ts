@@ -2,11 +2,8 @@ import { normalizeProjectReport } from '../../../../../src/features/checklists/m
 import { normalizeProjectRun } from '../../../../../src/features/checklists/model/project-run-rules';
 import {
   anyUrlExpired,
-  attachmentCountFrom,
   attachmentErrorMessage,
-  attachmentRefsFrom,
   attachmentsByItem,
-  attachmentSettingsFrom,
   canAddEvidence,
   canDeleteEvidence,
   CAPTURE_FAILED,
@@ -118,41 +115,6 @@ describe('reading attachments from the wire', () => {
     expect(normalizeAttachmentList([attachmentWire()])).toHaveLength(1);
     expect(normalizeAttachmentList(null)).toEqual([]);
   });
-
-  it("reads the run's answer, and none at all as 'hidden'", () => {
-    expect(attachmentSettingsFrom({ enabled: true, canAdd: true })).toEqual({
-      enabled: true,
-      canAdd: true,
-    });
-    expect(attachmentSettingsFrom({ enabled: false })).toEqual({
-      enabled: false,
-      canAdd: false,
-    });
-    expect(attachmentSettingsFrom({ canAdd: true })).toBeNull();
-    expect(attachmentSettingsFrom(undefined)).toBeNull();
-  });
-
-  it("reads an item's count and the report's frozen refs", () => {
-    expect(attachmentCountFrom(3)).toBe(3);
-    expect(attachmentCountFrom(undefined)).toBeNull();
-    expect(attachmentCountFrom(-1)).toBeNull();
-    expect(
-      attachmentRefsFrom([
-        {
-          id: 'a',
-          caption: ' Shown ',
-          kind: 'evidence',
-          contentType: 'image/png',
-        },
-        { id: '', caption: 'no id' },
-        { id: 'b', kind: 'weird' },
-      ]),
-    ).toEqual([
-      { id: 'a', caption: 'Shown', kind: 'evidence', contentType: 'image/png' },
-      { id: 'b', caption: null, kind: 'evidence', contentType: null },
-    ]);
-    expect(attachmentRefsFrom('nope')).toEqual([]);
-  });
 });
 
 describe('the Project run carries the attachment answers', () => {
@@ -165,23 +127,15 @@ describe('the Project run carries the attachment answers', () => {
           runItemWire({ id: 'run-item-2', position: 1, attachmentCount: 0 }),
         ],
       }),
-    )!;
+    );
     expect(run.attachments).toEqual({ enabled: true, canAdd: false });
     expect(run.items.map((item) => item.attachmentCount)).toEqual([2, 0]);
     expect(run.items[0].attachments).toEqual([]);
   });
 
-  it('an older backend sends neither: the feature is hidden', () => {
-    const run = normalizeProjectRun(projectRunWire())!;
-    expect(run.attachments).toBeNull();
-    expect(showsEvidence(run)).toBe(false);
-    expect(canAddEvidence(run)).toBe(false);
-  });
-
   it("the report's items carry their frozen refs", () => {
     const wire = projectReportWire();
-    const items = (wire.run as { items: Record<string, unknown>[] }).items;
-    items[0].attachments = [
+    wire.run.items[0]!.attachments = [
       {
         id: 'att-1',
         caption: 'Before the fix',
@@ -189,13 +143,13 @@ describe('the Project run carries the attachment answers', () => {
         contentType: 'image/webp',
       },
     ];
-    const report = normalizeProjectReport(wire)!;
+    const report = normalizeProjectReport(wire);
     expect(report.run.items[0].attachments.map((ref) => ref.id)).toEqual([
       'att-1',
     ]);
     expect(reportHasEvidence(report.run.items)).toBe(true);
     expect(
-      reportHasEvidence(normalizeProjectReport(projectReportWire())!.run.items),
+      reportHasEvidence(normalizeProjectReport(projectReportWire()).run.items),
     ).toBe(false);
   });
 });
@@ -208,7 +162,6 @@ describe('who may do what', () => {
     expect(
       showsEvidence({ attachments: { enabled: false, canAdd: true } }),
     ).toBe(false);
-    expect(showsEvidence({ attachments: null })).toBe(false);
   });
 
   it('offers adding only on an open run the server allows', () => {

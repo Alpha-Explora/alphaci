@@ -84,10 +84,9 @@ import { testCaseAuthorsOf } from '../qa-checklists/test-case-authors';
 import { QaAutomationService } from './qa-automation.service';
 import { QaRunAttachmentsService } from './qa-run-attachments.service';
 import { matchAutomatedResult } from './qa-automation-matching';
-import {
-  buildQaProjectReport,
-  type QaProjectReport,
-} from './qa-project-report';
+import { buildQaProjectReport } from './qa-project-report';
+import type { QaProjectReport } from './qa-report.contracts';
+import { frozenRunFrom } from './qa-frozen-run';
 import { toSignoffHistoryEntry } from './qa-report.mapper';
 import { computeSummary, toRunItem, toSignoff } from './qa-run.mappers';
 import { groupRunTestCases } from './qa-run-test-cases';
@@ -356,7 +355,7 @@ export class QaProjectRunsService {
         : null;
     const frozen = activeSignoff !== null;
     const run = frozen
-      ? (activeSignoff.report_json as unknown as ProjectQaRun)
+      ? frozenRunFrom(activeSignoff.report_json)
       : this.withAttachmentRefs(
           await this.getById(project.deliveryProjectId, actor, runId),
           await this.attachments.referencesForRun(runRow.id),

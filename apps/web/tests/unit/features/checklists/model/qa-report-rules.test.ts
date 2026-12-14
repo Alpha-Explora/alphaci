@@ -97,7 +97,7 @@ describe('percentFloor and completion', () => {
 });
 
 describe('items and sign-offs', () => {
-  it('keeps only superseded sign-offs, oldest first (matches the backend Markdown)', () => {
+  it('lists the superseded sign-offs oldest first (matches the backend Markdown)', () => {
     const history = frozenReport().signoffHistory;
     const older = {
       ...history[0],

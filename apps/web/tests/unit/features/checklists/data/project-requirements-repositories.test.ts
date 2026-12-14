@@ -11,7 +11,6 @@ import {
   projectRequirementsWire,
   projectRunWire,
   requirementWire,
-  runItemWire,
 } from '../requirement-fixtures';
 
 jest.mock('../../../../../src/shared/api/request', () => {
@@ -205,10 +204,6 @@ describe('projectQaRunsRepository', () => {
     );
     mockedRequest.mockResolvedValue({ created: false, run: projectRunWire() });
     expect((await projectQaRunsRepository.start('dp-1')).created).toBe(false);
-    mockedRequest.mockResolvedValue({ created: true });
-    await expect(projectQaRunsRepository.start('dp-1')).rejects.toThrow(
-      /did not return/,
-    );
   });
 
   it('reads the Project report as qa-report/v2 JSON, normalised', async () => {
@@ -232,13 +227,6 @@ describe('projectQaRunsRepository', () => {
     );
   });
 
-  it('refuses a report with no run to draw', async () => {
-    mockedRequest.mockResolvedValue({ schemaVersion: 'qa-report/v2' });
-    await expect(
-      projectQaRunsRepository.report('dp-1', 'prun-1'),
-    ).rejects.toThrow(/did not return the QA report/);
-  });
-
   it('reads the Project report as Markdown', async () => {
     mockedRequestText.mockResolvedValue('# QA Report');
     expect(await projectQaRunsRepository.reportMarkdown('dp-1', 'prun-1')).toBe(
@@ -260,13 +248,9 @@ describe('projectQaRunsRepository', () => {
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp-1/qa-runs/prun-1',
     );
-    mockedRequest.mockResolvedValue({});
-    await expect(projectQaRunsRepository.get('dp-1', 'prun-1')).rejects.toThrow(
-      /did not return/,
-    );
   });
 
-  it('records Verification and returns the run, or null when the reply has none', async () => {
+  it('records Verification and returns the run', async () => {
     mockedRequest.mockResolvedValue(projectRunWire());
     const body = { status: 'passed' as const, expectedRowVersion: 1 };
     expect(
@@ -277,7 +261,7 @@ describe('projectQaRunsRepository', () => {
           'run-item-1',
           body,
         )
-      )?.id,
+      ).id,
     ).toBe('prun-1');
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp-1/qa-runs/prun-1/items/run-item-1',
@@ -286,15 +270,6 @@ describe('projectQaRunsRepository', () => {
         body: JSON.stringify(body),
       },
     );
-    mockedRequest.mockResolvedValue({ item: runItemWire() });
-    expect(
-      await projectQaRunsRepository.setVerification(
-        'dp-1',
-        'prun-1',
-        'run-item-1',
-        body,
-      ),
-    ).toBeNull();
   });
 
   it('signs off and reopens', async () => {

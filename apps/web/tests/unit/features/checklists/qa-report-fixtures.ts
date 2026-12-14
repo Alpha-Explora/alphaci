@@ -34,15 +34,6 @@ export function frozenReport(): ReportFixture {
         supersededAt: '2026-09-24T12:00:00.000Z',
         supersededBy: LEAD,
       },
-      {
-        verdict: 'CONDITIONAL',
-        summary: 'Checkout verified on desktop and phone.',
-        conditions: 'Fix the coupon total in the next patch.',
-        signedBy: LEAD,
-        signedAt: '2026-09-25T06:30:00.000Z',
-        supersededAt: null,
-        supersededBy: null,
-      },
     ],
   };
 }

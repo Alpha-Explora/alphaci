@@ -155,7 +155,6 @@ export function useProjectQaExportViewModel(options: {
         runId,
       );
       const named = normalizeProjectReport(body);
-      if (!named) throw new Error('The server did not return the QA report.');
       return { filename: projectReportFilename(named, 'json'), report: body };
     },
     fetchExcel: async () => {

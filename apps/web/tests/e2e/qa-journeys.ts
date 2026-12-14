@@ -38,6 +38,7 @@ import { QA_ERROR_MESSAGES } from '../../src/features/checklists/model/qa-error-
 import type {
   ProjectIterationCurrentWire,
   ProjectIterationWire,
+  ProjectQaRunWire,
   QaPromotionMergeWire,
   QaPromotionStatusWire,
 } from '../../src/shared/api/contracts';
@@ -271,7 +272,7 @@ const VERIFY_FAILURE_NAME =
 const VERIFY_FAILURE_MESSAGE =
   'Expected "Order placed" but the page said "Card declined".';
 
-function defaultAutomation(): Required<QaRunAutomationWire> {
+function defaultAutomation(): QaRunAutomationWire {
   return {
     verify: {
       stage: 'verify',
@@ -440,34 +441,27 @@ interface ProjectRunRow {
   signoff: QaSignoff | null;
 }
 
-interface ProjectQaRunWire {
-  id: string;
-  scope: 'project';
-  deliveryProjectId: string;
-  deliveryProjectName: string;
-  status: 'open' | 'signed_off';
-  createdBy: QaActor;
-  createdAt: string;
-  signoff: QaSignoff | null;
-  repositories: HeadStatusWire[];
-  stale: boolean;
-  requirementsChanged: boolean;
-  items: Array<
-    Omit<ProjectRunItemRow, 'testCaseResults'> & {
-      runId: string;
-      progress: RequirementProgress | null;
-      canUpdate: boolean;
-      testCategories: RunTestCategory[];
-    }
-  >;
-  permissions: {
-    canSetVerification: boolean;
-    canSignOff: boolean;
-    canReopen: boolean;
-    canDispatch: boolean;
-    canManageTestCases: boolean;
-    canRecordTestCases: boolean;
-    canAccept: boolean;
+function runSummary(
+  items: ReadonlyArray<{
+    status: QaRunItemStatus;
+    defectSeverity: QaDefectSeverity | null;
+  }>,
+): ProjectQaRunWire['summary'] {
+  const byStatus: Record<QaRunItemStatus, number> = {
+    pending: 0,
+    passed: 0,
+    failed: 0,
+    blocked: 0,
+  };
+  for (const item of items) byStatus[item.status] += 1;
+  const open = items.filter(
+    (item) => item.status === 'failed' || item.status === 'blocked',
+  );
+  return {
+    total: items.length,
+    byStatus,
+    openDefects: open.length,
+    blockers: open.filter((item) => item.defectSeverity === 'blocker').length,
   };
 }
 
@@ -480,7 +474,7 @@ class QaMockBackend {
   private isSharedTo(checklist: QaChecklist, projectId: string): boolean {
     return (this.repositoryShares.get(checklist.id) ?? []).includes(projectId);
   }
-  automation: Required<QaRunAutomationWire> = defaultAutomation();
+  automation: QaRunAutomationWire = defaultAutomation();
   readonly folders: FolderRow[] = seedFolders();
   moveConflictArmed = false;
   readonly expectedErrors: string[] = [];
@@ -1014,28 +1008,19 @@ class QaMockBackend {
         moved: captured?.sha !== head.sha,
       };
     });
-    const items = run.items.map((item) => {
-      const source =
-        this.requirements
-          .flatMap((row) => row.items)
-          .find((entry) => entry.id === item.sourceItemId) ?? null;
-      const { testCaseResults: _results, ...fields } = item;
-      return {
-        ...fields,
-        runId: run.id,
-        progress: source?.progress ?? null,
-        canUpdate: this.canVerify(),
-        testCategories: this.runTestCategories(item, source),
-      };
-    });
+    const items = run.items.map((item) => this.projectRunItemWire(run, item));
     return {
       id: run.id,
       scope: 'project',
       deliveryProjectId: run.deliveryProjectId,
       deliveryProjectName: folder.name,
+      iteration: null,
+      branch: 'uat',
       status: run.status,
       createdBy: run.createdBy,
       createdAt: run.createdAt,
+      updatedAt: run.signoff?.signedAt ?? run.createdAt,
+      summary: runSummary(items),
       signoff: run.signoff,
       repositories,
       stale: repositories.some((head) => head.moved),
@@ -1050,6 +1035,30 @@ class QaMockBackend {
         canRecordTestCases: run.status === 'open' && this.canWriteTestCases(),
         canAccept: this.mayAccept(run),
       },
+      attachments: { enabled: false, canAdd: false },
+      automation: this.automation,
+      automationByRepository: [],
+    };
+  }
+
+  private projectRunItemWire(
+    run: ProjectRunRow,
+    item: ProjectRunItemRow,
+  ): ProjectQaRunWire['items'][number] {
+    const source =
+      this.requirements
+        .flatMap((row) => row.items)
+        .find((entry) => entry.id === item.sourceItemId) ?? null;
+    const { testCaseResults: _results, ...fields } = item;
+    return {
+      ...fields,
+      runId: run.id,
+      progress: source?.progress ?? null,
+      canUpdate: this.canVerify(),
+      previous: null,
+      automated: null,
+      attachmentCount: 0,
+      testCategories: this.runTestCategories(item, source),
     };
   }
 
@@ -1511,14 +1520,7 @@ class QaMockBackend {
           item: this.requirementItemWire(item),
           runId: runItem && run ? run.id : null,
           runItem:
-            runItem && run
-              ? {
-                  ...runItem,
-                  runId: run.id,
-                  progress: item.progress,
-                  canUpdate: this.canVerify(),
-                }
-              : null,
+            runItem && run ? this.projectRunItemWire(run, runItem) : null,
         };
         if (runItem && OPEN_DEFECT_STATUSES.includes(runItem.status))
           buckets.returned.push(entry);

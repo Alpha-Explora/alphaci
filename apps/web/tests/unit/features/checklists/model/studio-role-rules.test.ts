@@ -22,7 +22,11 @@ import {
   qualitySuccess,
   verifyFailure,
 } from '../qa-automation-fixtures';
-import { projectRunWire, runItemWire } from '../requirement-fixtures';
+import {
+  currentRunWire,
+  projectRunWire,
+  runItemWire,
+} from '../requirement-fixtures';
 
 const ROLES: RepositoryRoles = { 'proj-fe': 'frontend', 'proj-be': 'backend' };
 
@@ -38,63 +42,65 @@ const API_VERIFY = verifyFailure({
 });
 
 function results(): PlaywrightResults {
-  const run = normalizeProjectRunCurrent({
-    run: projectRunWire({
-      automation: automation(),
-      automationByRepository: [
-        {
-          projectId: 'proj-fe',
-          repoFullName: 'tone/storefront-web',
-          automation: automation(),
-        },
-        {
-          projectId: 'proj-be',
-          repoFullName: 'tone/orders-api',
-          automation: { verify: API_VERIFY, quality: qualitySuccess() },
-        },
-      ],
-      items: [
-        runItemWire({
-          id: 'i-browser',
-          title: 'Pays with a saved card',
-          automated: automated(),
-        }),
-        runItemWire({
-          id: 'i-unit',
-          position: 1,
-          title: 'Totals round',
-          automated: automated({
-            source: 'unit_test',
-            stage: 'quality',
-            status: 'passed',
-            failure: null,
+  const run = normalizeProjectRunCurrent(
+    currentRunWire({
+      run: projectRunWire({
+        automation: automation(),
+        automationByRepository: [
+          {
+            projectId: 'proj-fe',
+            repoFullName: 'tone/storefront-web',
+            automation: automation(),
+          },
+          {
+            projectId: 'proj-be',
+            repoFullName: 'tone/orders-api',
+            automation: { verify: API_VERIFY, quality: qualitySuccess() },
+          },
+        ],
+        items: [
+          runItemWire({
+            id: 'i-browser',
+            title: 'Pays with a saved card',
+            automated: automated(),
           }),
-        }),
-        runItemWire({
-          id: 'i-api',
-          position: 2,
-          title: 'Orders API answers',
-          automated: automated({
-            source: 'bruno',
-            stage: 'verify',
-            status: 'passed',
-            failure: null,
+          runItemWire({
+            id: 'i-unit',
+            position: 1,
+            title: 'Totals round',
+            automated: automated({
+              source: 'unit_test',
+              stage: 'quality',
+              status: 'passed',
+              failure: null,
+            }),
           }),
-        }),
-        runItemWire({
-          id: 'i-unsaid',
-          position: 3,
-          title: 'Home loads',
-          automated: automated({
-            source: undefined,
-            stage: undefined,
-            status: 'passed',
-            failure: null,
+          runItemWire({
+            id: 'i-api',
+            position: 2,
+            title: 'Orders API answers',
+            automated: automated({
+              source: 'bruno',
+              stage: 'verify',
+              status: 'passed',
+              failure: null,
+            }),
           }),
-        }),
-      ],
+          runItemWire({
+            id: 'i-unsaid',
+            position: 3,
+            title: 'Home loads',
+            automated: automated({
+              source: undefined,
+              stage: undefined,
+              status: 'passed',
+              failure: null,
+            }),
+          }),
+        ],
+      }),
     }),
-  }).run!;
+  ).run!;
   return projectPlaywrightResults(run);
 }
 
@@ -214,12 +220,14 @@ describe('scopePlaywrightResults', () => {
   });
 
   it("keeps the server's merged result but narrows the repositories it draws checks for", () => {
-    const run = normalizeProjectRunCurrent({
-      run: projectRunWire({
-        automation: automation(),
-        automationByRepository: [],
+    const run = normalizeProjectRunCurrent(
+      currentRunWire({
+        run: projectRunWire({
+          automation: automation(),
+          automationByRepository: [],
+        }),
       }),
-    }).run!;
+    ).run!;
     const scoped = scopePlaywrightResults(
       projectPlaywrightResults(run),
       studioColumnRules('qa'),

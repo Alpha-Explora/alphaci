@@ -1,7 +1,10 @@
 import type {
+  HeadStatusWire,
   MyQaItemsFeedItemWire,
   ProjectMyQaItemsWire,
   ProjectQaRunItemWire,
+  ProjectQaCurrentRunWire,
+  ProjectQaRunWire,
   RequirementsOverviewWire,
   RunTestCaseWire,
   TeamQaRequirementSummary,
@@ -11,7 +14,6 @@ import type {
   RequirementItemWire,
   RequirementWire,
 } from '../../../../src/features/checklists/model/requirement-types';
-import type { HeadStatusWire } from '../../../../src/features/checklists/model/project-run-types';
 
 export const DP_ID = 'dp-1';
 export const SHA_FE = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
@@ -204,17 +206,44 @@ export function runItemWire(
   };
 }
 
+type RunPermissionsWire = ProjectQaRunWire['permissions'];
+
+const NO_RUN_PERMISSIONS: RunPermissionsWire = {
+  canSetVerification: false,
+  canSignOff: false,
+  canReopen: false,
+  canDispatch: false,
+  canManageTestCases: false,
+  canRecordTestCases: false,
+  canAccept: false,
+};
+
+export type ProjectRunWireOverrides = Omit<
+  Partial<ProjectQaRunWire>,
+  'permissions'
+> & { permissions?: Partial<RunPermissionsWire> };
+
 export function projectRunWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: ProjectRunWireOverrides = {},
+): ProjectQaRunWire {
+  const { permissions, ...rest } = overrides;
   return {
     id: 'prun-1',
     scope: 'project',
     deliveryProjectId: DP_ID,
     deliveryProjectName: 'storefront',
+    iteration: null,
+    branch: 'uat',
     status: 'open',
     createdBy: { id: 'user-qa', login: 'ana-qa' },
     createdAt: '2026-10-01T09:00:00.000Z',
+    updatedAt: '2026-10-01T09:00:00.000Z',
+    summary: {
+      total: 2,
+      byStatus: { pending: 2, passed: 0, failed: 0, blocked: 0 },
+      openDefects: 0,
+      blockers: 0,
+    },
     signoff: null,
     repositories: [
       headWire(),
@@ -244,9 +273,24 @@ export function projectRunWire(
       canSignOff: true,
       canReopen: false,
       canDispatch: true,
+      canManageTestCases: true,
+      canRecordTestCases: true,
+      canAccept: false,
     },
-    ...overrides,
+    attachments: { enabled: false, canAdd: false },
+    automation: { verify: null, quality: null },
+    automationByRepository: [],
+    ...rest,
+    ...(permissions
+      ? { permissions: { ...NO_RUN_PERMISSIONS, ...permissions } }
+      : {}),
   };
+}
+
+export function currentRunWire(
+  overrides: Partial<ProjectQaCurrentRunWire> = {},
+): ProjectQaCurrentRunWire {
+  return { run: projectRunWire(), heads: [], stale: false, ...overrides };
 }
 
 export function overviewRequirementWire(

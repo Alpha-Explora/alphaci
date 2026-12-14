@@ -29,7 +29,6 @@ import {
   runFilterCounts,
   runFilterEmptyText,
   runFilterLabel,
-  runFromReply,
   summarizeRunItems,
   verificationPayload,
   visibleRunFilters,
@@ -42,6 +41,7 @@ import {
   headWire,
   itemWire,
   myItemsWire,
+  currentRunWire,
   projectRunWire,
   runItemWire,
   SHA_BE,
@@ -49,8 +49,10 @@ import {
   SHA_FE,
 } from '../requirement-fixtures';
 
-function run(overrides: Record<string, unknown> = {}): ProjectQaRun {
-  return normalizeProjectRun(projectRunWire(overrides))!;
+function run(
+  overrides: Parameters<typeof projectRunWire>[0] = {},
+): ProjectQaRun {
+  return normalizeProjectRun(projectRunWire(overrides));
 }
 
 const OPEN = { status: 'open' as const };
@@ -85,37 +87,7 @@ describe('reading the wire', () => {
     expect(value.summary.byStatus.pending).toBe(2);
   });
 
-  it('degrades a broken run: no id is no run, unknown values become safe defaults', () => {
-    expect(normalizeProjectRun({ items: [] })).toBeNull();
-    const value = normalizeProjectRun({
-      id: 'r',
-      status: 'weird',
-      items: [
-        {
-          id: 'i',
-          title: 'T',
-          status: 'passed',
-          requirementKind: 'epic',
-          progress: '?',
-        },
-        { id: 'x' },
-      ],
-      permissions: { canSetVerification: 'yes' },
-    })!;
-    expect(value.status).toBe('open');
-    expect(value.deliveryProjectName).toBe('Project');
-    expect(value.items).toHaveLength(1);
-    expect(value.items[0]).toMatchObject({
-      requirementKind: 'system',
-      requirementName: 'Requirement',
-      progress: null,
-      rowVersion: null,
-    });
-    expect(value.permissions.canSetVerification).toBeNull();
-    expect(value.signoff).toBeNull();
-  });
-
-  it('reads a sign-off only when it is complete', () => {
+  it('reads a sign-off', () => {
     const signed = run({
       status: 'signed_off',
       signoff: {
@@ -131,7 +103,6 @@ describe('reading the wire', () => {
       verdict: 'APPROVED',
       summary: 'Good',
     });
-    expect(run({ signoff: { id: 's1', verdict: 'MAYBE' } }).signoff).toBeNull();
   });
 
   it('reads heads, deriving moved from differing commits', () => {
@@ -141,7 +112,6 @@ describe('reading the wire', () => {
     ).toBe(true);
     expect(normalizeHeadStatus(headWire({ moved: true }))?.moved).toBe(true);
     expect(normalizeHeadStatus(headWire({ runSha: null }))?.moved).toBe(false);
-    expect(normalizeHeadStatus({ repoFullName: 'x' })).toBeNull();
   });
 
   it('marks a run stale when a repository moved or joined, even without the flag', () => {
@@ -157,37 +127,35 @@ describe('reading the wire', () => {
     expect(run({ stale: true, repositories: [] }).stale).toBe(true);
   });
 
-  it("reads the current-heads answer, falling back to the run's heads", () => {
-    const current = normalizeProjectRunCurrent({
-      run: projectRunWire(),
-      heads: [headWire()],
-      stale: false,
-    });
+  it('reads the current-heads answer', () => {
+    const current = normalizeProjectRunCurrent(
+      currentRunWire({
+        run: projectRunWire(),
+        heads: [headWire()],
+        stale: false,
+      }),
+    );
     expect(current.run?.id).toBe('prun-1');
     expect(current.heads).toHaveLength(1);
     expect(
-      normalizeProjectRunCurrent({
-        run: projectRunWire({ requirementsChanged: true }),
-      }),
-    ).toMatchObject({
-      heads: expect.arrayContaining([
-        expect.objectContaining({ projectId: 'proj-be' }),
-      ]),
-      requirementsChanged: true,
-    });
-    expect(normalizeProjectRunCurrent(undefined)).toEqual({
+      normalizeProjectRunCurrent(
+        currentRunWire({
+          run: projectRunWire({ requirementsChanged: true }),
+          heads: [],
+          stale: false,
+        }),
+      ).requirementsChanged,
+    ).toBe(true);
+    expect(
+      normalizeProjectRunCurrent(
+        currentRunWire({ run: null, heads: [], stale: false }),
+      ),
+    ).toEqual({
       run: null,
       heads: [],
       stale: false,
       requirementsChanged: false,
     });
-  });
-
-  it("finds a run in a write's reply, bare or wrapped", () => {
-    expect(runFromReply(projectRunWire())?.id).toBe('prun-1');
-    expect(runFromReply({ run: projectRunWire() })?.id).toBe('prun-1');
-    expect(runFromReply({ item: runItemWire() })).toBeNull();
-    expect(runFromReply(null)).toBeNull();
   });
 
   it('tallies defects and blockers from the items', () => {
@@ -202,28 +170,17 @@ describe('reading the wire', () => {
 });
 
 describe('who may record Verification', () => {
-  it("lets the run's flags win and the role stand in only when one is missing", () => {
+  it("uses the run's flags, and the role only before a run exists", () => {
     expect(resolveProjectRunPermissions(run(), 'member')).toEqual({
       canSetVerification: true,
       canSignOff: true,
       canReopen: false,
       canDispatch: true,
-      canManageTestCases: false,
-      canRecordTestCases: false,
+      canManageTestCases: true,
+      canRecordTestCases: true,
       canAccept: false,
     });
-    const unflagged = {
-      permissions: {
-        canSetVerification: null,
-        canSignOff: null,
-        canReopen: null,
-        canDispatch: null,
-        canManageTestCases: null,
-        canRecordTestCases: null,
-        canAccept: null,
-      },
-    };
-    expect(resolveProjectRunPermissions(unflagged, 'member')).toEqual({
+    expect(resolveProjectRunPermissions(null, 'member')).toEqual({
       canSetVerification: false,
       canSignOff: false,
       canReopen: false,
@@ -232,25 +189,17 @@ describe('who may record Verification', () => {
       canRecordTestCases: false,
       canAccept: false,
     });
-    expect(resolveProjectRunPermissions(unflagged, 'lead')).toEqual({
+    expect(resolveProjectRunPermissions(null, 'lead')).toMatchObject({
       canSetVerification: true,
-      canSignOff: true,
       canReopen: true,
-      canDispatch: true,
-      canManageTestCases: false,
-      canRecordTestCases: false,
-      canAccept: false,
     });
-    expect(
-      resolveProjectRunPermissions(unflagged, 'qa').canManageTestCases,
-    ).toBe(true);
-    expect(
-      resolveProjectRunPermissions(unflagged, 'qa').canRecordTestCases,
-    ).toBe(true);
-    expect(resolveProjectRunPermissions(null, 'qa').canReopen).toBe(false);
+    expect(resolveProjectRunPermissions(null, 'qa')).toMatchObject({
+      canManageTestCases: true,
+      canReopen: false,
+    });
   });
 
-  it("reads each item's Product owner acceptance, pending unless the server says passed", () => {
+  it("reads each item's Product owner acceptance", () => {
     const accepted = normalizeProjectRun(
       projectRunWire({
         items: [
@@ -268,10 +217,12 @@ describe('who may record Verification', () => {
           canSignOff: false,
           canReopen: true,
           canDispatch: false,
+          canManageTestCases: false,
+          canRecordTestCases: false,
           canAccept: true,
         },
       }),
-    )!;
+    );
     expect(accepted.items.map((item) => item.poAcceptance)).toEqual([
       {
         status: 'passed',
@@ -315,7 +266,7 @@ describe('who may record Verification', () => {
     );
   });
 
-  it('offers nothing on a signed-off run, without the permission, or without a row version', () => {
+  it('offers nothing on a signed-off run or without the permission', () => {
     const item = run().items[0];
     expect(
       allowedVerificationStatuses(item, { status: 'signed_off' }, CAN),
@@ -323,7 +274,7 @@ describe('who may record Verification', () => {
     expect(
       allowedVerificationStatuses(item, OPEN, { canSetVerification: false }),
     ).toEqual([]);
-    expect(canVerifyItem({ rowVersion: null }, OPEN, CAN)).toBe(false);
+    expect(canVerifyItem({ ...item, canUpdate: false }, OPEN, CAN)).toBe(false);
   });
 
   it('always sends the status, plus only the fields that changed', () => {
@@ -354,12 +305,6 @@ describe('who may record Verification', () => {
       expectedRowVersion: 1,
       notes: 'seen',
     });
-    expect(
-      verificationPayload(
-        { ...item, rowVersion: null },
-        itemDraftFrom(item, 'passed'),
-      ),
-    ).toBeNull();
   });
 });
 
