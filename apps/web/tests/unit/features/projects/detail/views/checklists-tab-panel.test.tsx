@@ -27,7 +27,7 @@ jest.mock('../../../../../../src/features/checklists/requirements', () => ({
 }));
 jest.mock('../../../../../../src/features/checklists/returned', () => ({
   MyQaItemsCard: (props: {
-    projectId: string;
+    qaScope: { kind: string };
     enabled: boolean;
     projectListElsewhere?: boolean;
   }) => (
@@ -36,7 +36,7 @@ jest.mock('../../../../../../src/features/checklists/returned', () => ({
       data-enabled={String(props.enabled)}
       data-elsewhere={String(Boolean(props.projectListElsewhere))}
     >
-      {props.projectId}
+      {props.qaScope.kind}
     </p>
   ),
 }));
@@ -80,11 +80,11 @@ const PROJECT_SCOPE: QaScope = {
 };
 
 describe('Checklists tab My QA items', () => {
-  it('carries the full list for a repository with no Project', () => {
+  it('hands My QA items the repository scope when there is no Project', () => {
     const item = render({ kind: 'repository' }).querySelector(
       "[data-testid='my-items']",
     );
-    expect(item?.textContent).toBe('p1');
+    expect(item?.textContent).toBe('repository');
     expect(item?.getAttribute('data-enabled')).toBe('true');
     expect(item?.getAttribute('data-elsewhere')).toBe('false');
   });

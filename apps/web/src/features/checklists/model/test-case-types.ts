@@ -13,7 +13,7 @@ export interface RunTestCase {
   notes: string | null;
   verifiedBy: QaActor | null;
   verifiedAt: string | null;
-  rowVersion: number | null;
+  rowVersion: number;
   definitionRowVersion: number | null;
 }
 
@@ -29,14 +29,14 @@ export interface TestCaseDefinition {
   position: number;
   title: string;
   expectedResult: string | null;
-  rowVersion: number | null;
+  rowVersion: number;
 }
 
 export interface TestCategoryDefinition {
   id: string;
   position: number;
   name: string;
-  rowVersion: number | null;
+  rowVersion: number;
   testCases: TestCaseDefinition[];
 }
 

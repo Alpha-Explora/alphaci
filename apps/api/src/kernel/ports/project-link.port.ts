@@ -2,8 +2,7 @@ export interface EnsureProjectLinkInput {
   projectId: string;
   workspaceId: string | null;
   name: string;
-  chainName?: string;
-  enforceUniqueChainName?: boolean;
+  projectName?: string | undefined;
   repoFullName: string;
   visibility?: string | null;
   createdBy: string;
@@ -40,7 +39,7 @@ export interface ProjectLinkPort {
   ensureLink(input: EnsureProjectLinkInput): Promise<EnsureLinkResult | null>;
   assertProjectNameAvailableForCreate(input: {
     workspaceId: string;
-    name: string;
+    name: string | undefined;
   }): Promise<void>;
   assertDeliveryProjectAvailableForCreate(input: {
     deliveryProjectId: string;

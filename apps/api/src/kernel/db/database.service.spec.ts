@@ -22,7 +22,7 @@ jest.mock('pg', () => ({
 const makeConfigService = (dbUrl: string | undefined) =>
   ({
     getOrThrow: jest.fn().mockReturnValue({
-      supabase: { dbUrl },
+      database: { url: dbUrl },
     }),
   }) as unknown as ConfigService;
 

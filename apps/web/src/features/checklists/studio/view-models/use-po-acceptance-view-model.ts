@@ -40,7 +40,6 @@ export function usePoAcceptanceViewModel(options: {
   run: ProjectQaRun;
   canAccept: boolean;
   onRun: (run: ProjectQaRun) => void;
-  onReload: () => void;
   onChanged?: () => void;
 }): PoAcceptanceViewModel {
   const {
@@ -48,7 +47,6 @@ export function usePoAcceptanceViewModel(options: {
     run,
     canAccept: permittedByRun,
     onRun,
-    onReload,
     onChanged,
   } = options;
   const { releaseGovernanceEnabled } = useCapabilities();
@@ -68,7 +66,7 @@ export function usePoAcceptanceViewModel(options: {
       defectSeverity?: QaDefectSeverity;
     },
   ): Promise<boolean> {
-    if (!canAccept || busyItemId || item.rowVersion === null) return false;
+    if (!canAccept || busyItemId) return false;
     setBusyItemId(item.id);
     setError(null);
     try {
@@ -81,8 +79,7 @@ export function usePoAcceptanceViewModel(options: {
           expectedRowVersion: item.rowVersion,
         },
       );
-      if (saved) onRun(saved);
-      else onReload();
+      onRun(saved);
       onChanged?.();
       return true;
     } catch (cause) {

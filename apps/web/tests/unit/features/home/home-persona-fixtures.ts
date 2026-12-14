@@ -31,7 +31,7 @@ export function folder(
 ): ProjectFolder {
   return {
     systemId: 'sys-1',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     featureCount: 1,
     repositories: [],
     ...overrides,
@@ -66,15 +66,19 @@ export function snapshot(
   return {
     groupId: 'ws-1',
     canManage: false,
-    canCreateProject: null,
-    canCreateRepository: null,
+    canCreateProject: true,
+    canCreateRepository: true,
     folders,
     unfiled: [],
     ...flags,
   };
 }
 
-const NO_COUNTS = { readyForQa: null, openDefects: null, members: null };
+const EMPTY_COUNTS = {
+  readyForQa: 0,
+  openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
+  members: { developer: 1, qa: 1 },
+};
 
 export function qaProject(
   id: string,
@@ -85,7 +89,7 @@ export function qaProject(
     deliveryProject: { id, name },
     requirements: [],
     latestRun: null,
-    counts: NO_COUNTS,
+    counts: EMPTY_COUNTS,
     promotion: null,
     viewerMembership: null,
     iteration: null,
@@ -111,7 +115,6 @@ export function requirementSummary(
           passed: 0,
           failed: 0,
           blocked: 0,
-          returned_to_dev: 0,
           ...verification,
         }
       : null,
@@ -126,19 +129,18 @@ export const SHOP = qaProject('dp-shop', 'Storefront', {
     requirementSummary({
       pending: 2,
       passed: 3,
-      failed: 1,
+      failed: 3,
       blocked: 1,
-      returned_to_dev: 2,
     }),
     requirementSummary(
-      { returned_to_dev: 9 },
+      { failed: 9 },
       { id: 'req-old', archivedAt: '2026-09-01T00:00:00Z' },
     ),
   ],
   latestRun: {
     id: 'run-shop',
     status: 'open',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     verdict: null,
     signedOffAt: null,
     signedOffBy: null,
@@ -166,7 +168,7 @@ export const PAY = qaProject('dp-pay', 'Payments', {
   latestRun: {
     id: 'run-pay',
     status: 'signed_off',
-    createdAt: null,
+    createdAt: '2026-10-10T09:00:00Z',
     verdict: 'APPROVED',
     signedOffAt: '2026-10-12T12:00:00Z',
     signedOffBy: 'ana-qa',
@@ -197,38 +199,10 @@ export const LOYALTY = qaProject('dp-new', 'Loyalty', {
   },
 });
 
-const ALL_SUPPORTED = {
-  latestRun: true,
-  counts: true,
-  promotion: true,
-  viewerMembership: true,
-};
-
 export function overview(
   projects: TeamQaProject[] = [SHOP, PAY, LOYALTY],
-  supports: Partial<TeamQaOverview['supports']> = {},
 ): TeamQaOverview {
-  return { projects, supports: { ...ALL_SUPPORTED, ...supports } };
-}
-
-export function olderOverview(): TeamQaOverview {
-  const strip = (project: TeamQaProject): TeamQaProject => ({
-    ...project,
-    latestRun: null,
-    counts: NO_COUNTS,
-    promotion: null,
-    viewerMembership: null,
-    iteration: null,
-  });
-  return {
-    projects: [SHOP, PAY, LOYALTY].map(strip),
-    supports: {
-      latestRun: false,
-      counts: false,
-      promotion: false,
-      viewerMembership: false,
-    },
-  };
+  return { projects };
 }
 
 export function run(

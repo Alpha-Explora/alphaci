@@ -25,10 +25,9 @@ function setList(
 }
 
 export function deploymentLogsQueryString(
-  query: DeploymentLogsQuery & { mode?: 'append' } = {},
+  query: DeploymentLogsQuery = {},
 ): string {
   const params = new URLSearchParams();
-  if (query.mode) params.set('mode', query.mode);
   if (query.startTime) params.set('startTime', query.startTime);
   if (query.endTime) params.set('endTime', query.endTime);
   if (query.direction) params.set('direction', query.direction);
@@ -55,7 +54,7 @@ export async function getDeploymentTargetLogs(
 export function getDeploymentTargetLogsStreamUrl(
   projectId: string,
   targetId: string,
-  query: DeploymentLogsQuery & { mode?: 'append' } = {},
+  query: DeploymentLogsQuery = {},
 ): string {
   return `${getApiBaseUrl()}${logsPath(projectId, targetId)}/stream${deploymentLogsQueryString(query)}`;
 }
@@ -76,10 +75,7 @@ export function openDeploymentLogStream(
   handlers: DeploymentLogStreamHandlers,
 ): DeploymentLogStream {
   const source = new EventSource(
-    getDeploymentTargetLogsStreamUrl(projectId, targetId, {
-      ...query,
-      mode: 'append',
-    }),
+    getDeploymentTargetLogsStreamUrl(projectId, targetId, query),
     { withCredentials: true },
   );
 

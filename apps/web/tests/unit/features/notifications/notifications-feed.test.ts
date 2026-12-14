@@ -6,6 +6,7 @@ import { notificationsRepository } from '../../../../src/features/notifications/
 import { openNotificationsStream } from '../../../../src/features/notifications/data/notifications-stream';
 import type {
   NotificationItem,
+  NotificationsListResponse,
   NotificationsResponse,
 } from '../../../../src/features/notifications/model/notifications-types';
 
@@ -34,7 +35,12 @@ const member = (id: string): NotificationItem => ({
 const response = (
   items: NotificationItem[],
   unreadCount = items.length,
-): NotificationsResponse => ({ enabled: true, items, unreadCount });
+): NotificationsListResponse => ({
+  userId: 'member',
+  enabled: true,
+  items,
+  unreadCount,
+});
 let handlers: Parameters<typeof openNotificationsStream>[1];
 let close: jest.Mock;
 let disposers: Array<() => void>;
@@ -118,10 +124,10 @@ it('keeps the existing badge on a transient failure and retries when focus retur
 });
 
 it('does not let a slow initial fetch overwrite a newer live snapshot', async () => {
-  let resolve!: (value: NotificationsResponse) => void;
+  let resolve!: (value: NotificationsListResponse) => void;
   list.mockImplementation(
     () =>
-      new Promise<NotificationsResponse>((done) => {
+      new Promise<NotificationsListResponse>((done) => {
         resolve = done;
       }),
   );

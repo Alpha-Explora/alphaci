@@ -341,7 +341,7 @@ export class ProjectDashboardService {
     metadata: Record<string, unknown>;
   }): Promise<void> {
     await Promise.all([
-      this.auditEventPublisher.recordProjectEvent({
+      this.auditEventPublisher.recordBestEffort({
         actorUserId: input.userId,
         projectId: input.projectId,
         eventCode: input.eventCode,

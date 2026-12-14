@@ -39,7 +39,6 @@ export function checklist(overrides: Partial<QaChecklist> = {}): QaChecklist {
       }),
       checklistItem(1, { title: 'Totals add up', targetPersona: 'developer' }),
     ],
-    sharedProjectIds: ['project-1'],
     ...overrides,
   };
 }

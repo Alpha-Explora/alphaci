@@ -72,6 +72,7 @@ describe('Pipeline configuration — Browser tests', () => {
       canAdd: true,
       reason: null,
       ownTests: { count: 1, paths: ['e2e/intake.spec.ts'] },
+      visual: { dev: null, uat: null },
     });
     await render();
     expect(mockedStatus).toHaveBeenCalledWith('p1');
@@ -100,6 +101,7 @@ describe('Pipeline configuration — Browser tests', () => {
       canAdd: false,
       reason: 'This repository does not look like a frontend project.',
       ownTests: null,
+      visual: { dev: null, uat: null },
     });
     await render();
     expect(host.querySelector('[data-browser-tests]')).toBeNull();

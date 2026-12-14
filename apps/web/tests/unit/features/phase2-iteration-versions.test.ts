@@ -4,7 +4,6 @@ import {
   iterationTitle,
   mergeAllSummary,
   normalizeIteration,
-  normalizeIterationRef,
 } from '@/features/checklists/model/iteration-rules';
 import {
   nextIterationVersion,
@@ -15,56 +14,26 @@ import {
   waitingForNextIterationText,
 } from '@/features/checklists/model/iteration-start-rules';
 
-const wire = {
-  id: 'it-3',
-  number: 3,
+import { iterationWire } from './checklists/iteration-fixtures';
+
+const wire = iterationWire({
   status: 'delivered',
   goal: 'Loyalty',
-  deliveredAt: null,
+  versionLabel: 'v1.2.1',
   version: { major: 1, minor: 2, patch: 1, label: 'v1.2.1' },
   revisionType: 'patch',
-};
+});
 
 describe('iteration release versions', () => {
   it('reads the version and revision type off the wire', () => {
     const iteration = normalizeIteration(wire);
-    expect(iteration?.version).toEqual({
+    expect(iteration.version).toEqual({
       major: 1,
       minor: 2,
       patch: 1,
       label: 'v1.2.1',
     });
-    expect(iteration?.revisionType).toBe('patch');
-  });
-
-  it('reads a two-number version from an older backend as patch 0', () => {
-    const iteration = normalizeIteration({
-      ...wire,
-      version: { major: 1, minor: 2, label: 'v1.2' },
-      revisionType: 'minor',
-    });
-    expect(iteration?.version).toEqual({
-      major: 1,
-      minor: 2,
-      patch: 0,
-      label: 'v1.2.0',
-    });
-  });
-
-  it('reads an older payload exactly as before: no version fields at all', () => {
-    const { version: _version, revisionType: _revision, ...older } = wire;
-    const iteration = normalizeIteration(older);
-    expect(iteration).not.toHaveProperty('version');
-    expect(iteration).not.toHaveProperty('revisionType');
-  });
-
-  it('ignores a malformed version', () => {
-    expect(
-      normalizeIteration({ ...wire, version: { major: 1 } }),
-    ).not.toHaveProperty('version');
-    expect(
-      normalizeIteration({ ...wire, version: { major: -1, minor: 0 } }),
-    ).not.toHaveProperty('version');
+    expect(iteration.revisionType).toBe('patch');
   });
 
   it('names an Iteration by its version once known, by its number before', () => {
@@ -87,21 +56,13 @@ describe('iteration release versions', () => {
   });
 
   it('names a delivered run by the version label it carries', () => {
-    const ref = normalizeIterationRef({
+    const ref = {
       id: 'it-3',
       number: 3,
-      status: 'delivered',
+      status: 'delivered' as const,
       versionLabel: 'v1.2.1',
-    });
-    expect(ref).toEqual({
-      id: 'it-3',
-      number: 3,
-      status: 'delivered',
-      versionLabel: 'v1.2.1',
-    });
-    expect(deliveredIterationTitle(ref ?? { number: 0 })).toBe(
-      'Version 1.2.1 was delivered',
-    );
+    };
+    expect(deliveredIterationTitle(ref)).toBe('Version 1.2.1 was delivered');
     expect(deliveredIterationTitle({ number: 3 })).toBe(
       'Version 3 was delivered',
     );

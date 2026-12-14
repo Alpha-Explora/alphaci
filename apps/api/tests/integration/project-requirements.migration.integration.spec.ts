@@ -455,10 +455,40 @@ describeDatabase('project_requirements migration', () => {
                    'branch_head', '${owner}', 'qa');`,
         ),
       ).rejects.toMatchObject({ code: '23514' });
+      await expect(
+        client.query(
+          `INSERT INTO projects.qa_checklists (workspace_id, name, created_by)
+           VALUES ('${workspaceId}', 'Live without project', '${owner}');`,
+        ),
+      ).rejects.toMatchObject({ code: '23514' });
       await client.query(
-        `INSERT INTO projects.qa_checklists (workspace_id, name, created_by)
-         VALUES ('${workspaceId}', 'Legacy without iteration', '${owner}');`,
+        `INSERT INTO projects.qa_checklists (workspace_id, name, created_by, archived_at)
+         VALUES ('${workspaceId}', 'Archived without project', '${owner}', NOW());`,
       );
+    });
+
+    it('archives live unassigned checklists and drops the share table', async () => {
+      expect(
+        await count(
+          client,
+          `SELECT COUNT(*) AS n FROM projects.qa_checklists
+            WHERE archived_at IS NULL AND delivery_project_id IS NULL;`,
+        ),
+      ).toBe(0);
+      expect(
+        await count(
+          client,
+          `SELECT COUNT(*) AS n FROM projects.qa_checklists
+            WHERE name = 'Loose' AND archived_at IS NOT NULL;`,
+        ),
+      ).toBe(1);
+      expect(
+        await count(
+          client,
+          `SELECT COUNT(*) AS n FROM pg_tables
+            WHERE schemaname = 'projects' AND tablename = 'qa_checklist_projects';`,
+        ),
+      ).toBe(0);
     });
 
     it('allows one active Iteration per Project, and a delivered one needs its date', async () => {
@@ -663,7 +693,12 @@ describeDatabase('project_requirements migration', () => {
         ),
       ).toBe(true);
       expect(
-        await checklists.hasActiveNameConflict(workspaceId, 'Checkout feature'),
+        await checklists.hasActiveNameConflict(
+          workspaceId,
+          'Checkout feature',
+          undefined,
+          { iterationId: null, kind: 'functional' },
+        ),
       ).toBe(false);
     });
 
@@ -835,11 +870,10 @@ describeDatabase('project_requirements migration', () => {
         requireProgressDoneForPass: true,
         resetProgressOnReturn: true,
       };
-      const patch = (status: 'passed' | 'returned_to_dev') => ({
+      const patch = (status: 'passed' | 'failed') => ({
         status,
         notes: undefined,
-        defectSeverity:
-          status === 'returned_to_dev' ? ('major' as const) : undefined,
+        defectSeverity: status === 'failed' ? ('major' as const) : undefined,
         reproductionSteps: undefined,
       });
 
@@ -877,12 +911,12 @@ describeDatabase('project_requirements migration', () => {
         runId,
         itemId,
         passed!.row_version,
-        patch('returned_to_dev'),
+        patch('failed'),
         qa,
         'passed',
         rules,
       );
-      expect(returned?.status).toBe('returned_to_dev');
+      expect(returned?.status).toBe('failed');
       const source = await requirements.findItem(featureId, storyB);
       expect(source?.progress).toBe('in_progress');
 
@@ -953,7 +987,6 @@ describeDatabase('project_requirements migration', () => {
         passed: 0,
         failed: 0,
         blocked: 0,
-        returned_to_dev: 0,
       });
     });
 

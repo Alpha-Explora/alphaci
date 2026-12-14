@@ -170,7 +170,7 @@ export function ProjectAutomatedResults({
   report,
 }: Readonly<{ report: Pick<QaProjectReport, 'run' | 'repositories'> }>) {
   const byRepository = report.run.automationByRepository;
-  if (byRepository === null || byRepository.length === 0) {
+  if (byRepository.length === 0) {
     return (
       <div className="qa-report-empty">
         <p className="qa-report-empty__title">Not available yet</p>

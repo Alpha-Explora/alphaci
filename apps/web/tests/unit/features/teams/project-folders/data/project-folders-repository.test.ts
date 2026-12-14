@@ -1,6 +1,10 @@
 import { request } from '../../../../../../src/shared/api/request';
 import { projectFoldersRepository } from '../../../../../../src/features/teams/project-folders/data/project-folders-repository';
 import { foldersWire, GROUP_ID } from '../folder-fixtures';
+import {
+  overviewGroupWire,
+  overviewRequirementWire,
+} from '../../../checklists/requirement-fixtures';
 
 jest.mock('../../../../../../src/shared/api/request', () => {
   const actual = jest.requireActual('../../../../../../src/shared/api/request');
@@ -49,6 +53,7 @@ describe('projectFoldersRepository', () => {
       body: JSON.stringify({ deliveryProjectId: 'dp-2' }),
     });
     expect(outcome).toEqual({
+      repository: {},
       moved: true,
       sourceDeliveryProjectId: 'dp-1',
       sourceDeliveryProjectEmpty: false,
@@ -123,13 +128,18 @@ describe('projectFoldersRepository', () => {
   it("reads each Project's live requirement count from the team overview", async () => {
     mockedRequest.mockResolvedValue({
       groups: [
-        {
+        overviewGroupWire({
           deliveryProject: { id: 'dp-1', name: 'storefront' },
-          requirements: [{ id: 'r1' }, { id: 'r2', archivedAt: '2026-10-01' }],
-        },
-        { deliveryProject: { id: 'dp-2', name: 'loyalty' }, requirements: [] },
+          requirements: [
+            overviewRequirementWire({ id: 'r1' }),
+            overviewRequirementWire({ id: 'r2', archivedAt: '2026-10-01' }),
+          ],
+        }),
+        overviewGroupWire({
+          deliveryProject: { id: 'dp-2', name: 'loyalty' },
+          requirements: [],
+        }),
       ],
-      unassigned: [],
       permissions: { canManage: true },
     });
     const counts = await projectFoldersRepository.requirementCounts(GROUP_ID);

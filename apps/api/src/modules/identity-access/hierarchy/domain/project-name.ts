@@ -1,6 +1,17 @@
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 
 export const PROJECT_NAME_TAKEN = 'PROJECT_NAME_TAKEN';
+export const PROJECT_NAME_REQUIRED = 'PROJECT_NAME_REQUIRED';
+
+export class ProjectNameRequiredException extends BadRequestException {
+  constructor() {
+    super({
+      code: PROJECT_NAME_REQUIRED,
+      message:
+        'Name the Project (projectName) or choose an existing one (deliveryProjectId).',
+    });
+  }
+}
 
 export class ProjectNameTakenException extends ConflictException {
   constructor(name: string) {

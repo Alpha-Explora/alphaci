@@ -13,7 +13,6 @@ import {
   RUNS,
   SHOP,
   folder,
-  olderOverview,
   overview,
 } from '../home-persona-fixtures';
 
@@ -105,25 +104,18 @@ describe('myWorkProjects (Developer)', () => {
       projects.map((project) => [project.name, project.waiting]),
     );
     expect(byName.get('Storefront')).toMatch(
-      /^Version 3 was delivered on .+\. Waiting for the Product owner to start version 4\.$/,
+      /^Version 3 was delivered on .+\. Waiting for the Product owner to start the next version\.$/,
     );
     expect(byName.get('Payments')).toBeNull();
     expect(byName.get('Loyalty')).toBeNull();
   });
 
-  it('has no waiting line without the team overview or from an older backend', () => {
+  it('has no waiting line without the team overview', () => {
     expect(
       myWorkProjects(FOLDERS, latestRunByRepo(RUNS), links).every(
         (project) => project.waiting === null,
       ),
     ).toBe(true);
-    const older = myWorkProjects(
-      FOLDERS,
-      latestRunByRepo(RUNS),
-      links,
-      olderOverview(),
-    );
-    expect(older.every((project) => project.waiting === null)).toBe(true);
   });
 });
 
@@ -143,21 +135,5 @@ describe('needsAttentionRows (Product owner)', () => {
   it('ignores Feature counts with the QA capability off (they are always 0 then)', () => {
     const rows = needsAttentionRows(FOLDERS, null, false, links);
     expect(rows).toEqual([]);
-  });
-
-  it('never flags a Project on a count the server did not send', () => {
-    const noCounts = needsAttentionRows(
-      [
-        folder({
-          deliveryProjectId: 'dp-pay',
-          name: 'Payments',
-          featureCount: null,
-        }),
-      ],
-      olderOverview(),
-      true,
-      links,
-    );
-    expect(noCounts).toEqual([]);
   });
 });

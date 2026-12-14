@@ -132,7 +132,7 @@ export async function startApplication(
   await app.init();
 
   const configuredUrl = app.get(ConfigService).get<AppConfig>('app')
-    ?.supabase.dbUrl;
+    ?.database.url;
   if (!databaseUrl || configuredUrl !== databaseUrl) {
     await app.close();
     throw new Error('E2E app is not connected to the disposable database.');

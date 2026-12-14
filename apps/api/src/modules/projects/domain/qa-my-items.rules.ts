@@ -7,7 +7,7 @@ export function bucketMyQaItem(
   progress: QaProgress,
   runItemStatus: QaRunItemStatus | null,
 ): QaMyItemsBucket | null {
-  if (runItemStatus === 'failed' || runItemStatus === 'returned_to_dev') {
+  if (runItemStatus === 'failed') {
     return 'returned';
   }
   if (progress === 'in_progress') {

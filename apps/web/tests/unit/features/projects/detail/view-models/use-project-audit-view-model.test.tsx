@@ -111,7 +111,7 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
     expect(repo.audit).toHaveBeenCalledTimes(1);
   });
 
-  it('offers no filter or sync on an older backend', async () => {
+  it('offers no filter or sync when the server reports no GitHub sync', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [event('a-1')],

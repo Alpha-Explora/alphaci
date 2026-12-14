@@ -1,4 +1,8 @@
 import type {
+  AdminUserDetail,
+  AdminUserListItem,
+} from '@alphaci/api-contracts';
+import type {
   AdminUserActivityRow,
   AdminUserErrorRow,
   AdminUserListRow,
@@ -6,45 +10,7 @@ import type {
   AdminUserSubscriptionRow,
   AdminUserWorkflowRow,
 } from '../infrastructure/admin.repository';
-import type {
-  AppRole,
-  AppRoleSource,
-} from '../infrastructure/platform-admins.repository';
-import {
-  parseSpecialAccess,
-  type SpecialAccess,
-} from '#kernel/rules/special-access.rules';
-
-export interface AdminUserListItem {
-  id: string;
-  login: string;
-  displayName: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  provider: string;
-  createdAt: string;
-  lastLoginAt: string | null;
-  archivedAt: string | null;
-  onboardingCompleted: boolean;
-  appRole: AppRole;
-  appRoleSource: AppRoleSource;
-  specialAccess: SpecialAccess[];
-  projectCount: number;
-  errorCount: number;
-}
-
-export interface AdminUserDetail extends AdminUserListItem {
-  subscription: {
-    plan: string;
-    planCode: string;
-    status: string;
-    currentPeriodEnd: string | null;
-  } | null;
-  projects: AdminUserProjectRow[];
-  workflows: AdminUserWorkflowRow[];
-  recentErrors: AdminUserErrorRow[];
-  recentActivity: AdminUserActivityRow[];
-}
+import { parseSpecialAccess } from '#kernel/rules/special-access.rules';
 
 export function toAdminUserListItem(row: AdminUserListRow): AdminUserListItem {
   return redactSensitiveFields({
@@ -101,3 +67,5 @@ export function redactSensitiveFields(
     email: item.email,
   };
 }
+
+export type { AdminUserDetail, AdminUserListItem };

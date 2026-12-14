@@ -1,9 +1,10 @@
 import { normalizeAttachment } from '../../../../src/features/checklists/model/qa-attachment-rules';
 import type { QaAttachment } from '../../../../src/features/checklists/model/qa-attachment-types';
+import type { QaAttachmentWire } from '../../../../src/shared/api/contracts';
 
 export function attachmentWire(
-  overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+  overrides: Partial<QaAttachmentWire> = {},
+): QaAttachmentWire {
   return {
     id: 'att-1',
     runId: 'prun-1',
@@ -26,9 +27,7 @@ export function attachmentWire(
 }
 
 export function attachment(
-  overrides: Record<string, unknown> = {},
+  overrides: Partial<QaAttachmentWire> = {},
 ): QaAttachment {
-  const value = normalizeAttachment(attachmentWire(overrides));
-  if (!value) throw new Error('fixture did not normalise');
-  return value;
+  return normalizeAttachment(attachmentWire(overrides));
 }

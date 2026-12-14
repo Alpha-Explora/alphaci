@@ -1,6 +1,6 @@
 import type {
   DeploymentLogLine,
-  DeploymentLogsResponse as WireDeploymentLogsResponse,
+  DeploymentLogsResponse,
   DeploymentLogsSource,
   DeploymentLogsWindow,
   LogLevel,
@@ -9,17 +9,13 @@ import type {
 
 export type {
   DeploymentLogLine,
+  DeploymentLogsResponse,
   LogFilterKey,
   LogLevel,
 } from '@/shared/api/contracts';
 export type LogType = LogLineType;
 export type LogSource = DeploymentLogsSource;
 export type LogCursor = DeploymentLogsWindow;
-
-export interface DeploymentLogsResponse extends WireDeploymentLogsResponse {
-  rateLimited?: boolean;
-  retryAfterMs?: number;
-}
 
 export type DeploymentLogStreamEvent =
   | ({ kind: 'snapshot' } & DeploymentLogsResponse)

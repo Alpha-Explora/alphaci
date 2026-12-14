@@ -37,7 +37,7 @@ describe('log payload readers', () => {
     expect(line.type).toBeNull();
   });
 
-  it("fills an older backend's page with empty paging and its one filter", () => {
+  it('fills a page without paging or filters with empty ones', () => {
     const response = normalizeLogsResponse({
       logs: [],
       source: 'simulated',
@@ -49,7 +49,7 @@ describe('log payload readers', () => {
       logs: [],
       hasMore: false,
       next: null,
-      filters: ['type'],
+      filters: [],
     });
   });
 

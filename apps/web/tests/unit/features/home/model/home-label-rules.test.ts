@@ -48,7 +48,6 @@ describe('Home role labels', () => {
       passed: 5,
       failed: 1,
       blocked: 0,
-      returned_to_dev: 0,
     });
     expect(segmentSummary(verification, 'none')).toBe(
       '5 passed · 1 failed · 2 pending',

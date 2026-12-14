@@ -12,8 +12,8 @@ import type {
   ProjectQaRun,
   ProjectQaRunItem,
   ProjectQaRunPermissions,
-  VerificationStatus,
 } from '../../model/project-run-types';
+import type { QaRunItemStatus } from '../../model/qa-run-types';
 import {
   itemDraftError,
   itemDraftFrom,
@@ -31,8 +31,8 @@ export interface ProjectVerificationViewModel {
   draft: QaItemDraft | null;
   draftError: string | null;
   error: (QaActionError & { itemId: string }) | null;
-  allowedStatuses: (item: ProjectQaRunItem) => VerificationStatus[];
-  chooseStatus: (item: ProjectQaRunItem, status: VerificationStatus) => void;
+  allowedStatuses: (item: ProjectQaRunItem) => QaRunItemStatus[];
+  chooseStatus: (item: ProjectQaRunItem, status: QaRunItemStatus) => void;
   openDetails: (item: ProjectQaRunItem) => void;
   closeDetails: () => void;
   updateDraft: (patch: Partial<QaItemDraft>) => void;
@@ -48,9 +48,8 @@ export function useProjectVerificationViewModel(options: {
   run: ProjectQaRun;
   permissions: ProjectQaRunPermissions;
   onRun: (run: ProjectQaRun) => void;
-  onReload: () => void;
 }): ProjectVerificationViewModel {
-  const { deliveryProjectId, run, permissions, onRun, onReload } = options;
+  const { deliveryProjectId, run, permissions, onRun } = options;
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [openItemId, setOpenItemId] = useState<string | null>(null);
   const [draft, setDraft] = useState<QaItemDraft | null>(null);
@@ -93,8 +92,7 @@ export function useProjectVerificationViewModel(options: {
         item.id,
         body,
       );
-      if (saved) onRun(saved);
-      else onReload();
+      onRun(saved);
       if (openItemId === item.id) closeDetails();
     } catch (cause) {
       setError({ itemId: item.id, ...qaActionError(cause, SAVE_ERROR) });
@@ -103,7 +101,7 @@ export function useProjectVerificationViewModel(options: {
     }
   }
 
-  function chooseStatus(item: ProjectQaRunItem, status: VerificationStatus) {
+  function chooseStatus(item: ProjectQaRunItem, status: QaRunItemStatus) {
     if (
       savingItemId ||
       status === item.status ||

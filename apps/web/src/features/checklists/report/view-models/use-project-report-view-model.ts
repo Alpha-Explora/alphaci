@@ -9,8 +9,8 @@ import {
   reportErrorCopy,
   type QaReportErrorCopy,
 } from '../../model/qa-report-rules';
-import type { QaReportStatus } from './use-qa-report-view-model';
-import { useAutoPrint } from './use-qa-report-view-model';
+import type { QaReportStatus } from './use-auto-print';
+import { useAutoPrint } from './use-auto-print';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 export interface ProjectReportViewModel {

@@ -42,8 +42,7 @@ export function useItemProgressViewModel(options: {
     item: RequirementItem,
     progress: RequirementProgress,
   ) {
-    if (savingItemId || progress === item.progress || item.rowVersion === null)
-      return;
+    if (savingItemId || progress === item.progress) return;
     setSavingItemId(item.id);
     setError(null);
     setNotifiedItemId(null);

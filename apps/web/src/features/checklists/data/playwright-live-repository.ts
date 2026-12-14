@@ -1,3 +1,4 @@
+import type { PlaywrightLiveResponseWire } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
 
 import { normalizePlaywrightLive } from '../model/playwright-live-rules';
@@ -9,9 +10,10 @@ export const playwrightLiveRepository = {
     branch: string,
   ): Promise<PlaywrightLiveRun | null> {
     const search = new URLSearchParams({ branch });
-    const raw = await request<unknown>(
-      `/projects/${encodeURIComponent(projectId)}/workspace/playwright-live?${search.toString()}`,
+    return normalizePlaywrightLive(
+      await request<PlaywrightLiveResponseWire>(
+        `/projects/${encodeURIComponent(projectId)}/workspace/playwright-live?${search.toString()}`,
+      ),
     );
-    return normalizePlaywrightLive(raw);
   },
 };

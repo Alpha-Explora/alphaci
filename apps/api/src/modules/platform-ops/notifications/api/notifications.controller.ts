@@ -1,3 +1,4 @@
+import type { NotificationsListResponse } from '@alphaci/api-contracts';
 import {
   Body,
   Controller,
@@ -57,7 +58,7 @@ export class NotificationsController {
   }
 
   @Get()
-  list(@Req() req: Request) {
+  list(@Req() req: Request): Promise<NotificationsListResponse> {
     const userId = req.session.user?.id ?? req.session.userId;
     if (!userId) {
       throw new UnauthorizedException('Authentication required');

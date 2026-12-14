@@ -8,13 +8,6 @@ import type {
 } from './project-folder-types';
 import { tabFromHash, type ProjectDetailTab } from './project-detail-tab-rules';
 
-const ROLE_ORDER: ReadonlyArray<FolderRepoRole> = [
-  'frontend',
-  'backend',
-  'service',
-  'app',
-];
-
 const ROLE_LABELS: Record<FolderRepoRole, string> = {
   frontend: 'FRONTEND',
   backend: 'BACKEND',
@@ -25,62 +18,6 @@ const ROLE_LABELS: Record<FolderRepoRole, string> = {
 const UNKNOWN_ROLE_LABEL = 'REPO';
 
 export const UNLINKED_REPO_HINT = 'Not linked to an AlphaCI project yet';
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function stringOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function readRole(value: unknown): FolderRepoRole | null {
-  return ROLE_ORDER.includes(value as FolderRepoRole)
-    ? (value as FolderRepoRole)
-    : null;
-}
-
-function readRepository(value: unknown): ProjectFolderRepository | null {
-  if (!isRecord(value)) return null;
-  const repoFullName = stringOrNull(value.repoFullName);
-  const name = stringOrNull(value.name) ?? repoFullName;
-  if (!name) return null;
-  return {
-    projectId: stringOrNull(value.projectId),
-    name,
-    repoFullName,
-    role: readRole(value.role),
-    status: stringOrNull(value.status),
-  };
-}
-
-function roleRank(role: FolderRepoRole | null): number {
-  return role ? ROLE_ORDER.indexOf(role) : ROLE_ORDER.length;
-}
-
-export function normaliseProjectFolder(
-  raw: unknown,
-): ProjectFolderSummary | null {
-  if (!isRecord(raw) || !Array.isArray(raw.repositories)) return null;
-  const repositories = raw.repositories
-    .map(readRepository)
-    .filter((repo): repo is ProjectFolderRepository => repo !== null)
-    .map((repo, index) => ({ repo, index }))
-    .sort(
-      (a, b) =>
-        roleRank(a.repo.role) - roleRank(b.repo.role) || a.index - b.index,
-    )
-    .map(({ repo }) => repo);
-  return {
-    deliveryProjectId: stringOrNull(raw.deliveryProjectId),
-    groupId: stringOrNull(raw.groupId),
-    name: typeof raw.name === 'string' ? raw.name.trim() : '',
-    ...(typeof raw.canAccessQa === 'boolean' && {
-      canAccessQa: raw.canAccessQa,
-    }),
-    repositories,
-  };
-}
 
 export function roleLabel(role: FolderRepoRole | null | undefined): string {
   return role ? ROLE_LABELS[role] : UNKNOWN_ROLE_LABEL;

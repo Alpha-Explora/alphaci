@@ -1,3 +1,4 @@
+import type { ProjectQaRun } from './project-run-types';
 import type { AppRole } from '@/shared/api/contracts';
 
 import type {
@@ -5,22 +6,18 @@ import type {
   QaCommitSource,
   QaDefectSeverity,
   QaItemDraft,
-  QaRun,
   QaRunItem,
   QaRunItemStatus,
   QaVerdict,
   QaSignoffInput,
-  UpdateQaRunItemInput,
 } from './qa-run-types';
 import { isStaleCode, qaCodeMessage } from './qa-error-messages';
 
 const STATUS_LABELS: Record<QaRunItemStatus, string> = {
   pending: 'Pending',
-  in_progress: 'In progress',
   passed: 'Passed',
   failed: 'Failed',
   blocked: 'Blocked',
-  returned_to_dev: 'Returned to dev',
 };
 
 const SEVERITY_LABELS: Record<QaDefectSeverity, string> = {
@@ -37,11 +34,9 @@ const VERDICT_LABELS: Record<QaVerdict, string> = {
 
 export const QA_ITEM_STATUSES: ReadonlyArray<QaRunItemStatus> = [
   'pending',
-  'in_progress',
   'passed',
   'failed',
   'blocked',
-  'returned_to_dev',
 ];
 
 export const QA_SEVERITIES: ReadonlyArray<QaDefectSeverity> = [
@@ -72,11 +67,9 @@ export type QaTone = 'success' | 'danger' | 'warning' | 'brand' | 'neutral';
 
 const STATUS_TONES: Record<QaRunItemStatus, QaTone> = {
   pending: 'neutral',
-  in_progress: 'brand',
   passed: 'success',
   failed: 'danger',
   blocked: 'danger',
-  returned_to_dev: 'warning',
 };
 
 export function itemStatusTone(status: QaRunItemStatus): QaTone {
@@ -95,14 +88,6 @@ export function verdictTone(verdict: QaVerdict): QaTone {
 
 export function shortSha(sha: string | null | undefined): string {
   return sha ? sha.slice(0, 7) : '';
-}
-
-export function commitLabel(
-  branch: string,
-  sha: string | null | undefined,
-): string {
-  const short = shortSha(sha);
-  return short ? `${branch} @ ${short}` : branch;
 }
 
 export function commitSourceLabel(
@@ -134,7 +119,7 @@ function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
 
-export function isSignedOff(run: Pick<QaRun, 'status'>): boolean {
+export function isSignedOff(run: Pick<ProjectQaRun, 'status'>): boolean {
   return run.status === 'signed_off';
 }
 
@@ -148,63 +133,12 @@ export function roleCanStartRun(role: AppRole | null | undefined): boolean {
   return role === 'qa' || role === 'lead' || role === 'admin';
 }
 
-export function roleCanRequestRetest(
-  role: AppRole | null | undefined,
-): boolean {
-  return role === 'member' || role === 'lead' || role === 'admin';
-}
-
-export function lockLegacyRun(run: QaRun): QaRun {
-  if (run.legacy !== true) return run;
-  return {
-    ...run,
-    permissions: {
-      canUpdateItems: false,
-      canReturnToDev: false,
-      canRequestRetest: false,
-      canSignOff: false,
-      canReopen: false,
-    },
-    items: run.items.map((item) => ({ ...item, canUpdate: false })),
-  };
-}
-
-export function canEditItem(
-  item: Pick<QaRunItem, 'canUpdate'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): boolean {
-  return !isSignedOff(run) && run.permissions.canUpdateItems && item.canUpdate;
-}
-
-export function allowedItemStatuses(
-  item: Pick<QaRunItem, 'canUpdate'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): QaRunItemStatus[] {
-  if (!canEditItem(item, run)) return [];
-  return QA_ITEM_STATUSES.filter(
-    (status) => status !== 'returned_to_dev' || run.permissions.canReturnToDev,
-  );
-}
-
 export function statusNeedsSeverity(status: QaRunItemStatus): boolean {
-  return status === 'failed' || status === 'returned_to_dev';
+  return status === 'failed';
 }
 
 export function statusShowsDefect(status: QaRunItemStatus): boolean {
-  return (
-    status === 'failed' || status === 'blocked' || status === 'returned_to_dev'
-  );
-}
-
-export function canRequestRetest(
-  item: Pick<QaRunItem, 'status'>,
-  run: Pick<QaRun, 'status' | 'permissions'>,
-): boolean {
-  return (
-    !isSignedOff(run) &&
-    run.permissions.canRequestRetest &&
-    item.status === 'returned_to_dev'
-  );
+  return status === 'failed' || status === 'blocked';
 }
 
 export function itemDraftFrom(
@@ -229,32 +163,7 @@ export function itemDraftError(draft: QaItemDraft): string | null {
   return null;
 }
 
-function textOrNull(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed || null;
-}
-
-export function itemUpdatePayload(
-  item: Pick<
-    QaRunItem,
-    'status' | 'notes' | 'defectSeverity' | 'reproductionSteps' | 'rowVersion'
-  >,
-  draft: QaItemDraft,
-): UpdateQaRunItemInput | null {
-  const body: UpdateQaRunItemInput = { expectedRowVersion: item.rowVersion };
-  const notes = textOrNull(draft.notes);
-  const steps = textOrNull(draft.reproductionSteps);
-  const severity = draft.defectSeverity || null;
-  if (draft.status !== item.status) body.status = draft.status;
-  if (notes !== (item.notes ?? null)) body.notes = notes;
-  if (severity !== (item.defectSeverity ?? null))
-    body.defectSeverity = severity;
-  if (steps !== (item.reproductionSteps ?? null))
-    body.reproductionSteps = steps;
-  return Object.keys(body).length > 1 ? body : null;
-}
-
-export function passedLabel(run: Pick<QaRun, 'summary'>): string {
+export function passedLabel(run: Pick<ProjectQaRun, 'summary'>): string {
   return `${run.summary.byStatus.passed ?? 0}/${run.summary.total} passed`;
 }
 
@@ -267,7 +176,7 @@ export function blockersLabel(count: number): string {
 }
 
 export function statusSegments(
-  run: Pick<QaRun, 'summary'>,
+  run: Pick<ProjectQaRun, 'summary'>,
 ): Array<{ status: QaRunItemStatus; count: number; percent: number }> {
   const total = run.summary.total;
   if (total <= 0) return [];
@@ -275,13 +184,6 @@ export function statusSegments(
     const count = run.summary.byStatus[status] ?? 0;
     return { status, count, percent: (count / total) * 100 };
   }).filter((segment) => segment.count > 0);
-}
-
-export function previousResultLabel(
-  item: Pick<QaRunItem, 'previous'>,
-): string | null {
-  if (!item.previous) return null;
-  return `Last run on ${shortSha(item.previous.commitSha)}: ${itemStatusLabel(item.previous.status)}`;
 }
 
 export interface SignoffItems {
@@ -313,24 +215,18 @@ function approvedReason(
 function conditionalReason(
   items: ReadonlyArray<Pick<QaRunItem, 'status'>>,
 ): string | null {
-  const open = countWhere(
-    items,
-    (status) => status === 'pending' || status === 'in_progress',
-  );
+  const open = countWhere(items, (status) => status === 'pending');
   if (open === 0) return null;
-  return `${plural(open, 'item is', 'items are')} still pending or in progress.`;
+  return `${plural(open, 'item is', 'items are')} still pending.`;
 }
 
 export function signoffBlockedReason(run: SignoffItems): string | null {
   const open = countWhere(
     run.items,
-    (status) =>
-      status === 'failed' ||
-      status === 'blocked' ||
-      status === 'returned_to_dev',
+    (status) => status === 'failed' || status === 'blocked',
   );
   if (open === 0) return null;
-  return `${plural(open, 'item is', 'items are')} failed, blocked or returned to dev. Sign off once QA has verified the ${open === 1 ? 'fix' : 'fixes'}.`;
+  return `${plural(open, 'item is', 'items are')} failed or blocked. Sign off once QA has verified the ${open === 1 ? 'fix' : 'fixes'}.`;
 }
 
 export function signoffEligibility(run: SignoffItems): VerdictEligibility[] {

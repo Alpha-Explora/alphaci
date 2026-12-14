@@ -23,7 +23,6 @@ describe('deployment logs data', () => {
   it("encodes the contract's query, lists comma-separated", () => {
     expect(
       deploymentLogsQueryString({
-        mode: 'append',
         startTime: '2026-09-24T10:00:00.000Z',
         endTime: null,
         direction: 'backward',
@@ -34,7 +33,7 @@ describe('deployment logs data', () => {
         instance: [],
       }),
     ).toBe(
-      '?mode=append&startTime=2026-09-24T10%3A00%3A00.000Z&direction=backward&limit=100&type=build%2Capp&level=error&text=timeout',
+      '?startTime=2026-09-24T10%3A00%3A00.000Z&direction=backward&limit=100&type=build%2Capp&level=error&text=timeout',
     );
     expect(deploymentLogsQueryString()).toBe('');
   });
@@ -53,12 +52,12 @@ describe('deployment logs data', () => {
       '/projects/p%201/deployment-targets/t%2F1/logs?endTime=2026-09-24T11%3A00%3A00.000Z',
     );
     expect(response.logs[0]).toMatchObject({ id: 't#m', level: 'error' });
-    expect(response.filters).toEqual(['type']);
+    expect(response.filters).toEqual([]);
   });
 
   it('builds the stream URL on the API origin', () => {
-    expect(getDeploymentTargetLogsStreamUrl('p', 't', { mode: 'append' })).toBe(
-      'http://api.test/api/v1/projects/p/deployment-targets/t/logs/stream?mode=append',
+    expect(getDeploymentTargetLogsStreamUrl('p', 't', { text: 'boot' })).toBe(
+      'http://api.test/api/v1/projects/p/deployment-targets/t/logs/stream?text=boot',
     );
   });
 
@@ -74,7 +73,7 @@ describe('deployment logs data', () => {
     const source = FakeEventSource.latest();
 
     expect(source.withCredentials).toBe(true);
-    expect(source.params.get('mode')).toBe('append');
+    expect(source.params.has('mode')).toBe(false);
     expect(source.params.get('startTime')).toBe('s');
 
     source.emit({ kind: 'append', source: 'live', logs: [] });
