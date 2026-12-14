@@ -104,7 +104,7 @@ function makeRepository(
 
 function makeAudit(): AuditEventPublisher {
   return {
-    recordProjectEvent: jest.fn(() => Promise.resolve()),
+    recordBestEffort: jest.fn(() => Promise.resolve()),
   } as unknown as AuditEventPublisher;
 }
 

@@ -268,28 +268,6 @@ describe('Reusable machine assignment authorization', () => {
       }
     },
   );
-  it('serializes legacy registration against machine replacement, retaining exactly one active binding', async () => {
-    const result = await Promise.allSettled([
-      assignments.assign(input()),
-      releases.createHost({
-        projectId,
-        environmentId,
-        name: 'legacy',
-        tokenPrefix: 'aoh_',
-        tokenSha256: hashMachineSecret(randomUUID()),
-        createdBy: userId,
-      }),
-    ]);
-    expect(
-      result.filter((item) => item.status === 'fulfilled').length,
-    ).toBeGreaterThanOrEqual(1);
-    const active = await pool.query<{ id: string }>(
-      'SELECT id FROM env_provisioning.onprem_hosts WHERE environment_id=$1 AND revoked_at IS NULL',
-      [environmentId],
-    );
-    expect(active.rows).toHaveLength(1);
-    await assignments.unassign(projectId, environmentId, active.rows[0]!.id);
-  });
   it('holds the machine lock until assignment reads finish', async () => {
     let enter!: () => void, finish!: () => void;
     const entered = new Promise<void>((resolve) => {

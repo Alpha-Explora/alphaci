@@ -1,4 +1,4 @@
-import type { ProjectCiRun } from '@alphaci/api-contracts';
+import type { ProjectCiRun, ProjectCiRunStage } from '@alphaci/api-contracts';
 
 import type { WorkflowFileMetadata } from '../workflows/index';
 
@@ -9,10 +9,14 @@ export type {
   ProjectCiRunStatus as CiRunStatus,
 } from '@alphaci/api-contracts';
 
+export type CiRunsWorkflowFile = Pick<WorkflowFileMetadata, 'name' | 'path'> & {
+  stage: ProjectCiRunStage;
+};
+
 export interface CiRunsProjectContext {
   projectId: string;
   repoFullName: string;
-  workflowFiles: Array<Pick<WorkflowFileMetadata, 'name' | 'path'>>;
+  workflowFiles: CiRunsWorkflowFile[];
 }
 
 export interface CiRunsProvider {
