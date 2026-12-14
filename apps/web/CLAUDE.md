@@ -491,7 +491,6 @@ See `.env.example`. All values are read at build time.
 ```
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/api/v1  # backend API base; /api/v1 is appended if missing
 # API_PROXY_TARGET=https://api.example.com             # optional same-origin proxy (hosted only)
-NEXT_PUBLIC_USE_MOCK=false                             # true = runs list from a local fixture
 NEXT_PUBLIC_DEV_QUICK_LOGIN=false                      # local dev only; backend needs DEV_QUICK_LOGIN=true
 ALPHACI_BUILD_PROFILE=enterprise                       # hosted | enterprise
 ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
@@ -506,7 +505,7 @@ ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
 Four-stage `Dockerfile` on `node:26-alpine` (`base` → `deps` → `builder` →
 `runner`). `base` runs `apk upgrade --no-cache`. `builder` takes build args
 `NEXT_PUBLIC_API_BASE_URL`, `ALPHACI_BUILD_PROFILE` and `ALPHACI_EDITION`, and
-pins `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`.
+pins `NEXT_PUBLIC_DEV_QUICK_LOGIN=false`.
 `runner` installs with `--omit=dev`, removes npm/npx, copies `.next`, `public`
 and the `next.config.ts` closure (`next start` loads it again), and starts
 `node node_modules/next/dist/bin/next start -p 3000`. Exposes 3000. A
