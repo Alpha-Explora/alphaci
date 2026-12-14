@@ -69,8 +69,8 @@ OUTBOX_RETRY_DELAY_SECONDS=60
 OUTBOX_LEASE_SECONDS=300
 OUTBOX_HANDLER_TIMEOUT_MS=120000
 HIERARCHY_GITHUB_SYNC_MODE=live|stub
-SUPABASE_DB_URL=<configured database URL>
-SUPABASE_DB_CA_CERT=<configured CA certificate when required>
+DATABASE_URL=<configured database URL>
+DATABASE_CA_CERT=<configured CA certificate when required>
 ```
 
 Secret values are configured in the deployment environment, never committed to this repository.

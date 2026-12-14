@@ -111,8 +111,8 @@ const appConfig: AppConfig = {
     seededPlans: {},
     proMonthlyPricePhp: 300,
   },
-  supabase: {
-    dbUrl: undefined,
+  database: {
+    url: undefined,
   },
   session: {
     secret: 'x'.repeat(32),

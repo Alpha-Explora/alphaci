@@ -44,9 +44,9 @@ services:
         value: "5"
       - key: HIERARCHY_SYNC_POLL_INTERVAL_MS
         value: "5000"
-      - key: SUPABASE_DB_URL
+      - key: DATABASE_URL
         sync: false
-      - key: SUPABASE_DB_CA_CERT
+      - key: DATABASE_CA_CERT
         sync: false
       - key: SUPABASE_URL
         sync: false

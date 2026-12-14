@@ -58,7 +58,7 @@ DATABASE_URL=postgresql://<user>:<password>@<host>:5432/<db> npm run db:migrate:
 npm run db:migrate:selfhost -- --dry-run
 ```
 
-The runner reads `DATABASE_URL` (or `DATABASE_URL_FILE`, or `SUPABASE_DB_URL`), and `DATABASE_CA_CERT` for TLS. Loopback hosts connect without TLS; other hosts use TLS unless the URL sets `sslmode=disable`. A run:
+The runner reads `DATABASE_URL` (or `DATABASE_URL_FILE`), and `DATABASE_CA_CERT` for TLS. Loopback hosts connect without TLS; other hosts use TLS unless the URL sets `sslmode=disable`. A run:
 
 1. Takes a session advisory lock, so two starting containers cannot interleave.
 2. Creates the `anon` and `authenticated` roles if they are missing (`deploy/selfhost/postgres-init/00-roles.sql`).
@@ -70,7 +70,7 @@ It stops at the first failure. Exit codes: 0 success, 1 migration or connection 
 
 ## Supabase (hosted backend)
 
-`db:apply:all` applies every migration in order through `scripts/apply-migrations.ts`, each in its own transaction. It reads `SUPABASE_DB_URL` from `.env`: the direct connection on port 5432, not the 6543 transaction pooler.
+`db:apply:all` applies every migration in order through `scripts/apply-migrations.ts`, each in its own transaction. It reads `DATABASE_URL` from `.env`: the direct connection on port 5432, not the 6543 transaction pooler.
 
 ```bash
 npm run db:apply:all
