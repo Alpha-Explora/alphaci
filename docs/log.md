@@ -11,6 +11,7 @@
 - **Update**: Web reads capabilities and the team QA overview as the API sends them: no optional capability flags, no supports probe, no older-server Home modes (#128, slice 3).
 - **Update**: Deployment logs drop the pre-append log stream and the reason-text 429 sniffing; the REST read reports rateLimited and retryAfterMs in the shared contract (#128, slice 2).
 - **Update**: QA view models read a 404 as a Project that is gone or no longer reachable, and show an error to retry instead of hiding the card (#128, slice 1).
+- **Update**: #129: integration specs for run filing and the status fold now seed a real project row, so they pass on Postgres as well as PGlite.
 - **Update**: `20261212020000_fold_retired_run_statuses.sql` turns stored run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, and narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The API and web run item types, verification counts and report summaries drop both values (ADR-0014 amendment 19). The home "Returned by QA" count now counts `failed`.
 ## 2026-12-12
 
