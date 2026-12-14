@@ -212,7 +212,7 @@ function setup({
       .fn()
       .mockResolvedValue(new Map([[DP, overviewFacts({ viewerKind: 'qa' })]])),
   } as unknown as jest.Mocked<QaProjectContextService>;
-  const audit = { recordProjectEvent: jest.fn().mockResolvedValue(undefined) };
+  const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const { service: iterations, repository: iterationRepository } =
     fakeIterations(iteration);
@@ -314,7 +314,7 @@ describe('QaRequirementsService - who may define requirements', () => {
         progress: 'todo',
         canSetProgress: true,
       });
-      expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+      expect(audit.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({ eventCode: 'qa.requirement.created' }),
       );
     },
@@ -691,8 +691,8 @@ describe('QaRequirementsService.createBatch', () => {
       progress: 'todo',
       canSetProgress: true,
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledTimes(3);
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledTimes(3);
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({ eventCode: 'qa.requirement.created' }),
     );
   });
@@ -707,7 +707,7 @@ describe('QaRequirementsService.createBatch', () => {
         requirements: [draft('A'), draft('B')],
       }),
     ).rejects.toThrow('boom');
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('maps a unique violation inside the transaction to REQUIREMENT_NAME_TAKEN with the index', async () => {
@@ -724,7 +724,7 @@ describe('QaRequirementsService.createBatch', () => {
     ).rejects.toMatchObject({
       response: { code: 'REQUIREMENT_NAME_TAKEN', index: 1, statusCode: 409 },
     });
-    expect(audit.recordProjectEvent).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
   });
 
   it('refuses a name that collides with an existing active requirement, naming the index', async () => {
@@ -1582,7 +1582,7 @@ describe('QaRequirementsService.setItemSchedule - backlog deadlines (phase 4)', 
       priority: 'high',
       rowVersion: 1,
     });
-    expect(audit.recordProjectEvent).toHaveBeenCalledWith(
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         metadata: expect.objectContaining({
           change: 'scheduled',

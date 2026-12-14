@@ -32,7 +32,7 @@ describe('ProjectDriftRepairService', () => {
     deployment: jest.fn(),
   };
   const auditEventsService = {
-    recordProjectEvent: jest.fn(),
+    recordBestEffort: jest.fn(),
   };
   const notificationEventsService = {
     record: jest.fn(),
@@ -87,7 +87,7 @@ describe('ProjectDriftRepairService', () => {
       projectWorkflowsService as never,
       auditEventsService as never,
       notificationEventsService as never,
-      capabilityResolver as never,
+      capabilityResolver,
       {} as never,
     );
   }
@@ -121,7 +121,7 @@ describe('ProjectDriftRepairService', () => {
         projectWorkflowsService as never,
         auditEventsService as never,
         notificationEventsService as never,
-        capabilityResolver as never,
+        capabilityResolver,
         githubService as never,
       );
     }
@@ -291,7 +291,7 @@ describe('ProjectDriftRepairService', () => {
         projectWorkflowsService as never,
         auditEventsService as never,
         notificationEventsService as never,
-        capabilityResolver as never,
+        capabilityResolver,
         github as never,
       );
     }
@@ -729,7 +729,7 @@ describe('ProjectDriftRepairService', () => {
     );
     expect(JSON.stringify(response)).toContain('aci_prefix');
     expect(JSON.stringify(response)).not.toContain('aci_secret_raw_token');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',
@@ -775,7 +775,7 @@ describe('ProjectDriftRepairService', () => {
     expect(
       deploymentTargetsRepository.deleteDeploymentTargetForUser,
     ).toHaveBeenCalledWith('project-1', 'target-1', 'user-1');
-    expect(auditEventsService.recordProjectEvent).toHaveBeenCalledWith(
+    expect(auditEventsService.recordBestEffort).toHaveBeenCalledWith(
       expect.objectContaining({
         actorUserId: 'user-1',
         projectId: 'project-1',

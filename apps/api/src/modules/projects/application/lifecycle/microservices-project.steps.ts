@@ -96,6 +96,7 @@ export async function buildPackedBackendBundle(input: {
     coverageThreshold: dto.coverageThreshold,
     workflowVariant: 'backend',
     hasTestsDirectory: backendServicePath === 'backend',
+    hasApiTestCollection: backendServicePath === 'backend',
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
       'backend',

@@ -63,7 +63,7 @@ describe('GroupMembersService.addMember', () => {
       groupsRepository,
       accessService,
       {
-        recordProjectEvent: jest.fn(),
+        recordBestEffort: jest.fn(),
       } as unknown as AuditEventPublisher,
       directory,
       notifications as unknown as NotificationEventPublisher,

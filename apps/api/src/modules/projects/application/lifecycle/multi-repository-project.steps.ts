@@ -140,6 +140,7 @@ export async function buildMultiRepoBackendBundle(input: {
     nodeVersion: dto.nodeVersion,
     coverageThreshold: dto.coverageThreshold,
     hasTestsDirectory: true,
+    hasApiTestCollection: true,
     deploymentProvider: extractDeploymentProvider(
       effectiveDeploymentProvisioning,
       'backend',
@@ -375,6 +376,7 @@ export async function finishMultiRepoPipeline(input: {
         nodeVersion: dto.nodeVersion,
         coverageThreshold: dto.coverageThreshold,
         hasTestsDirectory: true,
+        hasApiTestCollection: true,
         ...(input.siblingRepoFullName !== undefined && {
           siblingRepoFullName: input.siblingRepoFullName,
         }),

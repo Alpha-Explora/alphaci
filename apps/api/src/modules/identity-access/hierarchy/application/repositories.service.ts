@@ -135,7 +135,7 @@ export class RepositoriesService {
       provisionedProjectId: provisionedProject.id,
     });
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
@@ -231,7 +231,7 @@ export class RepositoriesService {
       });
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
@@ -316,7 +316,7 @@ export class RepositoriesService {
       throw repositoryNotFound();
     }
     if (typeof dto.name === 'string') {
-      await this.auditEventsService.recordProjectEvent({
+      await this.auditEventsService.recordBestEffort({
         workspaceId: groupId,
         actorUserId: userId,
         eventCode: HIERARCHY_EVENT_CODES.repositoryRenamed,
@@ -423,7 +423,7 @@ export class RepositoriesService {
         sourceDeliveryProjectId,
       );
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryMoved,
@@ -468,7 +468,7 @@ export class RepositoriesService {
       throw repositoryNotFound();
     }
 
-    await this.auditEventsService.recordProjectEvent({
+    await this.auditEventsService.recordBestEffort({
       workspaceId: groupId,
       actorUserId: userId,
       eventCode: HIERARCHY_EVENT_CODES.repositoryArchived,

@@ -15,7 +15,6 @@ const policySourceFor = (
   policy: ClientCapabilityPolicy | null,
 ): ClientPolicySource => ({
   deployment: () => policy,
-  for: () => policy,
 });
 
 describe('StaticCapabilityManifestSource', () => {
@@ -31,7 +30,7 @@ describe('StaticCapabilityManifestSource', () => {
     expect(source.deployment()).toBe(PACK_MANIFESTS.enterprise);
   });
 
-  it('selects the configured edition and uses the subject path', () => {
+  it('selects the configured edition', () => {
     const configService = {
       getOrThrow: jest.fn().mockReturnValue(configFor('edu')),
     } as unknown as ConfigService;
@@ -40,11 +39,11 @@ describe('StaticCapabilityManifestSource', () => {
       policySourceFor(null),
     );
 
-    expect(source.for({ tenantId: 'tenant-1' })).toBe(PACK_MANIFESTS.edu);
+    expect(source.deployment()).toBe(PACK_MANIFESTS.edu);
     expect(configService.getOrThrow).toHaveBeenCalledWith('app');
   });
 
-  it('narrows the edition manifest by the client policy on both paths', () => {
+  it('narrows the edition manifest by the client policy', () => {
     const configService = {
       getOrThrow: jest.fn().mockReturnValue(configFor('enterprise')),
     } as unknown as ConfigService;
@@ -58,18 +57,12 @@ describe('StaticCapabilityManifestSource', () => {
       }),
     );
 
-    for (const manifest of [
-      source.deployment(),
-      source.for({ tenantId: 'tenant-1' }),
-    ]) {
-      expect(manifest.edition).toBe('enterprise');
-      expect(manifest.capabilities).not.toContain(
-        'runtime.preview-deployments',
-      );
-      expect(manifest.capabilities).toContain('runtime.deployment-history');
-      expect(manifest.capabilities.length).toBe(
-        PACK_MANIFESTS.enterprise.capabilities.length - 1,
-      );
-    }
+    const manifest = source.deployment();
+    expect(manifest.edition).toBe('enterprise');
+    expect(manifest.capabilities).not.toContain('runtime.preview-deployments');
+    expect(manifest.capabilities).toContain('runtime.deployment-history');
+    expect(manifest.capabilities.length).toBe(
+      PACK_MANIFESTS.enterprise.capabilities.length - 1,
+    );
   });
 });

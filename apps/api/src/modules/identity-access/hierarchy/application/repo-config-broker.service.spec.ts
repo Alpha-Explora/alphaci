@@ -26,7 +26,7 @@ function build(options: { role?: string | undefined; visible?: boolean } = {}) {
     deleteVariable: jest.fn(() => Promise.resolve()),
     deleteSecret: jest.fn(() => Promise.resolve()),
   };
-  const auditEventsService = { recordProjectEvent: jest.fn() };
+  const auditEventsService = { recordBestEffort: jest.fn() };
   const appRoleLookup = {
     findAppRole: jest.fn(() =>
       Promise.resolve('role' in options ? options.role : 'member'),
@@ -56,7 +56,7 @@ describe('RepoConfigBrokerService role gate', () => {
   );
 
   it.each(['lead', 'qa'])(
-    '%s (even an assignee) gets ENV_VARS_LEAD_ONLY on write and delete, no GitHub call',
+    '%s (even an assignee) gets ENV_VARS_ROLE_FORBIDDEN on write and delete, no GitHub call',
     async (role) => {
       const { service, secretsProvider } = build({ role });
       for (const attempt of [
@@ -68,7 +68,7 @@ describe('RepoConfigBrokerService role gate', () => {
         const error = await attempt().catch((e: unknown) => e);
         expect(error).toBeInstanceOf(ForbiddenException);
         expect((error as ForbiddenException).getResponse()).toMatchObject({
-          code: 'ENV_VARS_LEAD_ONLY',
+          code: 'ENV_VARS_ROLE_FORBIDDEN',
         });
       }
       expect(secretsProvider.resolveInstallationToken).not.toHaveBeenCalled();
