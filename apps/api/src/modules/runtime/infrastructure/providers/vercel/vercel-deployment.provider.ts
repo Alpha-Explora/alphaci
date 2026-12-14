@@ -1,3 +1,4 @@
+import type { DeploymentProviderAvailability } from '@alphaci/api-contracts';
 import { Injectable } from '@nestjs/common';
 
 import {
@@ -70,7 +71,7 @@ export class VercelDeploymentProvider implements DeploymentProvider {
     this.policy = policy;
   }
 
-  isEnabled(): { enabled: boolean; reason?: string } {
+  isEnabled(): DeploymentProviderAvailability {
     return this.config.enabled
       ? { enabled: true }
       : {

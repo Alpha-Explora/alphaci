@@ -1,7 +1,9 @@
-import type { DeploymentProvisioningRequest } from '../../../../../../src/shared/api/contracts';
+import type {
+  DeploymentProviderSummary,
+  DeploymentProvisioningRequest,
+} from '../../../../../../src/shared/api/contracts';
 import {
   ALL_ONPREM_DELIVERY_NOTICE,
-  ONPREM_DISABLED_FALLBACK_REASON,
   deployableSlots,
   environmentHosting,
   environmentsRunOnSummary,
@@ -49,41 +51,55 @@ function hostingOf(
   });
 }
 
+const provider = (
+  id: string,
+  availability: { enabled: true } | { enabled: false; reason: string },
+): DeploymentProviderSummary => ({
+  id,
+  label: id,
+  supportedSlots: ['backend'],
+  capabilities: {
+    envVars: true,
+    logs: true,
+    deployHistory: true,
+    teardown: true,
+    managedMode: true,
+    liveStatus: true,
+    connectivity: 'direct',
+    enumerable: true,
+    credentialCustody: 'platform',
+  },
+  configSchema: { fields: [] },
+  credentialSchema: { fields: [] },
+  ...availability,
+});
+
 describe('onpremHostingFrom', () => {
   it('offers on-prem only when the backend lists it enabled', () => {
     expect(
       onpremHostingFrom([
-        { id: 'render', enabled: true },
-        { id: 'onprem-compose', enabled: true, supportedSlots: ['backend'] },
+        provider('render', { enabled: true }),
+        provider('onprem-compose', { enabled: true }),
       ]),
     ).toEqual({ status: 'enabled' });
   });
 
-  it("is disabled with the server's reason, or a fallback sentence", () => {
+  it("is disabled with the server's reason", () => {
     expect(
       onpremHostingFrom([
-        {
-          id: 'onprem-compose',
+        provider('onprem-compose', {
           enabled: false,
-          reason: 'Set ONPREM_ENABLED to offer it.',
-        },
+          reason: 'On-prem hosts are not enabled in this deployment',
+        }),
       ]),
     ).toEqual({
       status: 'disabled',
-      reason: 'Set ONPREM_ENABLED to offer it.',
-    });
-    expect(
-      onpremHostingFrom([
-        { id: 'onprem-compose', enabled: false, reason: '  ' },
-      ]),
-    ).toEqual({
-      status: 'disabled',
-      reason: ONPREM_DISABLED_FALLBACK_REASON,
+      reason: 'On-prem hosts are not enabled in this deployment',
     });
   });
 
-  it('hides it when an older backend does not list it, or nothing was read', () => {
-    expect(onpremHostingFrom([{ id: 'render', enabled: true }])).toEqual({
+  it('hides it when this deployment does not offer it, or nothing was read', () => {
+    expect(onpremHostingFrom([provider('render', { enabled: true })])).toEqual({
       status: 'hidden',
     });
     expect(onpremHostingFrom([])).toEqual({ status: 'hidden' });
@@ -158,7 +174,7 @@ describe('environmentHosting', () => {
       'Test: Managed hosting · UAT: Managed hosting · Production: On-prem host',
     );
     expect(mixedHostingLine(hostingOf(productionOnprem))).toBe(
-      "Production runs on your on-prem host; register the host on the project's Hosting tab after the project is created. The hosting below applies to Test and UAT.",
+      "Production runs on your on-prem host; assign an enrolled machine to it on the project's Hosting tab after the project is created. The hosting below applies to Test and UAT.",
     );
     const twoOnprem = setEnvironmentRunsOn(productionOnprem, 1, 'onprem');
     expect(mixedHostingLine(hostingOf(twoOnprem))).toMatch(
@@ -178,7 +194,7 @@ describe('environmentHosting', () => {
       'On-prem host for every environment',
     );
     expect(ALL_ONPREM_DELIVERY_NOTICE).toBe(
-      "Every environment runs on your on-prem host. After the project is created, register the host on the project's Hosting tab.",
+      "Every environment runs on your on-prem host. After the project is created, assign an enrolled machine to each environment on the project's Hosting tab.",
     );
   });
 });

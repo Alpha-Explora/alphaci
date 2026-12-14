@@ -77,18 +77,36 @@ const target = (
   status: 'active',
 });
 
+const directCapabilities: DeploymentProviderSummary['capabilities'] = {
+  envVars: true,
+  logs: true,
+  deployHistory: true,
+  teardown: true,
+  managedMode: true,
+  liveStatus: true,
+  connectivity: 'direct',
+  enumerable: true,
+  credentialCustody: 'platform',
+};
+
 const providers: DeploymentProviderSummary[] = [
   {
     id: 'render',
     label: 'Render',
     enabled: true,
-    capabilities: { connectivity: 'direct' },
+    supportedSlots: ['frontend', 'backend'],
+    capabilities: directCapabilities,
+    configSchema: { fields: [] },
+    credentialSchema: { fields: [] },
   },
   {
     id: 'onprem-compose',
     label: 'On-prem host (Docker Compose)',
     enabled: true,
-    capabilities: { connectivity: 'indirect' },
+    supportedSlots: ['frontend', 'backend'],
+    capabilities: { ...directCapabilities, connectivity: 'indirect' },
+    configSchema: { fields: [] },
+    credentialSchema: { fields: [] },
   },
 ];
 

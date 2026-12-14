@@ -5,10 +5,6 @@ import type {
   DeploymentLogsResponse,
   DeploymentLogStreamEvent,
 } from '../model/deployment-logs-types';
-import {
-  normalizeLogsResponse,
-  normalizeStreamEvent,
-} from '../model/log-normalize';
 
 export const LOG_PAGE_LIMIT = 100;
 
@@ -45,10 +41,9 @@ export async function getDeploymentTargetLogs(
   targetId: string,
   query: DeploymentLogsQuery = {},
 ): Promise<DeploymentLogsResponse> {
-  const raw = await request<Record<string, unknown>>(
+  return request<DeploymentLogsResponse>(
     `${logsPath(projectId, targetId)}${deploymentLogsQueryString(query)}`,
   );
-  return normalizeLogsResponse(raw ?? {});
 }
 
 export function getDeploymentTargetLogsStreamUrl(
@@ -91,7 +86,7 @@ export function openDeploymentLogStream(
       handlers.onError('malformed');
       return;
     }
-    handlers.onEvent(normalizeStreamEvent(raw as Record<string, unknown>));
+    handlers.onEvent(raw as DeploymentLogStreamEvent);
   };
 
   source.onerror = () => {

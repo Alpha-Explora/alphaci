@@ -54,6 +54,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** The create wizard tells you to assign an enrolled machine on the Hosting tab for on-prem environments, since hosts are no longer registered per environment.
 - **Access:** Workspace members reach a Project's deployment targets and environment variables only while their membership is active. Suspended or removed members lose that access.
 - **Hosting:** A deployment target's Render service type, plan, region, environment and Docker paths move into its provider metadata; the API no longer returns them as separate fields. Apply `20261214010000_deployment_target_provider_settings.sql`, then deploy API and web together.
 - **QA:** Stored "Returned to dev" results become Failed and "In progress" results become Pending, and the database refuses both values. Apply `20261212020000_fold_retired_run_statuses.sql`.

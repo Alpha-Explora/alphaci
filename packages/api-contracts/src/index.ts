@@ -5,6 +5,7 @@ export type * from './catalog.js';
 export type * from './ci-runs.js';
 export type * from './delivery-projects.js';
 export type * from './deployment-logs.js';
+export type * from './deployment-providers.js';
 export type * from './deployment-provisioning.js';
 export type * from './deployment-targets.js';
 export type * from './deployments.js';

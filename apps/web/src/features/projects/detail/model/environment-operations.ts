@@ -1,5 +1,8 @@
-import type { DeploymentTarget } from '@/shared/api/contracts';
-import type { AppRole } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  DeploymentProviderSummary,
+  DeploymentTarget,
+} from '@/shared/api/contracts';
 import { providerDisplayName, providerPublicUrl } from './provider-urls';
 
 export type EnvironmentRole = 'production' | 'non_production';
@@ -47,12 +50,7 @@ export interface ProjectRelease {
   deployments: EnvironmentDeployment[];
 }
 
-export interface DeploymentProviderSummary {
-  id: string;
-  label: string;
-  enabled: boolean;
-  capabilities: { connectivity: 'direct' | 'indirect' };
-}
+export type { DeploymentProviderSummary } from '@/shared/api/contracts';
 
 export interface EnvironmentDeploymentEntry {
   deployment: EnvironmentDeployment;

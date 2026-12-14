@@ -1,5 +1,6 @@
 import type {
   CreateDeploymentProvisioningRequest,
+  DeploymentProviderSummary,
   EnvTargetSlot,
   OnpremProvisioningTargetRequest,
 } from '@/shared/api/contracts';
@@ -11,19 +12,8 @@ import { inferSingleProjectKind, projectKindToSlot } from './setup-tab-rules';
 
 export const ONPREM_PROVIDER_ID = 'onprem-compose';
 
-export const ONPREM_DISABLED_FALLBACK_REASON =
-  'On-prem hosting is not turned on for this deployment.';
-
 export const ALL_ONPREM_DELIVERY_NOTICE =
-  "Every environment runs on your on-prem host. After the project is created, register the host on the project's Hosting tab.";
-
-export interface DeploymentProviderAvailability {
-  id: string;
-  label?: string;
-  enabled: boolean;
-  reason?: string;
-  supportedSlots?: string[];
-}
+  "Every environment runs on your on-prem host. After the project is created, assign an enrolled machine to each environment on the project's Hosting tab.";
 
 export type OnpremHosting =
   | { status: 'hidden' }
@@ -31,15 +21,13 @@ export type OnpremHosting =
   | { status: 'enabled' };
 
 export function onpremHostingFrom(
-  providers: readonly DeploymentProviderAvailability[] | null,
+  providers: readonly DeploymentProviderSummary[] | null,
 ): OnpremHosting {
   const onprem = providers?.find(({ id }) => id === ONPREM_PROVIDER_ID);
   if (!onprem) return { status: 'hidden' };
-  if (onprem.enabled === true) return { status: 'enabled' };
-  return {
-    status: 'disabled',
-    reason: onprem.reason?.trim() || ONPREM_DISABLED_FALLBACK_REASON,
-  };
+  return onprem.enabled
+    ? { status: 'enabled' }
+    : { status: 'disabled', reason: onprem.reason };
 }
 
 export function isOnpremEnvironment(environment: EnvironmentDraft): boolean {
@@ -194,7 +182,7 @@ export function mixedHostingLine(hosting: EnvironmentHosting): string {
     listNames(hosting.onprem) +
     ' ' +
     verb +
-    " on your on-prem host; register the host on the project's Hosting tab after the project is created. The hosting below applies to " +
+    " on your on-prem host; assign an enrolled machine to it on the project's Hosting tab after the project is created. The hosting below applies to " +
     listNames(hosting.managed) +
     '.'
   );

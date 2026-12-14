@@ -1,17 +1,18 @@
 import { request } from '@/shared/api/request';
-import type { LegacyOnpremHost } from '@/shared/api/contracts';
+import type {
+  DeploymentProvidersResponse,
+  LegacyOnpremHost,
+} from '@/shared/api/contracts';
 import type { EnrollmentReceipt, MachineSummary } from '../model/host-types';
 const path = (workspaceId: string) =>
   `/workspaces/${encodeURIComponent(workspaceId)}`;
 export async function isOnpremHostingAvailable(signal?: AbortSignal) {
-  const response = await request<{
-    providers?: { id: string; enabled: boolean }[];
-  }>('/deployment-providers', { signal });
-  return (
-    response?.providers?.some(
-      (provider) =>
-        provider.id === 'onprem-compose' && provider.enabled === true,
-    ) === true
+  const response = await request<DeploymentProvidersResponse>(
+    '/deployment-providers',
+    { signal },
+  );
+  return response.providers.some(
+    (provider) => provider.id === 'onprem-compose' && provider.enabled,
   );
 }
 export function listHosts(workspaceId: string, signal?: AbortSignal) {

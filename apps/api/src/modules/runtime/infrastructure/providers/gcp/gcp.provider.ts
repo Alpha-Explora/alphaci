@@ -1,3 +1,4 @@
+import type { DeploymentProviderAvailability } from '@alphaci/api-contracts';
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 
 import type {
@@ -54,7 +55,7 @@ export class GcpDeploymentProvider implements DeploymentProvider, OnModuleInit {
     this.registry.register(this);
   }
 
-  isEnabled(): { enabled: boolean; reason?: string } {
+  isEnabled(): DeploymentProviderAvailability {
     if (!this.config.enabled) {
       return { enabled: false, reason: 'GCP deployments are disabled' };
     }

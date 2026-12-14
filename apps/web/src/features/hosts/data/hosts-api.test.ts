@@ -32,8 +32,6 @@ it('requires the enabled on-prem provider, even when managed providers are avail
     providers: [{ id: 'onprem-compose', enabled: true }],
   });
   expect(await isOnpremHostingAvailable()).toBe(true);
-  mockedRequest.mockResolvedValueOnce({});
-  expect(await isOnpremHostingAvailable()).toBe(false);
   mockedRequest.mockClear();
 });
 it('scopes inventory and enrollment to the explicit workspace and posts codes only in responses', async () => {

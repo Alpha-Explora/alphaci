@@ -52,7 +52,6 @@ GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/report
 GET /api/v1/delivery-projects/{deliveryProjectId}/qa/my-items
 GET /api/v1/delivery-projects/{deliveryProjectId}/repositories
 GET /api/v1/delivery-projects/{deliveryProjectId}/requirements
-GET /api/v1/deployment-providers
 GET /api/v1/directory
 GET /api/v1/directory/members
 GET /api/v1/feedback/me

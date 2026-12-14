@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-15
+
+- **Update**: Deployment log pages and stream frames, and the deployment provider list, are read as the API sends them: `log-normalize` is gone, `GET /deployment-providers` has package types (a disabled provider always carries its reason), and the create wizard says to assign an enrolled machine rather than register a host (#128).
+
 ## 2026-12-14
 
 - **Update**: The admin console reads project counts, failed CI runs, the subscription and user activity through the owning contexts' ports. The schema gate has no source exception list: a context reads another's tables only through a port, applied migrations keep their exact allowances, and Postgres system catalogs are open to every owner. The provider gate's workflow-DTO exception and the team-setup preflight's one-off hierarchy backfill check are gone (#144).
