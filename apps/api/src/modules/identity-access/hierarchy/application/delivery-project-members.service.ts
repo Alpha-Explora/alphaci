@@ -1,3 +1,9 @@
+import type {
+  ProjectMemberChangeResponse,
+  ProjectMemberGithubAccess,
+  ProjectMembersResponse,
+  ProjectMembersSyncResponse,
+} from '@alphaci/api-contracts';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { badRequest, notFound, unavailable } from '#kernel/http/coded-errors';
 import { deliveryProjectNotFound } from './hierarchy.errors';
@@ -27,10 +33,7 @@ import type { AddDeliveryProjectMemberDto } from '../api/dto/add-delivery-projec
 import { GithubSyncService } from './github-sync.service';
 import { HierarchyAccessService } from './hierarchy-access.service';
 
-export interface MemberGithubAccessOutcome {
-  syncMode: 'live' | 'stub';
-  repositoriesQueued: number;
-}
+export type MemberGithubAccessOutcome = ProjectMemberGithubAccess;
 
 export interface MoveAccessPerson {
   assignmentId: string;
@@ -39,10 +42,7 @@ export interface MoveAccessPerson {
   name: string | null;
 }
 
-export interface DeliveryProjectMemberChange {
-  member: DeliveryProjectMemberRecord;
-  githubAccess: MemberGithubAccessOutcome;
-}
+export type DeliveryProjectMemberChange = ProjectMemberChangeResponse;
 
 export function memberKindForRole(
   role: PlatformAppRole | undefined,
@@ -74,7 +74,7 @@ export class DeliveryProjectMembersService {
   async listMembers(
     deliveryProjectId: string,
     userId: string,
-  ): Promise<{ items: DeliveryProjectMemberRecord[] }> {
+  ): Promise<ProjectMembersResponse> {
     await this.accessService.assertDeliveryProjectManager(
       deliveryProjectId,
       userId,
@@ -325,9 +325,7 @@ export class DeliveryProjectMembersService {
   async resyncDevelopers(
     deliveryProjectId: string,
     actingUserId: string,
-  ): Promise<
-    { items: DeliveryProjectMemberRecord[] } & MemberGithubAccessOutcome
-  > {
+  ): Promise<ProjectMembersSyncResponse> {
     const { groupId } = await this.accessService.assertDeliveryProjectManager(
       deliveryProjectId,
       actingUserId,

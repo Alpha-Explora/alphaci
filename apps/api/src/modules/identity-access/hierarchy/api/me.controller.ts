@@ -5,6 +5,10 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import type {
+  MyAssignedRepositoriesResponse,
+  MyGroupsResponse,
+} from '@alphaci/api-contracts';
 import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
@@ -20,7 +24,7 @@ export class MeController {
   ) {}
 
   @Get('groups')
-  async getMyGroups(@Req() req: Request) {
+  async getMyGroups(@Req() req: Request): Promise<MyGroupsResponse> {
     const items = await this.groupsRepository.listForUser(
       this.requireUserId(req),
     );
@@ -28,7 +32,9 @@ export class MeController {
   }
 
   @Get('assigned-repositories')
-  async getMyAssignedRepositories(@Req() req: Request) {
+  async getMyAssignedRepositories(
+    @Req() req: Request,
+  ): Promise<MyAssignedRepositoriesResponse> {
     const items =
       await this.assignmentsRepository.listActiveOrPendingForUserWithRepository(
         this.requireUserId(req),

@@ -1,11 +1,49 @@
 import type {
   AppRole,
+  ConfigurationEnvironmentScope,
   DeploymentProvisioningRequest,
-  DeploymentProvisioningResult,
+  GithubAccessSyncState,
   HierarchyDeliveryProject,
   HierarchyGroup,
   HierarchyGroupMember,
+  HierarchyRepositoryStatus,
+  LifecycleStatus,
+  MemberStatus,
   WorkspaceRole,
+} from '@/shared/api/contracts';
+
+export type {
+  AssignmentDesiredState,
+  AssignmentEffectiveState,
+  AssignmentStatus,
+  ConfigurationDeleteResponse,
+  ConfigurationEnvironmentScope,
+  ConfigurationItemMetadata,
+  ConfigurationWriteResponse,
+  CreatedRepositoryResponse,
+  DeliveryProjectMember,
+  DeliveryProjectMemberKind,
+  GroupActivityGithubLink,
+  GroupActivityGithubLinkType,
+  GroupActivityItem,
+  GroupActivityResponse,
+  GroupActivityTargetType,
+  GroupDeleteResponse,
+  HierarchyRepository,
+  HierarchySystem,
+  MyAssignedRepositoriesResponse,
+  MyAssignedRepository,
+  MyGroupsResponse,
+  ProjectMemberChangeResponse,
+  ProjectMemberGithubAccess,
+  ProjectMembersResponse,
+  ProjectMembersSyncResponse,
+  RepositoryAccessStatus,
+  RepositoryAccessStatusResponse,
+  RepositoryAssignment,
+  RepositoryConfigurationResponse,
+  RepositoryHostingFailure,
+  DirectoryEntry as InternalUserDirectoryEntry,
 } from '@/shared/api/contracts';
 
 export function isGlobalCreatorRole(
@@ -56,39 +94,18 @@ export function isGroupManagerRole(
   return role === 'admin' || role === 'delegated_lead';
 }
 
-export type GroupStatus = 'active' | 'archived';
-export type GroupMemberStatus = 'invited' | 'active' | 'removed';
+export type GroupStatus = LifecycleStatus;
+export type GroupMemberStatus = MemberStatus;
 
-export type SystemStatus = 'active' | 'archived';
-export type DeliveryProjectStatus = 'active' | 'archived';
-export type RepositoryStatus = 'pending' | 'active' | 'archived';
+export type SystemStatus = LifecycleStatus;
+export type DeliveryProjectStatus = LifecycleStatus;
+export type RepositoryStatus = HierarchyRepositoryStatus;
 
-export type AssignmentDesiredState = 'assigned' | 'unassigned';
-export type AssignmentEffectiveState =
-  'unknown' | 'pending' | 'active' | 'revoking' | 'revoked' | 'failed';
-export type AssignmentStatus = 'pending' | 'active' | 'revoked' | 'failed';
-
-export type GithubSyncState =
-  'pending' | 'syncing' | 'verified' | 'failed' | 'drift_detected';
-
-export type ConfigurationEnvironmentScope = 'non_production' | 'production';
 export type ConfigurationType = 'variable' | 'secret';
-export type ConfigurationAction = 'create' | 'update' | 'delete';
-export type ConfigurationApprovalState =
-  'not_required' | 'pending' | 'approved' | 'rejected';
-export type ConfigurationGithubSyncState = 'pending' | 'synced' | 'failed';
+export type GithubSyncState = GithubAccessSyncState;
 
-export type GroupActivityTargetType =
-  | 'group'
-  | 'system'
-  | 'delivery_project'
-  | 'repository'
-  | 'assignment'
-  | 'configuration';
 export type GroupActivityType =
   'assignment' | 'configuration' | 'membership' | 'github';
-export type GroupActivityGithubLinkType =
-  'commit' | 'pull_request' | 'workflow_run' | 'deployment';
 
 export type GroupSummary = HierarchyGroup;
 
@@ -108,15 +125,6 @@ export interface TransferGroupRequest {
   newManagerUserId: string;
 }
 
-export interface InternalUserDirectoryEntry {
-  id: string | null;
-  login: string;
-  name: string | null;
-  email: string | null;
-  avatarUrl: string | null;
-  hasAccount: boolean;
-}
-
 export type GroupMember = HierarchyGroupMember;
 
 export interface AddGroupMemberRequest {
@@ -128,17 +136,6 @@ export interface AddGroupMemberRequest {
 export interface TeamProjectChoice {
   deliveryProjectId: string;
   name: string;
-}
-
-export interface HierarchySystem {
-  id: string;
-  groupId: string;
-  name: string;
-  description: string | null;
-  status: SystemStatus;
-  deliveryProjectCount: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface UpdateSystemRequest {
@@ -158,20 +155,6 @@ export interface UpdateDeliveryProjectRequest {
   description?: string;
 }
 
-export interface HierarchyRepository {
-  id: string;
-  deliveryProjectId: string;
-  name: string;
-  status: RepositoryStatus;
-  visibility: 'private';
-  provisionedProjectId: string | null;
-  repoFullName: string | null;
-  htmlUrl: string | null;
-  assignmentCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface CreateRepositoryRequest {
   name: string;
   projectTypeId: string;
@@ -187,84 +170,8 @@ export interface CreateRepositoryRequest {
   deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
-export type RepositoryHostingOutcome =
-  'provisioned' | 'partial' | 'failed' | 'skipped';
-
-export interface RepositoryHostingFailure {
-  slot: string;
-  provider: string;
-  reason: string;
-}
-
-export interface CreatedRepositoryResponse extends HierarchyRepository {
-  provisioning: {
-    projectId: string;
-    repoFullName: string;
-    repoUrl: string;
-    workflowPath: string;
-    branchesCreated: string[];
-    hosting: {
-      outcome: RepositoryHostingOutcome;
-      failures: RepositoryHostingFailure[];
-    };
-    deploymentProvisioning?: DeploymentProvisioningResult;
-  };
-}
-
-export type DeliveryProjectMemberKind = 'developer' | 'qa';
-
-export interface DeliveryProjectMember {
-  id: string;
-  deliveryProjectId: string;
-  userId: string;
-  memberKind: DeliveryProjectMemberKind;
-  status: 'active' | 'removed';
-  addedBy: string | null;
-  createdAt: string;
-  updatedAt: string;
-  login: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-}
-
-export interface ProjectMemberGithubAccess {
-  syncMode: 'live' | 'stub';
-  repositoriesQueued: number;
-}
-
-export interface ProjectMembersResponse {
-  items: DeliveryProjectMember[];
-}
-
-export interface ProjectMemberChangeResponse {
-  member: DeliveryProjectMember;
-  githubAccess: ProjectMemberGithubAccess;
-}
-
-export interface ProjectMembersSyncResponse {
-  items: DeliveryProjectMember[];
-  syncMode: 'live';
-  repositoriesQueued: number;
-}
-
 export interface UpdateRepositoryRequest {
   name?: string;
-}
-
-export interface RepositoryAssignment {
-  id: string;
-  repositoryId: string;
-  userId: string;
-  login: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-  desiredState: AssignmentDesiredState;
-  effectiveState: AssignmentEffectiveState;
-  status: AssignmentStatus;
-  accessLevel: 'write';
-  assignedBy: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface CreateAssignmentRequest {
@@ -272,94 +179,9 @@ export interface CreateAssignmentRequest {
   accessLevel?: 'write';
 }
 
-export interface RepositoryAccessStatus {
-  assignmentId: string;
-  repositoryId: string;
-  userId: string;
-  login: string | null;
-  name: string | null;
-  desiredState: AssignmentDesiredState;
-  effectiveState: AssignmentEffectiveState;
-  status: AssignmentStatus;
-  syncState: GithubSyncState;
-  githubTeamSlug: string | null;
-  lastError: string | null;
-  retryCount: number;
-  lastSyncedAt: string | null;
-  isHighPriorityFailure: boolean;
-}
-
-export interface RepositoryAccessStatusResponse {
-  items: RepositoryAccessStatus[];
-}
-
-export interface ConfigurationItemMetadata {
-  name: string;
-  environmentScope: ConfigurationEnvironmentScope;
-  updatedAt: string;
-}
-
-export interface RepositoryConfigurationResponse {
-  variables: ConfigurationItemMetadata[];
-  secrets: ConfigurationItemMetadata[];
-}
-
 export interface PutConfigurationValueRequest {
   value: string;
   environmentScope: ConfigurationEnvironmentScope;
-}
-
-export interface ConfigurationWriteResponse {
-  name: string;
-  configurationType: ConfigurationType;
-  environmentScope: ConfigurationEnvironmentScope;
-  action: ConfigurationAction;
-  githubSyncState: ConfigurationGithubSyncState;
-  updatedAt: string;
-}
-
-export interface MyAssignedRepository {
-  assignmentId: string;
-  repositoryId: string;
-  repositoryName: string;
-  repoFullName: string | null;
-  htmlUrl: string | null;
-  deliveryProjectId: string | null;
-  deliveryProjectName: string | null;
-  systemId: string | null;
-  systemName: string | null;
-  groupId: string | null;
-  groupName: string | null;
-  status: AssignmentStatus;
-  effectiveState: AssignmentEffectiveState;
-  accessLevel: 'write';
-  updatedAt: string;
-}
-
-export interface MyAssignedRepositoriesResponse {
-  items: MyAssignedRepository[];
-}
-
-export interface MyGroupsResponse {
-  items: GroupSummary[];
-}
-
-export interface GroupActivityGithubLink {
-  type: GroupActivityGithubLinkType;
-  url: string;
-}
-
-export interface GroupActivityItem {
-  id: string;
-  eventCode: string;
-  message: string;
-  actorUserId: string | null;
-  actorLabel: string;
-  targetType: GroupActivityTargetType;
-  targetId: string | null;
-  metadata: Record<string, unknown>;
-  createdAt: string;
-  githubLink?: GroupActivityGithubLink;
 }
 
 export interface GroupActivityQuery {
@@ -373,16 +195,4 @@ export interface GroupActivityQuery {
   dateTo?: string;
   cursor?: string;
   limit?: number;
-}
-
-export interface GroupActivityResponse {
-  items: GroupActivityItem[];
-  nextCursor: string | null;
-}
-
-export type HierarchyGithubSyncMode = 'stub' | 'live';
-
-export interface HierarchyCapability {
-  enabled: boolean;
-  githubSyncMode: HierarchyGithubSyncMode;
 }

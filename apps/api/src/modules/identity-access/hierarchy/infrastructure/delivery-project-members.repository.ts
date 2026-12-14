@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { DeliveryProjectMember } from '@alphaci/api-contracts';
 import type { PoolClient } from 'pg';
 
 import { DatabaseService } from '#kernel/db/database.service';
@@ -7,19 +8,7 @@ import type {
   DeliveryProjectMemberStatus,
 } from '../domain/hierarchy.types';
 
-export interface DeliveryProjectMemberRecord {
-  id: string;
-  deliveryProjectId: string;
-  userId: string;
-  memberKind: DeliveryProjectMemberKind;
-  status: DeliveryProjectMemberStatus;
-  addedBy: string | null;
-  createdAt: string;
-  updatedAt: string;
-  login: string | null;
-  name: string | null;
-  avatarUrl: string | null;
-}
+export type DeliveryProjectMemberRecord = DeliveryProjectMember;
 
 interface MemberRow {
   id: string;
