@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
 
-import { DitherBackground } from '@/shared/layout/dither-background';
-import { FlowBackground } from '@/shared/layout/flow-background';
-import { PublicSiteNav } from '@/shared/layout/public-site-nav';
+import { BrandMark } from '@/shared/layout/brand-mark';
+import { InstanceLabel } from '@/shared/layout/instance-label';
+
 import { useOAuthLoginViewModel } from '../view-models/use-oauth-login-view-model';
+import './login.css';
 
 interface OAuthLoginViewProps {
   mode: 'login' | 'signup';
@@ -16,6 +16,25 @@ interface OAuthLoginViewProps {
   switchHref?: string;
   switchCta?: string;
 }
+
+const STAGES = [
+  {
+    name: 'Access',
+    detail: 'Access is confirmed before any job runs.',
+  },
+  {
+    name: 'Quality',
+    detail: 'Lint, tests and a dependency audit run on every branch.',
+  },
+  {
+    name: 'Package',
+    detail: 'The app is built after the quality stage passes.',
+  },
+  {
+    name: 'Verify',
+    detail: 'The deployed app is tested where it runs.',
+  },
+] as const;
 
 function GitHubGlyph() {
   return (
@@ -36,150 +55,75 @@ export function OAuthLoginView({
   switchHref,
   switchCta,
 }: Readonly<OAuthLoginViewProps>) {
-  const prefersReducedMotion = useReducedMotion();
-  const {
-    status,
-    isWarming,
-    githubLoginHref,
-    handleLogin,
-    canQuickLogin,
-    isQuickLoggingIn,
-    quickLoginError,
-    handleQuickLogin,
-  } = useOAuthLoginViewModel(mode);
+  const vm = useOAuthLoginViewModel(mode);
 
   return (
-    <main className="auth-shell-split auth-shell-minimal relative bg-stone-50 text-stone-950 dark:bg-stone-950 dark:text-stone-100">
-      <FlowBackground variant="calm" />
-      <DitherBackground />
-      <PublicSiteNav active="pricing" fixed showActions={false} />
-      <InternalAccessPanel reduced={prefersReducedMotion} />
-      <LoginCard
-        mode={mode}
-        title={title}
-        subtitle={subtitle}
-        switchText={switchText}
-        switchHref={switchHref}
-        switchCta={switchCta}
-        reduced={prefersReducedMotion}
-        status={status}
-        isWarming={isWarming}
-        githubLoginHref={githubLoginHref}
-        handleLogin={handleLogin}
-        canQuickLogin={canQuickLogin}
-        isQuickLoggingIn={isQuickLoggingIn}
-        quickLoginError={quickLoginError}
-        handleQuickLogin={handleQuickLogin}
-      />
+    <main className="login">
+      <div className="login__column">
+        <header className="login__top">
+          <BrandMark height={36} />
+          <InstanceLabel />
+        </header>
+
+        <section className="login__form" aria-labelledby="login-title">
+          <h1 id="login-title">{title}</h1>
+          <p className="login__subtitle">{subtitle}</p>
+          <GitHubLoginButton
+            mode={mode}
+            isWarming={vm.isWarming}
+            href={vm.githubLoginHref}
+            handleLogin={vm.handleLogin}
+          />
+          {mode === 'login' && vm.canQuickLogin ? (
+            <DevQuickLoginButton
+              isLoggingIn={vm.isQuickLoggingIn}
+              onClick={vm.handleQuickLogin}
+            />
+          ) : null}
+          {vm.quickLoginError ? (
+            <p className="login__error" role="alert">
+              {vm.quickLoginError}
+            </p>
+          ) : null}
+          <p className="login__status" role="status">
+            {vm.status === 'loading' ? 'Checking for an open session…' : ''}
+          </p>
+          <SwitchPrompt text={switchText} href={switchHref} cta={switchCta} />
+        </section>
+
+        <footer className="login__foot">by Alphaexplora</footer>
+      </div>
+
+      <StagesPanel />
     </main>
   );
 }
 
-function InternalAccessPanel({
-  reduced,
-}: Readonly<{ reduced: boolean | null }>) {
+function StagesPanel() {
   return (
-    <div className="auth-left-panel">
-      <div className="auth-internal-welcome">
-        <motion.div
-          className="auth-internal-copy"
-          initial={reduced ? undefined : { opacity: 0, y: 16 }}
-          animate={reduced ? undefined : { opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <p className="auth-internal-kicker">Internal workspace</p>
-          <h2>Alphaexplora internal access</h2>
-          <p>
-            Sign in with your company GitHub to manage governed delivery
-            workflows, organization repositories, provider connections, and
-            deployments — all from one secure place.
-          </p>
-        </motion.div>
-        <p className="auth-minimal-note">
-          Access is gated on Alphaexplora organization membership — external
-          accounts can&apos;t get in.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function LoginCard({
-  mode,
-  title,
-  subtitle,
-  switchText,
-  switchHref,
-  switchCta,
-  reduced,
-  status,
-  isWarming,
-  githubLoginHref,
-  handleLogin,
-  canQuickLogin,
-  isQuickLoggingIn,
-  quickLoginError,
-  handleQuickLogin,
-}: Readonly<
-  OAuthLoginViewProps & {
-    reduced: boolean | null;
-    status: string;
-    isWarming: boolean;
-    githubLoginHref: string;
-    handleLogin: ReturnType<typeof useOAuthLoginViewModel>['handleLogin'];
-    canQuickLogin: boolean;
-    isQuickLoggingIn: boolean;
-    quickLoginError: string | null;
-    handleQuickLogin: ReturnType<
-      typeof useOAuthLoginViewModel
-    >['handleQuickLogin'];
-  }
->) {
-  return (
-    <div className="auth-right-panel">
-      <motion.div
-        className="auth-card-shell bg-white dark:bg-stone-900"
-        initial={reduced ? undefined : { opacity: 0, y: 14, scale: 0.985 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <LoginHeader
-          mode={mode}
-          title={title}
-          subtitle={subtitle}
-          reduced={reduced}
-        />
-        <GitHubLoginButton
-          mode={mode}
-          isWarming={isWarming}
-          href={githubLoginHref}
-          handleLogin={handleLogin}
-        />
-        {mode === 'login' && canQuickLogin ? (
-          <DevQuickLoginButton
-            isLoggingIn={isQuickLoggingIn}
-            onClick={handleQuickLogin}
-          />
-        ) : null}
-        {quickLoginError ? (
-          <p className="helper-text" role="alert">
-            {quickLoginError}
-          </p>
-        ) : null}
-        {status === 'loading' ? (
-          <p className="helper-text">Checking current session...</p>
-        ) : null}
-        <div
-          className="auth-trust-strip"
-          aria-label="ALPHACI sign in protections"
-        >
-          <span>GitHub OAuth</span>
-          <span>Branch-safe setup</span>
-          <span>Encrypted provider tokens</span>
-        </div>
-        <SwitchPrompt text={switchText} href={switchHref} cta={switchCta} />
-      </motion.div>
-    </div>
+    <aside className="login__panel" aria-labelledby="login-panel-title">
+      <h2 id="login-panel-title">Four stages from commit to live.</h2>
+      <ol className="login__stages">
+        {STAGES.map((stage) => (
+          <li key={stage.name}>
+            <span className="login__tile" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path
+                  d="M6.5 12.5l3.6 3.7 7.4-7.6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <strong>{stage.name}</strong>
+            <p>{stage.detail}</p>
+          </li>
+        ))}
+      </ol>
+    </aside>
   );
 }
 
@@ -190,7 +134,7 @@ function DevQuickLoginButton({
   return (
     <button
       type="button"
-      className="auth-dev-quick-login"
+      className="login__quick"
       disabled={isLoggingIn}
       onClick={() => void onClick()}
     >
@@ -198,38 +142,6 @@ function DevQuickLoginButton({
         ? 'Starting local session...'
         : 'Quick login · local development'}
     </button>
-  );
-}
-
-function LoginHeader({
-  mode,
-  title,
-  subtitle,
-  reduced,
-}: Readonly<{
-  mode: OAuthLoginViewProps['mode'];
-  title: string;
-  subtitle: string;
-  reduced: boolean | null;
-}>) {
-  return (
-    <div className="auth-header">
-      <motion.p
-        className="hero-kicker"
-        initial={reduced ? undefined : { opacity: 0, y: 8 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
-      >
-        {mode === 'login' ? 'Log in' : 'Sign up'}
-      </motion.p>
-      <motion.h1
-        initial={reduced ? undefined : { opacity: 0, y: 14 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-      >
-        {title}
-      </motion.h1>
-      <p className="auth-subtitle">{subtitle}</p>
-    </div>
   );
 }
 
@@ -244,75 +156,19 @@ function GitHubLoginButton({
   href: string;
   handleLogin: ReturnType<typeof useOAuthLoginViewModel>['handleLogin'];
 }>) {
-  const label = isWarming
-    ? 'Connecting...'
-    : mode === 'login'
-      ? 'Continue with GitHub'
-      : 'Sign up with GitHub';
+  const idleLabel =
+    mode === 'login' ? 'Continue with GitHub' : 'Sign up with GitHub';
   return (
-    <div className="auth-provider-single">
-      <motion.a
-        href={href}
-        aria-disabled={isWarming}
-        className="auth-github-cta"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          width: '100%',
-          padding: '0.9rem 1.5rem',
-          background: 'rgba(255,255,255,0.05)',
-          border: '1px solid rgba(255,255,255,0.12)',
-          borderRadius: '0.75rem',
-          textDecoration: 'none',
-          transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-          cursor: 'pointer',
-          ...(isWarming ? { pointerEvents: 'none', opacity: 0.6 } : {}),
-        }}
-        onMouseEnter={(event) => {
-          event.currentTarget.style.borderColor =
-            'color-mix(in srgb, var(--tint-line) 44%, transparent)';
-          event.currentTarget.style.boxShadow =
-            '0 12px 24px color-mix(in srgb, var(--tint-shade-deep) 20%, transparent)';
-        }}
-        onMouseLeave={resetGitHubButton}
-        onClick={(event) => void handleLogin(event)}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            flexShrink: 0,
-            width: '20px',
-            height: '20px',
-            color: 'var(--text-primary)',
-          }}
-        >
-          <GitHubGlyph />
-        </span>
-        <span
-          style={{
-            fontWeight: 700,
-            fontSize: '1rem',
-            color: 'var(--text-primary)',
-            letterSpacing: '0.02em',
-          }}
-        >
-          {label}
-        </span>
-      </motion.a>
-    </div>
+    <a
+      href={href}
+      aria-disabled={isWarming}
+      className="login__github"
+      onClick={(event) => void handleLogin(event)}
+    >
+      <GitHubGlyph />
+      <span>{isWarming ? 'Connecting...' : idleLabel}</span>
+    </a>
   );
-}
-
-function resetGitHubButton(event: React.MouseEvent<HTMLAnchorElement>) {
-  const isLight =
-    document.documentElement.getAttribute('data-theme') === 'light';
-  event.currentTarget.style.borderColor = isLight
-    ? 'rgba(0,0,0,0.12)'
-    : 'rgba(255,255,255,0.12)';
-  event.currentTarget.style.boxShadow = 'none';
 }
 
 function SwitchPrompt({
@@ -322,7 +178,7 @@ function SwitchPrompt({
 }: Readonly<{ text?: string; href?: string; cta?: string }>) {
   if (!text || !href || !cta) return null;
   return (
-    <p className="auth-switch-text">
+    <p className="login__switch">
       {text} <Link href={href}>{cta}</Link>
     </p>
   );

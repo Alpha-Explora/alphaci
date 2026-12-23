@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 
 import { BrandMark } from '@/shared/layout/brand-mark';
-import { DitherBackground } from '@/shared/layout/dither-background';
 
 interface PipelineLoaderProps {
   label?: string;
@@ -18,8 +17,6 @@ export function PipelineLoader({
 
   return (
     <main className="pipeline-loader-shell">
-      <DitherBackground className="pipeline-loader-dither" />
-
       <section
         className="pipeline-loader-center"
         role="status"

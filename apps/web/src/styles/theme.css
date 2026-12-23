@@ -180,12 +180,6 @@
   border-color: color-mix(in srgb, var(--tint-shade) 8%, transparent);
 }
 
-[data-theme='light'] .auth-shell-minimal .public-site-nav {
-  background: color-mix(in srgb, var(--ink-900) 90%, transparent);
-  border-bottom-color: color-mix(in srgb, var(--stone-500) 16%, transparent);
-  color: var(--paper-100);
-}
-
 html:not([data-theme='light']) .dash-shell .app-sidebar {
   background: var(--bg-panel);
   border-right: 1px solid var(--border-layer);
@@ -291,11 +285,6 @@ html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
   background: var(--layer-1) !important;
   border-color: var(--border-layer) !important;
   box-shadow: 0 10px 26px color-mix(in srgb, var(--ink-600) 7%, transparent) !important;
-}
-
-[data-theme='light'] .auth-shell-minimal .public-site-nav {
-  background: var(--auth-page-bg) !important;
-  color: var(--text-primary);
 }
 
 html:not([data-theme='light'])

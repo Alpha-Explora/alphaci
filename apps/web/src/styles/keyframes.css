@@ -18,22 +18,6 @@
   }
 }
 
-@keyframes auth-card-sweep {
-  0%,
-  30% {
-    transform: translateX(-140%) rotate(14deg);
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
-  78%,
-  100% {
-    transform: translateX(520%) rotate(14deg);
-    opacity: 0;
-  }
-}
-
 /* ── Skeleton ────────────────────────────────────────────────────────────── */
 @keyframes skeleton-pulse {
   0% {
@@ -211,15 +195,6 @@
   }
   50% {
     opacity: 0;
-  }
-}
-
-@keyframes pipeline-loader-wave {
-  from {
-    transform: translate3d(-3%, 3%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3%, -3%, 0) scale(1.08);
   }
 }
 

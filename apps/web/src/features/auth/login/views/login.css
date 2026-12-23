@@ -1,0 +1,236 @@
+/* ── Login ───────────────────────────────────────────────────────────────────
+   Two columns: the sign-in form on the page background, and a solid terracotta
+   panel that is the same in both themes. The four tiles repeat the logo's
+   linked squares. Below 900px the panel goes and the form fills the screen.
+   ------------------------------------------------------------------------- */
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(24rem, 5fr) 6fr;
+  min-height: 100dvh;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+}
+
+.login__column {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.5rem, 5vw, 5rem);
+}
+
+.login__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.login__form {
+  align-self: center;
+  width: 100%;
+  max-width: 25rem;
+  padding-block: 3rem;
+}
+
+.login__form h1 {
+  margin: 0;
+  font-family: var(--font-dash-display), sans-serif;
+  font-size: clamp(2rem, 3.2vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.login__subtitle {
+  margin: 0.9rem 0 2rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.login__github {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--brand-strong);
+  color: var(--on-brand);
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.16s ease;
+}
+
+.login__github svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.login__github:hover {
+  background: var(--brand-strong-hover);
+}
+
+.login__github[aria-disabled='true'] {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.login__quick {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  border: 1px dashed var(--border-control);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--control-text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.login__quick:hover:not(:disabled) {
+  background: var(--layer-2);
+}
+
+.login__quick:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.login__github:focus-visible,
+.login__quick:focus-visible,
+.login__switch a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.login__status,
+.login__error,
+.login__switch {
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
+}
+
+/* Keeps its line when empty, so the form does not shift. */
+.login__status {
+  min-height: 1.4em;
+  color: var(--text-muted);
+}
+
+.login__error {
+  color: var(--danger);
+}
+
+.login__switch a {
+  color: var(--brand);
+  font-weight: 650;
+}
+
+.login__foot {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* ── The panel ───────────────────────────────────────────────────────────── */
+
+.login__panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+  margin: 0.75rem 0.75rem 0.75rem 0;
+  padding: clamp(2rem, 4vw, 4rem);
+  border-radius: 1.5rem;
+  background: var(--terracotta-700);
+  color: var(--on-brand);
+}
+
+.login__panel h2 {
+  color: inherit;
+  max-width: 11ch;
+  margin: 0;
+  font-family: var(--font-dash-display), sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.login__stages {
+  display: grid;
+  max-width: 34rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.login__stages li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  column-gap: 1.1rem;
+  padding-bottom: 1.6rem;
+}
+
+.login__stages li:last-child {
+  padding-bottom: 0;
+}
+
+.login__stages li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 2.5rem;
+  bottom: 0;
+  left: calc(1.25rem - 1.5px);
+  width: 3px;
+  background: var(--terracotta-400);
+}
+
+.login__tile {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.7rem;
+  background: var(--on-brand);
+  color: var(--terracotta-700);
+}
+
+.login__tile svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.login__stages strong {
+  color: inherit;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.login__stages p {
+  margin: 0.15rem 0 0;
+  color: var(--terracotta-100);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .login__panel {
+    display: none;
+  }
+
+  .login__form {
+    max-width: 28rem;
+  }
+}

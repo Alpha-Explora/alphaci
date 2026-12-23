@@ -8,8 +8,8 @@ export default function LoginPage() {
     <Suspense fallback={<PipelineLoader label="Preparing your sign in" />}>
       <OAuthLoginView
         mode="login"
-        title="Sign in to Alphaexplora."
-        subtitle="Internal access for the Alphaexplora team. Use your company GitHub account — the door opens only after your Alphaexplora organization membership is confirmed."
+        title="Sign in to AlphaCI"
+        subtitle="Use your company GitHub account. Access opens once your organization membership is confirmed."
       />
     </Suspense>
   );
