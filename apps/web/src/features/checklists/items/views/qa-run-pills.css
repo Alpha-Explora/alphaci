@@ -37,27 +37,43 @@
 }
 
 .qa-pill--info {
-  --qa-tone: var(--accent-steel);
-  --qa-tone-fill: var(--accent-steel-light);
-  --qa-tone-edge: var(--border-steel);
+  --qa-tone: var(--status-running-text);
+  --qa-tone-fill: var(--status-running-tint);
+  --qa-tone-edge: color-mix(
+    in srgb,
+    var(--status-running-text) 32%,
+    transparent
+  );
 }
 
 .qa-pill--success {
-  --qa-tone: var(--success);
-  --qa-tone-fill: var(--accent-emerald-light);
-  --qa-tone-edge: var(--success);
+  --qa-tone: var(--status-success-text);
+  --qa-tone-fill: var(--status-success-tint);
+  --qa-tone-edge: color-mix(
+    in srgb,
+    var(--status-success-text) 32%,
+    transparent
+  );
 }
 
 .qa-pill--danger {
-  --qa-tone: var(--danger);
-  --qa-tone-fill: var(--accent-rose-light);
-  --qa-tone-edge: var(--accent-rose-glow);
+  --qa-tone: var(--status-danger-text);
+  --qa-tone-fill: var(--status-danger-tint);
+  --qa-tone-edge: color-mix(
+    in srgb,
+    var(--status-danger-text) 32%,
+    transparent
+  );
 }
 
 .qa-pill--warning {
-  --qa-tone: var(--warning);
-  --qa-tone-fill: var(--accent-amber-light);
-  --qa-tone-edge: var(--border-amber);
+  --qa-tone: var(--status-warning-text);
+  --qa-tone-fill: var(--status-warning-tint);
+  --qa-tone-edge: color-mix(
+    in srgb,
+    var(--status-warning-text) 32%,
+    transparent
+  );
 }
 
 /* The dot of an item still to do pulses once a tester has picked it up. */

@@ -12,7 +12,7 @@
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--tint-paper) 98%, transparent),
-    rgba(240, 240, 243, 0.96)
+    color-mix(in srgb, var(--paper-300) 96%, transparent)
   ) !important;
   border: 1px solid color-mix(in srgb, var(--tint-brand-deep) 18%, transparent) !important;
   box-shadow:
@@ -63,7 +63,7 @@
     linear-gradient(
       180deg,
       color-mix(in srgb, var(--tint-paper) 60%, transparent),
-      rgba(240, 240, 243, 0.92)
+      color-mix(in srgb, var(--paper-300) 92%, transparent)
     ),
     var(--bg-base) !important;
 }
@@ -88,7 +88,7 @@
     linear-gradient(
       135deg,
       color-mix(in srgb, var(--tint-paper) 96%, transparent) 0%,
-      rgba(240, 240, 243, 0.94) 100%
+      color-mix(in srgb, var(--paper-300) 94%, transparent) 100%
     ),
     var(--bg-soft) !important;
   border-right: 1px solid color-mix(in srgb, var(--tint-shade) 8%, transparent) !important;
@@ -657,7 +657,7 @@
 .auth-left-yaml {
   width: 100%;
 
-  background: #0d1117;
+  background: var(--ink-900);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow-elevated), var(--glow-brand);
@@ -665,7 +665,7 @@
 
 .auth-left-yaml pre {
   background: transparent;
-  color: #d4d4e0;
+  color: var(--paper-500);
   padding: 1.2rem 1.4rem;
   margin: 0;
   font-size: 0.8rem;
@@ -866,9 +866,9 @@
 /* Minimal public entry surface: one accent family, no decorative spectacle. */
 .auth-shell-minimal {
   background: transparent;
-  --text-primary: #f6f6f8;
-  --text-secondary: #b2b2bf;
-  --text-muted: #868692;
+  --text-primary: var(--paper-100);
+  --text-secondary: var(--stone-400);
+  --text-muted: var(--stone-500);
 }
 
 .auth-shell-minimal .auth-left-panel,
@@ -893,7 +893,7 @@
 
 .auth-shell-minimal .auth-internal-eyebrow {
   background: rgba(25, 48, 84, 0.68);
-  border-color: rgba(140, 140, 156, 0.22);
+  border-color: color-mix(in srgb, var(--stone-500) 22%, transparent);
   box-shadow: none;
   /* Tighter, less bulky chip. */
   padding: 0.68rem 0.95rem;
@@ -945,8 +945,8 @@
 }
 
 .auth-shell-minimal .auth-card-shell {
-  background: rgba(14, 29, 55, 0.88);
-  border: 1px solid rgba(140, 140, 156, 0.22);
+  background: color-mix(in srgb, var(--ink-900) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--stone-500) 22%, transparent);
   box-shadow: 0 24px 64px
     color-mix(in srgb, var(--tint-shade-deep) 24%, transparent);
   max-width: 30rem;
@@ -981,7 +981,7 @@
 }
 
 .auth-shell-minimal .auth-card-shell:hover {
-  border-color: rgba(140, 140, 156, 0.34);
+  border-color: color-mix(in srgb, var(--stone-500) 34%, transparent);
   box-shadow: 0 24px 64px
     color-mix(in srgb, var(--tint-shade-deep) 24%, transparent);
   /* Match the resting lift so the card does NOT jump down on hover. */
@@ -995,8 +995,12 @@
 
 [data-theme='light'] .auth-shell-minimal .auth-internal-eyebrow,
 [data-theme='light'] .auth-shell-minimal .auth-card-shell {
-  background: rgba(12, 27, 51, 0.92) !important;
-  border-color: rgba(140, 140, 156, 0.22) !important;
+  background: color-mix(in srgb, var(--ink-900) 92%, transparent) !important;
+  border-color: color-mix(
+    in srgb,
+    var(--stone-500) 22%,
+    transparent
+  ) !important;
   box-shadow: 0 24px 64px
     color-mix(in srgb, var(--tint-shade-deep) 28%, transparent) !important;
 }
@@ -1026,8 +1030,8 @@
 /* Login shares the dashboard's elevation ladder. The split remains for
    orientation, not for competing color fields. */
 .auth-shell-minimal {
-  --auth-page-bg: #1b1b24;
-  --auth-surface: #24242d;
+  --auth-page-bg: var(--ink-850);
+  --auth-surface: var(--ink-800);
   --auth-border: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
   --auth-dither: color-mix(in srgb, var(--tint-line) 15%, transparent);
   background: var(--auth-page-bg);
@@ -1083,8 +1087,8 @@
       color-mix(in srgb, var(--tint-brand) 12%, transparent),
       transparent 70%
     ),
-    linear-gradient(180deg, #17171f 0%, #101015 100%) !important;
-  border-left: 1px solid rgba(140, 140, 156, 0.16);
+    linear-gradient(180deg, var(--ink-850) 0%, var(--ink-900) 100%) !important;
+  border-left: 1px solid color-mix(in srgb, var(--stone-500) 16%, transparent);
   box-shadow: -32px 0 90px rgba(0, 0, 0, 0.45);
 }
 
@@ -1128,17 +1132,17 @@
 }
 
 [data-theme='light'] .auth-shell-minimal {
-  --auth-page-bg: #f4f4f7;
-  --auth-surface: #f4f4f7;
-  --auth-border: rgba(60, 60, 76, 0.14);
-  --auth-dither: rgba(60, 60, 76, 0.14);
-  --text-primary: #20202a;
-  --text-secondary: #5f5f6b;
-  --text-muted: #767682;
+  --auth-page-bg: var(--paper-200);
+  --auth-surface: var(--paper-200);
+  --auth-border: color-mix(in srgb, var(--ink-600) 14%, transparent);
+  --auth-dither: color-mix(in srgb, var(--ink-600) 14%, transparent);
+  --text-primary: var(--ink-800);
+  --text-secondary: var(--stone-600);
+  --text-muted: var(--stone-500);
 }
 
 [data-theme='light'] .auth-shell-minimal .auth-internal-eyebrow {
-  background: #f4f4f7 !important;
+  background: var(--paper-200) !important;
   border-color: var(--auth-border) !important;
   box-shadow: none !important;
 }
@@ -1147,7 +1151,7 @@
   background: var(--auth-surface) !important;
   border-color: var(--auth-border) !important;
   box-shadow:
-    0 18px 48px rgba(58, 58, 72, 0.1),
+    0 18px 48px color-mix(in srgb, var(--ink-600) 10%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
 }
 

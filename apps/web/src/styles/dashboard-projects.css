@@ -469,10 +469,10 @@
 .env-orphan-warning {
   margin: 0;
   padding: 0.5rem 0.65rem;
-  border: 1px solid rgba(251, 191, 36, 0.32);
+  border: 1px solid color-mix(in srgb, var(--warning) 32%, transparent);
   border-radius: 6px;
-  background: rgba(251, 191, 36, 0.08);
-  color: var(--warning, #fbbf24);
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+  color: var(--warning);
   font-size: 0.72rem;
   line-height: 1.45;
 }
@@ -522,7 +522,7 @@
 }
 
 .deployment-target-section--vercel::before {
-  background: rgba(228, 228, 233, 0.8);
+  background: color-mix(in srgb, var(--paper-500) 80%, transparent);
 }
 
 .env-section-header {
@@ -555,8 +555,8 @@
 }
 
 .deployment-target-icon--vercel {
-  border-color: rgba(228, 228, 233, 0.24);
-  background: rgba(228, 228, 233, 0.08);
+  border-color: color-mix(in srgb, var(--paper-500) 24%, transparent);
+  background: color-mix(in srgb, var(--paper-500) 8%, transparent);
   color: var(--text-primary) !important;
 }
 
@@ -1863,7 +1863,7 @@
   display: block;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   padding: 0.32rem 0.65rem;
-  background: #0d1117;
+  background: var(--ink-900);
   border: 1px solid color-mix(in srgb, var(--tint-brand) 18%, transparent);
   border-left: 3px solid color-mix(in srgb, var(--tint-brand) 70%, transparent);
   border-radius: 0 5px 5px 0;
@@ -2039,8 +2039,8 @@
 /* Solid brand, as in the rail: the strip sits on the page surface, where a
    tint reads as a hover state rather than as the open section. */
 .project-tab--selected {
-  background: var(--brand);
-  color: white;
+  background: var(--brand-strong);
+  color: var(--on-brand);
   font-weight: 700;
 }
 

@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
 import type { AuthSession } from '@/features/auth/session';
+import { BrandMark } from '@/shared/layout/brand-mark';
+import { InstanceLabel } from '@/shared/layout/instance-label';
 import { QaAlertToasts } from '@/features/notifications/summary';
 
 import {
@@ -423,15 +425,7 @@ function AppHeader({
           className="app-header-brand"
           aria-label="ALPHACI — home"
         >
-          <Image
-            src="/brand-logo.png"
-            alt="ALPHACI"
-            width={138}
-            height={46}
-            unoptimized
-            priority
-            className="app-header-brand-image"
-          />
+          <BrandMark height={32} className="app-header-brand-image" />
         </Link>
         {!guest && (
           <WorkspaceSwitcher
@@ -486,6 +480,7 @@ function HeaderActions({
   }
   return (
     <div className="app-header-right">
+      <InstanceLabel />
       <div className="app-header-identity">
         <span className="app-header-login">
           {session?.user.login ?? 'user'}
@@ -654,6 +649,7 @@ function AppSidebar({
           />
         )}
       </nav>
+      <p className="sidebar-byline">by Alphaexplora</p>
     </aside>
   );
 }

@@ -16,7 +16,7 @@
   border: 1px solid var(--brand);
   border-radius: 0.5rem;
   background: var(--brand-strong);
-  color: var(--text-primary);
+  color: var(--on-brand);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;

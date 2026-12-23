@@ -1,26 +1,19 @@
-import Image from 'next/image';
 import Link from 'next/link';
+
+import { BrandMark } from '@/shared/layout/brand-mark';
 
 const COPYRIGHT_YEAR = new Date().getFullYear();
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/10 bg-[#09090b] px-[clamp(2rem,7vw,8rem)] pb-8 pt-16 text-[var(--text-secondary)] max-[640px]:px-6">
+    <footer className="border-t border-white/10 bg-[var(--ink-950)] px-[clamp(2rem,7vw,8rem)] pb-8 pt-16 text-[var(--text-secondary)] max-[640px]:px-6">
       <div className="mb-16 grid grid-cols-1 gap-10 md:grid-cols-3">
         <div className="flex flex-col gap-4">
           <Link
             href="/"
             className="inline-flex items-center gap-3 text-[var(--text-primary)] transition-colors hover:text-[var(--brand)]"
           >
-            <Image
-              src="/alphaci-logo.png"
-              alt="AlphaCI"
-              width={48}
-              height={48}
-              unoptimized
-              className="size-11 object-contain"
-            />
-            <span className="font-mono text-xl font-bold">AlphaCI</span>
+            <BrandMark height={40} tone="on-dark" />
           </Link>
           <p className="max-w-[28ch] text-[0.9rem] leading-[1.6]">
             Governed pipelines for teams that ship with confidence.

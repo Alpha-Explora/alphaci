@@ -23,7 +23,7 @@ const PLAN_TONE_BAR: Record<PlanTone, string> = {
   violet:
     'bg-[linear-gradient(90deg,transparent,rgba(167,139,250,0.55),transparent)]',
   amber:
-    'bg-[linear-gradient(90deg,transparent,rgba(251,191,36,0.5),transparent)]',
+    'bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--warning)_50%,transparent),transparent)]',
   accent:
     'bg-[linear-gradient(90deg,transparent,rgba(52,211,153,0.6),transparent)]',
 };
@@ -32,11 +32,11 @@ const styles = {
   section:
     'relative overflow-hidden bg-[var(--bg-soft)] px-[clamp(2rem,7vw,8rem)] py-[clamp(4rem,6vw,6rem)]',
   topGlow:
-    'pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 bg-[radial-gradient(ellipse,rgba(79,142,255,0.06)_0%,transparent_65%)]',
+    'pointer-events-none absolute left-1/2 top-0 h-[500px] w-[800px] -translate-x-1/2 bg-[radial-gradient(ellipse,color-mix(in_srgb,var(--tint-brand)_6%,transparent)_0%,transparent_65%)]',
   header:
     'relative z-[1] mx-auto mb-[clamp(1.5rem,2.5vw,2.5rem)] max-w-[56ch] text-center',
   badge:
-    'mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-blue-400/25 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--brand)_12%,transparent),rgba(52,211,153,0.08))] px-3.5 py-1.5',
+    'mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-brand/25 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--brand)_12%,transparent),rgba(52,211,153,0.08))] px-3.5 py-1.5',
   badgeDot: 'size-[5px] rounded-full bg-[var(--brand-accent)]',
   badgeText:
     'font-mono text-[0.78rem] font-bold uppercase tracking-[0.12em] text-[var(--brand)]',
@@ -46,10 +46,10 @@ const styles = {
     'mx-auto mt-5 max-w-[48ch] text-[clamp(0.9rem,1.2vw,1.05rem)] leading-[1.7] text-[var(--text-secondary)]',
 
   tabsWrap:
-    'relative z-20 mx-auto mb-12 flex w-fit rounded-full border border-white/10 bg-zinc-900/60 p-1.5 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.3)]',
+    'relative z-20 mx-auto mb-12 flex w-fit rounded-full border border-white/10 bg-stone-900/60 p-1.5 backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.3)]',
   tabBtn:
     'relative z-10 rounded-full px-8 py-3 text-[0.85rem] font-extrabold uppercase tracking-wider transition-colors duration-300',
-  tabBtnActive: 'text-[#09090b]',
+  tabBtnActive: 'text-[var(--ink-950)]',
   tabBtnInactive: 'text-[var(--text-secondary)] hover:text-white',
   tabIndicator:
     'absolute inset-0 -z-10 rounded-full bg-[linear-gradient(135deg,var(--brand),var(--brand-accent))] shadow-[0_4px_16px_color-mix(in_srgb,var(--brand)_40%,transparent)]',
@@ -57,17 +57,17 @@ const styles = {
   planGrid:
     'relative z-[1] grid grid-cols-3 items-stretch gap-[clamp(1rem,1.8vw,1.4rem)] max-[1020px]:grid-cols-1',
   planCard:
-    'relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/60 p-7 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-blue-400/30 hover:shadow-[0_0_40px_color-mix(in_srgb,var(--brand)_8%,transparent)]',
+    'relative flex flex-col gap-5 overflow-hidden rounded-2xl border border-white/10 bg-stone-900/60 p-7 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/30 hover:shadow-[0_0_40px_color-mix(in_srgb,var(--brand)_8%,transparent)]',
   featuredCard:
-    'border-blue-400/40 bg-[radial-gradient(circle_at_20%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_16rem),linear-gradient(180deg,rgba(8,22,43,0.95),rgba(6,13,29,0.9))] shadow-[0_22px_70px_rgba(20,184,166,0.14),inset_0_1px_0_rgba(255,255,255,0.06)]',
+    'border-brand/40 bg-[radial-gradient(circle_at_20%_0%,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_16rem),linear-gradient(180deg,color-mix(in_srgb,var(--ink-900)_95%,transparent),color-mix(in_srgb,var(--ink-900)_90%,transparent))] shadow-[0_22px_70px_rgba(20,184,166,0.14),inset_0_1px_0_rgba(255,255,255,0.06)]',
   featuredAccent:
     'absolute inset-x-0 top-0 h-0.5 bg-[linear-gradient(90deg,transparent_0%,var(--brand)_30%,var(--brand-accent)_70%,transparent_100%)] bg-[length:200%_100%]',
   offerBadge:
-    'absolute right-4 top-4 rounded-full border border-blue-400/30 bg-blue-400/10 px-[0.62rem] py-[0.28rem] font-mono text-[0.6rem] font-extrabold uppercase tracking-[0.08em] text-[var(--brand)]',
+    'absolute right-4 top-4 rounded-full border border-brand/30 bg-brand/10 px-[0.62rem] py-[0.28rem] font-mono text-[0.6rem] font-extrabold uppercase tracking-[0.08em] text-[var(--brand)]',
   trialBadge:
     'absolute right-4 top-4 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-[0.62rem] py-[0.28rem] font-mono text-[0.6rem] font-extrabold uppercase tracking-[0.08em] text-emerald-400',
   soonBadge:
-    'absolute right-4 top-4 rounded-full border border-zinc-400/20 bg-zinc-400/[0.08] px-[0.62rem] py-[0.28rem] font-mono text-[0.6rem] font-extrabold uppercase tracking-[0.08em] text-zinc-400',
+    'absolute right-4 top-4 rounded-full border border-stone-400/20 bg-stone-400/[0.08] px-[0.62rem] py-[0.28rem] font-mono text-[0.6rem] font-extrabold uppercase tracking-[0.08em] text-stone-400',
   planName:
     'm-0 text-[1.2rem] font-extrabold tracking-normal text-[var(--text-primary)]',
   planTagline:
@@ -87,16 +87,16 @@ const styles = {
   featureList: 'm-0 grid flex-1 list-none gap-[0.62rem] p-0',
   featureItem:
     'grid grid-cols-[1.1rem_minmax(0,1fr)] items-start gap-[0.55rem] text-[0.85rem] leading-[1.45]',
-  featureIncluded: 'text-zinc-200',
-  featureExcluded: 'text-zinc-500',
-  whyBox: 'rounded-xl border border-blue-400/15 bg-blue-400/[0.05] p-4',
+  featureIncluded: 'text-stone-200',
+  featureExcluded: 'text-stone-500',
+  whyBox: 'rounded-xl border border-brand/15 bg-brand/[0.05] p-4',
   whyLabel:
     'mb-1 block font-mono text-[0.62rem] font-extrabold uppercase tracking-[0.1em] text-[var(--brand)]',
   whyText: 'm-0 text-[0.82rem] leading-[1.55] text-[var(--text-secondary)]',
   primaryAction:
-    'inline-flex min-h-12 w-full items-center justify-center rounded-full border-0 bg-[var(--text-primary)] px-8 py-[0.9rem] text-[0.78rem] font-bold uppercase leading-none tracking-[0.1em] text-[#09090b] no-underline',
+    'inline-flex min-h-12 w-full items-center justify-center rounded-full border-0 bg-[var(--text-primary)] px-8 py-[0.9rem] text-[0.78rem] font-bold uppercase leading-none tracking-[0.1em] text-[var(--ink-950)] no-underline',
   disabledAction:
-    'inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-full border border-zinc-400/15 bg-zinc-400/[0.06] px-8 py-[0.9rem] text-[0.78rem] font-bold uppercase leading-none tracking-[0.1em] text-zinc-400/70',
+    'inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center rounded-full border border-stone-400/15 bg-stone-400/[0.06] px-8 py-[0.9rem] text-[0.78rem] font-bold uppercase leading-none tracking-[0.1em] text-stone-400/70',
   footerRow: 'relative z-[1] mt-10 flex justify-center',
   footerLink:
     'inline-flex min-h-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-9 py-[0.9rem] text-[0.8rem] font-semibold uppercase leading-none tracking-[0.1em] text-[var(--text-primary)] no-underline backdrop-blur-[10px]',
@@ -390,7 +390,7 @@ function CheckIcon() {
 function DashIcon() {
   return (
     <svg
-      className="mt-[0.15rem] size-[0.95rem] text-zinc-600"
+      className="mt-[0.15rem] size-[0.95rem] text-stone-600"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

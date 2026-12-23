@@ -1,8 +1,8 @@
 'use client';
 
 import { motion, useReducedMotion } from 'framer-motion';
-import Image from 'next/image';
 
+import { BrandMark } from '@/shared/layout/brand-mark';
 import { DitherBackground } from '@/shared/layout/dither-background';
 
 interface PipelineLoaderProps {
@@ -32,15 +32,7 @@ export function PipelineLoader({
           transition={{ duration: 0.42, ease: EASE_OUT }}
         >
           <div className="pipeline-loader-logo-frame">
-            <Image
-              src="/brand-logo.png"
-              alt="ALPHACI"
-              width={220}
-              height={72}
-              unoptimized
-              priority
-              className="pipeline-loader-logo-image"
-            />
+            <BrandMark height={56} className="pipeline-loader-logo-image" />
           </div>
         </motion.div>
 

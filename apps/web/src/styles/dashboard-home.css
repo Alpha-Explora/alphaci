@@ -174,66 +174,17 @@
 /* The header is fixed, so every shell reserves its height. */
 .dash-shell {
   padding-top: 56px;
+  background: var(--layer-0);
 }
 
 .dashboard-shell {
   background:
     radial-gradient(
       circle at 82% -12%,
-      color-mix(in srgb, var(--tint-brand) 15%, transparent),
+      color-mix(in srgb, var(--tint-brand) 8%, transparent),
       transparent 34rem
     ),
-    linear-gradient(180deg, #262632 0%, #1c1c26 48%, #181821 100%);
-}
-
-[data-theme='light'] .dashboard-shell {
-  background:
-    radial-gradient(
-      circle at 82% -12%,
-      color-mix(in srgb, var(--tint-brand) 18%, transparent),
-      transparent 34rem
-    ),
-    linear-gradient(180deg, #e7e7ed 0%, #e1e1e7 48%, #dcdce3 100%);
-}
-
-/* ── Unified signed-in graphite application palette ────────────────────── */
-
-html:not([data-theme='light']) .dash-shell {
-  --bg-base: #1b1b24;
-  --bg-soft: #1c1c26;
-  --bg-surface: #24242d;
-  --bg-panel: #1f1f29;
-  --bg-elevated: #272733;
-  --layer-0: #1b1b24;
-  --layer-1: #1f1f29;
-  --layer-1-hover: #252531;
-  --layer-2: #272733;
-  --layer-2-hover: #2e2e3c;
-  --border: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
-  --border-soft: color-mix(in srgb, var(--tint-line-soft) 13%, transparent);
-  --border-subtle: color-mix(in srgb, var(--tint-line-soft) 9%, transparent);
-  --border-layer: color-mix(in srgb, var(--tint-line-soft) 18%, transparent);
-  --border-tile: color-mix(in srgb, var(--tint-line-soft) 22%, transparent);
-  background: linear-gradient(180deg, #262632 0%, #1c1c26 48%, #1b1b24 100%);
-}
-
-[data-theme='light'] .dash-shell {
-  --layer-0: #e7e7ec;
-  --layer-1: #f1f1f4;
-  --layer-1-hover: #ececf0;
-  --layer-2: #e6e6eb;
-  --layer-2-hover: #e0e0e6;
-  background: linear-gradient(180deg, #ececf1 0%, #e6e6ec 52%, #e2e2e8 100%);
-}
-
-/* ── Signed-in surfaces: reuse the Login graphite elevation ladder ─────── */
-html:not([data-theme='light']) .dash-shell {
-  --bg-base: #1b1b24;
-  --bg-soft: #1f1f29;
-  --bg-surface: #24242d;
-  --bg-panel: #1f1f29;
-  --bg-elevated: #272733;
-  background: #1b1b24;
+    var(--layer-0);
 }
 
 /* Multi-team: an unmistakable switcher, not text that happens to be a
@@ -552,7 +503,7 @@ html:not([data-theme='light']) .dash-shell {
   inset: 0;
   transform-origin: left;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand), var(--accent-violet));
+  background: linear-gradient(90deg, var(--brand-strong), var(--brand));
 }
 
 .getstarted-progress-label {
@@ -637,7 +588,7 @@ html:not([data-theme='light']) .dash-shell {
   padding: 0.42rem 0.9rem;
   border-radius: var(--radius-pill);
   background: var(--brand-strong);
-  color: #fff;
+  color: var(--on-brand);
   font-size: 0.78rem;
   font-weight: 700;
   text-decoration: none;
@@ -786,7 +737,7 @@ html:not([data-theme='light']) .dash-shell {
     90deg,
     transparent,
     var(--brand),
-    var(--accent-violet),
+    var(--tint-brand-soft),
     transparent
   );
   opacity: 0.5;
@@ -843,7 +794,7 @@ html:not([data-theme='light']) .dash-shell {
     ),
     radial-gradient(
       120% 120% at 100% 100%,
-      color-mix(in srgb, var(--accent-violet) 8%, transparent),
+      color-mix(in srgb, var(--tint-brand-strong) 6%, transparent),
       transparent 50%
     ),
     var(--bg-elevated);

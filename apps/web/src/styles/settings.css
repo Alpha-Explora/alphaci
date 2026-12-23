@@ -210,7 +210,7 @@
 .settings-card--danger {
   background: linear-gradient(
     160deg,
-    rgba(69, 10, 10, 0.8) 0%,
+    color-mix(in srgb, var(--status-danger-tint) 80%, transparent) 0%,
     rgba(30, 10, 10, 0.5) 100%
   );
   border: 1px solid color-mix(in srgb, var(--tint-danger-deep) 35%, transparent);

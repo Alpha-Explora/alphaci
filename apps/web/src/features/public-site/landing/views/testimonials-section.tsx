@@ -88,7 +88,7 @@ function TestimonialsStoryGrid({ reduced }: TestimonialsSectionProps) {
   return (
     <div className="relative z-[1] grid grid-cols-2 gap-[clamp(1rem,2vw,1.5rem)] max-[960px]:grid-cols-1">
       <motion.figure
-        className="m-0 grid grid-cols-[1fr_0.9fr] overflow-hidden rounded-3xl border border-white/10 bg-[#0f0f12]/90 backdrop-blur-md max-[640px]:grid-cols-1"
+        className="m-0 grid grid-cols-[1fr_0.9fr] overflow-hidden rounded-3xl border border-white/10 bg-[var(--ink-900)]/90 backdrop-blur-md max-[640px]:grid-cols-1"
         data-story-card="quote"
         initial={reduced ? undefined : { opacity: 0, y: 22 }}
         whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
@@ -129,7 +129,7 @@ function TestimonialsStoryGrid({ reduced }: TestimonialsSectionProps) {
             alt="Engineer working at her laptop"
             className="size-full min-h-[240px] rounded-2xl"
           />
-          <span className="absolute bottom-6 right-6 rounded-lg border border-white/15 bg-[#09090b]/80 px-3 py-[0.4rem] font-mono text-[0.68rem] font-bold text-[var(--text-secondary)] backdrop-blur-md">
+          <span className="absolute bottom-6 right-6 rounded-lg border border-white/15 bg-[var(--ink-950)]/80 px-3 py-[0.4rem] font-mono text-[0.68rem] font-bold text-[var(--text-secondary)] backdrop-blur-md">
             Tech startup
           </span>
         </div>
@@ -192,7 +192,7 @@ function TestimonialsWideStory({ reduced }: TestimonialsSectionProps) {
         className="h-[clamp(280px,38vw,420px)] w-full"
       />
       <div
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(9,9,11,0.15)_0%,rgba(9,9,11,0.55)_55%,rgba(9,9,11,0.92)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--ink-950)_15%,transparent)_0%,color-mix(in_srgb,var(--ink-950)_55%,transparent)_55%,color-mix(in_srgb,var(--ink-950)_92%,transparent)_100%)]"
         aria-hidden="true"
       />
       <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-[clamp(1.5rem,3vw,2.5rem)]">
@@ -286,7 +286,7 @@ function TestimonialsReviewMarquee({ reduced }: TestimonialsSectionProps) {
               {review.text}
             </p>
             <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--brand),var(--brand-accent))] font-bold text-[#09090b]">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--brand),var(--brand-accent))] font-bold text-[var(--ink-950)]">
                 {review.name.charAt(0)}
               </div>
               <span className="text-[0.85rem] font-medium text-[var(--text-primary)]">

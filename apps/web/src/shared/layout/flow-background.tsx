@@ -91,7 +91,7 @@ const LIGHT_STATIC_GRADIENT =
 const DARK_STATIC_GRADIENT =
   'radial-gradient(ellipse 60% 50% at 75% -10%, color-mix(in srgb, var(--tint-brand-strong) 28%, transparent) 0%, transparent 60%),' +
   'radial-gradient(ellipse 50% 40% at 20% 0%, rgba(139,92,246,0.25) 0%, transparent 60%),' +
-  'radial-gradient(ellipse 40% 35% at 50% 90%, rgba(79,70,229,0.22) 0%, transparent 60%)';
+  'radial-gradient(ellipse 40% 35% at 50% 90%, color-mix(in srgb, var(--tint-brand) 22%, transparent) 0%, transparent 60%)';
 
 interface FlowBackgroundProps {
   variant?: 'aurora' | 'calm';
@@ -214,7 +214,7 @@ export function FlowBackground({
         <LightOrb
           scrollY={driftDownMed}
           scrollScale={swellScale}
-          gradient="radial-gradient(circle, #fbbf24 0%, #fb7185 52%, transparent 72%)"
+          gradient="radial-gradient(circle, var(--warning) 0%, #fb7185 52%, transparent 72%)"
           size="44vw"
           position={{ bottom: '-12%', right: '-10%' }}
           idle={{
@@ -256,7 +256,7 @@ export function FlowBackground({
             height: '85vw',
             borderRadius: '50%',
             background:
-              'radial-gradient(ellipse, var(--tint-brand-strong) 0%, #1d4ed8 40%, transparent 70%)',
+              'radial-gradient(ellipse, var(--tint-brand-strong) 0%, var(--terracotta-700) 40%, transparent 70%)',
             filter: 'blur(60px)',
             opacity: 0.2,
             top: '-22%',
@@ -320,7 +320,7 @@ export function FlowBackground({
             height: '60vw',
             borderRadius: '50%',
             background:
-              'radial-gradient(ellipse, #4f46e5 0%, #3730a3 50%, transparent 70%)',
+              'radial-gradient(ellipse, var(--tint-brand) 0%, var(--terracotta-800) 50%, transparent 70%)',
             filter: 'blur(52px)',
             opacity: 0.16,
             bottom: '5%',

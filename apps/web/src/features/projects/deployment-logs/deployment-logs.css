@@ -145,7 +145,7 @@
   border-color: var(--border-brand);
   background: var(--brand-strong);
   /* White on the brand fill in both themes, as .primary-button has it. */
-  color: white;
+  color: var(--on-brand);
   font-weight: 600;
   box-shadow: var(--glow-brand);
   transform: translateX(-50%);

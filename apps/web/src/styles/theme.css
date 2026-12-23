@@ -33,11 +33,6 @@
   color: var(--text-primary);
 }
 
-[data-theme='light'] .primary-button {
-  background: var(--brand);
-  color: #fff;
-}
-
 [data-theme='light'] .ghost-button {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.12);
@@ -51,8 +46,8 @@
 [data-theme='light'] input,
 [data-theme='light'] select,
 [data-theme='light'] textarea {
-  background: color-mix(in srgb, var(--tint-paper) 90%, transparent);
-  border-color: rgba(0, 0, 0, 0.12);
+  background: var(--layer-1);
+  border-color: var(--border-control);
   color: var(--text-primary);
 }
 
@@ -70,28 +65,6 @@
 }
 
 /* ── Status chips in light mode ─────────────────────────────── */
-[data-theme='light'] .status-chip-brand {
-  background: color-mix(in srgb, var(--tint-brand-deep) 8%, transparent);
-  border-color: color-mix(in srgb, var(--tint-brand-deep) 25%, transparent);
-}
-
-[data-theme='light'] .status-chip-success {
-  background: rgba(5, 150, 105, 0.08);
-  color: #047857;
-  border-color: rgba(5, 150, 105, 0.25);
-}
-
-[data-theme='light'] .status-chip-danger {
-  background: color-mix(in srgb, var(--tint-danger-deep) 8%, transparent);
-  color: var(--tint-danger-deep);
-  border-color: color-mix(in srgb, var(--tint-danger-deep) 20%, transparent);
-}
-
-[data-theme='light'] .status-chip-amber {
-  background: rgba(217, 119, 6, 0.08);
-  color: #b45309;
-  border-color: rgba(217, 119, 6, 0.2);
-}
 
 [data-theme='light'] .status-chip-muted {
   background: rgba(0, 0, 0, 0.04);
@@ -207,29 +180,16 @@
   border-color: color-mix(in srgb, var(--tint-shade) 8%, transparent);
 }
 
-[data-theme='light'] .auth-shell-minimal .flow-bg__calm-surface {
-  background:
-    radial-gradient(
-      circle at 78% -10%,
-      color-mix(in srgb, var(--tint-brand-strong) 13%, transparent),
-      transparent 30rem
-    ),
-    linear-gradient(180deg, #14141a 0%, #0f0f14 52%, #0d0d12 100%);
-}
-
 [data-theme='light'] .auth-shell-minimal .public-site-nav {
-  background: rgba(8, 20, 38, 0.9);
-  border-bottom-color: rgba(140, 140, 156, 0.16);
-  color: #f6f6f8;
+  background: color-mix(in srgb, var(--ink-900) 90%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--stone-500) 16%, transparent);
+  color: var(--paper-100);
 }
 
 html:not([data-theme='light']) .dash-shell .app-sidebar {
-  background: linear-gradient(180deg, #1c1c26 0%, #171720 100%);
-  border-right: 1px solid
-    color-mix(in srgb, var(--tint-line-soft) 16%, transparent);
-  box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.025),
-    10px 0 34px rgba(13, 13, 18, 0.16);
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-layer);
+  box-shadow: 10px 0 34px color-mix(in srgb, var(--ink-950) 16%, transparent);
 }
 
 html:not([data-theme='light']) .dash-shell .sidebar-brand-zone,
@@ -246,8 +206,8 @@ html:not([data-theme='light']) .dash-shell .sidebar-edge-gradient {
 }
 
 html:not([data-theme='light']) .dash-shell .sidebar-nav-item-bg {
-  background: #2c2c37;
-  border-left-color: var(--accent-indigo);
+  background: var(--status-brand-tint);
+  border-left-color: var(--brand);
 }
 
 /* Profile chip + workspace switcher are token-driven (see "Sidebar account
@@ -258,8 +218,8 @@ html:not([data-theme='light'])
   html:not([data-theme='light'])
   .dash-shell
   .workflow-page-header {
-  background: #24242d;
-  border-color: color-mix(in srgb, var(--tint-line-soft) 14%, transparent);
+  background: var(--layer-1);
+  border-color: var(--border-layer);
 }
 
 html:not([data-theme='light'])
@@ -278,10 +238,10 @@ html:not([data-theme='light'])
     .deployment-variable-panel,
     .deployment-provider-groups
   ) {
-  background: #24242d;
-  border-color: color-mix(in srgb, var(--tint-line-soft) 17%, transparent);
+  background: var(--layer-1);
+  border-color: var(--border-layer);
   box-shadow:
-    0 12px 28px rgba(13, 13, 18, 0.12),
+    0 12px 28px color-mix(in srgb, var(--ink-900) 12%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -294,14 +254,14 @@ html:not([data-theme='light'])
 html:not([data-theme='light'])
   .dash-shell
   :is(.premium-input, input, select, textarea, .env-static-field) {
-  background-color: #1d1d26;
+  background-color: var(--ink-850);
   border-color: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
 }
 
 html:not([data-theme='light']) .dash-shell .settings-card-header,
 html:not([data-theme='light']) .dash-shell .settings-sidebar-profile {
-  background: #20202a;
-  border-color: color-mix(in srgb, var(--tint-line-soft) 13%, transparent);
+  background: var(--layer-1);
+  border-color: var(--border-layer);
 }
 
 html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
@@ -310,9 +270,9 @@ html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
 }
 
 [data-theme='light'] .dash-shell .app-sidebar {
-  background: linear-gradient(180deg, #eeeef2 0%, #e7e7ec 100%);
-  border-right: 1px solid rgba(60, 60, 76, 0.14);
-  box-shadow: 8px 0 28px rgba(58, 58, 72, 0.08);
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-layer);
+  box-shadow: 8px 0 28px color-mix(in srgb, var(--ink-600) 6%, transparent);
 }
 
 [data-theme='light']
@@ -328,9 +288,9 @@ html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
     .settings-card,
     .settings-preference-card
   ) {
-  background: rgba(244, 244, 247, 0.94) !important;
-  border-color: rgba(60, 60, 76, 0.14) !important;
-  box-shadow: 0 10px 26px rgba(58, 58, 72, 0.07) !important;
+  background: var(--layer-1) !important;
+  border-color: var(--border-layer) !important;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--ink-600) 7%, transparent) !important;
 }
 
 [data-theme='light'] .auth-shell-minimal .public-site-nav {

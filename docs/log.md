@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-24
+
+- **Addition**: [Visual identity](design/visual-identity.md) records the terracotta palette, the status colours, the contrast rules, the AlphaCI logo and the optional instance label (NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL).
+
 ## 2026-12-15
 
 - **Update**: Deployment log pages and stream frames, and the deployment provider list, are read as the API sends them: `log-normalize` is gone, `GET /deployment-providers` has package types (a disabled provider always carries its reason), and the create wizard says to assign an enrolled machine rather than register a host (#128).

@@ -59,7 +59,7 @@ export function EducationSection({ reduced = false }: EducationSectionProps) {
               aria-hidden="true"
             />
             AlphaCI Education
-            <span className="ml-1 rounded-full border border-zinc-400/20 bg-zinc-400/[0.08] px-2 py-[0.15rem] font-mono text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-zinc-400">
+            <span className="ml-1 rounded-full border border-stone-400/20 bg-stone-400/[0.08] px-2 py-[0.15rem] font-mono text-[0.68rem] font-extrabold uppercase tracking-[0.08em] text-stone-400">
               Coming soon
             </span>
           </p>
@@ -132,7 +132,7 @@ export function EducationSection({ reduced = false }: EducationSectionProps) {
               overlay={false}
             />
             <div
-              className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(9,9,11,0.55)_0%,rgba(9,9,11,0.15)_35%,rgba(9,9,11,0.88)_100%)]"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--ink-950)_55%,transparent)_0%,color-mix(in_srgb,var(--ink-950)_15%,transparent)_35%,color-mix(in_srgb,var(--ink-950)_88%,transparent)_100%)]"
               aria-hidden="true"
             />
 
@@ -143,7 +143,7 @@ export function EducationSection({ reduced = false }: EducationSectionProps) {
               <p className="m-0 font-mono text-[0.72rem] tracking-[0.04em] text-white/70">
                 classroom/lab-401.roster
               </p>
-              <span className="ml-auto inline-flex items-center gap-[0.35rem] rounded-md border border-emerald-400/30 bg-[#09090b]/70 px-2 py-[0.15rem] font-mono text-[0.62rem] font-bold text-emerald-400 backdrop-blur-md">
+              <span className="ml-auto inline-flex items-center gap-[0.35rem] rounded-md border border-emerald-400/30 bg-[var(--ink-950)]/70 px-2 py-[0.15rem] font-mono text-[0.62rem] font-bold text-emerald-400 backdrop-blur-md">
                 <span
                   className="size-1 rounded-full bg-emerald-400"
                   aria-hidden="true"
@@ -161,11 +161,11 @@ export function EducationSection({ reduced = false }: EducationSectionProps) {
                     initials={avatar.initials}
                     name={`Student ${avatar.initials}`}
                     tone={avatar.tone}
-                    ringClassName="ring-[#09090b]"
+                    ringClassName="ring-[var(--ink-950)]"
                     className="size-9 text-[0.72rem]"
                   />
                 ))}
-                <span className="inline-flex size-9 items-center justify-center rounded-full border border-white/15 bg-[#09090b]/70 font-mono text-[0.66rem] font-bold text-white/80 ring-2 ring-[#09090b] backdrop-blur-md">
+                <span className="inline-flex size-9 items-center justify-center rounded-full border border-white/15 bg-[var(--ink-950)]/70 font-mono text-[0.66rem] font-bold text-white/80 ring-2 ring-[var(--ink-950)] backdrop-blur-md">
                   +27
                 </span>
               </div>
@@ -184,7 +184,7 @@ export function EducationSection({ reduced = false }: EducationSectionProps) {
               ].map((row) => (
                 <div
                   key={row.student}
-                  className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#09090b]/75 px-3 py-2 backdrop-blur-md"
+                  className="flex items-center gap-3 rounded-lg border border-white/10 bg-[var(--ink-950)]/75 px-3 py-2 backdrop-blur-md"
                 >
                   <span
                     className={cn(

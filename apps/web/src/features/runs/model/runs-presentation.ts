@@ -60,7 +60,7 @@ export function runStatusColors(status: RunOverallStatus): StatusColors {
     case 'partial':
       return {
         ring: 'var(--accent-amber)',
-        glow: 'rgba(251,191,36,0.3)',
+        glow: 'color-mix(in srgb, var(--warning) 30%, transparent)',
         bg: 'var(--accent-amber-light)',
         text: 'var(--accent-amber)',
         label: 'Partial',
@@ -68,8 +68,8 @@ export function runStatusColors(status: RunOverallStatus): StatusColors {
     case 'cancelled':
       return {
         ring: 'var(--text-muted)',
-        glow: 'rgba(100,116,139,0.2)',
-        bg: 'rgba(100,116,139,0.1)',
+        glow: 'color-mix(in srgb, var(--tint-line) 20%, transparent)',
+        bg: 'color-mix(in srgb, var(--tint-line) 10%, transparent)',
         text: 'var(--text-muted)',
         label: 'Cancelled',
       };
@@ -109,8 +109,8 @@ export function stageStatusColors(status: StageStatus): StageColors {
     case 'cancelled':
       return {
         ring: 'var(--text-muted)',
-        glow: 'rgba(100,116,139,0.2)',
-        bg: 'rgba(100,116,139,0.08)',
+        glow: 'color-mix(in srgb, var(--tint-line) 20%, transparent)',
+        bg: 'color-mix(in srgb, var(--tint-line) 8%, transparent)',
         iconColor: 'var(--text-muted)',
       };
     case 'pending':
@@ -157,14 +157,14 @@ export function severityColors(severity: MessageSeverity): SeverityColors {
     case 'warning':
       return {
         border: 'var(--accent-amber)',
-        bg: 'rgba(251,191,36,0.06)',
+        bg: 'color-mix(in srgb, var(--warning) 6%, transparent)',
         icon: 'var(--accent-amber)',
         label: 'Warning',
       };
     case 'info':
       return {
         border: 'var(--accent-steel)',
-        bg: 'rgba(56,189,248,0.06)',
+        bg: 'color-mix(in srgb, var(--accent-steel) 6%, transparent)',
         icon: 'var(--accent-steel)',
         label: 'Info',
       };

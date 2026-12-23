@@ -145,7 +145,7 @@ flips a tie. Other feature CSS sits beside its views
 | `src/styles/**` | **warning**, under a ceiling — lifted out of globals.css |
 | `src/app/globals.css` | ignored |
 
-The warning tier runs under `--max-warnings=408` in `package.json` (408
+The warning tier runs under `--max-warnings=271` in `package.json` (271
 warnings today). **When you fix warnings, lower the ceiling in `package.json`
 in the same commit** — slack you leave is slack the next person spends.
 
@@ -490,6 +490,7 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:4000/api/v1  # backend API base; /api/
 NEXT_PUBLIC_DEV_QUICK_LOGIN=false                      # local dev only; backend needs DEV_QUICK_LOGIN=true
 ALPHACI_BUILD_PROFILE=enterprise                       # hosted | enterprise
 ALPHACI_EDITION=enterprise                             # saas | edu | enterprise
+# NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL=AlphaCI Internal  # optional label: header, login, tab title; internal site only
 ```
 
 ---

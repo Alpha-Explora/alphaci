@@ -1,7 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
+
+import { BrandMark } from '@/shared/layout/brand-mark';
 import { useEffect, useState } from 'react';
 
 interface PublicSiteNavProps {
@@ -41,22 +42,7 @@ export function PublicSiteNav({
   return (
     <header className={className} data-active-section={active ?? undefined}>
       <Link className="public-site-brand" href="/" aria-label="ALPHACI home">
-        <Image
-          src="/brand-logo.png"
-          alt="ALPHACI"
-          width={132}
-          height={44}
-          priority
-          unoptimized
-          className="public-site-brand-image"
-          style={{
-            display: 'block',
-            height: 44,
-            width: 'auto',
-            maxWidth: '100%',
-            objectFit: 'contain',
-          }}
-        />
+        <BrandMark height={40} className="public-site-brand-image" />
       </Link>
 
       {showActions && (

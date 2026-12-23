@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 
-import { PipelineLogo } from '@/shared/layout/pipeline-logo';
+import { BrandMark } from '@/shared/layout/brand-mark';
 import { cn } from '@/shared/ui/cn';
 
 const RELEASE_STEPS = [
@@ -79,7 +79,7 @@ const styles = {
   providerCard:
     'relative overflow-hidden rounded-[18px] p-[clamp(1.5rem,2.5vw,2rem)] transition-[border-color,box-shadow,transform] duration-200 ease-in-out hover:-translate-y-1',
   providerCardProduction:
-    'border border-white/10 bg-[#08080a]/85 shadow-[0_20px_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(255,255,255,0.03)] hover:border-white/20 hover:shadow-[0_28px_80px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.1),0_0_40px_rgba(255,255,255,0.04)]',
+    'border border-white/10 bg-[var(--ink-950)]/85 shadow-[0_20px_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(255,255,255,0.03)] hover:border-white/20 hover:shadow-[0_28px_80px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.1),0_0_40px_rgba(255,255,255,0.04)]',
   providerCardReview:
     'border border-emerald-400/20 bg-[#06100e]/85 shadow-[0_20px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(52,211,153,0.06),0_0_0_1px_rgba(52,211,153,0.03)] hover:border-emerald-400/30 hover:shadow-[0_28px_80px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(52,211,153,0.1),0_0_40px_rgba(52,211,153,0.06)]',
   grain:
@@ -124,12 +124,13 @@ const styles = {
     'relative grid grid-cols-4 gap-6 max-[960px]:grid-cols-2 max-[640px]:grid-cols-1',
   stepCardWrap: 'relative flex flex-col',
   stepNodeWrap:
-    'relative mx-auto mb-6 flex size-[4.5rem] items-center justify-center rounded-full border border-[#4f8eff]/40 bg-[#09090b] shadow-[0_0_30px_rgba(79,142,255,0.35)]',
+    'relative mx-auto mb-6 flex size-[4.5rem] items-center justify-center rounded-full border border-[var(--tint-brand)]/40 bg-[var(--ink-950)] shadow-[0_0_30px_color-mix(in_srgb,var(--tint-brand)_35%,transparent)]',
   stepNodeInner:
-    'relative flex size-[3.2rem] items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--brand-strong),var(--brand))] shadow-[0_0_15px_rgba(37,99,235,0.7)]',
-  stepNum: 'font-mono text-[1rem] font-black tracking-wider text-[#09090b]',
+    'relative flex size-[3.2rem] items-center justify-center rounded-full bg-[linear-gradient(135deg,var(--brand-strong),var(--brand))] shadow-[0_0_15px_color-mix(in_srgb,var(--tint-brand-strong)_70%,transparent)]',
+  stepNum:
+    'font-mono text-[1rem] font-black tracking-wider text-[var(--ink-950)]',
   stepCard:
-    'group relative flex-1 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#0d0d11]/60 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:border-[#4f8eff]/40 hover:bg-[#0d0d11]/80 shadow-[0_15px_30px_rgba(0,0,0,0.4)] text-center',
+    'group relative flex-1 overflow-hidden rounded-[1.5rem] border border-white/10 bg-[var(--ink-900)]/60 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-2 hover:border-[var(--tint-brand)]/40 hover:bg-[var(--ink-900)]/80 shadow-[0_15px_30px_rgba(0,0,0,0.4)] text-center',
   stepCardGlow:
     'absolute -top-10 left-1/2 -z-10 size-32 -translate-x-1/2 rounded-full bg-[var(--brand)] opacity-20 blur-[50px] transition-opacity duration-500 group-hover:opacity-40',
   stepLabel:
@@ -237,7 +238,7 @@ function ReleaseLaneCard({
           )}
           aria-hidden="true"
         >
-          <PipelineLogo size={18} />
+          <BrandMark variant="icon" tone="on-dark" height={18} decorative />
         </span>
         <div>
           <p className={cn(styles.cardMeta, isReview && styles.cardMetaReview)}>
@@ -306,7 +307,7 @@ function ReleaseSteps({ reduced }: ReleaseLanesSectionProps) {
       <div className={styles.timelineLineGlow} aria-hidden="true" />
 
       <motion.div
-        className="absolute top-[2.25rem] h-[2px] w-[15%] bg-gradient-to-r from-transparent via-blue-400 to-transparent blur-[2px] max-[960px]:hidden"
+        className="absolute top-[2.25rem] h-[2px] w-[15%] bg-gradient-to-r from-transparent via-brand to-transparent blur-[2px] max-[960px]:hidden"
         animate={reduced ? undefined : { left: ['10%', '85%', '10%'] }}
         transition={
           reduced
@@ -366,9 +367,9 @@ function ReleaseStepCard({
               ? undefined
               : {
                   boxShadow: [
-                    '0 0 15px rgba(37,99,235,0.35)',
-                    '0 0 32px rgba(37,99,235,0.65)',
-                    '0 0 15px rgba(37,99,235,0.35)',
+                    '0 0 15px rgba(200, 78, 50, 0.35)',
+                    '0 0 32px color-mix(in srgb, var(--tint-brand-strong) 65%, transparent)',
+                    '0 0 15px color-mix(in srgb, var(--tint-brand-strong) 35%, transparent)',
                   ],
                 }
           }

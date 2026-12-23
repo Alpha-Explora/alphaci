@@ -7,28 +7,58 @@
  */
 
 :root {
-  /* ── Graphite & Azure base ──────────────────────────────────────── */
-  /* Structural neutral graphite ladder. Nav is the darkest layer,
+  /* ── Primitives ────────────────────────────────────────────── */
+  /* Fixed in both themes. Rules use the semantic tokens below; these serve
+     surfaces that stay dark or light whichever theme is on. */
+  --terracotta-50: #fdf3f0;
+  --terracotta-100: #fae3dc;
+  --terracotta-200: #f4c3b4;
+  --terracotta-300: #ec9b83;
+  --terracotta-400: #e36f52;
+  --terracotta-500: #c84e32;
+  --terracotta-600: #ba452b;
+  --terracotta-700: #a33922;
+  --terracotta-800: #7b2a1a;
+  --terracotta-900: #541d12;
+
+  --ink-950: #0b0a0a;
+  --ink-900: #0f0e0e;
+  --ink-850: #161515;
+  --ink-800: #1f1d1c;
+  --ink-700: #282524;
+  --ink-650: #322e2c;
+  --ink-600: #34302e;
+  --stone-600: #5f5853;
+  --stone-500: #7d7672;
+  --stone-400: #b0aaa5;
+  --paper-500: #dfdbd4;
+  --paper-400: #e6e2dc;
+  --paper-300: #efede9;
+  --paper-200: #f3f1ed;
+  --paper-100: #f8f7f4;
+
+  /* ── Obsidian & Terracotta base ─────────────────────────────────── */
+  /* Warm charcoal ladder. Nav is the darkest layer,
      the app shell sits one step lighter, and cards are lighter still
      so elevation reads by lightness (closer = lighter) on dark UI. */
-  --bg-base: #1a1a21; /* main app background (Graphite)  */
-  --bg-soft: #111116; /* recessed / nav-adjacent surface   */
+  --bg-base: #161515;
+  --bg-soft: #0f0e0e;
   --bg-frost: rgba(255, 255, 255, 0.03);
-  --bg-surface: rgba(36, 36, 45, 0.82); /* card, slightly translucent #24242d */
-  --bg-panel: #111116; /* left sidebar & top nav (Deep Graphite) */
-  --bg-elevated: #24242d; /* elevated container (Elevated Graphite) */
+  --bg-surface: rgba(31, 29, 28, 0.82);
+  --bg-panel: #0f0e0e;
+  --bg-elevated: #1f1d1c;
 
   /* ── Surface elevation ladder (dark) ───────────────────────── */
   /* Opaque, stepped values so nav < shell < card < nested tile reads
      as distinct layers with real contrast. Use these for any container
-     hierarchy instead of stacking low-alpha rgba(17, 17, 22,...) values. */
-  --layer-0: #1a1a21; /* shell / page background (Graphite) */
-  --layer-1: #24242d; /* card surface (Elevated Graphite)       */
-  --layer-1-hover: #363642; /* card hover (spec hover state)  */
-  --layer-2: #2c2c37; /* nested tile (elevated)              */
-  --layer-2-hover: #363642; /* nested tile hover              */
-  --border-layer: #363642; /* crisp 1px card edge (spec)     */
-  --border-tile: #424250; /* nested tile edge, one step up   */
+     hierarchy instead of stacking low-alpha rgba() values. */
+  --layer-0: #161515;
+  --layer-1: #1f1d1c;
+  --layer-1-hover: #2a2725;
+  --layer-2: #282524;
+  --layer-2-hover: #322e2c;
+  --border-layer: #34302e;
+  --border-tile: #403b38;
 
   /* ── Pipeline loader idle/track surfaces (theme-aware) ─────── */
   /* Idle dots, connectors and the pulse track on the full-screen
@@ -43,96 +73,107 @@
   --loader-track-faint: rgba(255, 255, 255, 0.04); /* pulse-line track        */
 
   /* ── Text ──────────────────────────────────────────────────── */
-  --text-primary: #f7f7f9;
-  --text-secondary: #a2a2ac;
-  --text-muted: #74747f;
+  --text-primary: #f7f5f3;
+  --text-secondary: #b0aaa5;
+  --text-muted: #938b85;
 
   /* ── Brand / accent ────────────────────────────────────────── */
-  --brand: #58a6ff; /* azure — text/icon accent, hover tint  */
-  --brand-light: rgba(88, 166, 255, 0.15);
-  --brand-strong: #1f6feb; /* Azure Blue — buttons, active tabs */
-  --brand-accent: #10b981; /* emerald — secondary brand success tint  */
-  --brand-glow: rgba(88, 166, 255, 0.28);
+  --brand: #e36f52;
+  --brand-light: rgba(227, 111, 82, 0.12);
+  --brand-strong: #c84e32;
+  --brand-strong-hover: #ba452b;
+  --on-brand: #fff; /* text on --brand-strong */
+  --logo-ink: #fbfbfb;
+  --logo-accent: #c84e32;
+  --brand-accent: #10b981;
+  --brand-glow: rgba(227, 111, 82, 0.28);
 
   /* ── Semantic (data & status) ──────────────────────────────── */
-  --success: #10b981; /* Emerald Green — completed / passing   */
-  --warning: #f59e0b; /* Amber — partial / needs review        */
-  --danger: #ef4444; /* Rose Red — failed / danger            */
-  --danger-light: rgba(239, 68, 68, 0.12);
-  --border-danger: rgba(239, 68, 68, 0.3);
+  --success: #10b981;
+  --warning: #f5b027;
+  --danger: #f43f5e;
+  --danger-light: rgba(244, 63, 94, 0.12);
+  --border-danger: rgba(244, 63, 94, 0.35);
 
   /* ── Running / informational ───────────────────────────────── */
   /* Work in progress and neutral information. Kept apart from --brand so a
      running pipeline never reads as a brand accent. */
-  --accent-steel: #58a6ff;
-  --accent-steel-light: rgba(88, 166, 255, 0.15);
-  --accent-steel-glow: rgba(88, 166, 255, 0.28);
-  --border-steel: rgba(31, 111, 235, 0.6);
+  --accent-steel: #60a5fa;
+  --accent-steel-light: rgba(96, 165, 250, 0.12);
+  --accent-steel-glow: rgba(96, 165, 250, 0.28);
+  --border-steel: rgba(96, 165, 250, 0.4);
+
+  /* ── Status pills ──────────────────────────────────────────── */
+  /* Opaque pairs, so a pill keeps its contrast on every surface. */
+  --status-brand-tint: #2f1914;
+  --status-brand-text: #e88368;
+  --status-success-tint: #0e2920;
+  --status-success-text: #34d399;
+  --status-running-tint: #132238;
+  --status-running-text: #7cc0ff;
+  --status-warning-tint: #2e230e;
+  --status-warning-text: #f8c657;
+  --status-danger-tint: #32121a;
+  --status-danger-text: #fb7185;
 
   /* ── Tints ─────────────────────────────────────────────────── */
   /* Solid colours that rules mix with transparent for washes, hairlines and
      shadows: color-mix(in srgb, var(--tint-brand) 12%, transparent). */
-  --tint-brand: #58a6ff;
-  --tint-brand-soft: #79c0ff;
-  --tint-brand-strong: #1f6feb;
-  --tint-brand-deep: #0969da;
-  --tint-danger: #f87171;
-  --tint-danger-vivid: #ff4f4f;
-  --tint-danger-deep: #dc2626;
-  --tint-shade: #111116;
-  --tint-shade-deep: #0a0a0e;
-  --tint-line: #a2a2ac;
-  --tint-line-soft: #9e9eac;
-  --tint-paper: #fafafb;
+  --tint-brand: #e36f52;
+  --tint-brand-soft: #ec9b83;
+  --tint-brand-strong: #c84e32;
+  --tint-brand-deep: #ba452b;
+  --tint-danger: #fb7185;
+  --tint-danger-vivid: #f43f5e;
+  --tint-danger-deep: #be123c;
+  --tint-shade: var(--ink-900);
+  --tint-shade-deep: var(--ink-950);
+  --tint-line: #b0aaa5;
+  --tint-line-soft: #b0aaa5;
+  --tint-paper: var(--paper-100);
 
   /* ── Secondary accent: tech purple ─────────────────────────── */
   /* Secondary chart accent + secondary actions, plan badges, highlights */
-  --accent-violet: #8b5cf6; /* Tech Purple — secondary chart accent */
+  --accent-violet: #a78bfa;
   --accent-violet-light: rgba(167, 139, 250, 0.12);
   --accent-violet-mid: rgba(167, 139, 250, 0.25);
-  --accent-violet-glow: rgba(167, 139, 250, 0.4);
+  --accent-violet-glow: rgba(167, 139, 250, 0.28);
   --border-violet: rgba(167, 139, 250, 0.35);
 
   /* ── Tertiary accent: amber — for warnings, "active" states ─ */
   /* Used for status-active, GitHub-connected indicator, orphaned status */
-  --accent-amber: #f59e0b; /* same as --warning, aliased for semantic clarity */
-  --accent-amber-light: rgba(245, 158, 11, 0.12);
-  --border-amber: rgba(245, 158, 11, 0.3);
+  --accent-amber: #f5b027;
+  --accent-amber-light: rgba(245, 176, 39, 0.12);
+  --border-amber: rgba(245, 176, 39, 0.35);
 
   /* ── Teal / emerald accent ─────────────────────────────────── */
   --accent-teal: #2dd4bf;
   --accent-teal-light: rgba(45, 212, 191, 0.12);
-  --accent-teal-glow: rgba(45, 212, 191, 0.4);
+  --accent-teal-glow: rgba(45, 212, 191, 0.28);
   --border-teal: rgba(45, 212, 191, 0.3);
 
   /* ── Coral / rose accent ───────────────────────────────────── */
-  --accent-coral: #fb7185;
-  --accent-coral-light: rgba(251, 113, 133, 0.12);
-  --accent-coral-glow: rgba(251, 113, 133, 0.35);
-  --border-coral: rgba(251, 113, 133, 0.3);
-
-  /* ── Indigo accent ────────────────────────────────────────── */
-  --accent-indigo: #6366f1;
-  --accent-indigo-foreground: #fff;
-  --accent-indigo-light: rgba(99, 102, 241, 0.12);
-  --accent-indigo-glow: rgba(99, 102, 241, 0.35);
+  --accent-coral: #f43f5e;
+  --accent-coral-light: rgba(244, 63, 94, 0.12);
+  --accent-coral-glow: rgba(244, 63, 94, 0.28);
+  --border-coral: rgba(244, 63, 94, 0.35);
 
   /* ── Rose accent ───────────────────────────────────────────── */
   --accent-rose: #f43f5e;
-  --accent-rose-light: rgba(244, 63, 94, 0.1);
-  --accent-rose-glow: rgba(244, 63, 94, 0.3);
+  --accent-rose-light: rgba(244, 63, 94, 0.12);
+  --accent-rose-glow: rgba(244, 63, 94, 0.28);
 
   /* ── Emerald accent ────────────────────────────────────────── */
   --accent-emerald: #10b981;
-  --accent-emerald-light: rgba(16, 185, 129, 0.1);
+  --accent-emerald-light: rgba(16, 185, 129, 0.12);
 
   /* ── Gold accent ───────────────────────────────────────────── */
-  --accent-gold: #f59e0b;
-  --accent-gold-light: rgba(245, 158, 11, 0.1);
+  --accent-gold: #f5b027;
+  --accent-gold-light: rgba(245, 176, 39, 0.12);
 
   /* ── Purple deep accent ────────────────────────────────────── */
-  --accent-purple: #8b5cf6; /* Tech Purple — aligned to secondary chart accent */
-  --accent-purple-light: rgba(139, 92, 246, 0.1);
+  --accent-purple: #a78bfa;
+  --accent-purple-light: rgba(167, 139, 250, 0.12);
 
   /* ── Sidebar layout ────────────────────────────────────────── */
   /* The rail expands on hover by painting OVER the page, so the layout only
@@ -146,24 +187,22 @@
   /* ── Surface-level accent tints ───────────────────────────── */
   /* Subtle background tints for section separators and hover states */
   --surface-violet: rgba(167, 139, 250, 0.04);
-  --surface-brand: rgba(88, 166, 255, 0.04);
+  --surface-brand: rgba(227, 111, 82, 0.04);
 
   /* ── Borders ───────────────────────────────────────────────── */
-  /* Graphite-toned (#363642) so edges read crisp on the lighter
-     slate shell instead of the washed-out look white-alpha gives here. */
-  --border: rgba(54, 54, 66, 0.55);
-  --border-soft: rgba(54, 54, 66, 0.32);
-  --border-subtle: rgba(54, 54, 66, 0.2);
-  --border-strong: #363642;
-  --border-brand: rgba(31, 111, 235, 0.6);
+  /* Warm hairlines that stay visible on every step of the ladder. */
+  --border: rgba(176, 170, 165, 0.16);
+  --border-soft: rgba(176, 170, 165, 0.11);
+  --border-subtle: rgba(176, 170, 165, 0.07);
+  --border-strong: #34302e;
+  --border-brand: rgba(227, 111, 82, 0.45);
 
   /* ── Secondary controls (ghost / Hosting buttons) ──────────── */
   /* --border-strong is ~1.3:1 on a card here, so outlined buttons read as
-     plain text. The control edge clears 3:1 on the card (#24242d), the
-     page (#1a1a21) and a nested tile (#2c2c37); the label sits near
-     --text-primary. Light keeps its existing values (see the light block). */
-  --border-control: #787886;
-  --control-text: #e4e4ea;
+     plain text. The control edge clears 3:1 on every
+     surface in both themes; the label sits near --text-primary. */
+  --border-control: #7d7672;
+  --control-text: #ebe7e4;
 
   /* ── Shadows / glows ───────────────────────────────────────── */
   --shadow-soft: 0 4px 14px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -174,7 +213,7 @@
   /* "glow" tokens repurposed as clean, tinted drop shadows — no neon
      halos (spec: clean drop shadows instead of neon glows). */
   --glow-brand:
-    0 10px 30px rgba(31, 111, 235, 0.22), 0 3px 8px rgba(0, 0, 0, 0.35);
+    0 10px 30px rgba(200, 78, 50, 0.2), 0 3px 8px rgba(0, 0, 0, 0.35);
   --glow-success:
     0 10px 30px rgba(16, 185, 129, 0.2), 0 3px 8px rgba(0, 0, 0, 0.35);
 
@@ -197,20 +236,20 @@
      are the darker, higher-contrast members of each semantic family so
      they stay legible on paper and in greyscale. */
   --print-paper: #fff;
-  --print-ink: #111116;
-  --print-ink-soft: #363642;
-  --print-ink-muted: #5c5c68;
-  --print-rule: #c9c9d1;
-  --print-rule-soft: #e4e4ea;
-  --print-tint: #f4f4f7;
+  --print-ink: #181615;
+  --print-ink-soft: #34302e;
+  --print-ink-muted: #5f5853;
+  --print-rule: #cfc9c1;
+  --print-rule-soft: #e6e2dc;
+  --print-tint: #f8f7f4;
   --print-success: #047857;
   --print-success-tint: #e7f6ef;
   --print-warning: #b45309;
   --print-warning-tint: #fdf3e2;
-  --print-danger: #b91c1c;
-  --print-danger-tint: #fdecec;
-  --print-brand: #0550ae;
-  --print-brand-tint: #e8f0fb;
+  --print-danger: #be123c;
+  --print-danger-tint: #fde8ee;
+  --print-brand: #a33922;
+  --print-brand-tint: #fae8e2;
 
   /* ── Device hardware (QA Studio frames) ─────────────────────── */
   /* Theme-independent on purpose, like paper: a phone or tablet is a dark
@@ -228,99 +267,114 @@
 
   /* The dim behind a screenshot lightbox. Theme-independent on purpose:
      a photo viewer reads best on near-black in either theme. */
-  --scrim: rgba(6, 6, 10, 0.86);
+  --scrim: rgba(8, 7, 7, 0.86);
 }
 
 [data-theme='light'] {
-  --bg-base: #f1f1f3;
-  --bg-soft: #fafafb;
-  --bg-frost: rgba(250, 250, 251, 0.7);
-  --bg-surface: rgba(250, 250, 251, 0.85);
-  --bg-panel: #fafafb;
-  --bg-elevated: #f2f2f4;
+  --bg-base: #efede9;
+  --bg-soft: #f8f7f4;
+  --bg-frost: rgba(255, 255, 255, 0.6);
+  --bg-surface: rgba(255, 255, 255, 0.9);
+  --bg-panel: #f8f7f4;
+  --bg-elevated: #fff;
 
   /* ── Surface elevation ladder (light) ──────────────────────── */
-  --layer-0: #ebebee; /* shell / page background       */
-  --layer-1: #fafafb; /* card surface                  */
-  --layer-1-hover: #f4f4f6; /* card hover                    */
-  --layer-2: #f2f2f4; /* nested tile (slightly recessed) */
-  --layer-2-hover: #eaeaee; /* nested tile hover             */
-  --border-layer: rgba(17, 17, 22, 0.1); /* card edge      */
-  --border-tile: rgba(17, 17, 22, 0.08); /* tile edge      */
+  --layer-0: #efede9;
+  --layer-1: #fff;
+  --layer-1-hover: #faf9f7;
+  --layer-2: #f3f1ed;
+  --layer-2-hover: #eae7e2;
+  --border-layer: #dfdbd4;
+  --border-tile: #e6e2dc;
 
   /* Loader idle/track surfaces — dark-alpha so they read on the light shell */
-  --loader-track-strong: rgba(17, 17, 22, 0.18);
-  --loader-track-mid: rgba(17, 17, 22, 0.1);
-  --loader-track-faint: rgba(17, 17, 22, 0.06);
+  --loader-track-strong: rgba(24, 22, 21, 0.18);
+  --loader-track-mid: rgba(24, 22, 21, 0.1);
+  --loader-track-faint: rgba(24, 22, 21, 0.06);
 
-  --text-primary: #111116;
-  --text-secondary: #363642;
-  --text-muted: #a2a2ac;
+  --text-primary: #181615;
+  --text-secondary: #4a4542;
+  --text-muted: #716a65;
 
-  --brand: #0969da;
-  --brand-light: rgba(9, 105, 218, 0.1);
-  --brand-strong: #0550ae;
-  --brand-accent: #059669;
-  --brand-glow: rgba(9, 105, 218, 0.25);
+  --brand: #ba452b;
+  --brand-light: rgba(186, 69, 43, 0.08);
+  --brand-strong: #a33922;
+  --brand-strong-hover: #7b2a1a;
+  --logo-ink: #292a2f;
+  --logo-accent: #ba452b;
+  --brand-accent: #047857;
+  --brand-glow: rgba(186, 69, 43, 0.2);
 
-  --accent-steel: #0969da;
-  --accent-steel-light: rgba(9, 105, 218, 0.1);
-  --accent-steel-glow: rgba(9, 105, 218, 0.25);
-  --border-steel: rgba(9, 105, 218, 0.4);
+  --accent-steel: #2563eb;
+  --accent-steel-light: rgba(37, 99, 235, 0.08);
+  --accent-steel-glow: rgba(37, 99, 235, 0.2);
+  --border-steel: rgba(37, 99, 235, 0.35);
 
-  --success: #059669;
-  --warning: #d97706;
-  --danger: #dc2626;
-  --danger-light: rgba(220, 38, 38, 0.08);
-  --border-danger: rgba(220, 38, 38, 0.25);
+  --status-brand-tint: #fae8e2;
+  --status-brand-text: #99341f;
+  --status-success-tint: #e6f6ef;
+  --status-success-text: #047857;
+  --status-running-tint: #e8f0fe;
+  --status-running-text: #1d4ed8;
+  --status-warning-tint: #fef3dc;
+  --status-warning-text: #9a4307;
+  --status-danger-tint: #fde8ee;
+  --status-danger-text: #9f1239;
+
+  --tint-brand: #ba452b;
+  --tint-brand-soft: #c84e32;
+  --tint-brand-strong: #a33922;
+  --tint-danger: #be123c;
+  --tint-danger-vivid: #be123c;
+
+  --success: #047857;
+  --warning: #b45309;
+  --danger: #be123c;
+  --danger-light: rgba(190, 18, 60, 0.08);
+  --border-danger: rgba(190, 18, 60, 0.3);
 
   --accent-violet: #7c3aed;
   --accent-violet-light: rgba(124, 58, 237, 0.08);
   --accent-violet-mid: rgba(124, 58, 237, 0.15);
   --accent-violet-glow: rgba(124, 58, 237, 0.2);
-  --border-violet: rgba(124, 58, 237, 0.25);
+  --border-violet: rgba(124, 58, 237, 0.3);
 
-  --accent-amber: #d97706;
-  --accent-amber-light: rgba(217, 119, 6, 0.08);
-  --border-amber: rgba(217, 119, 6, 0.25);
+  --accent-amber: #b45309;
+  --accent-amber-light: rgba(180, 83, 9, 0.08);
+  --border-amber: rgba(180, 83, 9, 0.3);
 
   --accent-teal: #0d9488;
   --accent-teal-light: rgba(13, 148, 136, 0.08);
   --accent-teal-glow: rgba(13, 148, 136, 0.2);
-  --border-teal: rgba(13, 148, 136, 0.2);
+  --border-teal: rgba(13, 148, 136, 0.25);
 
-  --accent-coral: #e11d48;
-  --accent-coral-light: rgba(225, 29, 72, 0.08);
-  --accent-coral-glow: rgba(225, 29, 72, 0.15);
-  --border-coral: rgba(225, 29, 72, 0.2);
+  --accent-coral: #be123c;
+  --accent-coral-light: rgba(190, 18, 60, 0.08);
+  --accent-coral-glow: rgba(190, 18, 60, 0.2);
+  --border-coral: rgba(190, 18, 60, 0.25);
 
-  --accent-indigo: #4f46e5;
-  --accent-indigo-light: rgba(79, 70, 229, 0.08);
-  --accent-indigo-glow: rgba(79, 70, 229, 0.2);
+  --accent-rose: #be123c;
+  --accent-rose-light: rgba(190, 18, 60, 0.08);
+  --accent-rose-glow: rgba(190, 18, 60, 0.2);
 
-  --accent-rose: #e11d48;
-  --accent-rose-light: rgba(225, 29, 72, 0.07);
-  --accent-rose-glow: rgba(225, 29, 72, 0.15);
+  --accent-emerald: #047857;
+  --accent-emerald-light: rgba(4, 120, 87, 0.08);
 
-  --accent-emerald: #059669;
-  --accent-emerald-light: rgba(5, 150, 105, 0.08);
+  --accent-gold: #b45309;
+  --accent-gold-light: rgba(180, 83, 9, 0.08);
 
-  --accent-gold: #d97706;
-  --accent-gold-light: rgba(217, 119, 6, 0.08);
+  --accent-purple: #7c3aed;
+  --accent-purple-light: rgba(124, 58, 237, 0.08);
 
-  --accent-purple: #6d28d9;
-  --accent-purple-light: rgba(109, 40, 217, 0.08);
+  --surface-violet: rgba(124, 58, 237, 0.03);
+  --surface-brand: rgba(186, 69, 43, 0.03);
 
-  --surface-violet: rgba(79, 70, 229, 0.03);
-  --surface-brand: rgba(9, 105, 218, 0.03);
-
-  --border: rgba(0, 0, 0, 0.08);
-  --border-soft: rgba(0, 0, 0, 0.05);
-  --border-subtle: rgba(0, 0, 0, 0.03);
-  --border-strong: rgba(0, 0, 0, 0.15);
-  --border-brand: rgba(9, 105, 218, 0.4);
-  /* Same values the light theme already used for these controls. */
-  --border-control: rgba(0, 0, 0, 0.15);
+  --border: rgba(74, 69, 66, 0.16);
+  --border-soft: rgba(74, 69, 66, 0.11);
+  --border-subtle: rgba(74, 69, 66, 0.07);
+  --border-strong: #bdb6ae;
+  --border-brand: rgba(186, 69, 43, 0.4);
+  --border-control: #8d8882;
   --control-text: var(--text-secondary);
 
   --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -328,6 +382,6 @@
   --shadow-elevated:
     0 8px 32px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-hard: 0 16px 48px rgba(0, 0, 0, 0.2), 0 6px 16px rgba(0, 0, 0, 0.12);
-  --glow-brand: 0 0 30px rgba(9, 105, 218, 0.15);
+  --glow-brand: 0 0 30px rgba(186, 69, 43, 0.12);
   --glow-success: 0 0 24px rgba(5, 150, 105, 0.15);
 }

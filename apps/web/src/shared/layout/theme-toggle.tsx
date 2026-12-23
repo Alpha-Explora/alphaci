@@ -83,7 +83,7 @@ export function ThemeToggle({ size = 'sm' }: ThemeToggleProps) {
         alignItems: 'center',
         justifyContent: 'center',
         cursor: 'pointer',
-        color: isDark ? '#fbbf24' : '#6366f1',
+        color: isDark ? 'var(--warning)' : 'var(--tint-brand)',
         flexShrink: 0,
         position: 'relative',
         overflow: 'hidden',

@@ -82,7 +82,7 @@ export function failedContent(
         ghost: 'ACCESS',
         label: 'Access restricted',
         accent: 'var(--accent-amber)',
-        accentSoft: 'rgba(251, 191, 36, 0.12)',
+        accentSoft: 'color-mix(in srgb, var(--warning) 12%, transparent)',
         headline: 'This workspace is members-only',
         body: 'Access is limited to members of the company GitHub organization. Ask an administrator to add you to the org, then sign in again.',
       };
@@ -92,7 +92,7 @@ export function failedContent(
         ghost: 'INVITE',
         label: 'Invitation pending',
         accent: 'var(--accent-amber)',
-        accentSoft: 'rgba(251, 191, 36, 0.12)',
+        accentSoft: 'color-mix(in srgb, var(--warning) 12%, transparent)',
         headline: 'Accept your GitHub invitation',
         body: "You've been invited to the company GitHub organization, but the invitation hasn't been accepted yet. Open it on GitHub, accept it, then sign in again.",
         actionHref: org
@@ -106,7 +106,7 @@ export function failedContent(
         ghost: 'VERIFY',
         label: 'Verification failed',
         accent: 'var(--accent-amber)',
-        accentSoft: 'rgba(251, 191, 36, 0.12)',
+        accentSoft: 'color-mix(in srgb, var(--warning) 12%, transparent)',
         headline: "We couldn't verify your membership",
         body: "GitHub didn't confirm your organization membership just now. Retry in a moment — if this keeps happening, contact an administrator.",
       };
