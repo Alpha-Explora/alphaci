@@ -85,8 +85,8 @@ const LABELS: Record<PlaywrightLiveStatus, string> = {
 
 const TONES: Record<PlaywrightLiveStatus, QaTone> = {
   queued: 'neutral',
-  starting: 'brand',
-  running: 'brand',
+  starting: 'info',
+  running: 'info',
   passed: 'success',
   failed: 'danger',
   cancelled: 'neutral',

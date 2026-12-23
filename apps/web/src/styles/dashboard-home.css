@@ -137,8 +137,8 @@
   font-weight: 600;
   padding: 0.4rem 0.85rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(88, 166, 255, 0.25);
-  background: rgba(88, 166, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 25%, transparent);
+  background: color-mix(in srgb, var(--tint-brand) 6%, transparent);
   color: var(--brand);
   text-decoration: none;
   cursor: pointer;
@@ -149,9 +149,9 @@
 }
 
 .dash-action-btn:hover {
-  background: rgba(88, 166, 255, 0.12);
-  border-color: rgba(88, 166, 255, 0.4);
-  box-shadow: 0 0 14px rgba(88, 166, 255, 0.12);
+  background: color-mix(in srgb, var(--tint-brand) 12%, transparent);
+  border-color: color-mix(in srgb, var(--tint-brand) 40%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tint-brand) 12%, transparent);
 }
 
 .dash-action-btn:focus-visible {
@@ -180,7 +180,7 @@
   background:
     radial-gradient(
       circle at 82% -12%,
-      rgba(88, 166, 255, 0.15),
+      color-mix(in srgb, var(--tint-brand) 15%, transparent),
       transparent 34rem
     ),
     linear-gradient(180deg, #262632 0%, #1c1c26 48%, #181821 100%);
@@ -190,7 +190,7 @@
   background:
     radial-gradient(
       circle at 82% -12%,
-      rgba(88, 166, 255, 0.18),
+      color-mix(in srgb, var(--tint-brand) 18%, transparent),
       transparent 34rem
     ),
     linear-gradient(180deg, #e7e7ed 0%, #e1e1e7 48%, #dcdce3 100%);
@@ -209,11 +209,11 @@ html:not([data-theme='light']) .dash-shell {
   --layer-1-hover: #252531;
   --layer-2: #272733;
   --layer-2-hover: #2e2e3c;
-  --border: rgba(158, 158, 172, 0.2);
-  --border-soft: rgba(158, 158, 172, 0.13);
-  --border-subtle: rgba(158, 158, 172, 0.09);
-  --border-layer: rgba(158, 158, 172, 0.18);
-  --border-tile: rgba(158, 158, 172, 0.22);
+  --border: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
+  --border-soft: color-mix(in srgb, var(--tint-line-soft) 13%, transparent);
+  --border-subtle: color-mix(in srgb, var(--tint-line-soft) 9%, transparent);
+  --border-layer: color-mix(in srgb, var(--tint-line-soft) 18%, transparent);
+  --border-tile: color-mix(in srgb, var(--tint-line-soft) 22%, transparent);
   background: linear-gradient(180deg, #262632 0%, #1c1c26 48%, #1b1b24 100%);
 }
 

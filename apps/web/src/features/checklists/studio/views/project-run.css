@@ -84,7 +84,7 @@
 }
 
 .pqa-alert--info {
-  border-left-color: var(--brand);
+  border-left-color: var(--accent-steel);
 }
 
 .pqa-alert__title {

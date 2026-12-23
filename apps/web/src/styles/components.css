@@ -60,7 +60,7 @@
   border-radius: 1.25rem;
   box-shadow:
     var(--shadow-elevated),
-    0 0 60px rgba(31, 111, 235, 0.05);
+    0 0 60px color-mix(in srgb, var(--tint-brand-strong) 5%, transparent);
 }
 
 .state-icon {
@@ -84,7 +84,7 @@
 
 /* ── Glass panels ─────────────────────────────────────────────────────── */
 .glass-panel {
-  background: rgba(17, 17, 22, 0.4);
+  background: color-mix(in srgb, var(--tint-shade) 40%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
@@ -103,14 +103,15 @@
 .primary-button {
   color: #fff;
   background: var(--brand);
-  box-shadow: 0 1px 2px rgba(31, 111, 235, 0.3);
+  box-shadow: 0 1px 2px
+    color-mix(in srgb, var(--tint-brand-strong) 30%, transparent);
 }
 
 .primary-button:hover {
   background: var(--brand-strong);
   transform: translateY(-2px);
   box-shadow:
-    0 0 24px rgba(121, 192, 255, 0.5),
+    0 0 24px color-mix(in srgb, var(--tint-brand-soft) 50%, transparent),
     0 8px 16px rgba(0, 0, 0, 0.4);
 }
 
@@ -137,7 +138,7 @@
   background: var(--brand-light);
   box-shadow:
     0 8px 16px rgba(0, 0, 0, 0.3),
-    0 0 12px rgba(121, 192, 255, 0.1);
+    0 0 12px color-mix(in srgb, var(--tint-brand-soft) 10%, transparent);
 }
 
 .ghost-button:active {
@@ -184,9 +185,10 @@
   gap: 0.55rem;
   padding: 0.55rem 0.74rem;
   border-radius: 0.84rem;
-  border: 1px solid rgba(255, 79, 79, 0.3);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-danger-vivid) 30%, transparent);
   color: #ff8b8b;
-  background: rgba(255, 79, 79, 0.08);
+  background: color-mix(in srgb, var(--tint-danger-vivid) 8%, transparent);
   font-size: 0.86rem;
   margin-top: 0.75rem;
 }
@@ -206,7 +208,8 @@
   flex-shrink: 0;
   padding: 0.25rem 0.65rem;
   border-radius: 0.55rem;
-  border: 1px solid rgba(255, 79, 79, 0.3);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-danger-vivid) 30%, transparent);
   background: transparent;
   color: #ff8b8b;
   font-size: 0.78rem;
@@ -218,8 +221,8 @@
 }
 
 .error-retry-btn:hover {
-  background: rgba(255, 79, 79, 0.1);
-  border-color: #ff4f4f;
+  background: color-mix(in srgb, var(--tint-danger-vivid) 10%, transparent);
+  border-color: var(--tint-danger-vivid);
 }
 
 /* ── Welcome banner split ───────────────────────────────────────────────── */
@@ -258,8 +261,9 @@
   align-items: center;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: rgba(31, 111, 235, 0.1);
-  border: 1px solid rgba(31, 111, 235, 0.25);
+  background: color-mix(in srgb, var(--tint-brand-strong) 10%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-brand-strong) 25%, transparent);
   font-size: 0.72rem;
   font-family: ui-monospace, monospace;
   color: var(--brand);
@@ -274,8 +278,9 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 0.65rem clamp(1.5rem, 4vw, 3rem);
-  background: rgba(31, 111, 235, 0.08);
-  border-bottom: 1px solid rgba(31, 111, 235, 0.15);
+  background: color-mix(in srgb, var(--tint-brand-strong) 8%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--tint-brand-strong) 15%, transparent);
   width: 100%;
 }
 
@@ -305,7 +310,7 @@
 .inline-link {
   color: var(--brand);
   text-decoration: underline;
-  text-decoration-color: rgba(88, 166, 255, 0.4);
+  text-decoration-color: color-mix(in srgb, var(--tint-brand) 40%, transparent);
   text-underline-offset: 2px;
   transition:
     color 0.15s ease,
@@ -417,10 +422,10 @@
 .guest-banner-enhanced {
   background: linear-gradient(
     135deg,
-    rgba(88, 166, 255, 0.08) 0%,
-    rgba(17, 17, 22, 0.6) 100%
+    color-mix(in srgb, var(--tint-brand) 8%, transparent) 0%,
+    color-mix(in srgb, var(--tint-shade) 60%, transparent) 100%
   );
-  border: 1px solid rgba(88, 166, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 20%, transparent);
   border-radius: 1rem;
   padding: 1rem var(--layout-gutter);
   display: flex;
@@ -432,10 +437,10 @@
 
 /* ── Kinetic chip — active glow ─────────────────── */
 .enhancement-chip-label--active {
-  border: 1px solid rgba(88, 166, 255, 0.6) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 60%, transparent) !important;
   box-shadow:
-    0 0 10px rgba(88, 166, 255, 0.28),
-    inset 0 0 6px rgba(88, 166, 255, 0.06) !important;
+    0 0 10px color-mix(in srgb, var(--tint-brand) 28%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--tint-brand) 6%, transparent) !important;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -491,8 +496,8 @@
   font-size: 0.72rem;
   font-weight: 600;
   border-radius: 5px;
-  border: 1px solid rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.1);
+  border: 1px solid color-mix(in srgb, var(--tint-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--tint-danger) 10%, transparent);
   color: var(--danger);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -710,17 +715,17 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1rem 1.15rem;
-  border: 1px solid rgba(248, 113, 113, 0.22);
+  border: 1px solid color-mix(in srgb, var(--tint-danger) 22%, transparent);
   border-radius: 0.75rem;
-  background: rgba(248, 113, 113, 0.04);
+  background: color-mix(in srgb, var(--tint-danger) 4%, transparent);
 }
 
 /* Blocking is the one the push will actually fail on, so it reads differently
    from the informational notices rather than sharing their tone. */
 .existing-repo-notice--blocking {
-  border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.06);
-  color: #f87171;
+  border-color: color-mix(in srgb, var(--tint-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--tint-danger) 6%, transparent);
+  color: var(--tint-danger);
 }
 
 /* ── Team workspace panel ───────────────────────────────────────────────────

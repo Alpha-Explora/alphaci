@@ -540,7 +540,7 @@
 }
 
 .rq-item[data-progress='in_progress'] {
-  --rq-item-tone: var(--brand);
+  --rq-item-tone: var(--accent-steel);
 }
 
 .rq-item[data-progress='done'],
@@ -582,7 +582,7 @@
 }
 
 .rq-item[data-progress='in_progress'] .rq-item__index {
-  color: var(--brand);
+  color: var(--accent-steel);
 }
 
 .rq-item[data-progress='done'] .rq-item__index {

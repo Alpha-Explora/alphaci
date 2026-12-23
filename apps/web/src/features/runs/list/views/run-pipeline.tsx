@@ -39,10 +39,10 @@ const STAGE_ORDER: Array<StageReport['stage']> = [
 ];
 
 const TONE_COLOR: Record<ReturnType<typeof checkTone>, string> = {
-  passed: 'var(--success, #2a6e48)',
-  failed: 'var(--danger, #a83a32)',
-  running: 'var(--info, #2d5f8b)',
-  skipped: 'var(--text-muted, #6b7484)',
+  passed: 'var(--success)',
+  failed: 'var(--danger)',
+  running: 'var(--accent-steel)',
+  skipped: 'var(--text-muted)',
 };
 
 interface RunPipelineProps {

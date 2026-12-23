@@ -231,7 +231,7 @@
   --qa-row-tone: var(--warning);
 }
 
-.qa-promo__row[data-tone='brand'] {
+.qa-promo__row[data-tone='info'] {
   --qa-row-tone: var(--brand);
 }
 

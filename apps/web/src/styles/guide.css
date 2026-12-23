@@ -109,7 +109,7 @@
 .guide-code {
   margin: 0.2rem 0 0;
   padding: 0.9rem 1rem;
-  background: rgba(10, 10, 14, 0.55);
+  background: color-mix(in srgb, var(--tint-shade-deep) 55%, transparent);
   border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.1));
   border-radius: 0.55rem;
   overflow-x: auto;

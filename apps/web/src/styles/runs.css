@@ -20,14 +20,18 @@
   border-radius: 8px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent),
-    rgba(17, 17, 22, 0.5);
+    color-mix(in srgb, var(--tint-shade) 50%, transparent);
 }
 
 .runs-summary-card--primary {
-  border-color: rgba(88, 166, 255, 0.22);
+  border-color: color-mix(in srgb, var(--tint-brand) 22%, transparent);
   background:
-    linear-gradient(135deg, rgba(88, 166, 255, 0.09), transparent 62%),
-    rgba(17, 17, 22, 0.55);
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--tint-brand) 9%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--tint-shade) 55%, transparent);
 }
 
 .runs-summary-card span,
@@ -90,7 +94,7 @@
   padding: 0.55rem 0.6rem 0.7rem;
   border: 1px solid var(--border-layer);
   border-radius: 10px;
-  background: rgba(162, 162, 172, 0.03);
+  background: color-mix(in srgb, var(--tint-line) 3%, transparent);
 }
 
 .runs-project-group-header {
@@ -112,7 +116,7 @@
 
 .runs-project-group-header:hover,
 .runs-project-group-header:focus-visible {
-  background: rgba(162, 162, 172, 0.07);
+  background: color-mix(in srgb, var(--tint-line) 7%, transparent);
 }
 
 .runs-project-group-folder {
@@ -124,7 +128,7 @@
   height: 1.7rem;
   border-radius: 6px;
   border: 1px solid var(--border-layer);
-  background: rgba(88, 166, 255, 0.08);
+  background: color-mix(in srgb, var(--tint-brand) 8%, transparent);
   color: var(--brand);
 }
 
@@ -194,7 +198,7 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 42%),
     var(--layer-1);
   box-shadow:
-    0 12px 30px rgba(10, 10, 14, 0.2),
+    0 12px 30px color-mix(in srgb, var(--tint-shade-deep) 20%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.045);
   transition:
     border-color 0.18s ease,
@@ -207,7 +211,7 @@
   position: absolute;
   inset: 0.42rem;
   z-index: -1;
-  border: 1px solid rgba(162, 162, 172, 0.08);
+  border: 1px solid color-mix(in srgb, var(--tint-line) 8%, transparent);
   border-radius: 6px;
   pointer-events: none;
 }
@@ -281,7 +285,7 @@
   border-radius: 8px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent),
-    rgba(10, 10, 14, 0.16);
+    color-mix(in srgb, var(--tint-shade-deep) 16%, transparent);
 }
 
 .runs-stage-segment {
@@ -414,9 +418,9 @@
   justify-content: center;
   width: 3.25rem;
   height: 3.25rem;
-  border: 1px solid rgba(88, 166, 255, 0.26);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 26%, transparent);
   border-radius: 8px;
-  background: rgba(88, 166, 255, 0.08);
+  background: color-mix(in srgb, var(--tint-brand) 8%, transparent);
   color: var(--brand);
 }
 
@@ -441,9 +445,9 @@
   gap: 1rem;
   flex-wrap: wrap;
   padding: 1rem 1.1rem;
-  border: 1px solid rgba(248, 113, 113, 0.22);
+  border: 1px solid color-mix(in srgb, var(--tint-danger) 22%, transparent);
   border-radius: 8px;
-  background: rgba(248, 113, 113, 0.055);
+  background: color-mix(in srgb, var(--tint-danger) 5.5%, transparent);
 }
 
 .runs-error-body {
@@ -579,7 +583,7 @@
   border-color: var(--border-tile);
   background: var(--layer-1-hover);
   box-shadow:
-    0 16px 34px rgba(10, 10, 14, 0.28),
+    0 16px 34px color-mix(in srgb, var(--tint-shade-deep) 28%, transparent),
     0 0 24px color-mix(in srgb, var(--run-accent) 18%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.055);
 }
@@ -738,7 +742,8 @@
 .runs-run-card--commit:hover {
   border-color: color-mix(in srgb, var(--run-accent) 38%, var(--border-tile));
   background: var(--layer-1-hover);
-  box-shadow: 0 10px 24px rgba(10, 10, 14, 0.18);
+  box-shadow: 0 10px 24px
+    color-mix(in srgb, var(--tint-shade-deep) 18%, transparent);
 }
 
 .runs-commit-row {

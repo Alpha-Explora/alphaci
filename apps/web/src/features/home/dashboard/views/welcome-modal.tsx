@@ -182,8 +182,9 @@ function WelcomeFlowSteps({
             alignItems: 'flex-start',
             gap: '0.75rem',
             padding: '0.65rem 0.8rem',
-            background: 'rgba(88, 166, 255, 0.04)',
-            border: '1px solid rgba(88, 166, 255, 0.1)',
+            background: 'color-mix(in srgb, var(--tint-brand) 4%, transparent)',
+            border:
+              '1px solid color-mix(in srgb, var(--tint-brand) 10%, transparent)',
             borderRadius: '0.6rem',
           }}
         >
@@ -196,8 +197,10 @@ function WelcomeFlowSteps({
               width: '1.5rem',
               height: '1.5rem',
               borderRadius: '50%',
-              background: 'rgba(88, 166, 255, 0.12)',
-              border: '1px solid rgba(88, 166, 255, 0.3)',
+              background:
+                'color-mix(in srgb, var(--tint-brand) 12%, transparent)',
+              border:
+                '1px solid color-mix(in srgb, var(--tint-brand) 30%, transparent)',
               fontSize: '0.72rem',
               fontWeight: 800,
               color: 'var(--brand)',
@@ -323,11 +326,11 @@ function WelcomeModalPanel({
       onClick={(e) => e.stopPropagation()}
       style={{
         position: 'relative',
-        background: 'rgba(17, 17, 22, 0.97)',
+        background: 'color-mix(in srgb, var(--tint-shade) 97%, transparent)',
         border: '1px solid var(--border-strong)',
         borderRadius: 'var(--radius-card)',
         boxShadow:
-          '0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(88, 166, 255, 0.08)',
+          '0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px color-mix(in srgb, var(--tint-brand) 8%, transparent)',
         width: '100%',
         maxWidth: 520,
         display: 'flex',
@@ -388,7 +391,8 @@ function WelcomeModalPanel({
                 height: '6px',
                 borderRadius: '50%',
                 background: 'var(--brand)',
-                boxShadow: '0 0 6px rgba(88, 166, 255, 0.7)',
+                boxShadow:
+                  '0 0 6px color-mix(in srgb, var(--tint-brand) 70%, transparent)',
               }}
             />
             New here
@@ -502,7 +506,8 @@ export function WelcomeModal({ displayName, onDismiss }: WelcomeModalProps) {
         style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(10, 10, 14, 0.72)',
+          background:
+            'color-mix(in srgb, var(--tint-shade-deep) 72%, transparent)',
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
           zIndex: 500,

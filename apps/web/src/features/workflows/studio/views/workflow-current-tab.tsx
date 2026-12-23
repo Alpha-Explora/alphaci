@@ -136,7 +136,7 @@ function CurrentTabEmptyState({
       style={{
         padding: '2.5rem 1.5rem',
         textAlign: 'center',
-        background: 'rgba(17, 17, 22, 0.3)',
+        background: 'color-mix(in srgb, var(--tint-shade) 30%, transparent)',
         display: 'flex',
         flexDirection: 'column',
         gap: '1.5rem',
@@ -317,7 +317,8 @@ function CurrentTabSkeleton() {
           className="skeleton-card glass-panel"
           style={{
             minHeight: '12rem',
-            background: 'rgba(17, 17, 22, 0.3)',
+            background:
+              'color-mix(in srgb, var(--tint-shade) 30%, transparent)',
             animation: 'state-pulse 1.5s infinite',
           }}
         />

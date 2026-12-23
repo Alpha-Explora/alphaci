@@ -152,7 +152,7 @@
 }
 
 .qa-coltab__status[data-tone='running'] {
-  color: var(--brand);
+  color: var(--accent-steel);
 }
 
 /* A panel arriving: a short settle, so switching reads as a change of view. */

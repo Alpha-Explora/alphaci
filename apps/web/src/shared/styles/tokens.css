@@ -61,6 +61,30 @@
   --danger-light: rgba(239, 68, 68, 0.12);
   --border-danger: rgba(239, 68, 68, 0.3);
 
+  /* ── Running / informational ───────────────────────────────── */
+  /* Work in progress and neutral information. Kept apart from --brand so a
+     running pipeline never reads as a brand accent. */
+  --accent-steel: #58a6ff;
+  --accent-steel-light: rgba(88, 166, 255, 0.15);
+  --accent-steel-glow: rgba(88, 166, 255, 0.28);
+  --border-steel: rgba(31, 111, 235, 0.6);
+
+  /* ── Tints ─────────────────────────────────────────────────── */
+  /* Solid colours that rules mix with transparent for washes, hairlines and
+     shadows: color-mix(in srgb, var(--tint-brand) 12%, transparent). */
+  --tint-brand: #58a6ff;
+  --tint-brand-soft: #79c0ff;
+  --tint-brand-strong: #1f6feb;
+  --tint-brand-deep: #0969da;
+  --tint-danger: #f87171;
+  --tint-danger-vivid: #ff4f4f;
+  --tint-danger-deep: #dc2626;
+  --tint-shade: #111116;
+  --tint-shade-deep: #0a0a0e;
+  --tint-line: #a2a2ac;
+  --tint-line-soft: #9e9eac;
+  --tint-paper: #fafafb;
+
   /* ── Secondary accent: tech purple ─────────────────────────── */
   /* Secondary chart accent + secondary actions, plan badges, highlights */
   --accent-violet: #8b5cf6; /* Tech Purple — secondary chart accent */
@@ -238,6 +262,11 @@
   --brand-strong: #0550ae;
   --brand-accent: #059669;
   --brand-glow: rgba(9, 105, 218, 0.25);
+
+  --accent-steel: #0969da;
+  --accent-steel-light: rgba(9, 105, 218, 0.1);
+  --accent-steel-glow: rgba(9, 105, 218, 0.25);
+  --border-steel: rgba(9, 105, 218, 0.4);
 
   --success: #059669;
   --warning: #d97706;

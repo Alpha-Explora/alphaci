@@ -187,7 +187,7 @@ const STAGE_RUN_LABELS: Record<QaStageRunStatus, string> = {
 const STAGE_RUN_TONES: Record<QaStageRunStatus, QaTone> = {
   success: 'success',
   failure: 'danger',
-  running: 'brand',
+  running: 'info',
   cancelled: 'neutral',
 };
 

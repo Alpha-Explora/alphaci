@@ -115,7 +115,7 @@ export function failedContent(
         ghost: 'RETRY',
         label: 'Sign-in interrupted',
         accent: 'var(--brand)',
-        accentSoft: 'rgba(88, 166, 255, 0.12)',
+        accentSoft: 'color-mix(in srgb, var(--tint-brand) 12%, transparent)',
         headline: 'Authentication needs a retry',
         body: message,
       };

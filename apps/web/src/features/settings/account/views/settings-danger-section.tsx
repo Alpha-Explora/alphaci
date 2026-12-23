@@ -135,10 +135,10 @@ function archiveConfirmButtonStyle(
     color: '#fff',
     padding: '0.45rem 1rem',
     borderRadius: '0.5rem',
-    border: '1px solid rgba(248, 113, 113, 0.6)',
+    border: '1px solid color-mix(in srgb, var(--tint-danger) 60%, transparent)',
     background: blocked
-      ? 'rgba(248, 113, 113, 0.2)'
-      : 'rgba(248, 113, 113, 0.7)',
+      ? 'color-mix(in srgb, var(--tint-danger) 20%, transparent)'
+      : 'color-mix(in srgb, var(--tint-danger) 70%, transparent)',
     cursor: blocked ? 'not-allowed' : 'pointer',
     opacity: isDeleting ? 0.6 : 1,
     transition: 'all 0.2s ease',
@@ -166,8 +166,9 @@ function ArchiveAccountConfirm({
   return (
     <div
       style={{
-        background: 'rgba(248, 113, 113, 0.05)',
-        border: '1px solid rgba(248, 113, 113, 0.2)',
+        background: 'color-mix(in srgb, var(--tint-danger) 5%, transparent)',
+        border:
+          '1px solid color-mix(in srgb, var(--tint-danger) 20%, transparent)',
         borderRadius: '0.75rem',
         padding: '1.25rem',
         display: 'flex',
@@ -252,8 +253,10 @@ function ArchiveAccountConfirm({
           placeholder={session?.user.login ?? 'username'}
           autoComplete="off"
           style={{
-            background: 'rgba(17, 17, 22, 0.6)',
-            border: '1px solid rgba(248, 113, 113, 0.3)',
+            background:
+              'color-mix(in srgb, var(--tint-shade) 60%, transparent)',
+            border:
+              '1px solid color-mix(in srgb, var(--tint-danger) 30%, transparent)',
             borderRadius: '0.5rem',
             padding: '0.5rem 0.75rem',
             fontSize: '0.85rem',
@@ -352,7 +355,8 @@ export function SettingsDangerSection({
 
         <div
           style={{
-            borderTop: '1px solid rgba(248, 113, 113, 0.12)',
+            borderTop:
+              '1px solid color-mix(in srgb, var(--tint-danger) 12%, transparent)',
           }}
         />
 
