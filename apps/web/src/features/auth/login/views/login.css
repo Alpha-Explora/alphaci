@@ -1,52 +1,61 @@
 /* ── Login ───────────────────────────────────────────────────────────────────
-   Two columns: the sign-in form on the page background, and a solid terracotta
-   panel that is the same in both themes. The four tiles repeat the logo's
-   linked squares. Below 900px the panel goes and the form fills the screen.
+   One card in the middle of the page. Behind it sit the two linked rings of the
+   logo, drawn large in the hairline colour so they stay quiet in both themes.
    ------------------------------------------------------------------------- */
 
 .login {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(24rem, 5fr) 6fr;
+  grid-template-rows: 1fr auto;
   min-height: 100dvh;
-  background: var(--bg-panel);
+  padding: 1.5rem clamp(1.25rem, 3vw, 2.5rem) 2rem;
+  overflow: hidden;
+  background: var(--layer-0);
   color: var(--text-primary);
+  font-family: var(--font-dash-body), sans-serif;
 }
 
-.login__column {
+.login__rings {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: max(104vw, 68rem);
+  height: auto;
+  color: var(--border-layer);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+}
+
+.login__card {
+  place-self: center;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-width: 0;
-  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.5rem, 5vw, 5rem);
-}
-
-.login__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.login__form {
-  align-self: center;
+  justify-items: center;
   width: 100%;
-  max-width: 25rem;
-  padding-block: 3rem;
+  max-width: 26.25rem;
+  margin-block: 2rem;
+  padding: 2.75rem 2.5rem 1.6rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 1.5rem;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
+  text-align: center;
 }
 
-.login__form h1 {
-  margin: 0;
+.login__card h1 {
+  margin: 2.1rem 0 0;
   font-family: var(--font-dash-display), sans-serif;
-  font-size: clamp(2rem, 3.2vw, 2.6rem);
-  font-weight: 650;
+  font-size: 1.75rem;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.025em;
-  text-wrap: balance;
 }
 
 .login__subtitle {
-  margin: 0.9rem 0 2rem;
+  margin: 0.5rem 0 1.75rem;
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 0.95rem;
   line-height: 1.6;
 }
 
@@ -55,6 +64,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.7rem;
+  width: 100%;
   min-height: 3.25rem;
   padding: 0 1.25rem;
   border-radius: 0.75rem;
@@ -112,13 +122,13 @@
 .login__status,
 .login__error,
 .login__switch {
-  margin: 0.9rem 0 0;
-  font-size: 0.88rem;
+  margin: 0.7rem 0 0;
+  font-size: 0.85rem;
 }
 
-/* Keeps its line when empty, so the form does not shift. */
+/* Keeps its line when empty, so the card does not change size. */
 .login__status {
-  min-height: 1.4em;
+  min-height: 1.5em;
   color: var(--text-muted);
 }
 
@@ -132,105 +142,17 @@
 }
 
 .login__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.6rem;
   color: var(--text-muted);
   font-size: 0.85rem;
 }
 
-/* ── The panel ───────────────────────────────────────────────────────────── */
-
-.login__panel {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 3rem;
-  margin: 0.75rem 0.75rem 0.75rem 0;
-  padding: clamp(2rem, 4vw, 4rem);
-  border-radius: 1.5rem;
-  background: var(--terracotta-700);
-  color: var(--on-brand);
-}
-
-.login__panel h2 {
-  color: inherit;
-  max-width: 11ch;
-  margin: 0;
-  font-family: var(--font-dash-display), sans-serif;
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
-
-.login__stages {
-  display: grid;
-  max-width: 34rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.login__stages li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.5rem 1fr;
-  column-gap: 1.1rem;
-  padding-bottom: 1.6rem;
-}
-
-.login__stages li:last-child {
-  padding-bottom: 0;
-}
-
-.login__stages li:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: 2.5rem;
-  bottom: 0;
-  left: calc(1.25rem - 1.5px);
-  width: 3px;
-  background: var(--terracotta-400);
-}
-
-.login__tile {
-  display: grid;
-  grid-row: span 2;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.7rem;
-  background: var(--on-brand);
-  color: var(--terracotta-700);
-}
-
-.login__tile svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.login__stages strong {
-  color: inherit;
-  font-size: 1.05rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.login__stages p {
-  margin: 0.15rem 0 0;
-  color: var(--terracotta-100);
-  font-size: 0.92rem;
-  line-height: 1.5;
-}
-
-@media (max-width: 900px) {
-  .login {
-    grid-template-columns: 1fr;
-  }
-
-  .login__panel {
-    display: none;
-  }
-
-  .login__form {
-    max-width: 28rem;
+@media (max-width: 480px) {
+  .login__card {
+    padding: 2.25rem 1.5rem 1.25rem;
   }
 }

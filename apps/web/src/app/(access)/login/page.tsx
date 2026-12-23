@@ -8,8 +8,8 @@ export default function LoginPage() {
     <Suspense fallback={<PipelineLoader label="Preparing your sign in" />}>
       <OAuthLoginView
         mode="login"
-        title="Sign in to AlphaCI"
-        subtitle="Use your company GitHub account. Access opens once your organization membership is confirmed."
+        title="Sign in"
+        subtitle="Use your company GitHub account."
       />
     </Suspense>
   );

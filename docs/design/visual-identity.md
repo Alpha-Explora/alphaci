@@ -22,7 +22,7 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 | Status pills | `--status-*-tint` with `--status-*-text` | Opaque pairs that keep their contrast on any surface |
 | Washes and hairlines | `--tint-*` | Mixed with transparent through `color-mix()` |
 
-`--terracotta-*`, `--ink-*`, `--stone-*` and `--paper-*` are fixed in both themes. They are for surfaces that stay dark or light whichever theme is on, such as the login panel and the site footer.
+`--terracotta-*`, `--ink-*`, `--stone-*` and `--paper-*` are fixed in both themes. They are for surfaces that stay dark or light whichever theme is on, such as the site footer.
 
 ## Rules
 
@@ -35,6 +35,7 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 
 `BrandMark` in `apps/web/src/shared/layout/brand-mark.tsx` draws the logo. The `lockup` variant is the mark with the AlphaCI wordmark, and `icon` is the mark alone. `tone="on-dark"` is for surfaces that stay dark in the light theme.
 
+- `BrandRings` draws the two rings of the mark as a quiet background shape. The login page uses it.
 - Nothing is added to the logo. "by Alphaexplora" is plain text at the foot of the sidebar and the login page.
 - `NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL` names an instance. The label shows as a pill in the header and on the login page, and replaces the browser tab title. The internal site sets it to `AlphaCI Internal`, and other deployments leave it unset. It is read when the web app is built.
 - The browser tab and home-screen icons place the mark on a dark tile. The original artwork is in `apps/web/brand/`.

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 
-import { BrandMark } from '@/shared/layout/brand-mark';
+import { BrandMark, BrandRings } from '@/shared/layout/brand-mark';
 import { InstanceLabel } from '@/shared/layout/instance-label';
 
 import { useOAuthLoginViewModel } from '../view-models/use-oauth-login-view-model';
@@ -16,25 +16,6 @@ interface OAuthLoginViewProps {
   switchHref?: string;
   switchCta?: string;
 }
-
-const STAGES = [
-  {
-    name: 'Access',
-    detail: 'Access is confirmed before any job runs.',
-  },
-  {
-    name: 'Quality',
-    detail: 'Lint, tests and a dependency audit run on every branch.',
-  },
-  {
-    name: 'Package',
-    detail: 'The app is built after the quality stage passes.',
-  },
-  {
-    name: 'Verify',
-    detail: 'The deployed app is tested where it runs.',
-  },
-] as const;
 
 function GitHubGlyph() {
   return (
@@ -59,71 +40,39 @@ export function OAuthLoginView({
 
   return (
     <main className="login">
-      <div className="login__column">
-        <header className="login__top">
-          <BrandMark height={36} />
-          <InstanceLabel />
-        </header>
-
-        <section className="login__form" aria-labelledby="login-title">
-          <h1 id="login-title">{title}</h1>
-          <p className="login__subtitle">{subtitle}</p>
-          <GitHubLoginButton
-            mode={mode}
-            isWarming={vm.isWarming}
-            href={vm.githubLoginHref}
-            handleLogin={vm.handleLogin}
+      <BrandRings className="login__rings" />
+      <section className="login__card" aria-labelledby="login-title">
+        <BrandMark height={44} />
+        <h1 id="login-title">{title}</h1>
+        <p className="login__subtitle">{subtitle}</p>
+        <GitHubLoginButton
+          mode={mode}
+          isWarming={vm.isWarming}
+          href={vm.githubLoginHref}
+          handleLogin={vm.handleLogin}
+        />
+        {mode === 'login' && vm.canQuickLogin ? (
+          <DevQuickLoginButton
+            isLoggingIn={vm.isQuickLoggingIn}
+            onClick={vm.handleQuickLogin}
           />
-          {mode === 'login' && vm.canQuickLogin ? (
-            <DevQuickLoginButton
-              isLoggingIn={vm.isQuickLoggingIn}
-              onClick={vm.handleQuickLogin}
-            />
-          ) : null}
-          {vm.quickLoginError ? (
-            <p className="login__error" role="alert">
-              {vm.quickLoginError}
-            </p>
-          ) : null}
-          <p className="login__status" role="status">
-            {vm.status === 'loading' ? 'Checking for an open session…' : ''}
+        ) : null}
+        {vm.quickLoginError ? (
+          <p className="login__error" role="alert">
+            {vm.quickLoginError}
           </p>
-          <SwitchPrompt text={switchText} href={switchHref} cta={switchCta} />
-        </section>
+        ) : null}
+        <p className="login__status" role="status">
+          {vm.status === 'loading' ? 'Checking for an open session…' : ''}
+        </p>
+        <SwitchPrompt text={switchText} href={switchHref} cta={switchCta} />
+      </section>
 
-        <footer className="login__foot">by Alphaexplora</footer>
-      </div>
-
-      <StagesPanel />
+      <footer className="login__foot">
+        <span>by Alphaexplora</span>
+        <InstanceLabel />
+      </footer>
     </main>
-  );
-}
-
-function StagesPanel() {
-  return (
-    <aside className="login__panel" aria-labelledby="login-panel-title">
-      <h2 id="login-panel-title">Four stages from commit to live.</h2>
-      <ol className="login__stages">
-        {STAGES.map((stage) => (
-          <li key={stage.name}>
-            <span className="login__tile" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path
-                  d="M6.5 12.5l3.6 3.7 7.4-7.6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <strong>{stage.name}</strong>
-            <p>{stage.detail}</p>
-          </li>
-        ))}
-      </ol>
-    </aside>
   );
 }
 
