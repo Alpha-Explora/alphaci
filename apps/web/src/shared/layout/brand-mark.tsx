@@ -94,6 +94,20 @@ function Symbol({
   );
 }
 
+export function BrandRings({ className }: Readonly<{ className?: string }>) {
+  return (
+    <svg
+      viewBox="60 70 370 350"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={ACCENT_RING} fill="currentColor" fillRule="evenodd" />
+      <path d={INK_RING} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
+
 export function BrandMark({
   variant = 'lockup',
   tone = 'auto',

@@ -1,0 +1,158 @@
+/* ── Login ───────────────────────────────────────────────────────────────────
+   One card in the middle of the page. Behind it sit the two linked rings of the
+   logo, drawn large in the hairline colour so they stay quiet in both themes.
+   ------------------------------------------------------------------------- */
+
+.login {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100dvh;
+  padding: 1.5rem clamp(1.25rem, 3vw, 2.5rem) 2rem;
+  overflow: hidden;
+  background: var(--layer-0);
+  color: var(--text-primary);
+  font-family: var(--font-dash-body), sans-serif;
+}
+
+.login__rings {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: max(104vw, 68rem);
+  height: auto;
+  color: var(--border-layer);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+}
+
+.login__card {
+  place-self: center;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 26.25rem;
+  margin-block: 2rem;
+  padding: 2.75rem 2.5rem 1.6rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 1.5rem;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.login__card h1 {
+  margin: 2.1rem 0 0;
+  font-family: var(--font-dash-display), sans-serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.login__subtitle {
+  margin: 0.5rem 0 1.75rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.login__github {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--brand-strong);
+  color: var(--on-brand);
+  font-size: 1rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 0.16s ease;
+}
+
+.login__github svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.login__github:hover {
+  background: var(--brand-strong-hover);
+}
+
+.login__github[aria-disabled='true'] {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.login__quick {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  border: 1px dashed var(--border-control);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--control-text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.login__quick:hover:not(:disabled) {
+  background: var(--layer-2);
+}
+
+.login__quick:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+.login__github:focus-visible,
+.login__quick:focus-visible,
+.login__switch a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.login__status,
+.login__error,
+.login__switch {
+  margin: 0.7rem 0 0;
+  font-size: 0.85rem;
+}
+
+/* Keeps its line when empty, so the card does not change size. */
+.login__status {
+  min-height: 1.5em;
+  color: var(--text-muted);
+}
+
+.login__error {
+  color: var(--danger);
+}
+
+.login__switch a {
+  color: var(--brand);
+  font-weight: 650;
+}
+
+.login__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.6rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 480px) {
+  .login__card {
+    padding: 2.25rem 1.5rem 1.25rem;
+  }
+}

@@ -210,10 +210,7 @@ html[data-theme='light'] {
 /* ── Value cards (feature cards) ────────────────────────────────────────── */
 .value-card,
 .kpi-card,
-
-
-.callback-card,
-.auth-card {
+.callback-card {
   margin: 0 auto;
 }
 
@@ -523,19 +520,6 @@ html[data-theme='light'] {
   }
 }
 
-.auth-shell-split .public-site-nav {
-  position: fixed;
-  inset: 0 0 auto;
-  transform: none;
-  width: 100%;
-  z-index: 20;
-}
-
-.auth-shell-split .public-site-brand-image {
-  height: clamp(3.75rem, 5.4vw, 5.4rem) !important;
-  width: auto !important;
-}
-
 @media (max-width: 640px) {
   .pricing-table {
     grid-template-columns: 1fr;
@@ -612,17 +596,8 @@ html[data-theme='light'] {
 @media (prefers-reduced-motion: reduce) {
   .flow-ribbon,
   .flow-blob,
-  .flow-particle,
-  .auth-depth-orb {
+  .flow-particle {
     animation: none !important;
-  }
-  .auth-card-shell,
-  .auth-provider-button {
-    transform: none !important;
-    transition:
-      background-color 120ms ease,
-      border-color 120ms ease,
-      box-shadow 120ms ease !important;
   }
   *,
   *::before,
@@ -1431,52 +1406,6 @@ html[data-theme='light'] {
   .app-sidebar:hover .sidebar-nav-count {
     opacity: 0;
   }
-}
-
-.auth-shell-minimal .flow-bg__calm-surface {
-  background:
-    radial-gradient(
-      circle at 78% -10%,
-      color-mix(in srgb, var(--tint-brand-strong) 13%, transparent),
-      transparent 30rem
-    ),
-    linear-gradient(
-      180deg,
-      var(--ink-850) 0%,
-      var(--ink-900) 52%,
-      var(--ink-900) 100%
-    );
-}
-
-.auth-shell-minimal .auth-switch-text,
-.auth-shell-minimal .helper-text {
-  font-size: 0.92rem;
-  line-height: 1.55;
-}
-
-/* The calm surface stays opaque — it's the z-index:-1 substrate the
-   dither canvas (z-index:1) is drawn on top of. The panels (z-index:2) must
-   stay TRANSPARENT so that interactive dither shows through them; giving them an
-   opaque background here would paint over the canvas and hide it entirely. */
-.auth-shell-minimal .flow-bg--calm,
-.auth-shell-minimal .flow-bg__calm-surface {
-  background: var(--auth-page-bg) !important;
-}
-.auth-shell-minimal .auth-internal-eyebrow,
-.auth-shell-minimal .public-site-nav {
-  background: var(--auth-surface) !important;
-  border-color: var(--auth-border) !important;
-  box-shadow: none !important;
-}
-/* ReactBits-inspired interactive dither field. The logo remains unboxed. */
-.auth-shell-minimal .public-site-nav,
-.auth-shell-minimal .public-site-nav--fixed,
-.auth-shell-minimal .public-site-nav--fixed.public-site-nav--scrolled {
-  background: transparent !important;
-  border-bottom: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
 }
 
 .env-provisioned-variables__actions .ghost-button {

@@ -185,7 +185,7 @@ function CommitHealth({
     );
   return (
     <span className="runs-commit-health">
-      <strong>{colors.label}</strong>
+      <strong style={{ color: colors.text }}>{colors.label}</strong>
       <span>
         {status === 'running'
           ? 'Workflow is still running'
