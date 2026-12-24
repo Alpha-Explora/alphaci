@@ -12,7 +12,7 @@ import {
 import { QaFindings } from '../../returned';
 import { useProjectRunViewModel } from '../../studio';
 import type { BoardCard } from '../../model/board-rules';
-import { verdictsBySourceItem } from '../../model/checklist-filter-rules';
+import { verdictsBySourceItem } from '../../model/story-verdict-rules';
 import { agoLabel } from '../../model/qa-run-rules';
 import { kindCopy, progressLabel } from '../../model/requirement-rules';
 import type {

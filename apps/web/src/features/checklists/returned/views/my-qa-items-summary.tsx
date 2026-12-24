@@ -3,7 +3,6 @@
 import './returned.css';
 import './summary.css';
 
-import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
@@ -54,41 +53,16 @@ function SummaryChips({ vm }: Readonly<{ vm: MyQaItemsSummaryViewModel }>) {
   );
 }
 
-function OpenChecklist({
-  vm,
-  onOpenChecklists,
-}: Readonly<{ vm: MyQaItemsSummaryViewModel; onOpenChecklists: () => void }>) {
-  if (vm.destination.kind === 'project') {
-    return (
-      <Link
-        className="ghost-button qa-summary__open"
-        href={vm.destination.href}
-      >
-        Open progress
-      </Link>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="ghost-button qa-summary__open"
-      onClick={onOpenChecklists}
-    >
-      Open progress
-    </button>
-  );
-}
-
 export function MyQaItemsSummary({
   enabled,
   qaScope = REPOSITORY_SCOPE,
   highlightRequested = false,
-  onOpenChecklists,
+  onOpenBoard,
 }: Readonly<{
   enabled: boolean;
   qaScope?: QaScope;
   highlightRequested?: boolean;
-  onOpenChecklists: () => void;
+  onOpenBoard: () => void;
 }>) {
   const vm = useMyQaItemsSummaryViewModel({ enabled, qaScope });
   const headingRef = useFocusWhenReady(
@@ -126,7 +100,13 @@ export function MyQaItemsSummary({
             <span className="qa-mine__count">{vm.total}</span>
           )}
         </h2>
-        <OpenChecklist vm={vm} onOpenChecklists={onOpenChecklists} />
+        <button
+          type="button"
+          className="ghost-button qa-summary__open"
+          onClick={onOpenBoard}
+        >
+          Open the Board
+        </button>
       </div>
       {vm.waiting ? (
         <IterationWaitingNotice text={vm.waiting} />

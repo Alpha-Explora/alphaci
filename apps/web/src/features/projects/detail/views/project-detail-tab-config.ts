@@ -13,7 +13,6 @@ export const PROJECT_DETAIL_TAB_GROUPS: ReadonlyArray<
       { id: 'code', label: 'Code' },
       { id: 'commits', label: 'Commits' },
       { id: 'pulls', label: 'Pull requests' },
-      { id: 'checklists', label: 'Checklists' },
     ],
   },
   {

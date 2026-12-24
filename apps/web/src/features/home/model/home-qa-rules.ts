@@ -1,5 +1,3 @@
-import { PROJECT_MY_QA_ITEMS_HASH } from '@/features/checklists';
-
 import {
   deliveryProjectHref,
   projectStudioHref,
@@ -127,7 +125,7 @@ export function returnedRows(
       name: project.deliveryProject.name,
       returned: returnedCount(project),
       defects: project.counts.openDefects,
-      href: `${deliveryProjectHref(links.groupId, project.deliveryProject.id)}#${PROJECT_MY_QA_ITEMS_HASH}`,
+      href: deliveryProjectHref(links.groupId, project.deliveryProject.id),
     }))
     .filter((row) => row.returned > 0)
     .sort((a, b) => b.returned - a.returned || byName(a, b));

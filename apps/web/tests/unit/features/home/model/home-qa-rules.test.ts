@@ -68,9 +68,7 @@ describe('returnedRows (Developer)', () => {
       ['Busy', 5],
       ['Storefront', 3],
     ]);
-    expect(rows[1].href).toBe(
-      '/groups/ws-1/delivery-projects/dp-shop#my-qa-items',
-    );
+    expect(rows[1].href).toBe('/groups/ws-1/delivery-projects/dp-shop');
     expect(rows[1].defects).toEqual({
       blocker: 1,
       major: 0,

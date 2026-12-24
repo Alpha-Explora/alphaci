@@ -21,11 +21,6 @@
   border-color: var(--border-control);
 }
 
-.qa-returned__header {
-  display: grid;
-  gap: 0.3rem;
-}
-
 /* Two classes: `.tab-content-panel h2`-style rules must not restyle it. */
 .qa-returned .qa-returned__heading {
   display: flex;
@@ -38,52 +33,11 @@
   color: var(--text-primary);
 }
 
-.qa-returned__count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.4rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent-amber-light);
-  border: 1px solid var(--border-amber);
-  color: var(--warning);
-  font-size: 0.72rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.qa-returned__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-
-.qa-returned__row {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.85rem 0.95rem;
-  border: 1px solid var(--border);
-  border-radius: 0.7rem;
-  background: var(--bg-frost);
-}
-
 .qa-returned__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.qa-returned__title {
-  font-size: 0.9rem;
-  font-weight: 650;
-  line-height: 1.4;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
 }
 
 .qa-returned__meta {
@@ -176,43 +130,6 @@
   font-size: 0.72rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.qa-mine__section {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.qa-mine__section + .qa-mine__section {
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-}
-
-/* Two classes: `.tab-content-panel h3`-style rules must not restyle it. */
-.qa-mine .qa-mine__section-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.qa-mine__section-title code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.qa-mine__lede {
-  margin: -0.2rem 0 0;
-  max-width: 64ch;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
 }
 
 /* ── Notification deep-link highlight (spec §8.6) ────────────────────────────

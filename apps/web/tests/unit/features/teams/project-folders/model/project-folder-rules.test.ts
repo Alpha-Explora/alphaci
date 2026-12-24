@@ -1,6 +1,5 @@
 import {
   accessLossFrom,
-  showsProjectQaWorkspace,
   createErrorMessage,
   createRepositoryHref,
   deleteConfirmMatches,
@@ -10,6 +9,7 @@ import {
   emptyProjectsCopy,
   emptyRepositoriesCopy,
   findFolder,
+  folderBoardHref,
   folderProjectIds,
   isConflict,
   isDeleteConflict,
@@ -494,12 +494,11 @@ describe('delete Project', () => {
   });
 });
 
-describe('showsProjectQaWorkspace', () => {
-  it("drops the Project's workspace only for a Developer, once the Project has a repository", () => {
-    expect(showsProjectQaWorkspace('member', 2)).toBe(false);
-    expect(showsProjectQaWorkspace('member', 0)).toBe(true);
-    for (const role of ['lead', 'qa', 'admin', null] as const) {
-      expect(showsProjectQaWorkspace(role, 2)).toBe(true);
-    }
+describe('folderBoardHref', () => {
+  it('opens the Board on the page the Project lands on, once it has one', () => {
+    const [, empty] = foldersSnapshot().folders;
+    const [filed] = foldersSnapshot().folders;
+    expect(folderBoardHref(filed)).toBe('/projects/proj-fe#board');
+    expect(folderBoardHref({ ...empty, repositories: [] })).toBeNull();
   });
 });

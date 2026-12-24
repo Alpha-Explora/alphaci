@@ -11,6 +11,7 @@ import {
   createRepositoryHref,
   emptyProjectsCopy,
   folderFeatureGate,
+  folderBoardHref,
   folderLandingProjectId,
   projectDashboardHref,
   repoDisplayName,
@@ -165,6 +166,7 @@ function FolderRow(props: Readonly<FolderItemProps>) {
       {gate.featureNudge ? (
         <FeatureNudge
           projectName={folder.name}
+          boardHref={folderBoardHref(folder)}
           onAddFeature={onAddFeature}
           className="pf-nudge pf-card__foot"
         />
@@ -208,6 +210,7 @@ function FolderTile(props: Readonly<FolderItemProps>) {
           {gate.featureNudge ? (
             <AddFeatureButton
               projectName={folder.name}
+              boardHref={folderBoardHref(folder)}
               onAddFeature={onAddFeature}
             />
           ) : null}

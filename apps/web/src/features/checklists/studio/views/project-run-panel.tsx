@@ -324,31 +324,18 @@ function RunFilters({ list }: Readonly<{ list: ProjectRunListViewModel }>) {
 }
 
 function RunToolbar({
-  checklistMode,
-  summaryShown,
-  run,
   list,
-  shown,
   canEditTestCases,
   onCreateTestCases,
 }: Readonly<{
-  checklistMode: boolean;
-  summaryShown: boolean;
-  run: ProjectQaRun;
   list: ProjectRunListViewModel;
-  shown: boolean;
   canEditTestCases: boolean;
   onCreateTestCases: () => void;
 }>) {
   return (
     <div className="pqa-run__toolbar">
-      {checklistMode && summaryShown ? (
-        <RunSummary run={run} variant="compact">
-          <RunHead run={run} showRepositories={shown} />
-        </RunSummary>
-      ) : null}
       <RunFilters list={list} />
-      {!checklistMode && canEditTestCases ? (
+      {canEditTestCases ? (
         <button
           type="button"
           className="ghost-button pqa-run__edit-test-cases"
@@ -366,15 +353,12 @@ function RunStartSummary({
   run,
   shown,
   summaryShown,
-  checklistMode,
 }: Readonly<{
   run: ProjectQaRun;
   shown: boolean;
   summaryShown: boolean;
-  checklistMode: boolean;
 }>) {
   if (!summaryShown) return <RunHead run={run} showRepositories={shown} />;
-  if (checklistMode) return null;
   return (
     <RunSummary run={run}>
       <RunHead run={run} showRepositories={shown} />
@@ -383,21 +367,18 @@ function RunStartSummary({
 }
 
 function RunTestCaseEditorSlot({
-  checklistMode,
   open,
   onClose,
   run,
   vm,
   testCases,
 }: Readonly<{
-  checklistMode: boolean;
   open: boolean;
   onClose: () => void;
   run: ProjectQaRun;
   vm: ProjectRunViewModel;
   testCases: RunTestCasesViewModel;
 }>) {
-  if (checklistMode) return null;
   return (
     <TestCaseEditorDialog
       items={run.items}
@@ -415,7 +396,6 @@ function RunGroup({
   editor,
   evidence,
   testCases,
-  checklistMode,
   onReload,
 }: Readonly<{
   group: ProjectRunListGroup;
@@ -423,7 +403,6 @@ function RunGroup({
   editor: ProjectVerificationViewModel;
   evidence: RunEvidenceViewModel;
   testCases: RunTestCasesViewModel;
-  checklistMode: boolean;
   onReload: () => void;
 }>) {
   const listId = useId();
@@ -468,8 +447,6 @@ function RunGroup({
               editor={editor}
               evidence={evidence}
               testCases={testCases}
-              showEvidence={!checklistMode}
-              canEditTestCases={checklistMode}
               onReload={onReload}
             />
           ))}
@@ -486,7 +463,6 @@ function RunBody({
   appRole,
   next,
   summaryShown,
-  checklistMode,
 }: Readonly<{
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
@@ -494,7 +470,6 @@ function RunBody({
   appRole: AppRole | null | undefined;
   next: StartIterationViewModel;
   summaryShown: boolean;
-  checklistMode: boolean;
 }>) {
   const [testCaseEditorOpen, setTestCaseEditorOpen] = useState(false);
   const permissions = resolveProjectRunPermissions(run, appRole);
@@ -532,12 +507,7 @@ function RunBody({
     <QaHistoryScope projectId={deliveryProjectId}>
       <div className="qa-run pqa-run__body">
         <IterationNextStepView vm={next} />
-        <RunStartSummary
-          run={run}
-          shown={shown}
-          summaryShown={summaryShown}
-          checklistMode={checklistMode}
-        />
+        <RunStartSummary run={run} shown={shown} summaryShown={summaryShown} />
         <StaleNotice vm={vm} run={run} appRole={appRole} />
         <RequirementsChangedNotice run={run} changed={vm.requirementsChanged} />
         <SignoffBanner
@@ -551,11 +521,7 @@ function RunBody({
           shown={shown}
         />
         <RunToolbar
-          checklistMode={checklistMode}
-          summaryShown={summaryShown}
-          run={run}
           list={list}
-          shown={shown}
           canEditTestCases={run.items.some((item) => testCases.canManage(item))}
           onCreateTestCases={() => setTestCaseEditorOpen(true)}
         />
@@ -589,12 +555,10 @@ function RunBody({
             editor={editor}
             evidence={evidence}
             testCases={testCases}
-            checklistMode={checklistMode}
             onReload={vm.reload}
           />
         ))}
         <RunTestCaseEditorSlot
-          checklistMode={checklistMode}
           open={testCaseEditorOpen}
           onClose={() => setTestCaseEditorOpen(false)}
           run={run}
@@ -676,14 +640,12 @@ export function ProjectRunPanel({
   appRole,
   onOpenHistory,
   summaryShown,
-  checklistMode = false,
 }: Readonly<{
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
   appRole: AppRole | null | undefined;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
-  checklistMode?: boolean;
 }>) {
   const next = useNextIterationViewModel({
     deliveryProjectId,
@@ -696,7 +658,6 @@ export function ProjectRunPanel({
     appRole,
     onOpenHistory,
     summaryShown,
-    checklistMode,
     next,
   });
   return <div className="pqa-run">{body}</div>;
@@ -713,7 +674,6 @@ function projectRunBody({
   appRole,
   onOpenHistory,
   summaryShown,
-  checklistMode,
   next,
 }: Readonly<{
   deliveryProjectId: string;
@@ -721,7 +681,6 @@ function projectRunBody({
   appRole: AppRole | null | undefined;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
-  checklistMode: boolean;
   next: StartIterationViewModel;
 }>) {
   const delivered = deliveredIterationOf(vm.run);
@@ -758,7 +717,6 @@ function projectRunBody({
         appRole={appRole}
         next={next}
         summaryShown={summaryShown !== false}
-        checklistMode={checklistMode}
       />
     );
   }

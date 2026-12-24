@@ -14,7 +14,6 @@ import { normalizePromotionStatus } from '../../../../../src/features/checklists
 import type { QaPromotionStatus } from '../../../../../src/features/checklists/model/qa-promotion-types';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { normalizeProjectRequirements } from '../../../../../src/features/checklists/model/requirement-rules';
-import { ProjectRequirementsPanel } from '../../../../../src/features/checklists/requirements/views/project-requirements-panel';
 import { ShowRepositoriesContext } from '../../../../../src/features/checklists/studio/view-models/repository-visibility';
 import { usePoDeliveryViewModel } from '../../../../../src/features/checklists/studio/view-models/use-po-delivery-view-model';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
@@ -292,64 +291,6 @@ function loadRequirements() {
     ),
   );
 }
-
-describe('Project requirements on a delivered iteration', () => {
-  it('leave the list: archived in Release, with Start version 3.1.0 for a Product owner', async () => {
-    loadRequirements();
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(startableWire()),
-    );
-    const onOpenHistory = jest.fn();
-    const container = await render(
-      <ProjectRequirementsPanel
-        deliveryProjectId="dp-1"
-        appRole="lead"
-        onOpenHistory={onOpenHistory}
-      />,
-    );
-    expect(container.querySelector('.rq-delivered__title')?.textContent).toBe(
-      'Version 3.0.0 was delivered',
-    );
-    expect(container.querySelector('.rq-delivered__text')?.textContent).toBe(
-      "Its Features are archived in Release, read-only, with QA's results. The next version starts with an empty list.",
-    );
-    expect(container.querySelector('.rq-card')).toBeNull();
-    expect(container.querySelector('.rq-section')).toBeNull();
-    expect(buttonNamed(container, 'New Feature')).toBeUndefined();
-    expect(buttonNamed(container, '+Start version 3.1.0')).toBeDefined();
-    await click(buttonNamed(container, 'View in Release'));
-    expect(onOpenHistory).toHaveBeenCalledTimes(1);
-  });
-
-  it('tell everyone else to wait, and name History without a button where the page has none', async () => {
-    loadRequirements();
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(waitingWire()),
-    );
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="member" />,
-    );
-    expect(container.querySelector('.rq-card')).toBeNull();
-    expect(
-      container.querySelector('.rq-delivered__text')?.textContent,
-    ).toContain('in the Release tab of each repository');
-    expect(buttonNamed(container, 'View in Release')).toBeUndefined();
-    expect(
-      container.querySelector('.iteration-waiting__text')?.textContent,
-    ).toMatch(/Waiting for the Product owner to start the next version\./);
-  });
-
-  it('are exactly as before on an active version or without the route', async () => {
-    loadRequirements();
-    iterations.current.mockRejectedValue(NOT_FOUND);
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
-    expect(container.querySelector('.iteration-locked')).toBeNull();
-    expect(buttonNamed(container, 'New Feature')).toBeDefined();
-    expect(buttonNamed(container, 'Add user story')).toBeDefined();
-  });
-});
 
 const SCOPE: QaScope = {
   kind: 'project',

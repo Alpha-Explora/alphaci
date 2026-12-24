@@ -160,11 +160,9 @@ export function folderFeatureGate(
   };
 }
 
-export function showsProjectQaWorkspace(
-  appRole: AppRole | null | undefined,
-  repositoryCount: number,
-): boolean {
-  return !(appRole === 'member' && repositoryCount > 0);
+export function folderBoardHref(folder: ProjectFolder): string | null {
+  const projectId = folderLandingProjectId(folder);
+  return projectId ? `/projects/${encodeURIComponent(projectId)}#board` : null;
 }
 
 export function withFeatureCounts(

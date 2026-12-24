@@ -5,10 +5,8 @@ import { iterationNextStep } from '../../model/iteration-start-rules';
 import type { CurrentIteration } from '../../model/iteration-types';
 import {
   EMPTY_MY_QA_ITEMS_SUMMARY,
-  myQaItemsDestination,
   myQaItemsSummaryTotal,
   projectMyItemsSummary,
-  type MyQaItemsDestination,
   type MyQaItemsSummaryCounts,
 } from '../../model/my-qa-items-summary-rules';
 import type { QaScope } from '../../model/qa-scope';
@@ -21,7 +19,6 @@ export interface MyQaItemsSummaryViewModel {
   error: string | null;
   counts: MyQaItemsSummaryCounts;
   total: number;
-  destination: MyQaItemsDestination;
   waiting: string | null;
   reload: () => void;
 }
@@ -74,7 +71,6 @@ export function useMyQaItemsSummaryViewModel(options: {
     error: project.error,
     counts,
     total,
-    destination: myQaItemsDestination(qaScope),
     waiting,
     reload: project.reload,
   };

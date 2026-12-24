@@ -13,9 +13,11 @@ import {
   normalizeRequirement,
   normalizeRequirementItem,
 } from '../../../../../src/features/checklists/model/requirement-rules';
-import { ProjectQaWorkspace } from '../../../../../src/features/checklists/requirements/views/project-qa-workspace';
-import { ProjectRequirementsPanel } from '../../../../../src/features/checklists/requirements/views/project-requirements-panel';
-import { ProjectMyItemsCard } from '../../../../../src/features/checklists/returned/views/project-my-items-card';
+import {
+  RequirementDialog,
+  useProjectRequirementsViewModel,
+  useRequirementDialogViewModel,
+} from '../../../../../src/features/checklists/requirements';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import { ProjectRunPanel } from '../../../../../src/features/checklists/studio/views/project-run-panel';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
@@ -124,118 +126,43 @@ function loadRequirements(role: AppRole) {
   );
 }
 
-describe('ProjectRequirementsPanel', () => {
-  it('shows the Features section, then the System requirements section', async () => {
-    loadRequirements('lead');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
-    const sections = [...container.querySelectorAll('section.rq-section')];
-    expect(
-      sections.map((section) => section.getAttribute('data-kind')),
-    ).toEqual(['functional', 'system']);
-    expect(container.textContent).toContain('Release smoke test');
-    expect(buttonNamed(container, 'New system requirement')).toBeDefined();
-    expect(buttonNamed(container, 'New Feature')).toBeDefined();
+function DialogHarness() {
+  const list = useProjectRequirementsViewModel({
+    deliveryProjectId: 'dp-1',
+    enabled: true,
+    appRole: 'lead',
   });
-
-  it('shows each Feature like a closed dropdown: title, description and progress, its user stories hidden', async () => {
-    loadRequirements('lead');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
-    const card = container.querySelector<HTMLElement>('.rq-card')!;
-    const toggle = card.querySelector<HTMLButtonElement>('.rq-card__toggle')!;
-    const body = card.querySelector<HTMLElement>('.rq-card__body')!;
-    expect(card.querySelector('.rq-card__title')?.contains(toggle)).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.getAttribute('aria-controls')).toBe(body.id);
-    expect(body.hidden).toBe(true);
-    expect(card.querySelector('.rq-meter')).not.toBeNull();
-    expect(body.contains(buttonNamed(card, 'Edit')!)).toBe(false);
-
-    await act(async () => toggle.click());
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(body.hidden).toBe(false);
-    expect(body.querySelector('.rq-items')).not.toBeNull();
-    expect(buttonNamed(body, 'Add user story')).toBeDefined();
-
-    await act(async () => toggle.click());
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(body.hidden).toBe(true);
+  const dialog = useRequirementDialogViewModel({
+    deliveryProjectId: 'dp-1',
+    onSaved: list.applyRequirement,
   });
+  return (
+    <>
+      <button type="button" onClick={() => dialog.openCreate('functional')}>
+        New Feature
+      </button>
+      <button type="button" onClick={() => dialog.openCreate('system')}>
+        New system requirement
+      </button>
+      {list.functional.map((requirement) => (
+        <button
+          key={requirement.id}
+          type="button"
+          data-feature={requirement.name}
+          onClick={() => dialog.openEdit(requirement)}
+        >
+          Edit
+        </button>
+      ))}
+      <RequirementDialog vm={dialog} />
+    </>
+  );
+}
 
-  it('gives a Product owner the Features first, with create, edit, reorder and Progress', async () => {
-    loadRequirements('lead');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
-    const sections = [...container.querySelectorAll('section.rq-section')];
-    expect(
-      sections.map((section) => section.getAttribute('data-kind')),
-    ).toEqual(['functional', 'system']);
-    expect(sections[0].textContent).toContain(
-      'Functional Requirements (Features)',
-    );
-    expect(sections[1].textContent).toContain('System requirements');
-    expect(buttonNamed(container, 'New Feature')).toBeDefined();
-    expect(buttonNamed(container, 'New system requirement')).toBeDefined();
-    expect(buttonNamed(container, 'Add user story')).toBeDefined();
-    expect(
-      container.querySelectorAll('button[aria-label^="Move "]').length,
-    ).toBeGreaterThan(0);
-    expect(container.querySelectorAll('input[type="radio"]').length).toBe(9);
-    expect(container.textContent).toContain('You write the requirements.');
-  });
-
-  it('lets a Developer move Progress and nothing else', async () => {
-    loadRequirements('member');
-    const item = normalizeRequirementItem(itemWire(), 'req-1')!;
-    requirements.setProgress.mockResolvedValue({
-      item: { ...item, progress: 'done', rowVersion: 2 },
-      readyForQaNotified: true,
-    });
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="member" />,
-    );
-    expect(buttonNamed(container, 'New Feature')).toBeUndefined();
-    expect(buttonNamed(container, 'Edit')).toBeUndefined();
-    expect(buttonNamed(container, 'Add user story')).toBeUndefined();
-    expect(container.querySelector('button[aria-label^="Move "]')).toBeNull();
-    expect(container.textContent).toContain(
-      'Mark it Done when it is ready for QA.',
-    );
-
-    const done = container.querySelector<HTMLInputElement>(
-      'fieldset.rq-progress input[value="done"]',
-    )!;
-    await act(async () => done.click());
-    expect(requirements.setProgress).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'item-1' }),
-      {
-        progress: 'done',
-        expectedRowVersion: 1,
-      },
-    );
-    expect(container.textContent).toContain('QA has been told this is ready.');
-  });
-
-  it('shows the QA Team the requirements read-only', async () => {
-    loadRequirements('qa');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="qa" />,
-    );
-    expect(container.querySelector('input[type="radio"]')).toBeNull();
-    expect(container.textContent).toContain('Progress: To do');
-    expect(container.textContent).toContain('you verify them in QA testing');
-    expect(buttonNamed(container, 'New Feature')).toBeUndefined();
-  });
-
+describe('RequirementDialog', () => {
   it('opens the New Feature dialog with a list of user stories, one input each', async () => {
     loadRequirements('lead');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
+    const container = await render(<DialogHarness />);
     await act(async () => buttonNamed(container, 'New Feature')!.click());
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -292,9 +219,7 @@ describe('ProjectRequirementsPanel', () => {
 
   it('calls them items in the New system requirement dialog', async () => {
     loadRequirements('lead');
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-    );
+    const container = await render(<DialogHarness />);
     await act(async () =>
       buttonNamed(container, 'New system requirement')!.click(),
     );
@@ -336,9 +261,7 @@ describe('ProjectRequirementsPanel', () => {
 
     async function openNewFeature(opener = 'New Feature') {
       loadRequirements('lead');
-      const container = await render(
-        <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-      );
+      const container = await render(<DialogHarness />);
       await act(async () => buttonNamed(container, opener)!.click());
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -566,8 +489,8 @@ describe('ProjectRequirementsPanel', () => {
         requirements: [{ name: 'Wallet' }, { name: 'Refunds' }],
       });
       expect(requirements.create).not.toHaveBeenCalled();
-      const titles = [...document.querySelectorAll('.rq-card__title')].map(
-        (node) => node.textContent,
+      const titles = [...document.querySelectorAll('[data-feature]')].map(
+        (node) => node.getAttribute('data-feature'),
       );
       expect(titles).toEqual(expect.arrayContaining(['Wallet', 'Refunds']));
     });
@@ -661,9 +584,7 @@ describe('ProjectRequirementsPanel', () => {
 
     it('keeps the single form for an edit', async () => {
       loadRequirements('lead');
-      const container = await render(
-        <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="lead" />,
-      );
+      const container = await render(<DialogHarness />);
       const edit =
         container.querySelector<HTMLButtonElement>(
           'button[aria-label^="Edit"]',
@@ -677,65 +598,6 @@ describe('ProjectRequirementsPanel', () => {
         'Save',
       );
     });
-  });
-
-  it('opens New Feature when the Project asks for it, once, and reports the Feature count', async () => {
-    loadRequirements('lead');
-    const onFeatureCount = jest.fn();
-    const container = await render(
-      <ProjectRequirementsPanel
-        deliveryProjectId="dp-1"
-        appRole="lead"
-        newFeatureRequest={1}
-        onFeatureCount={onFeatureCount}
-      />,
-    );
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-      'New Feature',
-    );
-    expect(onFeatureCount).toHaveBeenLastCalledWith(1);
-    await act(async () => buttonNamed(document.body, 'Cancel')!.click());
-    await act(async () => {
-      root!.render(
-        <ProjectRequirementsPanel
-          deliveryProjectId="dp-1"
-          appRole="lead"
-          newFeatureRequest={1}
-          onFeatureCount={onFeatureCount}
-        />,
-      );
-    });
-    expect(container.querySelector('.rq-panel')).not.toBeNull();
-    expect(document.querySelector('.rq-batch')).toBeNull();
-  });
-
-  it('never opens New Feature for a Developer, however it is asked', async () => {
-    loadRequirements('member');
-    await render(
-      <ProjectRequirementsPanel
-        deliveryProjectId="dp-1"
-        appRole="member"
-        newFeatureRequest={1}
-      />,
-    );
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-  });
-
-  it('explains an empty Project by role', async () => {
-    requirements.listForProject.mockResolvedValue(
-      normalizeProjectRequirements(
-        projectRequirementsWire({
-          requirements: [],
-          permissions: permissionsFor('member'),
-        }),
-      ),
-    );
-    const container = await render(
-      <ProjectRequirementsPanel deliveryProjectId="dp-1" appRole="member" />,
-    );
-    expect(container.textContent).toContain(
-      'No Features yet. Your Product owner writes them.',
-    );
   });
 });
 
@@ -1008,408 +870,5 @@ describe('ProjectRunPanel', () => {
     expect(dev.textContent).toContain(
       'QA Team members, Product owners and admins start QA testing.',
     );
-  });
-});
-
-describe('ProjectMyItemsCard', () => {
-  const feed = feedItemWire;
-
-  it("lists the four buckets, with QA's findings on returned items", async () => {
-    runs.myItems.mockResolvedValue(
-      normalizeProjectMyItems(
-        myItemsWire({
-          returned: [
-            feed({
-              runId: 'prun-1',
-              runItem: runItemWire({
-                status: 'failed',
-                defectSeverity: 'major',
-                notes: 'Card declined',
-                verifiedBy: { id: 'u', login: 'ana-qa' },
-              }),
-            }),
-          ],
-          inProgress: [
-            feed({ item: itemWire({ id: 'i2', progress: 'in_progress' }) }),
-          ],
-          todo: [feed({ item: itemWire({ id: 'i3' }) })],
-          readyForQa: [
-            feed({ item: itemWire({ id: 'i4', progress: 'done' }) }),
-          ],
-        }),
-      ),
-    );
-    const container = await render(
-      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
-    );
-    const titles = [
-      ...container.querySelectorAll('.qa-mine__section-title'),
-    ].map((title) => title.textContent);
-    expect(titles).toEqual([
-      'Returned by QA1',
-      'In progress1',
-      'To do1',
-      'Ready for QA1',
-    ]);
-    expect(container.textContent).toContain('Card declined');
-    expect(container.textContent).toContain('Failed by @ana-qa');
-    expect(container.querySelectorAll('fieldset.rq-progress')).toHaveLength(4);
-  });
-
-  it('hides on the Overview when empty, and reports a Project that is gone', async () => {
-    runs.myItems.mockResolvedValue(normalizeProjectMyItems(myItemsWire({})));
-    const empty = await render(
-      <ProjectMyItemsCard
-        deliveryProjectId="dp-1"
-        enabled
-        appRole="member"
-        hideWhenEmpty
-      />,
-    );
-    expect(empty.textContent).toBe('');
-    act(() => root?.unmount());
-    root = null;
-
-    runs.myItems.mockRejectedValue(
-      Object.assign(new Error('404'), { status: 404 }),
-    );
-    const missing = await render(
-      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
-    );
-    expect(missing.querySelector('[role="alert"]')?.textContent).toContain(
-      'could not be found',
-    );
-  });
-
-  it('gives the QA Team the list without Progress controls', async () => {
-    runs.myItems.mockResolvedValue(
-      normalizeProjectMyItems(
-        myItemsWire({
-          readyForQa: [feed({ item: itemWire({ progress: 'done' }) })],
-        }),
-      ),
-    );
-    const container = await render(
-      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="qa" />,
-    );
-    expect(container.querySelector('fieldset.rq-progress')).toBeNull();
-    expect(container.textContent).toContain('Progress: Done');
-  });
-});
-
-describe('ProjectQaWorkspace', () => {
-  function loadAll(role: AppRole) {
-    loadRequirements(role);
-    runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent(currentRunWire({ run: projectRunWire() })),
-    );
-    runs.myItems.mockResolvedValue(normalizeProjectMyItems(myItemsWire({})));
-  }
-
-  it.each([
-    ['lead', 'Requirements'],
-    ['admin', 'Requirements'],
-    ['member', 'Checklist'],
-    ['qa', 'QA testing'],
-  ] as const)('gives a %s one view, %s, and no tabs', async (role, view) => {
-    loadAll(role);
-    const container = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole={role}
-      />,
-    );
-    expect(
-      container.querySelector('[role="tablist"], [role="tab"]'),
-    ).toBeNull();
-    expect(
-      container.querySelector('[role="region"]')?.getAttribute('aria-label'),
-    ).toBe(view);
-  });
-
-  it('shows the Product owner and a Developer the checklist, and the QA Team its run', async () => {
-    loadAll('lead');
-    const lead = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="lead"
-      />,
-    );
-    expect(lead.querySelector('section.rq-section')).not.toBeNull();
-    expect(runs.myItems).not.toHaveBeenCalled();
-    act(() => root?.unmount());
-    root = null;
-
-    loadAll('member');
-    const member = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="member"
-      />,
-    );
-    expect(member.querySelector('section.rq-section')).not.toBeNull();
-    expect(member.querySelector('fieldset.rq-progress')).not.toBeNull();
-    expect(buttonNamed(member, 'New Feature')).toBeUndefined();
-    expect(runs.current).toHaveBeenCalled();
-    expect(runs.myItems).not.toHaveBeenCalled();
-    act(() => root?.unmount());
-    root = null;
-
-    loadAll('qa');
-    const qa = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="qa"
-      />,
-    );
-    expect(qa.textContent).not.toContain('then sign the Project off');
-    expect(qa.querySelector('.rq-panel__role')).toBeNull();
-    expect(qa.querySelector('section.rq-section')).toBeNull();
-  });
-
-  it('keeps every persona on its own view for a #my-qa-items deep link', async () => {
-    loadAll('lead');
-    window.history.replaceState(null, '', '#my-qa-items');
-    try {
-      const view = await render(
-        <ProjectQaWorkspace
-          deliveryProjectId="dp-1"
-          projectName="storefront"
-          appRole="lead"
-        />,
-      );
-      expect(
-        view.querySelector('[role="region"]')?.getAttribute('aria-label'),
-      ).toBe('Requirements');
-    } finally {
-      window.history.replaceState(null, '', window.location.pathname);
-    }
-  });
-
-  it('opens New Feature on a new request, once, never on a re-render', async () => {
-    loadAll('lead');
-    const view = (request: number) => (
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="lead"
-        newFeatureRequest={request}
-      />
-    );
-    await render(view(0));
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-
-    await act(async () => root!.render(view(1)));
-    for (let i = 0; i < 4; i += 1) {
-      await act(async () => {
-        await Promise.resolve();
-      });
-    }
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-      'New Feature',
-    );
-    await act(async () => buttonNamed(document.body, 'Cancel')!.click());
-
-    await act(async () => root!.render(view(1)));
-    for (let i = 0; i < 4; i += 1) {
-      await act(async () => {
-        await Promise.resolve();
-      });
-    }
-    expect(document.querySelector('.rq-batch')).toBeNull();
-  });
-
-  it('renders nothing when disabled', async () => {
-    const container = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="lead"
-        enabled={false}
-      />,
-    );
-    expect(container.textContent).toBe('');
-    expect(requirements.listForProject).not.toHaveBeenCalled();
-  });
-});
-
-describe('The Project checklist (Developer and Product owner)', () => {
-  function loadReturnedRun() {
-    loadRequirements('member');
-    runs.current.mockResolvedValue(
-      normalizeProjectRunCurrent(
-        currentRunWire({
-          run: projectRunWire({
-            items: [
-              runItemWire({
-                sourceItemId: 'item-1',
-                status: 'failed',
-                defectSeverity: 'major',
-                notes: 'Card declined',
-                reproductionSteps: 'Pay with the saved Visa',
-                verifiedBy: { id: 'u', login: 'ana-qa' },
-              }),
-              runItemWire({
-                id: 'run-item-2',
-                position: 1,
-                sourceItemId: 'item-2',
-                status: 'pending',
-              }),
-            ],
-          }),
-        }),
-      ),
-    );
-  }
-
-  function developer() {
-    return render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="member"
-      />,
-    );
-  }
-
-  function chip(container: HTMLElement, label: string): HTMLButtonElement {
-    const found = [
-      ...container.querySelectorAll<HTMLButtonElement>('.rq-filter'),
-    ].find((button) => button.textContent?.startsWith(label));
-    if (!found) throw new Error(`no ${label} chip`);
-    return found;
-  }
-
-  function rows(container: HTMLElement): HTMLElement[] {
-    return [...container.querySelectorAll<HTMLElement>('li.rq-item')];
-  }
-
-  it("puts QA's verdict and notes on the item it sent back, and nothing on one still pending", async () => {
-    loadReturnedRun();
-    const container = await developer();
-    const [returned, pending] = rows(container);
-    expect(returned?.getAttribute('data-verdict')).toBe('failed');
-    expect(
-      returned?.querySelector('.rq-item__verdict .qa-pill'),
-    ).not.toBeNull();
-    expect(
-      returned?.querySelector('.rq-item__verdict .qa-severity'),
-    ).not.toBeNull();
-    expect(returned?.textContent).toContain('Failed by @ana-qa');
-    expect(returned?.textContent).toContain('Card declined');
-    expect(returned?.textContent).toContain('Pay with the saved Visa');
-    expect(pending?.querySelector('.rq-item__verdict')).toBeNull();
-    expect(pending?.querySelector('.qa-returned__detail')).toBeNull();
-  });
-
-  it("counts each chip, QA's word winning over Progress, and shows only the matches, opened", async () => {
-    loadReturnedRun();
-    const container = await developer();
-    const counts = Object.fromEntries(
-      [...container.querySelectorAll('.rq-filter')].map((button) => [
-        button.getAttribute('data-filter'),
-        button.querySelector('.rq-filter__count')?.textContent,
-      ]),
-    );
-    expect(counts).toEqual({
-      all: '3',
-      returned: '1',
-      todo: '1',
-      in_progress: '0',
-      done: '1',
-    });
-    expect(chip(container, 'All').getAttribute('aria-pressed')).toBe('true');
-    expect(
-      container.querySelector('.rq-card__body')?.hasAttribute('hidden'),
-    ).toBe(true);
-
-    await act(async () => chip(container, 'Returned by QA').click());
-    expect(
-      container.querySelector('.rq-card__body')?.hasAttribute('hidden'),
-    ).toBe(false);
-    expect(
-      rows(container).map(
-        (row) => row.querySelector('.rq-item__index')?.textContent,
-      ),
-    ).toEqual(['01']);
-
-    await act(async () => chip(container, 'Done').click());
-    expect(
-      rows(container).map(
-        (row) => row.querySelector('.rq-item__index')?.textContent,
-      ),
-    ).toEqual(['02']);
-
-    await act(async () => chip(container, 'To do').click());
-    expect(rows(container)).toHaveLength(1);
-    expect(
-      rows(container)[0]
-        ?.closest('section.rq-section')
-        ?.getAttribute('data-kind'),
-    ).toBe('system');
-  });
-
-  it("opens on Returned by QA for Home's #my-qa-items link", async () => {
-    loadReturnedRun();
-    window.history.replaceState(null, '', '#my-qa-items');
-    try {
-      const container = await developer();
-      expect(
-        chip(container, 'Returned by QA').getAttribute('aria-pressed'),
-      ).toBe('true');
-      expect(rows(container)).toHaveLength(1);
-    } finally {
-      window.history.replaceState(null, '', window.location.pathname);
-    }
-  });
-
-  it('still lists every item without a run, or on a backend without Project runs', async () => {
-    loadRequirements('member');
-    runs.current.mockRejectedValue(
-      Object.assign(new Error('404'), { status: 404 }),
-    );
-    const container = await developer();
-    expect(container.querySelector('.rq-item__verdict')).toBeNull();
-    expect(
-      chip(container, 'All').querySelector('.rq-filter__count')?.textContent,
-    ).toBe('3');
-  });
-
-  it('gives the Product owner the same chips and verdicts, and keeps its authoring', async () => {
-    loadReturnedRun();
-    loadRequirements('lead');
-    const container = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="lead"
-      />,
-    );
-    expect(
-      chip(container, 'Returned by QA').querySelector('.rq-filter__count')
-        ?.textContent,
-    ).toBe('1');
-    expect(rows(container)[0]?.getAttribute('data-verdict')).toBe('failed');
-    expect(buttonNamed(container, 'New Feature')).toBeDefined();
-    expect(
-      container.querySelector('button[aria-label^="Move "]'),
-    ).not.toBeNull();
-  });
-
-  it('gives the QA Team no chips: its view is the run', async () => {
-    loadReturnedRun();
-    loadRequirements('qa');
-    const container = await render(
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole="qa"
-      />,
-    );
-    expect(container.querySelector('.rq-filters')).toBeNull();
   });
 });

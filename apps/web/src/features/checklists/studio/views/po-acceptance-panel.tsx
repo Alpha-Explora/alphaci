@@ -5,6 +5,7 @@ import './po-studio.css';
 import type { AppRole } from '@/shared/api/contracts';
 
 import { IterationWaitingNotice, StartIterationAction } from '../../iteration';
+import { SemanticCoverageCard } from '../../semantic-coverage';
 import {
   poAcceptanceState,
   poWaitingText,
@@ -151,6 +152,9 @@ function ProjectAcceptance({
           delivered={delivered}
           onChanged={promotion.reload}
         />
+      ) : null}
+      {run ? (
+        <SemanticCoverageCard deliveryProjectId={qaScope.deliveryProjectId} />
       ) : null}
     </div>
   );

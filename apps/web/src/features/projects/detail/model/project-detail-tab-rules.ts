@@ -26,7 +26,6 @@ export type ProjectDetailTab =
   | 'code'
   | 'commits'
   | 'pulls'
-  | 'checklists'
   | 'pipeline'
   | 'hosting'
   | 'qa'
@@ -41,7 +40,6 @@ export const PROJECT_DETAIL_TABS: ReadonlyArray<ProjectDetailTab> = [
   'code',
   'commits',
   'pulls',
-  'checklists',
   'pipeline',
   'hosting',
   'qa',
@@ -62,7 +60,7 @@ export const PO_STUDIO_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
 ]);
 
 const PROJECT_WIDE_TABS: ReadonlySet<ProjectDetailTab> =
-  new Set<ProjectDetailTab>(['board', 'checklists', 'qa', 'po', 'history']);
+  new Set<ProjectDetailTab>(['board', 'qa', 'po', 'history']);
 
 export function isAboutOneRepository(tab: ProjectDetailTab): boolean {
   return !PROJECT_WIDE_TABS.has(tab);
@@ -101,12 +99,6 @@ export function seesProjectAsProduct(
   return appRole != null && PRODUCT_VIEW_ROLES.has(appRole);
 }
 
-export function checklistsTabCarriesProjectQa(
-  qaScopeKind: 'pending' | 'project' | 'repository',
-): boolean {
-  return qaScopeKind === 'project';
-}
-
 export { canManageEnvVars };
 
 export function showOverviewProductionReadiness(
@@ -132,7 +124,6 @@ function allTabsExcept(
 const OWNER_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
   'overview',
   'board',
-  'checklists',
   'po',
   'audit',
   'history',
@@ -142,7 +133,6 @@ const OWNER_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
 const QA_TEAM_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
   'overview',
   'board',
-  'checklists',
   'qa',
   'audit',
   'history',
@@ -158,7 +148,6 @@ const ROLE_TABS: Readonly<Record<AppRole, ReadonlySet<ProjectDetailTab>>> = {
 
 const UNKNOWN_ROLE_TABS: ReadonlySet<ProjectDetailTab> = allTabsExcept(
   'board',
-  'checklists',
   'qa',
   'po',
   'history',
@@ -172,7 +161,7 @@ export function projectDetailTabsForRole(
 }
 
 const QA_CAPABILITY_TABS: ReadonlySet<ProjectDetailTab> =
-  new Set<ProjectDetailTab>(['board', 'checklists', 'qa', 'po', 'history']);
+  new Set<ProjectDetailTab>(['board', 'qa', 'po', 'history']);
 
 export function visibleProjectDetailTabs(
   appRole: AppRole | null | undefined,
@@ -204,6 +193,7 @@ function hashId(hash: string | null | undefined): string {
 }
 
 const TAB_HASH_ALIASES: Readonly<Record<string, ProjectDetailTab>> = {
+  checklists: 'board',
   environment: 'hosting',
   runs: 'pipeline',
   workflow: 'pipeline',

@@ -26,13 +26,15 @@ jest.mock(
   }),
 );
 
-jest.mock('../../../../../../src/features/checklists/requirements', () => ({
-  ProjectQaWorkspace: ({
+jest.mock('../../../../../../src/features/checklists/board', () => ({
+  ProjectStories: ({
+    boardHref,
     deliveryProjectId,
     appRole,
     newFeatureRequest,
     onFeatureCount,
   }: {
+    boardHref: string | null;
     deliveryProjectId: string;
     appRole: string | null;
     newFeatureRequest?: number;
@@ -40,6 +42,7 @@ jest.mock('../../../../../../src/features/checklists/requirements', () => ({
   }) => (
     <div
       data-testid="qa-workspace"
+      data-board={boardHref ?? ''}
       data-project={deliveryProjectId}
       data-role={appRole ?? ''}
       data-request={String(newFeatureRequest ?? 0)}
@@ -572,7 +575,10 @@ describe('ProjectExplorer', () => {
     const workspace = container.querySelector('[data-testid="qa-workspace"]');
     expect(workspace?.getAttribute('data-project')).toBe('dp-1');
     expect(workspace?.getAttribute('data-role')).toBe('lead');
-    expect(container.textContent).toContain('Requirements and QA');
+    expect(workspace?.getAttribute('data-board')).toBe(
+      '/projects/proj-fe#board',
+    );
+    expect(container.textContent).toContain('Features and stories');
     expect(container.querySelector('.pf-attach')).toBeNull();
 
     const moves = [...container.querySelectorAll('button')].filter(
