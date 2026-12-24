@@ -233,3 +233,10 @@ html:not([data-theme='light']) .dash-shell .settings-sidebar-profile {
   border-color: var(--border-layer) !important;
   box-shadow: 0 10px 26px color-mix(in srgb, var(--ink-600) 7%, transparent) !important;
 }
+
+html:not([data-theme='light'])
+  .dash-shell
+  :is(.service-pair-panel, .env-provisioning-section) {
+  background-color: var(--bg-surface);
+  border-color: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
+}
