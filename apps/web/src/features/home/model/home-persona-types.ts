@@ -1,4 +1,4 @@
-import type { AppRole, RunGroup, StageStatus } from '@/shared/api/contracts';
+import type { RunGroup, StageStatus } from '@/shared/api/contracts';
 import type {
   QaRunStatus,
   QaVerdict,
@@ -94,11 +94,6 @@ export interface HomeMetric {
   value: number | null;
   suffix: string;
   href: string | null;
-}
-
-export interface HomeRoleBadge {
-  role: AppRole;
-  label: string;
 }
 
 export type RepoRunTone =

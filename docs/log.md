@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- **Update**: [Visual identity](design/visual-identity.md) describes the page frame: the team column, the left panel, the strip and the page panel.
 - **Addition**: [Visual identity](design/visual-identity.md) records the terracotta palette, the status colours, the contrast rules, the AlphaCI logo and the optional instance label (NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL).
 
 ## 2026-12-15

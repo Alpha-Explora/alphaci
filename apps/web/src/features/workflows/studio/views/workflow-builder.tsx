@@ -1,6 +1,8 @@
 'use client';
 
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
+
+import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
@@ -77,13 +79,18 @@ function SetupViewHeader({
   return (
     <div className="project-detail-header current-projects-header">
       <div className="current-projects-heading">
-        <h1 className="workflow-page-title">Create project</h1>
+        <PageTitle
+          className="workflow-page-title"
+          path={[{ label: 'Projects', href: '/workflows' }]}
+        >
+          Create project
+        </PageTitle>
         <p>
           Provision a repository and its gated ALPHACI workflow inside one of
           your teams.
         </p>
       </div>
-      <div className="current-projects-actions">
+      <PageActions className="current-projects-actions">
         <button type="button" className="ghost-button" onClick={onBack}>
           <BackIcon />
           Back to projects
@@ -99,7 +106,7 @@ function SetupViewHeader({
             Show guide
           </button>
         )}
-      </div>
+      </PageActions>
     </div>
   );
 }

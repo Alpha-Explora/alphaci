@@ -12,7 +12,7 @@
   /* The run rail: closed at the app rail's collapsed width, open at 30rem
      (where the tab bar and the automation rows sit on one line), never wider
      than the studio. */
-  --qa-rail-closed: var(--sidebar-collapsed, 52px);
+  --qa-rail-closed: 52px;
   /* --qa-rail-width is the width dragged from the panel's left edge (set
      inline on this element); unset, the panel opens at 30rem. */
   --qa-rail-open: min(var(--qa-rail-width, 30rem), calc(100% - 1.5rem));

@@ -93,13 +93,7 @@ const DARK_STATIC_GRADIENT =
   'radial-gradient(ellipse 50% 40% at 20% 0%, rgba(139,92,246,0.25) 0%, transparent 60%),' +
   'radial-gradient(ellipse 40% 35% at 50% 90%, color-mix(in srgb, var(--tint-brand) 22%, transparent) 0%, transparent 60%)';
 
-interface FlowBackgroundProps {
-  variant?: 'aurora' | 'calm';
-}
-
-export function FlowBackground({
-  variant = 'aurora',
-}: Readonly<FlowBackgroundProps>) {
+export function FlowBackground() {
   const reduced = useReducedMotion();
   const { theme } = useTheme();
   const isLight = theme === 'light';
@@ -131,18 +125,6 @@ export function FlowBackground({
     [0, 1],
     [0, PARALLAX.darkLayer],
   );
-
-  if (variant === 'calm') {
-    return (
-      <div
-        className="flow-bg flow-bg--calm"
-        aria-hidden="true"
-        style={ROOT_STYLE}
-      >
-        <div className="flow-bg__calm-surface" />
-      </div>
-    );
-  }
 
   if (reduced) {
     return (

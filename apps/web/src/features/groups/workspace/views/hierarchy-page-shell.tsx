@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 
-import { AppNav } from '@/features/workspace/selection';
+import { AppFrame } from '@/features/workspace/selection';
 import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import { WorkspaceProvider } from '@/features/workspace/selection';
@@ -73,21 +73,17 @@ export function HierarchyPageShell({
 
   return (
     <WorkspaceProvider>
-      <main className="dash-shell" suppressHydrationWarning>
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <FlowBackground variant="calm" />
-        <AppNav
-          guest={guest}
-          session={session}
-          onLogout={() => void handleLogout()}
-          isLoggingOut={isSigningOut}
-        />
+      <AppFrame
+        title="Projects"
+        guest={guest}
+        session={session}
+        onLogout={() => void handleLogout()}
+        isLoggingOut={isSigningOut}
+      >
         <div id="main-content" className="dash-page-content">
           {session ? children(session) : null}
         </div>
-      </main>
+      </AppFrame>
     </WorkspaceProvider>
   );
 }

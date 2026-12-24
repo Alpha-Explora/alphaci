@@ -56,6 +56,7 @@ const PAIRS: Array<[string, string[], number]> = [
   ['--danger', CARDS, 4.5],
   ['--border-control', SURFACES, 3],
   ['--on-brand', ['--brand-strong', '--brand-strong-hover'], 4.5],
+  ['--on-team', [1, 2, 3, 4, 5, 6].map((team) => '--team-' + team), 4.5],
   ...['brand', 'success', 'running', 'warning', 'danger'].map(
     (name): [string, string[], number] => [
       `--status-${name}-text`,

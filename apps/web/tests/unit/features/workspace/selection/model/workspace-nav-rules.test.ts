@@ -3,7 +3,7 @@ import {
   selectableWorkspaces,
   SIDEBAR_SHOWS_CHECKLISTS,
   sidebarMainItems,
-  workspaceSwitcherKind,
+  teamNameKind,
 } from '../../../../../../src/features/workspace/selection/model/workspace-types';
 
 const MINE = [
@@ -62,16 +62,12 @@ describe('selectableWorkspaces', () => {
     expect(selectableWorkspaces(null, [])).toEqual([]);
   });
 
-  it('counts the other teams when choosing the header slot', () => {
+  it('counts the other teams when choosing what the panel shows', () => {
     const others = adminOtherTeams([], [{ id: 't-5', name: 'Johns Kitchen' }]);
     const workspaces = { enabled: true, items: [] };
     const count = selectableWorkspaces(workspaces, others).length;
-    expect(workspaceSwitcherKind('ready', workspaces, count, true)).toBe(
-      'picker',
-    );
-    expect(workspaceSwitcherKind('ready', workspaces, 0, false)).toBe(
-      'no-team',
-    );
+    expect(teamNameKind('ready', workspaces, count, true)).toBe('team');
+    expect(teamNameKind('ready', workspaces, 0, false)).toBe('no-team');
   });
 });
 

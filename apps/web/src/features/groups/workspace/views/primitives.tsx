@@ -14,44 +14,50 @@ import {
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
+import {
+  PageActions,
+  PagePath,
+  PageTitle,
+  type PageCrumb,
+} from '@/shared/layout/page-strip';
 import type { ResourceState } from '@/features/groups';
 import type { GroupSummary } from '../../model/groups-types';
 import { isGroupManagerRole } from '../../model/groups-rules';
 
 const EASE_OUT: [number, number, number, number] = [0.25, 0, 0, 1];
 
-export interface Crumb {
-  label: string;
-  href?: string;
-}
-
-export function Breadcrumb({ items }: { items: Crumb[] }) {
+export function Breadcrumb({ items }: { items: PageCrumb[] }) {
   return (
-    <nav aria-label="Breadcrumb">
-      <p className="hier-breadcrumb">
-        {items.map((item, index) => (
-          <span
-            key={`${item.label}-${index}`}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-            }}
-          >
-            {index > 0 && (
-              <span className="hier-breadcrumb-sep" aria-hidden="true">
-                /
+    <PagePath
+      items={items}
+      inline={
+        <nav aria-label="Breadcrumb">
+          <p className="hier-breadcrumb">
+            {items.map((item, index) => (
+              <span
+                key={`${item.label}-${index}`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                }}
+              >
+                {index > 0 && (
+                  <span className="hier-breadcrumb-sep" aria-hidden="true">
+                    /
+                  </span>
+                )}
+                {item.href ? (
+                  <Link href={item.href}>{item.label}</Link>
+                ) : (
+                  <span aria-current="page">{item.label}</span>
+                )}
               </span>
-            )}
-            {item.href ? (
-              <Link href={item.href}>{item.label}</Link>
-            ) : (
-              <span aria-current="page">{item.label}</span>
-            )}
-          </span>
-        ))}
-      </p>
-    </nav>
+            ))}
+          </p>
+        </nav>
+      }
+    />
   );
 }
 
@@ -73,10 +79,12 @@ export function PageHeader({
       transition={{ duration: 0.28, ease: EASE_OUT }}
     >
       <div className="hier-header-titles">
-        <h1 className="hier-title">{title}</h1>
+        <PageTitle className="hier-title">{title}</PageTitle>
         {subtitle && <p className="hier-subtitle">{subtitle}</p>}
       </div>
-      {actions && <div className="hier-header-actions">{actions}</div>}
+      {actions && (
+        <PageActions className="hier-header-actions">{actions}</PageActions>
+      )}
     </motion.div>
   );
 }

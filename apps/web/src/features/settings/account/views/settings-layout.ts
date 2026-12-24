@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 export function settingsLayoutStyle(isCompactLayout: boolean): CSSProperties {
   return {
     padding: isCompactLayout ? '1rem' : '1.75rem var(--layout-gutter) 2.5rem',
-    flex: 1,
+    flex: '1 0 auto',
     display: 'flex',
     flexDirection: isCompactLayout ? 'column' : 'row',
     gap: '1.75rem',
@@ -17,7 +17,7 @@ export function settingsSidebarStyle(isCompactLayout: boolean): CSSProperties {
     width: isCompactLayout ? '100%' : '220px',
     flexShrink: 0,
     position: isCompactLayout ? 'relative' : 'sticky',
-    top: isCompactLayout ? 'auto' : '72px',
+    top: isCompactLayout ? 'auto' : '1.75rem',
     alignSelf: 'flex-start',
     display: 'flex',
     flexDirection: 'column',

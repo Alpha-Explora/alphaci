@@ -540,6 +540,7 @@ a.hier-card:hover {
 /* ── Dialog ───────────────────────────────────────────────────────────────── */
 
 .hier-dialog-backdrop {
+  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
   position: fixed;
   inset: 0;
   z-index: 400;

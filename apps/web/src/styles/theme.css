@@ -19,14 +19,10 @@
 [data-theme='light'] .bento-card-accent,
 [data-theme='light'] .bento-card-teal,
 [data-theme='light'] .bento-card-activity,
-[data-theme='light'] .bento-card-quick-actions,
-[data-theme='light'] .sidebar-signout-btn {
+[data-theme='light'] .bento-card-quick-actions {
   color: var(--text-secondary);
   border-color: rgba(0, 0, 0, 0.08);
 }
-
-/* .sidebar-user-chip and .workspace-switcher are token-driven (--bg-elevated,
-   --border-soft) and adapt to light/dark automatically — no override needed. */
 
 [data-theme='light'] .admin-shell {
   background: var(--bg-base);
@@ -75,11 +71,6 @@
 /* ── Skeleton cards ──────────────────────────────────────────── */
 [data-theme='light'] .skeleton-card {
   background: rgba(0, 0, 0, 0.04) !important;
-}
-
-/* ── Welcome banner ──────────────────────────────────────────── */
-[data-theme='light'] .welcome-banner-flat {
-  border-bottom-color: var(--border);
 }
 
 /* ── Guest banner ────────────────────────────────────────────── */
@@ -180,41 +171,8 @@
   border-color: color-mix(in srgb, var(--tint-shade) 8%, transparent);
 }
 
-html:not([data-theme='light']) .dash-shell .app-sidebar {
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border-layer);
-  box-shadow: 10px 0 34px color-mix(in srgb, var(--ink-950) 16%, transparent);
-}
-
-html:not([data-theme='light']) .dash-shell .sidebar-brand-zone,
-html:not([data-theme='light']) .dash-shell .sidebar-bottom-zone {
-  border-color: color-mix(in srgb, var(--tint-line-soft) 12%, transparent);
-}
-
-html:not([data-theme='light']) .dash-shell .sidebar-edge-gradient {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tint-brand) 85%, transparent),
-    color-mix(in srgb, var(--tint-brand-soft) 48%, transparent)
-  );
-}
-
-html:not([data-theme='light']) .dash-shell .sidebar-nav-item-bg {
-  background: var(--status-brand-tint);
-  border-left-color: var(--brand);
-}
-
 /* Profile chip + workspace switcher are token-driven (see "Sidebar account
    identity" below) and adapt to theme automatically — excluded here. */
-html:not([data-theme='light']) .dash-shell .sidebar-signout-btn,
-html:not([data-theme='light'])
-  .dash-shell
-  html:not([data-theme='light'])
-  .dash-shell
-  .workflow-page-header {
-  background: var(--layer-1);
-  border-color: var(--border-layer);
-}
 
 html:not([data-theme='light'])
   .dash-shell
@@ -258,17 +216,6 @@ html:not([data-theme='light']) .dash-shell .settings-sidebar-profile {
   border-color: var(--border-layer);
 }
 
-html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
-  background: transparent;
-  box-shadow: none;
-}
-
-[data-theme='light'] .dash-shell .app-sidebar {
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border-layer);
-  box-shadow: 8px 0 28px color-mix(in srgb, var(--ink-600) 6%, transparent);
-}
-
 [data-theme='light']
   .dash-shell
   :is(
@@ -289,7 +236,7 @@ html:not([data-theme='light']) .dash-shell .welcome-banner-flat {
 
 html:not([data-theme='light'])
   .dash-shell
-  :is(.workflow-page-header, .service-pair-panel, .env-provisioning-section) {
+  :is(.service-pair-panel, .env-provisioning-section) {
   background-color: var(--bg-surface);
   border-color: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
 }

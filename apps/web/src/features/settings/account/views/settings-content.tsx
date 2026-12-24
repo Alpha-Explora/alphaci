@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 
-import { AppNav } from '@/features/workspace/selection';
-import { FlowBackground } from '@/shared/layout/flow-background';
+import { AppFrame } from '@/features/workspace/selection';
+import { PageTitle } from '@/shared/layout/page-strip';
 import type { useAuthSession } from '@/features/auth/session';
 import { useCapabilities } from '@/features/capabilities/current';
 import { isGuest } from '@/features/auth/session';
@@ -62,24 +62,19 @@ export function SettingsContent({
   }
 
   return (
-    <main className="dash-shell" suppressHydrationWarning>
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <FlowBackground />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={onLogout}
-        isLoggingOut={isLoggingOut}
-      />
-
+    <AppFrame
+      title="Settings"
+      guest={guest}
+      session={session}
+      onLogout={onLogout}
+      isLoggingOut={isLoggingOut}
+    >
       <div
         className="settings-layout"
         id="main-content"
         style={settingsLayoutStyle(isCompactLayout)}
       >
+        <PageTitle>Settings</PageTitle>
         <SettingsSidebar
           session={session}
           isCompactLayout={isCompactLayout}
@@ -142,7 +137,7 @@ export function SettingsContent({
           </AnimatePresence>
         </div>
       </div>
-    </main>
+    </AppFrame>
   );
 }
 

@@ -29,7 +29,7 @@ Delivery targets three seconds with a healthy database and no backlog. The `plat
 ## Verification
 
 1. Open separate lead and member sessions. Add the member and check that one notification appears with the workspace name and an Open workspace link.
-2. Check that the Inbox, unread badge, and workspace picker update without a reload, and that the member's current workspace selection stays.
+2. Check that the Inbox, unread badge, and team column update without a reload, and that the member's current workspace selection stays.
 3. Disconnect and reconnect the member, and retry the delivery handler. The Inbox keeps the notification, and the source-event ID prevents a duplicate.
 4. Confirm another account cannot read or mark the notification. End the recipient's session and check that the stream ends.
 5. Confirm opt-out and capability-disabled behavior. With several backend instances, test a stream on a different instance from the worker that delivered the event.

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
-import { AppNav } from '@/features/workspace/selection';
+import { AppFrame } from '@/features/workspace/selection';
+import { PageTitle } from '@/shared/layout/page-strip';
 import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import { WorkspaceProvider } from '@/features/workspace/selection';
@@ -144,19 +145,13 @@ function InboxPage({
   appRole: AppRole | null | undefined;
 }>) {
   return (
-    <main className="dash-shell" suppressHydrationWarning>
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <FlowBackground />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={() => void onLogout()}
-        isLoggingOut={isLoggingOut}
-      />
-
+    <AppFrame
+      title="Inbox"
+      guest={guest}
+      session={session}
+      onLogout={() => void onLogout()}
+      isLoggingOut={isLoggingOut}
+    >
       <div id="main-content" className="dash-page-content inbox-page">
         <InboxHeader vm={vm} reduced={prefersReducedMotion} />
         <CategoryFilter vm={vm} />
@@ -170,7 +165,7 @@ function InboxPage({
           appRole={appRole}
         />
       </div>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -186,16 +181,14 @@ function InboxHeader({
       transition={{ duration: 0.35, ease: [0.25, 0, 0, 1] }}
     >
       <div>
-        <p className="inbox-kicker">ALPHACI / INBOX</p>
-        <h1 className="inbox-title">
-          <InboxIcon size={20} />
+        <PageTitle>
           Inbox
           {vm.unreadCount > 0 && (
             <span className="notification-center-unread-chip">
               {vm.unreadCount} unread
             </span>
           )}
-        </h1>
+        </PageTitle>
         <p className="inbox-subtitle">
           System notifications — project provisioning, workflow runs,
           membership, and sync events.

@@ -130,7 +130,7 @@ function AccountProfileHeader({
           >
             SETTINGS / ACCOUNT
           </p>
-          <h1
+          <h2
             style={{
               fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)',
               fontWeight: 800,
@@ -139,7 +139,7 @@ function AccountProfileHeader({
             }}
           >
             {accountDisplayName(session)}
-          </h1>
+          </h2>
           <AccountIdentityChips session={session} />
         </div>
       </div>

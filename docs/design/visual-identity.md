@@ -24,6 +24,22 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 
 `--terracotta-*`, `--ink-*`, `--stone-*` and `--paper-*` are fixed in both themes. They are for surfaces that stay dark or light whichever theme is on, such as the site footer.
 
+## Page frame
+
+`AppFrame` in `apps/web/src/features/workspace/selection/` draws every signed-in page. Its rules are in `apps/web/src/styles/app-shell.css`.
+
+| Part | Holds |
+|---|---|
+| Team column, 44px | A square for each team the viewer can open (every team, for an admin), which switches to it, a + for people who can create one, and the avatar, which opens the account menu with Sign out |
+| Left panel, 148px open and 44px closed | The logo, the team's name, the viewer's login and role, the links, and the toggle at its foot |
+| Strip, 46px | The page title, the path to it, the page's actions and the instance label |
+| Page panel | The page, which scrolls inside it |
+
+- The panel is open until the viewer closes it. The toggle and Ctrl+B or Cmd+B switch it, and dragging its edge sets a width from 140 to 280px. The browser remembers both.
+- Below 1024px the panel starts closed and opens over the page. Below 768px the team column and the panel are hidden until the menu button in the strip opens them.
+- A team's colour is one of `--team-1` to `--team-6`, chosen from its id, so it never changes. White text on each meets 4.5:1.
+- Printing keeps the page and its title, and leaves out the rest of the frame.
+
 ## Rules
 
 - White text never sits on `--brand`. In the dark theme that pair is only 3.15:1.
@@ -36,6 +52,6 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 `BrandMark` in `apps/web/src/shared/layout/brand-mark.tsx` draws the logo. The `lockup` variant is the mark with the AlphaCI wordmark, and `icon` is the mark alone. `tone="on-dark"` is for surfaces that stay dark in the light theme.
 
 - `BrandRings` draws the two rings of the mark as a quiet background shape. The login page uses it.
-- Nothing is added to the logo. "by Alphaexplora" is plain text at the foot of the sidebar and the login page.
-- `NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL` names an instance. The label shows as a pill in the header and on the login page, and replaces the browser tab title. The internal site sets it to `AlphaCI Internal`, and other deployments leave it unset. It is read when the web app is built.
+- Nothing is added to the logo. "by Alphaexplora" is plain text at the foot of the left panel and the login page.
+- `NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL` names an instance. The label shows as a pill in the strip above each page (hidden on phones) and on the login page, and replaces the browser tab title. The internal site sets it to `AlphaCI Internal`, and other deployments leave it unset. It is read when the web app is built.
 - The browser tab and home-screen icons place the mark on a dark tile. The original artwork is in `apps/web/brand/`.

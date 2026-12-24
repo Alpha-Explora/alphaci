@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useId } from 'react';
 
+import { PageTitle } from '@/shared/layout/page-strip';
 import { ProjectQaWorkspace } from '@/features/checklists/requirements';
 import {
   canManageProjectMembers,
@@ -266,7 +267,7 @@ export function ProjectFolderDetail({
       </div>
       <div className="pf-detail__title-row">
         <div>
-          <h1 className="pf-detail__title">{folder.name}</h1>
+          <PageTitle className="pf-detail__title">{folder.name}</PageTitle>
           <p className="pf-detail__meta">
             {vm.groupName} · {repositoryCountLabel(folder.repositories.length)}
           </p>

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 
-import { AppNav } from '@/features/workspace/selection';
+import { AppFrame } from '@/features/workspace/selection';
 import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import {
@@ -66,19 +66,13 @@ function WorkflowStudioRoute() {
       key={createdWorkspaceId}
       initialWorkspaceId={createdWorkspaceId ?? linkedTeamId}
     >
-      <main className="dash-shell" suppressHydrationWarning>
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <FlowBackground />
-
-        <AppNav
-          guest={guest}
-          session={session}
-          onLogout={() => void handleLogout()}
-          isLoggingOut={isSigningOut}
-        />
-
+      <AppFrame
+        title="Projects"
+        guest={guest}
+        session={session}
+        onLogout={() => void handleLogout()}
+        isLoggingOut={isSigningOut}
+      >
         <StudioGuestBanner guest={guest} />
 
         {logoutMessage ? <p className="error-text">{logoutMessage}</p> : null}
@@ -93,7 +87,7 @@ function WorkflowStudioRoute() {
             onboardingCompleted={fields.onboardingCompleted}
           />
         </div>
-      </main>
+      </AppFrame>
     </WorkspaceProvider>
   );
 }

@@ -18,6 +18,7 @@ export function CreateGroupDialog({
   return (
     <FormDialog
       open={open}
+      portal
       onClose={vm.close}
       title="Create workspace"
       description="A workspace holds your team's Projects, repositories, and members."

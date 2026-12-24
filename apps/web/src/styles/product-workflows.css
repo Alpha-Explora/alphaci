@@ -103,36 +103,6 @@
 }
 
 /* ── Workflow studio page header (Workflows page) ─────────────────────────── */
-.workflow-page-header {
-  padding: 1.75rem var(--layout-gutter) 1.25rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: linear-gradient(
-    180deg,
-    var(--surface-brand) 0%,
-    transparent 100%
-  );
-}
-
-.workflow-page-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0 0 0.3rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--brand);
-}
-
-.workflow-page-breadcrumb-sep {
-  opacity: 0.4;
-}
 
 .workflow-page-studio-badge {
   display: flex;
@@ -272,23 +242,6 @@
 /* ════════════════════════════════════════════════════════════════════════════
    WORKFLOW PAGE HEADER — compact single-band version
    ════════════════════════════════════════════════════════════════════════════ */
-
-.workflow-page-header--compact {
-  padding: 0.9rem var(--layout-gutter) 0.8rem !important;
-}
-
-.workflow-page-header-left {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.workflow-page-title-row {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
 
 .workflow-page-title {
   font-size: clamp(1.4rem, 2.5vw, 1.85rem);
@@ -456,55 +409,6 @@
     margin: 0.3rem 0 0.3rem 1.4rem;
     background: linear-gradient(180deg, var(--brand), var(--success));
   }
-}
-
-/* ── Calm blue product surfaces ─────────────────────────────────────────── */
-
-.flow-bg--calm {
-  background: var(--ink-850) !important;
-}
-
-.flow-bg__calm-surface {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at 82% -8%,
-      color-mix(in srgb, var(--tint-brand) 20%, transparent),
-      transparent 36rem
-    ),
-    linear-gradient(
-      180deg,
-      var(--ink-700) 0%,
-      var(--ink-850) 46%,
-      var(--ink-850) 100%
-    );
-}
-
-.flow-bg__calm-surface::after {
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(
-    color-mix(in srgb, var(--tint-line) 3.5%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 100% 48px;
-  content: '';
-  mask-image: linear-gradient(to bottom, black, transparent 70%);
-}
-
-[data-theme='light'] .flow-bg--calm {
-  background: var(--layer-0) !important;
-}
-
-[data-theme='light'] .flow-bg__calm-surface {
-  background:
-    radial-gradient(
-      circle at 82% -8%,
-      color-mix(in srgb, var(--tint-brand-strong) 10%, transparent),
-      transparent 32rem
-    ),
-    linear-gradient(180deg, var(--layer-0) 0%, var(--layer-0) 100%);
 }
 
 /* ── Moved from globals.css ───────────────────────────────────────────────

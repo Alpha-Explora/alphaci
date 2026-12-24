@@ -15,7 +15,7 @@ import {
   type SidebarMainItem,
   type WorkspaceAppRole,
 } from '../model/workspace-types';
-import { pageWorkspaceToSelect } from '../model/workspace-switcher-rules';
+import { pageWorkspaceToSelect } from '../model/page-workspace-rules';
 import { useWorkspaceSelection } from '../views/workspace-selection-context';
 import { useWorkspaceSelectionViewModel } from './use-workspace-selection-view-model';
 

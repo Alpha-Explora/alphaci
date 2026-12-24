@@ -23,7 +23,7 @@ jest.mock('../../../../../../src/features/auth/session', () => ({
 }));
 
 jest.mock('../../../../../../src/features/workspace/selection', () => ({
-  AppNav: () => null,
+  AppFrame: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   WorkspaceProvider: ({ children }: { children: ReactNode }) => children,
   canCreateWorkspace: () => true,
   useWorkspaceSelection: () => ({ setSelectedWorkspaceId: jest.fn() }),
@@ -96,7 +96,7 @@ function render(node: ReactNode): HTMLElement {
 }
 
 describe('TeamPageShell', () => {
-  it('opens /teams straight onto the Members card, with one hidden h1', () => {
+  it('opens /teams straight onto the Members card, with one page title', () => {
     const container = render(<TeamsDetailView />);
     const main = container.querySelector('#main-content')!;
 
@@ -107,7 +107,6 @@ describe('TeamPageShell', () => {
     const h1s = container.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe('Members · Team Go');
-    expect(h1s[0].className).toBe('sr-only');
 
     const visible = [...main.children].filter(
       (child) => child.tagName !== 'H1',

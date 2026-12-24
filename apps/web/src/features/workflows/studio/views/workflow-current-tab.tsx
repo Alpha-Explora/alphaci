@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 import type { CreateProjectResult } from '@/shared/api/contracts';
+import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { WorkflowStageList } from '@/features/projects/detail';
 import { DeploymentProvisioningSummary } from './setup-result-panel';
 import { FlowExplainer } from '@/features/guide/overview';
@@ -117,7 +118,7 @@ function LatestResultBanner({
 function noTeamLine(canCreateProjects: boolean, guest: boolean): string {
   if (guest) return 'Projects live inside a team. Sign up to create one. ';
   return canCreateProjects
-    ? 'Create a workspace from the picker in the header — a workspace is a team — then create its first Project. '
+    ? 'Add a team with the + on the far left, then create its first Project. '
     : 'Projects are created by Product owners. Once one is added to your team it appears here. ';
 }
 
@@ -220,9 +221,9 @@ function CurrentProjectsHeader({
   const { onGuestCreate, onStartGuide } = actions;
   const create = onGuestCreate ?? explorerActions.createEmptyProject;
   return (
-    <div className="project-detail-header current-projects-header">
-      <div className="current-projects-heading" data-tour="projects-list">
-        <h1 className="workflow-page-title current-projects-title">
+    <>
+      <PageTitle className="workflow-page-title">
+        <span className="current-projects-title" data-tour="projects-list">
           Projects
           {count === null ? null : (
             <span
@@ -232,9 +233,9 @@ function CurrentProjectsHeader({
               {count}
             </span>
           )}
-        </h1>
-      </div>
-      <div className="current-projects-actions">
+        </span>
+      </PageTitle>
+      <PageActions className="current-projects-actions">
         {onStartGuide ? (
           <button
             type="button"
@@ -251,8 +252,8 @@ function CurrentProjectsHeader({
           onCreateEmptyProject={null}
           addRepositoryHref={explorerActions.addRepositoryHref}
         />
-      </div>
-    </div>
+      </PageActions>
+    </>
   );
 }
 

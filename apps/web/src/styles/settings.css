@@ -18,7 +18,7 @@
   .settings-layout {
     flex-direction: column !important;
     gap: 1rem !important;
-    overflow-x: hidden;
+    overflow-x: clip;
     padding-inline: 1rem !important;
   }
 

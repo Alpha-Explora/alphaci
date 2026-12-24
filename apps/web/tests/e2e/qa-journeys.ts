@@ -2999,23 +2999,22 @@ function sidebarLink(page: Page, label: string): Locator {
     .getByRole('link', { name: label, exact: true });
 }
 
-async function pickerOffersCreate(page: Page): Promise<boolean> {
-  const trigger = page.getByRole('button', { name: /^Active workspace:/ });
-  await visible(trigger, 'the workspace picker');
-  await trigger.click();
-  const listbox = page.getByRole('listbox', { name: 'Active workspace' });
-  await visible(listbox, 'the open workspace picker');
-  await visible(
-    listbox.getByRole('option', { name: WORKSPACE.name, selected: true }),
-    'the current team, marked selected',
+async function teamColumnOffersCreate(page: Page): Promise<boolean> {
+  const current = page.getByRole('button', {
+    name: 'Switch to ' + WORKSPACE.name,
+    exact: true,
+  });
+  await visible(current, 'the current team in the team column');
+  assert.equal(
+    await current.getAttribute('aria-current'),
+    'true',
+    'the current team is marked',
   );
-  const offers =
+  return (
     (await page
-      .getByRole('button', { name: 'Create workspace', exact: true })
-      .count()) === 1;
-  await page.keyboard.press('Escape');
-  await absent(listbox, 'the open workspace picker');
-  return offers;
+      .getByRole('button', { name: 'Add a team', exact: true })
+      .count()) === 1
+  );
 }
 
 async function openSidebarPage(page: Page, label: string, pathname: string) {
@@ -3043,13 +3042,11 @@ async function openChecklistsPage(page: Page, baseUrl: string) {
 }
 
 async function expectRoleBadge(page: Page, role: AppRole) {
-  const badge = page.locator(
-    `.app-header-identity .sidebar-role-badge--${role}`,
-  );
+  const badge = page.locator(`.sidebar-identity .sidebar-role--${role}`);
   await expectText(
     badge,
     ROLE_BADGES[role],
-    `the header role badge for ${role}`,
+    `the role in the left panel for ${role}`,
   );
 }
 
@@ -3076,7 +3073,7 @@ async function openProjectDetail(page: Page, baseUrl: string, name: string) {
   await visible(card, `the ${name} Project card`);
   await card.getByRole('button', { name: `Manage ${name}` }).click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     name,
     `the ${name} detail`,
   );
@@ -3103,9 +3100,9 @@ async function leadWritesProjectRequirements({
   await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded' });
   await expectRoleBadge(page, 'lead');
   assert.equal(
-    await pickerOffersCreate(page),
+    await teamColumnOffersCreate(page),
     true,
-    'the workspace picker offers "Create workspace" to a lead',
+    'the team column offers "Add a team" to a lead',
   );
   await visible(
     page.getByRole('heading', { name: /^Members/ }),
@@ -3150,7 +3147,7 @@ async function leadWritesProjectRequirements({
     .getByRole('button', { name: 'Add a Feature to storefront' })
     .click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'storefront',
     'the storefront detail',
   );
@@ -3796,7 +3793,7 @@ async function qaTeamCannotCreate({ page, backend, baseUrl }: JourneyContext) {
   await page.goto(`${baseUrl}/teams`, { waitUntil: 'domcontentloaded' });
   await expectRoleBadge(page, 'qa');
   assert.equal(
-    await pickerOffersCreate(page),
+    await teamColumnOffersCreate(page),
     false,
     'QA Team cannot create a workspace',
   );
@@ -4039,14 +4036,18 @@ async function leadSwitchesRepositories({
   );
 
   const header = page.locator('.project-folder-header');
-  await expectText(header.locator('h1'), 'storefront', 'the Project title');
+  await expectText(
+    page.locator('.app-strip-title'),
+    'storefront',
+    'the Project title',
+  );
   await expectText(
     header.locator('.project-folder-header__repo'),
     'tone/storefront-web',
     'the frontend subtitle',
   );
   const tabs = header.getByRole('tablist', { name: 'Project sections' });
-  await visible(tabs, 'the sections in the title row');
+  await visible(tabs, 'the sections above the repository line');
   await neverShown(
     backend,
     page.getByRole('radiogroup', { name: 'Repositories in storefront' }),
@@ -4070,7 +4071,7 @@ async function leadSwitchesRepositories({
     { waitUntil: 'domcontentloaded' },
   );
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'storefront',
     'the Project detail',
   );
@@ -4110,7 +4111,7 @@ async function leadSwitchesRepositories({
     );
   });
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'storefront',
     'the Project detail opened by the old link',
   );
@@ -4233,7 +4234,7 @@ async function leadOrganisesProjects({
 
   await storefront.getByRole('button', { name: 'Manage storefront' }).click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'storefront',
     'the Project detail title',
   );
@@ -4342,7 +4343,7 @@ async function leadOrganisesProjects({
 
   await loyalty.getByRole('button', { name: 'Manage loyalty' }).click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'loyalty',
     'the loyalty detail',
   );
@@ -4415,7 +4416,7 @@ async function developerAddsRepositoryToProject({
   });
   await loyalty.getByRole('button', { name: 'Manage loyalty' }).click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'loyalty',
     'the loyalty detail',
   );
@@ -4533,7 +4534,7 @@ async function developerWaitsForFirstFeature({
 
   await loyalty.getByRole('button', { name: 'Manage loyalty' }).click();
   await expectText(
-    page.locator('.pf-detail__title'),
+    page.locator('.app-strip-title'),
     'loyalty',
     'the loyalty detail',
   );
@@ -4976,7 +4977,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'i',
     title:
-      'Team lead: a Project opens on its frontend as one product (tabs in the title row, no switch, no Manage project), frontend-only chips',
+      'Team lead: a Project opens on its frontend as one product (tabs on top, no switch, no Manage project), frontend-only chips',
     backend: () => new QaMockBackend('lead'),
     run: leadSwitchesRepositories,
   },
