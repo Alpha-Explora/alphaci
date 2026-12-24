@@ -42,7 +42,7 @@
   border-left: 1px solid var(--border-strong, rgba(255, 255, 255, 0.1));
 }
 
-.guide-toc a {
+.guide-toc a:not(.primary-button) {
   display: block;
   padding: 0.38rem 0.7rem;
   font-size: 0.84rem;
@@ -57,8 +57,8 @@
   border-radius: 0 0.3rem 0.3rem 0;
 }
 
-.guide-toc a:hover,
-.guide-toc a:focus-visible {
+.guide-toc a:not(.primary-button):hover,
+.guide-toc a:not(.primary-button):focus-visible {
   color: var(--text-primary);
   border-left-color: var(--brand);
   background: rgba(255, 255, 255, 0.03);

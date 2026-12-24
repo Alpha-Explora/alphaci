@@ -92,7 +92,7 @@ function DeleteProjectIdle({ onStart }: Readonly<{ onStart: () => void }>) {
           style={{
             margin: 0,
             fontSize: '0.95rem',
-            color: 'var(--danger, #f87171)',
+            color: 'var(--danger)',
             fontWeight: 600,
           }}
         >
@@ -214,7 +214,7 @@ function DeleteProjectConfirm({
             margin: 0,
             fontSize: '0.88rem',
             fontWeight: 700,
-            color: 'var(--danger, #f87171)',
+            color: 'var(--danger)',
           }}
         >
           Are you sure you want to delete this project?
@@ -317,7 +317,7 @@ function DeleteProjectConfirm({
           style={{
             margin: 0,
             fontSize: '0.78rem',
-            color: 'var(--danger, #f87171)',
+            color: 'var(--danger)',
           }}
         >
           {deleteError}

@@ -137,11 +137,11 @@ export function canManageHosts(
   );
 }
 export type HostPlatform = MachineSummary['platform'];
-export type HostTone = 'success' | 'danger' | 'amber' | 'muted' | 'brand';
+export type HostTone = 'success' | 'danger' | 'amber' | 'muted' | 'info';
 export function hostStatusTone(label: string): HostTone {
   if (label === 'Connected') return 'success';
   if (label === 'Prerequisites failed') return 'danger';
-  if (label === 'Awaiting enrollment') return 'brand';
+  if (label === 'Awaiting enrollment') return 'info';
   if (label === 'Offline') return 'amber';
   return 'muted';
 }

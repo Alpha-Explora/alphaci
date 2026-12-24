@@ -209,7 +209,7 @@ export function withBindingField(
 
 export interface BindingStatusView {
   label: string;
-  tone: 'success' | 'danger' | 'amber' | 'muted' | 'brand';
+  tone: 'success' | 'danger' | 'amber' | 'muted' | 'info';
   message: string;
 }
 
@@ -224,7 +224,7 @@ const BINDING_STATUS: Record<
   },
   starting: {
     label: 'Starting',
-    tone: 'brand',
+    tone: 'info',
     fallback: 'The machine is setting up the address.',
   },
   running: {

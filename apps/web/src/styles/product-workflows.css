@@ -44,13 +44,13 @@
 .pipeline-dot--failure {
   background: var(--danger);
   border-color: var(--danger);
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--danger) 40%, transparent);
 }
 
 .pipeline-dot--running {
   background: var(--accent-amber);
   border-color: var(--accent-amber);
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--warning) 40%, transparent);
   animation: flow-pulse 1.6s ease-in-out infinite;
 }
 
@@ -139,8 +139,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: color-mix(in srgb, var(--tint-shade) 60%, transparent);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--layer-2);
+  border: 1px solid var(--border-tile);
   border-radius: 0.65rem;
   font-size: 0.78rem;
   color: var(--text-muted);
@@ -159,7 +159,7 @@
   min-height: 100dvh;
   padding: 0;
   overflow: hidden;
-  background: #17171f;
+  background: var(--layer-0);
 }
 
 .pipeline-loader-shell::before {
@@ -509,7 +509,7 @@
 /* ── Calm blue product surfaces ─────────────────────────────────────────── */
 
 .flow-bg--calm {
-  background: #1d1d28 !important;
+  background: var(--ink-850) !important;
 }
 
 .flow-bg__calm-surface {
@@ -521,7 +521,12 @@
       color-mix(in srgb, var(--tint-brand) 20%, transparent),
       transparent 36rem
     ),
-    linear-gradient(180deg, #2a2a38 0%, #1d1d28 46%, #191923 100%);
+    linear-gradient(
+      180deg,
+      var(--ink-700) 0%,
+      var(--ink-850) 46%,
+      var(--ink-850) 100%
+    );
 }
 
 .flow-bg__calm-surface::after {
@@ -537,7 +542,7 @@
 }
 
 [data-theme='light'] .flow-bg--calm {
-  background: #f2f2f5 !important;
+  background: var(--paper-200) !important;
 }
 
 [data-theme='light'] .flow-bg__calm-surface {
@@ -547,7 +552,7 @@
       color-mix(in srgb, var(--tint-brand-strong) 10%, transparent),
       transparent 32rem
     ),
-    linear-gradient(180deg, #f7f7f9 0%, #f1f1f4 100%);
+    linear-gradient(180deg, var(--paper-100) 0%, var(--paper-300) 100%);
 }
 
 /* ── Moved from globals.css ───────────────────────────────────────────────
@@ -704,8 +709,8 @@
 }
 
 .latest-result-banner__action-btn--primary {
-  background: var(--brand);
-  color: var(--tint-shade);
+  background: var(--brand-strong);
+  color: var(--on-brand);
   border-color: var(--brand);
   font-weight: 600;
 }
@@ -985,8 +990,8 @@
 
 .repo-wizard-progress__step.is-active .repo-wizard-progress__number {
   border-color: var(--brand);
-  color: white;
-  background: var(--brand);
+  color: var(--on-brand);
+  background: var(--brand-strong);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 13%, transparent);
   transform: scale(1.06);
 }

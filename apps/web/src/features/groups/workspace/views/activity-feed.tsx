@@ -91,7 +91,7 @@ export function ActivityFilters({
 }
 
 const TARGET_TONE: Record<GroupActivityItem['targetType'], string> = {
-  group: 'var(--accent-indigo)',
+  group: 'var(--brand)',
   system: 'var(--accent-violet)',
   delivery_project: 'var(--accent-teal)',
   repository: 'var(--brand)',

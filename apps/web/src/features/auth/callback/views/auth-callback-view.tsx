@@ -50,8 +50,8 @@ function ArchivedChoiceIcon() {
       className="state-icon"
       aria-hidden="true"
       style={{
-        background: 'rgba(251, 191, 36, 0.08)',
-        border: '1px solid rgba(251, 191, 36, 0.25)',
+        background: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+        border: '1px solid color-mix(in srgb, var(--warning) 25%, transparent)',
       }}
     >
       <svg
@@ -85,8 +85,8 @@ function ArchivedAccountDates({
         gap: '0.5rem',
         textAlign: 'left',
         width: '100%',
-        background: 'rgba(251, 191, 36, 0.04)',
-        border: '1px solid rgba(251, 191, 36, 0.15)',
+        background: 'color-mix(in srgb, var(--warning) 4%, transparent)',
+        border: '1px solid color-mix(in srgb, var(--warning) 15%, transparent)',
         borderRadius: '0.75rem',
         padding: '0.9rem 1rem',
       }}
@@ -470,8 +470,9 @@ function ArchivedSessionExpiredCard({ retryHref }: { retryHref: string }) {
         className="state-icon"
         aria-hidden="true"
         style={{
-          background: 'rgba(251, 191, 36, 0.08)',
-          border: '1px solid rgba(251, 191, 36, 0.25)',
+          background: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+          border:
+            '1px solid color-mix(in srgb, var(--warning) 25%, transparent)',
         }}
       >
         <svg

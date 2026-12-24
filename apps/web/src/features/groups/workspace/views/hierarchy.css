@@ -119,8 +119,8 @@ button.hier-subnav-link {
 
 .hier-subnav-link[aria-current='page'] {
   color: var(--text-primary);
-  background: var(--accent-indigo-light);
-  border: 1px solid var(--accent-indigo-glow);
+  background: var(--brand-light);
+  border: 1px solid var(--border-brand);
 }
 
 /* ── Section header ───────────────────────────────────────────────────────── */
@@ -186,7 +186,7 @@ button.hier-subnav-link {
 }
 
 a.hier-card:hover {
-  border-color: var(--accent-indigo-glow);
+  border-color: var(--border-brand);
   transform: translateY(-2px);
 }
 
@@ -271,9 +271,9 @@ a.hier-card:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-indigo-light);
-  border: 1px solid var(--accent-indigo-glow);
-  color: var(--accent-indigo);
+  background: var(--brand-light);
+  border: 1px solid var(--border-brand);
+  color: var(--brand);
   font-weight: 700;
   font-size: 0.85rem;
   overflow: hidden;
@@ -343,21 +343,21 @@ a.hier-card:hover {
 }
 
 .hier-badge--success {
-  color: var(--success);
-  background: var(--accent-emerald-light);
-  border-color: rgba(16, 185, 129, 0.25);
+  color: var(--status-success-text);
+  background: var(--status-success-tint);
+  border-color: color-mix(in srgb, var(--status-success-text) 28%, transparent);
 }
 
 .hier-badge--warning {
-  color: var(--accent-amber);
-  background: var(--accent-amber-light);
-  border-color: var(--border-amber);
+  color: var(--status-warning-text);
+  background: var(--status-warning-tint);
+  border-color: color-mix(in srgb, var(--status-warning-text) 28%, transparent);
 }
 
 .hier-badge--danger {
-  color: var(--danger);
-  background: var(--accent-rose-light);
-  border-color: rgba(244, 63, 94, 0.3);
+  color: var(--status-danger-text);
+  background: var(--status-danger-tint);
+  border-color: color-mix(in srgb, var(--status-danger-text) 28%, transparent);
 }
 
 .hier-badge--muted {
@@ -367,9 +367,9 @@ a.hier-card:hover {
 }
 
 .hier-badge--brand {
-  color: var(--accent-indigo);
-  background: var(--accent-indigo-light);
-  border-color: var(--accent-indigo-glow);
+  color: var(--status-brand-text);
+  background: var(--status-brand-tint);
+  border-color: color-mix(in srgb, var(--status-brand-text) 28%, transparent);
 }
 
 /* ── High-priority failure alert (failed revocation, plan §1.6) ───────────── */
@@ -381,7 +381,7 @@ a.hier-card:hover {
   padding: 0.9rem 1.1rem;
   border-radius: 0.8rem;
   background: var(--accent-rose-light);
-  border: 1px solid rgba(244, 63, 94, 0.35);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   color: var(--text-primary);
 }
 
@@ -512,7 +512,7 @@ a.hier-card:hover {
 .hier-state-icon--danger {
   color: var(--danger);
   background: var(--accent-rose-light);
-  border-color: rgba(244, 63, 94, 0.3);
+  border-color: color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .hier-state-title {
@@ -551,7 +551,7 @@ a.hier-card:hover {
      panels with their own blur, so blurring the whole viewport again while
      the backdrop fades in re-blurred all of it every frame and made opening
      a dialog lag. */
-  background: rgba(6, 6, 10, 0.72);
+  background: color-mix(in srgb, var(--ink-950) 72%, transparent);
 }
 
 .hier-dialog {
@@ -626,8 +626,8 @@ a.hier-card:hover {
 .hier-select:focus-visible,
 .hier-textarea:focus-visible {
   outline: none;
-  border-color: var(--accent-indigo);
-  box-shadow: 0 0 0 3px var(--accent-indigo-light);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-light);
 }
 
 .hier-dialog-actions {
@@ -786,7 +786,7 @@ a.hier-card:hover {
 
 .invite-project:hover,
 .invite-project:focus-within {
-  background: var(--accent-indigo-light);
+  background: var(--brand-light);
 }
 
 /* The global input rule gives every input full width and text-field
@@ -797,7 +797,7 @@ a.hier-card:hover {
   height: 1rem;
   margin: 0;
   padding: 0;
-  accent-color: var(--accent-indigo);
+  accent-color: var(--brand);
   cursor: pointer;
 }
 
@@ -850,12 +850,12 @@ a.hier-card:hover {
 
 .invite-result:hover:not(:disabled),
 .invite-result:focus-visible {
-  background: var(--accent-indigo-light);
+  background: var(--brand-light);
   outline: none;
 }
 
 .invite-result[aria-selected='true'] {
-  background: var(--accent-indigo-light);
+  background: var(--brand-light);
 }
 
 .invite-result:disabled {
@@ -929,9 +929,9 @@ a.hier-card:hover {
 }
 
 .invite-result[aria-selected='true'] .invite-result__check {
-  background: var(--accent-indigo);
-  border-color: var(--accent-indigo);
-  color: var(--accent-indigo-foreground);
+  background: var(--brand-strong);
+  border-color: var(--brand);
+  color: var(--on-brand);
 }
 
 /* Everyone picked so far, above the search box. */
@@ -952,9 +952,9 @@ a.hier-card:hover {
   gap: 0.35rem;
   max-width: 100%;
   padding: 0.18rem 0.2rem;
-  border: 1px solid var(--accent-indigo-glow);
+  border: 1px solid var(--border-brand);
   border-radius: var(--radius-pill);
-  background: var(--accent-indigo-light);
+  background: var(--brand-light);
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -1027,14 +1027,14 @@ a.hier-card:hover {
   cursor: pointer;
   color: var(--danger);
   background: var(--accent-rose-light);
-  border: 1px solid rgba(244, 63, 94, 0.3);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
   transition:
     background 0.16s ease,
     border-color 0.16s ease;
 }
 
 .hier-btn-danger:hover:not(:disabled) {
-  background: rgba(244, 63, 94, 0.16);
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
 }
 
 .hier-btn-danger:disabled {
@@ -1074,7 +1074,7 @@ a.hier-card:hover {
 .hier-btn-danger:focus-visible,
 .hier-btn-sm:focus-visible,
 .hier-subnav-link:focus-visible {
-  outline: 2px solid var(--accent-indigo);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -1120,7 +1120,7 @@ a.hier-card:hover {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--accent-indigo);
+  background: var(--brand);
   flex-shrink: 0;
 }
 

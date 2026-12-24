@@ -6,7 +6,7 @@ import { motion, useTransform } from 'framer-motion';
 import type { MotionValue, Variants } from 'framer-motion';
 
 import { DitherBackground } from '@/shared/layout/dither-background';
-import { PipelineLogo } from '@/shared/layout/pipeline-logo';
+import { BrandMark } from '@/shared/layout/brand-mark';
 import { cn } from '@/shared/ui/cn';
 
 const heroStyles: Record<string, string> = {
@@ -24,18 +24,18 @@ const heroStyles: Record<string, string> = {
     'mb-3 mt-0 text-[clamp(2.25rem,4vw,4rem)] font-extrabold leading-[1.05] tracking-normal text-[var(--text-primary)] max-[640px]:text-[clamp(2.6rem,13vw,3.6rem)] max-[640px]:leading-[1.02]',
   titleAccent: 'text-[var(--brand)]',
   description:
-    'mb-10 mt-0 max-w-[480px] text-[clamp(0.95rem,1.5vw,1.15rem)] leading-[1.7] text-[var(--text-secondary)] max-[640px]:max-w-[21rem] max-[640px]:font-[var(--font-dash-body)] max-[640px]:text-[1rem] max-[640px]:leading-[1.65] max-[640px]:text-[#c2c2c9]',
+    'mb-10 mt-0 max-w-[480px] text-[clamp(0.95rem,1.5vw,1.15rem)] leading-[1.7] text-[var(--text-secondary)] max-[640px]:max-w-[21rem] max-[640px]:font-[var(--font-dash-body)] max-[640px]:text-[1rem] max-[640px]:leading-[1.65] max-[640px]:text-[var(--stone-400)]',
   actions:
     'flex gap-4 max-[640px]:flex-col max-[640px]:items-stretch max-[640px]:[&_a]:w-full',
   primaryAction:
-    'inline-flex min-h-12 items-center justify-center rounded-full border-0 bg-[var(--text-primary)] px-8 py-[0.9rem] text-[0.8rem] font-bold uppercase leading-none tracking-[0.1em] text-[#09090b] no-underline transition-[background,border-color,transform] duration-200 ease-in-out hover:-translate-y-px',
+    'inline-flex min-h-12 items-center justify-center rounded-full border-0 bg-[var(--text-primary)] px-8 py-[0.9rem] text-[0.8rem] font-bold uppercase leading-none tracking-[0.1em] text-[var(--ink-950)] no-underline transition-[background,border-color,transform] duration-200 ease-in-out hover:-translate-y-px',
   secondaryAction:
     'inline-flex min-h-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-8 py-[0.9rem] text-[0.8rem] font-bold uppercase leading-none tracking-[0.1em] text-[var(--text-primary)] no-underline backdrop-blur-[10px] transition-[background,border-color,transform] duration-200 ease-in-out hover:-translate-y-px',
   proofStrip: 'mt-4 flex flex-wrap gap-[0.55rem] max-[640px]:mb-[1.6rem]',
   proofItem:
-    'inline-flex min-h-[1.55rem] items-center gap-[0.42rem] whitespace-nowrap rounded-lg border border-zinc-400/20 bg-[#101014]/70 px-[0.62rem] py-[0.32rem] font-mono text-[0.68rem] leading-none text-[#c2c2c9]',
+    'inline-flex min-h-[1.55rem] items-center gap-[0.42rem] whitespace-nowrap rounded-lg border border-stone-400/20 bg-[var(--ink-900)]/70 px-[0.62rem] py-[0.32rem] font-mono text-[0.68rem] leading-none text-[var(--stone-400)]',
   proofDot:
-    'size-[0.34rem] rounded-full bg-[var(--brand-accent)] shadow-[0_0_10px_rgba(106,168,255,0.62)]',
+    'size-[0.34rem] rounded-full bg-[var(--brand-accent)] shadow-[0_0_10px_color-mix(in_srgb,var(--tint-brand-soft)_62%,transparent)]',
   stats: 'mt-12 flex gap-12 border-t border-white/25 pt-8 max-[640px]:!hidden',
   stat: 'min-w-0',
   statValue: 'block text-[1.8rem] font-extrabold leading-none',
@@ -43,15 +43,15 @@ const heroStyles: Record<string, string> = {
   statValueBrand:
     'text-[var(--brand)] [text-shadow:0_0_20px_color-mix(in_srgb,var(--brand)_30%,transparent)]',
   statValueAccent:
-    'text-[var(--brand-accent)] [text-shadow:0_0_20px_rgba(106,168,255,0.3)]',
+    'text-[var(--brand-accent)] [text-shadow:0_0_20px_color-mix(in_srgb,var(--tint-brand-soft)_30%,transparent)]',
   statLabel:
     'font-mono text-[0.65rem] uppercase tracking-[0.15em] text-[var(--text-muted)]',
   visual:
     'relative z-10 col-start-2 col-end-3 row-start-1 row-end-2 mt-8 max-[640px]:!hidden',
   floatingCard:
-    'absolute border border-white/10 bg-zinc-900/85 shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl',
+    'absolute border border-white/10 bg-stone-900/85 shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl',
   stageCard:
-    'absolute -left-6 -top-5 z-30 min-w-40 rounded-[14px] border border-white/10 bg-zinc-900/85 px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl',
+    'absolute -left-6 -top-5 z-30 min-w-40 rounded-[14px] border border-white/10 bg-stone-900/85 px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl',
   floatCardLabel:
     'mb-[0.6rem] font-mono text-[0.55rem] uppercase tracking-[0.15em] text-[var(--text-muted)]',
   stageRow: 'mb-[0.35rem] flex items-center gap-2',
@@ -64,7 +64,7 @@ const heroStyles: Record<string, string> = {
   stageStateDone: 'ml-auto text-[0.62rem] font-bold text-emerald-400',
   stageStateActive: 'ml-auto text-[0.62rem] font-bold text-[var(--brand)]',
   mainCard:
-    'relative z-10 overflow-hidden rounded-[20px] border border-white/[0.09] bg-[#0f0f12]/70 p-7 shadow-[0_32px_96px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.07),0_0_0_1px_color-mix(in_srgb,var(--brand)_5%,transparent)] backdrop-blur-[28px]',
+    'relative z-10 overflow-hidden rounded-[20px] border border-white/[0.09] bg-[var(--ink-900)]/70 p-7 shadow-[0_32px_96px_-16px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.07),0_0_0_1px_color-mix(in_srgb,var(--brand)_5%,transparent)] backdrop-blur-[28px]',
   cardAccent:
     'pointer-events-none absolute left-[10%] right-[10%] top-0 h-px rounded-[1px] bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--brand)_50%,transparent),rgba(52,211,153,0.3),transparent)]',
   cardGlow:
@@ -76,7 +76,7 @@ const heroStyles: Record<string, string> = {
   terminalBrand:
     'inline-flex items-center gap-1 rounded-md font-mono text-[0.62rem] font-bold text-[var(--text-secondary)]',
   branchChip:
-    'ml-2 inline-flex items-center gap-1 rounded-md border border-blue-400/20 bg-blue-400/[0.08] px-2 py-[0.15rem] font-mono text-[0.62rem] font-bold text-[var(--brand)]',
+    'ml-2 inline-flex items-center gap-1 rounded-md border border-brand/20 bg-brand/[0.08] px-2 py-[0.15rem] font-mono text-[0.62rem] font-bold text-[var(--brand)]',
   passingBadge:
     'ml-auto inline-flex items-center gap-1 rounded-md border border-emerald-400/20 bg-emerald-400/10 px-2 py-[0.15rem] font-mono text-[0.62rem] font-bold text-emerald-400',
   passingDot: 'size-1 rounded-full bg-emerald-400',
@@ -88,7 +88,7 @@ const heroStyles: Record<string, string> = {
     'mb-[0.35rem] flex gap-2 rounded font-mono text-[0.76rem] leading-[1.75]',
   codeLineIndent: 'pl-6',
   codeLineHighlight:
-    '-mx-[0.4rem] bg-blue-400/[0.05] py-[0.1rem] pl-[1.9rem] pr-[0.4rem]',
+    '-mx-[0.4rem] bg-brand/[0.05] py-[0.1rem] pl-[1.9rem] pr-[0.4rem]',
   codeKey: 'text-[var(--brand)]',
   codeKeyHighlight: 'text-[var(--brand-accent)]',
   codeColon: 'text-[var(--text-muted)]',
@@ -116,12 +116,12 @@ const heroStyles: Record<string, string> = {
   statusText:
     'font-mono text-[0.68rem] font-bold uppercase tracking-[0.08em] text-emerald-400',
   liveBadge:
-    'absolute -right-4 -top-4 z-20 flex items-center gap-[0.4rem] rounded-xl border border-blue-400/25 bg-blue-400/10 px-4 py-[0.6rem] backdrop-blur-xl',
+    'absolute -right-4 -top-4 z-20 flex items-center gap-[0.4rem] rounded-xl border border-brand/25 bg-brand/10 px-4 py-[0.6rem] backdrop-blur-xl',
   liveDot: 'size-[5px] rounded-full bg-[var(--brand)]',
   liveText:
     'font-mono text-[0.65rem] font-bold uppercase tracking-[0.1em] text-[var(--brand)]',
   metricCard:
-    'absolute -bottom-6 -left-8 z-20 rounded-[14px] border border-white/[0.08] bg-zinc-900/85 px-5 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-2xl',
+    'absolute -bottom-6 -left-8 z-20 rounded-[14px] border border-white/[0.08] bg-stone-900/85 px-5 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-2xl',
   metricRow: 'mb-[0.4rem] flex items-baseline gap-[0.4rem]',
   metricValue: 'text-2xl font-extrabold text-[var(--text-primary)]',
   metricDelta: 'text-[0.7rem] font-bold text-emerald-400',
@@ -130,7 +130,7 @@ const heroStyles: Record<string, string> = {
   laneStrong: 'text-[var(--brand)]',
   laneStrongAccent: 'text-emerald-400',
   sparkline: 'flex h-[22px] items-end gap-[3px]',
-  sparklineBar: 'w-1.5 origin-bottom rounded-sm bg-blue-400/30',
+  sparklineBar: 'w-1.5 origin-bottom rounded-sm bg-brand/30',
   sparklineAccent: 'bg-[var(--brand-accent)]',
 };
 
@@ -284,7 +284,7 @@ function HeroCopy({
           className={heroStyles.titleAccent}
           style={
             reduced
-              ? { textShadow: '0 0 16px rgba(79,142,255,0.26)' }
+              ? { textShadow: '0 0 16px rgba(227, 111, 82, 0.26)' }
               : undefined
           }
           animate={
@@ -292,9 +292,9 @@ function HeroCopy({
               ? undefined
               : {
                   textShadow: [
-                    '0 0 0px rgba(79,142,255,0)',
-                    '0 0 30px rgba(79,142,255,0.55)',
-                    '0 0 16px rgba(79,142,255,0.26)',
+                    '0 0 0px rgba(227, 111, 82, 0)',
+                    '0 0 30px color-mix(in srgb, var(--tint-brand) 55%, transparent)',
+                    '0 0 16px color-mix(in srgb, var(--tint-brand) 26%, transparent)',
                   ],
                 }
           }
@@ -447,7 +447,7 @@ function MainPipelineCard({ reduced }: Readonly<{ reduced: boolean | null }>) {
         <span className={heroStyles.dotYellow} aria-hidden="true" />
         <span className={heroStyles.dotGreen} aria-hidden="true" />
         <span className={heroStyles.terminalBrand}>
-          <PipelineLogo size={14} />
+          <BrandMark variant="icon" tone="on-dark" height={14} decorative />
           AlphaCI run
         </span>
         <span className={heroStyles.branchChip}>

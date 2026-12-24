@@ -52,7 +52,7 @@ export function SupportedStacksSection() {
             return (
               <div
                 key={`${stack.name}-${index}`}
-                className="inline-flex min-w-[10rem] flex-none items-center justify-center gap-3 rounded-xl border border-blue-400/15 bg-[rgba(24,36,58,0.72)] px-[2rem] py-[1.2rem] font-mono text-[1.1rem] font-bold tracking-normal text-[#d3d9e2] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors duration-200 hover:bg-[rgba(32,48,74,0.85)]"
+                className="inline-flex min-w-[10rem] flex-none items-center justify-center gap-3 rounded-xl border border-brand/15 bg-[color-mix(in_srgb,var(--ink-800)_72%,transparent)] px-[2rem] py-[1.2rem] font-mono text-[1.1rem] font-bold tracking-normal text-[var(--paper-500)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--ink-800)_85%,transparent)]"
                 data-stack-badge="true"
                 data-stack-name={stack.name}
                 aria-hidden={isDuplicate ? 'true' : undefined}

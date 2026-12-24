@@ -120,7 +120,7 @@ export function FeatureStripSection({
       {FEATURE_CARDS.map((card, index) => (
         <motion.div
           key={card.title}
-          className="relative z-[1] flex min-h-60 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-elevated/70 px-8 py-10 text-secondary-text backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-blue-400/30 hover:shadow-[var(--shadow-card),0_0_40px_color-mix(in_srgb,var(--brand)_10%,transparent)]"
+          className="relative z-[1] flex min-h-60 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-elevated/70 px-8 py-10 text-secondary-text backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/30 hover:shadow-[var(--shadow-card),0_0_40px_color-mix(in_srgb,var(--brand)_10%,transparent)]"
           data-feature-card="true"
           data-tone={card.tone}
           initial={reduced ? undefined : { opacity: 0, y: 16 }}

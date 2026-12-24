@@ -105,14 +105,14 @@ const styles = {
   section:
     'relative flex min-h-dvh w-full flex-col items-center justify-center gap-8 overflow-hidden border-t border-[var(--border)] bg-[var(--bg-soft)] px-[clamp(2rem,7vw,8rem)] py-[clamp(4rem,8vw,7rem)]',
   ambientPrimary:
-    'pointer-events-none absolute -right-[8%] -top-[15%] h-[70%] w-[60%] rounded-full bg-[radial-gradient(ellipse,rgba(79,142,255,0.07)_0%,transparent_65%)]',
+    'pointer-events-none absolute -right-[8%] -top-[15%] h-[70%] w-[60%] rounded-full bg-[radial-gradient(ellipse,color-mix(in_srgb,var(--tint-brand)_7%,transparent)_0%,transparent_65%)]',
   ambientSecondary:
     'pointer-events-none absolute -bottom-[10%] -left-[5%] h-[55%] w-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(0,208,132,0.05)_0%,transparent_65%)]',
   layer: 'relative z-[1]',
   header:
     'relative z-[1] mb-4 flex max-w-[640px] flex-col items-center gap-4 text-center',
   eyebrow:
-    'mb-1 inline-flex items-center gap-2 rounded-full border border-blue-400/20 bg-blue-400/[0.08] px-3.5 py-1.5 font-mono text-[0.78rem] font-bold uppercase tracking-[0.12em] text-[var(--brand)]',
+    'mb-1 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/[0.08] px-3.5 py-1.5 font-mono text-[0.78rem] font-bold uppercase tracking-[0.12em] text-[var(--brand)]',
   eyebrowDot: 'size-[5px] shrink-0 rounded-full bg-[var(--brand)]',
   path: 'm-0 inline-flex items-center gap-[0.3rem] font-mono text-[0.72rem] tracking-[0.06em] text-[var(--text-muted)]',
   pathPrefix: 'text-[var(--brand)]',
@@ -138,28 +138,28 @@ const styles = {
   stagePassing:
     'border-[1.5px] border-emerald-400/50 bg-emerald-500/15 text-[var(--success)] shadow-[0_0_14px_rgba(0,208,132,0.28)]',
   stageRunning:
-    'border-[1.5px] border-[#4f8eff]/50 bg-[#4f8eff]/15 text-[var(--brand)] shadow-[0_0_16px_rgba(79,142,255,0.32)]',
+    'border-[1.5px] border-[var(--tint-brand)]/50 bg-[var(--tint-brand)]/15 text-[var(--brand)] shadow-[0_0_16px_color-mix(in_srgb,var(--tint-brand)_32%,transparent)]',
   stagePending:
-    'border-[1.5px] border-zinc-500/40 bg-zinc-600/20 text-[var(--text-muted)]',
+    'border-[1.5px] border-stone-500/40 bg-stone-600/20 text-[var(--text-muted)]',
   spinner:
-    'size-2.5 rounded-full border-2 border-[#4f8eff]/40 border-t-[#4f8eff] animate-spin',
+    'size-2.5 rounded-full border-2 border-[var(--tint-brand)]/40 border-t-[var(--tint-brand)] animate-spin',
   stageLabel:
     'mt-[0.35rem] text-center font-mono text-[0.62rem] uppercase tracking-[0.1em] text-[var(--text-muted)]',
   stageDuration:
     'mt-[0.15rem] font-mono text-[0.58rem] text-[var(--text-muted)]',
   connectorLine:
-    'relative mb-[1.4rem] mx-[0.2rem] h-0.5 flex-1 overflow-hidden rounded-full bg-[linear-gradient(90deg,rgba(79,142,255,0.5),rgba(79,142,255,0.15))]',
+    'relative mb-[1.4rem] mx-[0.2rem] h-0.5 flex-1 overflow-hidden rounded-full bg-[linear-gradient(90deg,color-mix(in_srgb,var(--tint-brand)_50%,transparent),color-mix(in_srgb,var(--tint-brand)_15%,transparent))]',
   connectorFlow:
-    'absolute inset-0 rounded-[inherit] bg-[linear-gradient(90deg,transparent,rgba(79,142,255,0.8),transparent)]',
+    'absolute inset-0 rounded-[inherit] bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--tint-brand)_80%,transparent),transparent)]',
   commitRow:
     'mt-[0.85rem] flex flex-wrap items-center gap-2 border-t border-white/[0.05] pt-[0.65rem]',
   branchChip:
-    'inline-flex items-center rounded-full border border-[#4f8eff]/25 bg-[#4f8eff]/10 px-[0.55rem] py-[0.15rem] font-mono text-[0.72rem] tracking-[0.02em] text-[var(--brand)]',
+    'inline-flex items-center rounded-full border border-[var(--tint-brand)]/25 bg-[var(--tint-brand)]/10 px-[0.55rem] py-[0.15rem] font-mono text-[0.72rem] tracking-[0.02em] text-[var(--brand)]',
   commitMeta: 'font-mono text-[0.68rem] text-[var(--text-muted)]',
   commitMessage:
     'min-w-0 flex-1 truncate text-[0.74rem] text-[var(--text-secondary)]',
   terminal:
-    'w-full max-w-[520px] overflow-hidden rounded-xl border border-[#4f8eff]/15 bg-[#101013] shadow-[var(--shadow-elevated),var(--glow-brand)]',
+    'w-full max-w-[520px] overflow-hidden rounded-xl border border-[var(--tint-brand)]/15 bg-[var(--ink-900)] shadow-[var(--shadow-elevated),var(--glow-brand)]',
   logTerminal: 'max-h-[148px]',
   terminalBar:
     'flex items-center gap-[0.45rem] border-b border-white/[0.06] bg-white/[0.03] px-[0.8rem] py-[0.65rem]',
@@ -169,19 +169,19 @@ const styles = {
   dotGreen: 'bg-[#27c93f]',
   terminalTitle: 'ml-[0.4rem] font-mono text-[0.65rem] text-white/30',
   output:
-    'm-0 min-h-0 px-4 py-3 font-mono text-[0.72rem] leading-[1.65] text-[#8b949e]',
+    'm-0 min-h-0 px-4 py-3 font-mono text-[0.72rem] leading-[1.65] text-[var(--stone-400)]',
   yamlOutput: 'min-h-[18rem] text-[0.75rem]',
   outputLine: 'block',
-  logCommand: 'text-[#6aa8ff]',
+  logCommand: 'text-[var(--tint-brand-soft)]',
   logSuccess: 'text-[#00d084]',
-  logMuted: 'text-[#8b949e]',
+  logMuted: 'text-[var(--stone-400)]',
   cursor:
-    'ml-0.5 inline-block h-[0.85em] w-2 bg-[#4f8eff] align-text-bottom opacity-80',
+    'ml-0.5 inline-block h-[0.85em] w-2 bg-[var(--tint-brand)] align-text-bottom opacity-80',
   terminalLabel: 'mb-2',
   yamlKeyword: 'text-[#ff7b72]',
-  yamlString: 'text-[#bcd4ff]',
-  yamlComment: 'text-[#8b949e]',
-  yamlKey: 'text-[#6aa8ff]',
+  yamlString: 'text-[var(--terracotta-200)]',
+  yamlComment: 'text-[var(--stone-400)]',
+  yamlKey: 'text-[var(--tint-brand-soft)]',
   footerStatus:
     'flex items-center gap-2 font-mono text-[0.68rem] text-[var(--text-muted)]',
 };

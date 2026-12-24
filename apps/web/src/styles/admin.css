@@ -33,27 +33,38 @@
 }
 
 .status-chip-brand {
-  background: color-mix(in srgb, var(--tint-brand) 10%, transparent);
-  color: var(--brand);
-  border: 1px solid color-mix(in srgb, var(--tint-brand) 20%, transparent);
+  background: var(--status-brand-tint);
+  color: var(--status-brand-text);
+  border: 1px solid
+    color-mix(in srgb, var(--status-brand-text) 28%, transparent);
+}
+
+.status-chip-info {
+  background: var(--status-running-tint);
+  color: var(--status-running-text);
+  border: 1px solid
+    color-mix(in srgb, var(--status-running-text) 28%, transparent);
 }
 
 .status-chip-success {
-  background: rgba(52, 211, 153, 0.1);
-  color: var(--success);
-  border: 1px solid rgba(52, 211, 153, 0.2);
+  background: var(--status-success-tint);
+  color: var(--status-success-text);
+  border: 1px solid
+    color-mix(in srgb, var(--status-success-text) 28%, transparent);
 }
 
 .status-chip-danger {
-  background: color-mix(in srgb, var(--tint-danger) 10%, transparent);
-  color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--tint-danger) 20%, transparent);
+  background: var(--status-danger-tint);
+  color: var(--status-danger-text);
+  border: 1px solid
+    color-mix(in srgb, var(--status-danger-text) 28%, transparent);
 }
 
 .status-chip-amber {
-  background: rgba(251, 191, 36, 0.1);
-  color: var(--accent-amber);
-  border: 1px solid rgba(251, 191, 36, 0.25);
+  background: var(--status-warning-tint);
+  color: var(--status-warning-text);
+  border: 1px solid
+    color-mix(in srgb, var(--status-warning-text) 28%, transparent);
 }
 
 .status-chip-muted {

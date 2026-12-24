@@ -2,7 +2,7 @@
    The body of the Projects page (/workflows), under its heading. It borrows
    the team pages' furniture — .group-section-head, .group-section-count,
    .group-section-action, .hier-state, .hier-field, FormDialog — and adds only
-   what a Project needs on top. Azure (--brand) is the section's accent;
+   what a Project needs on top. Terracotta (--brand) is the section's accent;
    repository roles each keep one token colour so a Frontend chip (the
    Unfiled group, a Project's detail) reads the same everywhere.
    Tokens only; the light theme re-tints through tokens.css.
@@ -120,7 +120,7 @@
 .pf-card {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background: transparent;
+  background: var(--layer-1);
   transition:
     background 0.15s ease,
     border-color 0.15s ease;

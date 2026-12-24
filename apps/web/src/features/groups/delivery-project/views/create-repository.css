@@ -58,8 +58,8 @@
 }
 
 .create-repo__choice:has(input:checked) {
-  border-color: var(--accent-indigo);
-  background: var(--accent-indigo-light);
+  border-color: var(--brand);
+  background: var(--brand-light);
 }
 
 /* The global form-control rule stretches radios to full width. */
@@ -71,7 +71,7 @@
   padding: 0;
   border: 0;
   background: none;
-  accent-color: var(--accent-indigo);
+  accent-color: var(--brand);
 }
 
 .create-repo__choice > span {
@@ -100,7 +100,7 @@
 }
 
 .create-repo__advanced > summary:focus-visible {
-  outline: 2px solid var(--accent-indigo);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 0.3rem;
 }

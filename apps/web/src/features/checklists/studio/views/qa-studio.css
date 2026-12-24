@@ -2,7 +2,7 @@
    Toolbar across the top, then the deployed page, with the run panel
    (Checklist | Playwright) as a rail on its right edge, like the app's left
    rail. Surfaces follow
-   the project page's graphite ladder (layer-1 cards, border-layer edges) so
+   the project page's surface ladder (layer-1 cards, border-layer edges) so
    the tab reads as part of the same product; colour is reserved for state —
    success / danger / warning / brand — and nothing else. Tokens only; the
    light theme re-tints through tokens.css.
@@ -217,8 +217,8 @@
 }
 
 .qa-resolution .qa-resolution__input:focus {
-  border-color: var(--accent-indigo);
-  box-shadow: 0 0 0 3px var(--accent-indigo-light);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-light);
   outline: none;
 }
 

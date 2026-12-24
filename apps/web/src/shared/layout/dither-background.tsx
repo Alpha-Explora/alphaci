@@ -31,7 +31,7 @@ export function DitherBackground({
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const isLight = theme === 'light';
-    const dot = isLight ? [40, 52, 74] : [88, 166, 255];
+    const dot = isLight ? [95, 88, 83] : [227, 111, 82];
     const baseAlpha = isLight ? 26 : 26;
     const peakAlpha = isLight ? 74 : 82;
 

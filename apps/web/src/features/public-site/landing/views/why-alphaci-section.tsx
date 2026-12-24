@@ -135,7 +135,7 @@ export function WhyAlphaCISection({ reduced = false }: WhyAlphaCISectionProps) {
       >
         <p className="mb-4 inline-flex items-center gap-2 font-mono text-[0.85rem] font-bold uppercase tracking-[0.14em] text-[var(--brand)]">
           <span
-            className="size-[0.4rem] rounded-full bg-[var(--brand-accent)] shadow-[0_0_16px_rgba(106,168,255,0.6)]"
+            className="size-[0.4rem] rounded-full bg-[var(--brand-accent)] shadow-[0_0_16px_color-mix(in_srgb,var(--tint-brand-soft)_60%,transparent)]"
             aria-hidden="true"
           />
           Why AlphaCI
@@ -152,7 +152,7 @@ export function WhyAlphaCISection({ reduced = false }: WhyAlphaCISectionProps) {
         {BENEFITS.map((benefit, index) => (
           <motion.article
             key={benefit.title}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/60 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-blue-400/30 hover:shadow-[var(--shadow-card),0_0_40px_color-mix(in_srgb,var(--brand)_10%,transparent)]"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-stone-900/60 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-300 hover:border-brand/30 hover:shadow-[var(--shadow-card),0_0_40px_color-mix(in_srgb,var(--brand)_10%,transparent)]"
             data-benefit-card="true"
             data-tone={benefit.tone}
             initial={reduced ? undefined : { opacity: 0, y: 18 }}

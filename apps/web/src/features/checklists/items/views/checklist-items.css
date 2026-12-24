@@ -125,9 +125,9 @@
 }
 
 .qa-persona-badge--developer {
-  border-color: var(--accent-indigo-glow);
-  background: var(--accent-indigo-light);
-  color: var(--accent-indigo);
+  border-color: var(--border-brand);
+  background: var(--brand-light);
+  color: var(--brand);
 }
 
 .qa-persona-badge--all {

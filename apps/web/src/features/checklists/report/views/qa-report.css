@@ -1,7 +1,7 @@
 /* ── QA report (print page) ──────────────────────────────────────────────────
    One fixed template, two media:
 
-   screen  a document sheet on the app's graphite (or light) desk, following
+   screen  a document sheet on the app's dark (or light) desk, following
            the theme tokens, with a sticky toolbar above it.
    print   A4 paper. The sheet's theme tokens are remapped onto the --print-*
            paper-and-ink tokens (tokens.css), so every rule below renders black

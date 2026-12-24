@@ -49,7 +49,7 @@ export function OAuthLoginView({
   } = useOAuthLoginViewModel(mode);
 
   return (
-    <main className="auth-shell-split auth-shell-minimal relative bg-zinc-50 text-zinc-950 dark:bg-zinc-950 dark:text-zinc-100">
+    <main className="auth-shell-split auth-shell-minimal relative bg-stone-50 text-stone-950 dark:bg-stone-950 dark:text-stone-100">
       <FlowBackground variant="calm" />
       <DitherBackground />
       <PublicSiteNav active="pricing" fixed showActions={false} />
@@ -138,7 +138,7 @@ function LoginCard({
   return (
     <div className="auth-right-panel">
       <motion.div
-        className="auth-card-shell bg-white dark:bg-zinc-900"
+        className="auth-card-shell bg-white dark:bg-stone-900"
         initial={reduced ? undefined : { opacity: 0, y: 14, scale: 0.985 }}
         animate={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}

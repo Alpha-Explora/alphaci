@@ -48,7 +48,7 @@ const BLOB_TONES: Record<BlobTone, string> = {
   violet:
     'bg-[radial-gradient(circle_at_35%_35%,rgba(167,139,250,0.14),rgba(124,58,237,0.05)_60%,transparent_75%)]',
   amber:
-    'bg-[radial-gradient(circle_at_35%_35%,rgba(251,191,36,0.12),rgba(245,158,11,0.04)_60%,transparent_75%)]',
+    'bg-[radial-gradient(circle_at_35%_35%,color-mix(in_srgb,var(--warning)_12%,transparent),color-mix(in_srgb,var(--warning)_4%,transparent)_60%,transparent_75%)]',
   rose: 'bg-[radial-gradient(circle_at_35%_35%,rgba(244,114,182,0.12),rgba(219,39,119,0.04)_60%,transparent_75%)]',
 };
 
@@ -58,7 +58,7 @@ const AVATAR_GRADIENTS: Record<AvatarTone, string> = {
   brand: 'bg-[linear-gradient(135deg,var(--brand),var(--brand-strong))]',
   accent: 'bg-[linear-gradient(135deg,#34d399,#10b981)]',
   violet: 'bg-[linear-gradient(135deg,#a78bfa,#7c3aed)]',
-  amber: 'bg-[linear-gradient(135deg,#fbbf24,#f59e0b)]',
+  amber: 'bg-[linear-gradient(135deg,var(--warning),var(--warning))]',
   rose: 'bg-[linear-gradient(135deg,#f472b6,#db2777)]',
 };
 
@@ -197,7 +197,7 @@ export function ScenePhoto({
     >
       {failed ? (
         <div
-          className="absolute inset-0 bg-[linear-gradient(135deg,#1c1c22,#0f0f13)]"
+          className="absolute inset-0 bg-[linear-gradient(135deg,var(--ink-850),var(--ink-900))]"
           aria-hidden="true"
         />
       ) : (
@@ -212,7 +212,7 @@ export function ScenePhoto({
       )}
       {overlay && (
         <div
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(160deg,rgba(9,9,11,0.3)_0%,color-mix(in_srgb,var(--brand)_6%,transparent)_55%,rgba(9,9,11,0.4)_100%)] mix-blend-multiply"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(160deg,color-mix(in_srgb,var(--ink-950)_30%,transparent)_0%,color-mix(in_srgb,var(--brand)_6%,transparent)_55%,color-mix(in_srgb,var(--ink-950)_40%,transparent)_100%)] mix-blend-multiply"
           aria-hidden="true"
         />
       )}

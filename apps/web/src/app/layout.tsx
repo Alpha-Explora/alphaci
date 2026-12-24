@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Plus_Jakarta_Sans, Outfit } from 'next/font/google';
 import './globals.css';
+import { instanceLabel } from '@/shared/layout/instance-label';
 import { ThemeProvider } from '@/shared/layout/theme-context';
 import { SIDEBAR_PIN_BOOT_SCRIPT } from '@/features/workspace/selection';
 
@@ -28,10 +29,12 @@ const dashDisplayFont = Outfit({
   weight: ['400', '500', '600', '700', '800'],
 });
 
+const siteTitle = instanceLabel() ?? 'ALPHACI CI/CD Platform';
+
 export const metadata: Metadata = {
   title: {
-    default: 'ALPHACI CI/CD Platform',
-    template: '%s | ALPHACI CI/CD Platform',
+    default: siteTitle,
+    template: `%s | ${siteTitle}`,
   },
   description:
     'Internal employee workspace for provisioning GitHub projects with governed CI/CD workflows, starter files, and managed Actions secrets.',
