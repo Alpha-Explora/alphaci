@@ -80,7 +80,7 @@ describe('AuditEventsService', () => {
     );
 
     await expect(
-      service.listProjectEvents({ projectId: 'project-1' }),
+      service.listProjectEvents({ projectIds: ['project-1'] }),
     ).resolves.toEqual({ enabled: false, items: [], next: null });
     expect(repository.listForProject).not.toHaveBeenCalled();
   });
@@ -101,13 +101,13 @@ describe('AuditEventsService', () => {
       );
 
       await service.listProjectEvents({
-        projectId: 'repo-1',
+        projectIds: ['repo-1'],
         deliveryProjectId: 'dp-1',
         before: '2026-06-14T00:00:00.000000Z',
       });
 
       expect(repository.listForProject).toHaveBeenCalledWith({
-        projectId: 'repo-1',
+        projectIds: ['repo-1'],
         deliveryProjectId: 'dp-1',
         limit: 51,
         before: '2026-06-14T00:00:00.000000Z',
@@ -121,7 +121,7 @@ describe('AuditEventsService', () => {
         capabilityResolver,
       );
 
-      await service.listProjectEvents({ projectId: 'repo-1', limit: 5000 });
+      await service.listProjectEvents({ projectIds: ['repo-1'], limit: 5000 });
 
       expect(repository.listForProject).toHaveBeenCalledWith(
         expect.objectContaining({ limit: 101, deliveryProjectId: null }),
@@ -136,7 +136,7 @@ describe('AuditEventsService', () => {
 
       repository.listForProject.mockResolvedValueOnce([row(3), row(2), row(1)]);
       await expect(
-        service.listProjectEvents({ projectId: 'repo-1', limit: 2 }),
+        service.listProjectEvents({ projectIds: ['repo-1'], limit: 2 }),
       ).resolves.toEqual({
         enabled: true,
         items: [row(3), row(2)],
@@ -145,7 +145,7 @@ describe('AuditEventsService', () => {
 
       repository.listForProject.mockResolvedValueOnce([row(3), row(2)]);
       await expect(
-        service.listProjectEvents({ projectId: 'repo-1', limit: 2 }),
+        service.listProjectEvents({ projectIds: ['repo-1'], limit: 2 }),
       ).resolves.toMatchObject({ next: null });
     });
   });

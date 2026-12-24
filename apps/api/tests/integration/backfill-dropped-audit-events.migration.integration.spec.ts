@@ -309,7 +309,7 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
     );
 
     const all = await repository.listForProject({
-      projectId,
+      projectIds: [projectId],
       deliveryProjectId,
       limit: 50,
       before: null,
@@ -328,7 +328,7 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
 
     expect(
       await repository.listForProject({
-        projectId: randomUUID(),
+        projectIds: [randomUUID()],
         deliveryProjectId: randomUUID(),
         limit: 50,
         before: null,
@@ -336,7 +336,7 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
     ).toEqual([]);
 
     const older = await repository.listForProject({
-      projectId,
+      projectIds: [projectId],
       deliveryProjectId,
       limit: 50,
       before: all[1]!.createdAt,
@@ -344,7 +344,7 @@ describeDatabase('backfill_dropped_audit_events migration', () => {
     expect(older.map((row) => row.eventCode)).toEqual(['workflow_pr_created']);
 
     const repoOnly = await repository.listForProject({
-      projectId,
+      projectIds: [projectId],
       deliveryProjectId: null,
       limit: 50,
       before: null,

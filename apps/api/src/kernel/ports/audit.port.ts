@@ -1,3 +1,8 @@
+import type {
+  ProjectAuditCategory,
+  ProjectAuditPerson,
+} from '@alphaci/api-contracts';
+
 export interface AuditEventInput {
   workspaceId?: string | null;
   projectId?: string | null;
@@ -23,9 +28,21 @@ export interface ProjectAuditEventItem extends AuditEventRecord {
   scope: 'repository' | 'project' | 'github';
 }
 
-export interface ProjectAuditQuery {
-  projectId: string;
+export interface ProjectAuditScope {
+  projectIds: readonly string[];
   deliveryProjectId?: string | null;
+}
+
+export interface ProjectAuditFilters {
+  category?: ProjectAuditCategory;
+  actorId?: string;
+  since?: string;
+  search?: string;
+  itemIds?: readonly string[];
+}
+
+export interface ProjectAuditQuery
+  extends ProjectAuditScope, ProjectAuditFilters {
   limit?: number;
   before?: string | null;
 }
@@ -43,6 +60,7 @@ export interface ProjectEventSince {
 
 export interface AuditQueryPort {
   listProjectEvents(query: ProjectAuditQuery): Promise<ProjectAuditPage>;
+  listProjectActors(scope: ProjectAuditScope): Promise<ProjectAuditPerson[]>;
 }
 
 export interface AuditLatestEventQueryPort {

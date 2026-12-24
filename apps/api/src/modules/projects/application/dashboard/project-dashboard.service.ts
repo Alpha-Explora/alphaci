@@ -16,10 +16,6 @@ import {
   NotificationEventPublisher,
 } from '#kernel/events/platform-event-publisher.js';
 import {
-  AUDIT_QUERY_PORT,
-  type AuditQueryPort,
-} from '#kernel/ports/audit.port';
-import {
   CI_TOKEN_STATUS_LOOKUP,
   type CiTokenStatusLookup,
   type ProjectTokenStatus,
@@ -35,12 +31,9 @@ import {
   PROJECT_LINK_PORT,
   type ProjectLinkPort,
 } from '#kernel/ports/project-link.port';
-import { ProjectGithubActivityService } from '../github-activity/project-github-activity.service';
 import { ProjectDashboardSnapshotsRepository } from '../../infrastructure/project-dashboard-snapshots.repository';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import type {
-  ProjectAuditEventsOptions,
-  ProjectAuditEventsResponse,
   ProjectOverviewResponse,
   ProjectSyncSnapshotResponse,
   ProvisionedProjectsResponse,
@@ -73,13 +66,10 @@ export class ProjectDashboardService {
     private readonly dashboardSnapshotsRepository: ProjectDashboardSnapshotsRepository,
     @Inject(PROJECT_LINK_PORT)
     private readonly hierarchyProjectLinkService: ProjectLinkPort,
-    @Inject(AUDIT_QUERY_PORT)
-    private readonly auditQueryPort: AuditQueryPort,
     private readonly auditEventPublisher: AuditEventPublisher,
     private readonly notificationEventPublisher: NotificationEventPublisher,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilityResolver: CapabilityResolverPort,
-    private readonly githubActivity: ProjectGithubActivityService,
   ) {}
 
   listProjects(
@@ -238,66 +228,6 @@ export class ProjectDashboardService {
         },
       },
     };
-  }
-
-  async listProjectAuditEvents(
-    projectId: string,
-    userId: string,
-    options: ProjectAuditEventsOptions = {},
-    oauthToken: string | null = null,
-  ): Promise<ProjectAuditEventsResponse> {
-    const project = await this.projectsRepository.findByIdAndUser(
-      projectId,
-      userId,
-    );
-    if (!project) {
-      throw new NotFoundException('Project not found');
-    }
-
-    const sync =
-      options.before === undefined
-        ? await this.githubActivity.syncIfDue(project, userId, oauthToken)
-        : null;
-
-    const page = await this.auditQueryPort.listProjectEvents({
-      projectId,
-      deliveryProjectId: await this.resolveDeliveryProjectId(projectId),
-      ...(options.limit === undefined ? {} : { limit: options.limit }),
-      before: options.before ?? null,
-    });
-    return {
-      enabled: page.enabled,
-      items: page.items.map((event) => ({
-        id: event.id,
-        eventCode: event.eventCode,
-        message: event.message,
-        actorUserId: event.actorUserId,
-        actorLogin: event.actorLogin,
-        metadata: event.metadata,
-        createdAt: event.createdAt,
-        scope: event.scope,
-      })),
-      next: page.next,
-      ...(sync
-        ? { githubSync: { status: sync.status, syncedAt: sync.syncedAt } }
-        : {}),
-    };
-  }
-
-  private async resolveDeliveryProjectId(
-    projectId: string,
-  ): Promise<string | null> {
-    try {
-      return (
-        (await this.hierarchyProjectLinkService.getProjectFolder(projectId))
-          ?.deliveryProjectId ?? null
-      );
-    } catch (error) {
-      this.logger.warn(
-        `Could not resolve the Project for audit of '${projectId}': ${String(error)}`,
-      );
-      return null;
-    }
   }
 
   async getProjectReference(

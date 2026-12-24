@@ -8,6 +8,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Query,
   Req,
   UnauthorizedException,
   UseGuards,
@@ -28,6 +29,7 @@ import { SetupProjectDto } from './dto/setup-project.dto';
 import { DisconnectProjectDto } from './dto/disconnect-project.dto';
 import { ProjectCiRunsService } from '../application/ci-runs/project-ci-runs.service';
 import type { ProjectAuditEventsOptions } from '../application/lifecycle/projects.service.types';
+import { ProjectAuditService } from '../application/audit/project-audit.service';
 import { ProjectDashboardService } from '../application/dashboard/project-dashboard.service';
 import { ProjectDriftRepairApplicationService } from '../application/drift/project-drift-repair.service';
 import { ProjectLifecycleService } from '../application/lifecycle/project-lifecycle.service';
@@ -35,6 +37,7 @@ import { ProjectPreviewsApplicationService } from '../application/dashboard/proj
 import { ProjectWorkflowsService } from '../application/workflows/project-workflows.service';
 import { QueryString } from '#kernel/http/query-string.decorator';
 import { parseAuditCursor } from '#kernel/rules/audit-cursor.rules';
+import { ListProjectAuditDto } from './dto/list-project-audit.dto';
 import { RepairDriftFindingDto } from './dto/repair-drift-finding.dto';
 import { WorkflowSettingsPreviewDto } from './dto/workflow-settings-preview.dto';
 
@@ -51,6 +54,7 @@ export class ProjectsController {
     private readonly projectWorkflowsService: ProjectWorkflowsService,
     private readonly projectPreviewsApplicationService: ProjectPreviewsApplicationService,
     private readonly projectDriftRepairApplicationService: ProjectDriftRepairApplicationService,
+    private readonly projectAuditService: ProjectAuditService,
   ) {}
 
   @Post()
@@ -360,8 +364,7 @@ export class ProjectsController {
   async listProjectAuditEvents(
     @Req() req: Request,
     @Param('id') id: string,
-    @QueryString('limit') limit?: string,
-    @QueryString('before') before?: string,
+    @Query() query: ListProjectAuditDto,
   ) {
     const userId = req.session.user?.id ?? req.session.userId;
     if (!userId) {
@@ -372,11 +375,15 @@ export class ProjectsController {
       throw new NotFoundException('Project ID is required');
     }
 
-    const options = parseAuditPaging(limit, before);
-    return this.projectDashboardService.listProjectAuditEvents(
+    const { limit, before, search, ...filters } = query;
+    return this.projectAuditService.list(
       id,
       userId,
-      options,
+      {
+        ...parseAuditPaging(limit, before),
+        ...filters,
+        ...(search?.trim() ? { search: search.trim() } : {}),
+      },
       req.session.githubAccessToken ?? null,
     );
   }

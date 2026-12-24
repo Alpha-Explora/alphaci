@@ -1,5 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import type { ProjectAuditPerson } from '@alphaci/api-contracts';
+
 import {
   DEPLOYMENT_CAPABILITY_RESOLVER,
   type CapabilityResolverPort,
@@ -7,10 +9,12 @@ import {
 import type {
   AuditExternalIngestPort,
   AuditLatestEventQueryPort,
+  AuditQueryPort,
   ExternalAuditBatch,
   GithubActivitySyncState,
   ProjectAuditPage,
   ProjectAuditQuery,
+  ProjectAuditScope,
   ProjectEventSince,
 } from '#kernel/ports/audit.port';
 import { formatAuditCursor } from '#kernel/rules/audit-cursor.rules';
@@ -30,7 +34,7 @@ function cursorAfter(
 
 @Injectable()
 export class AuditEventsService
-  implements AuditExternalIngestPort, AuditLatestEventQueryPort
+  implements AuditExternalIngestPort, AuditLatestEventQueryPort, AuditQueryPort
 {
   private readonly logger = new Logger(AuditEventsService.name);
 
@@ -70,7 +74,7 @@ export class AuditEventsService
       MAX_PAGE_SIZE,
     );
     const rows = await this.repository.listForProject({
-      projectId: query.projectId,
+      ...query,
       deliveryProjectId: query.deliveryProjectId ?? null,
       limit: limit + 1,
       before: query.before ?? null,
@@ -81,6 +85,12 @@ export class AuditEventsService
       items,
       next: rows.length > limit ? cursorAfter(items.at(-1)) : null,
     };
+  }
+
+  async listProjectActors(
+    scope: ProjectAuditScope,
+  ): Promise<ProjectAuditPerson[]> {
+    return this.enabled() ? this.repository.listActors(scope) : [];
   }
 
   async findLatestProjectEventTimes(

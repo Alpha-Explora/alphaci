@@ -7,6 +7,11 @@ import {
   type ProjectAuditViewModel,
 } from '../../../../../../src/features/projects/detail/view-models/use-project-audit-view-model';
 import { ApiError } from '../../../../../../src/shared/api/request';
+import { downloadBlob } from '../../../../../../src/shared/browser/download-blob';
+
+jest.mock('../../../../../../src/shared/browser/download-blob', () => ({
+  downloadBlob: jest.fn(),
+}));
 
 jest.mock(
   '../../../../../../src/features/projects/data/projects-repository',
@@ -15,6 +20,7 @@ jest.mock(
   }),
 );
 
+const download = jest.mocked(downloadBlob);
 const repo = projectsRepository as jest.Mocked<typeof projectsRepository>;
 
 function event(id: string, overrides: Record<string, unknown> = {}) {
@@ -81,12 +87,14 @@ afterEach(() => {
 });
 
 describe('useProjectAuditViewModel: GitHub activity', () => {
-  it('exposes the sync state and offers the source filter', async () => {
+  it('exposes the sync state, the people and the repositories', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [PUSH, event('a-1')],
       next: null,
       githubSync: { status: 'ok', syncedAt: '2026-10-02T11:58:00Z' },
+      people: [{ id: 'u-1', login: 'ana' }],
+      repositories: [{ id: 'p1', name: 'shop-web' }],
     } as never);
     await render();
     await poll(() => vm().status === 'ready');
@@ -95,23 +103,18 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
       status: 'ok',
       syncedAt: '2026-10-02T11:58:00Z',
     });
-    expect(vm().showFilters).toBe(true);
-    expect(vm().filter).toBe('all');
-    expect(vm().filteredRows.map((row) => row.id)).toEqual(['gh-1', 'a-1']);
+    expect(vm().people).toEqual([{ id: 'u-1', login: 'ana' }]);
+    expect(vm().repositories).toEqual([{ id: 'p1', name: 'shop-web' }]);
+    expect(vm().rows.map((row) => row.id)).toEqual(['gh-1', 'a-1']);
     expect(vm().rows[0]).toMatchObject({
-      label: 'Pushed 2 commits to dev',
-      actor: 'ana-gh',
+      action: 'Pushed',
+      title: '2 commits to dev',
+      actorLogin: 'ana-gh',
       scope: 'github',
     });
-
-    await act(async () => vm().setFilter('github'));
-    expect(vm().filteredRows.map((row) => row.id)).toEqual(['gh-1']);
-    await act(async () => vm().setFilter('alphaci'));
-    expect(vm().filteredRows.map((row) => row.id)).toEqual(['a-1']);
-    expect(repo.audit).toHaveBeenCalledTimes(1);
   });
 
-  it('offers no filter or sync when the server reports no GitHub sync', async () => {
+  it('offers no sync when the server reports no GitHub sync', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [event('a-1')],
@@ -120,7 +123,6 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
     await render();
     await poll(() => vm().status === 'ready');
     expect(vm().githubSync).toBeNull();
-    expect(vm().showFilters).toBe(false);
   });
 
   it('syncs, then replaces the shown pages with a fresh first page', async () => {
@@ -184,6 +186,103 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
     );
     expect(vm().syncSignInHref).toBe('/login?next=/projects/p1');
     expect(repo.audit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useProjectAuditViewModel: filters and export', () => {
+  const page = (ids: string[], next: string | null = null) =>
+    ({
+      enabled: true,
+      items: ids.map((id) => event(id)),
+      next,
+      repositories: [
+        { id: 'p1', name: 'shop-web' },
+        { id: 'p2', name: 'shop-api' },
+      ],
+    }) as never;
+
+  it('asks the server, and keeps the filters on older pages', async () => {
+    repo.audit
+      .mockResolvedValueOnce(page(['a-1']))
+      .mockResolvedValueOnce(page(['b-2'], 'cursor'))
+      .mockResolvedValueOnce(page(['b-1']));
+    await render();
+    await poll(() => vm().status === 'ready');
+    await act(async () => vm().setFilters({ category: 'qa', actorId: 'u-1' }));
+    await poll(() => vm().rows[0]?.id === 'b-2');
+    expect(vm().narrowed).toBe(true);
+    expect(vm().refreshing).toBe(false);
+    await act(async () => vm().loadMore());
+    expect(repo.audit).toHaveBeenLastCalledWith('p1', {
+      limit: 50,
+      category: 'qa',
+      actorId: 'u-1',
+      before: 'cursor',
+    });
+    expect(vm().rows.map((row) => row.id)).toEqual(['b-2', 'b-1']);
+  });
+
+  it('waits for typing to stop, and shows the last search only', async () => {
+    jest.useFakeTimers();
+    repo.audit.mockResolvedValue(page(['a-1']));
+    await render();
+    await act(async () => vm().setFilters({ search: 'ca' }));
+    await act(async () => vm().setFilters({ search: 'card ' }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(299);
+    });
+    expect(repo.audit).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1);
+    });
+    expect(repo.audit).toHaveBeenCalledTimes(2);
+    expect(repo.audit).toHaveBeenLastCalledWith('p1', {
+      limit: 50,
+      search: 'card',
+    });
+  });
+
+  it('keeps the rows and says so when a filter fails', async () => {
+    repo.audit
+      .mockResolvedValueOnce(page(['a-1']))
+      .mockRejectedValueOnce(new Error('x'));
+    await render();
+    await poll(() => vm().status === 'ready');
+    await act(async () => vm().setFilters({ category: 'code' }));
+    await poll(() => vm().filterError !== null);
+    expect(vm().rows).toHaveLength(1);
+  });
+
+  it('syncs every repository of the Project', async () => {
+    repo.audit.mockResolvedValue(page(['a-1']));
+    repo.syncAudit.mockResolvedValue({});
+    await render();
+    await poll(() => vm().status === 'ready');
+    await act(async () => vm().syncNow());
+    expect(repo.syncAudit.mock.calls).toEqual([['p1'], ['p2']]);
+  });
+
+  it('exports every page the filters match', async () => {
+    repo.audit
+      .mockResolvedValueOnce(page(['a-2'], 'c-1'))
+      .mockResolvedValueOnce(page(['a-2'], 'c-1'))
+      .mockResolvedValueOnce(page(['a-1']));
+    await render();
+    await poll(() => vm().status === 'ready');
+    await act(async () => vm().exportCsv('acme/shop'));
+    expect(download).toHaveBeenCalledWith(
+      expect.stringMatching(/^acme-shop-audit-\d{4}-\d{2}-\d{2}\.csv$/),
+      expect.any(Blob),
+    );
+    expect(repo.audit).toHaveBeenLastCalledWith('p1', {
+      limit: 100,
+      before: 'c-1',
+    });
+    expect(vm().exportNote).toBeNull();
+
+    repo.audit.mockRejectedValueOnce(new Error('x'));
+    await act(async () => vm().exportCsv('acme/shop'));
+    expect(vm().exportNote).toContain('could not be made');
   });
 });
 

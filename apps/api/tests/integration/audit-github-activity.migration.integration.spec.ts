@@ -124,7 +124,7 @@ describeDatabase('audit_github_activity migration', () => {
     );
 
     const rows = await repository.listForProject({
-      projectId,
+      projectIds: [projectId],
       deliveryProjectId: null,
       limit: 50,
       before: null,

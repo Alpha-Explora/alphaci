@@ -31,6 +31,11 @@ const FORCED_SYNC_BUDGET_MS = 10_000;
 const MAX_ENRICHMENT_CALLS = 15;
 const ENRICHMENT_CONCURRENCY = 5;
 
+export type GithubActivityRepository = Pick<
+  ProvisionedProjectRow,
+  'id' | 'repo_full_name' | 'workspace_id'
+>;
+
 export interface GithubSyncResult extends ProjectGithubSyncStatus {
   ingested: number | null;
 }
@@ -80,7 +85,7 @@ export class ProjectGithubActivityService {
   }
 
   async syncIfDue(
-    project: ProvisionedProjectRow,
+    project: GithubActivityRepository,
     userId: string,
     oauthToken: string | null,
     options: { force?: boolean; budgetMs?: number } = {},
@@ -152,7 +157,7 @@ export class ProjectGithubActivityService {
 
   private start(
     repo: string,
-    project: ProvisionedProjectRow,
+    project: GithubActivityRepository,
     userId: string,
     oauthToken: string | null,
     etag: string | null,
@@ -184,7 +189,7 @@ export class ProjectGithubActivityService {
 
   private async sync(
     repo: string,
-    project: ProvisionedProjectRow,
+    project: GithubActivityRepository,
     userId: string,
     oauthToken: string | null,
     etag: string | null,

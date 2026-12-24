@@ -84,7 +84,7 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | | Manage Environment Variables | Restricted | Restricted | **Full Access** | `canManageEnvVars(appRole)` (admin, member) → 403 `ENV_VARS_ROLE_FORBIDDEN`. Product owners and QA do not see the tab |
 | **Drift repair** | Mark ignored, rotate CI token, detach target, repair CI API URL, repair branch protection | **Allowed** | Restricted | Restricted | `canManageProjectLifecycle` / `canRepairBranchProtection` (lead, admin) → 403 `PROJECT_ROLE_FORBIDDEN` |
 | | Regenerate workflow preview, open workflow update PR | Allowed | Restricted | Allowed | `canCreatePullRequest(role, dev, …)` |
-| **Audit** | View a repository's Audit tab, force a GitHub sync | Can View | Can View | Can View | `GET /projects/:id/audit` and `POST /projects/:id/audit/sync`: anyone who can see the repository (`findByIdAndUser`), 404 otherwise; Project-level requirement events appear on every repository of the Project (`scope: 'project'`) |
+| **Audit** | View a Project's Audit tab, force a GitHub sync | Can View | Can View | Can View | `GET /projects/:id/audit` and `POST /projects/:id/audit/sync`: anyone who can see the repository (`findByIdAndUser`), 404 otherwise; the trail covers the repositories of the Project the viewer can see, plus Project-level events (`scope: 'project'`) |
 | **Team Administration** | Manage Members & Workspace Roles | **Full Access** | Restricted | Restricted | `group-members.service.ts` (`assertGroupManagerOrPlatformAdmin`) |
 | **Inbox & Notifications** | "Project created" | **Yes** | No | **Yes** | `project_created` |
 | | "QA failed" (story returned to the Developers) | Yes | No (Sender) | **Yes** | `qa.item.failed`: repository owner, workspace leads, every Developer |

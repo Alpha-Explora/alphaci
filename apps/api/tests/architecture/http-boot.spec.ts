@@ -154,8 +154,8 @@ const { ProjectGithubActivityService } =
 const { ProjectBranchProtectionService } =
   require('../../src/modules/projects/application/branch-protection/project-branch-protection.service.js') as typeof import('../../src/modules/projects/application/branch-protection/project-branch-protection.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { ProjectDashboardService } =
-  require('../../src/modules/projects/application/dashboard/project-dashboard.service.js') as typeof import('../../src/modules/projects/application/dashboard/project-dashboard.service.js');
+const { ProjectAuditService } =
+  require('../../src/modules/projects/application/audit/project-audit.service.js') as typeof import('../../src/modules/projects/application/audit/project-audit.service.js');
 
 describe('HTTP application boot', () => {
   it('initializes the real Express middleware and serves health without a DB', async () => {
@@ -657,7 +657,7 @@ describe('HTTP application boot', () => {
       const activity = app.get(ProjectGithubActivityService, {
         strict: false,
       });
-      const dashboard = app.get(ProjectDashboardService, { strict: false });
+      const audit = app.get(ProjectAuditService, { strict: false });
       const protection = app.get(ProjectBranchProtectionService, {
         strict: false,
       });
@@ -665,7 +665,7 @@ describe('HTTP application boot', () => {
       expect(typeof ingest.ingestExternalEvents).toBe('function');
       expect((activity as unknown as { ingest?: unknown }).ingest).toBe(ingest);
       expect(
-        (dashboard as unknown as { githubActivity?: unknown }).githubActivity,
+        (audit as unknown as { githubActivity?: unknown }).githubActivity,
       ).toBe(activity);
       expect(
         (protection as unknown as { auditEventPublisher?: unknown })

@@ -18,6 +18,7 @@ import { ProjectsController } from './projects.controller.js';
 import { ProjectCiRunsService } from '../application/ci-runs/project-ci-runs.service.js';
 import { ProjectPreviewsService } from '../application/dashboard/project-previews.query-service.js';
 import { ProjectDriftRepairService } from '../application/drift/project-drift-repair.handler.js';
+import { ProjectAuditService } from '../application/audit/project-audit.service.js';
 import { ProjectDashboardService } from '../application/dashboard/project-dashboard.service.js';
 import { ProjectPreviewsApplicationService } from '../application/dashboard/project-previews.service.js';
 import { ProjectDriftRepairApplicationService } from '../application/drift/project-drift-repair.service.js';
@@ -34,8 +35,8 @@ type ProjectsService = Pick<
     | 'getProjectOverview'
     | 'getProjectReference'
     | 'syncProjectSnapshot'
-    | 'listProjectAuditEvents'
   > &
+  Pick<ProjectAuditService, 'list'> &
   Pick<
     ProjectWorkflowsService,
     | 'getWorkflowSettings'
@@ -162,7 +163,7 @@ const makeProjectsService = () =>
       pullRequestUrl: 'https://github.com/testuser/orders-api/pull/42',
       status: 'created',
     }),
-    listProjectAuditEvents: jest.fn().mockResolvedValue({
+    list: jest.fn().mockResolvedValue({
       enabled: true,
       items: [],
     }),
@@ -260,6 +261,7 @@ describe('ProjectsController', () => {
       providers: [
         { provide: ProjectLifecycleService, useValue: service },
         { provide: ProjectDashboardService, useValue: service },
+        { provide: ProjectAuditService, useValue: service },
         { provide: ProjectWorkflowsService, useValue: service },
         ProjectPreviewsApplicationService,
         ProjectDriftRepairApplicationService,
@@ -625,14 +627,10 @@ describe('ProjectsController', () => {
     const result = await controller.listProjectAuditEvents(
       makeRequest(fakeUser),
       'project-1',
+      {},
     );
 
-    expect(service.listProjectAuditEvents).toHaveBeenCalledWith(
-      'project-1',
-      'user-1',
-      {},
-      null,
-    );
+    expect(service.list).toHaveBeenCalledWith('project-1', 'user-1', {}, null);
     expect(result).toMatchObject({
       enabled: true,
       items: [],
@@ -643,14 +641,38 @@ describe('ProjectsController', () => {
     await controller.listProjectAuditEvents(
       makeRequest(fakeUser),
       'project-1',
-      '500',
-      '2026-10-01T10:00:00.123456Z',
+      { limit: '500', before: '2026-10-01T10:00:00.123456Z' },
     );
 
-    expect(service.listProjectAuditEvents).toHaveBeenCalledWith(
+    expect(service.list).toHaveBeenCalledWith(
       'project-1',
       'user-1',
       { limit: 100, before: '2026-10-01T10:00:00.123456Z' },
+      null,
+    );
+  });
+
+  it('passes the audit filters through and drops a blank search', async () => {
+    await controller.listProjectAuditEvents(
+      makeRequest(fakeUser),
+      'project-1',
+      { category: 'qa', search: ' card ' },
+    );
+    expect(service.list).toHaveBeenLastCalledWith(
+      'project-1',
+      'user-1',
+      { category: 'qa', search: 'card' },
+      null,
+    );
+    await controller.listProjectAuditEvents(
+      makeRequest(fakeUser),
+      'project-1',
+      { search: '  ' },
+    );
+    expect(service.list).toHaveBeenLastCalledWith(
+      'project-1',
+      'user-1',
+      {},
       null,
     );
   });
@@ -662,11 +684,10 @@ describe('ProjectsController', () => {
     await controller.listProjectAuditEvents(
       makeRequest(fakeUser),
       'project-1',
-      undefined,
-      cursor,
+      { before: cursor },
     );
 
-    expect(service.listProjectAuditEvents).toHaveBeenCalledWith(
+    expect(service.list).toHaveBeenCalledWith(
       'project-1',
       'user-1',
       { before: cursor },
@@ -686,12 +707,10 @@ describe('ProjectsController', () => {
     ],
   ])('rejects %s with 400', async (_label, limit, before) => {
     await expect(
-      controller.listProjectAuditEvents(
-        makeRequest(fakeUser),
-        'project-1',
-        limit,
-        before,
-      ),
+      controller.listProjectAuditEvents(makeRequest(fakeUser), 'project-1', {
+        ...(limit ? { limit } : {}),
+        ...(before ? { before } : {}),
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -752,7 +771,7 @@ describe('ProjectsController', () => {
     ['drift detection', () => controller.runDriftDetection(makeRequest(), '')],
     [
       'audit events',
-      () => controller.listProjectAuditEvents(makeRequest(), ''),
+      () => controller.listProjectAuditEvents(makeRequest(), '', {}),
     ],
     ['disconnect', () => controller.disconnectProject(makeRequest(), '')],
   ])(
@@ -828,7 +847,8 @@ describe('ProjectsController', () => {
     ],
     [
       'audit events',
-      () => controller.listProjectAuditEvents(makeUnauthRequest(), 'project-1'),
+      () =>
+        controller.listProjectAuditEvents(makeUnauthRequest(), 'project-1', {}),
     ],
     [
       'disconnect',

@@ -35,6 +35,8 @@ import { ProjectPreviewsService } from './application/dashboard/project-previews
 import { DeployCommitMessages } from './application/dashboard/deploy-commit-messages';
 import { UrlEmbeddabilityProbe } from './application/dashboard/url-embeddability.probe';
 import { ProjectDriftRepairService } from './application/drift/project-drift-repair.handler';
+import { ProjectAuditService } from './application/audit/project-audit.service';
+import { AuditStoriesRepository } from './infrastructure/audit-stories.repository';
 import { ProjectDashboardService } from './application/dashboard/project-dashboard.service';
 import { ProjectDriftRepairApplicationService } from './application/drift/project-drift-repair.service';
 import {
@@ -105,6 +107,8 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     DeliveryProjectRepositoryProvisioningAdapter,
     SonarCloudSetupService,
     ProjectDashboardService,
+    ProjectAuditService,
+    AuditStoriesRepository,
     ProjectWorkflowsService,
     ProjectPreviewsApplicationService,
     ProjectDriftRepairApplicationService,

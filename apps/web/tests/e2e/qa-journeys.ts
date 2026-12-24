@@ -3949,17 +3949,12 @@ async function capabilityAbsentHidesQa({
 
   await tabs.getByRole('tab', { name: 'Audit', exact: true }).click();
   const trail = page.locator('section.audit-trail');
-  const rows = trail.locator('li.audit-trail__row');
+  const rows = trail.locator('tr.audit-trail__row');
   await eventually('two audit rows', async () => (await rows.count()) === 2);
   await expectText(
     rows.nth(0),
     'Requirement added',
     'the newest event, in words',
-  );
-  await expectText(
-    rows.nth(0).locator('.audit-trail__tag'),
-    'Project',
-    'the Project tag',
   );
   await expectText(
     rows.nth(0).locator('.audit-trail__actor'),
@@ -3974,7 +3969,7 @@ async function capabilityAbsentHidesQa({
     await rows.nth(0).locator('time').getAttribute('title'),
     'the exact time on hover',
   );
-  await expectText(rows.nth(1), 'Pull request merged', 'the second event');
+  await expectText(rows.nth(1), 'Merged', 'the second event');
   await trail.getByRole('button', { name: 'Load more' }).click();
   await eventually(
     'the older page appended',
@@ -3983,7 +3978,7 @@ async function capabilityAbsentHidesQa({
   await expectText(rows.nth(2), 'Repository created', 'the oldest event');
   await expectText(
     rows.nth(2).locator('.audit-trail__actor'),
-    'System',
+    'AlphaCI',
     'a system event',
   );
   await absent(

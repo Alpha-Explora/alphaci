@@ -3,6 +3,7 @@ import type {
   DeploymentProvisioningResult,
 } from './deployment-provisioning.js';
 import type { OnpremAssignmentRequestConfig } from './onprem.js';
+import type { AppRole } from './session.js';
 import type { DeploymentTargetSummary } from './deployment-targets.js';
 import type { EnvVarMetadata } from './env-vars.js';
 import type {
@@ -166,6 +167,21 @@ export interface ProjectSyncSnapshotResponse {
   overview: ProjectOverviewResponse;
 }
 
+export type ProjectAuditCategory =
+  'stories' | 'qa' | 'release' | 'code' | 'settings';
+
+export interface ProjectAuditPerson {
+  id: string;
+  login: string;
+  avatarUrl: string | null;
+  role: AppRole;
+}
+
+export interface ProjectAuditRepository {
+  id: string;
+  name: string;
+}
+
 export interface ProjectAuditEvent {
   id: string;
   eventCode: string;
@@ -175,6 +191,8 @@ export interface ProjectAuditEvent {
   metadata: Record<string, unknown>;
   createdAt: string;
   scope: 'repository' | 'project' | 'github';
+  subject?: string | null;
+  repository?: string | null;
 }
 
 export interface ProjectGithubSyncStatus {
@@ -186,6 +204,8 @@ export interface ProjectAuditEventsResponse {
   enabled: boolean;
   items: ProjectAuditEvent[];
   next: string | null;
+  people?: ProjectAuditPerson[];
+  repositories?: ProjectAuditRepository[];
   githubSync?: ProjectGithubSyncStatus;
 }
 

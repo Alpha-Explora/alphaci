@@ -351,7 +351,7 @@ describe('isAboutOneRepository', () => {
   it('is false for the tabs that cover the whole Project', () => {
     expect(
       PROJECT_DETAIL_TABS.filter((tab) => !isAboutOneRepository(tab)),
-    ).toEqual(['board', 'qa', 'po', 'history']);
+    ).toEqual(['board', 'qa', 'po', 'audit', 'history']);
   });
 });
 

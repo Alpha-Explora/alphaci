@@ -538,7 +538,7 @@ describe('the Filter menu', () => {
         new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }),
       );
     });
-    expect(host.querySelector('.board-menu__panel')).toBeNull();
+    expect(host.querySelector('.tool-menu__panel')).toBeNull();
     expect(document.activeElement).toBe(button('Filter, 1 on'));
     expect(cardIn('To do')).toBeNull();
     await settle(() => button('List').click());

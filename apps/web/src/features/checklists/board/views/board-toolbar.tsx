@@ -1,13 +1,20 @@
 'use client';
 
+import {
+  FilterIcon,
+  MenuChoice,
+  ToolMenu,
+  ToolSearch,
+  ViewIcon,
+} from '@/shared/ui/tool-bar';
+
 import { QaImportControl } from '../../importing';
 import { BOARD_GROUPINGS } from '../../model/board-lane-rules';
 import { boardDone, type BoardView } from '../../model/board-list-rules';
 import { versionTitle, type ProjectBoard } from '../../model/board-rules';
 import { useBoardGrouping } from '../view-models/use-board-layout';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
-import { FilterIcon, PlusIcon, SearchIcon, ViewIcon } from './board-icons';
-import { BoardToolMenu, MenuChoice } from './board-tool-menu';
+import { PlusIcon } from './board-icons';
 
 const VIEWS: ReadonlyArray<{ id: BoardView; label: string }> = [
   { id: 'board', label: 'Board' },
@@ -41,28 +48,13 @@ function ViewSwitch({
   );
 }
 
-function SearchField({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
-  return (
-    <label className="board-search">
-      <SearchIcon />
-      <input
-        type="search"
-        aria-label="Search stories"
-        placeholder="Search"
-        value={vm.filters.search}
-        onChange={(event) => vm.setFilters({ search: event.target.value })}
-      />
-    </label>
-  );
-}
-
 function FilterTool({
   vm: { filters, setFilters },
   board,
 }: Readonly<{ vm: ProjectBoardViewModel; board: ProjectBoard }>) {
   const count = Number(filters.mine) + Number(filters.featureId !== '');
   return (
-    <BoardToolMenu label="Filter" icon={<FilterIcon />} count={count}>
+    <ToolMenu label="Filter" icon={<FilterIcon />} count={count}>
       {() => (
         <>
           <MenuChoice
@@ -85,7 +77,7 @@ function FilterTool({
           )}
         </>
       )}
-    </BoardToolMenu>
+    </ToolMenu>
   );
 }
 
@@ -94,7 +86,7 @@ function ViewTool({
 }: Readonly<{ editColumns: (() => void) | null }>) {
   const [grouping, setGrouping] = useBoardGrouping();
   return (
-    <BoardToolMenu label="View" icon={<ViewIcon />}>
+    <ToolMenu label="View" icon={<ViewIcon />}>
       {(close) => (
         <>
           <p>Group into rows by</p>
@@ -126,7 +118,7 @@ function ViewTool({
           ) : null}
         </>
       )}
-    </BoardToolMenu>
+    </ToolMenu>
   );
 }
 
@@ -171,14 +163,18 @@ export function BoardToolbar({
   const { canManage } = board.permissions;
   const canWrite = canManage && board.iteration.status === 'active';
   return (
-    <div className="board-toolbar">
-      <h2 className="board-toolbar__title">
+    <div className="tool-bar">
+      <h2 className="tool-bar__title">
         {versionTitle(board.iteration.versionLabel)}
       </h2>
-      <span className="board-toolbar__done">{boardDone(board)}</span>
+      <span className="tool-bar__note">{boardDone(board)}</span>
       <ViewSwitch view={view} onView={onView} />
-      <div className="board-toolbar__tools">
-        <SearchField vm={vm} />
+      <div className="tool-bar__tools">
+        <ToolSearch
+          aria-label="Search stories"
+          value={vm.filters.search}
+          onChange={(event) => vm.setFilters({ search: event.target.value })}
+        />
         <FilterTool vm={vm} board={board} />
         {view === 'board' ? (
           <ViewTool editColumns={canManage ? actions.editColumns : null} />

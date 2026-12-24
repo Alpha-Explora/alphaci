@@ -1,20 +1,15 @@
 import {
   appendAuditPage,
-  auditActorLabel,
   auditEmptyMessage,
-  auditEventLabel,
-  auditFilterEmptyMessage,
   auditPushCommits,
   auditRelativeTime,
   auditSyncButtonLabel,
   auditSyncLine,
-  filterAuditRows,
-  githubEventLabel,
   normalizeAuditPage,
   pushCommitsToggleLabel,
-  showAuditFilters,
 } from '../../../../../../src/features/projects/detail/model/audit-event-rules';
 
+import { auditEventLabel } from '../../../../../../src/features/projects/detail/model/audit-label-rules';
 import type { ProjectAuditEvent } from '../../../../../../src/shared/api/contracts';
 
 const NOW = Date.parse('2026-10-02T12:00:00.000Z');
@@ -46,13 +41,13 @@ describe('auditEventLabel', () => {
     ['pull_request_merged', 'Pull request merged'],
     ['workflow_pr_created', 'Workflow update pull request opened'],
     ['qa.run.created', 'QA testing started'],
-    ['qa.item.status_changed', 'QA item status changed'],
+    ['qa.item.status_changed', 'QA result changed'],
     ['qa.automation.dispatched', 'Automated tests started'],
     ['qa.promotion.merged', 'Merged to main'],
     ['qa.requirement.created', 'Requirement added'],
     ['qa.requirement.updated', 'Requirement updated'],
     ['qa.requirement.archived', 'Requirement archived'],
-    ['qa.requirement.progress_changed', 'Requirement progress changed'],
+    ['qa.requirement.progress_changed', 'Story progress changed'],
     ['qa.checklist.shared', 'Checklist shared'],
     ['hierarchy.delivery_project.created', 'Project created'],
   ])('labels %s', (code, label) => {
@@ -81,15 +76,6 @@ describe('auditEventLabel', () => {
   });
 });
 
-describe('auditActorLabel', () => {
-  it('shows the login, else System', () => {
-    expect(auditActorLabel('ana')).toBe('ana');
-    expect(auditActorLabel(null)).toBe('System');
-    expect(auditActorLabel(undefined)).toBe('System');
-    expect(auditActorLabel(' ')).toBe('System');
-  });
-});
-
 describe('auditRelativeTime', () => {
   it.each([
     ['2026-10-02T11:59:40.000Z', 'just now'],
@@ -115,9 +101,14 @@ describe('normalizeAuditPage', () => {
       {
         id: 'ev-1',
         eventCode: 'pull_request_merged',
-        label: 'Pull request merged',
-        detail: 'Merged pull request #12 into dev.',
-        actor: 'ana',
+        action: 'Merged',
+        tone: 'code',
+        title: 'Pull request',
+        detail: null,
+        reference: null,
+        actorId: 'u-1',
+        actorLogin: 'ana',
+        actorRole: null,
         createdAt: '2026-10-02T11:55:00.123456+00:00',
         scope: 'repository',
         restored: false,
@@ -169,86 +160,14 @@ describe('auditEmptyMessage', () => {
       'Audit recording is turned off for this deployment.',
     );
     expect(auditEmptyMessage(true)).toBe('No activity recorded yet.');
+    expect(auditEmptyMessage(true, true)).toBe(
+      'Nothing matches these filters.',
+    );
   });
 });
 
-describe('githubEventLabel', () => {
-  it.each([
-    ['github.push', { branch: 'dev', size: 3 }, 'Pushed 3 commits to dev'],
-    ['github.push', { branch: 'dev', size: 1 }, 'Pushed 1 commit to dev'],
-    [
-      'github.push',
-      { branch: 'uat', size: 2, forced: true },
-      'Force-pushed 2 commits to uat',
-    ],
-    [
-      'github.push',
-      { branch: 'main', size: 0, forced: true },
-      'Force-pushed to main',
-    ],
-    [
-      'github.push',
-      { branch: 'dev', commits: [{ sha: 'a'.repeat(40), message: 'x' }] },
-      'Pushed 1 commit to dev',
-    ],
-    ['github.push', {}, 'Pushed'],
-    [
-      'github.pull_request.opened',
-      { number: 12, title: 'Add checkout' },
-      'Opened pull request #12: Add checkout',
-    ],
-    ['github.pull_request.opened', { number: 12 }, 'Opened pull request #12'],
-    [
-      'github.pull_request.merged',
-      { number: 12, base: 'uat' },
-      'Merged pull request #12 into uat',
-    ],
-    ['github.pull_request.merged', {}, 'Merged a pull request'],
-    ['github.pull_request.closed', { number: 12 }, 'Closed pull request #12'],
-    [
-      'github.pull_request.reopened',
-      { number: 12 },
-      'Reopened pull request #12',
-    ],
-    [
-      'github.pull_request.reviewed',
-      { number: 12, state: 'approved' },
-      'Reviewed pull request #12 (approved)',
-    ],
-    [
-      'github.pull_request.reviewed',
-      { number: 12, state: 'CHANGES_REQUESTED' },
-      'Reviewed pull request #12 (changes requested)',
-    ],
-    [
-      'github.pull_request.reviewed',
-      { number: 12 },
-      'Reviewed pull request #12',
-    ],
-    [
-      'github.branch.created',
-      { branch: 'feature/x' },
-      'Created branch feature/x',
-    ],
-    [
-      'github.branch.deleted',
-      { ref: 'refs/heads/feature/x' },
-      'Deleted branch feature/x',
-    ],
-    ['github.branch.created', {}, 'Created branch'],
-    ['github.tag.created', { tag: 'v1.2.0' }, 'Created tag v1.2.0'],
-    ['github.tag.deleted', { ref: 'refs/tags/v1.2.0' }, 'Deleted tag v1.2.0'],
-  ])('%s %j -> %s', (code, metadata, label) => {
-    expect(githubEventLabel(code, metadata)).toBe(label);
-  });
-
-  it('is null for a code that is not a known GitHub one', () => {
-    expect(githubEventLabel('pull_request_merged', {})).toBeNull();
-    expect(githubEventLabel('github.release.published', {})).toBeNull();
-    expect(githubEventLabel('github.push', null)).toBe('Pushed');
-  });
-
-  it('gives an unknown github code a family label', () => {
+describe('GitHub codes nobody listed', () => {
+  it('get a family label', () => {
     expect(auditEventLabel('github.pull_request.labeled', null)).toBe(
       'Pull request activity on GitHub',
     );
@@ -305,9 +224,9 @@ describe('normalizeAuditPage: GitHub activity', () => {
       next: null,
     }).items;
     expect(row).toMatchObject({
-      label: 'Pushed 3 commits to dev',
-      detail: null,
-      actor: 'ana-gh',
+      action: 'Pushed',
+      title: '3 commits to dev',
+      actorLogin: 'ana-gh',
       scope: 'github',
       moreCommits: 1,
     });
@@ -326,7 +245,7 @@ describe('normalizeAuditPage: GitHub activity', () => {
       ],
       next: null,
     }).items;
-    expect(row.actor).toBe('ana');
+    expect(row.actorLogin).toBe('ana');
     expect(row.commits).toEqual([]);
   });
 
@@ -402,57 +321,9 @@ describe('auditSyncLine', () => {
   });
 });
 
-describe('the source filter', () => {
-  const rows = normalizeAuditPage({
-    enabled: true,
-    items: [
-      wire({
-        id: 'gh',
-        eventCode: 'github.push',
-        scope: 'github',
-        metadata: { branch: 'dev', size: 1 },
-      }),
-      wire({ id: 'app' }),
-      wire({
-        id: 'proj',
-        scope: 'project',
-        eventCode: 'qa.requirement.created',
-      }),
-    ],
-    next: null,
-  }).items;
-
-  it("keeps everything, only ALPHACI's own events, or only GitHub's", () => {
-    expect(filterAuditRows(rows, 'all').map((row) => row.id)).toEqual([
-      'gh',
-      'app',
-      'proj',
-    ]);
-    expect(filterAuditRows(rows, 'alphaci').map((row) => row.id)).toEqual([
-      'app',
-      'proj',
-    ]);
-    expect(filterAuditRows(rows, 'github').map((row) => row.id)).toEqual([
-      'gh',
-    ]);
-  });
-
-  it('is offered once the trail can hold GitHub activity', () => {
-    expect(showAuditFilters(rows, null)).toBe(true);
-    expect(showAuditFilters(rows.slice(1), null)).toBe(false);
-    expect(showAuditFilters([], { status: 'ok', syncedAt: null })).toBe(true);
-  });
-
-  it('words an empty filter and the push disclosure', () => {
-    expect(auditFilterEmptyMessage('github')).toBe(
-      'No GitHub activity among the loaded events.',
-    );
-    expect(auditFilterEmptyMessage('alphaci')).toBe(
-      'No ALPHACI events among the loaded events.',
-    );
-    expect(auditFilterEmptyMessage('all')).toBe('No activity recorded yet.');
-    expect(pushCommitsToggleLabel(3, false)).toBe('3 commits');
-    expect(pushCommitsToggleLabel(1, false)).toBe('1 commit');
-    expect(pushCommitsToggleLabel(3, true)).toBe('Hide commits');
+describe('the push disclosure', () => {
+  it('offers to show the commits, then to hide them', () => {
+    expect(pushCommitsToggleLabel(false)).toBe('Show commits');
+    expect(pushCommitsToggleLabel(true)).toBe('Hide commits');
   });
 });

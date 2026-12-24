@@ -1,4 +1,5 @@
 import type {
+  ProjectAuditCategory,
   AppRole,
   CapabilitiesResponse as ApiCapabilitiesResponse,
   ClientCompositionInfo as ApiClientCompositionInfo,
@@ -226,6 +227,11 @@ export interface ProjectCommitsPageRequest {
 export interface ProjectAuditPageRequest {
   limit?: number;
   before?: string | null;
+  category?: ProjectAuditCategory;
+  actorId?: string;
+  repositoryId?: string;
+  since?: string;
+  search?: string;
 }
 
 export interface SetupProjectRequest extends Omit<
@@ -239,8 +245,11 @@ export type {
   CreateProjectResponse,
   DeploymentTargetSummary,
   DisconnectProjectResponse,
+  ProjectAuditCategory,
   ProjectAuditEvent,
   ProjectAuditEventsResponse,
+  ProjectAuditPerson,
+  ProjectAuditRepository,
   ProjectCommit,
   ProjectCommitsResponse,
   ProjectDashboardSnapshot,

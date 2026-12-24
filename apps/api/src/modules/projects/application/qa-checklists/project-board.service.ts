@@ -50,6 +50,7 @@ import {
 } from './qa-requirements.service';
 
 export const PROJECT_STORY_ASSIGNED_EVENT = 'project.story.assigned';
+const STORY_MOVED_EVENT = 'project.story.moved';
 const COLUMNS_CHANGED_EVENT = 'project.board.columns_changed';
 
 const TEAM_ROLES: ReadonlySet<PlatformAppRole> = new Set([
@@ -229,6 +230,35 @@ export class ProjectBoardService {
       story.id,
       state.stored.length > 0 ? target.id : null,
     );
+    const from = columnOf(state.columns, stage, story.column_id);
+    if (target.stage === stage && target.id !== from.id) {
+      await this.recordStory(STORY_MOVED_EVENT, state, story, actor, {
+        message: `"${story.title}" moved to ${target.name}`,
+        metadata: { fromColumn: from.name, toColumn: target.name },
+      });
+    }
+  }
+
+  private async recordStory(
+    eventCode: string,
+    state: BoardState,
+    story: BoardStoryRow,
+    actor: RequirementActorContext,
+    event: { message: string; metadata: Record<string, unknown> },
+  ): Promise<void> {
+    await this.audit.recordBestEffort({
+      workspaceId: state.project.groupId,
+      actorUserId: actor.userId,
+      eventCode,
+      message: event.message,
+      metadata: {
+        deliveryProjectId: state.project.deliveryProjectId,
+        itemId: story.id,
+        itemTitle: story.title,
+        featureName: story.requirement_name,
+        ...event.metadata,
+      },
+    });
   }
 
   private moveRefused(target: BoardStage) {
@@ -254,6 +284,8 @@ export class ProjectBoardService {
     }
     if (!assigneeId) {
       await this.board.setAssignee(story.id, null);
+      if (story.assignee_id)
+        await this.recordAssignee(state, story, actor, null);
       return;
     }
     const people = await this.listPeople(state.project);
@@ -265,8 +297,23 @@ export class ProjectBoardService {
       );
     }
     await this.board.setAssignee(story.id, assignee);
-    if (assignee.id !== story.assignee_id)
-      await this.notifyAssignee(state.project, story, assignee.id, actor);
+    if (assignee.id === story.assignee_id) return;
+    await this.recordAssignee(state, story, actor, assignee.login);
+    await this.notifyAssignee(state.project, story, assignee.id, actor);
+  }
+
+  private recordAssignee(
+    state: BoardState,
+    story: BoardStoryRow,
+    actor: RequirementActorContext,
+    login: string | null,
+  ): Promise<void> {
+    return this.recordStory(PROJECT_STORY_ASSIGNED_EVENT, state, story, actor, {
+      message: login
+        ? `"${story.title}" assigned to @${login}`
+        : `"${story.title}" assigned to nobody`,
+      metadata: { fromAssignee: story.assignee_login, toAssignee: login },
+    });
   }
 
   private async notifyAssignee(
