@@ -168,6 +168,47 @@ describe('ProjectBoardService', () => {
     expect(board.setColumn).toHaveBeenCalledWith('story-1', 'c-review');
   });
 
+  it('records a move between columns of one stage, once', async () => {
+    const { service, audit } = setup({
+      columns: OWN_COLUMNS,
+      story: { progress: 'in_progress', column_id: 'c-build' },
+    });
+    await service.updateCard(DP, 'story-1', actor, { columnId: 'c-build' });
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
+    await service.updateCard(DP, 'story-1', actor, { columnId: 'c-review' });
+    expect(audit.recordBestEffort).toHaveBeenCalledTimes(1);
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventCode: 'project.story.moved',
+        actorUserId: 'dev-1',
+        metadata: expect.objectContaining({
+          deliveryProjectId: DP,
+          itemId: 'story-1',
+          fromColumn: OWN_COLUMNS.find(({ id }) => id === 'c-build')?.name,
+          toColumn: OWN_COLUMNS.find(({ id }) => id === 'c-review')?.name,
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('records who a story was given to, and nothing when it stays theirs', async () => {
+    const { service, audit } = setup({
+      story: { assignee_id: 'dev-1', assignee_login: 'dev' },
+    });
+    await service.updateCard(DP, 'story-1', actor, { assigneeId: 'dev-1' });
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
+    await service.updateCard(DP, 'story-1', actor, { assigneeId: null });
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventCode: 'project.story.assigned',
+        metadata: expect.objectContaining({
+          fromAssignee: 'dev',
+          toAssignee: null,
+        }) as unknown,
+      }),
+    );
+  });
+
   it('stores no column id while the default columns are in use', async () => {
     const { service, board } = setup();
     await service.updateCard(DP, 'story-1', actor, { columnId: 'in_progress' });

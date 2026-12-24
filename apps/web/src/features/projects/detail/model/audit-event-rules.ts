@@ -2,8 +2,11 @@ import type {
   ProjectAuditEvent,
   ProjectAuditEventsResponse,
   ProjectAuditGithubSync,
+  ProjectAuditPerson,
+  ProjectAuditRepository,
 } from '@/shared/api/contracts';
 
+import { auditDetail, isTrouble, storyChangeLabel } from './audit-detail-rules';
 import { commitTitle } from './commit-list-rules';
 
 export const AUDIT_PAGE_SIZE = 50;
@@ -21,6 +24,8 @@ export interface AuditRow {
   eventCode: string;
   label: string;
   detail: string | null;
+  trouble: boolean;
+  repository: string | null;
   actor: string;
   createdAt: string;
   scope: AuditScope;
@@ -36,6 +41,8 @@ export interface AuditPage {
   items: AuditRow[];
   next: string | null;
   githubSync: AuditGithubSync | null;
+  people: ProjectAuditPerson[];
+  repositories: ProjectAuditRepository[];
 }
 
 const EVENT_LABELS: Readonly<Record<string, string>> = {
@@ -68,22 +75,39 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   drift_detected: 'Drift detected',
   drift_repair_completed: 'Drift repaired',
   quota_blocked: 'Blocked by a usage limit',
+  repository_branch_created: 'Branch created',
+  project_disconnected: 'Repository disconnected',
+  deployment_release_failed: 'Release failed',
+  visual_baselines_approved: 'Reference screenshots approved',
+  browser_tests_pull_request_created: 'Browser tests pull request opened',
   pull_request_created: 'Pull request opened',
   pull_request_merged: 'Pull request merged',
   workflow_pr_created: 'Workflow update pull request opened',
   'qa.run.created': 'QA testing started',
   'qa.run.signed_off': 'QA testing signed off',
   'qa.run.reopened': 'QA testing reopened',
-  'qa.item.status_changed': 'QA item status changed',
+  'qa.item.status_changed': 'QA result changed',
+  'qa.item.failed': 'QA failed a story',
+  'qa.item.po_accepted': 'Product owner accepted a story',
+  'qa.item.po_rejected': 'Product owner sent a story back',
+  'qa.item.attachment_added': 'Screenshot added',
+  'qa.item.attachment_removed': 'Screenshot removed',
+  'qa.iteration.started': 'Version started',
+  'qa.iteration.delivered': 'Version delivered',
+  'project.story.assigned': 'Story assigned',
+  'project.story.moved': 'Story moved',
+  'project.board.columns_changed': 'Board columns changed',
   'qa.item.returned_to_dev': 'QA item returned to development',
   'qa.item.blocked': 'QA item blocked',
   'qa.item.retest_requested': 'Re-test requested',
   'qa.automation.dispatched': 'Automated tests started',
   'qa.promotion.merged': 'Merged to main',
+  'qa.promotion.override_merged': 'Merged to main without every check',
   'qa.requirement.created': 'Requirement added',
   'qa.requirement.updated': 'Requirement updated',
   'qa.requirement.archived': 'Requirement archived',
-  'qa.requirement.progress_changed': 'Requirement progress changed',
+  'qa.requirement.progress_changed': 'Story progress changed',
+  'qa.requirement.test_cases_changed': 'Test cases changed',
   'qa.checklist.created': 'Checklist created',
   'qa.checklist.updated': 'Checklist updated',
   'qa.checklist.shared': 'Checklist shared',
@@ -93,6 +117,9 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'hierarchy.delivery_project.archived': 'Project archived',
   'hierarchy.delivery_project.reopened': 'Project reopened',
   'hierarchy.delivery_project.deleted': 'Project deleted',
+  'hierarchy.delivery_project.member_added': 'Person added to the Project',
+  'hierarchy.delivery_project.member_removed':
+    'Person removed from the Project',
   'hierarchy.repository.created': 'Repository added to the team',
   'hierarchy.repository.renamed': 'Repository renamed',
   'hierarchy.repository.archived': 'Repository archived',
@@ -134,11 +161,6 @@ export function auditEventLabel(
   if (family) return family[1];
   const text = message?.trim();
   return text || humanizeCode(eventCode);
-}
-
-function auditDetail(label: string, message: string | null): string | null {
-  if (!message) return null;
-  return message.trim().toLowerCase() === label.toLowerCase() ? null : message;
 }
 
 export function auditActorLabel(actorLogin: string | null | undefined): string {
@@ -274,14 +296,15 @@ function text(value: unknown): string | null {
 }
 
 function describe(
-  eventCode: string,
-  message: string | null,
-  metadata: Metadata,
+  event: ProjectAuditEvent,
 ): Pick<AuditRow, 'label' | 'detail'> {
+  const { eventCode, message, metadata } = event;
   const github = githubEventLabel(eventCode, metadata);
   if (github) return { label: github, detail: null };
-  const label = auditEventLabel(eventCode, message);
-  return { label, detail: auditDetail(label, message) };
+  const label =
+    storyChangeLabel(eventCode, metadata) ??
+    auditEventLabel(eventCode, text(message));
+  return { label, detail: auditDetail(event, label) };
 }
 
 function pushCommitsOf(
@@ -299,7 +322,9 @@ function rowFrom(event: ProjectAuditEvent): AuditRow {
   return {
     id: event.id,
     eventCode,
-    ...describe(eventCode, text(event.message), metadata),
+    ...describe(event),
+    trouble: isTrouble(eventCode, metadata),
+    repository: event.repository ?? null,
     actor: auditActorLabel(event.actorLogin ?? text(metadata.githubLogin)),
     createdAt: event.createdAt,
     scope: event.scope,
@@ -316,6 +341,8 @@ export function normalizeAuditPage(
     items: response.items.map(rowFrom),
     next: response.next,
     githubSync: response.githubSync ?? null,
+    people: response.people ?? [],
+    repositories: response.repositories ?? [],
   };
 }
 
@@ -329,10 +356,13 @@ export function appendAuditPage(
     items: [...current.items, ...page.items.filter((row) => !seen.has(row.id))],
     next: page.next,
     githubSync: page.githubSync ?? current.githubSync,
+    people: current.people,
+    repositories: current.repositories,
   };
 }
 
-export function auditEmptyMessage(enabled: boolean): string {
+export function auditEmptyMessage(enabled: boolean, narrowed = false): string {
+  if (enabled && narrowed) return 'Nothing matches these filters.';
   return enabled
     ? 'No activity recorded yet.'
     : 'Audit recording is turned off for this deployment.';
@@ -374,41 +404,6 @@ export function auditSyncLine(
 
 export function auditSyncButtonLabel(syncing: boolean): string {
   return syncing ? 'Syncing...' : 'Sync now';
-}
-
-export type AuditFilter = 'all' | 'alphaci' | 'github';
-
-export const AUDIT_FILTERS: ReadonlyArray<{ id: AuditFilter; label: string }> =
-  [
-    { id: 'all', label: 'All' },
-    { id: 'alphaci', label: 'ALPHACI' },
-    { id: 'github', label: 'GitHub' },
-  ];
-
-export function isGithubAuditRow(row: Pick<AuditRow, 'scope'>): boolean {
-  return row.scope === 'github';
-}
-
-export function filterAuditRows(
-  rows: ReadonlyArray<AuditRow>,
-  filter: AuditFilter,
-): AuditRow[] {
-  if (filter === 'all') return [...rows];
-  const github = filter === 'github';
-  return rows.filter((row) => isGithubAuditRow(row) === github);
-}
-
-export function showAuditFilters(
-  rows: ReadonlyArray<AuditRow>,
-  sync: AuditGithubSync | null,
-): boolean {
-  return sync !== null || rows.some(isGithubAuditRow);
-}
-
-export function auditFilterEmptyMessage(filter: AuditFilter): string {
-  if (filter === 'github') return 'No GitHub activity among the loaded events.';
-  if (filter === 'alphaci') return 'No ALPHACI events among the loaded events.';
-  return 'No activity recorded yet.';
 }
 
 export function pushCommitsToggleLabel(count: number, open: boolean): string {

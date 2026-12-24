@@ -14,7 +14,6 @@ import type { GithubService } from '#modules/pipelines/github/infrastructure/git
 import type { WorkspacesService } from '#modules/identity-access/workspaces/application/workspaces.service.js';
 import type { ProjectsRepository } from '../../infrastructure/projects.repository.js';
 import type { ConfigService } from '@nestjs/config';
-import type { AuditQueryPort } from '#kernel/ports/audit.port';
 import type { DeploymentTargetsQuery } from '#kernel/ports/deployment-runtime.port';
 import type {
   AuditEventPublisher,
@@ -533,15 +532,9 @@ const makeProjectsService = (...args: unknown[]) => {
     at(8, () => ({ listForProjectIdentity: jest.fn().mockResolvedValue([]) })),
     at(9, () => ({ findLatestByProject: jest.fn().mockResolvedValue(null) })),
     projectLink,
-    at<AuditQueryPort>(24, () => ({
-      listProjectEvents: jest
-        .fn()
-        .mockResolvedValue({ enabled: true, items: [], next: null }),
-    })),
     audit,
     notifications,
     capabilityResolver,
-    quietPort(),
   );
   const workflows = new ProjectWorkflowsService(
     projectsRepository,
@@ -590,7 +583,6 @@ const makeProjectsService = (...args: unknown[]) => {
     getProjectOverview: dashboard.getProjectOverview.bind(dashboard),
     getProjectReference: dashboard.getProjectReference.bind(dashboard),
     syncProjectSnapshot: dashboard.syncProjectSnapshot.bind(dashboard),
-    listProjectAuditEvents: dashboard.listProjectAuditEvents.bind(dashboard),
     getWorkflowSettings: workflows.getWorkflowSettings.bind(workflows),
     previewWorkflowSettings: workflows.previewWorkflowSettings.bind(workflows),
     createWorkflowUpdatePullRequest:
@@ -2029,77 +2021,6 @@ jobs:
       serviceName: 'orders-api',
       templateId: 'be-nestjs',
       limit: 5,
-    });
-  });
-
-  it('lists project audit events from the audit service after ownership is verified', async () => {
-    const projectsRepository = {
-      create: jest.fn(),
-      findByIdAndUser: jest.fn().mockResolvedValue({
-        id: 'project-1',
-        user_id: 'user-1',
-      }),
-    } as unknown as ProjectsRepository;
-    const auditEventsService = {
-      listProjectEvents: jest.fn().mockResolvedValue({
-        enabled: true,
-        items: [
-          {
-            id: 'audit-1',
-            eventCode: 'workflow_pr_created',
-            message: 'Workflow update PR created',
-            actorUserId: 'user-1',
-            actorLogin: 'octo',
-            metadata: { pullRequestNumber: 42 },
-            createdAt: '2026-06-14T00:00:00.000Z',
-            scope: 'repository',
-          },
-        ],
-        next: null,
-      }),
-    };
-    const auditService = makeProjectsService(
-      makeCatalogService(),
-      githubService,
-      projectsRepository,
-      makeCiService(),
-      projectDeploymentProvisioningService,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      makeProjectFeatureConfig({}),
-      ...Array<undefined>(13),
-      auditEventsService,
-    );
-
-    await expect(
-      auditService.listProjectAuditEvents('project-1', 'user-1'),
-    ).resolves.toEqual({
-      enabled: true,
-      items: [
-        {
-          id: 'audit-1',
-          eventCode: 'workflow_pr_created',
-          message: 'Workflow update PR created',
-          actorUserId: 'user-1',
-          actorLogin: 'octo',
-          metadata: { pullRequestNumber: 42 },
-          createdAt: '2026-06-14T00:00:00.000Z',
-          scope: 'repository',
-        },
-      ],
-      next: null,
-    });
-    expect(projectsRepository.findByIdAndUser).toHaveBeenCalledWith(
-      'project-1',
-      'user-1',
-    );
-    expect(auditEventsService.listProjectEvents).toHaveBeenCalledWith({
-      projectId: 'project-1',
-      deliveryProjectId: null,
-      before: null,
     });
   });
 

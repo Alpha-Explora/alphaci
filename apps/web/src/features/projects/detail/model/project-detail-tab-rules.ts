@@ -60,7 +60,7 @@ export const PO_STUDIO_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
 ]);
 
 const PROJECT_WIDE_TABS: ReadonlySet<ProjectDetailTab> =
-  new Set<ProjectDetailTab>(['board', 'qa', 'po', 'history']);
+  new Set<ProjectDetailTab>(['board', 'qa', 'po', 'audit', 'history']);
 
 export function isAboutOneRepository(tab: ProjectDetailTab): boolean {
   return !PROJECT_WIDE_TABS.has(tab);

@@ -1,18 +1,23 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { ProjectAuditPerson } from '@alphaci/api-contracts';
 
 import { DatabaseService } from '#kernel/db/database.service';
 import {
   ACCESS_DIRECTORY,
   type AccessDirectoryPort,
 } from '#kernel/ports/access-directory.port';
+import { auditCodeFilter } from '#kernel/rules/audit-category.rules';
 import { parseAuditCursor } from '#kernel/rules/audit-cursor.rules';
 import { isForeignKeyViolation } from '#kernel/db/postgres-errors';
 import type {
   ExternalAuditBatch,
   GithubActivitySyncState,
+  ProjectAuditFilters,
+  ProjectAuditScope,
   ProjectEventSince,
 } from '#kernel/ports/audit.port';
 import { JsonObjectSchema, jsonColumn } from '#kernel/text/json';
+import { likeContains } from '#kernel/text/like-pattern';
 
 export interface AuditEventRecord {
   id: string;
@@ -58,6 +63,21 @@ interface GithubSyncRow {
   etag: string | null;
   last_synced_at: string;
 }
+
+export interface AuditEventListQuery
+  extends ProjectAuditScope, ProjectAuditFilters {
+  limit: number;
+  before: string | null;
+}
+
+const IN_SCOPE = `(
+            event.project_id = ANY($1::uuid[])
+            OR (
+              $2::text IS NOT NULL
+              AND event.project_id IS NULL
+              AND event.metadata_json ->> 'deliveryProjectId' = $2
+            )
+          )`;
 
 @Injectable()
 export class AuditEventsRepository {
@@ -115,13 +135,11 @@ export class AuditEventsRepository {
     return this.toRecord(row);
   }
 
-  async listForProject(query: {
-    projectId: string;
-    deliveryProjectId: string | null;
-    limit: number;
-    before: string | null;
-  }): Promise<AuditEventListRow[]> {
+  async listForProject(
+    query: AuditEventListQuery,
+  ): Promise<AuditEventListRow[]> {
     const cursor = query.before ? parseAuditCursor(query.before) : null;
+    const codes = auditCodeFilter(query.category);
     const result = await this.databaseService.query<AuditEventListRowRaw>(
       `
         SELECT
@@ -138,14 +156,7 @@ export class AuditEventsRepository {
             'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
           ) AS created_at
         FROM audit.audit_events AS event
-        WHERE (
-            event.project_id = $1
-            OR (
-              $2::text IS NOT NULL
-              AND event.project_id IS NULL
-              AND event.metadata_json ->> 'deliveryProjectId' = $2
-            )
-          )
+        WHERE ${IN_SCOPE}
           AND (
             $3::timestamptz IS NULL
             OR event.created_at < $3::timestamptz
@@ -155,15 +166,35 @@ export class AuditEventsRepository {
               AND event.id < $5::uuid
             )
           )
+          AND ($6::text[] IS NULL OR event.event_code LIKE ANY($6::text[]))
+          AND (
+            $7::text[] IS NULL
+            OR NOT event.event_code LIKE ANY($7::text[])
+          )
+          AND ($8::uuid IS NULL OR event.actor_user_id = $8::uuid)
+          AND ($9::timestamptz IS NULL OR event.created_at >= $9::timestamptz)
+          AND (
+            $10::text IS NULL
+            OR event.message ILIKE $10
+            OR event.metadata_json ->> 'itemTitle' ILIKE $10
+            OR event.metadata_json ->> 'title' ILIKE $10
+            OR event.metadata_json ->> 'itemId' = ANY($11::text[])
+          )
         ORDER BY event.created_at DESC, event.id DESC
         LIMIT $4;
       `,
       [
-        query.projectId,
-        query.deliveryProjectId,
+        query.projectIds,
+        query.deliveryProjectId ?? null,
         cursor?.createdAt ?? null,
         query.limit,
         cursor?.eventId ?? null,
+        codes.like,
+        codes.notLike,
+        query.actorId ?? null,
+        query.since ?? null,
+        query.search ? likeContains(query.search) : null,
+        query.itemIds ?? [],
       ],
     );
 
@@ -187,6 +218,24 @@ export class AuditEventsRepository {
           ? 'project'
           : 'repository',
     }));
+  }
+
+  async listActors(scope: ProjectAuditScope): Promise<ProjectAuditPerson[]> {
+    const result = await this.databaseService.query<{ id: string }>(
+      `
+        SELECT DISTINCT event.actor_user_id AS id
+        FROM audit.audit_events AS event
+        WHERE ${IN_SCOPE}
+          AND event.actor_user_id IS NOT NULL;
+      `,
+      [scope.projectIds, scope.deliveryProjectId ?? null],
+    );
+    const users = await this.accessDirectory.findUsers(
+      result.rows.map(({ id }) => id),
+    );
+    return users
+      .flatMap(({ id, login }) => (login ? [{ id, login }] : []))
+      .sort((left, right) => left.login.localeCompare(right.login));
   }
 
   async findLatestEventTimes(

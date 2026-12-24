@@ -609,6 +609,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
       fields: ['items'],
       itemId,
+      itemTitle: updated.title,
       change: 'edited',
     });
     return this.toItem(
@@ -651,7 +652,10 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
       fields: ['items'],
       itemId,
+      itemTitle: updated.title,
       change: 'scheduled',
+      ...(dto.dueDate !== undefined ? { dueDate: dto.dueDate } : {}),
+      ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
     });
     return this.toItem(
       updated,
@@ -667,6 +671,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     await this.iterations.assertRowWritable(row);
     this.assertNotArchived(row);
 
+    const item = await this.requirements.findItem(id, itemId);
     const result = await this.requirements.deleteItem(id, itemId);
     if (result === 'missing') {
       throw new NotFoundException('Requirement item not found');
@@ -680,6 +685,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
       fields: ['items'],
       itemId,
+      ...(item ? { itemTitle: item.title } : {}),
       change: 'deleted',
     });
   }
@@ -736,7 +742,12 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
         REQUIREMENT_EVENTS.progressChanged,
         row,
         actor.userId,
-        { itemId, from: before.progress, to: updated.progress },
+        {
+          itemId,
+          itemTitle: updated.title,
+          from: before.progress,
+          to: updated.progress,
+        },
       );
     }
     if (dto.progress === 'done') {

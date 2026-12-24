@@ -1,3 +1,5 @@
+import type { ProjectAuditCategory } from '@alphaci/api-contracts';
+
 export type {
   CreateProjectResponse,
   DisconnectProjectResponse,
@@ -36,4 +38,9 @@ export interface ReconcileDeletedReposResult {
 export interface ProjectAuditEventsOptions {
   limit?: number;
   before?: string;
+  category?: ProjectAuditCategory;
+  actorId?: string;
+  repositoryId?: string;
+  since?: string;
+  search?: string;
 }

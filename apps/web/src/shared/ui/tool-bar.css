@@ -1,0 +1,221 @@
+/* A page's toolbar: a title, a note, and quiet tools at the right. Used by
+   the Project board and the Audit trail. */
+.tool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 1.4rem;
+}
+
+.tool-bar .tool-bar__title {
+  margin: 0;
+  font-family: var(--font-dash-display), Outfit, sans-serif;
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+
+.tool-bar__note {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.tool-bar__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+/* The tools stay plain text until the pointer, or a filter, picks one out. */
+.tool-button,
+.tool-search,
+.tool-bar__tools .ghost-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tool-button:hover,
+.tool-button[aria-expanded='true'],
+.tool-search:hover,
+.tool-search:focus-within,
+.tool-bar__tools .ghost-button:hover {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+.tool-button[data-on='true'] {
+  color: var(--text-primary);
+}
+
+.tool-button__count {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--status-brand-tint);
+  color: var(--status-brand-text);
+  font-size: 0.72rem;
+  line-height: 1.15rem;
+  text-align: center;
+}
+
+.tool-search {
+  cursor: text;
+}
+
+.tool-search input {
+  width: 4.3rem;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  transition: width 0.15s ease;
+}
+
+.tool-search input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.tool-search input:focus,
+.tool-search input:not(:placeholder-shown) {
+  width: 11rem;
+}
+
+.tool-search:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.tool-bar .primary-button {
+  min-height: 2.1rem;
+  margin-left: 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.tool-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tool-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.tool-menu {
+  position: relative;
+}
+
+.tool-menu__panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 13rem;
+  max-height: min(24rem, 70vh);
+  padding: 0.4rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.6rem;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
+}
+
+.tool-menu__panel p {
+  margin: 0;
+  padding: 0.5rem 0.65rem 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.tool-menu__panel hr {
+  width: 100%;
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+}
+
+.tool-menu__panel button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-menu__panel button:hover {
+  background: var(--layer-2);
+}
+
+.tool-menu__panel button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.tool-menu__field {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.4rem 0.65rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.tool-menu__field select {
+  min-width: 0;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--layer-0);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .tool-bar__tools {
+    margin-left: -0.7rem;
+  }
+
+  .tool-bar .primary-button {
+    margin-left: 0.7rem;
+  }
+
+  .tool-menu__panel {
+    right: auto;
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-search input {
+    transition: none;
+  }
+}

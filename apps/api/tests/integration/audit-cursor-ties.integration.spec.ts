@@ -60,7 +60,7 @@ describeDatabase('Audit tab paging with tied timestamps (postgres)', () => {
     let before: string | null = null;
     for (let guard = 0; guard < 20; guard += 1) {
       const page = await service.listProjectEvents({
-        projectId,
+        projectIds: [projectId],
         limit,
         before,
       });
@@ -117,7 +117,7 @@ describeDatabase('Audit tab paging with tied timestamps (postgres)', () => {
     ]);
 
     const page = await service.listProjectEvents({
-      projectId,
+      projectIds: [projectId],
       before: '2026-11-01T10:00:02.000000Z',
     });
 

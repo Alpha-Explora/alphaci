@@ -639,7 +639,12 @@ export class QaProjectRunsService {
         project,
         actor.userId,
         run,
-        { itemId, fromStatus: item.status, toStatus: updated.status },
+        {
+          itemId,
+          itemTitle: updated.title,
+          fromStatus: item.status,
+          toStatus: updated.status,
+        },
       );
       await this.notifyOnStatusChange(
         project,
@@ -926,7 +931,7 @@ export class QaProjectRunsService {
         project,
         actor.userId,
         run,
-        { itemId },
+        { itemId, itemTitle: item.title },
       );
       return this.reload(project, run, role, actor);
     }
@@ -965,13 +970,19 @@ export class QaProjectRunsService {
     await this.recordAudit(QA_RUN_EVENTS.reopened, project, actor.userId, run, {
       reason: 'po_rejected',
       itemId,
+      itemTitle: item.title,
     });
     await this.recordAudit(
       QA_RUN_EVENTS.poRejected,
       project,
       actor.userId,
       run,
-      { itemId, fromStatus: item.status, toStatus: failed.status },
+      {
+        itemId,
+        itemTitle: item.title,
+        fromStatus: item.status,
+        toStatus: failed.status,
+      },
     );
     await this.notifyPoRejection(
       project,

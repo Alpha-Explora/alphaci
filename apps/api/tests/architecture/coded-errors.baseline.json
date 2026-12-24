@@ -64,7 +64,7 @@
   "src/modules/projects/application/branch-protection/project-branch-protection.service.ts": 3,
   "src/modules/projects/application/catalog/catalog.service.ts": 1,
   "src/modules/projects/application/ci-runs/project-ci-runs.service.ts": 3,
-  "src/modules/projects/application/dashboard/project-dashboard.service.ts": 4,
+  "src/modules/projects/application/dashboard/project-dashboard.service.ts": 3,
   "src/modules/projects/application/drift/project-drift-repair.handler.ts": 22,
   "src/modules/projects/application/existing-repos/existing-repos.service.ts": 6,
   "src/modules/projects/application/folder/project-folder.service.ts": 1,

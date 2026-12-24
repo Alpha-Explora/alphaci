@@ -3957,11 +3957,6 @@ async function capabilityAbsentHidesQa({
     'the newest event, in words',
   );
   await expectText(
-    rows.nth(0).locator('.audit-trail__tag'),
-    'Project',
-    'the Project tag',
-  );
-  await expectText(
     rows.nth(0).locator('.audit-trail__actor'),
     PEOPLE.lead.login,
     'who did it',

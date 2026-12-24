@@ -166,6 +166,19 @@ export interface ProjectSyncSnapshotResponse {
   overview: ProjectOverviewResponse;
 }
 
+export type ProjectAuditCategory =
+  'stories' | 'qa' | 'release' | 'code' | 'settings';
+
+export interface ProjectAuditPerson {
+  id: string;
+  login: string;
+}
+
+export interface ProjectAuditRepository {
+  id: string;
+  name: string;
+}
+
 export interface ProjectAuditEvent {
   id: string;
   eventCode: string;
@@ -175,6 +188,8 @@ export interface ProjectAuditEvent {
   metadata: Record<string, unknown>;
   createdAt: string;
   scope: 'repository' | 'project' | 'github';
+  subject?: string | null;
+  repository?: string | null;
 }
 
 export interface ProjectGithubSyncStatus {
@@ -186,6 +201,8 @@ export interface ProjectAuditEventsResponse {
   enabled: boolean;
   items: ProjectAuditEvent[];
   next: string | null;
+  people?: ProjectAuditPerson[];
+  repositories?: ProjectAuditRepository[];
   githubSync?: ProjectGithubSyncStatus;
 }
 

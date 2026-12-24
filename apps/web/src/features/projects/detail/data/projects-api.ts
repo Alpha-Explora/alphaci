@@ -247,13 +247,25 @@ export async function repairProjectDriftFinding(
   );
 }
 
+const AUDIT_QUERY_KEYS = [
+  'before',
+  'category',
+  'actorId',
+  'repositoryId',
+  'since',
+  'search',
+] as const;
+
 export async function getProjectAuditEvents(
   projectId: string,
   page: ProjectAuditPageRequest = {},
 ): Promise<ProjectAuditEventsResponse> {
   const params = new URLSearchParams();
   if (page.limit !== undefined) params.set('limit', String(page.limit));
-  if (page.before) params.set('before', page.before);
+  for (const key of AUDIT_QUERY_KEYS) {
+    const value = page[key];
+    if (value) params.set(key, value);
+  }
   const query = params.toString();
   return request<ProjectAuditEventsResponse>(
     `/projects/${encodeURIComponent(projectId)}/audit${query ? `?${query}` : ''}`,

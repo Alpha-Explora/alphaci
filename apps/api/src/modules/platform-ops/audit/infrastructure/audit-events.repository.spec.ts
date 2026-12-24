@@ -180,7 +180,7 @@ describe('AuditEventsRepository', () => {
 
     await expect(
       repository.listForProject({
-        projectId: 'project-1',
+        projectIds: ['project-1'],
         deliveryProjectId: 'dp-1',
         limit: 10,
         before: '2026-06-15T00:00:00.000000Z',
@@ -213,16 +213,22 @@ describe('AuditEventsRepository', () => {
     ]);
     const [sql, params] = query.mock.calls.at(-1) as [string, unknown[]];
     expect(sql).not.toContain('projects.provisioned_projects');
-    expect(sql).not.toContain('user_id =');
+    expect(sql).not.toMatch(/(?<!actor_)user_id =/);
     expect(sql).not.toContain('identity.');
     expect(directory.findUsers).toHaveBeenCalledWith(['user-9']);
     expect(sql).toContain("metadata_json ->> 'deliveryProjectId'");
     expect(params).toEqual([
-      'project-1',
+      ['project-1'],
       'dp-1',
       '2026-06-15T00:00:00.000000Z',
       10,
       null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      [],
     ]);
   });
 
@@ -233,7 +239,7 @@ describe('AuditEventsRepository', () => {
         makeDatabaseService(query),
         makeDirectory(),
       ).listForProject({
-        projectId: 'project-1',
+        projectIds: ['project-1'],
         deliveryProjectId: null,
         limit: 10,
         before,
@@ -249,7 +255,7 @@ describe('AuditEventsRepository', () => {
       expect(sql).toContain('event.created_at = $3::timestamptz');
       expect(sql).toContain('event.id < $5::uuid');
       expect(sql).toContain('ORDER BY event.created_at DESC, event.id DESC');
-      expect(params.slice(2)).toEqual([
+      expect(params.slice(2, 5)).toEqual([
         '2026-06-15T00:00:00.000000Z',
         10,
         '0a1b2c3d-0000-4000-8000-000000000002',
@@ -259,7 +265,7 @@ describe('AuditEventsRepository', () => {
     it('still takes a bare timestamp, meaning strictly older', async () => {
       const [, params] = await listWith('2026-06-15T00:00:00.000000Z');
 
-      expect(params.slice(2)).toEqual([
+      expect(params.slice(2, 5)).toEqual([
         '2026-06-15T00:00:00.000000Z',
         10,
         null,
@@ -269,7 +275,7 @@ describe('AuditEventsRepository', () => {
     it('starts at the newest event without a cursor', async () => {
       const [, params] = await listWith(null);
 
-      expect(params.slice(2)).toEqual([null, 10, null]);
+      expect(params.slice(2, 5)).toEqual([null, 10, null]);
     });
   });
 });

@@ -15,7 +15,7 @@ jest.mock(
 );
 
 const repo = projectsRepository as jest.Mocked<typeof projectsRepository>;
-const PROJECT = { id: 'p1' } as ProvisionedProject;
+const PROJECT = { id: 'p1', repoFullName: 'acme/shop' } as ProvisionedProject;
 const CURSOR = '2026-10-01T09:00:00.654321+00:00';
 
 function event(overrides: Record<string, unknown> = {}) {
@@ -81,7 +81,7 @@ function button(
 }
 
 describe('Audit tab', () => {
-  it('shows each event in words, its actor (or System), a relative time with the exact one on hover, and a Project tag', async () => {
+  it('shows each event in words, its actor (or System), the time with the exact one on hover, under its day', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [
@@ -109,19 +109,16 @@ describe('Audit tab', () => {
     expect(rows[0].textContent).toContain('Pull request merged');
     expect(rows[0].textContent).toContain('Merged pull request #12 into dev.');
     expect(rows[0].textContent).toContain('ana');
-    expect(rows[0].querySelector('.audit-trail__tag')).toBeNull();
     const time = rows[0].querySelector('time')!;
     expect(time.getAttribute('dateTime')).toBe(
       '2026-10-01T10:00:00.000000+00:00',
     );
     expect(time.getAttribute('title')).toBeTruthy();
-    expect(time.textContent).toMatch(/ago|just now/);
+    expect(time.textContent).toMatch(/\d{2}/);
+    expect(container.querySelectorAll('.audit-trail__day')).toHaveLength(1);
 
     expect(rows[1].textContent).toContain('Requirement added');
     expect(rows[1].textContent).toContain('System');
-    expect(rows[1].querySelector('.audit-trail__tag')?.textContent).toBe(
-      'Project',
-    );
     expect(button(container, 'Load more')).toBeUndefined();
   });
 
@@ -275,16 +272,16 @@ describe('Audit tab: GitHub activity', () => {
     expect(pushRow.querySelector('.audit-trail__label')?.textContent).toContain(
       'Pushed 3 commits to dev',
     );
-    expect(
-      pushRow.querySelector('.audit-trail__tag--github')?.textContent,
-    ).toBe('GitHub');
+    expect(pushRow.querySelector('.audit-trail__source')?.textContent).toBe(
+      'GitHub',
+    );
     expect(pushRow.querySelector('.audit-trail__actor')?.textContent).toBe(
       'ana-gh',
     );
     expect(pushRow.querySelector('.audit-trail__detail')).toBeNull();
     expect(prRow.textContent).toContain('Merged pull request #12 into uat');
     expect(prRow.querySelector('.audit-trail__actor')?.textContent).toBe('bo');
-    expect(appRow.querySelector('.audit-trail__tag--github')).toBeNull();
+    expect(appRow.querySelector('.audit-trail__source')).toBeNull();
   });
 
   it('expands a push to its commits, with the unlisted ones counted', async () => {
@@ -321,60 +318,50 @@ describe('Audit tab: GitHub activity', () => {
     expect(container.querySelector('.audit-trail__commits')).toBeNull();
   });
 
-  it('filters the loaded rows by source', async () => {
-    repo.audit.mockResolvedValue({
-      enabled: true,
-      items: [push, event()],
-      next: null,
-      githubSync: { status: 'ok', syncedAt: null },
-    } as never);
+  it('filters through the menu, and says when nothing matches', async () => {
+    repo.audit
+      .mockResolvedValueOnce({
+        enabled: true,
+        items: [event({ repository: 'shop-api' })],
+        next: null,
+        people: [{ id: 'u-1', login: 'ana' }],
+        repositories: [
+          { id: 'p1', name: 'shop-web' },
+          { id: 'p2', name: 'shop-api' },
+        ],
+      } as never)
+      .mockResolvedValue({ enabled: true, items: [], next: null } as never);
     const container = await render();
-    await poll(() => rowEls(container).length === 2);
-
-    const toolbar = container.querySelector('.audit-trail__toolbar')!;
+    await poll(() => rowEls(container).length === 1);
     expect(
-      toolbar.querySelector('details.audit-trail__filters summary')
-        ?.textContent,
-    ).toBe('ShowAll');
-    expect(toolbar.querySelector('.audit-trail__sync')).not.toBeNull();
-    const chips = [
-      ...container.querySelectorAll<HTMLButtonElement>('.filter-menu__option'),
-    ];
-    expect(chips.map((chip) => chip.textContent)).toEqual([
-      'All',
-      'ALPHACI',
-      'GitHub',
-    ]);
-    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+      rowEls(container)[0].querySelector('.audit-trail__from')?.textContent,
+    ).toBe('shop-api');
 
-    await act(async () => chips[2].click());
-    expect(rowEls(container).map((row) => row.dataset.scope)).toEqual([
-      'github',
-    ]);
-    await act(async () => chips[1].click());
-    expect(rowEls(container).map((row) => row.dataset.scope)).toEqual([
-      'repository',
-    ]);
-    expect(chips[1].getAttribute('aria-pressed')).toBe('true');
-    expect(repo.audit).toHaveBeenCalledTimes(1);
-  });
-
-  it('says when a filter has nothing loaded', async () => {
-    repo.audit.mockResolvedValue({
-      enabled: true,
-      items: [event()],
-      next: null,
-      githubSync: { status: 'ok', syncedAt: null },
-    } as never);
-    const container = await render();
-    await poll(() => button(container, 'GitHub') !== undefined);
-    await act(async () => button(container, 'GitHub')!.click());
-    expect(container.textContent).toContain(
-      'No GitHub activity among the loaded events.',
+    await act(async () => button(container, 'Filter')!.click());
+    const fields = [...container.querySelectorAll('.tool-menu__field')];
+    expect(
+      fields.map((field) => field.querySelector('span')?.textContent),
+    ).toEqual(['Type', 'Person', 'When', 'Repository']);
+    const person = fields[1].querySelector('select')!;
+    await act(async () => {
+      person.value = 'u-1';
+      person.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await poll(
+      () =>
+        container.textContent?.includes('Nothing matches these filters.') ??
+        false,
     );
+    expect(repo.audit).toHaveBeenLastCalledWith('p1', {
+      limit: 50,
+      actorId: 'u-1',
+    });
+    await act(async () => button(container, 'Clear filters')!.click());
+    await poll(() => repo.audit.mock.calls.length === 3);
+    expect(repo.audit).toHaveBeenLastCalledWith('p1', { limit: 50 });
   });
 
-  it('has no chips or sync line when the server reports no GitHub sync', async () => {
+  it('has no sync line when the server reports no GitHub sync', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [event()],
@@ -382,7 +369,6 @@ describe('Audit tab: GitHub activity', () => {
     } as never);
     const container = await render();
     await poll(() => rowEls(container).length === 1);
-    expect(container.querySelector('.audit-trail__filters')).toBeNull();
     expect(container.querySelector('.audit-trail__sync')).toBeNull();
   });
 

@@ -286,6 +286,22 @@ A card shows the title, one line of details and the assignee. A title that opens
 
 The Board is the only place in the web app to write and read requirements. `#checklists` links open it. A Project with no repository page yet shows the same board on its Manage page. QA verifies and signs off in QA Studio.
 
+### 2.9 Audit trail
+
+The Audit tab answers who did what, to which story or repository, when, and why. `GET /projects/:id/audit` returns the events of every repository of the Project the viewer can see, and the Project's own events. A repository outside every Project shows its own events.
+
+| Query | Keeps |
+|---|---|
+| `category` | `stories`, `qa`, `release`, `code` or `settings` (every code the others do not list), from `kernel/rules/audit-category.rules.ts` |
+| `actorId`, `since` | one person, or events from a time on |
+| `repositoryId` | one repository; 404 when the viewer cannot see it |
+| `search` | events whose text, pull request title or story title contains it |
+| `limit`, `before` | 50 events a page by default, 100 at most, and the cursor of the page before |
+
+Each event has a `subject` (the story's title, recorded with the event or looked up for an older one) and a `repository` name. The first page also lists the people and repositories to filter by, and reads new GitHub activity for each repository. The web app exports the events that match the filters as CSV, the newest 2,000 at most.
+
+Assigning a story records `project.story.assigned`. Moving it between two columns of one stage records `project.story.moved`, and a move into another stage records `qa.requirement.progress_changed`. Events are recorded only while `AUDIT_EVENTS_ENABLED` is `true`.
+
 ## 3. Merge-to-main gate
 
 ### 3.1 Rule

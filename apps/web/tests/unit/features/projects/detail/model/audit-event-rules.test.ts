@@ -3,16 +3,13 @@ import {
   auditActorLabel,
   auditEmptyMessage,
   auditEventLabel,
-  auditFilterEmptyMessage,
   auditPushCommits,
   auditRelativeTime,
   auditSyncButtonLabel,
   auditSyncLine,
-  filterAuditRows,
   githubEventLabel,
   normalizeAuditPage,
   pushCommitsToggleLabel,
-  showAuditFilters,
 } from '../../../../../../src/features/projects/detail/model/audit-event-rules';
 
 import type { ProjectAuditEvent } from '../../../../../../src/shared/api/contracts';
@@ -46,13 +43,13 @@ describe('auditEventLabel', () => {
     ['pull_request_merged', 'Pull request merged'],
     ['workflow_pr_created', 'Workflow update pull request opened'],
     ['qa.run.created', 'QA testing started'],
-    ['qa.item.status_changed', 'QA item status changed'],
+    ['qa.item.status_changed', 'QA result changed'],
     ['qa.automation.dispatched', 'Automated tests started'],
     ['qa.promotion.merged', 'Merged to main'],
     ['qa.requirement.created', 'Requirement added'],
     ['qa.requirement.updated', 'Requirement updated'],
     ['qa.requirement.archived', 'Requirement archived'],
-    ['qa.requirement.progress_changed', 'Requirement progress changed'],
+    ['qa.requirement.progress_changed', 'Story progress changed'],
     ['qa.checklist.shared', 'Checklist shared'],
     ['hierarchy.delivery_project.created', 'Project created'],
   ])('labels %s', (code, label) => {
@@ -117,6 +114,8 @@ describe('normalizeAuditPage', () => {
         eventCode: 'pull_request_merged',
         label: 'Pull request merged',
         detail: 'Merged pull request #12 into dev.',
+        trouble: false,
+        repository: null,
         actor: 'ana',
         createdAt: '2026-10-02T11:55:00.123456+00:00',
         scope: 'repository',
@@ -169,6 +168,9 @@ describe('auditEmptyMessage', () => {
       'Audit recording is turned off for this deployment.',
     );
     expect(auditEmptyMessage(true)).toBe('No activity recorded yet.');
+    expect(auditEmptyMessage(true, true)).toBe(
+      'Nothing matches these filters.',
+    );
   });
 });
 
@@ -402,55 +404,8 @@ describe('auditSyncLine', () => {
   });
 });
 
-describe('the source filter', () => {
-  const rows = normalizeAuditPage({
-    enabled: true,
-    items: [
-      wire({
-        id: 'gh',
-        eventCode: 'github.push',
-        scope: 'github',
-        metadata: { branch: 'dev', size: 1 },
-      }),
-      wire({ id: 'app' }),
-      wire({
-        id: 'proj',
-        scope: 'project',
-        eventCode: 'qa.requirement.created',
-      }),
-    ],
-    next: null,
-  }).items;
-
-  it("keeps everything, only ALPHACI's own events, or only GitHub's", () => {
-    expect(filterAuditRows(rows, 'all').map((row) => row.id)).toEqual([
-      'gh',
-      'app',
-      'proj',
-    ]);
-    expect(filterAuditRows(rows, 'alphaci').map((row) => row.id)).toEqual([
-      'app',
-      'proj',
-    ]);
-    expect(filterAuditRows(rows, 'github').map((row) => row.id)).toEqual([
-      'gh',
-    ]);
-  });
-
-  it('is offered once the trail can hold GitHub activity', () => {
-    expect(showAuditFilters(rows, null)).toBe(true);
-    expect(showAuditFilters(rows.slice(1), null)).toBe(false);
-    expect(showAuditFilters([], { status: 'ok', syncedAt: null })).toBe(true);
-  });
-
-  it('words an empty filter and the push disclosure', () => {
-    expect(auditFilterEmptyMessage('github')).toBe(
-      'No GitHub activity among the loaded events.',
-    );
-    expect(auditFilterEmptyMessage('alphaci')).toBe(
-      'No ALPHACI events among the loaded events.',
-    );
-    expect(auditFilterEmptyMessage('all')).toBe('No activity recorded yet.');
+describe('the push disclosure', () => {
+  it('counts the commits, then offers to hide them', () => {
     expect(pushCommitsToggleLabel(3, false)).toBe('3 commits');
     expect(pushCommitsToggleLabel(1, false)).toBe('1 commit');
     expect(pushCommitsToggleLabel(3, true)).toBe('Hide commits');

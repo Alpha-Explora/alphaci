@@ -48,7 +48,7 @@ describe('AuditEventsRepository, GitHub activity', () => {
     });
 
     const [row] = await repository.listForProject({
-      projectId: 'project-1',
+      projectIds: ['project-1'],
       deliveryProjectId: null,
       limit: 10,
       before: null,
