@@ -494,7 +494,7 @@
 }
 
 [data-theme='light'] .flow-bg--calm {
-  background: var(--paper-200) !important;
+  background: var(--layer-0) !important;
 }
 
 [data-theme='light'] .flow-bg__calm-surface {
@@ -504,7 +504,7 @@
       color-mix(in srgb, var(--tint-brand-strong) 10%, transparent),
       transparent 32rem
     ),
-    linear-gradient(180deg, var(--paper-100) 0%, var(--paper-300) 100%);
+    linear-gradient(180deg, var(--layer-0) 0%, var(--layer-0) 100%);
 }
 
 /* ── Moved from globals.css ───────────────────────────────────────────────
