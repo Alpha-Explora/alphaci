@@ -63,6 +63,14 @@ import type {
   TestCaseStatus,
   TestCategoryDefinition,
 } from '../../src/features/checklists/model/test-case-types';
+import {
+  canDrop,
+  withCard,
+  type BoardCard,
+  type BoardColumn,
+  type BoardStage,
+  type ProjectBoard,
+} from '../../src/features/checklists/model/board-rules';
 import { json, text } from './support';
 
 interface QaChecklistItemInput {
@@ -465,7 +473,24 @@ function runSummary(
   };
 }
 
+const DEFAULT_COLUMNS: BoardColumn[] = [
+  { id: 'todo', stage: 'todo', name: 'To do', color: 'neutral' },
+  {
+    id: 'in_progress',
+    stage: 'in_progress',
+    name: 'In progress',
+    color: 'blue',
+  },
+  { id: 'in_qa', stage: 'in_qa', name: 'In QA', color: 'amber' },
+  { id: 'done', stage: 'done', name: 'Done', color: 'green' },
+];
+
 class QaMockBackend {
+  private boardColumns: BoardColumn[] = DEFAULT_COLUMNS;
+  private readonly boardPlaces = new Map<
+    string,
+    { columnId?: string; assignee?: QaActor | null }
+  >();
   readonly calls: RecordedCall[] = [];
   readonly refusals: string[] = [];
   readonly checklists: QaChecklist[] = [];
@@ -958,6 +983,107 @@ class QaMockBackend {
         readyForQaNotified: progress === 'done',
       },
     };
+  }
+
+  private boardCard(row: RequirementRow, item: RequirementItemRow): BoardCard {
+    const result = this.projectRuns
+      .filter((run) => run.deliveryProjectId === row.deliveryProjectId)
+      .at(-1)
+      ?.items.find((entry) => entry.sourceItemId === item.id);
+    const passed = item.progress === 'done' && result?.status === 'passed';
+    const waiting: BoardStage =
+      item.progress === 'done' ? 'in_qa' : item.progress;
+    const stage: BoardStage = passed ? 'done' : waiting;
+    const place = this.boardPlaces.get(item.id);
+    const columns = this.boardColumns.filter((entry) => entry.stage === stage);
+    const column =
+      columns.find((entry) => entry.id === place?.columnId) ?? columns[0];
+    return {
+      id: item.id,
+      requirementId: row.id,
+      featureName: row.name,
+      title: item.title,
+      acceptanceCriteria: item.acceptanceCriteria,
+      columnId: column.id,
+      moveStages:
+        this.canMoveProgress() && !passed
+          ? ['todo', 'in_progress', 'in_qa']
+          : [],
+      qaResult: passed
+        ? 'passed'
+        : result?.status === 'failed'
+          ? 'failed'
+          : null,
+      assignee: place?.assignee ?? null,
+      dueDate: null,
+      priority: null,
+      testCaseCount: item.testCategories.flatMap(({ testCases }) => testCases)
+        .length,
+      rowVersion: item.rowVersion,
+    };
+  }
+
+  private projectBoard(folderId: string): ProjectBoard {
+    const rows = this.liveRequirements(folderId);
+    return {
+      iteration: this.folderIteration(this.requireFolder(folderId)),
+      viewerId: this.actor.id,
+      columns: this.boardColumns,
+      cards: rows.flatMap((row) =>
+        row.items.map((item) => this.boardCard(row, item)),
+      ),
+      features: rows.map(({ id, name }) => ({ id, name })),
+      people: Object.values(PEOPLE).map(({ id, login }) => ({ id, login })),
+      permissions: {
+        canManage: this.canManageRequirements(),
+        canAssign: true,
+      },
+    };
+  }
+
+  private updateBoardCard(
+    folderId: string,
+    itemId: string,
+    body: Record<string, unknown>,
+  ): ApiReply {
+    const card = this.projectBoard(folderId).cards.find(
+      ({ id }) => id === itemId,
+    );
+    if (!card) throw this.coded(404, 'BOARD_CARD_NOT_FOUND', 'No such story');
+    const column = this.boardColumns.find(({ id }) => id === body.columnId);
+    if (column) {
+      if (!canDrop(card, column))
+        throw this.coded(403, 'BOARD_MOVE_FORBIDDEN', 'Not allowed');
+      this.setProgress(card.requirementId, itemId, {
+        progress: column.stage === 'in_qa' ? 'done' : column.stage,
+        expectedRowVersion: body.expectedRowVersion,
+      });
+    }
+    this.boardPlaces.set(itemId, {
+      ...this.boardPlaces.get(itemId),
+      ...(column ? { columnId: column.id } : {}),
+      ...('assigneeId' in body
+        ? {
+            assignee:
+              Object.values(PEOPLE).find(({ id }) => id === body.assigneeId) ??
+              null,
+          }
+        : {}),
+    });
+    return { body: this.projectBoard(folderId) };
+  }
+
+  private saveBoardColumns(
+    folderId: string,
+    body: Record<string, unknown>,
+  ): ApiReply {
+    if (!this.canManageRequirements())
+      throw this.coded(403, 'BOARD_COLUMNS_FORBIDDEN', 'Not allowed');
+    this.boardColumns = (body.columns as BoardColumn[]).map((column) => ({
+      ...column,
+      id: column.id ?? this.nextId('column'),
+    }));
+    return { body: this.projectBoard(folderId) };
   }
 
   private requirementsOverview(): ApiReply {
@@ -1660,6 +1786,21 @@ class QaMockBackend {
         'GET',
         new RegExp(`^/delivery-projects/${P}/iterations/current$`),
         (m) => ({ body: this.currentIteration(m[1]) }),
+      ],
+      [
+        'GET',
+        new RegExp(`^/delivery-projects/${P}/board$`),
+        (m) => ({ body: this.projectBoard(m[1]) }),
+      ],
+      [
+        'PATCH',
+        new RegExp(`^/delivery-projects/${P}/board/cards/${P}$`),
+        (m, req) => this.updateBoardCard(m[1], m[2], req.body),
+      ],
+      [
+        'PUT',
+        new RegExp(`^/delivery-projects/${P}/board/columns$`),
+        (m, req) => this.saveBoardColumns(m[1], req.body),
       ],
       [
         'GET',
@@ -4768,6 +4909,113 @@ async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
   await expectText(account, PEOPLE.admin.email, 'the account email');
 }
 
+function boardColumn(page: Page, name: string): Locator {
+  return page.getByRole('region', { name, exact: true });
+}
+
+async function developerMovesOnBoard({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  const story = FEATURE.stories[0];
+  const card = boardColumn(page, 'To do')
+    .getByRole('listitem')
+    .filter({ hasText: story });
+  await visible(card, 'the first story in To do');
+  await neverShown(
+    backend,
+    page.getByRole('button', { name: /Edit columns|Add a column|Add story/ }),
+    'column and story editing for a Developer',
+  );
+
+  await card.dragTo(boardColumn(page, 'In QA'));
+  await expectText(boardColumn(page, 'In QA'), story, 'the story in In QA');
+  const move = onlyCall(
+    backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/),
+    'board move',
+  );
+  assert.deepEqual(move.body, { columnId: 'in_qa', expectedRowVersion: 1 });
+
+  await boardColumn(page, 'In QA')
+    .getByRole('listitem')
+    .filter({ hasText: story })
+    .click();
+  const panel = page.getByRole('dialog', { name: story });
+  await panel.getByLabel('Assigned to').selectOption(PEOPLE.member.id);
+  await visible(
+    boardColumn(page, 'In QA').getByRole('img', {
+      name: `Assigned to @${PEOPLE.member.login}`,
+    }),
+    'the assignee on the card',
+  );
+  await page.keyboard.press('Escape');
+  await absent(panel, 'the story panel');
+
+  await page.getByRole('button', { name: 'My stories' }).click();
+  await absent(
+    page.getByRole('button', { name: FEATURE.stories[1] }),
+    'a story assigned to nobody',
+  );
+}
+
+async function leadEditsBoardColumns({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  await page.getByRole('button', { name: 'Edit columns' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit columns' });
+  await dialog
+    .getByRole('button', { name: 'Add a column to In progress' })
+    .click();
+  await dialog.getByLabel('Name of new column').fill('Code review');
+  await dialog.getByLabel('Colour of Code review').selectOption('violet');
+  await dialog.getByRole('button', { name: 'Save columns' }).click();
+  await absent(dialog, 'the columns dialog');
+  await visible(boardColumn(page, 'Code review'), 'the new column');
+  onlyCall(backend.callsTo('PUT', /\/board\/columns$/), 'columns write');
+
+  const story = FEATURE.stories[0];
+  await boardColumn(page, 'To do')
+    .getByRole('listitem')
+    .filter({ hasText: story })
+    .dragTo(boardColumn(page, 'Code review'));
+  await expectText(
+    boardColumn(page, 'Code review'),
+    story,
+    'the story in the new column',
+  );
+}
+
+async function qaReadsBoard({ page, backend, baseUrl }: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  const card = boardColumn(page, 'To do').getByRole('listitem').first();
+  await visible(card, 'a story in To do');
+  assert.equal(
+    await card.getAttribute('draggable'),
+    'false',
+    'QA does not move a story that is being built',
+  );
+  await neverShown(
+    backend,
+    page.getByRole('button', { name: 'Edit columns' }),
+    'Edit columns for QA',
+  );
+}
+
+function seedBoard(role: AppRole): QaMockBackend {
+  const backend = new QaMockBackend(role);
+  backend.seedRequirement(STOREFRONT_FOLDER, {
+    kind: 'functional',
+    name: FEATURE.name,
+    items: FEATURE.stories.map((title) => ({ title })),
+  });
+  return backend;
+}
+
 export const JOURNEYS: Journey[] = [
   {
     id: 'a',
@@ -4975,6 +5223,26 @@ export const JOURNEYS: Journey[] = [
       "Admin: the project's Pipeline, Hosting and Audit tabs and Settings render without a browser error",
     backend: () => new QaMockBackend('admin'),
     run: adminWalksProjectTabs,
+  },
+  {
+    id: 'q',
+    title:
+      'Developer: drags a story to In QA on the Board, assigns it, filters to My stories; no column editing',
+    backend: () => seedBoard('member'),
+    run: developerMovesOnBoard,
+  },
+  {
+    id: 'r',
+    title:
+      'Product owner: adds a column to the Board and moves a story into it',
+    backend: () => seedBoard('lead'),
+    run: leadEditsBoardColumns,
+  },
+  {
+    id: 's',
+    title: 'QA Team: reads the Board; no column editing, no moving a To do',
+    backend: () => seedBoard('qa'),
+    run: qaReadsBoard,
   },
 ];
 

@@ -47,11 +47,12 @@ describe('the Pipeline tab (Pipeline runs + Workflow)', () => {
     }
   });
 
-  it('gives a Developer ten tabs', () => {
+  it('gives a Developer eleven tabs', () => {
     expect(
       visibleProjectDetailTabs('member', { qaChecklistsEnabled: true }),
     ).toEqual([
       'overview',
+      'board',
       'code',
       'commits',
       'pulls',

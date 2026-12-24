@@ -188,6 +188,109 @@ describe('QA release-tracker response contracts', () => {
     expect(ticked.status).toBe('done');
   });
 
+  it('board: moves a story by its Progress, assigns it, and keeps custom columns', async () => {
+    const base = '/api/v1/delivery-projects/' + projectId + '/board';
+    const read = async () =>
+      conforms(
+        'GET /api/v1/delivery-projects/{deliveryProjectId}/board',
+        (await agent.get(base).expect(expectStatus(200))).body,
+      );
+    const cardOf = (board: Awaited<ReturnType<typeof read>>) => {
+      const card = board.cards.find(({ title }) => title === 'Pay by card');
+      if (!card) throw new Error('Expected the fixture story on the board');
+      return card;
+    };
+
+    const initial = await read();
+    expect(initial.columns.map(({ name }) => name)).toEqual([
+      'To do',
+      'In progress',
+      'In QA',
+      'Done',
+    ]);
+    const story = cardOf(initial);
+    expect(story.columnId).toBe('todo');
+
+    const moved = conforms(
+      'PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}',
+      (
+        await agent
+          .patch(base + '/cards/' + story.id)
+          .send({
+            columnId: 'in_progress',
+            expectedRowVersion: story.rowVersion,
+            assigneeId: userId,
+          })
+          .expect(expectStatus(200))
+      ).body,
+    );
+    expect(cardOf(moved)).toMatchObject({
+      columnId: 'in_progress',
+      assignee: { id: userId },
+    });
+    await agent
+      .patch(base + '/cards/' + story.id)
+      .send({ columnId: 'in_qa', expectedRowVersion: story.rowVersion })
+      .expect(expectStatus(409));
+    await agent
+      .patch(base + '/cards/' + story.id)
+      .send({ columnId: 'done' })
+      .expect(expectStatus(403));
+
+    const [todo, building, inQa, done] = initial.columns;
+    const saved = conforms(
+      'PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns',
+      (
+        await agent
+          .put(base + '/columns')
+          .send({
+            columns: [
+              todo,
+              { stage: 'in_progress', name: 'Code review', color: 'violet' },
+              { ...building, name: 'Building' },
+              inQa,
+              done,
+            ],
+          })
+          .expect(expectStatus(200))
+      ).body,
+    );
+    expect(saved.columns.map(({ name }) => name)).toEqual([
+      'To do',
+      'Code review',
+      'Building',
+      'In QA',
+      'Done',
+    ]);
+    const nameOf = (board: typeof saved) =>
+      board.columns.find(({ id }) => id === cardOf(board).columnId)?.name;
+    expect(nameOf(saved)).toBe('Building');
+
+    const kept = saved.columns.filter(({ name }) => name !== 'Building');
+    await agent
+      .put(base + '/columns')
+      .send({ columns: kept })
+      .expect(expectStatus(200));
+    const last = await read();
+    expect(nameOf(last)).toBe('Code review');
+    expect(cardOf(last).assignee?.id).toBe(userId);
+    await agent
+      .put(base + '/columns')
+      .send({ columns: saved.columns })
+      .expect(expectStatus(409));
+
+    const current = cardOf(last);
+    const first = last.columns[0];
+    await agent
+      .patch(base + '/cards/' + current.id)
+      .send({
+        columnId: first?.id,
+        expectedRowVersion: current.rowVersion,
+        assigneeId: null,
+      })
+      .expect(expectStatus(200));
+  });
+
   it('rejects duplicate stories and simultaneous identical open to-dos', async () => {
     const requirements = `/api/v1/delivery-projects/${projectId}/requirements`;
     const rejected = await agent

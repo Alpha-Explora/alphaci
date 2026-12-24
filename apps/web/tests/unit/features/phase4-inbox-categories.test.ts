@@ -21,6 +21,7 @@ describe('inbox categories', () => {
     ['hierarchy.group.member_added', 'team'],
     ['team.membership.changed', 'team'],
     ['project.todo.assigned', 'team'],
+    ['project.story.assigned', 'team'],
     ['project_created', 'team'],
     ['something.new', 'other'],
   ])('files %s under %s', (eventCode, category) => {

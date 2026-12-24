@@ -22,6 +22,7 @@ import { isPullRequestRole } from './pull-request-compose-rules';
 
 export type ProjectDetailTab =
   | 'overview'
+  | 'board'
   | 'code'
   | 'commits'
   | 'pulls'
@@ -36,6 +37,7 @@ export type ProjectDetailTab =
 
 export const PROJECT_DETAIL_TABS: ReadonlyArray<ProjectDetailTab> = [
   'overview',
+  'board',
   'code',
   'commits',
   'pulls',
@@ -122,6 +124,7 @@ function allTabsExcept(
 
 const OWNER_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
   'overview',
+  'board',
   'checklists',
   'po',
   'audit',
@@ -131,6 +134,7 @@ const OWNER_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
 
 const QA_TEAM_TABS: ReadonlySet<ProjectDetailTab> = new Set<ProjectDetailTab>([
   'overview',
+  'board',
   'checklists',
   'qa',
   'audit',
@@ -146,6 +150,7 @@ const ROLE_TABS: Readonly<Record<AppRole, ReadonlySet<ProjectDetailTab>>> = {
 };
 
 const UNKNOWN_ROLE_TABS: ReadonlySet<ProjectDetailTab> = allTabsExcept(
+  'board',
   'checklists',
   'qa',
   'po',
@@ -160,7 +165,7 @@ export function projectDetailTabsForRole(
 }
 
 const QA_CAPABILITY_TABS: ReadonlySet<ProjectDetailTab> =
-  new Set<ProjectDetailTab>(['checklists', 'qa', 'po', 'history']);
+  new Set<ProjectDetailTab>(['board', 'checklists', 'qa', 'po', 'history']);
 
 export function visibleProjectDetailTabs(
   appRole: AppRole | null | undefined,

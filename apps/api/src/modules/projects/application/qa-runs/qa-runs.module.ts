@@ -41,9 +41,12 @@ import { QaPromotionService } from './qa-promotion.service';
 import { RepositoryRunsFilingService } from './repository-runs-filing.service';
 import { QaHistoryController } from '../../api/qa-history.controller';
 import { QaImportController } from '../../api/qa-import.controller';
+import { ProjectBoardController } from '../../api/project-board.controller';
 import { ProjectTodosController } from '../../api/project-todos.controller';
 import { SemanticCoverageController } from '../../api/semantic-coverage.controller';
 import { QaSemanticCoverageService } from '../qa-checklists/qa-semantic-coverage.service';
+import { ProjectBoardService } from '../qa-checklists/project-board.service';
+import { ProjectBoardRepository } from '../../infrastructure/project-board.repository';
 import { ProjectTodosService } from '../qa-checklists/project-todos.service';
 import { ProjectTodosRepository } from '../../infrastructure/project-todos.repository';
 import { QaHistoryService } from '../qa-checklists/qa-history.service';
@@ -74,6 +77,7 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaHistoryController,
     QaImportController,
     ProjectTodosController,
+    ProjectBoardController,
     SemanticCoverageController,
   ],
   providers: [
@@ -87,6 +91,8 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaHistoryService,
     QaHistoryRepository,
     ProjectTodosService,
+    ProjectBoardService,
+    ProjectBoardRepository,
     ProjectTodosRepository,
     QaSemanticCoverageService,
     QaTestCasesService,

@@ -20,6 +20,7 @@ export type * from './onprem.js';
 export type * from './playwright-live.js';
 export type * from './previews.js';
 export type * from './project-folder.js';
+export type * from './project-board.js';
 export type * from './project-todos.js';
 export type * from './project-workspace.js';
 export type * from './projects.js';

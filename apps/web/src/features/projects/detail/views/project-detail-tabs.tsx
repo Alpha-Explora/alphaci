@@ -30,6 +30,7 @@ import { CloneCard } from './clone-card';
 import { ProjectRepoSwitch } from './project-repo-switch';
 import { projectDetailTabGroups } from './project-detail-tab-config';
 import { ProjectDetailTopTabs } from './project-detail-top-tabs';
+import { BoardTabPanel } from './board-tab-panel';
 import { OverviewTab } from './overview-tab';
 import { PipelineTab } from './pipeline-tab';
 import { HostingTab } from './hosting-tab';
@@ -70,6 +71,7 @@ const TAB_PANELS: Record<
   (props: ProjectDetailTabPanelProps) => ReactNode
 > = {
   overview: OverviewTab,
+  board: BoardTabPanel,
   code: CodeTabPanel,
   commits: CommitsTabPanel,
   pulls: PullsTabPanel,

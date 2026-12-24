@@ -1,4 +1,5 @@
 import type {
+  ProjectBoard,
   ProjectSemanticCoverage,
   ProjectTodo,
   ProjectTodoList,
@@ -44,6 +45,58 @@ export const ProjectTodoSchema = z.strictObject({
 export const ProjectTodoListSchema = z.strictObject({
   todos: z.array(ProjectTodoSchema),
   assignees: z.array(TodoPersonSchema),
+});
+
+const boardStage = z.enum(['todo', 'in_progress', 'in_qa', 'done']);
+
+export const ProjectBoardSchema = z.strictObject({
+  iteration: z.strictObject({
+    id: z.uuid(),
+    number: z.number().int().positive(),
+    status: z.enum(['active', 'delivered']),
+    versionLabel: z.string(),
+  }),
+  viewerId: z.uuid(),
+  columns: z.array(
+    z.strictObject({
+      id: z.string(),
+      stage: boardStage,
+      name: z.string(),
+      color: z.enum([
+        'neutral',
+        'blue',
+        'amber',
+        'green',
+        'red',
+        'violet',
+        'teal',
+        'rust',
+      ]),
+    }),
+  ),
+  cards: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      requirementId: z.uuid(),
+      featureName: z.string(),
+      title: z.string(),
+      acceptanceCriteria: z.string().nullable(),
+      columnId: z.string(),
+      moveStages: z.array(boardStage),
+      qaResult: z.enum(['failed', 'passed', 'accepted']).nullable(),
+      assignee: TodoPersonSchema.nullable(),
+      dueDate: dateOnly.nullable(),
+      priority: z.enum(['low', 'medium', 'high', 'urgent']).nullable(),
+      testCaseCount: z.number().int().nonnegative(),
+      rowVersion: z.number().int().positive(),
+    }),
+  ),
+  features: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),
+  people: z.array(TodoPersonSchema),
+  permissions: z.strictObject({
+    canManage: z.boolean(),
+    canAssign: z.boolean(),
+  }),
 });
 
 const QaHistoryEventSchema = z.strictObject({
@@ -134,6 +187,8 @@ export const _projectTodoList: Matches<
   typeof ProjectTodoListSchema,
   ProjectTodoList
 > = true;
+export const _projectBoard: Matches<typeof ProjectBoardSchema, ProjectBoard> =
+  true;
 export const _qaHistoryPage: Matches<
   typeof QaHistoryPageSchema,
   QaHistoryPage

@@ -9,6 +9,7 @@ export const PROJECT_DETAIL_TAB_GROUPS: ReadonlyArray<
     heading: 'Work',
     items: [
       { id: 'overview', label: 'Overview' },
+      { id: 'board', label: 'Board' },
       { id: 'code', label: 'Code' },
       { id: 'commits', label: 'Commits' },
       { id: 'pulls', label: 'Pull requests' },

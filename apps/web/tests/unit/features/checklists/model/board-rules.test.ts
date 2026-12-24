@@ -1,0 +1,132 @@
+import {
+  assigneeChoices,
+  boardErrorMessage,
+  boardLoadMessage,
+  canDrop,
+  cardDue,
+  cardLabel,
+  columnChoices,
+  filterCards,
+  NO_BOARD_FILTERS,
+  personInitials,
+  versionTitle,
+  withCard,
+} from '@/features/checklists/model/board-rules';
+import { notificationHref } from '@/features/notifications/model/notification-links';
+
+import { ANA, boardCard, MIGUEL, projectBoard } from '../board/board-fixtures';
+
+const board = projectBoard();
+const ids = (cards: ReadonlyArray<{ id: string }>) => cards.map(({ id }) => id);
+
+describe('board filters', () => {
+  it('finds stories by title or Feature, by person and by Feature', () => {
+    const find = (filters: Partial<typeof NO_BOARD_FILTERS>) =>
+      ids(filterCards(board, { ...NO_BOARD_FILTERS, ...filters }));
+    expect(find({})).toEqual(['story-1', 'story-2']);
+    expect(find({ search: ' SAVED ' })).toEqual(['story-1']);
+    expect(find({ search: 'orders' })).toEqual(['story-2']);
+    expect(find({ mine: true })).toEqual(['story-2']);
+    expect(find({ featureId: 'feature-1' })).toEqual(['story-1']);
+    expect(find({ featureId: 'feature-1', mine: true })).toEqual([]);
+  });
+});
+
+describe('moving a card', () => {
+  const [todo, , inQa, done] = board.columns;
+
+  it('is offered only where the server allows it', () => {
+    const card = boardCard();
+    expect(canDrop(card, inQa)).toBe(true);
+    expect(canDrop(card, todo)).toBe(false);
+    expect(canDrop(card, done)).toBe(false);
+    expect(canDrop(null, inQa)).toBe(false);
+  });
+
+  it('lists the current column with the ones it can move to', () => {
+    expect(ids(columnChoices(boardCard(), board.columns))).toEqual([
+      'todo',
+      'in_progress',
+      'in_qa',
+    ]);
+    expect(ids(columnChoices(board.cards[1], board.columns))).toEqual(['done']);
+  });
+
+  it('changes one card and leaves the rest', () => {
+    const next = withCard(board, 'story-1', { columnId: 'in_qa' });
+    expect(next.cards.map(({ columnId }) => columnId)).toEqual([
+      'in_qa',
+      'done',
+    ]);
+    expect(board.cards[0].columnId).toBe('todo');
+  });
+});
+
+describe('what a card shows', () => {
+  it('puts the QA result ahead of the priority', () => {
+    expect(cardLabel({ qaResult: 'failed', priority: 'urgent' })?.text).toBe(
+      'QA failed',
+    );
+    expect(cardLabel({ qaResult: 'accepted', priority: null })?.text).toBe(
+      'Accepted',
+    );
+    expect(cardLabel({ qaResult: null, priority: 'high' })).toEqual({
+      text: 'High',
+      tone: 'warning',
+    });
+    expect(cardLabel({ qaResult: null, priority: 'low' })).toBeNull();
+  });
+
+  it('shows a due date until the story is Done', () => {
+    const late = cardDue({ dueDate: '2026-12-20' }, 'in_qa', '2026-12-24');
+    expect(late?.late).toBe(true);
+    expect(cardDue({ dueDate: '2026-12-30' }, 'todo', '2026-12-24')?.late).toBe(
+      false,
+    );
+    expect(cardDue({ dueDate: '2026-12-20' }, 'done', '2026-12-24')).toBeNull();
+    expect(cardDue({ dueDate: null }, 'todo', '2026-12-24')).toBeNull();
+  });
+
+  it('names people and versions', () => {
+    expect(personInitials(MIGUEL)).toBe('MD');
+    expect(personInitials({ id: 'x', login: 'lloydlim1' })).toBe('LL');
+    expect(personInitials({ id: 'x', login: null })).toBe('?');
+    expect(versionTitle('v2')).toBe('Version 2');
+    expect(versionTitle('2.1')).toBe('Version 2.1');
+  });
+
+  it('keeps an assignee who has left the team in the list', () => {
+    const gone = { id: 'gone', login: 'gone' };
+    expect(assigneeChoices([MIGUEL, ANA], gone)).toEqual([MIGUEL, ANA, gone]);
+    expect(assigneeChoices([MIGUEL, ANA], ANA)).toEqual([MIGUEL, ANA]);
+  });
+});
+
+describe('board messages', () => {
+  const failure = (status: number, code?: string) =>
+    Object.assign(new Error('x'), { status, details: { code } });
+
+  it('explains a refused write in plain words', () => {
+    expect(boardErrorMessage(failure(409, 'REQUIREMENT_ITEM_STALE'))).toMatch(
+      /changed this story meanwhile/,
+    );
+    expect(boardErrorMessage(failure(401))).toMatch(/Sign in again/);
+    expect(boardErrorMessage(failure(500))).toMatch(/could not be saved/);
+    expect(boardLoadMessage(failure(404))).toMatch(/could not be found/);
+    expect(boardLoadMessage(failure(500))).toMatch(/could not be loaded/);
+  });
+
+  it('opens the board from an assignment', () => {
+    expect(
+      notificationHref(
+        {
+          eventCode: 'project.story.assigned',
+          projectId: 'p-1',
+          groupId: null,
+          deliveryProjectId: null,
+        },
+        'member',
+      ),
+    ).toBe('/projects/p-1#board');
+  });
+});

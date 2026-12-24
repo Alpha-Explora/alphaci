@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { createStoredSetting } from '@/shared/browser/create-stored-setting';
+import { useDismiss } from '@/shared/browser/use-dismiss';
 
 import {
   DOCKED_PANEL_QUERY,
@@ -19,7 +20,6 @@ import {
   sidebarPinnedFrom,
   storedSidebarPinned,
 } from '../model/sidebar-panel';
-import { useDismiss } from './use-dismiss';
 
 const useStoredPinned = createStoredSetting(
   SIDEBAR_PINNED_KEY,

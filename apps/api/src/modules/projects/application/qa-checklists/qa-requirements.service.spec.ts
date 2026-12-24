@@ -219,6 +219,7 @@ function setup({
   const testCases = {
     listByItemIds: jest.fn().mockResolvedValue(new Map()),
   } as unknown as jest.Mocked<QaTestCasesRepository>;
+  const board = { deleteByDeliveryProject: jest.fn() };
   const service = new QaRequirementsService(
     checklists,
     requirements,
@@ -234,9 +235,11 @@ function setup({
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
     }),
+    board as never,
   );
   return {
     service,
+    board,
     iterationRepository,
     checklists,
     requirements,
@@ -381,11 +384,12 @@ describe('QaRequirementsService - who may define requirements', () => {
     );
   });
 
-  it('purgeDeliveryProject deletes the Project requirements only', async () => {
-    const { service, checklists } = setup();
+  it('purgeDeliveryProject deletes the Project requirements and its board columns', async () => {
+    const { service, checklists, board } = setup();
 
     expect(await service.purgeDeliveryProject(DP)).toEqual({ removed: 2 });
     expect(checklists.deleteByDeliveryProject).toHaveBeenCalledWith(DP);
+    expect(board.deleteByDeliveryProject).toHaveBeenCalledWith(DP);
   });
 });
 

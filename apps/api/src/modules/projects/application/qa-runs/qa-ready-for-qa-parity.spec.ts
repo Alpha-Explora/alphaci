@@ -281,6 +281,7 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: 'qa-team' },
     }),
+    {} as never,
   );
   const overview = await overviewService.overview('group-1', 'qa-1', false);
 
