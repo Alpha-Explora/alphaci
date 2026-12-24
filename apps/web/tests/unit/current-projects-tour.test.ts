@@ -63,11 +63,11 @@ describe('getCurrentProjectsTourSteps', () => {
     expect(steps[0]?.element).toBe("[data-tour='projects-list']");
   });
 
-  it('places the first step below the heading and points at the header picker', () => {
+  it('places the first step below the heading and points at the team column', () => {
     const steps = getCurrentProjectsTourSteps();
     expect(steps[0]?.popover?.side).toBe('bottom');
     expect(steps[0]?.popover?.description).not.toMatch(/sidebar|dropdown/i);
-    expect(steps[0]?.popover?.description).toMatch(/header/i);
+    expect(steps[0]?.popover?.description).toMatch(/far left/i);
   });
 
   it('every step has a non-empty popover title and description', () => {

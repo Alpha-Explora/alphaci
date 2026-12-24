@@ -154,29 +154,22 @@ async function openProject(workspaceId: string | null) {
   await render();
 }
 
-function trigger(): HTMLButtonElement {
-  return container.querySelector<HTMLButtonElement>(
-    'button[aria-haspopup="listbox"]',
-  )!;
+function currentTeam() {
+  return container.querySelector('.sidebar-team-name')?.textContent;
 }
 
 function pick(name: string) {
-  act(() => {
-    trigger().dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
-  const option = [
-    ...container.querySelectorAll<HTMLElement>('[role="option"]'),
-  ].find((node) => node.textContent === name)!;
-  act(() => {
-    option.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-  });
+  const square = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="Switch to ' + name + '"]',
+  )!;
+  act(() => square.click());
 }
 
-describe('ProjectDetailView header team', () => {
+describe('ProjectDetailView team', () => {
   it("names the project's team once its overview loads", async () => {
     await openProject('t-a');
 
-    expect(trigger().textContent).toContain('Team A');
+    expect(currentTeam()).toBe('Team A');
     expect(window.localStorage.getItem('flowci.workspaceId')).toBe('t-a');
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -188,13 +181,13 @@ describe('ProjectDetailView header team', () => {
     expect(mockPush).toHaveBeenCalledWith('/workflows?group=t-c');
     expect(window.localStorage.getItem('flowci.workspaceId')).toBe('t-c');
     await render();
-    expect(trigger().textContent).toContain('Team C');
+    expect(currentTeam()).toBe('Team C');
   });
 
   it("keeps the remembered team when the project's team is not listed", async () => {
     await openProject('t-hidden');
 
-    expect(trigger().textContent).toContain('Team Blaine');
+    expect(currentTeam()).toBe('Team Blaine');
     expect(window.localStorage.getItem('flowci.workspaceId')).toBe('t-blaine');
   });
 });

@@ -1,10 +1,8 @@
 import { NO_PROJECT_YET_MESSAGE } from '@/features/groups';
 import { folderLandingProjectId } from '@/features/teams/project-folders';
-import { APP_ROLE_BADGE_LABELS } from '@/shared/api/contracts';
 
 import type {
   HomePersona,
-  HomeRoleBadge,
   HomeScope,
   HomeSectionStates,
 } from './home-persona-types';
@@ -33,17 +31,6 @@ export function homePersonaFor(input: {
   const persona = ROLE_PERSONAS.get(input.appRole ?? '') ?? 'team';
   if (persona === 'qa' && !input.qaChecklistsEnabled) return 'team';
   return persona;
-}
-
-const BADGE_ROLES: ReadonlySet<string> = new Set(
-  Object.keys(APP_ROLE_BADGE_LABELS),
-);
-
-export function homeRoleBadge(
-  appRole: AppRole | null | undefined,
-): HomeRoleBadge | null {
-  if (!appRole || !BADGE_ROLES.has(appRole)) return null;
-  return { role: appRole, label: APP_ROLE_BADGE_LABELS[appRole] };
 }
 
 const PERSONA_MEMBERSHIP: Readonly<

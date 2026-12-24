@@ -1,126 +1,638 @@
 /**
- * App shell: the header, the collapsible sidebar rail and its nav items, and
- * the side rails shared by the dashboard surfaces.
- * 
+ * The app frame: the team column, the left panel, the strip above the page and
+ * the page panel, then the side rails shared by the dashboard surfaces.
+ *
  * Imported last of the three dashboard-adjacent surfaces so .side-rail-* keeps
- * winning over .dashboard-section-* as it does today.
- * Extracted one surface at a time; see src/features/README.md.
+ * winning over .dashboard-section-*.
  */
 
-[data-theme='light'] .app-sidebar {
+.app-frame {
+  --sidebar-width: var(--sidebar-collapsed);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: var(--team-rail) var(--sidebar-width) minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg-panel);
-  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.05);
+  color: var(--text-secondary);
+  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
 }
 
-[data-theme='light'] .sidebar-nav-item:hover {
-  background: color-mix(in srgb, var(--tint-brand) 5%, transparent);
+.app-frame[data-guest='true'] {
+  --team-rail: 0px;
+}
+
+.app-frame-nav {
+  display: contents;
+}
+
+/* ── Team column ─────────────────────────────────────────────────────────── */
+.team-rail {
+  position: relative;
+  z-index: 105;
+  display: flex;
+  flex-direction: column;
+  grid-row: 1;
+  grid-column: 1;
+  min-height: 0;
+  border-right: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+}
+
+.team-rail-teams {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 0;
+  padding: 9px 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.team-square,
+.team-rail-add {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.team-square {
+  color: var(--on-team);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.team-square--1 {
+  background: var(--team-1);
+}
+
+.team-square--2 {
+  background: var(--team-2);
+}
+
+.team-square--3 {
+  background: var(--team-3);
+}
+
+.team-square--4 {
+  background: var(--team-4);
+}
+
+.team-square--5 {
+  background: var(--team-5);
+}
+
+.team-square--6 {
+  background: var(--team-6);
+}
+
+.team-square[aria-current='true'] {
+  box-shadow:
+    0 0 0 2px var(--bg-panel),
+    0 0 0 4px var(--text-primary);
+}
+
+.team-rail-add {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.team-rail-add:hover {
+  background: var(--layer-2);
   color: var(--text-primary);
 }
 
-[data-theme='light'] .sidebar-nav-item-bg {
+.team-square:focus-visible,
+.team-rail-add:focus-visible,
+.account-menu-trigger:focus-visible,
+.sidebar-toggle:focus-visible,
+.sidebar-brand:focus-visible,
+.sidebar-nav-item:focus-visible,
+.app-strip-menu:focus-visible,
+.app-strip-icon-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* A square shows initials only, so its name appears at once beside it. Placed
+   by the rail, outside the list that scrolls. */
+.team-rail-tip {
+  position: absolute;
+  left: calc(100% + 6px);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 7px;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ── Account menu ────────────────────────────────────────────────────────── */
+.account-menu {
+  position: relative;
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+}
+
+.account-menu-trigger {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.account-menu-trigger:hover {
+  border-color: var(--border-control);
+}
+
+.account-menu-trigger[aria-expanded='true'] {
+  border-color: var(--brand);
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.account-avatar--initial {
   background: var(--status-brand-tint);
-  border-left-color: var(--brand);
+  color: var(--status-brand-text);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-[data-theme='light'] .sidebar-signout-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tint-danger-deep) 6%, transparent);
-  border-color: color-mix(in srgb, var(--tint-danger-deep) 20%, transparent);
-  color: var(--danger);
+.account-menu-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 7px;
+  width: 11.5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 10px;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
 }
 
-/* ── The rail ────────────────────────────────────────────────────────────────
-   Closed at --sidebar-collapsed, revealed to --sidebar-open on hover or
-   keyboard focus, painting over the page. Pinned (the header's toggle sets
-   html[data-sidebar-pinned]), --sidebar-width IS the open width: the rail
-   stays open and .dash-shell's gutter grows with it, so the page moves aside
-   instead of sitting under it. `overflow: hidden` is load-bearing, not
-   tidying: the labels are opacity-0 rather than display:none, so they still
-   lay out ~200px wide inside the closed column and would raise a horizontal
-   scrollbar along the rail's foot. Clipping is also what makes the closed
-   state read as a reveal rather than as truncation. */
-html[data-sidebar-pinned='true'] {
-  --sidebar-width: var(--sidebar-open);
+.account-menu-name,
+.account-menu-role {
+  margin: 0;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.account-menu-name {
+  padding-top: 0.35rem;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.account-menu-role {
+  padding-bottom: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.account-menu-signout {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-menu-signout:hover:not(:disabled) {
+  background: var(--layer-2);
+}
+
+.account-menu-signout:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.account-menu-signout:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.account-menu-spinner {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--border-control);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-menu-spinner {
+    animation: none;
+  }
+}
+
+/* ── Left panel ──────────────────────────────────────────────────────────── */
 .app-sidebar {
-  position: fixed;
-  top: 56px;
-  left: 0;
-  height: calc(100dvh - 56px);
+  position: relative;
   z-index: 100;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  width: var(--sidebar-width);
-  transition:
-    width 0.2s ease-out,
-    box-shadow 0.2s ease-out;
-  /* Frosted glass dark background */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--tint-shade) 97%, transparent) 0%,
-    color-mix(in srgb, var(--ink-900) 99%, transparent) 100%
-  );
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  /* Subtle inner shadow + right edge glow */
-  box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.06),
-    2px 0 40px color-mix(in srgb, var(--tint-brand) 8%, transparent),
-    4px 0 20px rgba(0, 0, 0, 0.3);
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-panel);
+  outline: none;
 }
 
-.app-header-brand {
+.sidebar-brand {
   display: flex;
+  flex: 0 0 var(--strip-height);
   align-items: center;
-  flex-shrink: 0;
-  text-decoration: none;
+  margin: 0 0.5rem;
+  border-radius: 0.4rem;
 }
 
-.app-header-brand-image {
+.sidebar-brand svg {
   display: block;
+  max-width: 100%;
 }
 
-/* The rail is a nav column now, not a branded panel — its brand zone moved
-   into the header, where there is room for the wordmark. */
-.app-sidebar .sidebar-brand-zone {
+.sidebar-team {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 0.35rem 0.4rem;
+}
+
+.sidebar-team-name {
+  margin: 0;
+  padding: 0 0.45rem;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Loading, unavailable, or belonging to no team. */
+.sidebar-team-notice {
+  margin: 0;
+  padding: 0 0.45rem 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.sidebar-identity {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.sidebar-identity-login {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 0.25rem 0.5rem;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.sidebar-nav-item {
+  position: relative;
+  display: flex;
+  flex: 0 0 30px;
+  align-items: center;
+  border-radius: 7px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sidebar-nav-item:hover {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+.sidebar-nav-item[aria-current='page'] {
+  background: var(--status-brand-tint);
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.sidebar-nav-item:focus-visible {
+  outline-offset: -2px;
+}
+
+/* As wide as the closed panel less its side padding, so an icon keeps its
+   place whether the panel is open or closed. */
+.sidebar-nav-item-icon {
+  display: grid;
+  flex: 0 0 calc(var(--sidebar-collapsed) - 1rem);
+  place-items: center;
+}
+
+.sidebar-nav-item[aria-current='page'] .sidebar-nav-item-icon {
+  color: var(--brand);
+}
+
+.sidebar-nav-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-nav-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0.4rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--brand-strong);
+  color: var(--on-brand);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sidebar-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 3px;
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
+
+.sidebar-divider {
+  flex: 0 0 1px;
+  margin: 0.4rem 0.25rem;
+  background: var(--border);
+}
+
+.sidebar-foot {
+  display: flex;
+  flex: 0 0 46px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5rem 0 0.85rem;
+}
+
+.sidebar-byline {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-toggle,
+.app-strip-menu,
+.app-strip-icon-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover,
+.app-strip-menu:hover,
+.app-strip-icon-button:hover {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+.panel-resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resizer::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: var(--brand);
+  opacity: 0;
+  content: '';
+}
+
+.panel-resizer:hover::after,
+.panel-resizer:active::after,
+.panel-resizer:focus-visible::after {
+  opacity: 1;
+}
+
+.panel-resizer:focus-visible {
+  outline: none;
+}
+
+.app-frame[data-panel='closed'] .sidebar-brand {
+  justify-content: center;
+  margin: 0 0.35rem;
+}
+
+.app-frame[data-panel='closed'] :is(.sidebar-team, .sidebar-byline) {
   display: none;
 }
 
-/* ── The one header ──────────────────────────────────────────────────────────
-   Starts to the RIGHT of the closed rail. The rail keeps its own brand mark and
-   sits at a higher z-index, so an expanded rail paints OVER this bar rather
-   than shunting it — which is also why the two never read as two headers.
-
-   It exists so the workspace switcher is always visible: it is the one control
-   in the chrome that changes what the rest of the page is scoped to, and a
-   scope control behind a hover is a scope control nobody finds. */
-.app-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 56px;
-  /* Above the rail: the rail starts BELOW this bar and must never cover it,
-     not even when it expands on hover. */
-  z-index: 110;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0 var(--layout-gutter, 1.5rem) 0 0.75rem;
-  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border-bottom: 1px solid var(--border-soft);
+.app-frame[data-panel='closed']
+  :is(.sidebar-nav-item-label, .sidebar-nav-count) {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.app-header-left,
-.app-header-right {
+.app-frame[data-panel='closed'] .sidebar-nav-dot {
+  display: block;
+}
+
+.app-frame[data-panel='closed'] .sidebar-foot {
+  justify-content: center;
+  padding: 0;
+}
+
+/* ── The page: a strip, then the panel that scrolls ──────────────────────── */
+.app-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* No z-index here: menus and dialogs opened from the strip must be able to
+   rise above the page. */
+.app-strip {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+  min-height: var(--strip-height);
+  padding: 0.35rem 1rem 0.35rem calc(var(--layout-gutter) + 1px);
+}
+
+.app-strip-menu {
+  display: none;
+}
+
+.app-strip-heading {
+  display: flex;
+  flex: 1 1 0;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.app-strip-path nav {
+  display: flex;
+  min-width: 0;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.app-strip-path a {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-decoration: none;
+  text-overflow: ellipsis;
+}
+
+.app-strip-path a:hover {
+  color: var(--text-primary);
+}
+
+.app-strip-path-sep {
+  margin: 0 0.4rem;
+  color: var(--text-muted);
+}
+
+.app-strip-title-slot {
+  min-width: 0;
+}
+
+.app-strip-title,
+.app-strip-fallback,
+.app-strip-path-current {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-family: var(--font-dash-display), Outfit, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Until a page states its title, the strip names the section it belongs to. */
+.app-strip-heading:has(h1, .app-strip-path-current) .app-strip-fallback,
+.app-strip-heading:has(h1) .app-strip-path-current {
+  display: none;
+}
+
+.app-strip-actions,
+.app-strip-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.app-strip-actions:empty {
+  display: none;
+}
+
+.app-strip :is(.ghost-button, .primary-button) {
+  min-height: 1.95rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.78rem;
+}
+
+.app-strip .workflow-page-studio-badge {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .instance-label {
@@ -135,483 +647,117 @@ html[data-sidebar-pinned='true'] {
   white-space: nowrap;
 }
 
-.app-header-identity {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.app-header-login {
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-header-avatar-ring {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--brand), var(--tint-brand-soft));
-  padding: 1.5px;
-  flex-shrink: 0;
-}
-
-.app-header-avatar,
-.app-header-avatar-fallback {
-  width: 100%;
+.app-page-panel {
   height: 100%;
-  border-radius: 50%;
-  display: block;
+  min-height: 0;
+  overflow: hidden auto;
+  border: 1px solid var(--border-layer);
+  border-width: 1px 0 0 1px;
+  border-radius: 12px 0 0;
 }
 
-.app-header-avatar-fallback {
-  display: grid;
-  place-items: center;
-  background: var(--bg-elevated);
-  color: var(--brand);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.app-header-signout {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.app-header-signout:hover:not(:disabled) {
-  color: var(--text-primary);
-  border-color: var(--border-brand);
-}
-
-.app-header-signout:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.app-header-btn {
-  padding: 0.35rem 0.9rem;
-  font-size: 0.8rem;
-  min-height: 2rem;
-}
-
-/* :has(:focus-visible), NOT :focus-within. A click FOCUSES the link, and
-   :focus-within cannot tell a click from a Tab press — so every click latched
-   the rail open on top of the page it had just opened. :focus-visible is the
-   browser's own answer to that distinction: withheld after a pointer click,
-   set on keyboard focus. This one is never suppressed. */
-.app-sidebar:has(:focus-visible),
-.app-sidebar:not([data-hover-suppressed='true']):hover {
-  width: var(--sidebar-open);
-  box-shadow:
-    inset -1px 0 0 rgba(255, 255, 255, 0.06),
-    8px 0 48px rgba(0, 0, 0, 0.45);
-}
-
-/* Everything that only makes sense once there is room to read it. */
-.app-sidebar .sidebar-nav-item-label,
-.app-sidebar .sidebar-user-info,
-.app-sidebar .sidebar-signout-label,
-.app-sidebar .sidebar-byline,
-.app-sidebar .sidebar-nav-count {
-  opacity: 0;
-  transition: opacity 0.15s ease-out;
-}
-
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-item-label,
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-user-info,
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-signout-label,
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-byline,
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-count,
-.app-sidebar:has(:focus-visible) .sidebar-nav-item-label,
-.app-sidebar:has(:focus-visible) .sidebar-user-info,
-.app-sidebar:has(:focus-visible) .sidebar-signout-label,
-.app-sidebar:has(:focus-visible) .sidebar-byline,
-.app-sidebar:has(:focus-visible) .sidebar-nav-count,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-nav-item-label,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-user-info,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-signout-label,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-byline,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-nav-count {
-  opacity: 1;
-}
-
-.sidebar-byline {
-  margin: 0;
-  padding: 0.75rem 1rem 1rem;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  white-space: nowrap;
-}
-
-/* Between groups: a hairline, the same open or closed. */
-.sidebar-section {
-  position: relative;
-  display: flex;
-  align-items: center;
-  height: 1rem;
-  margin: 0.35rem 0;
-  padding: 0 0.65rem;
-}
-
-.sidebar-section-divider {
-  position: absolute;
-  left: 0.9rem;
-  right: 0.9rem;
-  height: 1px;
-  background: var(--border);
-}
-
-/* ── Pin toggle: the rail's first row ──────────────────────────────────────
-   A nav item in all but element: same padding, the icon in the same box, so it
-   sits on the closed rail's midline and gains its label as the rail opens. */
-.sidebar-toggle-row {
-  flex-shrink: 0;
-  padding: 0.75rem 0.5rem 0;
-}
-
-.sidebar-toggle-row + .sidebar-nav {
-  padding-top: 0;
-}
-
-.app-sidebar .app-sidebar-toggle {
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.app-sidebar .app-sidebar-toggle[aria-pressed='true'] {
-  color: var(--brand);
-}
-
-/* Unread: a dot that survives the closed rail, swapped for the real count
-   once open. On the icon's top-right corner: the icon box centres the glyph at
-   half its width, and the glyph is 16px, so +5px is just inside its edge.
-   It must stay inside the nav item, which clips (overflow: hidden) and is only
-   as wide as the icon box while the rail is closed. */
-.sidebar-nav-dot {
-  position: absolute;
-  top: 5px;
-  left: calc((var(--sidebar-collapsed) - 1rem) / 2 + 5px);
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 2px var(--bg-panel);
-  transition: opacity 0.15s ease-out;
-}
-
-html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-dot,
-.app-sidebar:has(:focus-visible) .sidebar-nav-dot,
-.app-sidebar:not([data-hover-suppressed='true']):hover .sidebar-nav-dot {
-  opacity: 0;
-}
-
-.sidebar-nav-count {
-  margin-left: auto;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.3rem;
-  border-radius: 999px;
-  background: var(--brand-strong);
-  color: var(--on-brand);
-  font-size: 0.62rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  position: relative;
-  z-index: 1;
-}
-
-/* The icon box is pinned at the same x in both states, so opening reveals the
-   labels instead of sliding every glyph sideways. */
-.app-sidebar .sidebar-nav-item {
-  padding-left: 0;
-}
-
-/* The icon box spans the CLOSED rail minus .sidebar-nav's 0.5rem side
-   padding, so the glyph centres on the closed rail's midline rather than 8px
-   off it — and sits on the same x whether the rail is closed, open or pinned,
-   so opening reveals labels instead of sliding every icon sideways. */
-.app-sidebar .sidebar-nav-item-icon {
-  display: grid;
-  place-items: center;
-  width: calc(var(--sidebar-collapsed) - 1rem);
+/* The panel scrolls, so its blocks keep their full height. Home fits the
+   window instead and lets its own lists scroll. */
+.app-page-panel:not(.dashboard-shell--fit) > * {
   flex-shrink: 0;
 }
 
-/* Left edge gradient stripe */
-.sidebar-edge-gradient {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 2px;
-  height: 100%;
-  background: linear-gradient(
-    180deg,
-    var(--brand) 0%,
-    var(--brand) 45%,
-    var(--tint-brand-soft) 100%
-  );
-  opacity: 0.9;
-  animation: sidebar-edge-pulse 4s ease-in-out infinite;
-  pointer-events: none;
-  flex-shrink: 0;
-}
-
-/* ── Navigation section ─────────────────────────────────────────────────── */
-.sidebar-nav {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0.75rem 0.5rem;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-}
-
-.sidebar-nav::-webkit-scrollbar {
-  display: none;
-}
-
-/* Collapsed: just a thin rule */
-.sidebar-section-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.06);
-  margin: 0.5rem;
-  flex-shrink: 0;
-}
-
-/* Nav item */
-.sidebar-nav-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.65rem;
-  border-radius: 0.55rem;
-  text-decoration: none;
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  transition: color 0.18s ease;
-  width: 100%;
-}
-
-.sidebar-nav-item:hover {
-  color: var(--text-primary);
-}
-
-.sidebar-nav-item:hover .sidebar-nav-item-icon {
-  color: var(--brand);
-  filter: drop-shadow(
-    0 0 6px color-mix(in srgb, var(--tint-brand) 50%, transparent)
-  );
-}
-
-.sidebar-nav-item:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-/* Active pill background — animated via Framer Motion layoutId */
-.sidebar-nav-item-bg {
-  position: absolute;
-  inset: 0;
-  border-radius: 0.55rem;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--tint-brand) 20%, transparent) 0%,
-    color-mix(in srgb, var(--tint-brand) 12%, transparent) 100%
-  );
-  border-left: 3px solid var(--brand);
-  pointer-events: none;
-}
-
-.sidebar-nav-item--active {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.sidebar-nav-item--active .sidebar-nav-item-icon {
-  color: var(--brand);
-}
-
-.sidebar-nav-item-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  position: relative;
-  z-index: 1;
-  color: inherit;
-  transition:
-    color 0.18s ease,
-    filter 0.18s ease;
-}
-
-.sidebar-nav-item-label {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  position: relative;
-  z-index: 1;
-}
-
-/* Collapsed sidebar: hide the workspace chip, stack the action buttons */
-.app-sidebar[data-collapsed='true'] .sidebar-bottom-utilities {
-  align-items: center;
-}
-
-.app-sidebar[data-collapsed='true'] .sidebar-utility-actions {
-  flex-direction: column;
-}
-
-/* Sign-out button */
-.sidebar-signout-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.48rem 0.65rem;
-  border-radius: 0.55rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  overflow: hidden;
-  white-space: nowrap;
-  transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease;
-  outline: none;
-}
-
-.sidebar-signout-btn:hover:not(:disabled) {
-  color: var(--accent-rose);
-  border-color: var(--accent-rose-glow);
-  background: var(--accent-rose-light);
-}
-
-.sidebar-signout-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.sidebar-signout-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sidebar-signout-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-signout-spinner {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
-  border-top-color: var(--brand);
-  animation: spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-signout-spinner {
-    animation: none;
-    opacity: 0.6;
-  }
-  .sidebar-edge-gradient {
-    animation: none;
-    opacity: 0.8;
+/* ── Narrower than 1024px: the open panel floats over the page ───────────── */
+@media (max-width: 1023.98px) {
+  .app-frame[data-panel='open'] .app-sidebar {
+    position: absolute;
+    grid-area: auto;
+    top: 0;
+    bottom: 0;
+    left: var(--team-rail);
+    width: 12rem;
+    border-right: 1px solid var(--border-layer);
+    box-shadow: var(--shadow-card);
   }
 }
 
-/* ── Sidebar account identity — profile chip + workspace switcher ───────────
-   Single consolidated definition (previously duplicated across 3 cascade
-   layers, which is what caused the name/role text to overlap and clip).
-   These classes render only inside .app-sidebar .sidebar-account-zone, so a
-   single flat specificity level is enough — no need to chase cascade order. */
-
-.sidebar-user-avatar-img,
-
-
-/* Username + role badge share one line. min-width:0 on the row lets the login
-   ellipsize instead of shoving the badge out of the 220px rail. */
-
-
-/* Role badge — "Team lead" / "Developer" / "Admin", mirroring the GitHub org
-   team that drives app_role. flex-shrink:0 keeps it fully readable; the
-   username yields space instead. */
-.sidebar-role-badge {
-  flex-shrink: 0;
-  padding: 0.08rem 0.4rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-secondary);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
+@media (min-width: 1024px) {
+  .app-frame[data-panel='open'] {
+    --sidebar-width: var(--sidebar-open);
+  }
 }
 
-.sidebar-role-badge--admin {
-  border-color: color-mix(in srgb, var(--accent-violet) 45%, transparent);
-  background: color-mix(in srgb, var(--accent-violet) 12%, transparent);
-  color: var(--accent-violet);
+/* ── Phones: the strip's menu button opens the team column and the panel ─── */
+@media (max-width: 767.98px) {
+  .app-frame {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-page {
+    grid-column: 1;
+  }
+
+  .app-frame[data-panel='closed'] :is(.team-rail, .app-sidebar) {
+    display: none;
+  }
+
+  .app-frame[data-panel='open'] .team-rail {
+    position: absolute;
+    grid-area: auto;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--team-rail);
+  }
+
+  .app-frame[data-panel='open'] .app-sidebar {
+    width: 14rem;
+  }
+
+  .app-frame[data-panel='open']::after {
+    position: absolute;
+    inset: 0;
+    z-index: 99;
+    background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+    content: '';
+  }
+
+  .app-strip {
+    flex-wrap: wrap;
+    padding-inline: 0.75rem;
+  }
+
+  .app-strip-menu {
+    display: grid;
+  }
+
+  .app-strip .instance-label {
+    display: none;
+  }
+
+  .app-page-panel {
+    border-left-width: 0;
+    border-radius: 0;
+  }
 }
 
-.sidebar-role-badge--lead {
-  border-color: var(--border-brand);
-  background: color-mix(in srgb, var(--border-brand) 12%, transparent);
-  color: var(--brand);
-}
+/* A printed page is its title and content, at full height. */
+@media print {
+  .app-frame,
+  .app-page {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
 
-.sidebar-role-badge--qa {
-  border-color: color-mix(in srgb, var(--accent-teal) 45%, transparent);
-  background: color-mix(in srgb, var(--accent-teal) 12%, transparent);
-  color: var(--accent-teal);
-}
+  .team-rail,
+  .app-sidebar,
+  .app-strip-menu,
+  .app-strip-actions,
+  .app-strip .instance-label {
+    display: none;
+  }
 
-.sidebar-role-badge--member {
-  border-color: var(--border);
-  background: transparent;
-  color: var(--text-muted);
+  .app-page-panel {
+    height: auto;
+    overflow: visible;
+    border: 0;
+  }
 }
 
 /* Slim, container-less delivery + activity rail (replaces two boxed panels). */
@@ -790,41 +936,4 @@ html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-dot,
   flex: 1;
   height: 1px;
   background: var(--border);
-}
-
-@media (max-width: 768px) {
-  /* No room to pin on a phone: the rail stays closed, the page keeps the
-     width, and the toggle that would do nothing is not offered. */
-  html[data-sidebar-pinned='true'] {
-    --sidebar-width: var(--sidebar-collapsed);
-  }
-
-  .sidebar-toggle-row,
-  .app-header .instance-label {
-    display: none;
-  }
-
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-item-label,
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-user-info,
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-signout-label,
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-byline,
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-count {
-    opacity: 0;
-  }
-
-  html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-dot {
-    opacity: 1;
-  }
-
-  .app-sidebar:hover {
-    width: var(--sidebar-width);
-    box-shadow:
-      inset -1px 0 0 rgba(255, 255, 255, 0.06),
-      2px 0 40px color-mix(in srgb, var(--tint-brand) 8%, transparent),
-      4px 0 20px rgba(0, 0, 0, 0.3);
-  }
-}
-
-.app-sidebar[data-collapsed='true'] .workspace-switcher {
-  display: none;
 }

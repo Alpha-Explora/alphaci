@@ -11,9 +11,7 @@ export {
   useAppNavViewModel,
   type AppNavViewModel,
 } from './view-models/use-app-nav-view-model';
-export { AppNav } from './views/app-nav';
-export { SIDEBAR_PIN_BOOT_SCRIPT } from './model/sidebar-pin';
-export { WorkspaceSwitcher } from './views/workspace-switcher';
+export { AppFrame } from './views/app-frame';
 export type { WorkspaceMemberSummary } from '@/shared/api/contracts';
 export type {
   WorkspaceAppRole,

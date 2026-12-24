@@ -175,14 +175,23 @@
   --accent-purple: #a78bfa;
   --accent-purple-light: rgba(167, 139, 250, 0.12);
 
-  /* ── Sidebar layout ────────────────────────────────────────── */
-  /* The rail expands on hover by painting OVER the page, so the layout only
-     reserves its collapsed width — unless the viewer pins it open, when
-     --sidebar-width becomes --sidebar-open (app-shell.css) and the page moves
-     aside. --sidebar-collapsed is the rail itself and never changes. */
-  --sidebar-collapsed: 52px;
-  --sidebar-open: 216px;
-  --sidebar-width: var(--sidebar-collapsed);
+  /* ── App frame ─────────────────────────────────────────────── */
+  /* The team column, the left panel (its open width is set by the viewer) and
+     the strip above the page. Rules live in styles/app-shell.css. */
+  --team-rail: 44px;
+  --sidebar-collapsed: 44px;
+  --sidebar-open: 148px;
+  --strip-height: 46px;
+
+  /* ── Team squares ──────────────────────────────────────────── */
+  /* One of six per team, the same in both themes. */
+  --team-1: #a33922;
+  --team-2: #2563eb;
+  --team-3: #047857;
+  --team-4: #b45309;
+  --team-5: #7c3aed;
+  --team-6: #0b7970;
+  --on-team: #fff;
 
   /* ── Surface-level accent tints ───────────────────────────── */
   /* Subtle background tints for section separators and hover states */

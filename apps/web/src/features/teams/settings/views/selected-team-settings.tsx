@@ -33,7 +33,7 @@ export function SelectedTeamSettings({
   if (!team) {
     return (
       <p className="team-settings__lede">
-        You are not in a team yet. Create one from the picker in the header.
+        You are not in a team yet. Add one with the + on the far left.
       </p>
     );
   }

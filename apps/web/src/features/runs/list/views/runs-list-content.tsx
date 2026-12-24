@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 
-import { AppNav } from '@/features/workspace/selection';
-import { FlowBackground } from '@/shared/layout/flow-background';
+import { AppFrame } from '@/features/workspace/selection';
+import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import type { useAuthSession } from '@/features/auth/session';
 
 import { useRunsListViewModel } from '../view-models/use-runs-list-view-model';
@@ -43,34 +43,24 @@ export function RunsListContent({
   const reduced = prefersReducedMotion ?? false;
 
   return (
-    <main
-      className="dash-shell"
-      suppressHydrationWarning
-      style={{ overflowX: 'hidden' }}
+    <AppFrame
+      title="Runs"
+      guest={guest}
+      session={session}
+      onLogout={onLogout}
+      isLoggingOut={isLoggingOut}
     >
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <FlowBackground />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={onLogout}
-        isLoggingOut={isLoggingOut}
-      />
-
       {guest && <GuestBanner />}
 
       <div id="main-content" className="dash-page-content">
-        <RunsPageHeader vm={vm} reduced={reduced} />
+        <RunsPageHeader vm={vm} />
         {guest ? (
           <GuestGate reduced={reduced} />
         ) : (
           <RunsSection vm={vm} reduced={reduced} />
         )}
       </div>
-    </main>
+    </AppFrame>
   );
 }
 
@@ -101,66 +91,25 @@ function GuestBanner() {
   );
 }
 
-function RunsPageHeader({
-  vm,
-  reduced,
-}: Readonly<{ vm: RunsListViewModel; reduced: boolean }>) {
+function RunsPageHeader({ vm }: Readonly<{ vm: RunsListViewModel }>) {
   return (
-    <motion.div
-      className="workflow-page-header workflow-page-header--compact"
-      initial={reduced ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: EASE_OUT }}
-    >
-      <div className="workflow-page-header-left runs-page-header-left">
-        <p className="workflow-page-breadcrumb">
-          <span style={{ opacity: 0.55 }}>ALPHACI</span>
-          <span className="workflow-page-breadcrumb-sep">/</span>
-          <span>Workflows</span>
-        </p>
-        <div className="workflow-page-title-row">
-          <h1 className="workflow-page-title">
-            {vm.repoFullName
-              ? `Commits for ${vm.visibleRepoName}`
-              : 'All Workflow Commits'}
-          </h1>
-          <div className="workflow-page-studio-badge">
-            <span className="workflow-studio-led" aria-hidden="true" />
-            Live results
-          </div>
-        </div>
-        {vm.repoFullName && (
-          <Link
-            href="/runs"
-            style={{
-              fontSize: '0.78rem',
-              color: 'var(--text-muted)',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              marginTop: '0.3rem',
-            }}
-          >
-            <svg
-              width="10"
-              height="10"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="19" y1="12" x2="5" y2="12" />
-              <polyline points="12 19 5 12 12 5" />
-            </svg>
-            All repos
-          </Link>
-        )}
-      </div>
-    </motion.div>
+    <>
+      <PageTitle
+        path={
+          vm.repoFullName ? [{ label: 'All runs', href: '/runs' }] : undefined
+        }
+      >
+        {vm.repoFullName
+          ? 'Commits for ' + vm.visibleRepoName
+          : 'All Workflow Commits'}
+      </PageTitle>
+      <PageActions>
+        <span className="workflow-page-studio-badge">
+          <span className="workflow-studio-led" aria-hidden="true" />
+          Live results
+        </span>
+      </PageActions>
+    </>
   );
 }
 

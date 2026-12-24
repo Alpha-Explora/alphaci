@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { AppNav, WorkspaceProvider } from '@/features/workspace/selection';
+import { AppFrame, WorkspaceProvider } from '@/features/workspace/selection';
 import { teamProjectsHref } from '@/features/workflows';
 import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
@@ -302,26 +302,17 @@ export function ProjectDetailView() {
 
   return (
     <WorkspaceProvider>
-      <main
-        className="dash-shell"
-        suppressHydrationWarning
-        style={{ overflowX: 'hidden' }}
+      <AppFrame
+        title="Project"
+        guest={guest}
+        session={session}
+        onLogout={() => void handleLogout()}
+        isLoggingOut={isLoggingOut}
+        pageWorkspaceId={project?.workspaceId}
+        onWorkspaceSwitch={(workspaceId) =>
+          router.push(teamProjectsHref(workspaceId))
+        }
       >
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <FlowBackground />
-        <AppNav
-          guest={guest}
-          session={session}
-          onLogout={() => void handleLogout()}
-          isLoggingOut={isLoggingOut}
-          pageWorkspaceId={project?.workspaceId}
-          onWorkspaceSwitch={(workspaceId) =>
-            router.push(teamProjectsHref(workspaceId))
-          }
-        />
-
         <div id="main-content" className="dash-page-content project-page-shell">
           <div className="project-page-body">
             <ProjectDetailBody
@@ -339,7 +330,7 @@ export function ProjectDetailView() {
             />
           </div>
         </div>
-      </main>
+      </AppFrame>
     </WorkspaceProvider>
   );
 }

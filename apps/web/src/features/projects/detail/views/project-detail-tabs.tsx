@@ -12,6 +12,7 @@ import {
 } from '@/features/checklists';
 import { IterationStatus } from '@/features/checklists/iteration';
 
+import { PageTitle } from '@/shared/layout/page-strip';
 import { projectStatusVariant } from '../../model/projects-rules';
 import type { ProvisionedProject } from '@/features/projects';
 import type { AppRole } from '@/shared/api/contracts';
@@ -41,6 +42,8 @@ import { ChecklistsTabPanel } from './checklists-tab-panel';
 import { HistoryTabPanel } from './history-tab-panel';
 import { QaStudioTabPanel } from './qa-studio-tab-panel';
 import { PoStudioTabPanel } from './po-studio-tab-panel';
+
+const PROJECTS_PATH = [{ label: 'Projects', href: '/workflows' }];
 
 export { WorkflowStageList } from './workflow-stage-list';
 
@@ -297,7 +300,11 @@ function headerClassName(
 }
 
 function HiddenTitle({ title }: Readonly<{ title: string }>) {
-  return <h1 className="project-detail-header__sr-title">{title}</h1>;
+  return (
+    <PageTitle className="project-detail-header__sr-title" path={PROJECTS_PATH}>
+      {title}
+    </PageTitle>
+  );
 }
 
 function HeaderClone({ clone }: Readonly<{ clone: ReactNode }>) {
@@ -329,7 +336,9 @@ function ProjectDetailHeader({
       {tabs ? <div className="project-detail-header__aside">{tabs}</div> : null}
       {identityShown ? (
         <div className="project-detail-header__identity">
-          <h1 className="workflow-page-title">{title}</h1>
+          <PageTitle className="workflow-page-title" path={PROJECTS_PATH}>
+            {title}
+          </PageTitle>
           <p className="project-folder-header__repo">
             <span>{project.serviceName}</span>
             <ProjectStatusBadges project={project} external={external} />
@@ -394,7 +403,9 @@ function ProjectFolderHeader({
       {tabs ? <div className="project-folder-header__aside">{tabs}</div> : null}
       {identityShown ? (
         <div className="project-folder-header__identity">
-          <h1 className="workflow-page-title">{projectName}</h1>
+          <PageTitle className="workflow-page-title" path={PROJECTS_PATH}>
+            {projectName}
+          </PageTitle>
           <p className="project-folder-header__repo">
             <span className="project-folder-header__repo-name">
               {project.repoFullName}

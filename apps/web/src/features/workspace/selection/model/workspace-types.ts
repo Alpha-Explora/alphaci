@@ -29,21 +29,21 @@ export function canCreateWorkspace(
   return appRole === 'admin' || appRole === 'lead';
 }
 
-export type WorkspaceSwitcherKind =
-  'error' | 'disabled' | 'loading' | 'no-team' | 'create' | 'picker';
+export type TeamNameKind =
+  'error' | 'disabled' | 'loading' | 'no-team' | 'create' | 'team';
 
-export function workspaceSwitcherKind(
+export function teamNameKind(
   status: 'idle' | 'loading' | 'ready' | 'error',
   workspaces: WorkspaceList | null,
   itemCount: number,
   canCreate: boolean,
-): WorkspaceSwitcherKind {
+): TeamNameKind {
   if (status === 'error') return 'error';
   if (workspaces?.enabled === false) return 'disabled';
   if (status === 'loading' || workspaces === null) return 'loading';
   if (itemCount === 0 && !canCreate) return 'no-team';
   if (itemCount === 0) return 'create';
-  return 'picker';
+  return 'team';
 }
 
 export function navAvatarInitial(

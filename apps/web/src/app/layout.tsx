@@ -3,7 +3,6 @@ import { Space_Grotesk, Plus_Jakarta_Sans, Outfit } from 'next/font/google';
 import './globals.css';
 import { instanceLabel } from '@/shared/layout/instance-label';
 import { ThemeProvider } from '@/shared/layout/theme-context';
-import { SIDEBAR_PIN_BOOT_SCRIPT } from '@/features/workspace/selection';
 
 const displayFont = Space_Grotesk({
   variable: '--font-display',
@@ -52,9 +51,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_PIN_BOOT_SCRIPT }} />
-      </head>
       <body
         className={`${displayFont.variable} ${bodyFont.variable} ${dashBodyFont.variable} ${dashDisplayFont.variable} antialiased`}
         suppressHydrationWarning

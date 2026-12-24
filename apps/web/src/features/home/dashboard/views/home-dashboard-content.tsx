@@ -3,8 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-import { AppNav, useWorkspaceSelection } from '@/features/workspace/selection';
-import { FlowBackground } from '@/shared/layout/flow-background';
+import {
+  AppFrame,
+  useWorkspaceSelection,
+} from '@/features/workspace/selection';
+import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { WelcomeModal } from './welcome-modal';
 import type { useAuthSession } from '@/features/auth/session';
 import { isGuest } from '@/features/auth/session';
@@ -16,7 +19,6 @@ import {
   shouldShowWelcomeModal,
 } from '../../model/home-rules';
 import { dashboardShortcutHref } from '../../model/home-layout-rules';
-import { homeRoleBadge } from '../../model/home-persona-rules';
 import type { HomeShortcutId } from '../../model/home-persona-types';
 import {
   useHomeDashboardViewModel,
@@ -26,10 +28,11 @@ import { DashboardWorkspaceOverview } from './workspace-overview';
 import { isEditableShortcutTarget } from './dashboard-shortcuts';
 import { PersonaOverview } from './persona-overview';
 import {
+  DashboardErrorNotice,
   DashboardLoadErrors,
   GuestPreviewBanner,
-  HomeDashboardHeader,
-} from './home-dashboard-header';
+} from './home-dashboard-notices';
+import { RefreshButton } from './refresh-button';
 
 export function HomeDashboardContent({
   session,
@@ -54,7 +57,6 @@ export function HomeDashboardContent({
 
   const guest = isGuest(session);
   const layout = vm.layout;
-  const error = sessionError;
   const welcomeDismissed = vm.welcomeDismissed;
   const handleWelcomeDismiss = vm.dismissWelcome;
   const history = vm.history.data;
@@ -93,23 +95,14 @@ export function HomeDashboardContent({
   });
 
   return (
-    <main
-      className="dash-shell dashboard-shell dashboard-shell--fit"
-      suppressHydrationWarning
-      style={{ overflowX: 'hidden' }}
+    <AppFrame
+      title="Home"
+      guest={guest}
+      session={session}
+      onLogout={onLogout}
+      isLoggingOut={isLoggingOut}
+      className="dashboard-shell--fit"
     >
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <FlowBackground variant="calm" />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={onLogout}
-        isLoggingOut={isLoggingOut}
-      />
-
       <HomeDashboardNotices
         showWelcome={showWelcome}
         guest={guest}
@@ -120,15 +113,13 @@ export function HomeDashboardContent({
       />
 
       <div id="main-content" className="dash-page-content home-dash-content">
-        <HomeDashboardHeader
-          guest={guest}
-          session={session}
-          prefersReducedMotion={prefersReducedMotion}
-          error={error}
-          logoutMessage={logoutMessage}
-          onRefresh={refreshDashboard}
-          roleBadge={homeRoleBadge(appRole)}
-        />
+        <PageTitle>Home</PageTitle>
+        {guest ? null : (
+          <PageActions>
+            <RefreshButton onRefresh={refreshDashboard} />
+          </PageActions>
+        )}
+        <DashboardErrorNotice message={logoutMessage ?? sessionError} />
 
         {layout.persona === 'team' ? (
           <DashboardWorkspaceOverview
@@ -146,7 +137,7 @@ export function HomeDashboardContent({
           <RoleHomeOverview vm={vm} reduced={prefersReducedMotion} />
         )}
       </div>
-    </main>
+    </AppFrame>
   );
 }
 

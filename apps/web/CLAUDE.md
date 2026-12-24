@@ -145,7 +145,7 @@ flips a tie. Other feature CSS sits beside its views
 | `src/styles/**` | **warning**, under a ceiling — lifted out of globals.css |
 | `src/app/globals.css` | ignored |
 
-The warning tier runs under `--max-warnings=181` in `package.json` (181
+The warning tier runs under `--max-warnings=170` in `package.json` (170
 warnings today). **When you fix warnings, lower the ceiling in `package.json`
 in the same commit** — slack you leave is slack the next person spends.
 
@@ -251,10 +251,15 @@ generated [route map](../../docs/architecture/web/route-map.generated.md) is the
 Route groups `(access)`, `(public)` and `(platform)` only organize files; they
 do not change URLs. There is no shared `(platform)/layout.tsx`.
 
-The team pages all show the team selected in the header's workspace picker
-(the only team selector; one list under "Your teams", sorted by name, where a
-platform admin's non-member teams are merged in; a "+" Create team button sits
-at the right end of that heading for Team leads and Admins): `/workflows` its
+`AppFrame` (`features/workspace/selection`) draws the frame around every signed-in
+page: the team column, the left panel, the strip and the panel that scrolls. A
+view states its heading with `PageTitle` and its buttons with `PageActions`
+(`shared/layout/page-strip`), which put them in the strip.
+
+The team pages all show the team selected in the team column (the only team
+selector: one square per team, sorted by name, where a platform admin's
+non-member teams are merged in, with an "Add a team" + under them for Team leads
+and Admins): `/workflows` its
 Project cards, `/teams` its members, `/checklists` its older QA checklists (read-only),
 `/activity` its activity & audit feed, and `/settings?tab=team` its own
 settings. `/teams` forwards old `?section=` links to those pages

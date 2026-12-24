@@ -23,7 +23,7 @@ Feature domains are UI ownership boundaries. They consume backend bounded contex
 | `groups` | `identity-access` | hierarchy groups, systems, repositories, members, activity, and delivery projects | 68 |
 | `guide` | `platform-ops` | in-product guide | 3 |
 | `hosts` | `runtime` | on-prem machine enrollment, inventory, and environment host assignment | 31 |
-| `home` | `platform-ops` | authenticated home dashboard | 32 |
+| `home` | `platform-ops` | authenticated home dashboard | 33 |
 | `notifications` | `platform-ops` | inbox, live notifications, and notification preferences | 22 |
 | `projects` | `projects` | project detail: code, commits, pull requests, pipeline, environments, hosting, promotion, rollback, drift, previews, and settings | 163 |
 | `public-site` | `platform-ops` | SaaS marketing landing at / | 17 |
@@ -31,7 +31,7 @@ Feature domains are UI ownership boundaries. They consume backend bounded contex
 | `settings` | `identity-access` | account, workspace, and notification settings | 22 |
 | `teams` | `identity-access` | team pages over hierarchy groups: members, Projects explorer, checklist templates, activity, and team settings | 36 |
 | `workflows` | `projects` | Create project wizard and workflow studio | 71 |
-| `workspace` | `identity-access` | application shell, navigation, and workspace switching | 15 |
+| `workspace` | `identity-access` | application shell, navigation, and workspace switching | 23 |
 
 Cross-feature imports go through a domain or action `index.ts`. `src/shared/` may not import a feature.
 

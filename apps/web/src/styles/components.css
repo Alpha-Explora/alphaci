@@ -627,26 +627,11 @@
   pointer-events: none;
 }
 
-/* Nav item wrapper (motion.div) */
-.sidebar-nav-item-wrapper {
-  width: 100%;
-}
-
 /* Let the Pipeline Runs title bar use the same full-width chrome as Workflows,
    without changing the content gutter used by its run list. Only the
    horizontal margin is negative (for the edge-to-edge bleed) — the vertical
    margin is left alone so it doesn't cancel out the page's top padding and
    pin the header flush to the very top of the viewport. */
-.workflow-page-header:has(.runs-page-header-left) {
-  width: calc(100% + (var(--layout-gutter) * 2));
-  margin: 0 calc(-1 * var(--layout-gutter));
-  padding-right: var(--layout-gutter);
-  padding-left: var(--layout-gutter);
-  border-right: 0;
-  border-left: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
 
 .ops-spark-bar--success {
   background: color-mix(in srgb, var(--success) 75%, transparent);

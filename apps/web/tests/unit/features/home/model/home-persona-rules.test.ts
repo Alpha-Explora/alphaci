@@ -4,7 +4,6 @@ import {
   homeEmptyStateFor,
   homeLinkContext,
   homePersonaFor,
-  homeRoleBadge,
   homeScopeFor,
   isPersonaHomeEmpty,
   projectStudioHref,
@@ -53,26 +52,6 @@ describe('homePersonaFor (allow-list per role)', () => {
         }),
       ).toBe('team');
     }
-  });
-});
-
-describe('homeRoleBadge', () => {
-  it('labels each role with its persona name', () => {
-    expect(homeRoleBadge('lead')).toEqual({
-      role: 'lead',
-      label: 'Product owner',
-    });
-    expect(homeRoleBadge('member')).toEqual({
-      role: 'member',
-      label: 'Developer',
-    });
-    expect(homeRoleBadge('qa')).toEqual({ role: 'qa', label: 'QA Team' });
-    expect(homeRoleBadge('admin')).toEqual({ role: 'admin', label: 'Admin' });
-  });
-
-  it('shows no badge without a known role', () => {
-    expect(homeRoleBadge(undefined)).toBeNull();
-    expect(homeRoleBadge('owner' as AppRole)).toBeNull();
   });
 });
 

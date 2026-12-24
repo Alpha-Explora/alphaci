@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 
-import { AppNav } from '@/features/workspace/selection';
+import { AppFrame } from '@/features/workspace/selection';
 import { FlowBackground } from '@/shared/layout/flow-background';
+import { PageTitle } from '@/shared/layout/page-strip';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import { PublicSiteNav } from '@/shared/layout/public-site-nav';
 import { FlowExplainer } from './flow-explainer';
@@ -305,37 +306,16 @@ export function GuideOverviewView() {
   const guest = isGuest(session);
 
   return (
-    <main className="dash-shell" suppressHydrationWarning>
-      <a href="#guide-main" className="skip-link">
-        Skip to guide content
-      </a>
-      <FlowBackground />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={() => void handleLogout()}
-        isLoggingOut={isSigningOut}
-      />
-
+    <AppFrame
+      title="Guide"
+      guest={guest}
+      session={session}
+      onLogout={() => void handleLogout()}
+      isLoggingOut={isSigningOut}
+      contentId="guide-main"
+    >
       <div id="guide-main" style={{ padding: 0 }}>
-        <motion.div
-          className="workflow-page-header workflow-page-header--compact"
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: EASE_OUT }}
-        >
-          <div className="workflow-page-header-left">
-            <p className="workflow-page-breadcrumb">
-              <span style={{ opacity: 0.55 }}>ALPHACI</span>
-              <span className="workflow-page-breadcrumb-sep">/</span>
-              <span>Guide</span>
-            </p>
-            <div className="workflow-page-title-row">
-              <h1 className="workflow-page-title">How to use ALPHACI</h1>
-            </div>
-          </div>
-        </motion.div>
+        <PageTitle>How to use ALPHACI</PageTitle>
 
         <div className="guide-layout">
           <nav className="guide-toc" aria-label="Guide contents">
@@ -633,6 +613,6 @@ docs: update the guide page`}</code>
           </div>
         </div>
       </div>
-    </main>
+    </AppFrame>
   );
 }

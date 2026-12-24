@@ -7,9 +7,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { FlowBackground } from '@/shared/layout/flow-background';
+import { PageTitle } from '@/shared/layout/page-strip';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import {
-  AppNav,
+  AppFrame,
   WorkspaceProvider,
   canCreateWorkspace,
   useWorkspaceSelection,
@@ -197,23 +198,15 @@ function TeamPageContent({
   }
 
   return (
-    <main className="dash-shell" suppressHydrationWarning>
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <FlowBackground />
-
-      <AppNav
-        guest={guest}
-        session={session}
-        onLogout={onLogout}
-        isLoggingOut={isLoggingOut}
-      />
-
+    <AppFrame
+      title="Teams"
+      guest={guest}
+      session={session}
+      onLogout={onLogout}
+      isLoggingOut={isLoggingOut}
+    >
       <div id="main-content" className="dash-page-content">
-        <h1 className="sr-only" data-testid="team-page-title">
-          {heading.title(vm.team)}
-        </h1>
+        <PageTitle>{heading.title(vm.team)}</PageTitle>
 
         {vm.error ? (
           <p className="error-text" style={{ marginTop: 0 }}>
@@ -223,6 +216,6 @@ function TeamPageContent({
 
         {body}
       </div>
-    </main>
+    </AppFrame>
   );
 }
