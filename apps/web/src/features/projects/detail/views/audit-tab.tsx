@@ -138,7 +138,7 @@ function AuditEventRow({
         {row.detail ? <small>{row.detail}</small> : null}
         {row.commits.length > 0 ? <PushCommits row={row} /> : null}
       </td>
-      <td className="audit-trail__reference">
+      <td className="audit-trail__reference" title={row.reference ?? undefined}>
         {row.reference}
         {row.restored ? (
           <small title="Recovered after it was first missed">Restored</small>
