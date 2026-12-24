@@ -23,6 +23,7 @@ function projectPath(projectId: string): string {
 
 const PROJECT_TAB_EVENTS: Readonly<Record<string, string>> = {
   'project.todo.assigned': 'checklists',
+  'project.story.assigned': 'board',
 };
 
 function projectEventHref(projectId: string, eventCode: string): string {

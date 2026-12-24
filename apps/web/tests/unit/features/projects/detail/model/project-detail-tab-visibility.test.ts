@@ -52,10 +52,18 @@ describe('visibleProjectDetailTabs', () => {
     ).not.toContain('commits');
   });
 
-  it('gives a Product owner only Overview, Checklists, PO Studio, Audit, History and Settings', () => {
+  it('gives a Product owner only Overview, Board, Checklists, PO Studio, Audit, History and Settings', () => {
     expect(
       visibleProjectDetailTabs('lead', { qaChecklistsEnabled: true }),
-    ).toEqual(['overview', 'checklists', 'po', 'audit', 'history', 'settings']);
+    ).toEqual([
+      'overview',
+      'board',
+      'checklists',
+      'po',
+      'audit',
+      'history',
+      'settings',
+    ]);
   });
 
   it('gives every role the History tab, but only with the QA capability', () => {
@@ -93,6 +101,7 @@ describe('visibleProjectDetailTabs', () => {
     const tabs = visibleProjectDetailTabs('qa', { qaChecklistsEnabled: true });
     expect(tabs).toEqual([
       'overview',
+      'board',
       'checklists',
       'qa',
       'audit',
@@ -140,7 +149,8 @@ describe('visibleProjectDetailTabs', () => {
       });
       expect(tabs).toEqual(
         PROJECT_DETAIL_TABS.filter(
-          (tab) => !['checklists', 'qa', 'po', 'history'].includes(tab),
+          (tab) =>
+            !['board', 'checklists', 'qa', 'po', 'history'].includes(tab),
         ),
       );
       expect(tabs).toContain('hosting');

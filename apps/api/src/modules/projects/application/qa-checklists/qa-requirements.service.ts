@@ -34,6 +34,7 @@ import {
   tallyVerificationByRequirement,
 } from '../../infrastructure/qa-project-runs.repository';
 import { QaRequirementsRepository } from '../../infrastructure/qa-requirements.repository';
+import { ProjectBoardRepository } from '../../infrastructure/project-board.repository';
 import { ProjectTodosRepository } from '../../infrastructure/project-todos.repository';
 import { QaRunsRepository } from '../../infrastructure/qa-runs.repository';
 import {
@@ -121,6 +122,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     private readonly todos: ProjectTodosRepository,
     @Inject(CAPABILITY_OPTIONS)
     private readonly capabilityOptions: CapabilityOptionsPort,
+    private readonly board: ProjectBoardRepository,
   ) {}
 
   async purgeDeliveryProject(
@@ -129,6 +131,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     const requirements =
       await this.checklists.deleteByDeliveryProject(deliveryProjectId);
     const todos = await this.todos.deleteByDeliveryProject(deliveryProjectId);
+    await this.board.deleteByDeliveryProject(deliveryProjectId);
     return { removed: requirements + todos };
   }
 

@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 266 current API routes."
+description: "Generated inventory of the 269 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **266 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **269 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -63,6 +63,7 @@ The current compiled API exposes **266 routes** under the global `/api/v1` prefi
 - `GET /api/v1/ci/visual-baselines`
 - `GET /api/v1/ci/visual-baselines/file`
 - `GET /api/v1/delivery-projects/{deliveryProjectId}`
+- `GET /api/v1/delivery-projects/{deliveryProjectId}/board`
 - `GET /api/v1/delivery-projects/{deliveryProjectId}/iterations`
 - `GET /api/v1/delivery-projects/{deliveryProjectId}/iterations/current`
 - `GET /api/v1/delivery-projects/{deliveryProjectId}/members`
@@ -169,6 +170,7 @@ The current compiled API exposes **266 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/admin/users/{id}/app-role`
 - `PATCH /api/v1/admin/users/{id}/special-access`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}`
+- `PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/acceptance`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/test-cases/{testCaseId}`
@@ -281,6 +283,7 @@ The current compiled API exposes **266 routes** under the global `/api/v1` prefi
 - `POST /api/v1/workspaces/{workspaceId}/onprem-host-enrollments`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke`
 - `PUT /api/v1/ci/releases/{releaseId}/manifest`
+- `PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns`
 - `PUT /api/v1/projects/{projectId}/deployment-targets/{targetId}/environment`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/secrets/{secretName}`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/variables/{variableName}`

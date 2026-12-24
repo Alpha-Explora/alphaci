@@ -20,6 +20,7 @@ import {
   GroupSchema,
 } from './hierarchy';
 import {
+  ProjectBoardSchema,
   ProjectSemanticCoverageSchema,
   ProjectTodoListSchema,
   ProjectTodoSchema,
@@ -52,6 +53,11 @@ export const QA_TRACKER_CONTRACTS = {
   'POST /api/v1/delivery-projects/{deliveryProjectId}/todos': ProjectTodoSchema,
   'PATCH /api/v1/delivery-projects/{deliveryProjectId}/todos/{todoId}':
     ProjectTodoSchema,
+  'GET /api/v1/delivery-projects/{deliveryProjectId}/board': ProjectBoardSchema,
+  'PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}':
+    ProjectBoardSchema,
+  'PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns':
+    ProjectBoardSchema,
   'GET /api/v1/delivery-projects/{deliveryProjectId}/qa-history':
     QaHistoryPageSchema,
   'GET /api/v1/delivery-projects/{deliveryProjectId}/semantic-coverage':

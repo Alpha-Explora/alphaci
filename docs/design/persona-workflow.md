@@ -49,6 +49,9 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | | Repository assignment (GitHub team sync) | n/a | n/a | **Only Developers can be assigned** | `canBeAssignedRepository(targetRole)` (member) |
 | **Project Requirements** | Create / Edit / Archive Requirements (Features with User stories, System requirements) | **Allowed** | Read-Only | Read-Only | `canManageRequirements(appRole)` (lead, admin); others `403 REQUIREMENT_MANAGE_FORBIDDEN`. Requirements belong to the Project's current Iteration and apply to every repository in it. Up to 20 at once with `POST /delivery-projects/:id/requirements/batch` (all or nothing). One active Feature unlocks repository creation for Developers |
 | | Set item Progress (`todo`, `in_progress`, `done`) | **Allowed** | Restricted | **Primary Role** | `canSetProgress(role)` (member, lead, admin); QA `403 PROGRESS_FORBIDDEN`. `done` means ready for QA |
+| | Move a story on the Project board (To do, In progress, In QA) | **Allowed** | Between columns of In QA and of Done only | **Primary Role** | `moveStages(role, stage, writable)`; `403 BOARD_MOVE_FORBIDDEN`. A story reaches Done only when QA passes it |
+| | Assign a story to someone on the Project team | **Allowed** | **Allowed** | **Allowed** | `ProjectBoardService.updateCard` |
+| | Add, rename, reorder, recolour or delete board columns | **Allowed** | Read-Only | Read-Only | `QaAccessService.canManage` (lead, admin); `403 BOARD_COLUMNS_FORBIDDEN` |
 | | Start the next Iteration | **Allowed** | Restricted | Restricted | `QaAccessService.canManage` (lead, admin); `403 ITERATION_START_FORBIDDEN`; only after the current Iteration is delivered (`409 ITERATION_ACTIVE`) |
 | **Studios** | QA Studio (`#qa`, locked to `uat`) | Restricted | **Primary Role** | Restricted | FE `QA_STUDIO_ROLES` (`qa`, `admin`) |
 | | PO Studio (`#po`, acceptance and Merge to main) | **Primary Role** | Restricted | Restricted | FE `PO_STUDIO_ROLES` (`lead`, `admin`) |
@@ -86,6 +89,7 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | **Inbox & Notifications** | "Project created" | **Yes** | No | **Yes** | `project_created` |
 | | "QA failed" (story returned to the Developers) | Yes | No (Sender) | **Yes** | `qa.item.failed`: repository owner, workspace leads, every Developer |
 | | "Ready for QA" (Progress set to `done`) | No | **Yes** | No (Sender) | `qa.item.retest_requested`: workspace QA and the previous verifier |
+| | "Story for you" (assigned on the board) | If assigned | If assigned | If assigned | `project.story.assigned` |
 | | "QA run signed off" | **Yes** | No (Sender) | No | `qa.run.signed_off`: run creator, repository owner, workspace leads |
 | | "Product owner rejected" | No (Sender) | **Yes** | **Yes** | `qa.item.po_rejected`: run creator, signer, repository owner, workspace QA, leads, Developers |
 | | "Iteration started" / "Iteration delivered" | Yes | Yes | Yes | `qa.iteration.started`, `qa.iteration.delivered` |

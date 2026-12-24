@@ -32,7 +32,7 @@ const RULES: ReadonlyArray<[RegExp, NotificationCategory]> = [
   ],
   [/^qa\.|^visual_baselines/, 'qa'],
   [
-    /^team\.|^user\.|^hierarchy\.|^project\.todo\.|^project_created|^project_deleted|^project_github_repo|membership/,
+    /^team\.|^user\.|^hierarchy\.|^project\.(?:todo|story)\.|^project_created|^project_deleted|^project_github_repo|membership/,
     'team',
   ],
 ];

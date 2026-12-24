@@ -1,0 +1,560 @@
+/* ── Project board ────────────────────────────────────────────────────────
+   A Project's stories in the columns its Product owner chose. Tokens only, so
+   both themes follow tokens.css. */
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.board-toolbar .board-toolbar__title {
+  margin: 0 0.4rem 0 0;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+}
+
+.board-toolbar .hier-input,
+.board-toolbar .hier-select {
+  width: auto;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.board-toolbar .board-toolbar__search {
+  width: 13rem;
+}
+
+.board-toolbar .board-toolbar__feature {
+  max-width: 14rem;
+}
+
+.board-toggle {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.board-toggle:hover {
+  color: var(--text-primary);
+}
+
+.board-toggle[aria-pressed='true'] {
+  border-color: var(--border-brand);
+  background: var(--status-brand-tint);
+  color: var(--status-brand-text);
+  font-weight: 650;
+}
+
+.board-toolbar__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.board-toolbar .ghost-button,
+.board-toolbar .primary-button {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+}
+
+.board-note {
+  margin: 0 0 0.9rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.board-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.9rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--status-danger-tint);
+  color: var(--status-danger-text);
+  font-size: 0.83rem;
+}
+
+.board-icon-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.board-icon-button:hover:not(:disabled) {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+.board-icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── Columns ───────────────────────────────────────────────────────────── */
+:is(.board-column, .board-columns__row)[data-color='neutral'] {
+  --board-color: var(--text-muted);
+}
+
+:is(.board-column, .board-columns__row)[data-color='blue'] {
+  --board-color: var(--accent-steel);
+}
+
+:is(.board-column, .board-columns__row)[data-color='amber'] {
+  --board-color: var(--warning);
+}
+
+:is(.board-column, .board-columns__row)[data-color='green'] {
+  --board-color: var(--success);
+}
+
+:is(.board-column, .board-columns__row)[data-color='red'] {
+  --board-color: var(--danger);
+}
+
+:is(.board-column, .board-columns__row)[data-color='violet'] {
+  --board-color: var(--accent-violet);
+}
+
+:is(.board-column, .board-columns__row)[data-color='teal'] {
+  --board-color: var(--accent-teal);
+}
+
+:is(.board-column, .board-columns__row)[data-color='rust'] {
+  --board-color: var(--brand);
+}
+
+.board-dot {
+  flex: 0 0 auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--board-color);
+}
+
+/* The columns share the width, and scroll sideways once each reaches its
+   narrowest. */
+.board-columns {
+  display: flex;
+  gap: 0.85rem;
+  min-height: 24rem;
+  padding-bottom: 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.board-column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 12rem;
+  padding: 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--bg-panel);
+  transition: opacity 0.15s ease;
+}
+
+.board-column[data-over='true'] {
+  border-color: var(--brand);
+}
+
+.board-column[data-closed='true'] {
+  opacity: 0.45;
+}
+
+.board-column .board-column__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.25rem 0.6rem;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.board-column__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-column__count {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.board-column__cards {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.55rem;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-columns__new {
+  display: grid;
+  flex: 0 0 2.4rem;
+  place-items: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.board-columns__new:hover {
+  border-color: var(--border-brand);
+  color: var(--brand);
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────── */
+.board-card {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.65rem;
+  background: var(--layer-1);
+  cursor: pointer;
+}
+
+.board-card[draggable='true'] {
+  cursor: grab;
+}
+
+.board-card:hover {
+  border-color: var(--border-control);
+}
+
+.board-card:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.board-card[data-busy='true'] {
+  opacity: 0.6;
+}
+
+.board-card__feature {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A button for the keyboard. The pointer hits the card, so a drag can start
+   anywhere on it (Firefox does not start one on a button). */
+.board-card__title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  outline: none;
+  pointer-events: none;
+}
+
+.board-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+}
+
+.board-card__due {
+  color: var(--text-muted);
+}
+
+.board-card__due[data-late='true'] {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.board-label {
+  justify-self: start;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.board-label[data-tone='danger'] {
+  background: var(--status-danger-tint);
+  color: var(--status-danger-text);
+}
+
+.board-label[data-tone='success'] {
+  background: var(--status-success-tint);
+  color: var(--status-success-text);
+}
+
+.board-label[data-tone='warning'] {
+  background: var(--status-warning-tint);
+  color: var(--status-warning-text);
+}
+
+.board-person {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: auto;
+  border: 1px solid var(--border-tile);
+  border-radius: 50%;
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+/* ── Story panel ───────────────────────────────────────────────────────── */
+.story-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 130;
+  width: min(26rem, 100vw);
+  padding: 1rem 1.25rem 1.5rem;
+  overflow-y: auto;
+  border-left: 1px solid var(--border-layer);
+  background: var(--layer-1);
+  box-shadow: var(--shadow-hard);
+  color: var(--text-secondary);
+  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
+}
+
+.story-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.story-panel .story-panel__title {
+  margin: 0.4rem 0 0.7rem;
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* The browser draws the calendar button, so it needs to know the theme. */
+.story-panel input[type='date'] {
+  color-scheme: dark;
+}
+
+[data-theme='light'] .story-panel input[type='date'] {
+  color-scheme: light;
+}
+
+.story-panel .board-error {
+  margin: 0.9rem 0 0;
+}
+
+.story-panel__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 0.8rem;
+  margin: 1.1rem 0 0.4rem;
+}
+
+.story-panel .story-panel__label {
+  margin: 0.8rem 0 0.3rem;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.story-panel__text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.story-panel .story-panel__link {
+  min-height: 2.1rem;
+  margin-top: 1.2rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.82rem;
+}
+
+/* ── Edit columns, Add story ───────────────────────────────────────────── */
+/* The global buttons are hero-scale, so these dialogs size their own. */
+.hier-dialog:has(.board-form) .primary-button,
+.hier-dialog:has(.board-form) .ghost-button {
+  min-height: 2.25rem;
+  padding: 0.45rem 1rem;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+}
+
+.board-columns__stage {
+  min-width: 0;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: 0;
+}
+
+.board-columns__stage legend {
+  padding: 0 0 0.35rem;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.board-columns__stage small {
+  margin-left: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.board-columns__stage ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-columns__row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.board-columns__row .hier-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+}
+
+.board-columns__row .hier-select {
+  flex: 0 0 5.6rem;
+  width: 5.6rem;
+  padding: 0.4rem;
+}
+
+.board-columns__removed label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--status-warning-tint);
+  color: var(--status-warning-text);
+  font-size: 0.8rem;
+}
+
+.board-columns__removed .hier-select {
+  width: auto;
+  padding: 0.3rem 0.5rem;
+}
+
+.board-columns__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-columns__add:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.board-toggle:focus-visible,
+.board-icon-button:focus-visible,
+.board-columns__new:focus-visible,
+.board-columns__add:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .board-toolbar .board-toolbar__search {
+    flex: 1 1 100%;
+  }
+
+  .board-toolbar__actions {
+    margin-left: 0;
+  }
+
+  .board-columns {
+    scroll-snap-type: x proximity;
+  }
+
+  .board-column {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  .board-columns__row {
+    flex-wrap: wrap;
+  }
+
+  .board-columns__row .hier-input {
+    flex-basis: calc(100% - 1.5rem);
+  }
+
+  .board-columns__row .hier-select {
+    margin-right: auto;
+    margin-left: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-column {
+    transition: none;
+  }
+}

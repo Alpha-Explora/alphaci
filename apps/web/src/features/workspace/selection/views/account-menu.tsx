@@ -4,13 +4,13 @@ import Image from 'next/image';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import type { AuthSession } from '@/features/auth/session';
+import { useDismiss } from '@/shared/browser/use-dismiss';
 
 import {
   APP_ROLE_BADGE_LABELS,
   navAvatarInitial,
   sessionAppRole,
 } from '../model/workspace-types';
-import { useDismiss } from '../view-models/use-dismiss';
 import { SignOutIcon } from './nav-icons';
 
 function Avatar({ session }: Readonly<{ session: AuthSession | null }>) {

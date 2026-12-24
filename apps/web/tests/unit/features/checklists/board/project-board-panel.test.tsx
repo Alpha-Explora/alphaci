@@ -1,0 +1,338 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+
+import { ProjectBoardPanel } from '@/features/checklists/board';
+import { boardRepository } from '@/features/checklists/data/board-repository';
+import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
+import type { ProjectBoard } from '@/features/checklists/model/board-rules';
+
+import { ANA, projectBoard } from './board-fixtures';
+
+jest.mock('@/features/checklists/data/board-repository', () => ({
+  boardRepository: {
+    get: jest.fn(),
+    updateCard: jest.fn(),
+    saveColumns: jest.fn(),
+  },
+}));
+jest.mock('@/features/checklists/data/requirements-repository', () => ({
+  requirementsRepository: { addItem: jest.fn(), setSchedule: jest.fn() },
+}));
+
+const repo = boardRepository as jest.Mocked<typeof boardRepository>;
+const requirements = requirementsRepository as jest.Mocked<
+  typeof requirementsRepository
+>;
+const MANAGER = { canManage: true, canAssign: true };
+
+let host: HTMLDivElement;
+let root: Root;
+const openChecklists = jest.fn();
+
+beforeEach(() => {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  jest.resetAllMocks();
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+async function settle(action: () => void = () => undefined) {
+  await act(async () => {
+    action();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+async function mount(board: ProjectBoard = projectBoard()) {
+  repo.get.mockResolvedValue(board);
+  await settle(() =>
+    root.render(
+      <ProjectBoardPanel
+        deliveryProjectId="dp-1"
+        onOpenChecklists={openChecklists}
+      />,
+    ),
+  );
+}
+
+function column(name: string): HTMLElement {
+  const found = host.querySelector<HTMLElement>(
+    `section[aria-label="${name}"]`,
+  );
+  if (!found) throw new Error(`No column ${name}`);
+  return found;
+}
+
+function cardIn(name: string): HTMLElement | null {
+  return column(name).querySelector<HTMLElement>('.board-card');
+}
+
+function button(label: string): HTMLButtonElement {
+  const found = [...document.querySelectorAll('button')].find(
+    (entry) =>
+      entry.getAttribute('aria-label') === label ||
+      entry.textContent?.trim() === label,
+  );
+  if (!found) throw new Error(`No button ${label}`);
+  return found;
+}
+
+function field<T extends HTMLInputElement | HTMLSelectElement>(
+  label: string,
+): T {
+  const scope = document.querySelector('.hier-dialog') ?? document;
+  const named = scope.querySelector<T>(`[aria-label="${label}"]`);
+  if (named) return named;
+  const wrapper = [...scope.querySelectorAll('label')].find((entry) =>
+    entry.textContent?.startsWith(label),
+  );
+  const control = wrapper?.querySelector<T>('input, select, textarea');
+  if (!control) throw new Error(`No field ${label}`);
+  return control;
+}
+
+async function fill(label: string, value: string) {
+  const control = field(label);
+  await settle(() => {
+    Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(control) as object,
+      'value',
+    )?.set?.call(control, value);
+    control.dispatchEvent(
+      new Event(control.tagName === 'SELECT' ? 'change' : 'input', {
+        bubbles: true,
+      }),
+    );
+  });
+}
+
+function drag(target: Element, type: string): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    dataTransfer: { effectAllowed: '', setData: jest.fn() },
+  });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+const stale = Object.assign(new Error('stale'), {
+  status: 409,
+  details: { code: 'REQUIREMENT_ITEM_STALE' },
+});
+
+describe('reading the board', () => {
+  it('shows each story in its column', async () => {
+    await mount();
+    expect(host.textContent).toContain('Version 1');
+    expect(cardIn('To do')?.textContent).toContain('Pay with a saved card');
+    expect(cardIn('Done')?.textContent).toContain('QA passed');
+    expect(cardIn('In QA')).toBeNull();
+  });
+
+  it('keeps the column and story buttons for a Product owner or an admin', async () => {
+    await mount();
+    expect(host.textContent).not.toContain('Edit columns');
+    expect(host.textContent).not.toContain('Add story');
+    expect(host.querySelector('button[aria-label="Add a column"]')).toBeNull();
+  });
+
+  it('narrows to my stories and says when nothing matches', async () => {
+    await mount();
+    await settle(() => button('My stories').click());
+    expect(cardIn('To do')).toBeNull();
+    expect(cardIn('Done')).not.toBeNull();
+    await fill('Search stories', 'saved');
+    expect(host.textContent).toContain('No story matches these filters.');
+  });
+
+  it('points to Checklists while there is no story', async () => {
+    await mount(projectBoard({ cards: [] }));
+    await settle(() => button('Open Checklists').click());
+    expect(openChecklists).toHaveBeenCalled();
+  });
+
+  it('explains a load failure and tries again', async () => {
+    repo.get.mockRejectedValueOnce(
+      Object.assign(new Error('x'), { status: 500 }),
+    );
+    await settle(() =>
+      root.render(
+        <ProjectBoardPanel
+          deliveryProjectId="dp-1"
+          onOpenChecklists={openChecklists}
+        />,
+      ),
+    );
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+      'The board did not load',
+    );
+    repo.get.mockResolvedValue(projectBoard());
+    await settle(() => button('Try again').click());
+    expect(cardIn('To do')).not.toBeNull();
+  });
+});
+
+describe('moving a story', () => {
+  it('lands at once and is saved with its row version', async () => {
+    await mount();
+    let answer: (board: ProjectBoard) => void = () => undefined;
+    repo.updateCard.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    drag(cardIn('To do')!, 'dragstart');
+    expect(column('Done').dataset.closed).toBe('true');
+    expect(drag(column('Done'), 'dragover').defaultPrevented).toBe(false);
+    expect(drag(column('In QA'), 'dragover').defaultPrevented).toBe(true);
+    await settle(() => drag(column('In QA'), 'drop'));
+    expect(cardIn('In QA')?.dataset.busy).toBe('true');
+    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
+      columnId: 'in_qa',
+      expectedRowVersion: 4,
+    });
+    const saved = projectBoard();
+    saved.cards[0].columnId = 'in_qa';
+    await settle(() => answer(saved));
+    expect(cardIn('In QA')?.dataset.busy).toBeUndefined();
+  });
+
+  it('goes back when someone else changed the story', async () => {
+    await mount();
+    repo.updateCard.mockRejectedValue(stale);
+    drag(cardIn('To do')!, 'dragstart');
+    await settle(() => drag(column('In QA'), 'drop'));
+    expect(cardIn('To do')).not.toBeNull();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+      'Someone changed this story meanwhile',
+    );
+    expect(repo.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for a write before it reads the board again', async () => {
+    await mount();
+    let answer: (board: ProjectBoard) => void = () => undefined;
+    repo.updateCard.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    drag(cardIn('To do')!, 'dragstart');
+    await settle(() => drag(column('In QA'), 'drop'));
+    await settle(() => window.dispatchEvent(new Event('focus')));
+    expect(repo.get).toHaveBeenCalledTimes(1);
+    const saved = projectBoard();
+    saved.cards[0].columnId = 'in_qa';
+    repo.get.mockResolvedValue(saved);
+    await settle(() => answer(saved));
+    expect(repo.get).toHaveBeenCalledTimes(2);
+    expect(cardIn('In QA')).not.toBeNull();
+  });
+});
+
+describe('the story panel', () => {
+  it('moves and assigns without dragging', async () => {
+    await mount();
+    await settle(() => cardIn('To do')!.click());
+    const panel = document.querySelector('.story-panel');
+    expect(panel?.textContent).toContain('Pay with a saved card');
+    expect(
+      [...field<HTMLSelectElement>('Column').options].map((o) => o.text),
+    ).toEqual(['To do', 'In progress', 'In QA']);
+    expect(field('Priority').disabled).toBe(true);
+
+    repo.updateCard.mockResolvedValue(projectBoard());
+    await fill('Assigned to', ANA.id);
+    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
+      assigneeId: ANA.id,
+    });
+    await fill('Column', 'in_progress');
+    expect(repo.updateCard).toHaveBeenLastCalledWith('dp-1', 'story-1', {
+      columnId: 'in_progress',
+      expectedRowVersion: 4,
+    });
+    await settle(() => button('Close').click());
+    expect(document.querySelector('.story-panel')).toBeNull();
+  });
+
+  it('lets a Product owner set the priority', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    await settle(() => cardIn('To do')!.click());
+    await fill('Priority', 'high');
+    expect(requirements.setSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'story-1', rowVersion: 4 }),
+      { priority: 'high' },
+    );
+  });
+});
+
+describe('for a Product owner', () => {
+  it('adds a column', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    repo.saveColumns.mockResolvedValue(projectBoard({ permissions: MANAGER }));
+    await settle(() => button('Edit columns').click());
+    await settle(() => button('Add a column to In progress').click());
+    await settle(() => button('Save columns').click());
+    expect(document.body.textContent).toContain('Give every column a name.');
+    await fill('Name of new column', 'Code review');
+    await settle(() => button('Save columns').click());
+    expect(repo.saveColumns).toHaveBeenCalledWith(
+      'dp-1',
+      expect.objectContaining({
+        columns: expect.arrayContaining([
+          { stage: 'in_progress', name: 'Code review', color: 'neutral' },
+        ]) as unknown,
+      }),
+    );
+  });
+
+  it('asks where the cards go when a column is deleted', async () => {
+    const board = projectBoard({ permissions: MANAGER });
+    board.columns.splice(1, 0, {
+      id: 'ready',
+      stage: 'todo',
+      name: 'Ready',
+      color: 'teal',
+    });
+    await mount(board);
+    repo.saveColumns.mockResolvedValue(board);
+    await settle(() => button('Edit columns').click());
+    await settle(() => button('Delete To do').click());
+    expect(document.body.textContent).toContain('Move 1 card from To do to');
+    expect(button('Delete Ready').disabled).toBe(true);
+    await settle(() => button('Save columns').click());
+    expect(repo.saveColumns.mock.calls[0][1].moves).toEqual([
+      { fromColumnId: 'todo', toColumnId: 'ready' },
+    ]);
+  });
+
+  it('adds a story to a Feature', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    await settle(() => button('Add story').click());
+    await fill('Story', ' Refund an order ');
+    await fill('Feature', 'feature-2');
+    const form = document.querySelector<HTMLFormElement>('.hier-dialog form')!;
+    await settle(() => form.requestSubmit());
+    expect(requirements.addItem).toHaveBeenCalledWith('feature-2', {
+      title: 'Refund an order',
+      acceptanceCriteria: null,
+    });
+  });
+
+  it('locks a delivered version', async () => {
+    const board = projectBoard({ permissions: MANAGER });
+    board.iteration = { ...board.iteration, status: 'delivered' };
+    await mount(board);
+    expect(host.textContent).toContain('This version is delivered');
+    expect(host.textContent).not.toContain('Add story');
+  });
+});

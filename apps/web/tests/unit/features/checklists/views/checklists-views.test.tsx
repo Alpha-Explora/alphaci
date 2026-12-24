@@ -233,13 +233,14 @@ describe('project Checklists tab gating', () => {
     );
   }
 
-  it('shows Checklists in the Work group when the capability is on', async () => {
+  it('shows the Board and Checklists in the Work group when the capability is on', async () => {
     const container = await renderTabs(true);
     const labels = [...container.querySelectorAll('[role="tab"]')].map(
       (tab) => tab.textContent,
     );
-    expect(labels.slice(0, 5)).toEqual([
+    expect(labels.slice(0, 6)).toEqual([
       'Overview',
+      'Board',
       'Code',
       'Commits',
       'Pull requests',
@@ -247,12 +248,13 @@ describe('project Checklists tab gating', () => {
     ]);
   });
 
-  it('hides the tab — and only that tab — when the capability is off', async () => {
+  it('hides the QA tabs, and only those, when the capability is off', async () => {
     const container = await renderTabs(false);
     const labels = [...container.querySelectorAll('[role="tab"]')].map(
       (tab) => tab.textContent,
     );
     expect(labels).not.toContain('Checklists');
+    expect(labels).not.toContain('Board');
     expect(labels).toHaveLength(8);
     expect(labels).not.toContain('Environment');
     expect(labels).toContain('Pipeline');

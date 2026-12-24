@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-25
+
+- **Addition**: [Project requirements](design/project-requirements.md) describes the Project board (section 2.8): its stages, columns, routes and rules. The [persona workflow](design/persona-workflow.md) says who may move, assign and edit columns, and the [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) covers its migration. Three routes join the route inventory.
+
 ## 2026-12-24
 
 - **Update**: [Visual identity](design/visual-identity.md) describes the page frame: the team column, the left panel, the strip and the page panel.

@@ -65,6 +65,7 @@ All live in `supabase/migrations/projects/`. Each is idempotent: every constrain
 | `20261021010000_qa_po_acceptance.sql` | `po_status`, `po_by`, `po_by_login`, `po_at` on run items |
 | `20261212010000_archive_unassigned_checklists.sql` | archives every live checklist with no Project, adds `qa_checklists_live_owner_chk` (a live row needs a `delivery_project_id`), and drops `qa_checklist_projects`. The archive writes no audit event |
 | `20261212020000_fold_retired_run_statuses.sql` | turns run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, then narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The rollback restores the wider checks but not the old values |
+| `20261225000000_project_board.sql` | creates `project_board_columns` (a Project's own columns) and `project_board_cards` (a story's column and assignee) |
 
 Rollbacks are in `supabase/rollbacks/`. They fail closed when the older schema cannot hold the data: `20261001010000_project_requirements_down.sql` while any Project run or `functional` requirement exists, `20261020010000_qa_test_cases_down.sql` while any test case row exists.
 
@@ -258,6 +259,25 @@ Everything reads the current Iteration of each Project, in batches over all the 
 
 Iteration 1 is created on first use. Starting the next Iteration needs the current one delivered (409 `ITERATION_ACTIVE`, also on a lost race); it starts with no requirements. A non-empty `carryOver.requirementItemIds` answers 400 `ITERATION_CARRY_INVALID`. Others get 403 `ITERATION_START_FORBIDDEN`. Starting records `qa.iteration.started` and notifies the workspace leads, Developers and QA.
 
+### 2.8 Project board
+
+The Board tab shows the current Iteration's User stories and System requirements in columns. Every column belongs to one of four stages, and a story's stage is worked out from its Progress and its result in the newest Project run. It is never stored, so the board and the requirements cannot disagree.
+
+| Stage | A story is here when |
+|---|---|
+| `todo` | Progress is `todo` |
+| `in_progress` | Progress is `in_progress`, which includes a story QA failed |
+| `in_qa` | Progress is `done` and QA has not passed it |
+| `done` | Progress is `done` and QA passed it |
+
+| Route | Who | Notes |
+|---|---|---|
+| `GET /delivery-projects/:dpId/board` | group member | `ProjectBoard`: columns, cards, Features, people to assign and the viewer's permissions. Each card lists the stages the viewer may move it to in `moveStages` |
+| `PATCH /delivery-projects/:dpId/board/cards/:itemId` | see section 4.1 | `{ columnId?, expectedRowVersion?, assigneeId? }`. A move into another stage sets Progress through the same rules as section 2.3, so QA hears about a story that enters `in_qa`. Moving to `done` by hand answers 403 `BOARD_MOVE_FORBIDDEN`; a stale `expectedRowVersion` answers 409 |
+| `PUT /delivery-projects/:dpId/board/columns` | lead, admin | the whole list, plus `moves` that say where the cards of a deleted column go. Others get 403 `BOARD_COLUMNS_FORBIDDEN`; a column that no longer exists answers 409 `BOARD_COLUMN_UNKNOWN` |
+
+A Project with no stored columns shows To do, In progress, In QA and Done. A board has at most 12 columns, at least one in each stage, and each name is used once. A column stays in the stage it was created in. Cards of a deleted column go to the column named in `moves`, else to the first column of the stage. Columns belong to the Project and carry over to its next Iteration.
+
 ## 3. Merge-to-main gate
 
 ### 3.1 Rule
@@ -302,6 +322,7 @@ All checks are allow-lists, never "not member". Functions in `domain/qa-run-acce
 | `canManageRequirements` | lead, admin | requirement writes |
 | `canSetProgress` | member, lead, admin | Progress; QA does not set it |
 | `canSetVerification` | qa, lead, admin | run item Verification |
+| `moveStages` (`domain/project-board.rules.ts`) | member, lead, admin between `todo`, `in_progress` and `in_qa`; qa, lead, admin between columns of `done`; qa between columns of `in_qa` | moving a card on the Project board |
 | `canManageTestCases` | qa, admin | test case categories and test cases |
 | `canRecordTestCaseResults` | qa, admin | test case results in a run |
 | `canAcceptRunItems` | lead, admin | Product owner acceptance |
@@ -309,7 +330,7 @@ All checks are allow-lists, never "not member". Functions in `domain/qa-run-acce
 | `canReopenRun`, `canRemoveAnyAttachment` | lead, admin | reopen, deleting another person's attachment |
 | `canMergeQaPromotion` | lead, qa, member, admin | execute promotion after QA and PO approval gates pass |
 
-Starting an Iteration uses `QaAccessService.canManage` (lead, admin). `personaAllowsRole` and `targetPersona` gate nothing on Project runs; the column remains as data on legacy rows. Platform admins resolve to `admin` and keep every action.
+Starting an Iteration and changing the board's columns use `QaAccessService.canManage` (lead, admin). Every team role may assign a story. `personaAllowsRole` and `targetPersona` gate nothing on Project runs; the column remains as data on legacy rows. Platform admins resolve to `admin` and keep every action.
 
 ### 4.2 Notifications
 
@@ -318,6 +339,7 @@ Delivery is through `NotificationEventPublisher` with an explicit `@Inject` toke
 | Trigger | Event code | Recipients |
 |---|---|---|
 | Progress set to `done` | `qa.item.retest_requested` | workspace QA members and the previous verifier of a re-queued run item; title `Ready for QA: "<item>"` |
+| Story assigned on the board | `project.story.assigned` | the assignee; opens the Board tab |
 | Verification set to `failed` | `qa.item.failed` | repository owner, workspace leads, every Developer; only on the change itself |
 | Sign-off | `qa.run.signed_off` | run creator, repository owner, workspace leads |
 | Product owner fails an item | `qa.item.po_rejected` | run creator, signer, repository owner, workspace QA, leads and Developers |
