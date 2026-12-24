@@ -162,10 +162,7 @@ function LoadedBoard({
         vm={vm}
         board={board}
         view={view}
-        onView={(next) => {
-          vm.setFilters({ featureId: '' });
-          setView(next);
-        }}
+        onView={setView}
         actions={{
           editColumns,
           addStory: () => addStory(vm.filters.featureId),
@@ -186,12 +183,7 @@ function LoadedBoard({
         onOpenHistory={onOpenHistory}
       />
       {view === 'board' && grouping === 'none' ? (
-        <BoardColumns
-          vm={vm}
-          board={board}
-          folds={folds}
-          onAddColumn={editColumns}
-        />
+        <BoardColumns vm={vm} board={board} folds={folds} />
       ) : null}
       {view === 'board' && grouping !== 'none' ? (
         <BoardLanes
@@ -199,6 +191,7 @@ function LoadedBoard({
           vm={vm}
           board={board}
           folds={folds}
+          feature={grouping !== 'feature'}
         />
       ) : null}
       {view === 'list' ? (

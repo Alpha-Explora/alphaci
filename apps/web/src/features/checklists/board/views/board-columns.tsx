@@ -12,7 +12,7 @@ import type { FoldedColumns } from '../view-models/use-board-layout';
 import { useDropTarget } from '../view-models/use-drop-target';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { BoardCardItem } from './board-card';
-import { FoldIcon, PlusIcon } from './board-icons';
+import { FoldIcon } from './board-icons';
 
 export interface BoardDrag {
   card: BoardCard | null;
@@ -29,11 +29,13 @@ export function CardStack({
   column,
   vm,
   drag,
+  feature = true,
 }: Readonly<{
   cards: readonly BoardCard[];
   column: BoardColumn;
   vm: ProjectBoardViewModel;
   drag: BoardDrag;
+  feature?: boolean;
 }>) {
   return (
     <ul className="board-column__cards">
@@ -42,6 +44,7 @@ export function CardStack({
           key={card.id}
           card={card}
           stage={column.stage}
+          feature={feature}
           busy={vm.busyIds.includes(card.id)}
           onOpen={() => vm.open(card.id)}
           onDragStart={() => drag.set(card)}
@@ -147,12 +150,10 @@ export function BoardColumns({
   vm,
   board,
   folds,
-  onAddColumn,
 }: Readonly<{
   vm: ProjectBoardViewModel;
   board: ProjectBoard;
   folds: FoldedColumns;
-  onAddColumn: () => void;
 }>) {
   const drag = useBoardDrag();
   return (
@@ -168,17 +169,6 @@ export function BoardColumns({
           onToggle={() => folds.toggle(column.id)}
         />
       ))}
-      {board.permissions.canManage ? (
-        <button
-          type="button"
-          className="board-columns__new"
-          aria-label="Add a column"
-          title="Add a column"
-          onClick={onAddColumn}
-        >
-          <PlusIcon />
-        </button>
-      ) : null}
     </div>
   );
 }

@@ -25,12 +25,14 @@ function LaneCell({
   vm,
   drag,
   folded,
+  feature,
 }: Readonly<{
   lane: BoardLane;
   column: BoardColumn;
   vm: ProjectBoardViewModel;
   drag: BoardDrag;
   folded: boolean;
+  feature: boolean;
 }>) {
   const cards = lane.cards.filter((card) => card.columnId === column.id);
   const { card } = drag;
@@ -52,7 +54,13 @@ function LaneCell({
       {folded ? (
         <span className="board-lane__folded">{cards.length || ''}</span>
       ) : (
-        <CardStack cards={cards} column={column} vm={vm} drag={drag} />
+        <CardStack
+          cards={cards}
+          column={column}
+          vm={vm}
+          drag={drag}
+          feature={feature}
+        />
       )}
     </div>
   );
@@ -64,12 +72,14 @@ function LaneRow({
   vm,
   drag,
   folds,
+  feature,
 }: Readonly<{
   lane: BoardLane;
   board: ProjectBoard;
   vm: ProjectBoardViewModel;
   drag: BoardDrag;
   folds: FoldedColumns;
+  feature: boolean;
 }>) {
   const [open, setOpen] = useState(true);
   return (
@@ -93,6 +103,7 @@ function LaneRow({
               vm={vm}
               drag={drag}
               folded={folds.has(column.id)}
+              feature={feature}
             />
           ))
         : null}
@@ -105,11 +116,13 @@ export function BoardLanes({
   vm,
   board,
   folds,
+  feature,
 }: Readonly<{
   lanes: BoardLane[];
   vm: ProjectBoardViewModel;
   board: ProjectBoard;
   folds: FoldedColumns;
+  feature: boolean;
 }>) {
   const drag = useBoardDrag();
   const gridTemplateColumns = board.columns
@@ -142,6 +155,7 @@ export function BoardLanes({
           vm={vm}
           drag={drag}
           folds={folds}
+          feature={feature}
         />
       ))}
     </div>

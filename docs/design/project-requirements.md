@@ -280,7 +280,9 @@ A Project with no stored columns shows To do, In progress, In QA and Done. A boa
 
 The tab shows the stories as a board or as a list grouped by Feature, and the browser remembers the choice. In the list, a Product owner or an admin creates, edits, imports and archives Features and System requirements. Selecting a story opens a panel with its fields, its test cases, what QA found and its history. A Product owner or an admin can also edit, reorder and delete the story there. Both views use the requirement routes of section 2.2.
 
-On the board, stories can be grouped into rows by priority, person or Feature. A story moves between columns inside its own row, and its person or priority changes in the story panel. A column folds to a narrow strip that shows its count and still takes a story. The browser remembers the grouping, and the folded columns of each Project. A story with Urgent priority has a red edge until QA passes it.
+The toolbar has the Board and List switch, Search, a Filter menu (My stories, Feature) and, on the board, a View menu that groups stories into rows by priority, person or Feature. A Product owner or an admin edits the columns from the View menu. A story moves between columns inside its own row, and its person or priority changes in the story panel. A column folds to a narrow strip that shows its count and still takes a story. The browser remembers the grouping, and the folded columns of each Project.
+
+A card shows the title, one line of details and the assignee. A title that opens with "As a …, I can" shows without that opening, and the panel shows all of it. Red marks only trouble: a flag on a story with Urgent priority until QA passes it, a failed QA result and a late due date. High priority shows as a row and in the panel.
 
 The Board is the only place in the web app to write and read requirements. `#checklists` links open it. A Project with no repository page yet shows the same board on its Manage page. QA verifies and signs off in QA Studio.
 

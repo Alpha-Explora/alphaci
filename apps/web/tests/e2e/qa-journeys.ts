@@ -4855,6 +4855,11 @@ function boardColumn(page: Page, name: string): Locator {
   return page.getByRole('region', { name, exact: true });
 }
 
+async function groupRowsBy(page: Page, choice: string): Promise<void> {
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('button', { name: choice, exact: true }).click();
+}
+
 async function developerMovesOnBoard({
   page,
   backend,
@@ -4866,11 +4871,13 @@ async function developerMovesOnBoard({
     .getByRole('listitem')
     .filter({ hasText: story });
   await visible(card, 'the first story in To do');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
   await neverShown(
     backend,
-    page.getByRole('button', { name: /Edit columns|Add a column|Add story/ }),
+    page.getByRole('button', { name: /Edit columns|Add story/ }),
     'column and story editing for a Developer',
   );
+  await page.keyboard.press('Escape');
 
   await card.dragTo(boardColumn(page, 'In QA'));
   await expectText(boardColumn(page, 'In QA'), story, 'the story in In QA');
@@ -4895,7 +4902,7 @@ async function developerMovesOnBoard({
   await page.keyboard.press('Escape');
   await absent(panel, 'the story panel');
 
-  await page.getByLabel('Group stories').selectOption('person');
+  await groupRowsBy(page, 'Person');
   const cell = (lane: string, column: string) =>
     page.getByRole('group', { name: `${lane}, ${column}`, exact: true });
   const mine = `@${PEOPLE.member.login}`;
@@ -4908,12 +4915,13 @@ async function developerMovesOnBoard({
     story,
     'the story moved in its row',
   );
-  await page.getByLabel('Group stories').selectOption('none');
+  await groupRowsBy(page, 'Nothing');
 
   await boardColumn(page, 'Done').hover();
   await page.getByRole('button', { name: 'Fold Done' }).click();
   await page.getByRole('button', { name: /^Unfold Done/ }).click();
 
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('button', { name: 'My stories' }).click();
   await absent(
     page.getByRole('button', { name: FEATURE.stories[1] }),
@@ -4927,6 +4935,7 @@ async function leadEditsBoardColumns({
   baseUrl,
 }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Board');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('button', { name: 'Edit columns' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit columns' });
   await dialog

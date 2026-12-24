@@ -6,14 +6,13 @@ import { useDismiss } from '@/shared/browser/use-dismiss';
 
 import type { RequirementDialogViewModel } from '../../requirements';
 import { doneLabel, type BoardGroup } from '../../model/board-list-rules';
-import {
-  isUrgent,
-  type BoardCard,
-  type BoardColumn,
-  type ProjectBoard,
+import type {
+  BoardCard,
+  BoardColumn,
+  ProjectBoard,
 } from '../../model/board-rules';
 import type { Requirement } from '../../model/requirement-types';
-import { CardLabelPill, CardPerson, DueText, UrgentText } from './board-card';
+import { CardNote, CardPerson, CardTitle } from './board-card';
 import { DownIcon, MoreIcon, PlusIcon } from './board-icons';
 
 function StoryRow({
@@ -31,22 +30,18 @@ function StoryRow({
         type="button"
         className="board-row"
         data-color={column.color}
-        data-urgent={isUrgent(card, column.stage) || undefined}
+        data-stage={column.stage}
         onClick={onOpen}
       >
-        <span className="board-row__title">
-          <UrgentText card={card} stage={column.stage} />
-          {card.title}
+        <span className="board-row__title board-title">
+          <CardTitle card={card} stage={column.stage} />
         </span>
         <span className="board-row__column">
           <span className="board-dot" aria-hidden="true" />
           {column.name}
         </span>
-        <span className="board-row__label">
-          <CardLabelPill card={card} />
-        </span>
-        <span className="board-row__due">
-          <DueText card={card} stage={column.stage} />
+        <span className="board-row__note">
+          <CardNote card={card} stage={column.stage} feature={false} />
         </span>
         <span className="board-row__person">
           <CardPerson card={card} />

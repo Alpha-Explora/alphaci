@@ -15,10 +15,10 @@ export const BOARD_GROUPINGS: ReadonlyArray<{
   id: BoardGrouping;
   label: string;
 }> = [
-  { id: 'none', label: 'No grouping' },
-  { id: 'priority', label: 'Group by priority' },
-  { id: 'person', label: 'Group by person' },
-  { id: 'feature', label: 'Group by Feature' },
+  { id: 'none', label: 'Nothing' },
+  { id: 'priority', label: 'Priority' },
+  { id: 'person', label: 'Person' },
+  { id: 'feature', label: 'Feature' },
 ];
 
 export function boardGroupingFrom(stored: string | null): BoardGrouping {

@@ -67,8 +67,8 @@ describe('backlog schedule rules', () => {
   });
 
   it('labels the date in words', () => {
-    expect(dueLabel('2026-10-26', TODAY)).toBe('Overdue by 2 days');
-    expect(dueLabel('2026-10-27', TODAY)).toBe('Overdue by 1 day');
+    expect(dueLabel('2026-10-26', TODAY)).toBe('2 days late');
+    expect(dueLabel('2026-10-27', TODAY)).toBe('1 day late');
     expect(dueLabel(TODAY, TODAY)).toBe('Due today');
     expect(dueLabel('2026-10-29', TODAY)).toBe('Due tomorrow');
     expect(dueLabel('2026-11-14', TODAY, 'en-GB')).toBe('Due 14 Nov');

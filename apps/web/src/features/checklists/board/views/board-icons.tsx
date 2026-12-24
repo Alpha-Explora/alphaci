@@ -26,6 +26,49 @@ export function PlusIcon() {
   );
 }
 
+export function SearchIcon() {
+  return (
+    <Icon>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-4-4" />
+    </Icon>
+  );
+}
+
+export function FilterIcon() {
+  return (
+    <Icon>
+      <path d="M4 7h16M7 12h10M10 17h4" />
+    </Icon>
+  );
+}
+
+export function ViewIcon() {
+  return (
+    <Icon>
+      <path d="M4 8h9M19 8h1M4 16h1M11 16h9" />
+      <circle cx="16" cy="8" r="2.5" />
+      <circle cx="8" cy="16" r="2.5" />
+    </Icon>
+  );
+}
+
+export function CheckIcon() {
+  return (
+    <Icon>
+      <path d="m5 12 5 5 9-10" />
+    </Icon>
+  );
+}
+
+export function UrgentIcon() {
+  return (
+    <Icon>
+      <path d="M5 21V4M5 4h13l-3 4.5L18 13H5" fill="currentColor" />
+    </Icon>
+  );
+}
+
 export function CloseIcon() {
   return (
     <Icon>

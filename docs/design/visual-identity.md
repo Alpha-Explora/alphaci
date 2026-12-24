@@ -39,6 +39,7 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 - Below 1024px the panel starts closed and opens over the page. Below 768px the team column and the panel are hidden until the menu button in the strip opens them.
 - A team's colour is one of `--team-1` to `--team-6`, chosen from its id, so it never changes. White text on each meets 4.5:1.
 - The repository picker shows for Developers and admins in a Project with two or more repositories. Board, QA Studio, PO Studio and Release cover the whole Project, so they leave it out.
+- A Project's tabs start at the left of the page. The open tab has bold text and a terracotta underline. The preview controls of QA Studio and PO Studio sit at the right of the same row.
 - The Projects page shows cards or a list. The two-button switch in the strip changes it, and the browser remembers the choice. Phones always show one column.
 - Printing keeps the page and its title, and leaves out the rest of the frame.
 
