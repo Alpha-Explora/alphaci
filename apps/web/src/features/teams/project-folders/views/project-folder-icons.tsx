@@ -37,6 +37,25 @@ export function InboxIcon({ size }: Readonly<{ size?: number }>) {
   );
 }
 
+export function CardsIcon() {
+  return (
+    <Svg size={14}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </Svg>
+  );
+}
+
+export function ListIcon() {
+  return (
+    <Svg size={14}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </Svg>
+  );
+}
+
 export function SlidersIcon() {
   return (
     <Svg size={14}>

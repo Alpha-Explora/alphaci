@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 import { requirementCountLabel } from '@/features/checklists';
 import { LoadingRows } from '@/features/groups/workspace';
@@ -12,6 +13,7 @@ import {
   folderFeatureGate,
   folderLandingProjectId,
   projectDashboardHref,
+  repoDisplayName,
   repositoryCountLabel,
   type FolderFeatureGate,
 } from '../model/project-folder-rules';
@@ -20,7 +22,13 @@ import type {
   UnfiledProject,
 } from '../model/project-folder-types';
 import type { ProjectFoldersViewModel } from '../view-models/use-project-folders-view-model';
-import { AddRepositoryAction, FeatureNudge } from './feature-gate';
+import { useProjectsLayout } from '../view-models/use-projects-layout';
+import {
+  AddFeatureButton,
+  AddRepositoryAction,
+  FeatureNudge,
+  FeatureNudgeText,
+} from './feature-gate';
 import {
   ChecklistIcon,
   ChevronIcon,
@@ -56,69 +64,103 @@ function FolderMeta({
   );
 }
 
-function FolderCard({
-  folder,
-  requirementCounts,
-  gate,
-  addRepositoryHref,
-  onOpen,
-  onAddFeature,
-}: Readonly<{
+interface FolderItemProps {
   folder: ProjectFolder;
   requirementCounts: Record<string, number> | null;
   gate: FolderFeatureGate;
   addRepositoryHref: string;
   onOpen: () => void;
   onAddFeature: () => void;
+}
+
+function FolderOpen({
+  folder,
+  onOpen,
+  children,
+}: Readonly<{
+  folder: ProjectFolder;
+  onOpen: () => void;
+  children: ReactNode;
 }>) {
   const landingId = folderLandingProjectId(folder);
-  const face = (
+  return landingId ? (
+    <Link className="pf-card__open" href={projectDashboardHref(landingId)}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" className="pf-card__open" onClick={onOpen}>
+      {children}
+    </button>
+  );
+}
+
+function FolderFace({
+  folder,
+  requirementCounts,
+}: Readonly<Pick<FolderItemProps, 'folder' | 'requirementCounts'>>) {
+  return (
     <>
       <span className="pf-card__icon">
         <FolderIcon />
       </span>
       <span className="pf-card__text">
-        <span className="pf-card__name">{folder.name}</span>
+        <span className="pf-card__name" title={folder.name}>
+          {folder.name}
+        </span>
         <FolderMeta folder={folder} requirementCounts={requirementCounts} />
-      </span>
-      <span className="pf-card__chevron">
-        <ChevronIcon />
       </span>
     </>
   );
+}
+
+function ManageButton({
+  folder,
+  onOpen,
+}: Readonly<Pick<FolderItemProps, 'folder' | 'onOpen'>>) {
+  return (
+    <button
+      type="button"
+      className="pf-card__manage"
+      aria-label={'Manage ' + folder.name}
+      title="Manage"
+      onClick={onOpen}
+    >
+      <SlidersIcon />
+      <span className="pf-card__manage-label">Manage</span>
+    </button>
+  );
+}
+
+function AddRepositoryLink({
+  folder,
+  gate,
+  addRepositoryHref,
+}: Readonly<Pick<FolderItemProps, 'folder' | 'gate' | 'addRepositoryHref'>>) {
+  if (gate.addRepository !== 'enabled') return null;
+  return (
+    <AddRepositoryAction
+      state="enabled"
+      href={addRepositoryHref}
+      className="pf-card__manage pf-card__add"
+      ariaLabel={'Add repository to ' + folder.name}
+      showLabel={false}
+    />
+  );
+}
+
+function FolderRow(props: Readonly<FolderItemProps>) {
+  const { folder, requirementCounts, gate, onOpen, onAddFeature } = props;
   return (
     <li className="pf-card">
       <div className="pf-card__head">
-        {landingId ? (
-          <Link
-            className="pf-card__open"
-            href={projectDashboardHref(landingId)}
-          >
-            {face}
-          </Link>
-        ) : (
-          <button type="button" className="pf-card__open" onClick={onOpen}>
-            {face}
-          </button>
-        )}
-        <button
-          type="button"
-          className="pf-card__manage"
-          aria-label={`Manage ${folder.name}`}
-          onClick={onOpen}
-        >
-          <SlidersIcon />
-          <span className="pf-card__manage-label">Manage</span>
-        </button>
-        {gate.addRepository === 'enabled' ? (
-          <AddRepositoryAction
-            state="enabled"
-            href={addRepositoryHref}
-            className="pf-card__manage pf-card__add"
-            ariaLabel={`Add repository to ${folder.name}`}
-            showLabel={false}
-          />
-        ) : null}
+        <FolderOpen folder={folder} onOpen={onOpen}>
+          <FolderFace folder={folder} requirementCounts={requirementCounts} />
+          <span className="pf-card__chevron">
+            <ChevronIcon />
+          </span>
+        </FolderOpen>
+        <ManageButton folder={folder} onOpen={onOpen} />
+        <AddRepositoryLink {...props} />
       </div>
       {gate.featureNudge ? (
         <FeatureNudge
@@ -126,6 +168,51 @@ function FolderCard({
           onAddFeature={onAddFeature}
           className="pf-nudge pf-card__foot"
         />
+      ) : null}
+    </li>
+  );
+}
+
+const TILE_REPOSITORIES = 3;
+
+function TileRepositories({ folder }: Readonly<{ folder: ProjectFolder }>) {
+  const { repositories } = folder;
+  if (repositories.length === 0) return null;
+  const more = repositories.length - TILE_REPOSITORIES;
+  return (
+    <ul
+      className="pf-tile__repos"
+      aria-label={`Repositories in ${folder.name}`}
+    >
+      {repositories.slice(0, TILE_REPOSITORIES).map((repository) => (
+        <li key={repository.repositoryId}>{repoDisplayName(repository)}</li>
+      ))}
+      {more > 0 ? <li className="pf-tile__more">and {more} more</li> : null}
+    </ul>
+  );
+}
+
+function FolderTile(props: Readonly<FolderItemProps>) {
+  const { folder, requirementCounts, gate, onOpen, onAddFeature } = props;
+  const canAdd = gate.featureNudge || gate.addRepository === 'enabled';
+  return (
+    <li className="pf-card pf-tile">
+      <FolderOpen folder={folder} onOpen={onOpen}>
+        <FolderFace folder={folder} requirementCounts={requirementCounts} />
+      </FolderOpen>
+      <ManageButton folder={folder} onOpen={onOpen} />
+      <TileRepositories folder={folder} />
+      {gate.featureNudge ? <FeatureNudgeText /> : null}
+      {canAdd ? (
+        <div className="pf-tile__foot">
+          {gate.featureNudge ? (
+            <AddFeatureButton
+              projectName={folder.name}
+              onAddFeature={onAddFeature}
+            />
+          ) : null}
+          <AddRepositoryLink {...props} />
+        </div>
       ) : null}
     </li>
   );
@@ -208,6 +295,7 @@ export function ProjectFolderList({
   vm,
   onCreate,
 }: Readonly<{ vm: ProjectFoldersViewModel; onCreate: () => void }>) {
+  const [layout] = useProjectsLayout();
   if (vm.status === 'loading') return <LoadingRows rows={3} />;
   if (vm.status === 'error') {
     return <ExplorerError message={vm.error ?? ''} onRetry={vm.reload} />;
@@ -215,12 +303,15 @@ export function ProjectFolderList({
   if (vm.folders.length === 0 && vm.unfiled.length === 0) {
     return <EmptyExplorer vm={vm} onCreate={onCreate} />;
   }
+  const Item = layout === 'cards' ? FolderTile : FolderRow;
   return (
     <div className="pf-list-screen">
       {vm.folders.length > 0 ? (
-        <ul className="pf-list">
+        <ul
+          className={layout === 'cards' ? 'pf-list pf-list--cards' : 'pf-list'}
+        >
           {vm.folders.map((folder) => (
-            <FolderCard
+            <Item
               key={folder.deliveryProjectId}
               folder={folder}
               requirementCounts={vm.requirementCounts}

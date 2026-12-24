@@ -2,7 +2,6 @@ import {
   headerTeam,
   linkedProjectFolderId,
   newProjectHref,
-  nextMenuIndex,
   nextNewProjectTeam,
   readProjectsDeepLink,
   teamProjectsHref,
@@ -86,31 +85,6 @@ describe('linkedProjectFolderId', () => {
 
   it('opens nothing without a Project', () => {
     expect(linkedProjectFolderId(link('group=g-1'), 'g-1')).toBeNull();
-  });
-});
-
-describe('nextMenuIndex', () => {
-  it('wraps with the arrow keys', () => {
-    expect(nextMenuIndex('ArrowDown', 0, 2)).toBe(1);
-    expect(nextMenuIndex('ArrowDown', 1, 2)).toBe(0);
-    expect(nextMenuIndex('ArrowUp', 0, 2)).toBe(1);
-    expect(nextMenuIndex('ArrowUp', 1, 2)).toBe(0);
-  });
-
-  it('enters from nothing at the near end', () => {
-    expect(nextMenuIndex('ArrowDown', -1, 2)).toBe(0);
-    expect(nextMenuIndex('ArrowUp', -1, 2)).toBe(1);
-  });
-
-  it('jumps with Home and End', () => {
-    expect(nextMenuIndex('Home', 1, 3)).toBe(0);
-    expect(nextMenuIndex('End', 0, 3)).toBe(2);
-  });
-
-  it('ignores other keys and empty menus', () => {
-    expect(nextMenuIndex('a', 0, 2)).toBeNull();
-    expect(nextMenuIndex('Enter', 0, 2)).toBeNull();
-    expect(nextMenuIndex('ArrowDown', 0, 0)).toBeNull();
   });
 });
 

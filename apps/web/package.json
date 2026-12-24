@@ -21,7 +21,7 @@
     "test:e2e": "playwright test",
     "test:fullstack": "tsx tests/fullstack/run.ts",
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
-    "lint:css": "stylelint \"src/**/*.css\" --max-warnings=170",
+    "lint:css": "stylelint \"src/**/*.css\" --max-warnings=169",
     "complexity": "node scripts/check-complexity.cjs",
     "arch:check": "node scripts/check-boundaries.mjs --cwd . --src auto",
     "arch:check:touched": "node scripts/check-boundaries.mjs --cwd . --src auto --since origin/main",

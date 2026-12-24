@@ -1514,9 +1514,6 @@ describe('WorkflowBuilder project setup', () => {
   it("opens the New Project dialog, not the wizard, from a Product owner's Create project", async () => {
     await renderHeaderTeam('lead');
     expect(mockedListFolders).toHaveBeenCalledWith('workspace-2');
-    expect(
-      container.querySelector("[data-testid='create-menu-button']"),
-    ).toBeNull();
     await clickCreateProjectButton();
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
       'New Project',
@@ -1525,27 +1522,23 @@ describe('WorkflowBuilder project setup', () => {
     expect(container.querySelector('a.pf-card__add')).toBeNull();
   });
 
-  it("gives an admin Create project and the team's Add repository", async () => {
+  it('gives an admin Create project, and Add repository only inside a Project', async () => {
     await renderHeaderTeam('admin');
     expect(createProjectButton()).not.toBeNull();
-    await act(async () => {
-      container
-        .querySelector<HTMLButtonElement>("[data-testid='create-menu-button']")
-        ?.click();
-    });
-    const add = container.querySelector<HTMLAnchorElement>("[role='menuitem']");
-    expect(add?.textContent).toContain('Add repository');
-    expect(add?.getAttribute('href')).toBe(
-      '/workflows?tab=setup&group=workspace-2',
-    );
+    expect(container.querySelector('[aria-haspopup="menu"]')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll('a[href*="tab=setup"]'), (link) =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual([
+      '/workflows?tab=setup&group=workspace-2&project=dp-1',
+      '/workflows?tab=setup&group=workspace-2&project=dp-2',
+    ]);
   });
 
   it('gives a Developer no Create project, and Add repository on each Project', async () => {
     await renderHeaderTeam('member');
     expect(createProjectButton()).toBeNull();
-    expect(
-      container.querySelector("[data-testid='create-menu-button']"),
-    ).toBeNull();
     expect(
       Array.from(
         container.querySelectorAll<HTMLAnchorElement>('a.pf-card__add'),
@@ -1574,9 +1567,6 @@ describe('WorkflowBuilder project setup', () => {
   it('gives QA Team neither', async () => {
     await renderHeaderTeam('qa');
     expect(createProjectButton()).toBeNull();
-    expect(
-      container.querySelector("[data-testid='create-menu-button']"),
-    ).toBeNull();
     expect(container.querySelector('a.pf-card__add')).toBeNull();
   });
 

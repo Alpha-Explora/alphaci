@@ -4,10 +4,7 @@ import './project-folders.css';
 
 import type { ReactNode } from 'react';
 
-import {
-  createRepositoryHref,
-  moveTargets,
-} from '../model/project-folder-rules';
+import { moveTargets } from '../model/project-folder-rules';
 import {
   useCreateProjectFolderViewModel,
   type CreateProjectFolderViewModel,
@@ -137,16 +134,11 @@ export function ProjectExplorer({
   );
 }
 
-export interface ProjectExplorerActions {
-  createEmptyProject: (() => void) | null;
-  addRepositoryHref: string | null;
-}
-
 export interface ProjectExplorerSlot {
   count: number | null;
   folderOpen: boolean;
   panel: ReactNode;
-  actions: ProjectExplorerActions;
+  createProject: (() => void) | null;
 }
 
 export function ProjectExplorerHost({
@@ -176,19 +168,13 @@ export function ProjectExplorerHost({
     openOnArrival: openNewProjectOnArrival,
     canCreate: vm.canCreateProject,
   });
-  const actions: ProjectExplorerActions = {
-    createEmptyProject: vm.canCreateProject ? create.openDialog : null,
-    addRepositoryHref: vm.canCreateUnfiledRepository
-      ? createRepositoryHref(vm.groupId)
-      : null,
-  };
   return (
     <>
       {children({
         count: vm.count,
         folderOpen: vm.selected !== null,
         panel: <ProjectExplorer vm={vm} create={create} />,
-        actions,
+        createProject: vm.canCreateProject ? create.openDialog : null,
       })}
     </>
   );

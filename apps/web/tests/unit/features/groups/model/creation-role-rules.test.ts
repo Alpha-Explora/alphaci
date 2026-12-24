@@ -1,7 +1,6 @@
 import {
   canCreateProjectFolder,
   canCreateRepositoryInProject,
-  canCreateRepositoryWithoutProject,
   creationRefusalMessage,
   repositoryBlockedByFeatures,
   repositoryRequiresProject,
@@ -40,13 +39,6 @@ describe('creation role rules', () => {
     },
   );
 
-  it.each(table({ admin: true }))(
-    'canCreateRepositoryWithoutProject(%p) is %p',
-    (role, expected) => {
-      expect(canCreateRepositoryWithoutProject(role as never)).toBe(expected);
-    },
-  );
-
   it.each(table({ member: true }))(
     'repositoryRequiresProject(%p) is %p',
     (role, expected) => {
@@ -57,7 +49,6 @@ describe('creation role rules', () => {
   it('never lets a lead or QA create a repository', () => {
     for (const role of ['lead', 'qa'] as const) {
       expect(canCreateRepositoryInProject(role)).toBe(false);
-      expect(canCreateRepositoryWithoutProject(role)).toBe(false);
     }
   });
 });

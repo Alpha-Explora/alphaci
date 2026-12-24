@@ -381,6 +381,134 @@
   color: var(--brand);
 }
 
+/* ── Cards ─────────────────────────────────────────────────────────────── */
+.pf-list--cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  gap: 0.9rem;
+}
+
+.pf-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+  min-height: 11rem;
+  padding: 1rem;
+}
+
+.pf-tile .pf-card__open {
+  flex: 0 0 auto;
+  padding: 0 2.25rem 0 0;
+}
+
+/* Manage is an icon in the corner, level with the Project's name. */
+.pf-tile > .pf-card__manage {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  z-index: 1;
+  justify-content: center;
+  width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border-color: transparent;
+}
+
+.pf-tile > .pf-card__manage .pf-card__manage-label {
+  display: none;
+}
+
+/* The Project's link covers the card. The buttons sit above it. */
+.pf-tile .pf-card__open::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  content: '';
+}
+
+.pf-tile .pf-card__open:focus-visible {
+  outline: none;
+}
+
+.pf-tile .pf-card__open:focus-visible::after {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.pf-tile__repos {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  list-style: none;
+}
+
+.pf-tile__repos li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-tile__repos .pf-tile__more {
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.pf-tile__foot > * {
+  position: relative;
+  z-index: 1;
+}
+
+.pf-tile__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--border-soft);
+}
+
+/* ── Cards or list ─────────────────────────────────────────────────────── */
+.pf-layout-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+}
+
+.pf-layout-switch button {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pf-layout-switch button:hover {
+  color: var(--text-primary);
+}
+
+.pf-layout-switch button[aria-pressed='true'] {
+  background: var(--layer-2);
+  color: var(--brand);
+}
+
+.pf-layout-switch button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
 /* ── Repository chips (the Unfiled group) ──────────────────────────────── */
 .pf-chips {
   list-style: none;
@@ -984,6 +1112,21 @@ a.pf-chip:focus-visible {
 
   .pf-card__foot {
     padding-left: 1rem;
+  }
+
+  /* A card has a line of its own for adding, so its buttons keep their words. */
+  .pf-tile__foot .pf-card__manage {
+    width: auto;
+    padding: 0 0.75rem;
+  }
+
+  .pf-tile__foot .pf-card__manage-label {
+    display: inline;
+  }
+
+  /* One column either way on a phone. */
+  .pf-layout-switch {
+    display: none;
   }
 }
 

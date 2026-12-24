@@ -64,6 +64,32 @@ export function FeaturesRequiredNote({
   );
 }
 
+export function FeatureNudgeText() {
+  return (
+    <span className="pf-nudge__text">
+      <FeatureIcon />
+      {FEATURE_NUDGE_MESSAGE}
+    </span>
+  );
+}
+
+export function AddFeatureButton({
+  projectName,
+  onAddFeature,
+}: Readonly<{ projectName: string; onAddFeature: () => void }>) {
+  return (
+    <button
+      type="button"
+      className="pf-nudge__action"
+      aria-label={'Add a Feature to ' + projectName}
+      onClick={onAddFeature}
+    >
+      <PlusIcon />
+      Add a Feature
+    </button>
+  );
+}
+
 export function FeatureNudge({
   projectName,
   onAddFeature,
@@ -75,19 +101,8 @@ export function FeatureNudge({
 }>) {
   return (
     <div className={className}>
-      <span className="pf-nudge__text">
-        <FeatureIcon />
-        {FEATURE_NUDGE_MESSAGE}
-      </span>
-      <button
-        type="button"
-        className="pf-nudge__action"
-        aria-label={`Add a Feature to ${projectName}`}
-        onClick={onAddFeature}
-      >
-        <PlusIcon />
-        Add a Feature
-      </button>
+      <FeatureNudgeText />
+      <AddFeatureButton projectName={projectName} onAddFeature={onAddFeature} />
     </div>
   );
 }

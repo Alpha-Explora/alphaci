@@ -12,16 +12,15 @@ import { DeploymentProvisioningSummary } from './setup-result-panel';
 import { FlowExplainer } from '@/features/guide/overview';
 import {
   ProjectExplorerHost,
-  type ProjectExplorerSlot,
+  ProjectsLayoutSwitch,
 } from '@/features/teams/project-folders';
 import { useCapabilities } from '@/features/capabilities/current';
 import {
   GROUPS_LOAD_ERROR,
   useCurrentProjectsViewModel,
 } from '../view-models/use-current-projects-view-model';
-import { CreateProjectActions } from './create-project-menu';
 import './current-projects.css';
-import { GuideIcon } from './studio-icons';
+import { GuideIcon, PlusIcon } from './studio-icons';
 
 interface HeaderActionsProps {
   onGuestCreate?: () => void;
@@ -204,22 +203,17 @@ function CurrentTabEmptyState({
   );
 }
 
-const NO_EXPLORER_ACTIONS: ProjectExplorerSlot['actions'] = {
-  createEmptyProject: null,
-  addRepositoryHref: null,
-};
-
 function CurrentProjectsHeader({
   count,
   actions,
-  explorerActions = NO_EXPLORER_ACTIONS,
+  createProject = null,
 }: Readonly<{
   count: number | null;
   actions: HeaderActionsProps;
-  explorerActions?: ProjectExplorerSlot['actions'];
+  createProject?: (() => void) | null;
 }>) {
   const { onGuestCreate, onStartGuide } = actions;
-  const create = onGuestCreate ?? explorerActions.createEmptyProject;
+  const create = onGuestCreate ?? createProject;
   return (
     <>
       <PageTitle className="workflow-page-title">
@@ -236,6 +230,7 @@ function CurrentProjectsHeader({
         </span>
       </PageTitle>
       <PageActions className="current-projects-actions">
+        {count ? <ProjectsLayoutSwitch /> : null}
         {onStartGuide ? (
           <button
             type="button"
@@ -247,11 +242,17 @@ function CurrentProjectsHeader({
             Show guide
           </button>
         ) : null}
-        <CreateProjectActions
-          onCreateProject={create}
-          onCreateEmptyProject={null}
-          addRepositoryHref={explorerActions.addRepositoryHref}
-        />
+        {create ? (
+          <button
+            type="button"
+            className="primary-button"
+            data-testid="create-project-button"
+            onClick={create}
+          >
+            <PlusIcon />
+            Create project
+          </button>
+        ) : null}
       </PageActions>
     </>
   );
@@ -297,7 +298,7 @@ function TeamProjects({
             <CurrentProjectsHeader
               count={explorer.count}
               actions={actions}
-              explorerActions={explorer.actions}
+              createProject={explorer.createProject}
             />
           )}
           <motion.div variants={pageVariants} initial="hidden" animate="show">

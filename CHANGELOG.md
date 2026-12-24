@@ -58,6 +58,8 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Web:** The login page is now a single centred sign-in card without the animated dot background, which is also gone from loading screens.
 - **Web:** The light theme is less bright. Pages, panels and cards use softer paper tones, and pale labels are deeper to match.
 - **Web:** New layout: teams sit in a column on the far left, the side panel is thinner and resizable, page titles move to a slim top strip, and Sign out opens from your avatar. Home drops its welcome banner.
+- **Projects:** The Projects page shows cards, with a switch to the list. Add repository is now only inside a Project, so the menu beside Create project is gone.
+- **Web:** The logo mark moves to the top of the team column, without the AlphaCI wordmark.
 - **Projects:** The create wizard tells you to assign an enrolled machine on the Hosting tab for on-prem environments, since hosts are no longer registered per environment.
 - **Access:** Workspace members reach a Project's deployment targets and environment variables only while their membership is active. Suspended or removed members lose that access.
 - **Hosting:** A deployment target's Render service type, plan, region, environment and Docker paths move into its provider metadata; the API no longer returns them as separate fields. Apply `20261214010000_deployment_target_provider_settings.sql`, then deploy API and web together.
