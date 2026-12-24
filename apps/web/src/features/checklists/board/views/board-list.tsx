@@ -6,13 +6,14 @@ import { useDismiss } from '@/shared/browser/use-dismiss';
 
 import type { RequirementDialogViewModel } from '../../requirements';
 import { doneLabel, type BoardGroup } from '../../model/board-list-rules';
-import type {
-  BoardCard,
-  BoardColumn,
-  ProjectBoard,
+import {
+  isUrgent,
+  type BoardCard,
+  type BoardColumn,
+  type ProjectBoard,
 } from '../../model/board-rules';
 import type { Requirement } from '../../model/requirement-types';
-import { CardLabelPill, CardPerson, DueText } from './board-card';
+import { CardLabelPill, CardPerson, DueText, UrgentText } from './board-card';
 import { DownIcon, MoreIcon, PlusIcon } from './board-icons';
 
 function StoryRow({
@@ -30,9 +31,13 @@ function StoryRow({
         type="button"
         className="board-row"
         data-color={column.color}
+        data-urgent={isUrgent(card, column.stage) || undefined}
         onClick={onOpen}
       >
-        <span className="board-row__title">{card.title}</span>
+        <span className="board-row__title">
+          <UrgentText card={card} stage={column.stage} />
+          {card.title}
+        </span>
         <span className="board-row__column">
           <span className="board-dot" aria-hidden="true" />
           {column.name}

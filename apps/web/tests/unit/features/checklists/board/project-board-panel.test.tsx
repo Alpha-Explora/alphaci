@@ -6,7 +6,7 @@ import { boardRepository } from '@/features/checklists/data/board-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
 
-import { ANA, projectBoard, requirementFor } from './board-fixtures';
+import { ANA, boardCard, projectBoard, requirementFor } from './board-fixtures';
 
 jest.mock('@/features/checklists/data/board-repository', () => ({
   boardRepository: {
@@ -519,5 +519,76 @@ describe('where the board is placed', () => {
     );
     await settle(() => button('View in Release').click());
     expect(onOpenHistory).toHaveBeenCalled();
+  });
+});
+
+describe('rows and folded columns', () => {
+  function cell(name: string): HTMLElement {
+    const found = host.querySelector<HTMLElement>(
+      `[role="group"][aria-label="${name}"]`,
+    );
+    if (!found) throw new Error(`No cell ${name}`);
+    return found;
+  }
+  const people = () =>
+    projectBoard({
+      cards: [
+        boardCard({ assignee: ANA }),
+        boardCard({ id: 'story-3', title: 'Refund an order' }),
+      ],
+    });
+
+  it('groups into rows and moves a story inside its own row only', async () => {
+    await mount(people());
+    await fill('Group stories', 'person');
+    expect(cell('@ana-qa, To do').textContent).toContain('saved card');
+    expect(cell('Nobody yet, To do').textContent).toContain('Refund an order');
+
+    drag(cell('@ana-qa, To do').querySelector('.board-card')!, 'dragstart');
+    expect(drag(cell('Nobody yet, In QA'), 'dragover').defaultPrevented).toBe(
+      false,
+    );
+    await settle(() => drag(cell('Nobody yet, In QA'), 'drop'));
+    expect(repo.updateCard).not.toHaveBeenCalled();
+
+    repo.updateCard.mockResolvedValue(people());
+    await settle(() => drag(cell('@ana-qa, In QA'), 'drop'));
+    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
+      columnId: 'in_qa',
+      expectedRowVersion: 4,
+    });
+  });
+
+  it('folds a row away', async () => {
+    await mount(people());
+    await fill('Group stories', 'person');
+    const head = [...host.querySelectorAll('.board-lane__head')][0];
+    await settle(() => (head as HTMLButtonElement).click());
+    expect(host.querySelector('[aria-label="@ana-qa, To do"]')).toBeNull();
+  });
+
+  it('folds a column to its count, remembers it, and still takes a story', async () => {
+    await mount();
+    await settle(() => button('Fold In QA').click());
+    expect(button('Unfold In QA, 0 stories')).toBeDefined();
+    expect(window.localStorage.getItem('alphaci.board.folded')).toBe(
+      'dp-1:in_qa',
+    );
+    repo.updateCard.mockResolvedValue(projectBoard());
+    drag(cardIn('To do')!, 'dragstart');
+    await settle(() => drag(column('In QA'), 'drop'));
+    expect(repo.updateCard).toHaveBeenCalled();
+    await settle(() => button('Unfold In QA, 0 stories').click());
+    expect(button('Fold In QA')).toBeDefined();
+  });
+
+  it('marks an urgent story, in words too when QA failed it', async () => {
+    await mount(
+      projectBoard({
+        cards: [boardCard({ priority: 'urgent', qaResult: 'failed' })],
+      }),
+    );
+    expect(cardIn('To do')?.dataset.urgent).toBe('true');
+    expect(cardIn('To do')?.textContent).toContain('Urgent: Pay with');
   });
 });

@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** The Board groups stories into rows by priority, person or Feature, and columns fold to a narrow strip. Urgent stories have a red edge until QA passes them.
 - **Projects:** The Board also shows as a list by Feature, where a Product owner adds, edits, imports and archives Features. A story's panel edits it and shows QA's findings, test cases and history.
 - **Projects:** Every Project has a Board: drag stories between columns, assign people, and let the Product owner add, rename, recolour and delete columns. Apply `20261225000000_project_board.sql` before deploying.
 - **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.

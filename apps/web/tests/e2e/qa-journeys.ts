@@ -4895,6 +4895,25 @@ async function developerMovesOnBoard({
   await page.keyboard.press('Escape');
   await absent(panel, 'the story panel');
 
+  await page.getByLabel('Group stories').selectOption('person');
+  const cell = (lane: string, column: string) =>
+    page.getByRole('group', { name: `${lane}, ${column}`, exact: true });
+  const mine = `@${PEOPLE.member.login}`;
+  await expectText(cell(mine, 'In QA'), story, "the story in its person's row");
+  await cell(mine, 'In QA')
+    .getByRole('listitem')
+    .dragTo(cell(mine, 'In progress'));
+  await expectText(
+    cell(mine, 'In progress'),
+    story,
+    'the story moved in its row',
+  );
+  await page.getByLabel('Group stories').selectOption('none');
+
+  await boardColumn(page, 'Done').hover();
+  await page.getByRole('button', { name: 'Fold Done' }).click();
+  await page.getByRole('button', { name: /^Unfold Done/ }).click();
+
   await page.getByRole('button', { name: 'My stories' }).click();
   await absent(
     page.getByRole('button', { name: FEATURE.stories[1] }),
@@ -5187,7 +5206,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'q',
     title:
-      'Developer: drags a story to In QA on the Board, assigns it, filters to My stories; no column editing',
+      'Developer: drags a story to In QA on the Board, assigns it, moves it in rows by person, folds a column, filters to My stories; no column editing',
     backend: () => seedBoard('member'),
     run: developerMovesOnBoard,
   },

@@ -1,0 +1,149 @@
+'use client';
+
+import { useState } from 'react';
+
+import type { BoardLane } from '../../model/board-lane-rules';
+import {
+  canDrop,
+  type BoardColumn,
+  type ProjectBoard,
+} from '../../model/board-rules';
+import type { FoldedColumns } from '../view-models/use-board-layout';
+import { useDropTarget } from '../view-models/use-drop-target';
+import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
+import {
+  CardStack,
+  ColumnHead,
+  useBoardDrag,
+  type BoardDrag,
+} from './board-columns';
+import { DownIcon } from './board-icons';
+
+function LaneCell({
+  lane,
+  column,
+  vm,
+  drag,
+  folded,
+}: Readonly<{
+  lane: BoardLane;
+  column: BoardColumn;
+  vm: ProjectBoardViewModel;
+  drag: BoardDrag;
+  folded: boolean;
+}>) {
+  const cards = lane.cards.filter((card) => card.columnId === column.id);
+  const { card } = drag;
+  const inLane = lane.cards.some(({ id }) => id === card?.id);
+  const accepts = inLane && canDrop(card, column);
+  const home = inLane && card?.columnId === column.id;
+  const drop = useDropTarget(accepts, () => {
+    if (card) vm.move(card.id, column.id);
+    drag.set(null);
+  });
+  return (
+    <div
+      className="board-lane__cell"
+      role="group"
+      aria-label={`${lane.name}, ${column.name}`}
+      data-closed={(card !== null && !accepts && !home) || undefined}
+      {...drop}
+    >
+      {folded ? (
+        <span className="board-lane__folded">{cards.length || ''}</span>
+      ) : (
+        <CardStack cards={cards} column={column} vm={vm} drag={drag} />
+      )}
+    </div>
+  );
+}
+
+function LaneRow({
+  lane,
+  board,
+  vm,
+  drag,
+  folds,
+}: Readonly<{
+  lane: BoardLane;
+  board: ProjectBoard;
+  vm: ProjectBoardViewModel;
+  drag: BoardDrag;
+  folds: FoldedColumns;
+}>) {
+  const [open, setOpen] = useState(true);
+  return (
+    <section className="board-lane" aria-label={lane.name}>
+      <button
+        type="button"
+        className="board-lane__head"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <DownIcon />
+        <span>{lane.name}</span>
+        <span className="board-column__count">{lane.cards.length}</span>
+      </button>
+      {open
+        ? board.columns.map((column) => (
+            <LaneCell
+              key={column.id}
+              lane={lane}
+              column={column}
+              vm={vm}
+              drag={drag}
+              folded={folds.has(column.id)}
+            />
+          ))
+        : null}
+    </section>
+  );
+}
+
+export function BoardLanes({
+  lanes,
+  vm,
+  board,
+  folds,
+}: Readonly<{
+  lanes: BoardLane[];
+  vm: ProjectBoardViewModel;
+  board: ProjectBoard;
+  folds: FoldedColumns;
+}>) {
+  const drag = useBoardDrag();
+  const gridTemplateColumns = board.columns
+    .map(({ id }) => (folds.has(id) ? '2.9rem' : 'minmax(12rem, 1fr)'))
+    .join(' ');
+  return (
+    <div className="board-lanes" style={{ gridTemplateColumns }}>
+      {board.columns.map((column) => (
+        <div
+          key={column.id}
+          className="board-lanes__head"
+          data-color={column.color}
+          data-folded={folds.has(column.id) || undefined}
+        >
+          <ColumnHead
+            column={column}
+            count={
+              vm.cards.filter((card) => card.columnId === column.id).length
+            }
+            folded={folds.has(column.id)}
+            onToggle={() => folds.toggle(column.id)}
+          />
+        </div>
+      ))}
+      {lanes.map((lane) => (
+        <LaneRow
+          key={lane.id}
+          lane={lane}
+          board={board}
+          vm={vm}
+          drag={drag}
+          folds={folds}
+        />
+      ))}
+    </div>
+  );
+}

@@ -114,6 +114,13 @@ export function cardLabel(
   return null;
 }
 
+export function isUrgent(
+  card: Pick<BoardCard, 'priority'>,
+  stage: BoardStage,
+): boolean {
+  return card.priority === 'urgent' && stage !== 'done';
+}
+
 export function cardDue(
   card: Pick<BoardCard, 'dueDate'>,
   stage: BoardStage,

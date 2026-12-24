@@ -4,6 +4,7 @@ import { todayDateOnly } from '../../model/backlog-schedule-rules';
 import {
   cardDue,
   cardLabel,
+  isUrgent,
   personInitials,
   personName,
   type BoardCard,
@@ -18,6 +19,14 @@ export function CardLabelPill({ card }: Readonly<{ card: BoardCard }>) {
       {label.text}
     </span>
   );
+}
+
+export function UrgentText({
+  card,
+  stage,
+}: Readonly<{ card: BoardCard; stage: BoardStage }>) {
+  if (!isUrgent(card, stage) || !card.qaResult) return null;
+  return <span className="sr-only">Urgent: </span>;
 }
 
 export function DueText({
@@ -83,6 +92,7 @@ export function BoardCardItem({
     <li
       className="board-card"
       data-busy={busy || undefined}
+      data-urgent={isUrgent(card, stage) || undefined}
       draggable={card.moveStages.length > 0 && !busy}
       onClick={onOpen}
       onDragStart={(event) => {
@@ -94,6 +104,7 @@ export function BoardCardItem({
     >
       <span className="board-card__feature">{card.featureName}</span>
       <button type="button" className="board-card__title">
+        <UrgentText card={card} stage={stage} />
         {card.title}
       </button>
       <CardFoot card={card} stage={stage} />

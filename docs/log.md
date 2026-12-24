@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's rows, folded columns and the mark on urgent stories.
 - **Update**: The Board replaces the Checklists tab ([project requirements](design/project-requirements.md) section 2.8). The [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) says the web app no longer shows Team to-dos.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's list view and the story panel.
 - **Update**: [Visual identity](design/visual-identity.md) places the repository picker in the strip, beside the Project's name.

@@ -1,8 +1,13 @@
 'use client';
 
 import { QaImportControl } from '../../importing';
+import {
+  BOARD_GROUPINGS,
+  boardGroupingFrom,
+} from '../../model/board-lane-rules';
 import type { BoardView } from '../../model/board-list-rules';
 import { versionTitle, type ProjectBoard } from '../../model/board-rules';
+import { useBoardGrouping } from '../view-models/use-board-layout';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { PlusIcon } from './board-icons';
 
@@ -115,6 +120,24 @@ function FeatureFilter({
   );
 }
 
+function GroupingSelect() {
+  const [grouping, setGrouping] = useBoardGrouping();
+  return (
+    <select
+      className="hier-select board-toolbar__feature"
+      aria-label="Group stories"
+      value={grouping}
+      onChange={(event) => setGrouping(boardGroupingFrom(event.target.value))}
+    >
+      {BOARD_GROUPINGS.map(({ id, label }) => (
+        <option key={id} value={id}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function BoardToolbar({
   deliveryProjectId,
   vm,
@@ -153,7 +176,12 @@ export function BoardToolbar({
       >
         My stories
       </button>
-      {view === 'board' ? <FeatureFilter vm={vm} board={board} /> : null}
+      {view === 'board' ? (
+        <>
+          <FeatureFilter vm={vm} board={board} />
+          <GroupingSelect />
+        </>
+      ) : null}
       <ManagerActions
         deliveryProjectId={deliveryProjectId}
         board={board}
