@@ -6,7 +6,7 @@ import { boardRepository } from '@/features/checklists/data/board-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
 
-import { ANA, projectBoard, requirementFor } from './board-fixtures';
+import { ANA, boardCard, projectBoard, requirementFor } from './board-fixtures';
 
 jest.mock('@/features/checklists/data/board-repository', () => ({
   boardRepository: {
@@ -152,20 +152,24 @@ describe('reading the board', () => {
     await mount();
     expect(host.textContent).toContain('Version 1');
     expect(cardIn('To do')?.textContent).toContain('Pay with a saved card');
-    expect(cardIn('Done')?.textContent).toContain('QA passed');
+    expect(cardIn('Done')?.textContent).toContain('Track an order');
+    expect(host.textContent).toContain('1 of 2 done');
     expect(cardIn('In QA')).toBeNull();
   });
 
   it('keeps the column and story buttons for a Product owner or an admin', async () => {
     await mount();
+    await settle(() => button('View').click());
+    expect(host.textContent).toContain('Group into rows by');
     expect(host.textContent).not.toContain('Edit columns');
     expect(host.textContent).not.toContain('Add story');
-    expect(host.querySelector('button[aria-label="Add a column"]')).toBeNull();
   });
 
   it('narrows to my stories and says when nothing matches', async () => {
     await mount();
+    await settle(() => button('Filter').click());
     await settle(() => button('My stories').click());
+    expect(button('Filter, 1 on')).toBeDefined();
     expect(cardIn('To do')).toBeNull();
     expect(cardIn('Done')).not.toBeNull();
     await fill('Search stories', 'saved');
@@ -302,6 +306,7 @@ describe('for a Product owner', () => {
   it('adds a column', async () => {
     await mount(projectBoard({ permissions: MANAGER }));
     repo.saveColumns.mockResolvedValue(projectBoard({ permissions: MANAGER }));
+    await settle(() => button('View').click());
     await settle(() => button('Edit columns').click());
     await settle(() => button('Add a column to In progress').click());
     await settle(() => button('Save columns').click());
@@ -328,6 +333,7 @@ describe('for a Product owner', () => {
     });
     await mount(board);
     repo.saveColumns.mockResolvedValue(board);
+    await settle(() => button('View').click());
     await settle(() => button('Edit columns').click());
     await settle(() => button('Delete To do').click());
     expect(document.body.textContent).toContain('Move 1 card from To do to');
@@ -519,5 +525,97 @@ describe('where the board is placed', () => {
     );
     await settle(() => button('View in Release').click());
     expect(onOpenHistory).toHaveBeenCalled();
+  });
+});
+
+describe('the Filter menu', () => {
+  it('keeps the Feature when the view changes, and closes on Escape', async () => {
+    await mount();
+    await settle(() => button('Filter').click());
+    await settle(() => button('Orders').click());
+    await settle(() => {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }),
+      );
+    });
+    expect(host.querySelector('.board-menu__panel')).toBeNull();
+    expect(document.activeElement).toBe(button('Filter, 1 on'));
+    expect(cardIn('To do')).toBeNull();
+    await settle(() => button('List').click());
+    expect(host.querySelector('section[aria-label="Checkout"]')).toBeNull();
+    expect(column('Orders')).toBeDefined();
+  });
+});
+
+describe('rows and folded columns', () => {
+  function cell(name: string): HTMLElement {
+    const found = host.querySelector<HTMLElement>(
+      `[role="group"][aria-label="${name}"]`,
+    );
+    if (!found) throw new Error(`No cell ${name}`);
+    return found;
+  }
+  const people = () =>
+    projectBoard({
+      cards: [
+        boardCard({ assignee: ANA }),
+        boardCard({ id: 'story-3', title: 'Refund an order' }),
+      ],
+    });
+
+  it('groups into rows and moves a story inside its own row only', async () => {
+    await mount(people());
+    await settle(() => button('View').click());
+    await settle(() => button('Person').click());
+    expect(cell('@ana-qa, To do').textContent).toContain('saved card');
+    expect(cell('Nobody yet, To do').textContent).toContain('Refund an order');
+
+    drag(cell('@ana-qa, To do').querySelector('.board-card')!, 'dragstart');
+    expect(drag(cell('Nobody yet, In QA'), 'dragover').defaultPrevented).toBe(
+      false,
+    );
+    await settle(() => drag(cell('Nobody yet, In QA'), 'drop'));
+    expect(repo.updateCard).not.toHaveBeenCalled();
+
+    repo.updateCard.mockResolvedValue(people());
+    await settle(() => drag(cell('@ana-qa, In QA'), 'drop'));
+    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
+      columnId: 'in_qa',
+      expectedRowVersion: 4,
+    });
+  });
+
+  it('folds a row away', async () => {
+    await mount(people());
+    await settle(() => button('View').click());
+    await settle(() => button('Person').click());
+    const head = [...host.querySelectorAll('.board-lane__head')][0];
+    await settle(() => (head as HTMLButtonElement).click());
+    expect(host.querySelector('[aria-label="@ana-qa, To do"]')).toBeNull();
+  });
+
+  it('folds a column to its count, remembers it, and still takes a story', async () => {
+    await mount();
+    await settle(() => button('Fold In QA').click());
+    expect(button('Unfold In QA, 0 stories')).toBeDefined();
+    expect(window.localStorage.getItem('alphaci.board.folded')).toBe(
+      'dp-1:in_qa',
+    );
+    repo.updateCard.mockResolvedValue(projectBoard());
+    drag(cardIn('To do')!, 'dragstart');
+    await settle(() => drag(column('In QA'), 'drop'));
+    expect(repo.updateCard).toHaveBeenCalled();
+    await settle(() => button('Unfold In QA, 0 stories').click());
+    expect(button('Fold In QA')).toBeDefined();
+  });
+
+  it('marks an urgent story, in words too when QA failed it', async () => {
+    await mount(
+      projectBoard({
+        cards: [boardCard({ priority: 'urgent', qaResult: 'failed' })],
+      }),
+    );
+    expect(cardIn('To do')?.textContent).toContain('Urgent: Pay with');
+    expect(cardIn('To do')?.textContent).toContain('QA failed');
   });
 });

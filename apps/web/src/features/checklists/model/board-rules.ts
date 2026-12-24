@@ -114,6 +114,38 @@ export function cardLabel(
   return null;
 }
 
+export function isUrgent(
+  card: Pick<BoardCard, 'priority'>,
+  stage: BoardStage,
+): boolean {
+  return card.priority === 'urgent' && stage !== 'done';
+}
+
+const TITLE_LEAD = /^as an? [^,.]{1,60}, i (?:can|want to|need to) /i;
+
+export function splitTitle(title: string): { lead: string; rest: string } {
+  const lead = TITLE_LEAD.exec(title.trim())?.[0] ?? '';
+  return { lead, rest: title.trim().slice(lead.length) };
+}
+
+export interface CardNote {
+  plain: string[];
+  alert: { failed: boolean; texts: string[] };
+}
+
+export function cardNote(
+  card: Pick<BoardCard, 'dueDate' | 'qaResult'>,
+  stage: BoardStage,
+  today: string,
+): CardNote {
+  const due = cardDue(card, stage, today);
+  const failed = card.qaResult === 'failed';
+  const plain = card.qaResult === 'accepted' ? ['Accepted'] : [];
+  const texts = failed ? ['QA failed'] : [];
+  if (due) (due.late ? texts : plain).push(due.text);
+  return { plain, alert: { failed, texts } };
+}
+
 export function cardDue(
   card: Pick<BoardCard, 'dueDate'>,
   stage: BoardStage,

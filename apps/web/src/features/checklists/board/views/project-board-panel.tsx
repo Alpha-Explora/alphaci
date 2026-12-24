@@ -9,12 +9,8 @@ import { LoadingRows } from '@/features/groups/workspace';
 import type { AppRole } from '@/shared/api/contracts';
 
 import { boardGroups } from '../../model/board-list-rules';
-import {
-  canDrop,
-  type BoardCard,
-  type BoardColumn,
-  type ProjectBoard,
-} from '../../model/board-rules';
+import { boardLanes } from '../../model/board-lane-rules';
+import type { ProjectBoard } from '../../model/board-rules';
 import {
   ArchiveRequirementDialog,
   RequirementDialog,
@@ -22,14 +18,19 @@ import {
   useRequirementDialogViewModel,
   type ProjectRequirementsViewModel,
 } from '../../requirements';
+import {
+  useBoardGrouping,
+  useFoldedColumns,
+} from '../view-models/use-board-layout';
 import { useBoardView } from '../view-models/use-board-view';
 import {
   useProjectBoardViewModel,
   type ProjectBoardViewModel,
 } from '../view-models/use-project-board-view-model';
 import { AddStoryDialog } from './add-story-dialog';
-import { BoardCardItem } from './board-card';
-import { CloseIcon, PlusIcon } from './board-icons';
+import { BoardColumns } from './board-columns';
+import { CloseIcon } from './board-icons';
+import { BoardLanes } from './board-lanes';
 import { BoardList } from './board-list';
 import { BoardNote } from './board-note';
 import { BoardToolbar } from './board-toolbar';
@@ -37,107 +38,6 @@ import { ColumnsDialog } from './columns-dialog';
 import { StoryPanel } from './story-panel';
 
 type Dialog = { kind: 'columns' } | { kind: 'story'; featureId: string } | null;
-
-function BoardColumnView({
-  column,
-  cards,
-  vm,
-  dragging,
-  setDragging,
-}: Readonly<{
-  column: BoardColumn;
-  cards: BoardCard[];
-  vm: ProjectBoardViewModel;
-  dragging: BoardCard | null;
-  setDragging: (card: BoardCard | null) => void;
-}>) {
-  const [over, setOver] = useState(false);
-  const accepts = canDrop(dragging, column);
-  const closed =
-    dragging !== null && !accepts && dragging.columnId !== column.id;
-  return (
-    <section
-      className="board-column"
-      aria-label={column.name}
-      data-color={column.color}
-      data-over={(accepts && over) || undefined}
-      data-closed={closed || undefined}
-      onDragOver={(event) => {
-        if (!accepts) return;
-        event.preventDefault();
-        setOver(true);
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setOver(false);
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        setOver(false);
-        if (dragging) vm.move(dragging.id, column.id);
-        setDragging(null);
-      }}
-    >
-      <h3 className="board-column__head">
-        <span className="board-dot" aria-hidden="true" />
-        <span className="board-column__name" title={column.name}>
-          {column.name}
-        </span>
-        <span className="board-column__count">{cards.length}</span>
-      </h3>
-      <ul className="board-column__cards">
-        {cards.map((card) => (
-          <BoardCardItem
-            key={card.id}
-            card={card}
-            stage={column.stage}
-            busy={vm.busyIds.includes(card.id)}
-            onOpen={() => vm.open(card.id)}
-            onDragStart={() => setDragging(card)}
-            onDragEnd={() => setDragging(null)}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function BoardColumns({
-  vm,
-  board,
-  onAddColumn,
-}: Readonly<{
-  vm: ProjectBoardViewModel;
-  board: ProjectBoard;
-  onAddColumn: () => void;
-}>) {
-  const [dragging, setDragging] = useState<BoardCard | null>(null);
-  return (
-    <div className="board-columns">
-      {board.columns.map((column) => (
-        <BoardColumnView
-          key={column.id}
-          column={column}
-          cards={vm.cards.filter((card) => card.columnId === column.id)}
-          vm={vm}
-          dragging={dragging}
-          setDragging={setDragging}
-        />
-      ))}
-      {board.permissions.canManage ? (
-        <button
-          type="button"
-          className="board-columns__new"
-          aria-label="Add a column"
-          title="Add a column"
-          onClick={onAddColumn}
-        >
-          <PlusIcon />
-        </button>
-      ) : null}
-    </div>
-  );
-}
 
 function BoardError({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
   if (!vm.error || vm.openCard) return null;
@@ -233,6 +133,8 @@ function LoadedBoard({
 >) {
   const [view, setView] = useBoardView();
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [grouping] = useBoardGrouping();
+  const folds = useFoldedColumns(deliveryProjectId);
   const requirements = useProjectRequirementsViewModel({
     deliveryProjectId,
     enabled: true,
@@ -260,10 +162,7 @@ function LoadedBoard({
         vm={vm}
         board={board}
         view={view}
-        onView={(next) => {
-          vm.setFilters({ featureId: '' });
-          setView(next);
-        }}
+        onView={setView}
         actions={{
           editColumns,
           addStory: () => addStory(vm.filters.featureId),
@@ -283,9 +182,19 @@ function LoadedBoard({
         onNewFeature={newFeature}
         onOpenHistory={onOpenHistory}
       />
-      {view === 'board' ? (
-        <BoardColumns vm={vm} board={board} onAddColumn={editColumns} />
-      ) : (
+      {view === 'board' && grouping === 'none' ? (
+        <BoardColumns vm={vm} board={board} folds={folds} />
+      ) : null}
+      {view === 'board' && grouping !== 'none' ? (
+        <BoardLanes
+          lanes={boardLanes(board, vm.cards, grouping)}
+          vm={vm}
+          board={board}
+          folds={folds}
+          feature={grouping !== 'feature'}
+        />
+      ) : null}
+      {view === 'list' ? (
         <BoardList
           groups={boardGroups(
             board,
@@ -299,7 +208,7 @@ function LoadedBoard({
           onOpen={vm.open}
           onAddStory={addStory}
         />
-      )}
+      ) : null}
       {vm.openCard ? (
         <StoryPanel
           key={vm.openCard.id}

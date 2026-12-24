@@ -32,15 +32,29 @@ function isSystem(group: BoardGroup): boolean {
   return group.requirement?.kind === 'system';
 }
 
+function doneColumnIds(board: Pick<ProjectBoard, 'columns'>): Set<string> {
+  return new Set(
+    board.columns.filter(({ stage }) => stage === 'done').map(({ id }) => id),
+  );
+}
+
+export function boardDone(
+  board: Pick<ProjectBoard, 'columns' | 'cards'>,
+): string {
+  const doneColumns = doneColumnIds(board);
+  return doneLabel({
+    done: board.cards.filter((card) => doneColumns.has(card.columnId)).length,
+    total: board.cards.length,
+  });
+}
+
 export function boardGroups(
   board: Pick<ProjectBoard, 'columns' | 'cards' | 'features'>,
   shown: readonly BoardCard[],
   requirements: readonly Requirement[],
   filters: BoardFilters,
 ): BoardGroup[] {
-  const doneColumns = new Set(
-    board.columns.filter(({ stage }) => stage === 'done').map(({ id }) => id),
-  );
+  const doneColumns = doneColumnIds(board);
   const filtering =
     filters.mine || filters.search.trim() !== '' || filters.featureId !== '';
   const groups = board.features.map(({ id, name }) => {

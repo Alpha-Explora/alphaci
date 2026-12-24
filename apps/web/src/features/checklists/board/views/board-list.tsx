@@ -12,7 +12,7 @@ import type {
   ProjectBoard,
 } from '../../model/board-rules';
 import type { Requirement } from '../../model/requirement-types';
-import { CardLabelPill, CardPerson, DueText } from './board-card';
+import { CardNote, CardPerson, CardTitle } from './board-card';
 import { DownIcon, MoreIcon, PlusIcon } from './board-icons';
 
 function StoryRow({
@@ -30,18 +30,18 @@ function StoryRow({
         type="button"
         className="board-row"
         data-color={column.color}
+        data-stage={column.stage}
         onClick={onOpen}
       >
-        <span className="board-row__title">{card.title}</span>
+        <span className="board-row__title board-title">
+          <CardTitle card={card} stage={column.stage} />
+        </span>
         <span className="board-row__column">
           <span className="board-dot" aria-hidden="true" />
           {column.name}
         </span>
-        <span className="board-row__label">
-          <CardLabelPill card={card} />
-        </span>
-        <span className="board-row__due">
-          <DueText card={card} stage={column.stage} />
+        <span className="board-row__note">
+          <CardNote card={card} stage={column.stage} feature={false} />
         </span>
         <span className="board-row__person">
           <CardPerson card={card} />

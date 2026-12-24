@@ -69,7 +69,7 @@ export function dueLabel(
   locale?: string,
 ): string {
   const days = dayNumber(dueDate) - dayNumber(today);
-  if (days < 0) return `Overdue by ${plural(-days, 'day')}`;
+  if (days < 0) return `${plural(-days, 'day')} late`;
   if (days === 0) return 'Due today';
   if (days === 1) return 'Due tomorrow';
   const [year, month, day] = dueDate.split('-').map(Number);

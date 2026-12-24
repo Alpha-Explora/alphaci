@@ -1944,7 +1944,7 @@
   /* Keeps every tab at its natural width so the strip scrolls instead of
      squeezing nine labels into the viewport. */
   min-width: max-content;
-  padding: 0 0.5rem 0.4rem;
+  padding: 0 0.5rem;
 }
 
 .project-tabs__group {
@@ -1963,12 +1963,12 @@
 }
 
 .project-tab {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.3rem 0.65rem;
+  padding: 0.45rem 0.65rem 0.65rem;
   border: none;
-  border-radius: 0.4rem;
   background: transparent;
   color: var(--text-secondary);
   font-size: 0.8rem;
@@ -1980,21 +1980,28 @@
     color 0.15s ease;
 }
 
-.project-tab:hover:not(.project-tab--selected) {
-  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+.project-tab:hover {
   color: var(--text-primary);
 }
 
 .project-tab:focus-visible {
+  border-radius: 0.4rem;
   outline: 2px solid var(--brand);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
-/* Solid brand, as in the rail: the strip sits on the page surface, where a
-   tint reads as a hover state rather than as the open section. */
+.project-tab--selected::after {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0;
+  left: 0.65rem;
+  height: 2px;
+  background: var(--brand);
+  content: '';
+}
+
 .project-tab--selected {
-  background: var(--brand-strong);
-  color: var(--on-brand);
+  color: var(--text-primary);
   font-weight: 700;
 }
 
@@ -2009,11 +2016,6 @@
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-.project-tab--selected .project-tab__badge {
-  background: color-mix(in srgb, white 22%, transparent);
-  color: white;
 }
 
 @media (prefers-reduced-motion: reduce) {

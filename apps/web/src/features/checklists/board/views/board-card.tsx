@@ -2,33 +2,54 @@
 
 import { todayDateOnly } from '../../model/backlog-schedule-rules';
 import {
-  cardDue,
-  cardLabel,
+  cardNote,
+  isUrgent,
   personInitials,
   personName,
+  splitTitle,
   type BoardCard,
   type BoardStage,
 } from '../../model/board-rules';
+import { UrgentIcon } from './board-icons';
 
-export function CardLabelPill({ card }: Readonly<{ card: BoardCard }>) {
-  const label = cardLabel(card);
-  if (!label) return null;
+type Shown = Readonly<{ card: BoardCard; stage: BoardStage }>;
+
+export function CardTitle({ card, stage }: Shown) {
+  const { lead, rest } = splitTitle(card.title);
   return (
-    <span className="board-label" data-tone={label.tone}>
-      {label.text}
-    </span>
+    <>
+      {isUrgent(card, stage) ? (
+        <span className="board-title__urgent" title="Urgent">
+          <UrgentIcon />
+          <span className="sr-only">Urgent: </span>
+        </span>
+      ) : null}
+      {lead ? <span className="sr-only">{lead}</span> : null}
+      <span className="board-title__text" title={card.title}>
+        {rest}
+      </span>
+    </>
   );
 }
 
-export function DueText({
+export function CardNote({
   card,
   stage,
-}: Readonly<{ card: BoardCard; stage: BoardStage }>) {
-  const due = cardDue(card, stage, todayDateOnly());
-  if (!due) return null;
+  feature,
+}: Shown & Readonly<{ feature: boolean }>) {
+  const { alert, plain } = cardNote(card, stage, todayDateOnly());
+  const texts = feature && !alert.failed ? [card.featureName, ...plain] : plain;
+  if (texts.length + alert.texts.length === 0) return null;
   return (
-    <span className="board-card__due" data-late={due.late}>
-      {due.text}
+    <span className="board-note-line">
+      {texts.map((text) => (
+        <span key={text}>{text}</span>
+      ))}
+      {alert.texts.map((text) => (
+        <span key={text} data-alert="true">
+          {text}
+        </span>
+      ))}
     </span>
   );
 }
@@ -48,41 +69,28 @@ export function CardPerson({ card }: Readonly<{ card: BoardCard }>) {
   );
 }
 
-function CardFoot({
-  card,
-  stage,
-}: Readonly<{ card: BoardCard; stage: BoardStage }>) {
-  const due = cardDue(card, stage, todayDateOnly());
-  if (!cardLabel(card) && !due && !card.assignee) return null;
-  return (
-    <span className="board-card__foot">
-      <CardLabelPill card={card} />
-      <DueText card={card} stage={stage} />
-      <CardPerson card={card} />
-    </span>
-  );
-}
-
 export function BoardCardItem({
   card,
   stage,
+  feature,
   busy,
   onOpen,
   onDragStart,
   onDragEnd,
-}: Readonly<{
-  card: BoardCard;
-  stage: BoardStage;
-  busy: boolean;
-  onOpen: () => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-}>) {
+}: Shown &
+  Readonly<{
+    feature: boolean;
+    busy: boolean;
+    onOpen: () => void;
+    onDragStart: () => void;
+    onDragEnd: () => void;
+  }>) {
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the title is a button for the keyboard, the whole card is a larger target for the pointer
     <li
       className="board-card"
       data-busy={busy || undefined}
+      data-stage={stage}
       draggable={card.moveStages.length > 0 && !busy}
       onClick={onOpen}
       onDragStart={(event) => {
@@ -92,11 +100,13 @@ export function BoardCardItem({
       }}
       onDragEnd={onDragEnd}
     >
-      <span className="board-card__feature">{card.featureName}</span>
-      <button type="button" className="board-card__title">
-        {card.title}
+      <button type="button" className="board-card__title board-title">
+        <CardTitle card={card} stage={stage} />
       </button>
-      <CardFoot card={card} stage={stage} />
+      <span className="board-card__foot">
+        <CardNote card={card} stage={stage} feature={feature} />
+        <CardPerson card={card} />
+      </span>
     </li>
   );
 }

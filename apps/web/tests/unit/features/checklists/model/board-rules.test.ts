@@ -5,10 +5,12 @@ import {
   canDrop,
   cardDue,
   cardLabel,
+  cardNote,
   columnChoices,
   filterCards,
   NO_BOARD_FILTERS,
   personInitials,
+  splitTitle,
   versionTitle,
   withCard,
 } from '@/features/checklists/model/board-rules';
@@ -85,6 +87,35 @@ describe('what a card shows', () => {
     );
     expect(cardDue({ dueDate: '2026-12-20' }, 'done', '2026-12-24')).toBeNull();
     expect(cardDue({ dueDate: null }, 'todo', '2026-12-24')).toBeNull();
+  });
+
+  it('writes one line of details, with trouble apart', () => {
+    const today = '2026-12-24';
+    const failed = { dueDate: '2026-12-22', qaResult: 'failed' } as const;
+    expect(cardNote(failed, 'in_progress', today)).toEqual({
+      plain: [],
+      alert: { failed: true, texts: ['QA failed', '2 days late'] },
+    });
+    expect(
+      cardNote({ dueDate: '2026-12-25', qaResult: null }, 'todo', today).plain,
+    ).toEqual(['Due tomorrow']);
+    expect(
+      cardNote({ dueDate: null, qaResult: 'accepted' }, 'done', today).plain,
+    ).toEqual(['Accepted']);
+  });
+
+  it('sets the usual opening of a story apart and leaves other titles whole', () => {
+    expect(splitTitle('As a shopper, I can pay by card')).toEqual({
+      lead: 'As a shopper, I can ',
+      rest: 'pay by card',
+    });
+    expect(splitTitle('As an admin, I want to see refunds').rest).toBe(
+      'see refunds',
+    );
+    expect(splitTitle('Refund an order')).toEqual({
+      lead: '',
+      rest: 'Refund an order',
+    });
   });
 
   it('names people and versions', () => {

@@ -4855,6 +4855,11 @@ function boardColumn(page: Page, name: string): Locator {
   return page.getByRole('region', { name, exact: true });
 }
 
+async function groupRowsBy(page: Page, choice: string): Promise<void> {
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('button', { name: choice, exact: true }).click();
+}
+
 async function developerMovesOnBoard({
   page,
   backend,
@@ -4866,11 +4871,13 @@ async function developerMovesOnBoard({
     .getByRole('listitem')
     .filter({ hasText: story });
   await visible(card, 'the first story in To do');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
   await neverShown(
     backend,
-    page.getByRole('button', { name: /Edit columns|Add a column|Add story/ }),
+    page.getByRole('button', { name: /Edit columns|Add story/ }),
     'column and story editing for a Developer',
   );
+  await page.keyboard.press('Escape');
 
   await card.dragTo(boardColumn(page, 'In QA'));
   await expectText(boardColumn(page, 'In QA'), story, 'the story in In QA');
@@ -4895,6 +4902,26 @@ async function developerMovesOnBoard({
   await page.keyboard.press('Escape');
   await absent(panel, 'the story panel');
 
+  await groupRowsBy(page, 'Person');
+  const cell = (lane: string, column: string) =>
+    page.getByRole('group', { name: `${lane}, ${column}`, exact: true });
+  const mine = `@${PEOPLE.member.login}`;
+  await expectText(cell(mine, 'In QA'), story, "the story in its person's row");
+  await cell(mine, 'In QA')
+    .getByRole('listitem')
+    .dragTo(cell(mine, 'In progress'));
+  await expectText(
+    cell(mine, 'In progress'),
+    story,
+    'the story moved in its row',
+  );
+  await groupRowsBy(page, 'Nothing');
+
+  await boardColumn(page, 'Done').hover();
+  await page.getByRole('button', { name: 'Fold Done' }).click();
+  await page.getByRole('button', { name: /^Unfold Done/ }).click();
+
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page.getByRole('button', { name: 'My stories' }).click();
   await absent(
     page.getByRole('button', { name: FEATURE.stories[1] }),
@@ -4908,6 +4935,7 @@ async function leadEditsBoardColumns({
   baseUrl,
 }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Board');
+  await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('button', { name: 'Edit columns' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit columns' });
   await dialog
@@ -5187,7 +5215,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'q',
     title:
-      'Developer: drags a story to In QA on the Board, assigns it, filters to My stories; no column editing',
+      'Developer: drags a story to In QA on the Board, assigns it, moves it in rows by person, folds a column, filters to My stories; no column editing',
     backend: () => seedBoard('member'),
     run: developerMovesOnBoard,
   },
