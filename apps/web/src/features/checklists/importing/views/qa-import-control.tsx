@@ -192,10 +192,12 @@ export function QaImportControl({
   projectId,
   mode,
   stories = NO_STORIES,
+  label,
   onImported,
 }: Readonly<{
   projectId: string;
   mode: ImportMode;
+  label?: string;
   stories?: ImportStory[];
   onImported: () => void;
 }>) {
@@ -204,7 +206,7 @@ export function QaImportControl({
   return (
     <>
       <button type="button" className="ghost-button" onClick={vm.show}>
-        {copy.title}
+        {label ?? copy.title}
       </button>
       <Dialog open={vm.open} onClose={vm.close} title={copy.title} size="wide">
         <div className="hier-dialog-form qa-import">

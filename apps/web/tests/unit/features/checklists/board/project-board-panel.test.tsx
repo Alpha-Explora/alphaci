@@ -6,7 +6,7 @@ import { boardRepository } from '@/features/checklists/data/board-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
 
-import { ANA, projectBoard } from './board-fixtures';
+import { ANA, projectBoard, requirementFor } from './board-fixtures';
 
 jest.mock('@/features/checklists/data/board-repository', () => ({
   boardRepository: {
@@ -16,7 +16,17 @@ jest.mock('@/features/checklists/data/board-repository', () => ({
   },
 }));
 jest.mock('@/features/checklists/data/requirements-repository', () => ({
-  requirementsRepository: { addItem: jest.fn(), setSchedule: jest.fn() },
+  requirementsRepository: {
+    addItem: jest.fn(),
+    archive: jest.fn(),
+    deleteItem: jest.fn(),
+    listForProject: jest.fn(),
+    setSchedule: jest.fn(),
+    updateItem: jest.fn(),
+  },
+}));
+jest.mock('@/features/checklists/data/iterations-repository', () => ({
+  iterationsRepository: { current: () => new Promise(() => undefined) },
 }));
 
 const repo = boardRepository as jest.Mocked<typeof boardRepository>;
@@ -24,16 +34,25 @@ const requirements = requirementsRepository as jest.Mocked<
   typeof requirementsRepository
 >;
 const MANAGER = { canManage: true, canAssign: true };
+const CHECKOUT = {
+  ...requirementFor('feature-1', 'Checkout', ['story-1']),
+  description: 'Pay faster',
+};
 
 let host: HTMLDivElement;
 let root: Root;
-const openChecklists = jest.fn();
 
 beforeEach(() => {
   (
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   jest.resetAllMocks();
+  window.localStorage.clear();
+  requirements.listForProject.mockResolvedValue({
+    deliveryProject: { id: 'dp-1', name: 'Shop', groupId: 'g-1' },
+    requirements: [CHECKOUT],
+    permissions: { canManage: true, canSetProgress: true },
+  });
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -53,12 +72,7 @@ async function settle(action: () => void = () => undefined) {
 async function mount(board: ProjectBoard = projectBoard()) {
   repo.get.mockResolvedValue(board);
   await settle(() =>
-    root.render(
-      <ProjectBoardPanel
-        deliveryProjectId="dp-1"
-        onOpenChecklists={openChecklists}
-      />,
-    ),
+    root.render(<ProjectBoardPanel deliveryProjectId="dp-1" appRole="lead" />),
   );
 }
 
@@ -72,6 +86,10 @@ function column(name: string): HTMLElement {
 
 function cardIn(name: string): HTMLElement | null {
   return column(name).querySelector<HTMLElement>('.board-card');
+}
+
+function cardRow(): HTMLButtonElement {
+  return host.querySelector<HTMLButtonElement>('.board-row')!;
 }
 
 function button(label: string): HTMLButtonElement {
@@ -154,10 +172,18 @@ describe('reading the board', () => {
     expect(host.textContent).toContain('No story matches these filters.');
   });
 
-  it('points to Checklists while there is no story', async () => {
-    await mount(projectBoard({ cards: [] }));
-    await settle(() => button('Open Checklists').click());
-    expect(openChecklists).toHaveBeenCalled();
+  it('starts with the first Feature, for the one who writes them', async () => {
+    await mount(projectBoard({ cards: [], features: [] }));
+    expect(host.textContent).toContain('Your Product owner writes them.');
+    act(() => root.unmount());
+    root = createRoot(host);
+    await mount(
+      projectBoard({ cards: [], features: [], permissions: MANAGER }),
+    );
+    await settle(() => button('Add the first Feature').click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'New Feature',
+    );
   });
 
   it('explains a load failure and tries again', async () => {
@@ -166,10 +192,7 @@ describe('reading the board', () => {
     );
     await settle(() =>
       root.render(
-        <ProjectBoardPanel
-          deliveryProjectId="dp-1"
-          onOpenChecklists={openChecklists}
-        />,
+        <ProjectBoardPanel deliveryProjectId="dp-1" appRole="lead" />,
       ),
     );
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(
@@ -334,5 +357,98 @@ describe('for a Product owner', () => {
     await mount(board);
     expect(host.textContent).toContain('This version is delivered');
     expect(host.textContent).not.toContain('Add story');
+  });
+});
+
+describe('the list', () => {
+  const manager = () => projectBoard({ permissions: MANAGER });
+
+  async function mountList(board = manager()) {
+    await mount(board);
+    await settle(() => button('List').click());
+  }
+
+  it('groups the stories by Feature and remembers the choice', async () => {
+    await mountList();
+    expect(window.localStorage.getItem('alphaci.board.view')).toBe('list');
+    const group = column('Checkout');
+    expect(group.textContent).toContain('0 of 1 done');
+    expect(group.textContent).toContain('Pay faster');
+    expect(group.querySelector('.board-row')?.textContent).toContain(
+      'Pay with a saved card',
+    );
+    expect(host.querySelector('.board-columns')).toBeNull();
+  });
+
+  it('leaves writing to a Product owner or an admin', async () => {
+    await mountList(projectBoard());
+    expect(host.textContent).not.toContain('New Feature');
+    expect(host.textContent).not.toContain('Add story');
+    expect(host.textContent).not.toContain('Add a System requirement');
+    await settle(() => cardRow().click());
+    expect(document.querySelector('.story-panel')?.textContent).not.toContain(
+      'Delete',
+    );
+  });
+
+  it('adds a story straight to a Feature', async () => {
+    await mountList();
+    await settle(() => button('Add a story to Orders').click());
+    expect(field('Feature').value).toBe('feature-2');
+  });
+
+  it('edits and archives a Feature from its menu', async () => {
+    await mountList();
+    await settle(() => button('More for Checkout').click());
+    await settle(() => button('Archive').click());
+    requirements.archive.mockResolvedValue({
+      ...CHECKOUT,
+      archivedAt: '2026-12-25T00:00:00.000Z',
+    });
+    const form = document.querySelector<HTMLFormElement>('.hier-dialog form')!;
+    await settle(() => form.requestSubmit());
+    expect(requirements.archive).toHaveBeenCalledWith('feature-1');
+    expect(repo.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('folds a Feature away', async () => {
+    await mountList();
+    await settle(() => button('Checkout').click());
+    expect(column('Checkout').querySelector('.board-row')).toBeNull();
+  });
+
+  it('edits a story in the panel and keeps the panel open while typing', async () => {
+    await mountList();
+    await settle(() => cardRow().click());
+    await settle(() => button('Edit').click());
+    act(() => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    });
+    expect(document.querySelector('.story-panel')).not.toBeNull();
+    await fill('User story', 'Pay with any saved card');
+    requirements.updateItem.mockResolvedValue({
+      ...CHECKOUT.items[0],
+      title: 'Pay with any saved card',
+    });
+    await settle(() => button('Save').click());
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
+      expect.objectContaining({ title: 'Pay with any saved card' }),
+    );
+    expect(repo.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks before it deletes a story, then closes the panel', async () => {
+    await mountList();
+    await settle(() => cardRow().click());
+    await settle(() => button('Delete').click());
+    expect(requirements.deleteItem).not.toHaveBeenCalled();
+    await settle(() => button('Delete').click());
+    expect(requirements.deleteItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
+    );
+    expect(document.querySelector('.story-panel')).toBeNull();
   });
 });

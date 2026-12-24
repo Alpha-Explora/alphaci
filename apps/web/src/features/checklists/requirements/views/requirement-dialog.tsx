@@ -1,5 +1,7 @@
 'use client';
 
+import './requirements.css';
+
 import {
   useEffect,
   useId,

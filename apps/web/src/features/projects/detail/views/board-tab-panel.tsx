@@ -10,15 +10,20 @@ import type { ProjectDetailTabsViewModel } from '../view-models/use-project-deta
 
 function BoardForScope({
   scope,
-  onOpenChecklists,
-}: Readonly<{ scope: QaScope; onOpenChecklists: () => void }>) {
+  vm,
+}: Readonly<{ scope: QaScope; vm: ProjectDetailTabsViewModel }>) {
   if (scope.kind === 'pending') return <LoadingRows rows={3} />;
   if (scope.kind === 'project')
     return (
       <ProjectBoardPanel
         key={scope.deliveryProjectId}
         deliveryProjectId={scope.deliveryProjectId}
-        onOpenChecklists={onOpenChecklists}
+        appRole={vm.appRole}
+        onOpenHistory={
+          vm.visibleTabs.includes('history')
+            ? () => vm.setTab('history')
+            : undefined
+        }
       />
     );
   return (
@@ -45,10 +50,7 @@ export function BoardTabPanel({
       id="project-detail-panel-board"
       aria-labelledby="project-detail-tab-board"
     >
-      <BoardForScope
-        scope={qaScope}
-        onOpenChecklists={() => vm.setTab('checklists')}
-      />
+      <BoardForScope scope={qaScope} vm={vm} />
     </div>
   );
 }

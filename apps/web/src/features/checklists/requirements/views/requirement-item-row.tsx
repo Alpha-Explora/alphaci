@@ -1,6 +1,7 @@
 'use client';
 import { QaItemHistory } from '../../history';
 
+import './requirements.css';
 import './story-test-cases.css';
 
 import type { FormEvent } from 'react';
@@ -149,7 +150,7 @@ export function ItemForm({
   );
 }
 
-function ManageActions({
+export function StoryActions({
   item,
   index,
   count,
@@ -319,7 +320,7 @@ function Verdict({
   );
 }
 
-function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
+export function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
   const total = item.testCategories.reduce(
     (sum, category) => sum + category.testCases.length,
     0,
@@ -398,7 +399,7 @@ export function RequirementItemRow({
           <span className="rq-item__title">{item.title}</span>
           <Verdict verdict={verdict} />
           {canManage ? (
-            <ManageActions item={item} index={index} count={count} vm={items} />
+            <StoryActions item={item} index={index} count={count} vm={items} />
           ) : null}
         </div>
         {item.acceptanceCriteria ? (

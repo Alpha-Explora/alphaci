@@ -278,6 +278,8 @@ The Board tab shows the current Iteration's User stories and System requirements
 
 A Project with no stored columns shows To do, In progress, In QA and Done. A board has at most 12 columns, at least one in each stage, and each name is used once. A column stays in the stage it was created in. Cards of a deleted column go to the column named in `moves`, else to the first column of the stage. Columns belong to the Project and carry over to its next Iteration.
 
+The tab shows the stories as a board or as a list grouped by Feature, and the browser remembers the choice. In the list, a Product owner or an admin creates, edits, imports and archives Features and System requirements. Selecting a story opens a panel with its fields, its test cases, what QA found and its history. A Product owner or an admin can also edit, reorder and delete the story there. Both views use the requirement routes of section 2.2.
+
 ## 3. Merge-to-main gate
 
 ### 3.1 Rule

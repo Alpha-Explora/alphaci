@@ -110,6 +110,13 @@ export function useProjectRequirementsViewModel(options: {
       });
   }, [enabled, deliveryProjectId, key, nonce, epoch, requests]);
 
+  const reload = useCallback(() => setNonce((value) => value + 1), []);
+  useEffect(() => {
+    if (!enabled) return;
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  }, [enabled, reload]);
+
   const current = result?.key === key ? result : null;
   const data = current?.data ?? null;
   const requirements = data?.requirements ?? [];
@@ -142,7 +149,7 @@ export function useProjectRequirementsViewModel(options: {
     system: requirementsOfKind(requirements, 'system'),
     permissions: permissionsFor(data, appRole, lockedIteration),
     lockedIteration,
-    reload: () => setNonce((value) => value + 1),
+    reload,
     applyRequirement: (saved) =>
       update((list) => upsertRequirement(list, saved)),
     applyItem: (item) =>
