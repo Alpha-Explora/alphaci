@@ -97,7 +97,6 @@ describe('useProjectFoldersViewModel', () => {
     expect(vm().canManage).toBe(true);
     expect(vm().canCreateProject).toBe(true);
     expect(vm().canCreateRepository).toBe(false);
-    expect(vm().canCreateUnfiledRepository).toBe(false);
     expect(vm().canVerifyInQaStudio).toBe(true);
     expect(vm().requirementCounts).toEqual({ 'dp-1': 2 });
     expect(vm().appRole).toBe('lead');
@@ -188,7 +187,6 @@ describe('useProjectFoldersViewModel', () => {
       {
         canCreateProject: true,
         canCreateRepository: false,
-        canCreateUnfiledRepository: false,
       },
     ],
     [
@@ -196,7 +194,6 @@ describe('useProjectFoldersViewModel', () => {
       {
         canCreateProject: false,
         canCreateRepository: true,
-        canCreateUnfiledRepository: false,
       },
     ],
     [
@@ -204,7 +201,6 @@ describe('useProjectFoldersViewModel', () => {
       {
         canCreateProject: true,
         canCreateRepository: true,
-        canCreateUnfiledRepository: true,
       },
     ],
     [
@@ -212,7 +208,6 @@ describe('useProjectFoldersViewModel', () => {
       {
         canCreateProject: false,
         canCreateRepository: false,
-        canCreateUnfiledRepository: false,
       },
     ],
     [
@@ -220,7 +215,6 @@ describe('useProjectFoldersViewModel', () => {
       {
         canCreateProject: false,
         canCreateRepository: false,
-        canCreateUnfiledRepository: false,
       },
     ],
   ])(

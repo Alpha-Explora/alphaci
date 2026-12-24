@@ -6,7 +6,6 @@ import { useAuthSession } from '@/features/auth/session';
 import type { AppRole } from '@/shared/api/contracts';
 import { canManageRequirements, roleCanStartRun } from '@/features/checklists';
 import {
-  canCreateRepositoryWithoutProject,
   resolveCanCreateProject,
   resolveCanCreateRepository,
 } from '@/features/groups';
@@ -36,7 +35,6 @@ export interface ProjectFoldersViewModel {
   canManage: boolean;
   canCreateProject: boolean;
   canCreateRepository: boolean;
-  canCreateUnfiledRepository: boolean;
   canVerifyInQaStudio: boolean;
   qaChecklistsEnabled: boolean;
   requirementCounts: Record<string, number> | null;
@@ -171,7 +169,6 @@ export function useProjectFoldersViewModel(options: {
       current?.canCreateRepository,
       appRole,
     ),
-    canCreateUnfiledRepository: canCreateRepositoryWithoutProject(appRole),
     canVerifyInQaStudio: qaChecklistsEnabled && roleCanStartRun(appRole),
     qaChecklistsEnabled,
     requirementCounts: qaChecklistsEnabled ? currentFor(counts, groupId) : null,

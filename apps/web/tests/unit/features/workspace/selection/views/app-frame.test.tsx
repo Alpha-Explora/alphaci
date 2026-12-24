@@ -216,6 +216,16 @@ describe('left panel', () => {
 });
 
 describe('team column', () => {
+  it('starts with the logo, linked to Home, and no wordmark', async () => {
+    await render();
+    const logo = find('.team-rail').firstElementChild!;
+    expect(logo.getAttribute('href')).toBe('/home');
+    expect(logo.querySelectorAll('svg')).toHaveLength(1);
+    expect(
+      find('.app-sidebar').querySelector('a[aria-label="AlphaCI home"]'),
+    ).toBeNull();
+  });
+
   it('lists the teams by name and switches on click', async () => {
     const onWorkspaceSwitch = jest.fn();
     await render({ onWorkspaceSwitch });
@@ -308,7 +318,10 @@ describe('team column', () => {
 
   it('is absent for a guest, who gets Log in and Sign up', async () => {
     await render({ guest: true, session: null });
-    expect(find('.team-rail')).toBeNull();
+    expect(find('.team-rail').textContent).toBe('');
+    expect(find('.team-rail a').getAttribute('aria-label')).toBe(
+      'AlphaCI home',
+    );
     expect(find('.app-strip-guest').textContent).toBe('Log inSign up');
   });
 });

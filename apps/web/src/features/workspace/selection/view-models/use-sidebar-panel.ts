@@ -8,6 +8,8 @@ import {
   type RefObject,
 } from 'react';
 
+import { createStoredSetting } from '@/shared/browser/create-stored-setting';
+
 import {
   DOCKED_PANEL_QUERY,
   isPanelShortcut,
@@ -17,7 +19,6 @@ import {
   sidebarPinnedFrom,
   storedSidebarPinned,
 } from '../model/sidebar-panel';
-import { createStoredSetting } from './create-stored-setting';
 import { useDismiss } from './use-dismiss';
 
 const useStoredPinned = createStoredSetting(

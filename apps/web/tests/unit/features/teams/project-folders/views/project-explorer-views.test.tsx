@@ -3,10 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { projectFoldersRepository } from '../../../../../../src/features/teams/project-folders/data/project-folders-repository';
-import {
-  ProjectExplorerHost,
-  type ProjectExplorerActions,
-} from '../../../../../../src/features/teams/project-folders/views/project-explorer';
+import { ProjectExplorerHost } from '../../../../../../src/features/teams/project-folders/views/project-explorer';
+import { ProjectsLayoutSwitch } from '../../../../../../src/features/teams/project-folders/views/projects-layout-switch';
 import {
   apiError,
   foldersSnapshot,
@@ -93,6 +91,7 @@ afterEach(() => {
   document.body.innerHTML = '';
   jest.clearAllMocks();
   mockSession.appRole = 'lead';
+  window.localStorage.clear();
 });
 
 async function settle() {
@@ -117,7 +116,7 @@ async function waitFor(check: () => void, timeoutMs = 2000) {
 }
 
 let lastCount: number | null | undefined;
-let lastActions: ProjectExplorerActions | undefined;
+let lastCreate: (() => void) | null | undefined;
 
 async function renderExplorer(
   qaChecklistsEnabled = true,
@@ -138,8 +137,13 @@ async function renderExplorer(
       >
         {(explorer) => {
           lastCount = explorer.count;
-          lastActions = explorer.actions;
-          return explorer.panel;
+          lastCreate = explorer.createProject;
+          return (
+            <>
+              <ProjectsLayoutSwitch />
+              {explorer.panel}
+            </>
+          );
         }}
       </ProjectExplorerHost>,
     );
@@ -335,10 +339,34 @@ describe('ProjectExplorer', () => {
     expect(container.querySelector('.group-section-head')).toBeNull();
     expect(button(container, 'New Project')).toBeUndefined();
     expect(link(container, 'Create repository')).toBeUndefined();
-    expect(lastActions?.createEmptyProject).toEqual(expect.any(Function));
-    expect(lastActions?.addRepositoryHref).toBeNull();
+    expect(lastCreate).toEqual(expect.any(Function));
     expect(container.querySelector('a.pf-card__add')).toBeNull();
     expect(link(container, 'Add repository')).toBeUndefined();
+  });
+
+  it('shows Projects as cards at first, with their repositories, and remembers the list', async () => {
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
+    repo.requirementCounts.mockResolvedValue({});
+    const container = await renderExplorer();
+    const tiles = container.querySelectorAll('li.pf-tile');
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0].querySelectorAll('.pf-tile__repos li')).toHaveLength(2);
+    expect(tiles[1].querySelector('.pf-tile__repos')).toBeNull();
+
+    const pressed = () =>
+      container
+        .querySelector('.pf-layout-switch [aria-pressed="true"]')
+        ?.getAttribute('aria-label');
+    expect(pressed()).toBe('Show as cards');
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>('[aria-label="Show as a list"]')!
+        .click(),
+    );
+    expect(pressed()).toBe('Show as a list');
+    expect(container.querySelector('li.pf-tile')).toBeNull();
+    expect(container.querySelectorAll('li.pf-card')).toHaveLength(2);
+    expect(window.localStorage.getItem('alphaci.projects.layout')).toBe('list');
   });
 
   it("opens the Empty project dialog from the heading's action", async () => {
@@ -346,7 +374,7 @@ describe('ProjectExplorer', () => {
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
     expect(container.querySelector('[role="dialog"]')).toBeNull();
-    await act(async () => lastActions!.createEmptyProject!());
+    await act(async () => lastCreate!());
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
       'New Project',
     );
@@ -358,10 +386,7 @@ describe('ProjectExplorer', () => {
       foldersSnapshot({ canManage: false }, servedRole()),
     );
     const container = await renderExplorer(false);
-    expect(lastActions).toEqual({
-      createEmptyProject: null,
-      addRepositoryHref: null,
-    });
+    expect(lastCreate).toBeNull();
     expect(button(container, 'New Project')).toBeUndefined();
     expect(container.textContent).not.toContain('requirement');
     expect(repo.requirementCounts).not.toHaveBeenCalled();
@@ -386,8 +411,8 @@ describe('ProjectExplorer', () => {
     );
     expect(add.textContent).toBe('Add repository');
     expect(add.closest('a.pf-card__open')).toBeNull();
-    expect(add.parentElement).toBe(
-      manage(container, 'testfinals')!.parentElement,
+    expect(add.closest('li')).toBe(
+      manage(container, 'testfinals')!.closest('li'),
     );
     expect(addToCard(container, 'wallet')?.getAttribute('href')).toBe(
       '/workflows?tab=setup&group=ws-1&project=dp-2',
@@ -425,15 +450,12 @@ describe('ProjectExplorer', () => {
     expect(container.querySelector('a.pf-card__add')).toBeNull();
   });
 
-  it('gives an admin both: Create project, the unfiled Add repository, and per-Project Add repository', async () => {
+  it('gives an admin both: Create project, and Add repository on each Project', async () => {
     mockSession.appRole = 'admin';
     repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
-    expect(lastActions?.createEmptyProject).toEqual(expect.any(Function));
-    expect(lastActions?.addRepositoryHref).toBe(
-      '/workflows?tab=setup&group=ws-1',
-    );
+    expect(lastCreate).toEqual(expect.any(Function));
     expect(addToCard(container, 'testfinals')).not.toBeNull();
   });
 
@@ -444,10 +466,7 @@ describe('ProjectExplorer', () => {
     );
     repo.requirementCounts.mockResolvedValue({});
     const container = await renderExplorer();
-    expect(lastActions).toEqual({
-      createEmptyProject: null,
-      addRepositoryHref: null,
-    });
+    expect(lastCreate).toBeNull();
     expect(container.querySelector('a.pf-card__add')).toBeNull();
     await act(async () => manage(container, 'wallet')!.click());
     expect(link(container, 'Add repository')).toBeUndefined();
@@ -745,7 +764,7 @@ describe('ProjectExplorer', () => {
     const manageButton = manage(container, 'testfinals')!;
     expect(manageButton.textContent).toBe('Manage');
     expect(manageButton.closest('a')).toBeNull();
-    expect(manageButton.closest('.pf-card__head')).toBe(open?.parentElement);
+    expect(manageButton.closest('li')).toBe(open?.parentElement);
 
     expect(wallet.querySelector('a.pf-card__open')).toBeNull();
     expect(wallet.querySelector('button.pf-card__open')).not.toBeNull();

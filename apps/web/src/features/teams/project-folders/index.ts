@@ -1,9 +1,9 @@
 export {
   ProjectExplorer,
   ProjectExplorerHost,
-  type ProjectExplorerActions,
   type ProjectExplorerSlot,
 } from './views/project-explorer';
+export { ProjectsLayoutSwitch } from './views/projects-layout-switch';
 export {
   useProjectFoldersViewModel,
   type ProjectFoldersViewModel,

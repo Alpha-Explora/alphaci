@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type SyntheticEvent } from 'react';
 
 import type { AuthSession } from '@/features/auth/session';
 import { CreateGroupDialog } from '@/features/groups/create';
+import { BrandMark } from '@/shared/layout/brand-mark';
 
 import {
   railTeams,
@@ -36,6 +38,21 @@ function tipHandlers(text: string, setTip: (tip: Tip | null) => void) {
   };
 }
 
+export function RailBrand({
+  onNavigate,
+}: Readonly<{ onNavigate: () => void }>) {
+  return (
+    <Link
+      href="/home"
+      className="team-rail-brand"
+      aria-label="AlphaCI home"
+      onClick={onNavigate}
+    >
+      <BrandMark variant="icon" height={26} decorative />
+    </Link>
+  );
+}
+
 export function TeamRail({
   teams,
   session,
@@ -65,7 +82,7 @@ export function TeamRail({
   }
 
   return (
-    <div className="team-rail">
+    <>
       <nav
         className="team-rail-teams"
         aria-label="Teams"
@@ -117,6 +134,6 @@ export function TeamRail({
           onCreated={onCreated}
         />
       ) : null}
-    </div>
+    </>
   );
 }

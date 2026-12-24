@@ -4197,11 +4197,6 @@ async function leadOrganisesProjects({
     'no separate New Project button',
   );
   assert.equal(
-    await page.getByRole('button', { name: 'More ways to create' }).count(),
-    0,
-    'no ⋯ menu for a Product owner',
-  );
-  assert.equal(
     await page.locator('a.pf-card__add').count(),
     0,
     'no Add repository on the cards',
@@ -4389,11 +4384,6 @@ async function developerAddsRepositoryToProject({
     page.getByTestId('create-project-button'),
     'Create project for a Developer',
   );
-  assert.equal(
-    await page.getByRole('button', { name: 'More ways to create' }).count(),
-    0,
-    'no ⋯ menu for a Developer',
-  );
 
   const storefront = cards.filter({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
@@ -4512,12 +4502,10 @@ async function developerWaitsForFirstFeature({
       .getAttribute('href'),
     `/workflows?tab=setup&group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
   );
-  assert.equal(
-    await loyalty
-      .getByLabel('Add repository to loyalty', { exact: true })
-      .count(),
-    0,
-    'the card hides Add repository',
+  await neverShown(
+    backend,
+    loyalty.getByLabel('Add repository to loyalty', { exact: true }),
+    'Add repository on a card without Features',
   );
   assert.equal(
     await loyalty.getByText(note, { exact: true }).count(),

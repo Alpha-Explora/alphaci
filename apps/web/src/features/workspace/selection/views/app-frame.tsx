@@ -33,7 +33,7 @@ import {
 import { AppSidebar } from './app-sidebar';
 import { MenuIcon } from './nav-icons';
 import { TeamName } from './team-name';
-import { TeamRail } from './team-rail';
+import { RailBrand, TeamRail } from './team-rail';
 import { useWorkspaceSelection } from './workspace-selection-context';
 
 interface FrameAccount {
@@ -108,19 +108,22 @@ function FrameNavigation({
 
   return (
     <div className="app-frame-nav" ref={navigation}>
-      {guest ? null : (
-        <TeamRail
-          teams={teams}
-          session={session}
-          onLogout={onLogout}
-          isLoggingOut={isLoggingOut}
-          onSwitch={(workspaceId) => {
-            panel.closeFloating();
-            onWorkspaceSwitch?.(workspaceId);
-          }}
-          onWorkspaceCreated={reload}
-        />
-      )}
+      <div className="team-rail">
+        <RailBrand onNavigate={panel.closeFloating} />
+        {guest ? null : (
+          <TeamRail
+            teams={teams}
+            session={session}
+            onLogout={onLogout}
+            isLoggingOut={isLoggingOut}
+            onSwitch={(workspaceId) => {
+              panel.closeFloating();
+              onWorkspaceSwitch?.(workspaceId);
+            }}
+            onWorkspaceCreated={reload}
+          />
+        )}
+      </div>
       <AppSidebar
         panel={panel}
         pathname={nav.pathname}
@@ -177,7 +180,6 @@ export function AppFrame({
       <div
         className="app-frame"
         data-panel={panel.open ? 'open' : 'closed'}
-        data-guest={guest || undefined}
         style={{ '--sidebar-open': `${panel.width}px` } as CSSProperties}
       >
         <a href={`#${contentId}`} className="skip-link">

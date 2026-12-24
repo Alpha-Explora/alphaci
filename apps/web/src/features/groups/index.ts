@@ -40,7 +40,6 @@ export {
   REPOSITORY_CREATE_FORBIDDEN_MESSAGE,
   canCreateProjectFolder,
   canCreateRepositoryInProject,
-  canCreateRepositoryWithoutProject,
   creationRefusalMessage,
   repositoryBlockedByFeatures,
   repositoryRequiresProject,

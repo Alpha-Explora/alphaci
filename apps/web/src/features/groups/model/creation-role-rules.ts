@@ -11,12 +11,6 @@ export { canCreateProjectFolder };
 
 export const canCreateRepositoryInProject = canCreateRepository;
 
-export function canCreateRepositoryWithoutProject(appRole: Role): boolean {
-  return (
-    canCreateRepository(appRole) && !repositoryCreateRequiresProject(appRole)
-  );
-}
-
 export const repositoryRequiresProject = repositoryCreateRequiresProject;
 
 export function resolveCanCreateProject(

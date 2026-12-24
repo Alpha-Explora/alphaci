@@ -3,8 +3,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { BrandMark } from '@/shared/layout/brand-mark';
-
 import {
   APP_ROLE_BADGE_LABELS,
   type SidebarMainItem,
@@ -169,18 +167,6 @@ export function AppSidebar({
       aria-label="Primary navigation"
       tabIndex={-1}
     >
-      <Link
-        href="/home"
-        className="sidebar-brand"
-        aria-label="AlphaCI home"
-        onClick={panel.closeFloating}
-      >
-        <BrandMark
-          variant={open ? 'lockup' : 'icon'}
-          height={open ? 30 : 26}
-          decorative
-        />
-      </Link>
       {guest ? null : (
         <div className="sidebar-team">
           {teamName}

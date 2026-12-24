@@ -20,10 +20,6 @@
   font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
 }
 
-.app-frame[data-guest='true'] {
-  --team-rail: 0px;
-}
-
 .app-frame-nav {
   display: contents;
 }
@@ -41,6 +37,17 @@
   background: var(--bg-panel);
 }
 
+/* As tall as the strip, so the logo sits level with the page title. */
+.team-rail-brand {
+  display: grid;
+  flex: 0 0 var(--strip-height);
+  place-items: center;
+}
+
+.team-rail-brand svg {
+  display: block;
+}
+
 .team-rail-teams {
   display: flex;
   flex: 1 1 auto;
@@ -48,7 +55,7 @@
   align-items: center;
   gap: 0.6rem;
   min-height: 0;
-  padding: 9px 0;
+  padding: 14px 0 9px;
   overflow: hidden auto;
   scrollbar-width: none;
 }
@@ -117,7 +124,7 @@
 .team-rail-add:focus-visible,
 .account-menu-trigger:focus-visible,
 .sidebar-toggle:focus-visible,
-.sidebar-brand:focus-visible,
+.team-rail-brand:focus-visible,
 .sidebar-nav-item:focus-visible,
 .app-strip-menu:focus-visible,
 .app-strip-icon-button:focus-visible {
@@ -280,23 +287,14 @@
   outline: none;
 }
 
-.sidebar-brand {
-  display: flex;
-  flex: 0 0 var(--strip-height);
-  align-items: center;
-  margin: 0 0.5rem;
-  border-radius: 0.4rem;
-}
-
-.sidebar-brand svg {
-  display: block;
-  max-width: 100%;
-}
-
 .sidebar-team {
+  display: flex;
   flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: center;
   min-width: 0;
-  padding: 0 0.35rem 0.4rem;
+  min-height: var(--strip-height);
+  padding: 0.3rem 0.35rem;
 }
 
 .sidebar-team-name {
@@ -501,13 +499,13 @@
   outline: none;
 }
 
-.app-frame[data-panel='closed'] .sidebar-brand {
-  justify-content: center;
-  margin: 0 0.35rem;
-}
-
 .app-frame[data-panel='closed'] :is(.sidebar-team, .sidebar-byline) {
   display: none;
+}
+
+/* Closed, the links keep the place they have when the panel is open. */
+.app-frame[data-panel='closed'] .sidebar-nav {
+  margin-top: var(--strip-height);
 }
 
 .app-frame[data-panel='closed']
