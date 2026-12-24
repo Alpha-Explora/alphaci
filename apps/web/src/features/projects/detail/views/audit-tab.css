@@ -86,6 +86,7 @@
 }
 
 .audit-trail__action {
+  min-width: 8rem;
   color: var(--text-primary);
   font-weight: 700;
 }
@@ -106,8 +107,15 @@
   color: var(--accent-violet);
 }
 
+.audit-trail__reference {
+  max-width: 17rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .audit-trail__description {
-  width: 40%;
+  min-width: 12rem;
   overflow-wrap: anywhere;
 }
 
@@ -281,6 +289,7 @@
   }
 
   .audit-trail__description {
+    min-width: 0;
     grid-column: 1 / -1;
   }
 }

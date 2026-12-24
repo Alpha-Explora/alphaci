@@ -31,6 +31,8 @@ function wire(overrides: Partial<ProjectAuditEvent> = {}): ProjectAuditEvent {
 describe('auditEventLabel', () => {
   it.each([
     ['project_created', 'Repository created'],
+    ['project_branch_protection_applied', 'Branches protected'],
+    ['project_pipeline_owners_applied', 'Pipeline review turned on'],
     ['deployment_target_created', 'Hosting service added'],
     ['deployment_target_failed', 'Hosting service setup failed'],
     ['env_vars_provisioned', 'Environment variables set'],
