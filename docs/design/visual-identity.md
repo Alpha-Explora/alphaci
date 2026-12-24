@@ -32,12 +32,13 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 |---|---|
 | Team column, 44px | The logo mark, which opens Home, a square for each team the viewer can open (every team, for an admin), which switches to it, a + for people who can create one, and the avatar, which opens the account menu with Sign out |
 | Left panel, 148px open and 44px closed | The team's name, the viewer's login and role, the links, and the toggle at its foot |
-| Strip, 46px | The page title, the path to it, the page's actions and the instance label |
+| Strip, 46px | The page title, the path to it, the repository picker on a Project's page, the page's actions and the instance label |
 | Page panel | The page, which scrolls inside it |
 
 - The panel is open until the viewer closes it. The toggle and Ctrl+B or Cmd+B switch it, and dragging its edge sets a width from 140 to 280px. The browser remembers both.
 - Below 1024px the panel starts closed and opens over the page. Below 768px the team column and the panel are hidden until the menu button in the strip opens them.
 - A team's colour is one of `--team-1` to `--team-6`, chosen from its id, so it never changes. White text on each meets 4.5:1.
+- The repository picker shows for Developers and admins in a Project with two or more repositories. Board, Checklists, QA Studio, PO Studio and Release cover the whole Project, so they leave it out.
 - The Projects page shows cards or a list. The two-button switch in the strip changes it, and the browser remembers the choice. Phones always show one column.
 - Printing keeps the page and its title, and leaves out the rest of the frame.
 

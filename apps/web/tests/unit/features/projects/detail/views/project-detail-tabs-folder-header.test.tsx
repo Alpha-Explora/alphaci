@@ -39,6 +39,13 @@ jest.mock(
   }),
 );
 
+jest.mock(
+  '../../../../../../src/features/projects/detail/views/board-tab-panel',
+  () => ({
+    BoardTabPanel: () => <p>board panel</p>,
+  }),
+);
+
 const PROJECT = {
   id: 'proj-fe',
   repoFullName: 'Org/shop-fe',
@@ -60,22 +67,16 @@ const FOLDER: ProjectFolderViewModel = {
     {
       key: 'proj-fe',
       projectId: 'proj-fe',
-      role: 'frontend',
-      roleLabel: 'FRONTEND',
+      roleLabel: 'Frontend',
       label: 'shop-fe',
-      repoFullName: 'Org/shop-fe',
       current: true,
-      disabled: false,
     },
     {
       key: 'proj-be',
       projectId: 'proj-be',
-      role: 'backend',
-      roleLabel: 'BACKEND',
+      roleLabel: 'Backend',
       label: 'shop-be',
-      repoFullName: 'Org/shop-be',
       current: false,
-      disabled: false,
     },
   ],
 };
@@ -120,15 +121,20 @@ describe('ProjectDetailTabs header', () => {
     expect(repo?.querySelector('.project-status-badge')?.textContent).toBe(
       'provisioned',
     );
-    expect(container.querySelector('[role="radiogroup"]')).not.toBeNull();
+    expect(container.querySelector('.repo-picker')).not.toBeNull();
 
     expect(container.textContent).not.toContain('Manage project');
 
-    const backend = [
-      ...container.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
-    ][1];
-    act(() => backend.click());
-    expect(push).toHaveBeenCalledWith('/projects/proj-be#overview');
+    act(() =>
+      container
+        .querySelector<HTMLButtonElement>('.repo-picker__trigger')
+        ?.click(),
+    );
+    expect(
+      [...container.querySelectorAll('.repo-picker a')].map((link) =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual(['/projects/proj-fe#overview', '/projects/proj-be#overview']);
   });
 
   it('has no Manage project link for any role', () => {
@@ -165,7 +171,7 @@ describe('ProjectDetailTabs header', () => {
         container.querySelector('.project-detail-header__identity p')
           ?.textContent,
       ).toBe('shop-frontendprovisioned');
-      expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+      expect(container.querySelector('.repo-picker')).toBeNull();
       expect(container.textContent).not.toContain('Manage project');
       act(() => root?.unmount());
       root = null;
@@ -189,7 +195,7 @@ describe('ProjectDetailTabs header, product view', () => {
       expect(
         container.querySelector('.project-sections > .project-tabs'),
       ).toBeNull();
-      expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+      expect(container.querySelector('.repo-picker')).toBeNull();
       expect(container.querySelector('h1')?.textContent).toBe('shop');
       expect(container.textContent).not.toContain('Manage project');
       unmount();
@@ -209,7 +215,7 @@ describe('ProjectDetailTabs header, product view', () => {
     ).toBe('provisioned');
   });
 
-  it('keeps the switch and the strip below the title for Developers and admins', () => {
+  it('gives Developers and admins the picker, with every tab on its own row', () => {
     for (const appRole of ['member', 'admin'] as const) {
       const container = render(FOLDER, appRole);
       expect(
@@ -217,97 +223,25 @@ describe('ProjectDetailTabs header, product view', () => {
       ).toBeNull();
       expect(
         container.querySelector(
-          '.project-sections[data-tour="project-detail-tabs"] > .project-tabs-row',
+          '.project-sections[data-tour="project-detail-tabs"] > .project-tabs',
         ),
       ).not.toBeNull();
-      expect(container.querySelector('[role="radiogroup"]')).not.toBeNull();
-      unmount();
-    }
-  });
-
-  it('without a switch the strip stands alone, as before', () => {
-    for (const folder of [undefined, { ...FOLDER, projectName: null }]) {
-      const container = render(folder, 'member');
-      expect(container.querySelector('.project-tabs-row')).toBeNull();
+      expect(container.querySelector('.repo-picker')).not.toBeNull();
       expect(
-        container.querySelector('.project-sections > .project-tabs'),
-      ).not.toBeNull();
-      unmount();
-    }
-  });
-});
-
-describe('ProjectDetailTabs tab row', () => {
-  it('puts the switch after the tabs, outside the tablist and its scroller', () => {
-    for (const appRole of ['member', 'admin'] as const) {
-      const container = render(FOLDER, appRole);
-      const row = container.querySelector('.project-tabs-row');
-      expect(row).not.toBeNull();
-      const [strip, trailing] = [...(row?.children ?? [])];
-      expect(strip?.classList.contains('project-tabs')).toBe(true);
-      expect(trailing?.classList.contains('project-tabs-row__trailing')).toBe(
-        true,
-      );
-      expect(strip?.nextElementSibling).toBe(trailing);
-
-      const tablist = row?.querySelector('[role="tablist"]');
-      expect(tablist).not.toBeNull();
-      const group = row?.querySelector('[role="radiogroup"]');
-      expect(group).not.toBeNull();
-      expect(trailing?.contains(group ?? null)).toBe(true);
-      expect(tablist?.contains(group ?? null)).toBe(false);
-      expect(strip?.contains(group ?? null)).toBe(false);
-      const owned = [...(tablist?.querySelectorAll('button') ?? [])];
-      expect(owned.length).toBeGreaterThan(0);
-      expect(
-        owned.every((button) => button.getAttribute('role') === 'tab'),
-      ).toBe(true);
-      unmount();
-    }
-  });
-
-  it('renders no header aside for Developers and admins; the switch is in the tab row', () => {
-    for (const appRole of ['member', 'admin'] as const) {
-      const container = render(FOLDER, appRole);
-      expect(
-        container.querySelector('.project-folder-header__aside'),
+        container.querySelector('.project-sections .repo-picker'),
       ).toBeNull();
-      expect(
-        container
-          .querySelector('.project-folder-header')
-          ?.querySelector('[role="radiogroup"]'),
-      ).toBeNull();
-      expect(
-        container.querySelector('.project-tabs-row [role="radiogroup"]'),
-      ).not.toBeNull();
       unmount();
     }
   });
 
-  it('keeps the arrow keys and click opening a sibling, now from the tab row', () => {
-    const container = render(FOLDER, 'member');
-    const radios = [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        '.project-tabs-row [role="radio"]',
-      ),
-    ];
-    expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual([
-      'true',
-      'false',
-    ]);
-    act(() => radios[1]?.click());
-    expect(push).toHaveBeenCalledWith('/projects/proj-be#overview');
-  });
-
-  it("leaves the product view's tabs in the title row, with no tab row wrapper", () => {
-    for (const appRole of ['qa', 'lead'] as const) {
-      const container = render(FOLDER, appRole);
-      expect(container.querySelector('.project-tabs-row')).toBeNull();
-      expect(
-        container.querySelector('.project-folder-header .project-tabs'),
-      ).not.toBeNull();
-      unmount();
-    }
+  it('leaves the picker out on a tab about the whole Project', () => {
+    mockTab = 'hosting';
+    expect(
+      render(FOLDER, 'admin').querySelector('.repo-picker'),
+    ).not.toBeNull();
+    unmount();
+    mockTab = 'board';
+    expect(render(FOLDER, 'admin').querySelector('.repo-picker')).toBeNull();
   });
 });
 
@@ -375,18 +309,9 @@ describe('ProjectDetailTabs header, Overview summary', () => {
           title?.classList.contains('project-detail-header__sr-title'),
         ).toBe(true);
         expect(title?.textContent).toBe(folder ? 'shop' : 'Org/shop-fe');
-        if (folder && (appRole === 'member' || appRole === 'admin')) {
-          expect(
-            container.querySelector(
-              '.project-detail-header--bare [role="radiogroup"]',
-            ),
-          ).toBeNull();
-          expect(
-            container.querySelector(
-              '.project-sections .project-tabs-row [role="radiogroup"]',
-            ),
-          ).not.toBeNull();
-        }
+        expect(container.querySelector('.repo-picker') !== null).toBe(
+          Boolean(folder) && (appRole === 'member' || appRole === 'admin'),
+        );
         if (appRole === 'qa' || appRole === 'lead') {
           expect(
             container.querySelector(

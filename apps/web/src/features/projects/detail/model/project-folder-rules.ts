@@ -3,25 +3,20 @@ import type {
   ProjectFolderRepository,
   ProjectFolderSummary,
   RepoSwitchOption,
-  RepoSwitchOptionDisplay,
   RepoSwitchPresentation,
 } from './project-folder-types';
 import { tabFromHash, type ProjectDetailTab } from './project-detail-tab-rules';
 
 const ROLE_LABELS: Record<FolderRepoRole, string> = {
-  frontend: 'FRONTEND',
-  backend: 'BACKEND',
-  service: 'SERVICE',
-  app: 'APP',
+  frontend: 'Frontend',
+  backend: 'Backend',
+  service: 'Service',
+  app: 'App',
 };
-
-const UNKNOWN_ROLE_LABEL = 'REPO';
 
 export const UNLINKED_REPO_HINT = 'Not linked to an AlphaCI project yet';
 
-export function roleLabel(role: FolderRepoRole | null | undefined): string {
-  return role ? ROLE_LABELS[role] : UNKNOWN_ROLE_LABEL;
-}
+export const REPO_SEARCH_FROM = 8;
 
 export function repoShortName(
   repo: Pick<ProjectFolderRepository, 'name' | 'repoFullName'>,
@@ -49,23 +44,23 @@ export function repoSwitchOptions(
   folder: ProjectFolderSummary,
   currentProjectId: string,
 ): RepoSwitchOption[] {
-  return folder.repositories.map((repo, index, all) => {
-    const pair = repoPairName(repo, all);
-    const previous = index > 0 ? all[index - 1] : undefined;
-    return {
-      key: repo.projectId ?? `repo:${repo.repoFullName ?? repo.name}`,
-      projectId: repo.projectId,
-      role: repo.role,
-      roleLabel: roleLabel(repo.role),
-      label: repoShortName(repo),
-      pairName: pair,
-      startsPair:
-        pair !== null && (!previous || repoPairName(previous, all) !== pair),
-      repoFullName: repo.repoFullName,
-      current: repo.projectId !== null && repo.projectId === currentProjectId,
-      disabled: repo.projectId === null,
-    };
-  });
+  const { repositories } = folder;
+  const rolesDiffer = new Set(repositories.map(({ role }) => role)).size > 1;
+  return repositories.map((repo) => ({
+    key: repo.projectId ?? `repo:${repo.repoFullName ?? repo.name}`,
+    projectId: repo.projectId,
+    roleLabel: rolesDiffer && repo.role ? ROLE_LABELS[repo.role] : null,
+    label: repoShortName(repo),
+    current: repo.projectId !== null && repo.projectId === currentProjectId,
+  }));
+}
+
+export function matchingRepositories(
+  options: ReadonlyArray<RepoSwitchOption>,
+  search: string,
+): RepoSwitchOption[] {
+  const text = search.trim().toLowerCase();
+  return options.filter(({ label }) => label.toLowerCase().includes(text));
 }
 
 export function switchHref(
@@ -146,15 +141,6 @@ function completePairs(
   return pairs;
 }
 
-export function repoPairName(
-  repo: ProjectFolderRepository,
-  repositories: ReadonlyArray<ProjectFolderRepository>,
-): string | null {
-  const stem = pairStem(repo);
-  if (!stem || !completePairs(repositories).has(stem)) return null;
-  return repoShortName(repo).replace(PAIR_SUFFIX, '');
-}
-
 export function repoSwitchPresentation(
   folder: ProjectFolderSummary | null | undefined,
   currentProjectId: string,
@@ -168,60 +154,4 @@ export function repoSwitchPresentation(
         ? repoSwitchOptions({ ...folder, repositories }, currentProjectId)
         : [],
   };
-}
-
-export function repoSwitchOptionDisplay(
-  option: RepoSwitchOption,
-  pendingId: string | null,
-): RepoSwitchOptionDisplay {
-  return { ...pairDisplay(option), ...availabilityDisplay(option, pendingId) };
-}
-
-function pairDisplay(
-  option: RepoSwitchOption,
-): Pick<
-  RepoSwitchOptionDisplay,
-  'pairHeading' | 'ariaLabel' | 'paired' | 'showName'
-> {
-  const { pairName } = option;
-  if (!pairName) {
-    return {
-      pairHeading: null,
-      ariaLabel: undefined,
-      paired: undefined,
-      showName: true,
-    };
-  }
-  return {
-    pairHeading: option.startsPair ? pairName : null,
-    ariaLabel: `${pairName} ${option.roleLabel.toLowerCase()}`,
-    paired: true,
-    showName: false,
-  };
-}
-
-function availabilityDisplay(
-  option: RepoSwitchOption,
-  pendingId: string | null,
-): Pick<RepoSwitchOptionDisplay, 'pending' | 'tooltip' | 'title'> {
-  const pending =
-    !option.current && pendingId !== null && option.projectId === pendingId;
-  return {
-    pending: pending || undefined,
-    tooltip: option.disabled ? UNLINKED_REPO_HINT : undefined,
-    title: option.disabled ? undefined : option.label,
-  };
-}
-
-export function nextEnabledIndex(
-  options: ReadonlyArray<Pick<RepoSwitchOption, 'disabled'>>,
-  from: number,
-  step: 1 | -1,
-): number {
-  const count = options.length;
-  for (let offset = 1; offset <= count; offset += 1) {
-    const index = (((from + step * offset) % count) + count) % count;
-    if (!options[index].disabled) return index;
-  }
-  return from;
 }

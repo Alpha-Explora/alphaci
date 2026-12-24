@@ -61,6 +61,13 @@ export const PO_STUDIO_ROLES: ReadonlySet<AppRole> = new Set<AppRole>([
   'admin',
 ]);
 
+const PROJECT_WIDE_TABS: ReadonlySet<ProjectDetailTab> =
+  new Set<ProjectDetailTab>(['board', 'checklists', 'qa', 'po', 'history']);
+
+export function isAboutOneRepository(tab: ProjectDetailTab): boolean {
+  return !PROJECT_WIDE_TABS.has(tab);
+}
+
 export function canOpenQaStudio(appRole: AppRole | null | undefined): boolean {
   return appRole != null && QA_STUDIO_ROLES.has(appRole);
 }

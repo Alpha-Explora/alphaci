@@ -1,0 +1,158 @@
+/* ── Repository picker ────────────────────────────────────────────────────
+   Beside the Project's name in the top strip: the repository on screen, and a
+   list of the others. Tokens only, so both themes follow tokens.css. */
+.repo-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.repo-picker__trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-height: 1.95rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repo-picker__trigger:hover,
+.repo-picker__trigger[aria-expanded='true'] {
+  border-color: var(--border-control);
+}
+
+.repo-picker__trigger svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.repo-picker__trigger .repo-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repo-picker__panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 60;
+  width: max-content;
+  min-width: 15rem;
+  max-width: min(26rem, 90vw);
+  padding: 0.4rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.7rem;
+  background: var(--layer-1);
+  box-shadow: var(--shadow-card);
+}
+
+.repo-picker__search {
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.repo-picker__list {
+  display: grid;
+  gap: 0.1rem;
+  max-height: min(22rem, 60vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.repo-picker__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.45rem;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.repo-picker__option .repo-picker__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+a.repo-picker__option:hover {
+  background: var(--layer-2);
+}
+
+.repo-picker__option[aria-current='page'] {
+  background: var(--status-brand-tint);
+  color: var(--status-brand-text);
+}
+
+.repo-picker__role {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.repo-picker__check {
+  flex: none;
+  margin-left: auto;
+}
+
+.repo-picker__option[data-unlinked='true'] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.repo-picker__option small {
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.repo-picker__empty {
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.repo-picker__trigger:focus-visible,
+.repo-picker__search:focus-visible,
+.repo-picker__option:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* A phone: the list spans the strip, so it never runs off the screen. */
+@media (max-width: 640px) {
+  .app-strip:has(.repo-picker) {
+    position: relative;
+  }
+
+  .repo-picker {
+    position: static;
+  }
+
+  .repo-picker__panel {
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+}
