@@ -55,7 +55,7 @@
   align-items: center;
   gap: 0.6rem;
   min-height: 0;
-  padding: 5px 0 9px;
+  padding: 14px 0 9px;
   overflow: hidden auto;
   scrollbar-width: none;
 }
