@@ -165,7 +165,7 @@ export function GuestPreviewBanner() {
       role="alert"
       style={{
         background:
-          'linear-gradient(135deg, rgba(88, 166, 255, 0.08) 0%, rgba(17, 17, 22, 0.7) 100%)',
+          'linear-gradient(135deg, color-mix(in srgb, var(--tint-brand) 8%, transparent) 0%, color-mix(in srgb, var(--tint-shade) 70%, transparent) 100%)',
         border: '1px solid var(--border-brand)',
         padding: '1rem var(--layout-gutter)',
         borderRadius: '0',

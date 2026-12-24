@@ -212,7 +212,7 @@ describe('labels', () => {
     expect(progressLabel('in_progress')).toBe('In progress');
     expect(progressLabel('done')).toBe('Done');
     expect(progressTone('done')).toBe('success');
-    expect(progressTone('in_progress')).toBe('brand');
+    expect(progressTone('in_progress')).toBe('info');
     expect(progressTone('todo')).toBe('neutral');
   });
 

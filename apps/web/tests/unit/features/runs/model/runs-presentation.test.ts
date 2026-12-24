@@ -25,9 +25,9 @@ describe('runStatusColors', () => {
     expect(c.label).toBe('Failed');
   });
 
-  it('returns brand ring for running', () => {
+  it('returns steel ring for running', () => {
     const c = runStatusColors('running');
-    expect(c.ring).toBe('var(--brand)');
+    expect(c.ring).toBe('var(--accent-steel)');
     expect(c.label).toBe('Running');
   });
 
@@ -67,7 +67,7 @@ describe('stageStatusColors', () => {
 
   it('returns running colors for running', () => {
     const c = stageStatusColors('running');
-    expect(c.ring).toBe('var(--brand)');
+    expect(c.ring).toBe('var(--accent-steel)');
   });
 
   it('returns muted for a stage that does not run on this branch', () => {
@@ -86,8 +86,8 @@ describe('severityColors', () => {
     expect(severityColors('warning').border).toBe('var(--accent-amber)');
   });
 
-  it('returns brand border for info', () => {
-    expect(severityColors('info').border).toBe('var(--brand)');
+  it('returns steel border for info', () => {
+    expect(severityColors('info').border).toBe('var(--accent-steel)');
   });
 
   it('returns success border for success', () => {

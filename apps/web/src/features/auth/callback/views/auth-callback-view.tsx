@@ -238,8 +238,9 @@ function StartFreshConfirm({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
       style={{
-        background: 'rgba(248, 113, 113, 0.06)',
-        border: '1px solid rgba(248, 113, 113, 0.2)',
+        background: 'color-mix(in srgb, var(--tint-danger) 6%, transparent)',
+        border:
+          '1px solid color-mix(in srgb, var(--tint-danger) 20%, transparent)',
         borderRadius: '0.75rem',
         padding: '0.85rem 1rem',
         display: 'flex',
@@ -273,10 +274,11 @@ function StartFreshConfirm({
             color: '#fff',
             padding: '0.45rem 0.85rem',
             borderRadius: '0.5rem',
-            border: '1px solid rgba(248, 113, 113, 0.6)',
+            border:
+              '1px solid color-mix(in srgb, var(--tint-danger) 60%, transparent)',
             background: isStartingFresh
-              ? 'rgba(248, 113, 113, 0.2)'
-              : 'rgba(248, 113, 113, 0.7)',
+              ? 'color-mix(in srgb, var(--tint-danger) 20%, transparent)'
+              : 'color-mix(in srgb, var(--tint-danger) 70%, transparent)',
             cursor: isStartingFresh ? 'not-allowed' : 'pointer',
             opacity: isStartingFresh ? 0.6 : 1,
             transition: 'all 0.2s ease',

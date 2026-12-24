@@ -45,7 +45,8 @@ html[data-theme='light'] {
 
 @media (max-width: 700px) {
   [data-theme='light'] .feature-strip-item {
-    border-right: 1px solid rgba(17, 17, 22, 0.09) !important;
+    border-right: 1px solid
+      color-mix(in srgb, var(--tint-shade) 9%, transparent) !important;
   }
 }
 
@@ -104,7 +105,7 @@ html[data-theme='light'] {
   border-color: rgba(255, 255, 255, 0.15);
   box-shadow:
     var(--shadow-soft),
-    0 0 20px rgba(121, 192, 255, 0.05);
+    0 0 20px color-mix(in srgb, var(--tint-brand-soft) 5%, transparent);
 }
 
 .page-shell > .section-card,
@@ -135,7 +136,7 @@ html[data-theme='light'] {
 }
 
 .page-shell .glass-panel {
-  background: rgba(17, 17, 22, 0.6);
+  background: color-mix(in srgb, var(--tint-shade) 60%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(20px) saturate(140%);
   border-radius: var(--radius-card);
@@ -147,7 +148,7 @@ html[data-theme='light'] {
   border-color: rgba(255, 255, 255, 0.2);
   box-shadow:
     var(--shadow-elevated),
-    0 0 40px rgba(31, 111, 235, 0.1);
+    0 0 40px color-mix(in srgb, var(--tint-brand-strong) 10%, transparent);
 }
 
 /* ── Ambient / background layers ──────────────────────────────────────── */
@@ -222,7 +223,7 @@ html[data-theme='light'] {
 .subscription-plan-card.selected.plan-pro {
   border-color: var(--brand);
   box-shadow:
-    0 0 0 3px rgba(31, 111, 235, 0.15),
+    0 0 0 3px color-mix(in srgb, var(--tint-brand-strong) 15%, transparent),
     var(--shadow-card);
 }
 
@@ -398,9 +399,10 @@ html[data-theme='light'] {
   margin: 0;
   padding: 0.55rem 0.74rem;
   border-radius: 0.84rem;
-  border: 1px solid rgba(255, 79, 79, 0.4);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-danger-vivid) 40%, transparent);
   color: #ff8b8b;
-  background: rgba(255, 79, 79, 0.08);
+  background: color-mix(in srgb, var(--tint-danger-vivid) 8%, transparent);
 }
 
 .pipeline-dot.active {
@@ -413,9 +415,14 @@ html[data-theme='light'] {
    unmistakable at a glance. Clean drop shadows, no neon halos. */
 
 .pipeline-node.running {
-  background: rgba(31, 111, 235, 0.16); /* --brand-strong */
+  background: color-mix(
+    in srgb,
+    var(--tint-brand-strong) 16%,
+    transparent
+  ); /* --brand-strong */
   border: 1.5px solid var(--brand-strong);
-  box-shadow: 0 2px 10px rgba(31, 111, 235, 0.28);
+  box-shadow: 0 2px 10px
+    color-mix(in srgb, var(--tint-brand-strong) 28%, transparent);
   animation: glow-pulse 1.5s ease-in-out infinite;
 }
 
@@ -439,14 +446,16 @@ html[data-theme='light'] {
 }
 
 .status-banner.info {
-  border: 1px solid rgba(31, 111, 235, 0.3);
-  background: rgba(31, 111, 235, 0.08);
-  color: var(--brand);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-brand-strong) 30%, transparent);
+  background: color-mix(in srgb, var(--tint-brand-strong) 8%, transparent);
+  color: var(--accent-steel);
 }
 
 .status-banner.error {
-  border: 1px solid rgba(255, 79, 79, 0.3);
-  background: rgba(255, 79, 79, 0.08);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-danger-vivid) 30%, transparent);
+  background: color-mix(in srgb, var(--tint-danger-vivid) 8%, transparent);
   color: #ff8b8b;
 }
 
@@ -564,7 +573,8 @@ html[data-theme='light'] {
 
 .page-shell .glass-panel .file-path-label {
   background: var(--brand-light);
-  border: 1px solid rgba(31, 111, 235, 0.15);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-brand-strong) 15%, transparent);
   border-radius: var(--radius-pill);
   padding: 0.18rem 0.6rem;
   color: var(--brand);
@@ -691,8 +701,9 @@ html[data-theme='light'] {
 
 .project-status-badge.failed {
   color: var(--danger);
-  background: rgba(255, 79, 79, 0.1);
-  border: 1px solid rgba(255, 79, 79, 0.25);
+  background: color-mix(in srgb, var(--tint-danger-vivid) 10%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-danger-vivid) 25%, transparent);
 }
 
 /* Repo attached outside the enforced org — informational, not a status. */
@@ -934,14 +945,14 @@ html[data-theme='light'] {
 
 .deployment-provisioning-summary__status.partial,
 .deployment-provisioning-summary__status.failed {
-  border-color: rgba(248, 113, 113, 0.32);
+  border-color: color-mix(in srgb, var(--tint-danger) 32%, transparent);
   color: var(--danger, #f87171);
 }
 
 .deployment-provisioning-summary__env code.failed {
-  border-color: rgba(248, 113, 113, 0.28);
+  border-color: color-mix(in srgb, var(--tint-danger) 28%, transparent);
   color: var(--danger, #f87171);
-  background: rgba(248, 113, 113, 0.06);
+  background: color-mix(in srgb, var(--tint-danger) 6%, transparent);
 }
 
 .env-metadata-row.failed > span:last-child {
@@ -1160,11 +1171,11 @@ html[data-theme='light'] {
 .enhancement-chip-label-premium:has(input:checked),
 .enhancement-chip-label-premium.enhancement-chip-label--active {
   background: var(--brand-light);
-  border-color: rgba(88, 166, 255, 0.6);
+  border-color: color-mix(in srgb, var(--tint-brand) 60%, transparent);
   color: var(--brand);
   box-shadow:
-    0 0 10px rgba(88, 166, 255, 0.28),
-    inset 0 0 6px rgba(88, 166, 255, 0.06);
+    0 0 10px color-mix(in srgb, var(--tint-brand) 28%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--tint-brand) 6%, transparent);
 }
 .enhancement-chip-label-premium:has(input:checked) .enhancement-chip-dot,
 .enhancement-chip-label-premium.enhancement-chip-label--active
@@ -1235,8 +1246,8 @@ html[data-theme='light'] {
 
 /* Active page — solid brand fill so the current position reads at a glance. */
 .repo-pagination .repo-pagination-page.is-active {
-  border-color: rgba(88, 166, 255, 0.55);
-  background: rgba(88, 166, 255, 0.14);
+  border-color: color-mix(in srgb, var(--tint-brand) 55%, transparent);
+  background: color-mix(in srgb, var(--tint-brand) 14%, transparent);
   color: var(--brand);
   font-weight: 700;
 }
@@ -1248,7 +1259,7 @@ html[data-theme='light'] {
   }
 }
 .confirm-btn-danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.18);
+  background: color-mix(in srgb, var(--tint-danger) 18%, transparent);
 }
 
 .settings-preference-kicker,
@@ -1427,7 +1438,7 @@ html[data-theme='light'] {
   background:
     radial-gradient(
       circle at 78% -10%,
-      rgba(31, 111, 235, 0.13),
+      color-mix(in srgb, var(--tint-brand-strong) 13%, transparent),
       transparent 30rem
     ),
     linear-gradient(180deg, #14141a 0%, #0f0f14 52%, #0d0d12 100%);

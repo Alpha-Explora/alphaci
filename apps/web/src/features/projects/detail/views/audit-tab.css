@@ -234,7 +234,7 @@
 }
 
 .audit-trail__sync[data-tone='pending'] .audit-trail__sync-dot {
-  background: var(--brand);
+  background: var(--accent-steel);
 }
 
 .audit-trail__sync-text {

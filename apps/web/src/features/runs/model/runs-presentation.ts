@@ -44,17 +44,17 @@ export function runStatusColors(status: RunOverallStatus): StatusColors {
     case 'failure':
       return {
         ring: 'var(--danger)',
-        glow: 'rgba(248,113,113,0.35)',
-        bg: 'rgba(248,113,113,0.12)',
+        glow: 'color-mix(in srgb, var(--tint-danger) 35%, transparent)',
+        bg: 'color-mix(in srgb, var(--tint-danger) 12%, transparent)',
         text: 'var(--danger)',
         label: 'Failed',
       };
     case 'running':
       return {
-        ring: 'var(--brand)',
-        glow: 'var(--brand-glow)',
-        bg: 'var(--brand-light)',
-        text: 'var(--brand)',
+        ring: 'var(--accent-steel)',
+        glow: 'var(--accent-steel-glow)',
+        bg: 'var(--accent-steel-light)',
+        text: 'var(--accent-steel)',
         label: 'Running',
       };
     case 'partial':
@@ -95,16 +95,16 @@ export function stageStatusColors(status: StageStatus): StageColors {
     case 'failure':
       return {
         ring: 'var(--danger)',
-        glow: 'rgba(248,113,113,0.4)',
-        bg: 'rgba(248,113,113,0.1)',
+        glow: 'color-mix(in srgb, var(--tint-danger) 40%, transparent)',
+        bg: 'color-mix(in srgb, var(--tint-danger) 10%, transparent)',
         iconColor: 'var(--danger)',
       };
     case 'running':
       return {
-        ring: 'var(--brand)',
-        glow: 'var(--brand-glow)',
-        bg: 'var(--brand-light)',
-        iconColor: 'var(--brand)',
+        ring: 'var(--accent-steel)',
+        glow: 'var(--accent-steel-glow)',
+        bg: 'var(--accent-steel-light)',
+        iconColor: 'var(--accent-steel)',
       };
     case 'cancelled':
       return {
@@ -123,8 +123,8 @@ export function stageStatusColors(status: StageStatus): StageColors {
     case 'stalled':
       return {
         ring: 'var(--danger)',
-        glow: 'rgba(248,113,113,0.4)',
-        bg: 'rgba(248,113,113,0.1)',
+        glow: 'color-mix(in srgb, var(--tint-danger) 40%, transparent)',
+        bg: 'color-mix(in srgb, var(--tint-danger) 10%, transparent)',
         iconColor: 'var(--danger)',
       };
     case 'blocked':
@@ -150,7 +150,7 @@ export function severityColors(severity: MessageSeverity): SeverityColors {
     case 'error':
       return {
         border: 'var(--danger)',
-        bg: 'rgba(248,113,113,0.06)',
+        bg: 'color-mix(in srgb, var(--tint-danger) 6%, transparent)',
         icon: 'var(--danger)',
         label: 'Error',
       };
@@ -163,9 +163,9 @@ export function severityColors(severity: MessageSeverity): SeverityColors {
       };
     case 'info':
       return {
-        border: 'var(--brand)',
+        border: 'var(--accent-steel)',
         bg: 'rgba(56,189,248,0.06)',
-        icon: 'var(--brand)',
+        icon: 'var(--accent-steel)',
         label: 'Info',
       };
     case 'success':

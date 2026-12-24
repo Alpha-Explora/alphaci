@@ -33,9 +33,9 @@
 }
 
 .status-chip-brand {
-  background: rgba(88, 166, 255, 0.1);
+  background: color-mix(in srgb, var(--tint-brand) 10%, transparent);
   color: var(--brand);
-  border: 1px solid rgba(88, 166, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 20%, transparent);
 }
 
 .status-chip-success {
@@ -45,9 +45,9 @@
 }
 
 .status-chip-danger {
-  background: rgba(248, 113, 113, 0.1);
+  background: color-mix(in srgb, var(--tint-danger) 10%, transparent);
   color: var(--danger);
-  border: 1px solid rgba(248, 113, 113, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tint-danger) 20%, transparent);
 }
 
 .status-chip-amber {

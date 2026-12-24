@@ -87,11 +87,11 @@ describe('liveHeadline — what the header says', () => {
     [
       { status: 'starting', stage: 'Install Playwright browsers' },
       'Starting · Install Playwright browsers',
-      'brand',
+      'info',
     ],
-    [{ status: 'starting', stage: null }, 'Starting', 'brand'],
-    [{ status: 'running' }, 'Running tests · 4 of 12', 'brand'],
-    [{ status: 'running', total: null }, 'Running tests · 4 done', 'brand'],
+    [{ status: 'starting', stage: null }, 'Starting', 'info'],
+    [{ status: 'running' }, 'Running tests · 4 of 12', 'info'],
+    [{ status: 'running', total: null }, 'Running tests · 4 done', 'info'],
     [
       {
         status: 'passed',

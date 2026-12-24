@@ -2,7 +2,7 @@
    Same recipe as the persona badge (tinted border + light fill), built only
    from semantic tokens so the light theme re-tints without a second block:
    success = passed / approved, danger = failed / blocked / rejected,
-   warning = returned / conditional, brand = in progress, neutral = pending.
+   warning = returned / conditional, info = in progress, neutral = pending.
    ------------------------------------------------------------------------- */
 
 .qa-pill {
@@ -36,10 +36,10 @@
   --qa-tone: var(--text-secondary);
 }
 
-.qa-pill--brand {
-  --qa-tone: var(--brand);
-  --qa-tone-fill: var(--brand-light);
-  --qa-tone-edge: var(--border-brand);
+.qa-pill--info {
+  --qa-tone: var(--accent-steel);
+  --qa-tone-fill: var(--accent-steel-light);
+  --qa-tone-edge: var(--border-steel);
 }
 
 .qa-pill--success {
@@ -61,7 +61,7 @@
 }
 
 /* The dot of an item still to do pulses once a tester has picked it up. */
-.qa-pill--brand .qa-pill__dot {
+.qa-pill--info .qa-pill__dot {
   animation: qa-pill-pulse 1.8s ease-in-out infinite;
 }
 
@@ -77,7 +77,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .qa-pill--brand .qa-pill__dot {
+  .qa-pill--info .qa-pill__dot {
     animation: none;
   }
 }

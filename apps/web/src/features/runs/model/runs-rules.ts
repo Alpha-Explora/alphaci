@@ -24,7 +24,7 @@ export const STATUS_LABELS: Record<RunOverallStatus, string> = {
 export const STATUS_COLORS: Record<RunOverallStatus, string> = {
   success: 'var(--accent-teal)',
   failure: 'var(--danger)',
-  running: 'var(--brand)',
+  running: 'var(--accent-steel)',
   cancelled: 'var(--text-muted)',
   partial: 'var(--accent-amber)',
 };

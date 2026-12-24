@@ -69,8 +69,10 @@ function SettingsRoute() {
             <div
               className="state-icon"
               style={{
-                background: 'rgba(255,79,79,0.08)',
-                border: '1px solid rgba(255,79,79,0.2)',
+                background:
+                  'color-mix(in srgb, var(--tint-danger-vivid) 8%, transparent)',
+                border:
+                  '1px solid color-mix(in srgb, var(--tint-danger-vivid) 20%, transparent)',
               }}
             >
               <svg

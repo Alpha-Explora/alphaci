@@ -270,9 +270,10 @@ function GitHubLoginButton({
           ...(isWarming ? { pointerEvents: 'none', opacity: 0.6 } : {}),
         }}
         onMouseEnter={(event) => {
-          event.currentTarget.style.borderColor = 'rgba(162, 162, 172, 0.44)';
+          event.currentTarget.style.borderColor =
+            'color-mix(in srgb, var(--tint-line) 44%, transparent)';
           event.currentTarget.style.boxShadow =
-            '0 12px 24px rgba(10, 10, 14, 0.2)';
+            '0 12px 24px color-mix(in srgb, var(--tint-shade-deep) 20%, transparent)';
         }}
         onMouseLeave={resetGitHubButton}
         onClick={(event) => void handleLogin(event)}

@@ -111,11 +111,11 @@ export function progressLabel(progress: RequirementProgress): string {
   return PROGRESS_LABELS[progress] ?? progress;
 }
 
-export type ProgressTone = 'neutral' | 'brand' | 'success';
+export type ProgressTone = 'neutral' | 'info' | 'success';
 
 const PROGRESS_TONES: Record<RequirementProgress, ProgressTone> = {
   todo: 'neutral',
-  in_progress: 'brand',
+  in_progress: 'info',
   done: 'success',
 };
 

@@ -63,7 +63,7 @@ export function verdictLabel(verdict: QaVerdict): string {
   return VERDICT_LABELS[verdict] ?? verdict;
 }
 
-export type QaTone = 'success' | 'danger' | 'warning' | 'brand' | 'neutral';
+export type QaTone = 'success' | 'danger' | 'warning' | 'info' | 'neutral';
 
 const STATUS_TONES: Record<QaRunItemStatus, QaTone> = {
   pending: 'neutral',

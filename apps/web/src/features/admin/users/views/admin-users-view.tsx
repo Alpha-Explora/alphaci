@@ -58,7 +58,8 @@ export function AdminUsersView() {
               padding: '0.45rem 0.75rem',
               borderRadius: '0.5rem',
               border: '1px solid var(--border-soft)',
-              background: 'var(--bg-elevated, rgba(17, 17, 22,0.4))',
+              background:
+                'var(--bg-elevated, color-mix(in srgb, var(--tint-shade) 40%, transparent))',
               color: 'inherit',
               minWidth: '16rem',
             }}
@@ -79,7 +80,10 @@ export function AdminUsersView() {
         <div
           className="error-inline glass-panel"
           role="alert"
-          style={{ background: 'rgba(248, 113, 113, 0.05)' }}
+          style={{
+            background:
+              'color-mix(in srgb, var(--tint-danger) 5%, transparent)',
+          }}
         >
           <span className="error-inline-icon" aria-hidden="true">
             !

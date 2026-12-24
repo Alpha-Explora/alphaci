@@ -38,8 +38,8 @@
 
 .ws-stagepill--running,
 .ws-check--running {
-  --ws-tone: var(--brand);
-  --ws-fill: var(--brand-light);
+  --ws-tone: var(--accent-steel);
+  --ws-fill: var(--accent-steel-light);
 }
 
 .ws-checks {
@@ -90,7 +90,7 @@
 }
 
 .ws-checks__seg--running {
-  background: var(--brand);
+  background: var(--accent-steel);
 }
 
 .ws-checks__toggle {

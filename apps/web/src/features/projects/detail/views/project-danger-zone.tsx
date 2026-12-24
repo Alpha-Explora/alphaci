@@ -32,8 +32,9 @@ export function ProjectDangerZone({
       <div
         className="glass-panel"
         style={{
-          border: '1px solid rgba(248, 113, 113, 0.2)',
-          background: 'rgba(248, 113, 113, 0.02)',
+          border:
+            '1px solid color-mix(in srgb, var(--tint-danger) 20%, transparent)',
+          background: 'color-mix(in srgb, var(--tint-danger) 2%, transparent)',
           padding: '1.25rem 1.5rem',
           borderRadius: 'var(--radius-card, 12px)',
           display: 'flex',
@@ -293,8 +294,10 @@ function DeleteProjectConfirm({
             placeholder={repoName}
             autoComplete="off"
             style={{
-              background: 'rgba(17, 17, 22, 0.6)',
-              border: '1px solid rgba(248, 113, 113, 0.3)',
+              background:
+                'color-mix(in srgb, var(--tint-shade) 60%, transparent)',
+              border:
+                '1px solid color-mix(in srgb, var(--tint-danger) 30%, transparent)',
               borderRadius: '0.5rem',
               padding: '0.5rem 0.75rem',
               fontSize: '0.85rem',

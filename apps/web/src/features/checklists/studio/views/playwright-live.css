@@ -13,7 +13,7 @@
    ------------------------------------------------------------------------- */
 
 .qa-live {
-  --qa-live-tone: var(--brand);
+  --qa-live-tone: var(--accent-steel);
 
   display: grid;
   gap: 0.6rem;
@@ -270,7 +270,7 @@
   height: 0.85rem;
   margin: 0.15rem 0.125rem 0;
   border: 2px solid var(--border-strong);
-  border-top-color: var(--brand);
+  border-top-color: var(--accent-steel);
   border-radius: 50%;
   animation: qa-live-spin 900ms linear infinite;
 }
@@ -351,7 +351,7 @@
     animation: none;
   }
 
-  /* Still says "running" without turning: the ring keeps its brand quarter. */
+  /* Still says "running" without turning: the ring keeps its coloured quarter. */
   .qa-live__bar[data-indeterminate='true'] .qa-live__fill {
     width: 100%;
     opacity: 0.35;

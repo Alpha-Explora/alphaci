@@ -60,8 +60,8 @@
 .pipe-chip--running,
 .pipe-banner--running,
 .pipe-run--running {
-  --pipe-tone: var(--brand);
-  --pipe-fill: var(--brand-light);
+  --pipe-tone: var(--accent-steel);
+  --pipe-fill: var(--accent-steel-light);
 }
 
 .pipe-glyph {
@@ -619,7 +619,7 @@
 }
 
 .pipe-roster__row--running .pipe-glyph {
-  color: var(--brand);
+  color: var(--accent-steel);
 }
 
 .pipe-roster__name {
@@ -1078,7 +1078,7 @@
 }
 
 .pipe-job__step--running {
-  --pipe-tone: var(--brand);
+  --pipe-tone: var(--accent-steel);
 }
 
 .pipe-job__step-dot {
@@ -1148,7 +1148,7 @@
 
 @keyframes pipe-beacon {
   0% {
-    box-shadow: 0 0 0 0 var(--brand-glow);
+    box-shadow: 0 0 0 0 var(--accent-steel-glow);
   }
 
   70% {

@@ -8,7 +8,7 @@
  */
 
 [data-theme='light'] .app-sidebar {
-  background: linear-gradient(180deg, #fafafb 0%, #f2f2f4 100%);
+  background: linear-gradient(180deg, var(--tint-paper) 0%, #f2f2f4 100%);
   box-shadow:
     inset -1px 0 0 rgba(0, 0, 0, 0.06),
     2px 0 20px rgba(79, 70, 229, 0.06),
@@ -24,14 +24,14 @@
   background: linear-gradient(
     135deg,
     rgba(79, 70, 229, 0.1) 0%,
-    rgba(9, 105, 218, 0.06) 100%
+    color-mix(in srgb, var(--tint-brand-deep) 6%, transparent) 100%
   );
   border-left-color: var(--accent-indigo);
 }
 
 [data-theme='light'] .sidebar-signout-btn:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.06);
-  border-color: rgba(220, 38, 38, 0.2);
+  background: color-mix(in srgb, var(--tint-danger-deep) 6%, transparent);
+  border-color: color-mix(in srgb, var(--tint-danger-deep) 20%, transparent);
   color: var(--danger);
 }
 
@@ -65,7 +65,7 @@ html[data-sidebar-pinned='true'] {
   /* Frosted glass dark background */
   background: linear-gradient(
     180deg,
-    rgba(17, 17, 22, 0.97) 0%,
+    color-mix(in srgb, var(--tint-shade) 97%, transparent) 0%,
     rgba(7, 10, 25, 0.99) 100%
   );
   backdrop-filter: blur(20px) saturate(160%);
@@ -416,7 +416,9 @@ html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-dot,
 
 .sidebar-nav-item:hover .sidebar-nav-item-icon {
   color: var(--brand);
-  filter: drop-shadow(0 0 6px rgba(88, 166, 255, 0.5));
+  filter: drop-shadow(
+    0 0 6px color-mix(in srgb, var(--tint-brand) 50%, transparent)
+  );
 }
 
 .sidebar-nav-item:focus-visible {
@@ -432,7 +434,7 @@ html[data-sidebar-pinned='true'] .app-sidebar .sidebar-nav-dot,
   background: linear-gradient(
     135deg,
     rgba(99, 102, 241, 0.2) 0%,
-    rgba(88, 166, 255, 0.12) 100%
+    color-mix(in srgb, var(--tint-brand) 12%, transparent) 100%
   );
   border-left: 3px solid var(--accent-indigo);
   pointer-events: none;

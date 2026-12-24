@@ -39,7 +39,9 @@ export function AdminUserDetailView() {
       <div
         className="error-inline glass-panel"
         role="alert"
-        style={{ background: 'rgba(248, 113, 113, 0.05)' }}
+        style={{
+          background: 'color-mix(in srgb, var(--tint-danger) 5%, transparent)',
+        }}
       >
         <span className="error-inline-icon" aria-hidden="true">
           !

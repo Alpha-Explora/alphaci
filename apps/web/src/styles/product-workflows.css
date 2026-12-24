@@ -28,8 +28,9 @@
   width: 0.7rem;
   height: 0.7rem;
   border-radius: 50%;
-  background: rgba(31, 111, 235, 0.15);
-  border: 1px solid rgba(31, 111, 235, 0.3);
+  background: color-mix(in srgb, var(--tint-brand-strong) 15%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--tint-brand-strong) 30%, transparent);
   flex-shrink: 0;
 }
 
@@ -138,7 +139,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: rgba(17, 17, 22, 0.6);
+  background: color-mix(in srgb, var(--tint-shade) 60%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 0.65rem;
   font-size: 0.78rem;
@@ -169,12 +170,12 @@
   background:
     repeating-radial-gradient(
       ellipse 88% 34% at 50% 100%,
-      rgba(88, 166, 255, 0.13) 0 1px,
+      color-mix(in srgb, var(--tint-brand) 13%, transparent) 0 1px,
       transparent 2px 38px
     ),
     radial-gradient(
       ellipse 66% 44% at 50% 78%,
-      rgba(88, 166, 255, 0.12),
+      color-mix(in srgb, var(--tint-brand) 12%, transparent),
       transparent 68%
     );
   content: '';
@@ -233,12 +234,12 @@
   width: clamp(15rem, 34vw, 21rem);
   min-height: clamp(5.5rem, 12vw, 7.25rem);
   padding: clamp(1.15rem, 3vw, 1.65rem) clamp(1.5rem, 4vw, 2.4rem);
-  border: 1px solid rgba(162, 162, 172, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tint-line) 20%, transparent);
   border-radius: 28px;
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   box-shadow:
-    0 24px 80px rgba(17, 17, 22, 0.18),
-    0 0 42px rgba(88, 166, 255, 0.16);
+    0 24px 80px color-mix(in srgb, var(--tint-shade) 18%, transparent),
+    0 0 42px color-mix(in srgb, var(--tint-brand) 16%, transparent);
   backdrop-filter: blur(18px);
 }
 
@@ -290,7 +291,7 @@
     var(--brand) 34%,
     var(--accent-teal) 100%
   );
-  box-shadow: 0 0 18px rgba(88, 166, 255, 0.42);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tint-brand) 42%, transparent);
 }
 
 @media (max-width: 560px) {
@@ -403,8 +404,8 @@
   gap: 0.3rem;
   padding: 0.65rem 0.8rem;
   border-radius: 0.6rem;
-  background: rgba(88, 166, 255, 0.04);
-  border: 1px solid rgba(88, 166, 255, 0.12);
+  background: color-mix(in srgb, var(--tint-brand) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 12%, transparent);
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -416,8 +417,8 @@
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 50%;
-  background: rgba(88, 166, 255, 0.12);
-  border: 1px solid rgba(88, 166, 255, 0.3);
+  background: color-mix(in srgb, var(--tint-brand) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 30%, transparent);
   color: var(--brand);
   flex-shrink: 0;
 }
@@ -517,7 +518,7 @@
   background:
     radial-gradient(
       circle at 82% -8%,
-      rgba(88, 166, 255, 0.2),
+      color-mix(in srgb, var(--tint-brand) 20%, transparent),
       transparent 36rem
     ),
     linear-gradient(180deg, #2a2a38 0%, #1d1d28 46%, #191923 100%);
@@ -527,7 +528,7 @@
   position: absolute;
   inset: 0;
   background-image: linear-gradient(
-    rgba(162, 162, 172, 0.035) 1px,
+    color-mix(in srgb, var(--tint-line) 3.5%, transparent) 1px,
     transparent 1px
   );
   background-size: 100% 48px;
@@ -543,7 +544,7 @@
   background:
     radial-gradient(
       circle at 82% -8%,
-      rgba(31, 111, 235, 0.1),
+      color-mix(in srgb, var(--tint-brand-strong) 10%, transparent),
       transparent 32rem
     ),
     linear-gradient(180deg, #f7f7f9 0%, #f1f1f4 100%);
@@ -624,7 +625,7 @@
   background: linear-gradient(
     135deg,
     rgba(52, 211, 153, 0.06) 0%,
-    rgba(17, 17, 22, 0.6) 100%
+    color-mix(in srgb, var(--tint-shade) 60%, transparent) 100%
   );
   border: 1px solid rgba(52, 211, 153, 0.25);
   display: flex;
@@ -704,7 +705,7 @@
 
 .latest-result-banner__action-btn--primary {
   background: var(--brand);
-  color: #111116;
+  color: var(--tint-shade);
   border-color: var(--brand);
   font-weight: 600;
 }
@@ -784,9 +785,9 @@
   text-transform: uppercase;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
-  background: rgba(88, 166, 255, 0.12);
+  background: color-mix(in srgb, var(--tint-brand) 12%, transparent);
   color: var(--brand);
-  border: 1px solid rgba(88, 166, 255, 0.25);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 25%, transparent);
 }
 
 /* Inline result — replaces the 3rd grid column */
@@ -850,7 +851,7 @@
 }
 
 .cp-mode-btn[aria-pressed='true'] {
-  background: rgba(88, 166, 255, 0.1);
+  background: color-mix(in srgb, var(--tint-brand) 10%, transparent);
   color: var(--brand);
 }
 
@@ -882,7 +883,7 @@
 }
 
 .gh-app-install-link:hover {
-  color: #79c0ff;
+  color: var(--tint-brand-soft);
 }
 
 .gh-app-install-link:focus-visible {
@@ -901,7 +902,7 @@
   border-radius: 10px;
   background: var(--bg-surface);
   box-shadow:
-    0 12px 28px rgba(10, 10, 14, 0.14),
+    0 12px 28px color-mix(in srgb, var(--tint-shade-deep) 14%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.025);
 }
 
@@ -917,10 +918,10 @@
 .service-pair-panel__badge {
   flex: 0 0 auto;
   padding: 0.22rem 0.5rem;
-  border: 1px solid rgba(88, 166, 255, 0.32);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 32%, transparent);
   border-radius: 999px;
   color: var(--brand-light);
-  background: rgba(88, 166, 255, 0.08);
+  background: color-mix(in srgb, var(--tint-brand) 8%, transparent);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.05em;

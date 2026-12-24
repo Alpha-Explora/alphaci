@@ -7,7 +7,7 @@
 
 [data-theme='light'] .workspace-member-input,
 [data-theme='light'] .workspace-member-select {
-  background-color: rgba(250, 250, 251, 0.95);
+  background-color: color-mix(in srgb, var(--tint-paper) 95%, transparent);
   border-color: rgba(0, 0, 0, 0.12);
   color: var(--text-primary);
 }
@@ -18,20 +18,20 @@
 }
 
 [data-theme='light'] .workspace-member-btn--neutral:hover:not(:disabled) {
-  border-color: rgba(220, 38, 38, 0.3);
-  background: rgba(220, 38, 38, 0.06);
+  border-color: color-mix(in srgb, var(--tint-danger-deep) 30%, transparent);
+  background: color-mix(in srgb, var(--tint-danger-deep) 6%, transparent);
   color: var(--danger);
 }
 
 [data-theme='light'] .workspace-member-btn--add {
-  border-color: rgba(9, 105, 218, 0.3);
-  background: rgba(9, 105, 218, 0.07);
+  border-color: color-mix(in srgb, var(--tint-brand-deep) 30%, transparent);
+  background: color-mix(in srgb, var(--tint-brand-deep) 7%, transparent);
   color: var(--brand);
 }
 
 [data-theme='light'] .workspace-member-btn--add:hover:not(:disabled) {
-  border-color: rgba(9, 105, 218, 0.5);
-  background: rgba(9, 105, 218, 0.13);
+  border-color: color-mix(in srgb, var(--tint-brand-deep) 50%, transparent);
+  background: color-mix(in srgb, var(--tint-brand-deep) 13%, transparent);
 }
 
 /* ── Workspace members (Settings → Workspace) ─────────────────────────────────
@@ -86,7 +86,7 @@
   height: 2.2rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border-soft);
-  background: rgba(17, 17, 22, 0.55);
+  background: color-mix(in srgb, var(--tint-shade) 55%, transparent);
   color: var(--text-primary);
   padding: 0 0.65rem;
   font-size: 0.82rem;
@@ -110,8 +110,8 @@
 .workspace-member-input:focus-visible,
 .workspace-member-select:focus-visible {
   outline: none;
-  border-color: rgba(88, 166, 255, 0.5);
-  box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+  border-color: color-mix(in srgb, var(--tint-brand) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint-brand) 15%, transparent);
 }
 
 .workspace-member-input:disabled,
@@ -140,7 +140,7 @@
 
 .workspace-member-btn:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint-brand) 18%, transparent);
 }
 
 .workspace-member-btn:disabled {
@@ -155,20 +155,20 @@
 }
 
 .workspace-member-btn--neutral:hover:not(:disabled) {
-  border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.08);
+  border-color: color-mix(in srgb, var(--tint-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--tint-danger) 8%, transparent);
   color: var(--danger);
 }
 
 .workspace-member-btn--add {
-  border: 1px solid rgba(88, 166, 255, 0.25);
-  background: rgba(88, 166, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 25%, transparent);
+  background: color-mix(in srgb, var(--tint-brand) 6%, transparent);
   color: var(--brand);
 }
 
 .workspace-member-btn--add:hover:not(:disabled) {
-  border-color: rgba(88, 166, 255, 0.45);
-  background: rgba(88, 166, 255, 0.12);
+  border-color: color-mix(in srgb, var(--tint-brand) 45%, transparent);
+  background: color-mix(in srgb, var(--tint-brand) 12%, transparent);
 }
 
 .workspace-member-add {
@@ -708,9 +708,9 @@
 .ws-pill--running,
 .ws-pill--open,
 .ws-pill--modified {
-  background: rgba(88, 166, 255, 0.14);
-  border-color: rgba(88, 166, 255, 0.4);
-  color: #58a6ff;
+  background: color-mix(in srgb, var(--tint-brand) 14%, transparent);
+  border-color: color-mix(in srgb, var(--tint-brand) 40%, transparent);
+  color: var(--tint-brand);
 }
 
 /* `copied`, `changed` and `unchanged` are GitHub file statuses too — without

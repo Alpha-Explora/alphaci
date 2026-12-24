@@ -34,7 +34,7 @@
   padding: clamp(1rem, 3vw, 2.5rem) 1rem 4rem;
 }
 
-/* The light theme's muted grey (#a2a2ac) is ~2.4:1 on a white sheet — too
+/* The light theme's muted grey (var(--tint-line)) is ~2.4:1 on a white sheet — too
    faint for a document's labels. The paper-ink muted tone is the same role at
    AA contrast, so a light sheet borrows it. */
 [data-theme='light'] .qa-report-page {
@@ -552,7 +552,7 @@
 }
 
 .qa-report-bar__segment--in_progress {
-  background: var(--brand);
+  background: var(--accent-steel);
 }
 
 .qa-report-bar__segment--pending {

@@ -285,7 +285,7 @@
   padding: 0.4rem 0.5rem;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: rgba(17, 17, 22, 0.13);
+  background: color-mix(in srgb, var(--tint-shade) 13%, transparent);
 }
 
 .deployment-flow-step__index {
@@ -295,7 +295,7 @@
   flex: 0 0 auto;
   width: 1.25rem;
   height: 1.25rem;
-  border: 1px solid rgba(88, 166, 255, 0.32);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 32%, transparent);
   border-radius: 999px;
   color: var(--brand);
   font-family: ui-monospace, monospace;
@@ -330,9 +330,9 @@
   min-height: 1.25rem;
   max-width: 100%;
   padding: 0.12rem 0.4rem;
-  border: 1px solid rgba(88, 166, 255, 0.2);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 20%, transparent);
   border-radius: 999px;
-  background: rgba(88, 166, 255, 0.07);
+  background: color-mix(in srgb, var(--tint-brand) 7%, transparent);
   color: var(--brand);
   font-family: ui-monospace, monospace;
   font-size: 0.66rem;
@@ -367,7 +367,7 @@
 .deployment-variable-groups {
   order: 3;
   border-style: dashed;
-  background: rgba(17, 17, 22, 0.12);
+  background: color-mix(in srgb, var(--tint-shade) 12%, transparent);
 }
 
 .deployment-provider-groups {
@@ -376,7 +376,7 @@
   padding: 0.58rem;
   border: 1px solid var(--border-soft);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.18);
+  background: color-mix(in srgb, var(--tint-shade) 18%, transparent);
 }
 
 .deployment-provider-groups__header {
@@ -413,7 +413,7 @@
   padding: 0.58rem;
   border: 1px solid var(--border-soft);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.26);
+  background: color-mix(in srgb, var(--tint-shade) 26%, transparent);
 }
 
 .deployment-variable-panel__title-row {
@@ -452,7 +452,7 @@
   padding: 0.55rem 0.65rem;
   border: 1px dashed var(--border-subtle);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.16);
+  background: color-mix(in srgb, var(--tint-shade) 16%, transparent);
   line-height: 1.45;
 }
 
@@ -510,7 +510,7 @@
   order: 2;
   position: relative;
   overflow: hidden;
-  background: rgba(17, 17, 22, 0.22);
+  background: color-mix(in srgb, var(--tint-shade) 22%, transparent);
 }
 
 .deployment-target-section::before {
@@ -518,7 +518,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  background: rgba(88, 166, 255, 0.72);
+  background: color-mix(in srgb, var(--tint-brand) 72%, transparent);
 }
 
 .deployment-target-section--vercel::before {
@@ -546,9 +546,9 @@
   flex: 0 0 auto;
   width: 1.85rem;
   height: 1.85rem;
-  border: 1px solid rgba(88, 166, 255, 0.28);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 28%, transparent);
   border-radius: 6px;
-  background: rgba(88, 166, 255, 0.1);
+  background: color-mix(in srgb, var(--tint-brand) 10%, transparent);
   color: var(--brand) !important;
   font-size: 0.72rem !important;
   font-weight: 800;
@@ -567,7 +567,7 @@
   padding: 0.25rem 0.55rem;
   border: 1px solid var(--border-soft);
   border-radius: 999px;
-  background: rgba(17, 17, 22, 0.28);
+  background: color-mix(in srgb, var(--tint-shade) 28%, transparent);
   color: var(--text-secondary) !important;
   font-size: 0.72rem !important;
   font-weight: 700;
@@ -623,7 +623,7 @@
   padding: 0.38rem 0.55rem;
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  background: rgba(17, 17, 22, 0.32);
+  background: color-mix(in srgb, var(--tint-shade) 32%, transparent);
   color: var(--text-primary);
   font-size: 0.78rem;
 }
@@ -646,7 +646,7 @@
   min-height: 2.05rem;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: rgba(17, 17, 22, 0.54);
+  background: color-mix(in srgb, var(--tint-shade) 54%, transparent);
   color: var(--text-primary);
   padding: 0.38rem 0.55rem;
   font-size: 0.78rem;
@@ -660,7 +660,7 @@
   height: 2.05rem;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: rgba(17, 17, 22, 0.54);
+  background: color-mix(in srgb, var(--tint-shade) 54%, transparent);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -671,8 +671,8 @@
 
 .env-var-remove:hover:not(:disabled) {
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.4);
-  background: rgba(248, 113, 113, 0.08);
+  border-color: color-mix(in srgb, var(--tint-danger) 40%, transparent);
+  background: color-mix(in srgb, var(--tint-danger) 8%, transparent);
 }
 
 .env-var-remove:disabled {
@@ -700,7 +700,7 @@
 }
 
 .env-var-row__remove:not(:disabled):hover {
-  border-color: rgba(248, 113, 113, 0.36);
+  border-color: color-mix(in srgb, var(--tint-danger) 36%, transparent);
   color: var(--danger);
 }
 
@@ -780,7 +780,7 @@
   padding: 0.8rem;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.22);
+  background: color-mix(in srgb, var(--tint-shade) 22%, transparent);
 }
 
 .env-variables-form > .env-target-grid__field > span:first-child {
@@ -808,7 +808,7 @@
   padding: 1.15rem 1.3rem;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.22);
+  background: color-mix(in srgb, var(--tint-shade) 22%, transparent);
 }
 
 .env-bulk-editor {
@@ -818,7 +818,7 @@
   padding: 0.85rem;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
-  background: rgba(17, 17, 22, 0.22);
+  background: color-mix(in srgb, var(--tint-shade) 22%, transparent);
 }
 
 .env-variable-subheader {
@@ -877,7 +877,7 @@
   min-height: 2.75rem;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: rgba(17, 17, 22, 0.54);
+  background: color-mix(in srgb, var(--tint-shade) 54%, transparent);
   color: var(--text-primary);
   padding: 0.58rem 0.75rem;
   font-size: 0.8rem;
@@ -934,7 +934,7 @@
   gap: 0.8rem;
   padding: 0.72rem 0.8rem;
   border-top: 1px solid var(--border-subtle);
-  background: rgba(17, 17, 22, 0.16);
+  background: color-mix(in srgb, var(--tint-shade) 16%, transparent);
 }
 
 .env-metadata-actions {
@@ -1278,7 +1278,7 @@
   max-height: min(42rem, calc(100vh - 2rem));
   overflow: auto;
   padding: 1rem;
-  border-color: rgba(88, 166, 255, 0.38);
+  border-color: color-mix(in srgb, var(--tint-brand) 38%, transparent);
   background: var(--bg-surface);
   box-shadow: 0 24px 72px rgba(0, 0, 0, 0.48);
   transform: translate(-50%, -50%);
@@ -1746,21 +1746,21 @@
 
 /* Detach button — danger tint */
 .target-action-btn--detach {
-  border-color: rgba(248, 113, 113, 0.3);
+  border-color: color-mix(in srgb, var(--tint-danger) 30%, transparent);
   color: var(--danger);
 }
 
 .target-action-btn--detach:hover {
-  background: rgba(248, 113, 113, 0.07);
-  border-color: rgba(248, 113, 113, 0.55);
+  background: color-mix(in srgb, var(--tint-danger) 7%, transparent);
+  border-color: color-mix(in srgb, var(--tint-danger) 55%, transparent);
   color: var(--danger);
 }
 
 /* Confirm-detach state emphasis */
 .target-action-btn--confirm {
-  border-color: rgba(248, 113, 113, 0.55);
+  border-color: color-mix(in srgb, var(--tint-danger) 55%, transparent);
   color: var(--danger);
-  background: rgba(248, 113, 113, 0.06);
+  background: color-mix(in srgb, var(--tint-danger) 6%, transparent);
 }
 
 .deployment-provisioning-setup__header,
@@ -1803,7 +1803,7 @@
   height: 1.2rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: rgba(162, 162, 172, 0.18);
+  background: color-mix(in srgb, var(--tint-line) 18%, transparent);
   transition:
     background 0.15s,
     border-color 0.15s;
@@ -1824,7 +1824,7 @@
 }
 
 .toggle-switch-input:checked ~ .toggle-switch-track {
-  border-color: rgba(88, 166, 255, 0.6);
+  border-color: color-mix(in srgb, var(--tint-brand) 60%, transparent);
   background: var(--brand-light);
 }
 
@@ -1864,10 +1864,10 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   padding: 0.32rem 0.65rem;
   background: #0d1117;
-  border: 1px solid rgba(88, 166, 255, 0.18);
-  border-left: 3px solid rgba(88, 166, 255, 0.7);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 18%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--tint-brand) 70%, transparent);
   border-radius: 0 5px 5px 0;
-  box-shadow: -4px 0 14px rgba(88, 166, 255, 0.12);
+  box-shadow: -4px 0 14px color-mix(in srgb, var(--tint-brand) 12%, transparent);
   font-size: 0.8rem;
   color: var(--brand);
   word-break: break-all;
@@ -1877,9 +1877,9 @@
   display: grid;
   gap: 0.2rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid rgba(88, 166, 255, 0.24);
+  border: 1px solid color-mix(in srgb, var(--tint-brand) 24%, transparent);
   border-radius: 7px;
-  background: rgba(88, 166, 255, 0.055);
+  background: color-mix(in srgb, var(--tint-brand) 5.5%, transparent);
 }
 
 .hosting-service-locked strong {

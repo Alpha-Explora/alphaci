@@ -1078,7 +1078,7 @@
 }
 
 .qa-summary__segment--in_progress {
-  background: var(--brand);
+  background: var(--accent-steel);
 }
 
 .qa-summary__segment--passed {
@@ -1315,7 +1315,7 @@
 }
 
 .qa-studio__run .qa-run-item[data-status='in_progress'] {
-  --qa-accent: var(--brand);
+  --qa-accent: var(--accent-steel);
 }
 
 /* Rows of a list sit flush, parted by a hairline. */
@@ -1499,10 +1499,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.qa-marker--brand {
-  --qa-tone: var(--brand);
+.qa-marker--info {
+  --qa-tone: var(--accent-steel);
 
-  border-color: var(--border-brand);
+  border-color: var(--border-steel);
 }
 
 .qa-marker--success {
@@ -2033,7 +2033,7 @@
 }
 
 .qa-rail__dot[data-tone='running'] {
-  background: var(--brand);
+  background: var(--accent-steel);
   animation: qa-dot-pulse 1.4s ease-in-out infinite;
 }
 

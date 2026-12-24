@@ -89,7 +89,7 @@ describe('labels', () => {
     expect(stageRunLabel('queued' as never)).toBe('Unknown');
     expect(stageRunTone('success')).toBe('success');
     expect(stageRunTone('failure')).toBe('danger');
-    expect(stageRunTone('running')).toBe('brand');
+    expect(stageRunTone('running')).toBe('info');
     expect(stageRunTone('cancelled')).toBe('neutral');
     expect(stageRunTone(null)).toBe('neutral');
     expect(stageRunTone('queued' as never)).toBe('neutral');
