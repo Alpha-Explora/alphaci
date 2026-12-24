@@ -602,6 +602,22 @@
   white-space: nowrap;
 }
 
+/* What the page is showing of its subject, such as a Project's repository. */
+.app-strip-switcher {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.app-strip-switcher:empty {
+  display: none;
+}
+
+.app-strip-heading:has(.app-strip-switcher > *) {
+  align-items: center;
+}
+
 /* Until a page states its title, the strip names the section it belongs to. */
 .app-strip-heading:has(h1, .app-strip-path-current) .app-strip-fallback,
 .app-strip-heading:has(h1) .app-strip-path-current {

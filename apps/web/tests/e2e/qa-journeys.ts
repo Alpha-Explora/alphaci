@@ -4191,8 +4191,8 @@ async function leadSwitchesRepositories({
   await visible(tabs, 'the sections above the repository line');
   await neverShown(
     backend,
-    page.getByRole('radiogroup', { name: 'Repositories in storefront' }),
-    'the repository switch for a Team lead',
+    page.getByRole('button', { name: /^Repository: / }),
+    'the repository picker for a Team lead',
   );
   assert.equal(
     await page.getByRole('link', { name: 'Manage project' }).count(),
@@ -4889,6 +4889,27 @@ async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Pipeline');
   await expectRoleBadge(page, 'admin');
   await visible(page.getByText('No runs yet'), 'the empty pipeline');
+
+  const picker = page.getByRole('button', {
+    name: 'Repository: storefront-web',
+  });
+  await picker.click();
+  const sibling = page
+    .getByRole('navigation', { name: 'Repositories in storefront' })
+    .getByRole('link', { name: /orders-api/ });
+  await visible(sibling, 'the other repository');
+  assert.equal(
+    await sibling.getAttribute('href'),
+    '/projects/project-2#pipeline',
+    'it opens on the same tab',
+  );
+  await page.keyboard.press('Escape');
+  await absent(sibling, 'the repository list');
+  const strip = page.locator('.project-tabs');
+  assert.ok(
+    await strip.evaluate((el) => el.scrollWidth <= el.clientWidth),
+    'every tab fits without scrolling',
+  );
 
   await openProjectTab(page, baseUrl, 'Hosting');
   await visible(

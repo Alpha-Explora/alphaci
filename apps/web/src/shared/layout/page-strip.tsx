@@ -16,14 +16,16 @@ export interface PageCrumb {
   href?: string;
 }
 
-type SlotName = 'path' | 'title' | 'actions';
+type SlotName = 'path' | 'title' | 'switcher' | 'actions';
 
 interface PageStripSlots {
   path: HTMLElement | null;
   title: HTMLElement | null;
+  switcher: HTMLElement | null;
   actions: HTMLElement | null;
   setPath: (element: HTMLElement | null) => void;
   setTitle: (element: HTMLElement | null) => void;
+  setSwitcher: (element: HTMLElement | null) => void;
   setActions: (element: HTMLElement | null) => void;
 }
 
@@ -34,10 +36,20 @@ export function PageStripProvider({
 }: Readonly<{ children: ReactNode }>) {
   const [path, setPath] = useState<HTMLElement | null>(null);
   const [title, setTitle] = useState<HTMLElement | null>(null);
+  const [switcher, setSwitcher] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const slots = useMemo(
-    () => ({ path, title, actions, setPath, setTitle, setActions }),
-    [path, title, actions],
+    () => ({
+      path,
+      title,
+      switcher,
+      actions,
+      setPath,
+      setTitle,
+      setSwitcher,
+      setActions,
+    }),
+    [path, title, switcher, actions],
   );
   return (
     <PageStripContext.Provider value={slots}>
@@ -52,6 +64,7 @@ export function PageStripHeading({ fallback }: Readonly<{ fallback: string }>) {
     <div className="app-strip-heading">
       <div className="app-strip-path" ref={slots?.setPath} />
       <div className="app-strip-title-slot" ref={slots?.setTitle} />
+      <div className="app-strip-switcher" ref={slots?.setSwitcher} />
       <p className="app-strip-fallback">{fallback}</p>
     </div>
   );
@@ -117,6 +130,17 @@ export function PageTitle({
         <h1 className="app-strip-title">{children}</h1>
       </InStrip>
     </>
+  );
+}
+
+export function PageSwitcher({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <InStrip slot="switcher" inline={children}>
+      <span className="app-strip-path-sep" aria-hidden="true">
+        /
+      </span>
+      {children}
+    </InStrip>
   );
 }
 

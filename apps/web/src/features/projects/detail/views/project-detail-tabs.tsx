@@ -1,6 +1,6 @@
 'use client';
 
-import './project-repo-switch.css';
+import './project-page-header.css';
 
 import { useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -19,6 +19,7 @@ import type { AppRole } from '@/shared/api/contracts';
 import type { SpecialAccess } from '@/shared/api/special-access';
 import { cloneValue } from '../model/clone-rules';
 import {
+  isAboutOneRepository,
   isStudioTab,
   seesProjectAsProduct,
   type ProjectDetailTab,
@@ -27,7 +28,7 @@ import type { ProjectFolderViewModel } from '../view-models/use-project-folder-v
 import { useProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { CloneCard } from './clone-card';
-import { ProjectRepoSwitch } from './project-repo-switch';
+import { ProjectRepoPicker } from './project-repo-picker';
 import { projectDetailTabGroups } from './project-detail-tab-config';
 import { ProjectDetailTopTabs } from './project-detail-top-tabs';
 import { BoardTabPanel } from './board-tab-panel';
@@ -121,7 +122,6 @@ export function ProjectDetailTabs({
       onChange={vm.setTab}
       label="Project sections"
       idPrefix="project-detail"
-      trailing={repoSwitchFor(folder, productView, vm)}
     />
   );
   const [studioSlot, setStudioSlot] = useState<HTMLDivElement | null>(null);
@@ -137,6 +137,7 @@ export function ProjectDetailTabs({
       className="project-detail-panel project-detail-panel--page"
       aria-label="Project detail"
     >
+      <RepoPickerFor folder={folder} productView={productView} vm={vm} />
       <ProjectPageHeader
         project={project}
         external={external}
@@ -201,15 +202,19 @@ function TitleRowTabs({
   );
 }
 
-function repoSwitchFor(
-  folder: ProjectFolderViewModel | undefined,
-  productView: boolean,
-  vm: ProjectDetailTabsViewModel,
-): ReactNode {
-  if (!folder?.projectName || productView || folder.options.length < 2)
-    return undefined;
+function RepoPickerFor({
+  folder,
+  productView,
+  vm,
+}: Readonly<{
+  folder: ProjectFolderViewModel | undefined;
+  productView: boolean;
+  vm: ProjectDetailTabsViewModel;
+}>) {
+  if (!folder?.projectName || folder.options.length < 2) return null;
+  if (productView || !isAboutOneRepository(vm.tab)) return null;
   return (
-    <ProjectRepoSwitch
+    <ProjectRepoPicker
       options={folder.options}
       projectName={folder.projectName}
       currentTab={vm.tab}

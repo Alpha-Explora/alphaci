@@ -5,6 +5,7 @@ import {
   canOpenPoStudio,
   canOpenQaStudio,
   projectDetailTabsForRole,
+  isAboutOneRepository,
   resolveVisibleTab,
   seesProjectAsProduct,
   shouldHighlightMyQaItems,
@@ -366,5 +367,13 @@ describe('showOverviewProductionReadiness', () => {
       expect(showOverviewProductionReadiness(role, true)).toBe(false);
     }
     expect(showOverviewProductionReadiness(undefined, true)).toBe(false);
+  });
+});
+
+describe('isAboutOneRepository', () => {
+  it('is false for the tabs that cover the whole Project', () => {
+    expect(
+      PROJECT_DETAIL_TABS.filter((tab) => !isAboutOneRepository(tab)),
+    ).toEqual(['board', 'checklists', 'qa', 'po', 'history']);
   });
 });

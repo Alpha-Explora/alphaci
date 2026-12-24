@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 
 import type { SideTabGroup } from '@/features/groups/workspace';
 
@@ -10,14 +10,12 @@ export function ProjectDetailTopTabs<T extends string>({
   onChange,
   label,
   idPrefix,
-  trailing,
 }: Readonly<{
   groups: ReadonlyArray<SideTabGroup<T>>;
   value: T;
   onChange: (id: T) => void;
   label: string;
   idPrefix: string;
-  trailing?: ReactNode;
 }>) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -50,7 +48,7 @@ export function ProjectDetailTopTabs<T extends string>({
     refs.current[next.id]?.focus();
   }
 
-  const strip = (
+  return (
     <div className="project-tabs">
       <div
         role="tablist"
@@ -93,13 +91,6 @@ export function ProjectDetailTopTabs<T extends string>({
           </div>
         ))}
       </div>
-    </div>
-  );
-  if (!trailing) return strip;
-  return (
-    <div className="project-tabs-row">
-      {strip}
-      <div className="project-tabs-row__trailing">{trailing}</div>
     </div>
   );
 }

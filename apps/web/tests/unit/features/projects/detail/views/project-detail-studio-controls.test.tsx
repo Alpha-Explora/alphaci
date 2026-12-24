@@ -105,22 +105,16 @@ const FOLDER: ProjectFolderViewModel = {
     {
       key: 'proj-fe',
       projectId: 'proj-fe',
-      role: 'frontend',
-      roleLabel: 'FRONTEND',
+      roleLabel: 'Frontend',
       label: 'shop-fe',
-      repoFullName: 'Org/shop-fe',
       current: true,
-      disabled: false,
     },
     {
       key: 'proj-be',
       projectId: 'proj-be',
-      role: 'backend',
-      roleLabel: 'BACKEND',
+      roleLabel: 'Backend',
       label: 'shop-be',
-      repoFullName: 'Org/shop-be',
       current: false,
-      disabled: false,
     },
   ],
 };
@@ -188,7 +182,7 @@ describe('Studio controls in the tab row, product view', () => {
           `${tab} controls`,
         );
         expect(controls?.children).toHaveLength(1);
-        expect(container.querySelector('[role="radiogroup"]')).toBeNull();
+        expect(container.querySelector('.repo-picker')).toBeNull();
         expect(
           container.querySelector(
             '.project-sections > .project-studio-controls',
@@ -243,15 +237,15 @@ describe('Studio controls for an admin', () => {
   ];
 
   it.each(['qa', 'po'])(
-    'puts the %s controls on the line under the tab row, leaving the switch alone',
+    'puts the %s controls on the line under the tab row, with no repository picker',
     (tab) => {
       mockTab = tab;
       mockVisibleTabs = ADMIN_TABS;
       const container = render('admin');
       const row = container.querySelector(
-        '.project-sections[data-tour="project-detail-tabs"] > .project-tabs-row',
+        '.project-sections[data-tour="project-detail-tabs"] > .project-tabs',
       );
-      expect(row?.querySelector('[role="radiogroup"]')).not.toBeNull();
+      expect(container.querySelector('.repo-picker')).toBeNull();
       const controls = row?.nextElementSibling;
       expect(controls?.classList.contains('project-studio-controls')).toBe(
         true,
@@ -273,10 +267,9 @@ describe('Studio controls for an admin', () => {
     },
   );
 
-  it('puts them under the plain strip when there is no repository switch', () => {
+  it('puts them under the strip for a single repository too', () => {
     mockVisibleTabs = ADMIN_TABS;
     const container = render('admin', null);
-    expect(container.querySelector('.project-tabs-row')).toBeNull();
     expect(
       container.querySelector(
         '.project-sections > .project-tabs + .project-studio-controls .qa-toolbar',

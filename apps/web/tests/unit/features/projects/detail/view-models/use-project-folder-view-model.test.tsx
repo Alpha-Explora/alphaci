@@ -139,8 +139,8 @@ describe('useProjectFolderViewModel', () => {
         option.current,
       ]),
     ).toEqual([
-      ['FRONTEND', 'shop-fe', false],
-      ['BACKEND', 'shop-be', true],
+      ['Frontend', 'shop-fe', false],
+      ['Backend', 'shop-be', true],
     ]);
   });
 

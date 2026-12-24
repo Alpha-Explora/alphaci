@@ -2,15 +2,12 @@ import {
   defaultRepoForFolder,
   hasRepoSwitch,
   manageProjectHref,
-  nextEnabledIndex,
+  matchingRepositories,
   repoShortName,
-  repoSwitchOptionDisplay,
   repoSwitchOptions,
   repoSwitchPresentation,
-  roleLabel,
   SINGLE_REPO_PRESENTATION,
   switchHref,
-  UNLINKED_REPO_HINT,
 } from '../../../../../../src/features/projects/detail/model/project-folder-rules';
 import type { ProjectDetailTab } from '../../../../../../src/features/projects/detail/model/project-detail-tab-rules';
 import type {
@@ -59,17 +56,6 @@ const ALL_TABS: ProjectDetailTab[] = [
   'qa',
   'settings',
 ];
-
-describe('roleLabel', () => {
-  it('labels every role, and an unknown one as REPO', () => {
-    expect(roleLabel('frontend')).toBe('FRONTEND');
-    expect(roleLabel('backend')).toBe('BACKEND');
-    expect(roleLabel('service')).toBe('SERVICE');
-    expect(roleLabel('app')).toBe('APP');
-    expect(roleLabel(null)).toBe('REPO');
-    expect(roleLabel(undefined)).toBe('REPO');
-  });
-});
 
 describe('repoShortName', () => {
   it('drops the owner, or falls back to the name', () => {
@@ -124,61 +110,68 @@ describe('hasRepoSwitch', () => {
 });
 
 describe('repoSwitchOptions', () => {
-  it('marks the page on screen and disables the unlinked', () => {
-    const shop = folder({
-      repositories: [
-        repo(),
-        repo({
-          projectId: 'proj-be',
-          repoFullName: 'Org/shop-be',
-          role: 'backend',
-        }),
-        repo({
-          projectId: null,
-          name: 'shop-worker',
-          repoFullName: null,
-          role: null,
-        }),
-      ],
-    });
+  const shop = folder({
+    repositories: [
+      repo(),
+      repo({
+        projectId: 'proj-be',
+        repoFullName: 'Org/shop-be',
+        role: 'backend',
+      }),
+      repo({
+        projectId: null,
+        name: 'shop-worker',
+        repoFullName: null,
+        role: null,
+      }),
+    ],
+  });
+
+  it('marks the page on screen and keeps the unlinked without a page', () => {
     expect(repoSwitchOptions(shop, 'proj-be')).toEqual([
       {
         key: 'proj-fe',
         projectId: 'proj-fe',
-        role: 'frontend',
-        roleLabel: 'FRONTEND',
+        roleLabel: 'Frontend',
         label: 'shop-fe',
-        pairName: 'shop',
-        startsPair: true,
-        repoFullName: 'Org/shop-fe',
         current: false,
-        disabled: false,
       },
       {
         key: 'proj-be',
         projectId: 'proj-be',
-        role: 'backend',
-        roleLabel: 'BACKEND',
+        roleLabel: 'Backend',
         label: 'shop-be',
-        pairName: 'shop',
-        startsPair: false,
-        repoFullName: 'Org/shop-be',
         current: true,
-        disabled: false,
       },
       {
         key: 'repo:shop-worker',
         projectId: null,
-        role: null,
-        roleLabel: 'REPO',
+        roleLabel: null,
         label: 'shop-worker',
-        pairName: null,
-        startsPair: false,
-        repoFullName: null,
         current: false,
-        disabled: true,
       },
     ]);
+  });
+
+  it('leaves the role out when every repository has the same one', () => {
+    const apps = folder({
+      repositories: [
+        repo({ role: 'app' }),
+        repo({ projectId: 'proj-2', role: 'app' }),
+      ],
+    });
+    expect(
+      repoSwitchOptions(apps, 'proj-fe').map(({ roleLabel }) => roleLabel),
+    ).toEqual([null, null]);
+  });
+
+  it('finds a repository by any part of its name', () => {
+    const options = repoSwitchOptions(shop, 'proj-fe');
+    const found = (text: string) =>
+      matchingRepositories(options, text).map(({ label }) => label);
+    expect(found(' WORK ')).toEqual(['shop-worker']);
+    expect(found('')).toHaveLength(3);
+    expect(found('zzz')).toEqual([]);
   });
 
   it('never marks an unlinked repository current', () => {
@@ -276,22 +269,16 @@ describe('repoSwitchPresentation', () => {
   });
 
   const crowdedSwitch = [
-    ['FRONTEND', 'asfasga-fe', 'asfasga', true],
-    ['BACKEND', 'asfasga-be', 'asfasga', false],
-    ['FRONTEND', 'afghwrwga-fe', 'afghwrwga', true],
-    ['BACKEND', 'afghwrwga-be', 'afghwrwga', false],
-    ['APP', 'asgh-e', null, false],
-    ['APP', 'eatta', null, false],
+    ['Frontend', 'asfasga-fe'],
+    ['Backend', 'asfasga-be'],
+    ['Frontend', 'afghwrwga-fe'],
+    ['Backend', 'afghwrwga-be'],
+    ['App', 'asgh-e'],
+    ['App', 'eatta'],
   ];
   const describeSwitch = (
     options: ReturnType<typeof repoSwitchPresentation>['options'],
-  ) =>
-    options.map((option) => [
-      option.roleLabel,
-      option.label,
-      option.pairName,
-      option.startsPair,
-    ]);
+  ) => options.map((option) => [option.roleLabel, option.label]);
 
   it('offers every repository with each pair grouped, from either half', () => {
     for (const current of ['b-fe', 'b-be']) {
@@ -353,93 +340,5 @@ describe('repoSwitchPresentation', () => {
     expect(repoSwitchPresentation(folder({ name: '' }), 'proj-fe')).toBe(
       SINGLE_REPO_PRESENTATION,
     );
-  });
-});
-
-describe('nextEnabledIndex', () => {
-  const options = [
-    { disabled: false },
-    { disabled: true },
-    { disabled: false },
-    { disabled: false },
-  ];
-
-  it('steps over disabled options and wraps', () => {
-    expect(nextEnabledIndex(options, 0, 1)).toBe(2);
-    expect(nextEnabledIndex(options, 3, 1)).toBe(0);
-    expect(nextEnabledIndex(options, 0, -1)).toBe(3);
-    expect(nextEnabledIndex(options, 2, -1)).toBe(0);
-  });
-
-  it('finds the first and last from outside the range (Home / End)', () => {
-    expect(nextEnabledIndex(options, -1, 1)).toBe(0);
-    expect(nextEnabledIndex(options, options.length, -1)).toBe(3);
-  });
-
-  it('stays put when nothing else is enabled', () => {
-    expect(
-      nextEnabledIndex([{ disabled: false }, { disabled: true }], 0, 1),
-    ).toBe(0);
-  });
-});
-
-describe('repoSwitchOptionDisplay', () => {
-  const shop = folder({
-    repositories: [
-      repo(),
-      repo({
-        projectId: 'proj-be',
-        repoFullName: 'Org/shop-be',
-        role: 'backend',
-      }),
-      repo({
-        projectId: null,
-        name: 'shop-worker',
-        repoFullName: null,
-        role: null,
-      }),
-    ],
-  });
-  const [frontend, backend, worker] = repoSwitchOptions(shop, 'proj-fe');
-
-  it('heads a pair with its name once and announces each half by pair and role', () => {
-    expect(repoSwitchOptionDisplay(frontend, null)).toEqual({
-      pairHeading: 'shop',
-      ariaLabel: 'shop frontend',
-      paired: true,
-      showName: false,
-      pending: undefined,
-      tooltip: undefined,
-      title: 'shop-fe',
-    });
-    expect(repoSwitchOptionDisplay(backend, null)).toMatchObject({
-      pairHeading: null,
-      ariaLabel: 'shop backend',
-      paired: true,
-      showName: false,
-    });
-  });
-
-  it('names a repository outside a pair and gives a disabled one the unlinked hint, not a title', () => {
-    expect(repoSwitchOptionDisplay(worker, null)).toEqual({
-      pairHeading: null,
-      ariaLabel: undefined,
-      paired: undefined,
-      showName: true,
-      pending: undefined,
-      tooltip: UNLINKED_REPO_HINT,
-      title: undefined,
-    });
-  });
-
-  it('marks only the option whose page is opening, never the page on screen', () => {
-    expect(repoSwitchOptionDisplay(backend, 'proj-be').pending).toBe(true);
-    expect(repoSwitchOptionDisplay(backend, null).pending).toBeUndefined();
-    expect(
-      repoSwitchOptionDisplay(frontend, 'proj-be').pending,
-    ).toBeUndefined();
-    expect(
-      repoSwitchOptionDisplay(frontend, 'proj-fe').pending,
-    ).toBeUndefined();
   });
 });

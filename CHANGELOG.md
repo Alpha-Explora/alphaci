@@ -55,6 +55,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** A Project's repositories are a dropdown beside its name, with full names and a search for long lists, so every tab fits. Tabs about the whole Project do not show it.
 - **Web:** New terracotta theme in dark and light, and the AlphaCI logo replaces the Alphaexplora one. An optional build setting labels the internal instance.
 - **Web:** The login page is now a single centred sign-in card without the animated dot background, which is also gone from loading screens.
 - **Web:** The light theme is less bright. Pages, panels and cards use softer paper tones, and pale labels are deeper to match.
