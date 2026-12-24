@@ -75,13 +75,27 @@ export function FeatureNudgeText() {
 
 export function AddFeatureButton({
   projectName,
+  boardHref,
   onAddFeature,
-}: Readonly<{ projectName: string; onAddFeature: () => void }>) {
+}: Readonly<{
+  projectName: string;
+  boardHref: string | null;
+  onAddFeature: () => void;
+}>) {
+  const label = 'Add a Feature to ' + projectName;
+  if (boardHref) {
+    return (
+      <Link className="pf-nudge__action" href={boardHref} aria-label={label}>
+        <PlusIcon />
+        Add a Feature
+      </Link>
+    );
+  }
   return (
     <button
       type="button"
       className="pf-nudge__action"
-      aria-label={'Add a Feature to ' + projectName}
+      aria-label={label}
       onClick={onAddFeature}
     >
       <PlusIcon />
@@ -91,18 +105,18 @@ export function AddFeatureButton({
 }
 
 export function FeatureNudge({
-  projectName,
-  onAddFeature,
   className = 'pf-nudge',
+  ...action
 }: Readonly<{
   projectName: string;
+  boardHref: string | null;
   onAddFeature: () => void;
   className?: string;
 }>) {
   return (
     <div className={className}>
       <FeatureNudgeText />
-      <AddFeatureButton projectName={projectName} onAddFeature={onAddFeature} />
+      <AddFeatureButton {...action} />
     </div>
   );
 }

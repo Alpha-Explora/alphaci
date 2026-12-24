@@ -280,6 +280,8 @@ A Project with no stored columns shows To do, In progress, In QA and Done. A boa
 
 The tab shows the stories as a board or as a list grouped by Feature, and the browser remembers the choice. In the list, a Product owner or an admin creates, edits, imports and archives Features and System requirements. Selecting a story opens a panel with its fields, its test cases, what QA found and its history. A Product owner or an admin can also edit, reorder and delete the story there. Both views use the requirement routes of section 2.2.
 
+The Board is the only place in the web app to write and read requirements. `#checklists` links open it. A Project with no repository page yet shows the same board on its Manage page. QA verifies and signs off in QA Studio.
+
 ## 3. Merge-to-main gate
 
 ### 3.1 Rule

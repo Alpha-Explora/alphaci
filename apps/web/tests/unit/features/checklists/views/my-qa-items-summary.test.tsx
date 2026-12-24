@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { MyQaItemsSummary } from '../../../../../src/features/checklists/returned/views/my-qa-items-summary';
-import { MyQaItemsCard } from '../../../../../src/features/checklists/returned/views/my-qa-items-card';
 
 jest.mock(
   '../../../../../src/features/checklists/data/project-qa-runs-repository',
@@ -60,7 +59,7 @@ async function render(
       <MyQaItemsSummary
         enabled
         qaScope={PROJECT_SCOPE}
-        onOpenChecklists={jest.fn()}
+        onOpenBoard={jest.fn()}
         {...props}
       />,
     );
@@ -78,14 +77,15 @@ function chips(container: HTMLElement): Record<string, string> {
 }
 
 describe('MyQaItemsSummary', () => {
-  it("counts a Project's buckets and links to the Project's My QA items", async () => {
+  it("counts a Project's buckets and opens the Board", async () => {
     projectRuns.myItems.mockResolvedValue({
       returned: feed(2),
       inProgress: feed(0),
       todo: feed(3),
       readyForQa: feed(1),
     } as never);
-    const container = await render({ qaScope: PROJECT_SCOPE });
+    const onOpenBoard = jest.fn();
+    const container = await render({ onOpenBoard });
     await poll(
       () =>
         container.querySelector("[data-testid='my-qa-items-summary']") !== null,
@@ -98,11 +98,11 @@ describe('MyQaItemsSummary', () => {
       todo: '3',
       readyForQa: '1',
     });
-    const link = container.querySelector('a.qa-summary__open');
-    expect(link?.textContent).toBe('Open progress');
-    expect(link?.getAttribute('href')).toBe(
-      '/workflows?group=g-1&project=dp-1#my-qa-items',
-    );
+    const open =
+      container.querySelector<HTMLButtonElement>('.qa-summary__open');
+    expect(open?.textContent).toBe('Open the Board');
+    act(() => open?.click());
+    expect(onOpenBoard).toHaveBeenCalled();
   });
 
   it('draws nothing for a repository that is not in a Project', async () => {
@@ -156,33 +156,5 @@ describe('MyQaItemsSummary', () => {
     expect(
       [...container.querySelectorAll('button')].map((b) => b.textContent),
     ).toEqual(['Try again']);
-  });
-});
-
-describe('MyQaItemsCard with the Project list elsewhere', () => {
-  async function renderCard(): Promise<HTMLElement> {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    root = createRoot(container);
-    await act(async () => {
-      root!.render(
-        <MyQaItemsCard
-          enabled
-          appRole="member"
-          qaScope={PROJECT_SCOPE}
-          projectListElsewhere
-        />,
-      );
-    });
-    return container;
-  }
-
-  it('draws nothing while the Project has its own list', async () => {
-    const container = await renderCard();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    });
-    expect(container.innerHTML).toBe('');
-    expect(projectRuns.myItems).not.toHaveBeenCalled();
   });
 });

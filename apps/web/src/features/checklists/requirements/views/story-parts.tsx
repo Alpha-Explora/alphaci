@@ -1,25 +1,16 @@
 'use client';
-import { QaItemHistory } from '../../history';
 
 import './requirements.css';
 import './story-test-cases.css';
 
 import type { FormEvent } from 'react';
 
-import { SeverityBadge, StatusPill, VerificationBadge } from '../../items';
-import {
-  ProgressControl,
-  QaFindings,
-  type ItemProgressViewModel,
-} from '../../returned';
 import {
   needsTestIdentifier,
   testIdentifierPlaceholder,
   VERIFICATION_TYPE_OPTIONS,
 } from '../../model/checklist-rules';
 import type { ChecklistVerificationType } from '../../model/checklist-types';
-import type { ProjectQaRunItem } from '../../model/project-run-types';
-import { agoLabel } from '../../model/qa-run-rules';
 import {
   ACCEPTANCE_CRITERIA_MAX,
   REQUIREMENT_ITEM_TITLE_MAX,
@@ -30,7 +21,6 @@ import type {
 } from '../../model/requirement-types';
 import type { RequirementItemsViewModel } from '../view-models/use-requirement-items-view-model';
 import { ArrowDownIcon, ArrowUpIcon } from './requirement-icons';
-import { StorySchedule } from './story-schedule';
 
 export function ItemForm({
   vm,
@@ -233,93 +223,6 @@ export function StoryActions({
   );
 }
 
-function ProgressBy({ item }: Readonly<{ item: RequirementItem }>) {
-  if (!item.progressBy) return null;
-  const ago = agoLabel(item.progressAt);
-  return (
-    <span className="rq-item__by">
-      by @{item.progressBy.login}
-      {ago ? ` · ${ago}` : ''}
-    </span>
-  );
-}
-
-function isEditing(vm: RequirementItemsViewModel, itemId: string): boolean {
-  return vm.editing?.mode === 'edit' && vm.editing.itemId === itemId;
-}
-
-function RowError({
-  vm,
-  itemId,
-  onReload,
-}: Readonly<{
-  vm: RequirementItemsViewModel;
-  itemId: string;
-  onReload: () => void;
-}>) {
-  const error = vm.error;
-  if (!error || error.itemId !== itemId) return null;
-  return (
-    <div className="rq-alert" role="alert">
-      <p>{error.message}</p>
-      {error.stale ? (
-        <button type="button" className="ghost-button" onClick={onReload}>
-          Reload
-        </button>
-      ) : (
-        <button type="button" className="rq-link" onClick={vm.dismissError}>
-          Dismiss
-        </button>
-      )}
-    </div>
-  );
-}
-
-function ItemFoot({
-  item,
-  editable,
-  progress,
-  onReload,
-}: Readonly<{
-  item: RequirementItem;
-  editable: boolean;
-  progress: ItemProgressViewModel;
-  onReload: () => void;
-}>) {
-  return (
-    <div className="rq-item__foot">
-      <VerificationBadge type={item.verificationType} />
-      {needsTestIdentifier(item.verificationType) && item.testIdentifier ? (
-        <code className="rq-item__test">{item.testIdentifier}</code>
-      ) : null}
-      <span className="rq-item__spacer" aria-hidden="true" />
-      <span className="rq-item__progress-meta">
-        <ProgressControl
-          item={item}
-          editable={editable}
-          vm={progress}
-          onReload={onReload}
-        />
-        <ProgressBy item={item} />
-      </span>
-    </div>
-  );
-}
-
-function Verdict({
-  verdict,
-}: Readonly<{ verdict: ProjectQaRunItem | undefined }>) {
-  if (!verdict || verdict.status === 'pending') return null;
-  return (
-    <span className="rq-item__verdict">
-      {verdict.defectSeverity ? (
-        <SeverityBadge severity={verdict.defectSeverity} />
-      ) : null}
-      <StatusPill status={verdict.status} />
-    </span>
-  );
-}
-
 export function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
   const total = item.testCategories.reduce(
     (sum, category) => sum + category.testCases.length,
@@ -352,71 +255,5 @@ export function StoryTestCases({ item }: Readonly<{ item: RequirementItem }>) {
           </div>
         ))}
     </details>
-  );
-}
-
-export function RequirementItemRow({
-  item,
-  index,
-  count,
-  itemLabel,
-  canManage,
-  progressEditable,
-  items,
-  progress,
-  onReload,
-  verdict,
-}: Readonly<{
-  item: RequirementItem;
-  index: number;
-  count: number;
-  itemLabel: string;
-  canManage: boolean;
-  progressEditable: boolean;
-  items: RequirementItemsViewModel;
-  progress: ItemProgressViewModel;
-  onReload: () => void;
-  verdict?: ProjectQaRunItem;
-}>) {
-  if (isEditing(items, item.id)) {
-    return (
-      <li className="rq-item rq-item--editing">
-        <ItemForm vm={items} itemLabel={itemLabel} submitLabel="Save" />
-      </li>
-    );
-  }
-  return (
-    <li
-      className="rq-item"
-      data-progress={item.progress}
-      data-verdict={verdict?.status}
-    >
-      <span className="rq-item__index" aria-hidden="true">
-        {String(index + 1).padStart(2, '0')}
-      </span>
-      <div className="rq-item__body">
-        <div className="rq-item__head">
-          <span className="rq-item__title">{item.title}</span>
-          <Verdict verdict={verdict} />
-          {canManage ? (
-            <StoryActions item={item} index={index} count={count} vm={items} />
-          ) : null}
-        </div>
-        {item.acceptanceCriteria ? (
-          <p className="rq-item__criteria">{item.acceptanceCriteria}</p>
-        ) : null}
-        <StorySchedule item={item} canManage={canManage} onSaved={onReload} />
-        <StoryTestCases item={item} />
-        <QaFindings runItem={verdict} />
-        <QaItemHistory itemId={item.id} />
-        <ItemFoot
-          item={item}
-          editable={progressEditable}
-          progress={progress}
-          onReload={onReload}
-        />
-        <RowError vm={items} itemId={item.id} onReload={onReload} />
-      </div>
-    </li>
   );
 }

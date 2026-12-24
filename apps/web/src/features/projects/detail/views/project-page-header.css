@@ -68,7 +68,7 @@
 }
 
 /* Five tabs in the title row need no clusters: the rule between groups put
- * uneven gaps in a short strip (Overview and Checklists close, the rest fenced
+ * uneven gaps in a short strip (Overview and Board close, the rest fenced
  * off one by one). One even gap instead. */
 .project-detail-header--tabs .project-tabs__list {
   gap: 0.2rem;

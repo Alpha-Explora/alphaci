@@ -21,8 +21,6 @@ export {
   withProjectOnPage,
   type QaScope,
 } from './model/qa-scope';
-export { checklistsTabShowsMyItems } from './model/my-qa-items-summary-rules';
-export { PROJECT_MY_QA_ITEMS_HASH } from './model/my-qa-items-summary-rules';
 export {
   canManageRequirements,
   requirementCountLabel,

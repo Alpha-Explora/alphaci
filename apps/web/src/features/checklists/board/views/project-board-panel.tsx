@@ -2,7 +2,7 @@
 
 import './board.css';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { LoadingRows } from '@/features/groups/workspace';
 
@@ -20,6 +20,7 @@ import {
   RequirementDialog,
   useProjectRequirementsViewModel,
   useRequirementDialogViewModel,
+  type ProjectRequirementsViewModel,
 } from '../../requirements';
 import { useBoardView } from '../view-models/use-board-view';
 import {
@@ -188,10 +189,35 @@ function BoardDialogs({
   return null;
 }
 
-interface BoardProps {
+export interface ProjectBoardProps {
   deliveryProjectId: string;
   appRole: AppRole | null | undefined;
   onOpenHistory?: () => void;
+  newFeatureRequest?: number;
+  onFeatureCount?: (count: number) => void;
+}
+
+function useFeatureRequest(
+  request: number,
+  allowed: boolean,
+  openCreate: () => void,
+) {
+  const [handled, setHandled] = useState(0);
+  if (allowed && request > 0 && request !== handled) {
+    setHandled(request);
+    openCreate();
+  }
+}
+
+function useFeatureCount(
+  requirements: ProjectRequirementsViewModel,
+  onFeatureCount: ((count: number) => void) | undefined,
+) {
+  const count =
+    requirements.status === 'ready' ? requirements.functional.length : null;
+  useEffect(() => {
+    if (count !== null) onFeatureCount?.(count);
+  }, [count, onFeatureCount]);
 }
 
 function LoadedBoard({
@@ -200,7 +226,11 @@ function LoadedBoard({
   deliveryProjectId,
   appRole,
   onOpenHistory,
-}: Readonly<BoardProps & { vm: ProjectBoardViewModel; board: ProjectBoard }>) {
+  newFeatureRequest = 0,
+  onFeatureCount,
+}: Readonly<
+  ProjectBoardProps & { vm: ProjectBoardViewModel; board: ProjectBoard }
+>) {
   const [view, setView] = useBoardView();
   const [dialog, setDialog] = useState<Dialog>(null);
   const requirements = useProjectRequirementsViewModel({
@@ -216,6 +246,10 @@ function LoadedBoard({
     },
   });
   const newFeature = () => features.openCreate('functional');
+  const canEdit =
+    board.permissions.canManage && board.iteration.status === 'active';
+  useFeatureRequest(newFeatureRequest, canEdit, newFeature);
+  useFeatureCount(requirements, onFeatureCount);
   const addStory = (featureId: string) =>
     setDialog({ kind: 'story', featureId });
   const editColumns = () => setDialog({ kind: 'columns' });
@@ -260,9 +294,7 @@ function LoadedBoard({
             vm.filters,
           )}
           board={board}
-          canEdit={
-            board.permissions.canManage && board.iteration.status === 'active'
-          }
+          canEdit={canEdit}
           dialog={features}
           onOpen={vm.open}
           onAddStory={addStory}
@@ -291,7 +323,7 @@ function LoadedBoard({
   );
 }
 
-export function ProjectBoardPanel(props: Readonly<BoardProps>) {
+export function ProjectBoardPanel(props: Readonly<ProjectBoardProps>) {
   const vm = useProjectBoardViewModel(props.deliveryProjectId);
   if (vm.board) return <LoadedBoard {...props} vm={vm} board={vm.board} />;
   if (vm.status === 'loading') return <LoadingRows rows={3} />;

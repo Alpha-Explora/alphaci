@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 
 import type { AppRole } from '@/shared/api/contracts';
 
+import { SemanticCoverageCard } from '../../semantic-coverage';
 import { lockedIterationNumber } from '../../model/iteration-rules';
 import {
   playwrightTabStatus,
@@ -398,6 +399,9 @@ function StudioColumn({
           appRole={appRole}
           summaryShown={false}
         />
+        {projectRun.run ? (
+          <SemanticCoverageCard deliveryProjectId={qaScope.deliveryProjectId} />
+        ) : null}
       </div>
     );
   }

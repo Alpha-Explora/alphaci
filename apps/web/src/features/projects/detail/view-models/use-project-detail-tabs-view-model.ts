@@ -235,7 +235,7 @@ export function useProjectDetailTabsViewModel(options: {
     setHostingFocus(null);
     setLogFocus(null);
     setPullFocus(null);
-    setTabState('checklists');
+    setTabState('board');
   }
 
   function openTargetLogs(focus: DeploymentLogFocus) {

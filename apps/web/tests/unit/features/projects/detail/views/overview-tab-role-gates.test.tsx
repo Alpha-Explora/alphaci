@@ -53,7 +53,7 @@ function vmFor(
     qaChecklistsEnabled,
     previewDeploymentsEnabled: false,
     highlightMyQaItems: false,
-    visibleTabs: ['overview', 'checklists'],
+    visibleTabs: ['overview', 'board'],
     setTab,
     openMyQaItems,
     overview: {
@@ -158,12 +158,12 @@ describe('Overview contents', () => {
     expect(container.textContent).toContain('Render rejected the service.');
   });
 
-  it("hands the My QA items summary the deep-link highlight and a way to the Checklists tab's My QA items", async () => {
+  it('hands the My QA items summary the deep-link highlight and a way to the Board', async () => {
     await render('member');
     expect(summaryProps).toHaveLength(1);
     const props = summaryProps[0];
     expect(props.enabled).toBe(true);
-    (props.onOpenChecklists as () => void)();
+    (props.onOpenBoard as () => void)();
     expect(openMyQaItems).toHaveBeenCalledTimes(1);
   });
 

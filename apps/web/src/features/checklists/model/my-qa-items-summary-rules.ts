@@ -1,6 +1,5 @@
 import { MY_ITEMS_BUCKETS } from './project-run-rules';
 import type { MyItemsBucket, ProjectMyItems } from './project-run-types';
-import type { QaScope } from './qa-scope';
 
 export type MyQaItemsSummaryCounts = Readonly<Record<MyItemsBucket, number>>;
 
@@ -35,26 +34,4 @@ const CHIP_LABELS: Readonly<Record<MyItemsBucket, string>> = {
 
 export function summaryChipLabel(bucket: MyItemsBucket): string {
   return CHIP_LABELS[bucket];
-}
-
-export const PROJECT_MY_QA_ITEMS_HASH = 'my-qa-items';
-
-export type MyQaItemsDestination =
-  { kind: 'checklists-tab' } | { kind: 'project'; href: string };
-
-export function myQaItemsDestination(scope: QaScope): MyQaItemsDestination {
-  if (scope.kind === 'project' && scope.projectHref) {
-    return {
-      kind: 'project',
-      href: `${scope.projectHref}#${PROJECT_MY_QA_ITEMS_HASH}`,
-    };
-  }
-  return { kind: 'checklists-tab' };
-}
-
-export function checklistsTabShowsMyItems(scope: QaScope): boolean {
-  return (
-    scope.kind !== 'pending' &&
-    myQaItemsDestination(scope).kind === 'checklists-tab'
-  );
 }

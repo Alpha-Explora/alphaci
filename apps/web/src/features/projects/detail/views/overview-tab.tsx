@@ -40,7 +40,7 @@ export function OverviewTab({
         enabled={vm.qaChecklistsEnabled && Boolean(vm.appRole)}
         highlightRequested={vm.highlightMyQaItems}
         qaScope={qaScope}
-        onOpenChecklists={vm.openMyQaItems}
+        onOpenBoard={vm.openMyQaItems}
       />
       {showOverviewProductionReadiness(vm.appRole, vm.qaChecklistsEnabled) ? (
         <ProductionReadinessCard

@@ -40,7 +40,6 @@ import { SettingsTab } from './settings-tab';
 import { CodeTabPanel } from './code-tab-panel';
 import { CommitsTabPanel } from './commits-tab-panel';
 import { PullsTabPanel } from './pulls-tab-panel';
-import { ChecklistsTabPanel } from './checklists-tab-panel';
 import { HistoryTabPanel } from './history-tab-panel';
 import { QaStudioTabPanel } from './qa-studio-tab-panel';
 import { PoStudioTabPanel } from './po-studio-tab-panel';
@@ -76,7 +75,6 @@ const TAB_PANELS: Record<
   code: CodeTabPanel,
   commits: CommitsTabPanel,
   pulls: PullsTabPanel,
-  checklists: ChecklistsTabPanel,
   pipeline: PipelineTab,
   hosting: HostingTab,
   qa: QaStudioTabPanel,

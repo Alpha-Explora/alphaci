@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 
 import { PageTitle } from '@/shared/layout/page-strip';
-import { ProjectQaWorkspace } from '@/features/checklists/requirements';
+import { ProjectStories } from '@/features/checklists/board';
 import {
   canManageProjectMembers,
   PROJECT_MEMBERS_ANCHOR,
@@ -17,9 +17,9 @@ import {
   FEATURES_REQUIRED_NOTE,
   createRepositoryHref,
   emptyRepositoriesCopy,
+  folderBoardHref,
   folderFeatureGate,
   repositoryCountLabel,
-  showsProjectQaWorkspace,
   studioLinkFor,
   verifyProjectId,
   type FolderFeatureGate,
@@ -194,16 +194,14 @@ function ProjectQaSection({
   folder,
 }: Readonly<{ vm: ProjectFoldersViewModel; folder: ProjectFolder }>) {
   if (!vm.qaChecklistsEnabled || !canOpenProjectQa(vm, folder)) return null;
-  if (!showsProjectQaWorkspace(vm.appRole, folder.repositories.length))
-    return null;
   return (
     <section className="pf-detail__block" aria-labelledby="pf-qa-title">
       <h2 className="pf-subhead" id="pf-qa-title">
-        Requirements and QA
+        Features and stories
       </h2>
-      <ProjectQaWorkspace
+      <ProjectStories
+        boardHref={folderBoardHref(folder)}
         deliveryProjectId={folder.deliveryProjectId}
-        projectName={folder.name}
         appRole={vm.appRole}
         newFeatureRequest={
           vm.newFeatureRequest?.deliveryProjectId === folder.deliveryProjectId

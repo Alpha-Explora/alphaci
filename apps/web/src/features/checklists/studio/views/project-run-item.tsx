@@ -41,8 +41,6 @@ type ItemProps = Readonly<{
   onReload: () => void;
   evidence?: RunEvidenceViewModel;
   testCases?: RunTestCasesViewModel;
-  showEvidence?: boolean;
-  canEditTestCases?: boolean;
 }>;
 
 function VerifiedLine({ item }: Readonly<{ item: ProjectQaRunItem }>) {
@@ -374,7 +372,7 @@ export function ProjectRunItem(props: ItemProps) {
             item={item}
             vm={props.testCases}
             onReload={props.onReload}
-            canEditDefinitions={props.canEditTestCases}
+            canEditDefinitions={false}
           />
         ) : null}
         <div className="qa-run-item__tags">
@@ -391,7 +389,7 @@ export function ProjectRunItem(props: ItemProps) {
         <ItemControls item={item} index={index} editor={editor} />
         <ItemEditor item={item} editor={editor} />
         <ItemError {...props} />
-        {props.showEvidence !== false && props.evidence ? (
+        {props.evidence ? (
           <ItemEvidence item={item} evidence={props.evidence} />
         ) : null}
       </div>

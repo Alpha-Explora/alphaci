@@ -56,6 +56,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Projects:** The Board replaces the Checklists tab, and old Checklists links open it. Team to-dos are gone from the web app, their saved data stays. Test coverage is in QA Studio and PO Studio.
 - **Projects:** A Project's repositories are a dropdown beside its name, with full names and a search for long lists, so every tab fits. Tabs about the whole Project do not show it.
 - **Web:** New terracotta theme in dark and light, and the AlphaCI logo replaces the Alphaexplora one. An optional build setting labels the internal instance.
 - **Web:** The login page is now a single centred sign-in card without the animated dot background, which is also gone from loading screens.

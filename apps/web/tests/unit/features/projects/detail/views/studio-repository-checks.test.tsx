@@ -144,7 +144,7 @@ async function render(
 const ADMIN_TABS: ProjectDetailTab[] = ['overview', 'pulls', 'pipeline', 'qa'];
 const QA_TABS: ProjectDetailTab[] = [
   'overview',
-  'checklists',
+  'board',
   'qa',
   'audit',
   'settings',

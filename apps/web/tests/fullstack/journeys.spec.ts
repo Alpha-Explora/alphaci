@@ -125,10 +125,13 @@ test.describe('workspace projects', () => {
       await expect(
         page.getByRole('heading', { name: 'Checkout', exact: true }),
       ).toBeVisible();
-      const qaHeading = page.getByRole('heading', {
-        name: 'Requirements and QA',
+      const storiesHeading = page.getByRole('heading', {
+        name: 'Features and stories',
       });
-      await expect(qaHeading).toBeVisible();
+      await expect(storiesHeading).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'To do', exact: true }),
+      ).toBeVisible();
       await page.waitForLoadState('networkidle');
 
       setQuickLoginRole('member');
@@ -136,7 +139,7 @@ test.describe('workspace projects', () => {
       await expect(
         page.getByRole('heading', { name: 'Checkout', exact: true }),
       ).toBeVisible();
-      await expect(qaHeading).toHaveCount(0);
+      await expect(storiesHeading).toHaveCount(0);
     } finally {
       setQuickLoginRole('member');
     }

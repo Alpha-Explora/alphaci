@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { ProjectBoardPanel } from '@/features/checklists/board';
+import { ProjectBoardPanel, ProjectStories } from '@/features/checklists/board';
 import { boardRepository } from '@/features/checklists/data/board-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
@@ -450,5 +450,74 @@ describe('the list', () => {
       'story-1',
     );
     expect(document.querySelector('.story-panel')).toBeNull();
+  });
+});
+
+describe('where the board is placed', () => {
+  const show = (node: React.ReactNode) => settle(() => root.render(node));
+
+  it('links to the Board of a Project that has a page for it', async () => {
+    await show(
+      <ProjectStories
+        boardHref="/projects/p-1#board"
+        deliveryProjectId="dp-1"
+        appRole="lead"
+      />,
+    );
+    expect(host.querySelector('a')?.getAttribute('href')).toBe(
+      '/projects/p-1#board',
+    );
+    expect(repo.get).not.toHaveBeenCalled();
+  });
+
+  it('opens New Feature once when asked, and reports the Feature count', async () => {
+    const onFeatureCount = jest.fn();
+    repo.get.mockResolvedValue(projectBoard({ permissions: MANAGER }));
+    const asked = (
+      <ProjectStories
+        boardHref={null}
+        deliveryProjectId="dp-1"
+        appRole="lead"
+        newFeatureRequest={1}
+        onFeatureCount={onFeatureCount}
+      />
+    );
+    await show(asked);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'New Feature',
+    );
+    expect(onFeatureCount).toHaveBeenCalledWith(1);
+    await settle(() => button('Cancel').click());
+    await show(asked);
+    expect(document.querySelector('.rq-batch')).toBeNull();
+  });
+
+  it('never opens New Feature for someone who cannot write one', async () => {
+    repo.get.mockResolvedValue(projectBoard());
+    await show(
+      <ProjectStories
+        boardHref={null}
+        deliveryProjectId="dp-1"
+        appRole="member"
+        newFeatureRequest={1}
+      />,
+    );
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('points a delivered version to Release', async () => {
+    const board = projectBoard();
+    board.iteration = { ...board.iteration, status: 'delivered' };
+    repo.get.mockResolvedValue(board);
+    const onOpenHistory = jest.fn();
+    await show(
+      <ProjectBoardPanel
+        deliveryProjectId="dp-1"
+        appRole="member"
+        onOpenHistory={onOpenHistory}
+      />,
+    );
+    await settle(() => button('View in Release').click());
+    expect(onOpenHistory).toHaveBeenCalled();
   });
 });

@@ -20,7 +20,7 @@ describe('the Pipeline tab (Pipeline runs + Workflow)', () => {
       'workflow',
     );
     expect(PROJECT_DETAIL_TABS.indexOf('pipeline')).toBe(
-      PROJECT_DETAIL_TABS.indexOf('checklists') + 1,
+      PROJECT_DETAIL_TABS.indexOf('pulls') + 1,
     );
     expect(PROJECT_DETAIL_TABS.indexOf('hosting')).toBe(
       PROJECT_DETAIL_TABS.indexOf('pipeline') + 1,
@@ -47,7 +47,7 @@ describe('the Pipeline tab (Pipeline runs + Workflow)', () => {
     }
   });
 
-  it('gives a Developer eleven tabs', () => {
+  it('gives a Developer ten tabs', () => {
     expect(
       visibleProjectDetailTabs('member', { qaChecklistsEnabled: true }),
     ).toEqual([
@@ -56,7 +56,6 @@ describe('the Pipeline tab (Pipeline runs + Workflow)', () => {
       'code',
       'commits',
       'pulls',
-      'checklists',
       'pipeline',
       'hosting',
       'audit',

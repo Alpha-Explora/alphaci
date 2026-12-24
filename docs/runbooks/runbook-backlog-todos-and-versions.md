@@ -29,6 +29,8 @@ A backend running before these migrations keeps working; the frontend hides vers
 
 ## Team to-dos
 
+The web app does not show Team to-dos. A story on the Project board carries an assignee and a due date. The routes and the stored rows remain.
+
 | Route | Who |
 |---|---|
 | `GET /api/v1/delivery-projects/{id}/todos` | Any Project member. Returns open to-dos (soonest due, then highest priority) and those done in the last 30 days, plus the assignable team. |
@@ -36,7 +38,7 @@ A backend running before these migrations keeps working; the frontend hides vers
 | `PATCH /api/v1/delivery-projects/{id}/todos/{todoId}` | Any of those roles may change `status`; only the creator, a `lead` or an `admin` may change anything else. Requires `expectedRowVersion`; a moved version answers `409 PROJECT_TODO_STALE`. |
 | `DELETE /api/v1/delivery-projects/{id}/todos/{todoId}` | The creator, a `lead` or an `admin`. |
 
-An assignee must be an active member of the Project's team with a team persona; anyone else answers `400 PROJECT_TODO_ASSIGNEE_INVALID`. Assigning someone other than yourself records the `project.todo.assigned` notification, which opens the repository's Checklists tab. Deleting a Project removes its to-dos through `DELIVERY_PROJECT_DATA_CLEANUP`.
+An assignee must be an active member of the Project's team with a team persona; anyone else answers `400 PROJECT_TODO_ASSIGNEE_INVALID`. Assigning someone other than yourself records the `project.todo.assigned` notification, which opens the Project board. Deleting a Project removes its to-dos through `DELIVERY_PROJECT_DATA_CLEANUP`.
 
 ## Project board
 

@@ -1812,11 +1812,6 @@ class QaMockBackend {
       ],
       [
         'GET',
-        new RegExp(`^/delivery-projects/${P}/todos$`),
-        () => ({ body: { todos: [], assignees: [] } }),
-      ],
-      [
-        'GET',
         new RegExp(`^/delivery-projects/${P}/qa-history$`),
         () => ({ body: { events: [], nextCursor: null } }),
       ],
@@ -3219,24 +3214,6 @@ export interface Journey {
   run: (ctx: JourneyContext) => Promise<void>;
 }
 
-async function openProjectDetail(page: Page, baseUrl: string, name: string) {
-  await page.goto(`${baseUrl}/workflows`, { waitUntil: 'domcontentloaded' });
-  const card = page.locator('li.pf-card').filter({
-    has: page.locator('.pf-card__name', { hasText: new RegExp(`^${name}$`) }),
-  });
-  await visible(card, `the ${name} Project card`);
-  await card.getByRole('button', { name: `Manage ${name}` }).click();
-  await expectText(
-    page.locator('.app-strip-title'),
-    name,
-    `the ${name} detail`,
-  );
-  await visible(
-    page.locator('section.rq-workspace'),
-    'the Project QA workspace',
-  );
-}
-
 const FEATURE = {
   name: 'Checkout with saved cards',
   stories: [
@@ -3298,20 +3275,17 @@ async function leadWritesProjectRequirements({
     'no Add repository for a Product owner, blocked or not',
   );
   await storefrontCard
-    .getByRole('button', { name: 'Add a Feature to storefront' })
+    .getByRole('link', { name: 'Add a Feature to storefront' })
     .click();
   await expectText(
     page.locator('.app-strip-title'),
     'storefront',
     'the storefront detail',
   );
-  await visible(
-    page.getByRole('region', { name: 'Requirements' }),
-    "a Product owner's one view, Requirements",
-  );
-  const features = page.locator('section.rq-section[data-kind="functional"]');
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await page.getByRole('button', { name: 'Add the first Feature' }).click();
   const dialog = page.getByRole('dialog', { name: 'New Feature' });
-  await visible(dialog, 'New Feature, opened by the nudge');
+  await visible(dialog, 'New Feature, opened from the empty Board');
   await visible(
     dialog
       .locator('.hier-dialog-footer')
@@ -3384,40 +3358,24 @@ async function leadWritesProjectRequirements({
       { name: SECOND_FEATURE },
     ],
   });
-  const card = features
-    .locator('article.rq-card')
-    .filter({ hasText: FEATURE.name });
-  await expectText(
-    card.locator('.rq-meter__label'),
-    '0 of 2 done',
-    'the new Feature progress',
-  );
+  const group = page.getByRole('region', { name: FEATURE.name });
+  await expectText(group, '0 of 2 done', 'the new Feature progress');
   await visible(
-    features.locator('article.rq-card').filter({ hasText: SECOND_FEATURE }),
+    page.getByRole('region', { name: SECOND_FEATURE }),
     'the second new Feature',
   );
-  await eventually(
-    'the nudge to leave',
-    async () => (await page.locator('.pf-nudge').count()) === 0,
-  );
 
-  await card.getByRole('button', { name: FEATURE.name }).click();
-  await card.getByRole('button', { name: 'Add user story' }).click();
-  await card
-    .getByLabel('User story', { exact: true })
+  await group.getByRole('button', { name: /^Add a story to/ }).click();
+  const addStory = page.getByRole('dialog', { name: 'Add story' });
+  await addStory
+    .getByLabel('Story', { exact: true })
     .fill('As a shopper, I can remove a saved card');
-  await card
+  await addStory
     .getByLabel('Acceptance criteria (optional)')
     .fill('Given a saved card\nWhen I remove it\nThen it is gone');
-  await card
-    .locator('form.rq-item-form')
-    .getByRole('button', { name: 'Add user story' })
-    .click();
-  await expectText(
-    card.locator('.rq-meter__label'),
-    '0 of 3 done',
-    'three stories now',
-  );
+  await addStory.getByRole('button', { name: 'Add story' }).click();
+  await absent(addStory, 'the Add story dialog');
+  await expectText(group, '0 of 3 done', 'three stories now');
   const add = onlyCall(
     backend.callsTo('POST', /^\/requirements\/[^/]+\/items$/),
     'story create',
@@ -3425,8 +3383,6 @@ async function leadWritesProjectRequirements({
   assert.deepEqual(add.body, {
     title: 'As a shopper, I can remove a saved card',
     acceptanceCriteria: 'Given a saved card\nWhen I remove it\nThen it is gone',
-    verificationType: 'manual',
-    testIdentifier: null,
   });
   assert.equal(
     backend.callsTo('PUT', /^\/qa-checklists\//).length,
@@ -3434,29 +3390,11 @@ async function leadWritesProjectRequirements({
     'never the legacy delete-and-reinsert',
   );
 
-  await openProjectTab(page, baseUrl, 'Checklists');
-  const panel = page.locator('#project-detail-panel-checklists');
-  await visible(
-    panel.getByRole('region', { name: 'Requirements' }),
-    "the Project's QA workspace in the Checklists tab",
-  );
-  await expectText(
-    panel
-      .locator('article.rq-card')
-      .filter({ hasText: FEATURE.name })
-      .locator('.rq-meter__label'),
-    '0 of 3 done',
-    'the same Feature, here too',
-  );
-  assert.equal(
-    await page.getByText('Requirements belong to the Project').count(),
-    0,
-    'no pointer to the Projects page',
-  );
-  assert.equal(
-    await page.getByRole('link', { name: 'Open team checklists' }).count(),
-    0,
-    'no team checklist link',
+  await page.goto(`${baseUrl}/workflows`, { waitUntil: 'domcontentloaded' });
+  await visible(storefrontCard, 'the storefront card again');
+  await eventually(
+    'the nudge to leave',
+    async () => (await storefrontCard.locator('.pf-nudge__text').count()) === 0,
   );
 }
 
@@ -3611,61 +3549,43 @@ async function developerMovesProgress({
   backend,
   baseUrl,
 }: JourneyContext) {
-  await openProjectTab(page, baseUrl, 'Checklists');
+  await openProjectTab(page, baseUrl, 'Board');
   await expectRoleBadge(page, 'member');
-  const workspace = page.locator('section.rq-workspace');
-  await visible(workspace, 'the Project QA workspace');
-  const features = page.locator('section.rq-section[data-kind="functional"]');
-  await expectText(features, FEATURE.name, 'the seeded Feature');
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const group = page.getByRole('region', { name: FEATURE.name });
+  await expectText(group, '0 of 2 done', 'the seeded Feature');
   await neverShown(
     backend,
-    page.getByRole('button', { name: 'New Feature' }),
-    'New Feature for a Developer',
-  );
-  assert.equal(
-    await page.getByRole('button', { name: 'Add user story' }).count(),
-    0,
-    'no Add user story for a Developer',
-  );
-  assert.equal(
-    await page.locator('button[aria-label^="Move "]').count(),
-    0,
-    'no reorder for a Developer',
+    page.getByRole('button', {
+      name: /New Feature|Import|Add story|^More for/,
+    }),
+    'writing Features for a Developer',
   );
 
-  await features.getByRole('button', { name: FEATURE.name }).click();
-  const group = page.getByRole('group', {
-    name: `Progress of ${FEATURE.stories[0]}`,
-  });
-  await group.getByRole('radio', { name: 'Done' }).click();
-  await visible(
-    page.getByText('QA has been told this is ready.'),
-    'the ready-for-QA confirmation',
-  );
-  const progress = onlyCall(
-    backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+\/progress$/),
-    'Progress write',
-  );
-  assert.deepEqual(progress.body, { progress: 'done', expectedRowVersion: 1 });
-
+  await group.getByRole('button', { name: FEATURE.stories[0] }).click();
+  const panel = page.getByRole('dialog', { name: FEATURE.stories[0] });
+  await visible(panel, 'the story panel');
   assert.equal(
-    await workspace.getByRole('tab').count(),
+    await panel.getByRole('button', { name: /^(Edit|Delete)$/ }).count(),
     0,
-    'no Requirements | Progress | QA testing tabs for a Developer',
+    'no editing for a Developer',
   );
-  assert.ok(
-    await group.getByRole('radio', { name: 'Done' }).isChecked(),
-    'the story reads Done on the checklist',
+  await panel.getByLabel('Column').selectOption({ label: 'In QA' });
+  await expectText(
+    group.getByRole('button', { name: FEATURE.stories[0] }),
+    'In QA',
+    'the story in the list',
+  );
+  assert.deepEqual(
+    onlyCall(backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/), 'story move')
+      .body,
+    { columnId: 'in_qa', expectedRowVersion: 1 },
   );
 }
 
 async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
-  await openProjectDetail(page, baseUrl, 'storefront');
+  await openStudio(page, baseUrl, 'QA Studio');
   await expectRoleBadge(page, 'qa');
-  await visible(
-    page.getByRole('region', { name: 'QA testing' }),
-    "the QA Team's one view, its run",
-  );
   await page.getByRole('button', { name: 'Start QA testing' }).click();
   const start = onlyCall(
     backend.callsTo(
@@ -3906,36 +3826,33 @@ async function developerRequestsRetest({
     states.getByRole('listitem').filter({ hasText: state });
   await expectText(count('Returned'), '1', 'the story QA failed');
   await expectText(count('Ready for QA'), '1', 'the story QA has yet to check');
-  await page.getByRole('button', { name: 'Open progress' }).click();
+  await page.getByRole('button', { name: 'Open the Board' }).click();
   await visible(
-    tabs.getByRole('tab', { name: 'Checklists', selected: true }),
-    'the Checklists tab, opened from the summary',
+    tabs.getByRole('tab', { name: 'Board', selected: true }),
+    'the Board tab, opened from the summary',
   );
 
-  const features = page.locator('section.rq-section[data-kind="functional"]');
-  await features.getByRole('button', { name: FEATURE.name }).click();
+  const card = boardColumn(page, 'In progress')
+    .getByRole('listitem')
+    .filter({ hasText: FEATURE.stories[0] });
+  await expectText(card, 'QA failed', 'the story QA sent back');
+  await card.click();
+  const panel = page.getByRole('dialog', { name: FEATURE.stories[0] });
   await visible(
-    page.getByText('The saved card is not offered at checkout.'),
+    panel.getByText('The saved card is not offered at checkout.'),
     "QA's note on the failed story",
   );
-  const group = page.getByRole('group', {
-    name: `Progress of ${FEATURE.stories[0]}`,
-  });
-  assert.ok(
-    await group.getByRole('radio', { name: 'In progress' }).isChecked(),
-    'the failed story reads In progress',
+  await panel.getByLabel('Column').selectOption({ label: 'In QA' });
+  await expectText(
+    boardColumn(page, 'In QA'),
+    FEATURE.stories[0],
+    'the story back with QA',
   );
-
-  await group.getByRole('radio', { name: 'Done' }).click();
-  await visible(
-    page.getByText('QA has been told this is ready.'),
-    'the ready-for-QA confirmation',
+  assert.deepEqual(
+    onlyCall(backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/), 'story move')
+      .body,
+    { columnId: 'in_qa', expectedRowVersion: 2 },
   );
-  const progress = onlyCall(
-    backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+\/progress$/),
-    'Progress write',
-  );
-  assert.deepEqual(progress.body, { progress: 'done', expectedRowVersion: 2 });
   assert.equal(
     backend.callsTo('POST', /\/request-retest$/).length,
     0,
@@ -4112,7 +4029,7 @@ async function capabilityAbsentHidesQa({
     () =>
       backend.callsTo('GET', /^\/projects\/project-1\/previews$/).length > 0,
   );
-  for (const hidden of ['Checklists', 'QA Studio']) {
+  for (const hidden of ['Board', 'QA Studio']) {
     await neverShown(
       backend,
       tabs.getByRole('tab', { name: hidden, exact: true }),
@@ -4213,12 +4130,8 @@ async function leadSwitchesRepositories({
     'no Manage project for a Team lead',
   );
 
-  await tabs.getByRole('tab', { name: 'Checklists', exact: true }).click();
-  const panel = page.locator('#project-detail-panel-checklists');
-  await visible(
-    panel.getByRole('region', { name: 'Requirements' }),
-    "the Project's QA workspace in the Checklists tab, a Product owner's Requirements",
-  );
+  await tabs.getByRole('tab', { name: 'Board', exact: true }).click();
+  await visible(boardColumn(page, 'To do'), "the Project's Board");
 
   await page.goto(
     `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
@@ -4399,17 +4312,12 @@ async function leadOrganisesProjects({
     'no Add repository for a Product owner',
   );
 
-  await visible(
-    page.locator('section.rq-workspace'),
-    'the Project QA workspace',
-  );
-  await visible(
-    page.locator('section.rq-section[data-kind="functional"]'),
-    'the Features section',
-  );
-  await visible(
-    page.locator('section.rq-section[data-kind="system"]'),
-    'the System requirements section',
+  assert.equal(
+    await page
+      .getByRole('link', { name: 'Open the Board' })
+      .getAttribute('href'),
+    `/projects/${PROJECT_ID}#board`,
+    'the stories are on the Board',
   );
   assert.equal(
     await page.locator('.pf-attach').count(),
@@ -5072,14 +4980,14 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'a',
     title:
-      'Product owner: team checklists point to Projects; write a Feature with User stories on a Project',
+      'Product owner: team checklists point to Projects; write Features with User stories on the Board',
     backend: () => new QaMockBackend('lead'),
     run: leadWritesProjectRequirements,
   },
   {
     id: 'k',
     title:
-      'Developer: Project requirements read-only except Progress; Done reaches Ready for QA',
+      'Developer: the Board as a list, read-only except the column; In QA from the story panel',
     backend: () => {
       const backend = new QaMockBackend('member');
       backend.seedRequirement(STOREFRONT_FOLDER, {
@@ -5219,7 +5127,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'e',
     title:
-      'Capabilities without qaChecklists: no Checklists / QA Studio tab, no sidebar Checklists, /checklists says off',
+      'Capabilities without qaChecklists: no Board / QA Studio tab, no sidebar Checklists, /checklists says off',
     backend: () => {
       return new QaMockBackend('lead', 'absent');
     },

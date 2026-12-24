@@ -1,7 +1,6 @@
 import {
   PROJECT_DETAIL_TABS,
   canManageEnvVars,
-  checklistsTabCarriesProjectQa,
   canOpenPoStudio,
   canOpenQaStudio,
   projectDetailTabsForRole,
@@ -22,7 +21,6 @@ describe('visibleProjectDetailTabs', () => {
       qaChecklistsEnabled: true,
     });
     expect(tabs).toEqual(PROJECT_DETAIL_TABS);
-    expect(tabs.indexOf('checklists')).toBe(tabs.indexOf('pulls') + 1);
     expect(tabs.indexOf('qa')).toBe(tabs.indexOf('hosting') + 1);
     expect(tabs.indexOf('po')).toBe(tabs.indexOf('qa') + 1);
   });
@@ -53,18 +51,10 @@ describe('visibleProjectDetailTabs', () => {
     ).not.toContain('commits');
   });
 
-  it('gives a Product owner only Overview, Board, Checklists, PO Studio, Audit, History and Settings', () => {
+  it('gives a Product owner only Overview, Board, PO Studio, Audit, History and Settings', () => {
     expect(
       visibleProjectDetailTabs('lead', { qaChecklistsEnabled: true }),
-    ).toEqual([
-      'overview',
-      'board',
-      'checklists',
-      'po',
-      'audit',
-      'history',
-      'settings',
-    ]);
+    ).toEqual(['overview', 'board', 'po', 'audit', 'history', 'settings']);
   });
 
   it('gives every role the History tab, but only with the QA capability', () => {
@@ -81,7 +71,7 @@ describe('visibleProjectDetailTabs', () => {
     ).not.toContain('history');
   });
 
-  it("drops a Product owner's Checklists and PO Studio while the capability is off", () => {
+  it("drops a Product owner's Board and PO Studio while the capability is off", () => {
     expect(
       visibleProjectDetailTabs('lead', { qaChecklistsEnabled: false }),
     ).toEqual(['overview', 'audit', 'settings']);
@@ -95,7 +85,7 @@ describe('visibleProjectDetailTabs', () => {
       PROJECT_DETAIL_TABS.filter((tab) => tab !== 'qa' && tab !== 'po'),
     );
     expect(tabs).toContain('hosting');
-    expect(tabs).toContain('checklists');
+    expect(tabs).toContain('board');
   });
 
   it("gives QA Team the Product owner's tabs, with QA Studio in place of PO Studio", () => {
@@ -103,7 +93,6 @@ describe('visibleProjectDetailTabs', () => {
     expect(tabs).toEqual([
       'overview',
       'board',
-      'checklists',
       'qa',
       'audit',
       'history',
@@ -120,7 +109,7 @@ describe('visibleProjectDetailTabs', () => {
     }
   });
 
-  it("drops QA Team's Checklists and QA Studio while the capability is off", () => {
+  it("drops QA Team's Board and QA Studio while the capability is off", () => {
     expect(
       visibleProjectDetailTabs('qa', { qaChecklistsEnabled: false }),
     ).toEqual(['overview', 'audit', 'settings']);
@@ -132,7 +121,7 @@ describe('visibleProjectDetailTabs', () => {
         qaChecklistsEnabled: false,
       });
       expect(tabs).toContain('hosting');
-      expect(tabs).not.toContain('checklists');
+      expect(tabs).not.toContain('board');
       expect(tabs).not.toContain('qa');
       expect(tabs).not.toContain('po');
     }
@@ -143,15 +132,14 @@ describe('visibleProjectDetailTabs', () => {
     }
   });
 
-  it('hides Checklists and the studios from a session with no app role, and keeps Hosting', () => {
+  it('hides the Board and the studios from a session with no app role, and keeps Hosting', () => {
     for (const role of [undefined, null]) {
       const tabs = visibleProjectDetailTabs(role, {
         qaChecklistsEnabled: true,
       });
       expect(tabs).toEqual(
         PROJECT_DETAIL_TABS.filter(
-          (tab) =>
-            !['board', 'checklists', 'qa', 'po', 'history'].includes(tab),
+          (tab) => !['board', 'qa', 'po', 'history'].includes(tab),
         ),
       );
       expect(tabs).toContain('hosting');
@@ -205,7 +193,7 @@ describe('visibleProjectDetailTabs', () => {
     const visible = visibleProjectDetailTabs('admin', {
       qaChecklistsEnabled: false,
     });
-    expect(resolveVisibleTab('checklists', visible)).toBe('overview');
+    expect(resolveVisibleTab('board', visible)).toBe('overview');
     expect(resolveVisibleTab('qa', visible)).toBe('overview');
     expect(resolveVisibleTab('po', visible)).toBe('overview');
     expect(resolveVisibleTab('pipeline', visible)).toBe('pipeline');
@@ -222,13 +210,13 @@ describe('visibleProjectDetailTabs', () => {
     expect(resolveVisibleTab('po', visible)).toBe('qa');
   });
 
-  it('sends a Developer who deep-links to a studio to Overview, while Checklists and Hosting stay reachable', () => {
+  it('sends a Developer who deep-links to a studio to Overview, while the Board and Hosting stay reachable', () => {
     const visible = visibleProjectDetailTabs('member', {
       qaChecklistsEnabled: true,
     });
     expect(resolveVisibleTab('qa', visible)).toBe('overview');
     expect(resolveVisibleTab('po', visible)).toBe('overview');
-    expect(resolveVisibleTab('checklists', visible)).toBe('checklists');
+    expect(resolveVisibleTab('board', visible)).toBe('board');
     expect(resolveVisibleTab('hosting', visible)).toBe('hosting');
   });
 
@@ -318,17 +306,6 @@ describe('seesProjectAsProduct', () => {
   });
 });
 
-describe('checklistsTabCarriesProjectQa', () => {
-  it("is true for a repository in a Project, whatever the viewer's role", () => {
-    expect(checklistsTabCarriesProjectQa('project')).toBe(true);
-  });
-
-  it('keeps the per-repository screens for no Project or one still being read', () => {
-    expect(checklistsTabCarriesProjectQa('repository')).toBe(false);
-    expect(checklistsTabCarriesProjectQa('pending')).toBe(false);
-  });
-});
-
 describe('shouldHighlightMyQaItems', () => {
   it("reads ?focus=my-qa-items off location.search, leading '?' and all", () => {
     expect(shouldHighlightMyQaItems('?focus=my-qa-items')).toBe(true);
@@ -374,6 +351,12 @@ describe('isAboutOneRepository', () => {
   it('is false for the tabs that cover the whole Project', () => {
     expect(
       PROJECT_DETAIL_TABS.filter((tab) => !isAboutOneRepository(tab)),
-    ).toEqual(['board', 'checklists', 'qa', 'po', 'history']);
+    ).toEqual(['board', 'qa', 'po', 'history']);
+  });
+});
+
+describe('old links', () => {
+  it('open the Board for the Checklists tab it replaced', () => {
+    expect(tabFromHash('#checklists')).toBe('board');
   });
 });

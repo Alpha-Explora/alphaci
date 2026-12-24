@@ -270,3 +270,9 @@
     transition: none;
   }
 }
+
+/* The Release tab. */
+.qa-project-panel {
+  display: grid;
+  gap: 1rem;
+}

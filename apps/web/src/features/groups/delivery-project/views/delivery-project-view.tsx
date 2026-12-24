@@ -22,7 +22,7 @@ import {
 } from '@/features/groups/workspace';
 
 import { IterationHeader } from '@/features/checklists/iteration';
-import { ProjectQaWorkspace } from '@/features/checklists/requirements';
+import { ProjectStories } from '@/features/checklists/board';
 
 import { useDeliveryProjectViewModel } from '../view-models/use-delivery-project-view-model';
 import type { AppRole } from '@/shared/api/contracts';
@@ -107,6 +107,17 @@ function DeliveryProjectRepositories({
       emptyAction={createButton}
     />
   );
+}
+
+function boardHref(
+  repositories: ReadonlyArray<HierarchyRepository>,
+): string | null {
+  const linked = repositories.find(
+    ({ provisionedProjectId }) => provisionedProjectId,
+  );
+  return linked?.provisionedProjectId
+    ? `/projects/${encodeURIComponent(linked.provisionedProjectId)}#board`
+    : null;
 }
 
 function DeliveryProjectDetail({
@@ -197,11 +208,11 @@ function DeliveryProjectDetail({
 
       {vm.qaEnabled ? (
         <>
-          <SectionHeader title="Requirements and QA" />
+          <SectionHeader title="Features and stories" />
           <div className="delivery-project-qa">
-            <ProjectQaWorkspace
+            <ProjectStories
+              boardHref={boardHref(vm.repositories)}
               deliveryProjectId={project.id}
-              projectName={project.name}
               appRole={vm.appRole}
             />
           </div>

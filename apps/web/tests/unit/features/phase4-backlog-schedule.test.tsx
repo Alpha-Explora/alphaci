@@ -10,7 +10,6 @@ import {
   todayDateOnly,
 } from '@/features/checklists/model/backlog-schedule-rules';
 import type { RequirementItem } from '@/features/checklists/model/requirement-types';
-import { StorySchedule } from '@/features/checklists/requirements/views/story-schedule';
 
 const TODAY = '2026-10-28';
 
@@ -98,115 +97,5 @@ describe('backlog schedule rules', () => {
 
   it("reads today in the viewer's calendar", () => {
     expect(todayDateOnly(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-  });
-});
-
-describe('StorySchedule', () => {
-  let host: HTMLDivElement;
-  let root: Root;
-  const onSaved = jest.fn();
-
-  beforeEach(() => {
-    (
-      globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-    ).IS_REACT_ACT_ENVIRONMENT = true;
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    root = createRoot(host);
-    onSaved.mockReset();
-  });
-  afterEach(() => {
-    act(() => root.unmount());
-    host.remove();
-    jest.restoreAllMocks();
-  });
-
-  function show(item: RequirementItem, canManage: boolean) {
-    act(() =>
-      root.render(
-        <StorySchedule item={item} canManage={canManage} onSaved={onSaved} />,
-      ),
-    );
-  }
-  function button(name: string): HTMLButtonElement {
-    const found = [...host.querySelectorAll('button')].find(
-      (entry) => entry.textContent === name,
-    );
-    if (!found) throw new Error(`no button ${name}`);
-    return found;
-  }
-  function setValue(selector: string, value: string) {
-    const field = host.querySelector<HTMLInputElement | HTMLSelectElement>(
-      selector,
-    );
-    if (!field) throw new Error(`no field ${selector}`);
-    const proto =
-      field instanceof HTMLSelectElement
-        ? HTMLSelectElement.prototype
-        : HTMLInputElement.prototype;
-    act(() => {
-      Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(field, value);
-      field.dispatchEvent(
-        new Event(field instanceof HTMLSelectElement ? 'change' : 'input', {
-          bubbles: true,
-        }),
-      );
-    });
-  }
-  async function submit() {
-    await act(async () => {
-      button('Save').click();
-      await Promise.resolve();
-    });
-  }
-
-  it('shows nothing on a backend without schedules', () => {
-    show(story({ dueDate: undefined, priority: undefined }), true);
-    expect(host.innerHTML).toBe('');
-  });
-
-  it('shows the chips to everyone, without the editor for a Developer', () => {
-    show(story({ priority: 'urgent', dueDate: '2000-01-01' }), false);
-    expect(host.textContent).toContain('Urgent');
-    expect(host.textContent).toMatch(/Overdue by/);
-    expect(host.querySelector('button')).toBeNull();
-  });
-
-  it('lets a Product owner set a due date and priority, sending only those', async () => {
-    const setSchedule = jest
-      .spyOn(requirementsRepository, 'setSchedule')
-      .mockResolvedValue(story());
-    show(story(), true);
-
-    act(() => button('Set due date').click());
-    setValue('input[type="date"]', '2026-11-14');
-    setValue('select', 'high');
-    await submit();
-
-    expect(onSaved).toHaveBeenCalled();
-    expect(setSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'item-1' }),
-      {
-        dueDate: '2026-11-14',
-        priority: 'high',
-      },
-    );
-  });
-
-  it('keeps the editor open with the reason when the server refuses', async () => {
-    jest
-      .spyOn(requirementsRepository, 'setSchedule')
-      .mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-    show(story(), true);
-
-    act(() => button('Set due date').click());
-    setValue('select', 'low');
-    await submit();
-
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe(
-      'Only a Product owner or admin can schedule stories.',
-    );
-    expect(host.querySelector('input[type="date"]')).not.toBeNull();
-    expect(onSaved).not.toHaveBeenCalled();
   });
 });

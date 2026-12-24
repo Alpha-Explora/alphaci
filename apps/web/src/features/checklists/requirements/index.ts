@@ -1,5 +1,3 @@
-export { ProjectQaWorkspace } from './views/project-qa-workspace';
-export { ProjectRequirementsPanel } from './views/project-requirements-panel';
 export {
   useProjectRequirementsViewModel,
   type ProjectRequirementsViewModel,
@@ -13,8 +11,4 @@ export {
   ArchiveRequirementDialog,
   RequirementDialog,
 } from './views/requirement-dialog';
-export {
-  ItemForm,
-  StoryActions,
-  StoryTestCases,
-} from './views/requirement-item-row';
+export { ItemForm, StoryActions, StoryTestCases } from './views/story-parts';

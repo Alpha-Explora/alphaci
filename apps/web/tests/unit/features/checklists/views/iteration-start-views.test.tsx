@@ -17,9 +17,7 @@ import { normalizePromotionStatus } from '../../../../../src/features/checklists
 import type { QaPromotionStatus } from '../../../../../src/features/checklists/model/qa-promotion-types';
 import type { QaScope } from '../../../../../src/features/checklists/model/qa-scope';
 import { normalizeProjectRequirements } from '../../../../../src/features/checklists/model/requirement-rules';
-import { ProjectQaWorkspace } from '../../../../../src/features/checklists/requirements/views/project-qa-workspace';
 import { MyQaItemsSummary } from '../../../../../src/features/checklists/returned/views/my-qa-items-summary';
-import { ProjectMyItemsCard } from '../../../../../src/features/checklists/returned/views/project-my-items-card';
 import { usePoDeliveryViewModel } from '../../../../../src/features/checklists/studio/view-models/use-po-delivery-view-model';
 import { useProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
 import type { ProjectRunViewModel } from '../../../../../src/features/checklists/studio/view-models/use-project-run-view-model';
@@ -256,67 +254,6 @@ describe('The Project QA run between iterations', () => {
     const lead = await render(<RunHarness role="lead" />);
     expect(buttonNamed(lead, '+Start version 3.1.0')).toBeDefined();
     expect(waitingText(lead)).toBeNull();
-  });
-});
-
-describe('The Checklists tab between iterations', () => {
-  const requirements = requirementsRepository as jest.Mocked<
-    typeof requirementsRepository
-  >;
-
-  function workspace(role: AppRole) {
-    return (
-      <ProjectQaWorkspace
-        deliveryProjectId="dp-1"
-        projectName="storefront"
-        appRole={role}
-      />
-    );
-  }
-
-  it('offers a Product owner Start version 3.1.0 once, on the requirements it writes', async () => {
-    noRunYet();
-    requirements.listForProject.mockResolvedValue(
-      normalizeProjectRequirements(projectRequirementsWire()),
-    );
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(startableWire()),
-    );
-    const container = await render(workspace('lead'));
-    const starts = [...container.querySelectorAll('button')].filter(
-      (b) => b.textContent?.trim() === '+Start version 3.1.0',
-    );
-    expect(starts).toHaveLength(1);
-    expect(container.querySelector('.rq-panel .rq-delivered')).not.toBeNull();
-  });
-
-  it('tells a Developer who the team waits for, once, on its checklist', async () => {
-    noRunYet();
-    runs.myItems.mockResolvedValue(EMPTY_PROJECT_MY_ITEMS);
-    requirements.listForProject.mockResolvedValue(
-      normalizeProjectRequirements(projectRequirementsWire()),
-    );
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(waitingWire()),
-    );
-    const container = await render(workspace('member'));
-    expect(waitingText(container)).toMatch(WAITING);
-    expect(container.querySelectorAll('.iteration-waiting__text')).toHaveLength(
-      1,
-    );
-  });
-
-  it('adds nothing above the requirements while a version is active', async () => {
-    noRunYet();
-    requirements.listForProject.mockResolvedValue(
-      normalizeProjectRequirements(projectRequirementsWire()),
-    );
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(currentWire()),
-    );
-    const container = await render(workspace('lead'));
-    expect(buttonNamed(container, '+Start version 3.1.0')).toBeUndefined();
-    expect(waitingText(container)).toBeNull();
   });
 });
 
@@ -561,31 +498,6 @@ const PROJECT_SCOPE: QaScope = {
 };
 
 describe('My QA items between iterations', () => {
-  it("the Project's list: the waiting sentence instead of empty buckets", async () => {
-    runs.myItems.mockResolvedValue(EMPTY_PROJECT_MY_ITEMS);
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(waitingWire()),
-    );
-    const container = await render(
-      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="member" />,
-    );
-    expect(waitingText(container)).toMatch(WAITING);
-    expect(container.textContent).not.toContain('Nothing here yet');
-    expect(container.querySelector('.qa-mine__section')).toBeNull();
-  });
-
-  it("the Project's list for a Product owner: Start instead of the waiting sentence", async () => {
-    runs.myItems.mockResolvedValue(EMPTY_PROJECT_MY_ITEMS);
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(startableWire()),
-    );
-    const container = await render(
-      <ProjectMyItemsCard deliveryProjectId="dp-1" enabled appRole="lead" />,
-    );
-    expect(waitingText(container)).toBeNull();
-    expect(buttonNamed(container, '+Start version 3.1.0')).toBeDefined();
-  });
-
   it("the repository Overview's summary: the waiting sentence instead of the counts", async () => {
     runs.myItems.mockResolvedValue(EMPTY_PROJECT_MY_ITEMS);
     iterations.current.mockResolvedValue(
@@ -595,7 +507,7 @@ describe('My QA items between iterations', () => {
       <MyQaItemsSummary
         enabled
         qaScope={PROJECT_SCOPE}
-        onOpenChecklists={jest.fn()}
+        onOpenBoard={jest.fn()}
       />,
     );
     expect(waitingText(container)).toMatch(WAITING);
@@ -611,7 +523,7 @@ describe('My QA items between iterations', () => {
       <MyQaItemsSummary
         enabled
         qaScope={PROJECT_SCOPE}
-        onOpenChecklists={jest.fn()}
+        onOpenBoard={jest.fn()}
       />,
     );
     expect(container.innerHTML).toBe('');

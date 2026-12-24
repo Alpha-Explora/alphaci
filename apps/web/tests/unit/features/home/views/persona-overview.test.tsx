@@ -123,7 +123,7 @@ describe('Developer Home', () => {
     expect(container.querySelectorAll('.metric-cell')).toHaveLength(5);
     expect(container.textContent).toContain('My Projects');
     expect(hrefs(container)).toContain(
-      '/groups/ws-1/delivery-projects/dp-shop#my-qa-items',
+      '/groups/ws-1/delivery-projects/dp-shop',
     );
     expect(hrefs(container)).toContain(
       '/workflows?tab=setup&group=ws-1&project=dp-shop',

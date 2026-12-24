@@ -9,7 +9,7 @@ import type {
 } from '../../../../../../src/shared/api/contracts';
 
 let mockTab = 'qa';
-let mockVisibleTabs = ['overview', 'checklists', 'qa', 'audit', 'settings'];
+let mockVisibleTabs = ['overview', 'board', 'qa', 'audit', 'settings'];
 const studioProps: Array<{
   studio?: string;
   toolbarSlot?: HTMLElement | null;
@@ -64,9 +64,9 @@ jest.mock(
 );
 
 jest.mock(
-  '../../../../../../src/features/projects/detail/views/checklists-tab-panel',
+  '../../../../../../src/features/projects/detail/views/board-tab-panel',
   () => ({
-    ChecklistsTabPanel: () => <p>checklists panel</p>,
+    BoardTabPanel: () => <p>board panel</p>,
   }),
 );
 
@@ -149,14 +149,14 @@ function unmount() {
 afterEach(() => {
   if (root) unmount();
   mockTab = 'qa';
-  mockVisibleTabs = ['overview', 'checklists', 'qa', 'audit', 'settings'];
+  mockVisibleTabs = ['overview', 'board', 'qa', 'audit', 'settings'];
   studioProps.length = 0;
 });
 
 describe('Studio controls in the tab row, product view', () => {
   it.each([
-    ['qa', 'qa', ['overview', 'checklists', 'qa', 'audit', 'settings']],
-    ['lead', 'po', ['overview', 'checklists', 'po', 'audit', 'settings']],
+    ['qa', 'qa', ['overview', 'board', 'qa', 'audit', 'settings']],
+    ['lead', 'po', ['overview', 'board', 'po', 'audit', 'settings']],
   ] as const)(
     "puts a %s's %s controls at the left of the title row's tabs",
     (role, tab, tabs) => {
@@ -193,7 +193,7 @@ describe('Studio controls in the tab row, product view', () => {
     },
   );
 
-  it.each(['overview', 'checklists', 'audit'])(
+  it.each(['overview', 'board', 'audit'])(
     'renders no controls slot on %s',
     (tab) => {
       mockTab = tab;
@@ -227,7 +227,7 @@ describe('Studio controls for an admin', () => {
     'overview',
     'code',
     'pulls',
-    'checklists',
+    'board',
     'pipeline',
     'hosting',
     'qa',
