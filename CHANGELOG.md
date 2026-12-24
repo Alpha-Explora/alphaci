@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** The Board also shows as a list by Feature, where a Product owner adds, edits, imports and archives Features. A story's panel edits it and shows QA's findings, test cases and history.
 - **Projects:** Every Project has a Board: drag stories between columns, assign people, and let the Product owner add, rename, recolour and delete columns. Apply `20261225000000_project_board.sql` before deploying.
 - **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.
 - **QA:** Iterations carry a release version (v1.0.0), and starting the next asks for a patch, minor or major revision. Apply `20261028020000_iteration_versions.sql` then `20261029000000_iteration_version_patch.sql`.

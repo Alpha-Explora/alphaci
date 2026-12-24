@@ -956,6 +956,14 @@ class QaMockBackend {
     return { status: 201, body: this.requirementItemWire(item) };
   }
 
+  private deleteRequirementItem(requirementId: string, itemId: string) {
+    if (!this.canManageRequirements())
+      throw this.coded(403, 'REQUIREMENT_MANAGE_FORBIDDEN', 'Not allowed');
+    const row = this.requireRequirement(requirementId);
+    row.items = row.items.filter((entry) => entry.id !== itemId);
+    return { body: {} };
+  }
+
   private setProgress(
     requirementId: string,
     itemId: string,
@@ -1932,6 +1940,11 @@ class QaMockBackend {
         'POST',
         new RegExp(`^/requirements/${P}/items$`),
         (m, req) => this.addRequirementItem(m[1], req.body),
+      ],
+      [
+        'DELETE',
+        new RegExp(`^/requirements/${P}/items/${P}$`),
+        (m) => this.deleteRequirementItem(m[1], m[2]),
       ],
       [
         'PATCH',
@@ -5009,6 +5022,24 @@ async function leadEditsBoardColumns({
     story,
     'the story in the new column',
   );
+
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  const feature = page.getByRole('region', { name: FEATURE.name });
+  await expectText(feature, '0 of 2 done', 'the Feature with its progress');
+  await page.getByRole('button', { name: 'New Feature' }).click();
+  const create = page.getByRole('dialog', { name: 'New Feature' });
+  await create.getByLabel('Name', { exact: true }).fill(SECOND_FEATURE);
+  await create.getByRole('button', { name: /^Create/ }).click();
+  await absent(create, 'the New Feature dialog');
+  const added = page.getByRole('region', { name: SECOND_FEATURE });
+  await visible(added, 'the new Feature in the list');
+
+  await feature.getByRole('button', { name: new RegExp(story) }).click();
+  const panel = page.getByRole('dialog', { name: story });
+  await panel.getByRole('button', { name: 'Delete' }).click();
+  await panel.getByRole('button', { name: 'Delete' }).click();
+  await absent(panel, 'the story panel');
+  await expectText(feature, '0 of 1 done', 'the Feature without the story');
 }
 
 async function qaReadsBoard({ page, backend, baseUrl }: JourneyContext) {
@@ -5255,7 +5286,7 @@ export const JOURNEYS: Journey[] = [
   {
     id: 'r',
     title:
-      'Product owner: adds a column to the Board and moves a story into it',
+      'Product owner: adds a column to the Board, moves a story into it, then adds a Feature and deletes a story in the List',
     backend: () => seedBoard('lead'),
     run: leadEditsBoardColumns,
   },

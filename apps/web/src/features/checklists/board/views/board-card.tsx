@@ -10,35 +10,55 @@ import {
   type BoardStage,
 } from '../../model/board-rules';
 
+export function CardLabelPill({ card }: Readonly<{ card: BoardCard }>) {
+  const label = cardLabel(card);
+  if (!label) return null;
+  return (
+    <span className="board-label" data-tone={label.tone}>
+      {label.text}
+    </span>
+  );
+}
+
+export function DueText({
+  card,
+  stage,
+}: Readonly<{ card: BoardCard; stage: BoardStage }>) {
+  const due = cardDue(card, stage, todayDateOnly());
+  if (!due) return null;
+  return (
+    <span className="board-card__due" data-late={due.late}>
+      {due.text}
+    </span>
+  );
+}
+
+export function CardPerson({ card }: Readonly<{ card: BoardCard }>) {
+  if (!card.assignee) return null;
+  const name = personName(card.assignee);
+  return (
+    <span
+      className="board-person"
+      title={name}
+      aria-label={`Assigned to ${name}`}
+      role="img"
+    >
+      {personInitials(card.assignee)}
+    </span>
+  );
+}
+
 function CardFoot({
   card,
   stage,
 }: Readonly<{ card: BoardCard; stage: BoardStage }>) {
-  const label = cardLabel(card);
   const due = cardDue(card, stage, todayDateOnly());
-  if (!label && !due && !card.assignee) return null;
+  if (!cardLabel(card) && !due && !card.assignee) return null;
   return (
     <span className="board-card__foot">
-      {label ? (
-        <span className="board-label" data-tone={label.tone}>
-          {label.text}
-        </span>
-      ) : null}
-      {due ? (
-        <span className="board-card__due" data-late={due.late}>
-          {due.text}
-        </span>
-      ) : null}
-      {card.assignee ? (
-        <span
-          className="board-person"
-          title={personName(card.assignee)}
-          aria-label={`Assigned to ${personName(card.assignee)}`}
-          role="img"
-        >
-          {personInitials(card.assignee)}
-        </span>
-      ) : null}
+      <CardLabelPill card={card} />
+      <DueText card={card} stage={stage} />
+      <CardPerson card={card} />
     </span>
   );
 }

@@ -3,6 +3,8 @@ import type {
   ProjectBoard,
 } from '@/features/checklists/model/board-rules';
 
+import type { Requirement } from '@/features/checklists/model/requirement-types';
+
 export const MIGUEL = { id: 'user-dev', login: 'miguel-dev' };
 export const ANA = { id: 'user-qa', login: 'ana-qa' };
 
@@ -67,5 +69,41 @@ export function projectBoard(
     people: [MIGUEL, ANA],
     permissions: { canManage: false, canAssign: true },
     ...overrides,
+  };
+}
+
+export function requirementFor(
+  id: string,
+  name: string,
+  itemIds: readonly string[],
+): Requirement {
+  return {
+    id,
+    kind: 'functional',
+    deliveryProjectId: 'dp-1',
+    workspaceId: 'g-1',
+    name,
+    description: null,
+    version: 1,
+    archivedAt: null,
+    createdAt: '2026-12-01T00:00:00.000Z',
+    updatedAt: '2026-12-01T00:00:00.000Z',
+    legacyChecklistId: null,
+    items: itemIds.map((itemId, position) => ({
+      id: itemId,
+      requirementId: id,
+      position,
+      title: 'Pay with a saved card',
+      acceptanceCriteria: null,
+      verificationType: 'manual',
+      testIdentifier: null,
+      progress: 'todo',
+      progressBy: null,
+      progressAt: null,
+      rowVersion: 4,
+      canSetProgress: true,
+      testCategories: [],
+    })),
+    progressCounts: { todo: itemIds.length, in_progress: 0, done: 0 },
   };
 }

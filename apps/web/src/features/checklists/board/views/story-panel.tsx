@@ -18,8 +18,10 @@ import {
   type ProjectBoard,
 } from '../../model/board-rules';
 import type { BacklogPriority } from '../../model/requirement-types';
+import type { ProjectRequirementsViewModel } from '../../requirements';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { CloseIcon } from './board-icons';
+import { StoryDetails, StoryEditor, storyRecord } from './story-details';
 
 type PanelProps = Readonly<{
   vm: ProjectBoardViewModel;
@@ -112,28 +114,33 @@ function ScheduleFields({ vm, board, card }: PanelProps) {
   );
 }
 
-function testCaseText(count: number): string {
-  if (count === 0) return 'No test cases yet.';
-  return count === 1 ? '1 test case.' : `${String(count)} test cases.`;
-}
-
 export function StoryPanel({
   vm,
   board,
   card,
-  onOpenChecklists,
-}: PanelProps & Readonly<{ onOpenChecklists: () => void }>) {
+  deliveryProjectId,
+  requirements,
+}: PanelProps &
+  Readonly<{
+    deliveryProjectId: string;
+    requirements: ProjectRequirementsViewModel;
+  }>) {
   const root = useRef<HTMLElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const label = cardLabel(card);
+  const story = storyRecord(requirements, card);
+  const canEdit =
+    board.permissions.canManage && board.iteration.status === 'active';
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     close.current?.focus();
     return () => opener?.focus();
   }, []);
-  useDismiss(true, root, () => vm.open(null));
+  useDismiss(true, root, () => {
+    if (!root.current?.querySelector('form')) vm.open(null);
+  });
 
   return createPortal(
     <aside
@@ -171,22 +178,22 @@ export function StoryPanel({
         <PlaceFields vm={vm} board={board} card={card} />
         <ScheduleFields vm={vm} board={board} card={card} />
       </div>
-      <h3 className="story-panel__label">Acceptance criteria</h3>
-      <p className="story-panel__text">
-        {card.acceptanceCriteria ?? 'None written yet.'}
-      </p>
-      <h3 className="story-panel__label">Testing</h3>
-      <p className="story-panel__text">{testCaseText(card.testCaseCount)}</p>
-      <button
-        type="button"
-        className="ghost-button story-panel__link"
-        onClick={() => {
-          vm.open(null);
-          onOpenChecklists();
-        }}
-      >
-        Open in Checklists
-      </button>
+      {story && canEdit ? (
+        <StoryEditor
+          story={story}
+          requirements={requirements}
+          onChanged={vm.reload}
+          onDeleted={() => {
+            vm.open(null);
+            vm.reload();
+          }}
+        />
+      ) : null}
+      <StoryDetails
+        deliveryProjectId={deliveryProjectId}
+        card={card}
+        story={story}
+      />
     </aside>,
     document.body,
   );

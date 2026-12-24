@@ -6,13 +6,22 @@ import { useState } from 'react';
 
 import { LoadingRows } from '@/features/groups/workspace';
 
+import type { AppRole } from '@/shared/api/contracts';
+
+import { boardGroups } from '../../model/board-list-rules';
 import {
   canDrop,
-  versionTitle,
   type BoardCard,
   type BoardColumn,
   type ProjectBoard,
 } from '../../model/board-rules';
+import {
+  ArchiveRequirementDialog,
+  RequirementDialog,
+  useProjectRequirementsViewModel,
+  useRequirementDialogViewModel,
+} from '../../requirements';
+import { useBoardView } from '../view-models/use-board-view';
 import {
   useProjectBoardViewModel,
   type ProjectBoardViewModel,
@@ -20,118 +29,13 @@ import {
 import { AddStoryDialog } from './add-story-dialog';
 import { BoardCardItem } from './board-card';
 import { CloseIcon, PlusIcon } from './board-icons';
+import { BoardList } from './board-list';
+import { BoardNote } from './board-note';
+import { BoardToolbar } from './board-toolbar';
 import { ColumnsDialog } from './columns-dialog';
 import { StoryPanel } from './story-panel';
 
-type Dialog = 'columns' | 'story' | null;
-
-function BoardToolbar({
-  vm,
-  board,
-  onOpen,
-}: Readonly<{
-  vm: ProjectBoardViewModel;
-  board: ProjectBoard;
-  onOpen: (dialog: Dialog) => void;
-}>) {
-  const { filters, setFilters } = vm;
-  const active = board.iteration.status === 'active';
-  return (
-    <div className="board-toolbar">
-      <h2 className="board-toolbar__title">
-        {versionTitle(board.iteration.versionLabel)}
-      </h2>
-      <input
-        type="search"
-        className="hier-input board-toolbar__search"
-        aria-label="Search stories"
-        placeholder="Search stories"
-        value={filters.search}
-        onChange={(event) => setFilters({ search: event.target.value })}
-      />
-      <button
-        type="button"
-        className="board-toggle"
-        aria-pressed={filters.mine}
-        onClick={() => setFilters({ mine: !filters.mine })}
-      >
-        My stories
-      </button>
-      <select
-        className="hier-select board-toolbar__feature"
-        aria-label="Feature"
-        value={filters.featureId}
-        onChange={(event) => setFilters({ featureId: event.target.value })}
-      >
-        <option value="">All Features</option>
-        {board.features.map((feature) => (
-          <option key={feature.id} value={feature.id}>
-            {feature.name}
-          </option>
-        ))}
-      </select>
-      {board.permissions.canManage ? (
-        <span className="board-toolbar__actions">
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => onOpen('columns')}
-          >
-            Edit columns
-          </button>
-          {active && board.features.length > 0 ? (
-            <button
-              type="button"
-              className="primary-button"
-              onClick={() => onOpen('story')}
-            >
-              <PlusIcon />
-              Add story
-            </button>
-          ) : null}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-function BoardNote({
-  board,
-  shown,
-  onOpenChecklists,
-}: Readonly<{
-  board: ProjectBoard;
-  shown: number;
-  onOpenChecklists: () => void;
-}>) {
-  if (board.iteration.status !== 'active') {
-    return (
-      <p className="board-note" role="status">
-        This version is delivered, so its stories no longer move.
-      </p>
-    );
-  }
-  if (board.cards.length === 0) {
-    return (
-      <p className="board-note" role="status">
-        No stories yet. Stories belong to a Feature.{' '}
-        <button
-          type="button"
-          className="inline-link"
-          onClick={onOpenChecklists}
-        >
-          Open Checklists
-        </button>
-      </p>
-    );
-  }
-  if (shown > 0) return null;
-  return (
-    <p className="board-note" role="status">
-      No story matches these filters.
-    </p>
-  );
-}
+type Dialog = { kind: 'columns' } | { kind: 'story'; featureId: string } | null;
 
 function BoardColumnView({
   column,
@@ -197,121 +101,199 @@ function BoardColumnView({
   );
 }
 
+function BoardColumns({
+  vm,
+  board,
+  onAddColumn,
+}: Readonly<{
+  vm: ProjectBoardViewModel;
+  board: ProjectBoard;
+  onAddColumn: () => void;
+}>) {
+  const [dragging, setDragging] = useState<BoardCard | null>(null);
+  return (
+    <div className="board-columns">
+      {board.columns.map((column) => (
+        <BoardColumnView
+          key={column.id}
+          column={column}
+          cards={vm.cards.filter((card) => card.columnId === column.id)}
+          vm={vm}
+          dragging={dragging}
+          setDragging={setDragging}
+        />
+      ))}
+      {board.permissions.canManage ? (
+        <button
+          type="button"
+          className="board-columns__new"
+          aria-label="Add a column"
+          title="Add a column"
+          onClick={onAddColumn}
+        >
+          <PlusIcon />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function BoardError({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
+  if (!vm.error || vm.openCard) return null;
+  return (
+    <p className="board-error" role="alert">
+      {vm.error}
+      <button
+        type="button"
+        className="board-icon-button"
+        aria-label="Dismiss"
+        onClick={vm.dismissError}
+      >
+        <CloseIcon />
+      </button>
+    </p>
+  );
+}
+
 function BoardDialogs({
   vm,
   board,
   dialog,
+  onStoryAdded,
   onClose,
 }: Readonly<{
   vm: ProjectBoardViewModel;
   board: ProjectBoard;
   dialog: Dialog;
+  onStoryAdded: () => void;
   onClose: () => void;
 }>) {
-  if (dialog === 'columns')
+  if (dialog?.kind === 'columns')
     return (
       <ColumnsDialog board={board} onSave={vm.saveColumns} onClose={onClose} />
     );
-  if (dialog === 'story')
+  if (dialog?.kind === 'story')
     return (
       <AddStoryDialog
         features={board.features}
-        featureId={vm.filters.featureId}
-        onAdd={vm.addStory}
+        featureId={dialog.featureId}
+        onAdd={async (story) => {
+          const failure = await vm.addStory(story);
+          if (!failure) onStoryAdded();
+          return failure;
+        }}
         onClose={onClose}
       />
     );
   return null;
 }
 
+interface BoardProps {
+  deliveryProjectId: string;
+  appRole: AppRole | null | undefined;
+  onOpenHistory?: () => void;
+}
+
 function LoadedBoard({
   vm,
   board,
-  onOpenChecklists,
-}: Readonly<{
-  vm: ProjectBoardViewModel;
-  board: ProjectBoard;
-  onOpenChecklists: () => void;
-}>) {
-  const [dragging, setDragging] = useState<BoardCard | null>(null);
+  deliveryProjectId,
+  appRole,
+  onOpenHistory,
+}: Readonly<BoardProps & { vm: ProjectBoardViewModel; board: ProjectBoard }>) {
+  const [view, setView] = useBoardView();
   const [dialog, setDialog] = useState<Dialog>(null);
+  const requirements = useProjectRequirementsViewModel({
+    deliveryProjectId,
+    enabled: true,
+    appRole,
+  });
+  const features = useRequirementDialogViewModel({
+    deliveryProjectId,
+    onSaved: (saved) => {
+      requirements.applyRequirement(saved);
+      vm.reload();
+    },
+  });
+  const newFeature = () => features.openCreate('functional');
+  const addStory = (featureId: string) =>
+    setDialog({ kind: 'story', featureId });
+  const editColumns = () => setDialog({ kind: 'columns' });
   return (
     <>
-      <BoardToolbar vm={vm} board={board} onOpen={setDialog} />
-      {vm.error && !vm.openCard ? (
-        <p className="board-error" role="alert">
-          {vm.error}
-          <button
-            type="button"
-            className="board-icon-button"
-            aria-label="Dismiss"
-            onClick={vm.dismissError}
-          >
-            <CloseIcon />
-          </button>
-        </p>
-      ) : null}
+      <BoardToolbar
+        deliveryProjectId={deliveryProjectId}
+        vm={vm}
+        board={board}
+        view={view}
+        onView={(next) => {
+          vm.setFilters({ featureId: '' });
+          setView(next);
+        }}
+        actions={{
+          editColumns,
+          addStory: () => addStory(vm.filters.featureId),
+          newFeature,
+          imported: () => {
+            requirements.reload();
+            vm.reload();
+          },
+        }}
+      />
+      <BoardError vm={vm} />
       <BoardNote
+        deliveryProjectId={deliveryProjectId}
+        appRole={appRole}
         board={board}
         shown={vm.cards.length}
-        onOpenChecklists={onOpenChecklists}
+        onNewFeature={newFeature}
+        onOpenHistory={onOpenHistory}
       />
-      <div className="board-columns">
-        {board.columns.map((column) => (
-          <BoardColumnView
-            key={column.id}
-            column={column}
-            cards={vm.cards.filter((card) => card.columnId === column.id)}
-            vm={vm}
-            dragging={dragging}
-            setDragging={setDragging}
-          />
-        ))}
-        {board.permissions.canManage ? (
-          <button
-            type="button"
-            className="board-columns__new"
-            aria-label="Add a column"
-            title="Add a column"
-            onClick={() => setDialog('columns')}
-          >
-            <PlusIcon />
-          </button>
-        ) : null}
-      </div>
+      {view === 'board' ? (
+        <BoardColumns vm={vm} board={board} onAddColumn={editColumns} />
+      ) : (
+        <BoardList
+          groups={boardGroups(
+            board,
+            vm.cards,
+            [...requirements.functional, ...requirements.system],
+            vm.filters,
+          )}
+          board={board}
+          canEdit={
+            board.permissions.canManage && board.iteration.status === 'active'
+          }
+          dialog={features}
+          onOpen={vm.open}
+          onAddStory={addStory}
+        />
+      )}
       {vm.openCard ? (
         <StoryPanel
           key={vm.openCard.id}
           vm={vm}
           board={board}
           card={vm.openCard}
-          onOpenChecklists={onOpenChecklists}
+          deliveryProjectId={deliveryProjectId}
+          requirements={requirements}
         />
       ) : null}
       <BoardDialogs
         vm={vm}
         board={board}
         dialog={dialog}
+        onStoryAdded={requirements.reload}
         onClose={() => setDialog(null)}
       />
+      <RequirementDialog vm={features} />
+      <ArchiveRequirementDialog vm={features} />
     </>
   );
 }
 
-export function ProjectBoardPanel({
-  deliveryProjectId,
-  onOpenChecklists,
-}: Readonly<{ deliveryProjectId: string; onOpenChecklists: () => void }>) {
-  const vm = useProjectBoardViewModel(deliveryProjectId);
-  if (vm.board) {
-    return (
-      <LoadedBoard
-        vm={vm}
-        board={vm.board}
-        onOpenChecklists={onOpenChecklists}
-      />
-    );
-  }
+export function ProjectBoardPanel(props: Readonly<BoardProps>) {
+  const vm = useProjectBoardViewModel(props.deliveryProjectId);
+  if (vm.board) return <LoadedBoard {...props} vm={vm} board={vm.board} />;
   if (vm.status === 'loading') return <LoadingRows rows={3} />;
   return (
     <div className="hier-state" role="alert">
