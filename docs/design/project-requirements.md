@@ -298,7 +298,7 @@ The Audit tab answers who did what, to which story or repository, when, and why.
 | `search` | events whose text, pull request title or story title contains it |
 | `limit`, `before` | 50 events a page by default, 100 at most, and the cursor of the page before |
 
-Each event has a `subject` (the story's title, recorded with the event or looked up for an older one) and a `repository` name. The first page also lists the people and repositories to filter by, and reads new GitHub activity for each repository. The web app exports the events that match the filters as CSV, the newest 2,000 at most.
+Each event has a `subject` (the story's title, recorded with the event or looked up for an older one) and a `repository` name. The first page also lists the people (with photo and role) and repositories to filter by, and reads new GitHub activity for each repository. The web app shows a table with the user, the action, the description, the reference (Feature, pull request, version or repository) and the date and time. An event keeps the role its user had when it was recorded (`actorRole`); events without one show the role held now. The web app exports the events that match the filters as CSV, the newest 2,000 at most.
 
 Assigning a story records `project.story.assigned`. Moving it between two columns of one stage records `project.story.moved`, and a move into another stage records `qa.requirement.progress_changed`. Events are recorded only while `AUDIT_EVENTS_ENABLED` is `true`.
 

@@ -58,6 +58,7 @@ function directoryUser(overrides: Partial<DirectoryUser>): DirectoryUser {
     effectiveRole: 'member',
     archived: false,
     internal: false,
+    avatarUrl: null,
     ...overrides,
   };
 }

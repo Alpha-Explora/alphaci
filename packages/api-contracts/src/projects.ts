@@ -3,6 +3,7 @@ import type {
   DeploymentProvisioningResult,
 } from './deployment-provisioning.js';
 import type { OnpremAssignmentRequestConfig } from './onprem.js';
+import type { AppRole } from './session.js';
 import type { DeploymentTargetSummary } from './deployment-targets.js';
 import type { EnvVarMetadata } from './env-vars.js';
 import type {
@@ -172,6 +173,8 @@ export type ProjectAuditCategory =
 export interface ProjectAuditPerson {
   id: string;
   login: string;
+  avatarUrl: string | null;
+  role: AppRole;
 }
 
 export interface ProjectAuditRepository {

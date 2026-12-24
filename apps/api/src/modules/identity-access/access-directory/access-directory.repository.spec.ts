@@ -7,6 +7,7 @@ const makeRepository = (query: jest.Mock) =>
 const userRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'user-1',
   login: 'tone',
+  avatar_url: 'https://example.com/tone.png',
   app_role: 'member',
   platform_admin: false,
   archived: false,
@@ -59,6 +60,7 @@ describe('AccessDirectoryRepository', () => {
       {
         id: 'user-1',
         login: 'tone',
+        avatarUrl: 'https://example.com/tone.png',
         appRole: 'lead',
         effectiveRole: 'admin',
         archived: false,
@@ -67,6 +69,7 @@ describe('AccessDirectoryRepository', () => {
       {
         id: 'user-2',
         login: 'tone',
+        avatarUrl: 'https://example.com/tone.png',
         appRole: 'member',
         effectiveRole: 'member',
         archived: false,

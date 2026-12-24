@@ -72,6 +72,32 @@ describe('AuditEventsRepository', () => {
     );
   });
 
+  it.each([
+    [
+      'records the role held at the time',
+      Promise.resolve([{ effectiveRole: 'lead' }]),
+      '{"actorRole":"lead","a":1}',
+    ],
+    [
+      'still records the event when the role cannot be read',
+      Promise.reject(new Error('down')),
+      '{"a":1}',
+    ],
+  ])('%s', async (_label, users, metadata) => {
+    (directory.findUsers as jest.Mock).mockReturnValueOnce(users);
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'event-1', metadata_json: '{}' }],
+    });
+    await repository.create({
+      actorUserId: 'user-9',
+      eventCode: 'x',
+      message: 'x',
+      metadata: { a: 1 },
+    });
+    const [, params] = query.mock.calls.at(-1) as [string, unknown[]];
+    expect(params[5]).toBe(metadata);
+  });
+
   describe('an event that names a Project deleted before delivery', () => {
     const projectDeleted = () =>
       Object.assign(new Error('violates foreign key constraint'), {

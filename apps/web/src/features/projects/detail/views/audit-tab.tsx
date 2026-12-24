@@ -5,8 +5,8 @@ import './audit-tab.css';
 import { useId, useState } from 'react';
 
 import type { ProvisionedProject } from '@/features/projects';
+import type { ProjectAuditPerson } from '@/shared/api/contracts';
 
-import { auditClock, auditDays } from '../model/audit-day-rules';
 import {
   auditAbsoluteTime,
   auditEmptyMessage,
@@ -14,6 +14,7 @@ import {
   pushCommitsToggleLabel,
   type AuditRow,
 } from '../model/audit-event-rules';
+import { auditActor, auditClock, auditDate } from '../model/audit-person-rules';
 import type { ProjectAuditViewModel } from '../view-models/use-project-audit-view-model';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { AuditToolbar } from './audit-toolbar';
@@ -38,24 +39,6 @@ export function AuditTab({
   );
 }
 
-function LoadingRows() {
-  return (
-    <ul
-      className="audit-trail__list"
-      aria-busy="true"
-      aria-label="Loading audit events"
-    >
-      {[0, 1, 2].map((key) => (
-        <li
-          key={key}
-          className="audit-trail__row audit-trail__row--skeleton"
-          aria-hidden="true"
-        />
-      ))}
-    </ul>
-  );
-}
-
 function AuditBody({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
   if (audit.status === 'error') {
     return (
@@ -64,7 +47,16 @@ function AuditBody({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
       </p>
     );
   }
-  if (audit.status === 'loading') return <LoadingRows />;
+  if (audit.status === 'loading') {
+    return (
+      <div
+        className="audit-trail__loading"
+        aria-busy="true"
+        aria-label="Loading audit events"
+        role="status"
+      />
+    );
+  }
   if (audit.rows.length === 0) {
     return (
       <p
@@ -76,65 +68,89 @@ function AuditBody({ audit }: Readonly<{ audit: ProjectAuditViewModel }>) {
     );
   }
   return (
-    <div className="audit-trail__days" aria-busy={audit.refreshing}>
-      {auditDays(audit.rows, new Date(audit.readAt)).map((day) => (
-        <section key={day.key} aria-label={day.label}>
-          <h3 className="audit-trail__day">{day.label}</h3>
-          <ol className="audit-trail__list">
-            {day.rows.map((row) => (
-              <AuditEventRow
-                key={row.id}
-                row={row}
-                named={audit.repositories.length > 1}
-              />
-            ))}
-          </ol>
-        </section>
-      ))}
+    <>
+      <table
+        className="audit-trail__table"
+        aria-labelledby="audit-trail-title"
+        aria-busy={audit.refreshing}
+      >
+        <thead>
+          <tr>
+            <th scope="col">User</th>
+            <th scope="col">Action</th>
+            <th scope="col">Description</th>
+            <th scope="col">Reference</th>
+            <th scope="col">Date and time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {audit.rows.map((row) => (
+            <AuditEventRow key={row.id} row={row} people={audit.people} />
+          ))}
+        </tbody>
+      </table>
       <LoadMore audit={audit} />
-    </div>
+    </>
+  );
+}
+
+function ActorCell({
+  row,
+  people,
+}: Readonly<{ row: AuditRow; people: readonly ProjectAuditPerson[] }>) {
+  const { name, role, avatarUrl } = auditActor(row, people);
+  return (
+    <td className="audit-trail__user">
+      <span className="audit-trail__photo" aria-hidden="true">
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" loading="lazy" />
+        ) : (
+          name.slice(0, 1).toUpperCase()
+        )}
+      </span>
+      <span className="audit-trail__who">
+        <span className="audit-trail__actor">{name}</span>
+        {role ? <small>{role}</small> : null}
+      </span>
+    </td>
   );
 }
 
 function AuditEventRow({
   row,
-  named,
-}: Readonly<{ row: AuditRow; named: boolean }>) {
+  people,
+}: Readonly<{ row: AuditRow; people: readonly ProjectAuditPerson[] }>) {
   return (
-    <li
+    <tr
       className="audit-trail__row"
       data-event={row.eventCode}
       data-scope={row.scope}
-      data-trouble={row.trouble || undefined}
     >
-      <time dateTime={row.createdAt} title={auditAbsoluteTime(row.createdAt)}>
-        {auditClock(row.createdAt)}
-      </time>
-      <span className="audit-trail__actor">{row.actor}</span>
-      <div className="audit-trail__body">
-        <p className="audit-trail__what">
-          <strong className="audit-trail__label">{row.label}</strong>
-          {row.detail ? (
-            <span className="audit-trail__detail">{row.detail}</span>
-          ) : null}
-        </p>
+      <ActorCell row={row} people={people} />
+      <td className="audit-trail__action" data-tone={row.tone}>
+        {row.action}
+      </td>
+      <td className="audit-trail__description">
+        {row.title ? (
+          <span className="audit-trail__title">{row.title}</span>
+        ) : null}
+        {row.detail ? <small>{row.detail}</small> : null}
         {row.commits.length > 0 ? <PushCommits row={row} /> : null}
-      </div>
-      <span className="audit-trail__from">
-        {named && row.repository ? <span>{row.repository}</span> : null}
-        {row.scope === 'github' ? (
-          <span
-            className="audit-trail__source"
-            title="Read from GitHub, not done in AlphaCI"
-          >
-            GitHub
-          </span>
-        ) : null}
+      </td>
+      <td className="audit-trail__reference">
+        {row.reference}
         {row.restored ? (
-          <span title="Recovered after it was first missed">Restored</span>
+          <small title="Recovered after it was first missed">Restored</small>
         ) : null}
-      </span>
-    </li>
+      </td>
+      <td className="audit-trail__when">
+        <time dateTime={row.createdAt} title={auditAbsoluteTime(row.createdAt)}>
+          {auditDate(row.createdAt)}
+          <small>{auditClock(row.createdAt)}</small>
+        </time>
+      </td>
+    </tr>
   );
 }
 
@@ -150,7 +166,7 @@ function PushCommits({ row }: Readonly<{ row: AuditRow }>) {
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
       >
-        {pushCommitsToggleLabel(row.commits.length + row.moreCommits, open)}
+        {pushCommitsToggleLabel(open)}
       </button>
       {open ? (
         <ul className="audit-trail__commits" id={listId}>

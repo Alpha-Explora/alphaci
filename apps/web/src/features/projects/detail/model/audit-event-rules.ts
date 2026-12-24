@@ -6,7 +6,12 @@ import type {
   ProjectAuditRepository,
 } from '@/shared/api/contracts';
 
-import { auditDetail, isTrouble, storyChangeLabel } from './audit-detail-rules';
+import {
+  auditAction,
+  auditReference,
+  type AuditAction,
+} from './audit-action-rules';
+import { metaNumber, metaText, type AuditMetadata } from './audit-label-rules';
 import { commitTitle } from './commit-list-rules';
 
 export const AUDIT_PAGE_SIZE = 50;
@@ -19,14 +24,13 @@ export interface AuditPushCommit {
   title: string;
 }
 
-export interface AuditRow {
+export interface AuditRow extends AuditAction {
   id: string;
   eventCode: string;
-  label: string;
-  detail: string | null;
-  trouble: boolean;
-  repository: string | null;
-  actor: string;
+  reference: string | null;
+  actorId: string | null;
+  actorLogin: string | null;
+  actorRole: string | null;
   createdAt: string;
   scope: AuditScope;
   restored: boolean;
@@ -45,169 +49,13 @@ export interface AuditPage {
   repositories: ProjectAuditRepository[];
 }
 
-const EVENT_LABELS: Readonly<Record<string, string>> = {
-  project_created: 'Repository created',
-  'project.updated': 'Repository settings updated',
-  project_deleted_webhook: 'Repository removed on GitHub',
-  project_deleted_reconciliation: 'Repository removed',
-  project_sync_completed: 'Snapshot synced',
-  project_snapshot_synced: 'Snapshot synced',
-  project_github_repo_deleted: 'GitHub repository deleted',
-  project_github_repo_delete_failed: 'GitHub repository could not be deleted',
-  project_github_repo_delete_rejected: 'GitHub repository delete refused',
-  project_github_repo_delete_missing_scope:
-    'GitHub repository delete needs more access',
-  project_sonar_project_deleted: 'SonarCloud project deleted',
-  project_sonar_project_delete_failed:
-    'SonarCloud project could not be deleted',
-  deployment_target_created: 'Hosting service added',
-  deployment_target_failed: 'Hosting service setup failed',
-  deployment_target_updated: 'Hosting service updated',
-  deployment_target_synced: 'Hosting service synced',
-  deployment_target_detached: 'Hosting service detached',
-  deployment_target_ci_secrets_reinstalled: 'Deployment secrets reinstalled',
-  deployment_target_rolled_back: 'Deployment rolled back',
-  deployment_target_rollback_resumed: 'Deploys resumed after a rollback',
-  deployment_provider_resources_deleted: 'Hosting resources deleted',
-  env_vars_provisioned: 'Environment variables set',
-  env_var_removed: 'Environment variable removed',
-  ci_token_rotated: 'CI token rotated',
-  drift_detected: 'Drift detected',
-  drift_repair_completed: 'Drift repaired',
-  quota_blocked: 'Blocked by a usage limit',
-  repository_branch_created: 'Branch created',
-  project_disconnected: 'Repository disconnected',
-  deployment_release_failed: 'Release failed',
-  visual_baselines_approved: 'Reference screenshots approved',
-  browser_tests_pull_request_created: 'Browser tests pull request opened',
-  pull_request_created: 'Pull request opened',
-  pull_request_merged: 'Pull request merged',
-  workflow_pr_created: 'Workflow update pull request opened',
-  'qa.run.created': 'QA testing started',
-  'qa.run.signed_off': 'QA testing signed off',
-  'qa.run.reopened': 'QA testing reopened',
-  'qa.item.status_changed': 'QA result changed',
-  'qa.item.failed': 'QA failed a story',
-  'qa.item.po_accepted': 'Product owner accepted a story',
-  'qa.item.po_rejected': 'Product owner sent a story back',
-  'qa.item.attachment_added': 'Screenshot added',
-  'qa.item.attachment_removed': 'Screenshot removed',
-  'qa.iteration.started': 'Version started',
-  'qa.iteration.delivered': 'Version delivered',
-  'project.story.assigned': 'Story assigned',
-  'project.story.moved': 'Story moved',
-  'project.board.columns_changed': 'Board columns changed',
-  'qa.item.returned_to_dev': 'QA item returned to development',
-  'qa.item.blocked': 'QA item blocked',
-  'qa.item.retest_requested': 'Re-test requested',
-  'qa.automation.dispatched': 'Automated tests started',
-  'qa.promotion.merged': 'Merged to main',
-  'qa.promotion.override_merged': 'Merged to main without every check',
-  'qa.requirement.created': 'Requirement added',
-  'qa.requirement.updated': 'Requirement updated',
-  'qa.requirement.archived': 'Requirement archived',
-  'qa.requirement.progress_changed': 'Story progress changed',
-  'qa.requirement.test_cases_changed': 'Test cases changed',
-  'qa.checklist.created': 'Checklist created',
-  'qa.checklist.updated': 'Checklist updated',
-  'qa.checklist.shared': 'Checklist shared',
-  'qa.checklist.archived': 'Checklist archived',
-  'hierarchy.delivery_project.created': 'Project created',
-  'hierarchy.delivery_project.updated': 'Project updated',
-  'hierarchy.delivery_project.archived': 'Project archived',
-  'hierarchy.delivery_project.reopened': 'Project reopened',
-  'hierarchy.delivery_project.deleted': 'Project deleted',
-  'hierarchy.delivery_project.member_added': 'Person added to the Project',
-  'hierarchy.delivery_project.member_removed':
-    'Person removed from the Project',
-  'hierarchy.repository.created': 'Repository added to the team',
-  'hierarchy.repository.renamed': 'Repository renamed',
-  'hierarchy.repository.archived': 'Repository archived',
-  'hierarchy.repository.moved': 'Repository moved to another Project',
-  'hierarchy.configuration.variable_written': 'Repository variable saved',
-  'hierarchy.configuration.variable_deleted': 'Repository variable deleted',
-  'hierarchy.configuration.secret_written': 'Repository secret saved',
-  'hierarchy.configuration.secret_deleted': 'Repository secret deleted',
-};
-
-const FAMILY_LABELS: ReadonlyArray<readonly [prefix: string, label: string]> = [
-  ['qa.checklist.', 'Checklist changed'],
-  ['qa.requirement.', 'Requirement changed'],
-  ['qa.run.', 'QA testing changed'],
-  ['qa.item.', 'QA item changed'],
-  ['hierarchy.delivery_project.', 'Project changed'],
-  ['hierarchy.repository.', 'Repository changed'],
-  ['hierarchy.group.', 'Team changed'],
-  ['hierarchy.assignment.', 'Developer access changed'],
-  ['hierarchy.configuration.', 'Repository configuration changed'],
-  ['deployment_target_', 'Hosting service changed'],
-  ['github.pull_request.', 'Pull request activity on GitHub'],
-  ['github.', 'GitHub activity'],
-];
-
-function humanizeCode(code: string): string {
-  const words = code.replace(/[._]+/g, ' ').trim();
-  if (!words) return 'Activity';
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-export function auditEventLabel(
-  eventCode: string,
-  message: string | null | undefined,
-): string {
-  const known = EVENT_LABELS[eventCode];
-  if (known) return known;
-  const family = FAMILY_LABELS.find(([prefix]) => eventCode.startsWith(prefix));
-  if (family) return family[1];
-  const text = message?.trim();
-  return text || humanizeCode(eventCode);
-}
-
-export function auditActorLabel(actorLogin: string | null | undefined): string {
-  const login = actorLogin?.trim();
-  return login || 'System';
-}
-
-type Metadata = Readonly<Record<string, unknown>>;
-
-function metaText(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value.trim() : null;
-}
-
-function wholeNumber(value: unknown, min: number): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= min
-    ? value
-    : null;
-}
-
-function pullRequestRef(meta: Metadata): string {
-  const number = wholeNumber(meta.number, 1);
-  return number === null ? 'a pull request' : `pull request #${number}`;
-}
-
-function withPart(base: string, joiner: string, part: string | null): string {
-  return part ? `${base}${joiner}${part}` : base;
-}
-
-function reviewState(meta: Metadata): string | null {
-  const state = metaText(meta.state);
-  return state ? state.replace(/[_-]+/g, ' ').toLowerCase() : null;
-}
-
-function refName(meta: Metadata): string | null {
-  const ref =
-    metaText(meta.ref) ??
-    metaText(meta.branch) ??
-    metaText(meta.tag) ??
-    metaText(meta.name);
-  return ref ? ref.replace(/^refs\/(heads|tags)\//, '') : null;
-}
-
-export function auditPushCommits(meta: Metadata): AuditPushCommit[] {
+export function auditPushCommits(meta: AuditMetadata): AuditPushCommit[] {
   const listed = Array.isArray(meta.commits) ? meta.commits : [];
   return listed.flatMap((value): AuditPushCommit[] => {
     const raw =
-      typeof value === 'object' && value !== null ? (value as Metadata) : {};
+      typeof value === 'object' && value !== null
+        ? (value as AuditMetadata)
+        : {};
     const sha = metaText(raw.sha);
     if (!sha) return [];
     return [
@@ -218,54 +66,6 @@ export function auditPushCommits(meta: Metadata): AuditPushCommit[] {
       },
     ];
   });
-}
-
-function pushSize(meta: Metadata): number | null {
-  const size = wholeNumber(meta.size, 0);
-  if (size !== null) return size;
-  const listed = auditPushCommits(meta).length;
-  return listed > 0 ? listed : null;
-}
-
-function pushLabel(meta: Metadata): string {
-  const verb = meta.forced === true ? 'Force-pushed' : 'Pushed';
-  const size = pushSize(meta);
-  const what = size ? `${verb} ${size} commit${size === 1 ? '' : 's'}` : verb;
-  return withPart(what, ' to ', metaText(meta.branch));
-}
-
-function reviewLabel(meta: Metadata): string {
-  const state = reviewState(meta);
-  return withPart(
-    `Reviewed ${pullRequestRef(meta)}`,
-    '',
-    state ? ` (${state})` : null,
-  );
-}
-
-const GITHUB_LABELS: Readonly<Record<string, (meta: Metadata) => string>> = {
-  'github.push': pushLabel,
-  'github.pull_request.opened': (meta) =>
-    withPart(`Opened ${pullRequestRef(meta)}`, ': ', metaText(meta.title)),
-  'github.pull_request.merged': (meta) =>
-    withPart(`Merged ${pullRequestRef(meta)}`, ' into ', metaText(meta.base)),
-  'github.pull_request.closed': (meta) => `Closed ${pullRequestRef(meta)}`,
-  'github.pull_request.reopened': (meta) => `Reopened ${pullRequestRef(meta)}`,
-  'github.pull_request.reviewed': reviewLabel,
-  'github.branch.created': (meta) =>
-    withPart('Created branch', ' ', refName(meta)),
-  'github.branch.deleted': (meta) =>
-    withPart('Deleted branch', ' ', refName(meta)),
-  'github.tag.created': (meta) => withPart('Created tag', ' ', refName(meta)),
-  'github.tag.deleted': (meta) => withPart('Deleted tag', ' ', refName(meta)),
-};
-
-export function githubEventLabel(
-  eventCode: string,
-  metadata: Metadata | null | undefined,
-): string | null {
-  const label = GITHUB_LABELS[eventCode];
-  return label ? label(metadata ?? {}) : null;
 }
 
 const MINUTE = 60_000;
@@ -291,29 +91,13 @@ export function auditAbsoluteTime(iso: string): string {
   }).format(at);
 }
 
-function text(value: unknown): string | null {
-  return typeof value === 'string' && value.trim() ? value : null;
-}
-
-function describe(
-  event: ProjectAuditEvent,
-): Pick<AuditRow, 'label' | 'detail'> {
-  const { eventCode, message, metadata } = event;
-  const github = githubEventLabel(eventCode, metadata);
-  if (github) return { label: github, detail: null };
-  const label =
-    storyChangeLabel(eventCode, metadata) ??
-    auditEventLabel(eventCode, text(message));
-  return { label, detail: auditDetail(event, label) };
-}
-
 function pushCommitsOf(
   eventCode: string,
-  metadata: Metadata,
+  metadata: AuditMetadata,
 ): Pick<AuditRow, 'commits' | 'moreCommits'> {
   if (eventCode !== 'github.push') return { commits: [], moreCommits: 0 };
   const commits = auditPushCommits(metadata);
-  const size = wholeNumber(metadata.size, 0) ?? commits.length;
+  const size = metaNumber(metadata.size) ?? commits.length;
   return { commits, moreCommits: Math.max(0, size - commits.length) };
 }
 
@@ -322,10 +106,11 @@ function rowFrom(event: ProjectAuditEvent): AuditRow {
   return {
     id: event.id,
     eventCode,
-    ...describe(event),
-    trouble: isTrouble(eventCode, metadata),
-    repository: event.repository ?? null,
-    actor: auditActorLabel(event.actorLogin ?? text(metadata.githubLogin)),
+    ...auditAction(event),
+    reference: auditReference(event),
+    actorId: event.actorUserId,
+    actorLogin: event.actorLogin ?? metaText(metadata.githubLogin),
+    actorRole: metaText(metadata.actorRole),
     createdAt: event.createdAt,
     scope: event.scope,
     restored: metadata.backfilledFromOutbox === true,
@@ -406,7 +191,6 @@ export function auditSyncButtonLabel(syncing: boolean): string {
   return syncing ? 'Syncing...' : 'Sync now';
 }
 
-export function pushCommitsToggleLabel(count: number, open: boolean): string {
-  if (open) return 'Hide commits';
-  return `${count} commit${count === 1 ? '' : 's'}`;
+export function pushCommitsToggleLabel(open: boolean): string {
+  return open ? 'Hide commits' : 'Show commits';
 }

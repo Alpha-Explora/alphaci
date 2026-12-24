@@ -107,8 +107,9 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
     expect(vm().repositories).toEqual([{ id: 'p1', name: 'shop-web' }]);
     expect(vm().rows.map((row) => row.id)).toEqual(['gh-1', 'a-1']);
     expect(vm().rows[0]).toMatchObject({
-      label: 'Pushed 2 commits to dev',
-      actor: 'ana-gh',
+      action: 'Pushed',
+      title: '2 commits to dev',
+      actorLogin: 'ana-gh',
       scope: 'github',
     });
   });

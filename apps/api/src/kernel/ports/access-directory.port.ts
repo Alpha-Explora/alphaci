@@ -18,6 +18,7 @@ export interface AccessScope {
 export interface DirectoryUser {
   readonly id: string;
   readonly login: string | null;
+  readonly avatarUrl: string | null;
   readonly appRole: PlatformAppRole;
   readonly effectiveRole: PlatformAppRole;
   readonly archived: boolean;

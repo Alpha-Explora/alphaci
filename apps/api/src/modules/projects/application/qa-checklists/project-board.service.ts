@@ -255,6 +255,7 @@ export class ProjectBoardService {
         deliveryProjectId: state.project.deliveryProjectId,
         itemId: story.id,
         itemTitle: story.title,
+        featureName: story.requirement_name,
         ...event.metadata,
       },
     });

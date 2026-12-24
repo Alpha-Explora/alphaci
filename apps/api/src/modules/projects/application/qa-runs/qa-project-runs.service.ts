@@ -642,6 +642,7 @@ export class QaProjectRunsService {
         {
           itemId,
           itemTitle: updated.title,
+          featureName: updated.requirement_name,
           fromStatus: item.status,
           toStatus: updated.status,
         },
@@ -931,7 +932,11 @@ export class QaProjectRunsService {
         project,
         actor.userId,
         run,
-        { itemId, itemTitle: item.title },
+        {
+          itemId,
+          itemTitle: item.title,
+          featureName: item.requirement_name,
+        },
       );
       return this.reload(project, run, role, actor);
     }
@@ -971,6 +976,7 @@ export class QaProjectRunsService {
       reason: 'po_rejected',
       itemId,
       itemTitle: item.title,
+      featureName: item.requirement_name,
     });
     await this.recordAudit(
       QA_RUN_EVENTS.poRejected,
@@ -980,6 +986,7 @@ export class QaProjectRunsService {
       {
         itemId,
         itemTitle: item.title,
+        featureName: item.requirement_name,
         fromStatus: item.status,
         toStatus: failed.status,
       },

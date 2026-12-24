@@ -87,7 +87,8 @@ export class AuditEventsRepository {
     private readonly accessDirectory: AccessDirectoryPort,
   ) {}
 
-  async create(input: CreateAuditEventInput): Promise<AuditEventRecord> {
+  async create(event: CreateAuditEventInput): Promise<AuditEventRecord> {
+    const input = await this.withActorRole(event);
     try {
       return await this.insertEvent(input);
     } catch (error) {
@@ -99,6 +100,19 @@ export class AuditEventsRepository {
       }
       throw error;
     }
+  }
+
+  private async withActorRole(
+    event: CreateAuditEventInput,
+  ): Promise<CreateAuditEventInput> {
+    if (!event.actorUserId) return event;
+    const role = await this.accessDirectory
+      .findUsers([event.actorUserId])
+      .then(([user]) => user?.effectiveRole)
+      .catch(() => undefined);
+    return role
+      ? { ...event, metadata: { actorRole: role, ...event.metadata } }
+      : event;
   }
 
   private async insertEvent(
@@ -234,7 +248,9 @@ export class AuditEventsRepository {
       result.rows.map(({ id }) => id),
     );
     return users
-      .flatMap(({ id, login }) => (login ? [{ id, login }] : []))
+      .flatMap(({ id, login, avatarUrl, effectiveRole }) =>
+        login ? [{ id, login, avatarUrl, role: effectiveRole }] : [],
+      )
       .sort((left, right) => left.login.localeCompare(right.login));
   }
 

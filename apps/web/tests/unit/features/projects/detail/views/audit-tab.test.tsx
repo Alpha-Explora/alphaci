@@ -81,7 +81,7 @@ function button(
 }
 
 describe('Audit tab', () => {
-  it('shows each event in words, its actor (or System), the time with the exact one on hover, under its day', async () => {
+  it('shows each event in words, who did it with their role, and the time with the exact one on hover', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [
@@ -90,35 +90,51 @@ describe('Audit tab', () => {
           id: 'ev-2',
           eventCode: 'qa.requirement.created',
           message: 'Added Feature Checkout.',
+          actorUserId: null,
           actorLogin: null,
           scope: 'project',
         }),
       ],
       next: null,
+      people: [
+        {
+          id: 'u-1',
+          login: 'ana',
+          avatarUrl: 'https://example.com/ana.png',
+          role: 'lead',
+        },
+      ],
     } as never);
     const container = await render();
     await poll(
-      () =>
-        container.querySelectorAll(
-          'li.audit-trail__row:not(.audit-trail__row--skeleton)',
-        ).length === 2,
+      () => container.querySelectorAll('tr.audit-trail__row').length === 2,
     );
 
     expect(repo.audit).toHaveBeenCalledWith('p1', { limit: 50 });
-    const rows = [...container.querySelectorAll('li.audit-trail__row')];
-    expect(rows[0].textContent).toContain('Pull request merged');
-    expect(rows[0].textContent).toContain('Merged pull request #12 into dev.');
-    expect(rows[0].textContent).toContain('ana');
+    const rows = [...container.querySelectorAll('tr.audit-trail__row')];
+    expect(
+      [...container.querySelectorAll('th')].map((head) => head.textContent),
+    ).toEqual(['User', 'Action', 'Description', 'Reference', 'Date and time']);
+    expect(rows[0].querySelector('.audit-trail__action')?.textContent).toBe(
+      'Merged',
+    );
+    expect(rows[0].querySelector('.audit-trail__who')?.textContent).toBe(
+      'anaProduct owner',
+    );
+    expect(rows[0].querySelector('img')?.getAttribute('src')).toBe(
+      'https://example.com/ana.png',
+    );
     const time = rows[0].querySelector('time')!;
     expect(time.getAttribute('dateTime')).toBe(
       '2026-10-01T10:00:00.000000+00:00',
     );
     expect(time.getAttribute('title')).toBeTruthy();
     expect(time.textContent).toMatch(/\d{2}/);
-    expect(container.querySelectorAll('.audit-trail__day')).toHaveLength(1);
 
     expect(rows[1].textContent).toContain('Requirement added');
-    expect(rows[1].textContent).toContain('System');
+    expect(rows[1].querySelector('.audit-trail__who')?.textContent).toBe(
+      'AlphaCISystem',
+    );
     expect(button(container, 'Load more')).toBeUndefined();
   });
 
@@ -154,7 +170,7 @@ describe('Audit tab', () => {
       limit: 50,
       before: CURSOR,
     });
-    expect(container.querySelectorAll('li.audit-trail__row')).toHaveLength(2);
+    expect(container.querySelectorAll('tr.audit-trail__row')).toHaveLength(2);
     expect(button(container, 'Load more')).toBeUndefined();
   });
 
@@ -176,7 +192,7 @@ describe('Audit tab', () => {
         container.textContent?.includes('Unable to load older audit events') ??
         false,
     );
-    expect(container.textContent).toContain('Pull request merged');
+    expect(container.textContent).toContain('Merged');
     expect(button(container, 'Load more')).toBeDefined();
   });
 
@@ -253,13 +269,11 @@ describe('Audit tab: GitHub activity', () => {
 
   function rowEls(container: HTMLElement) {
     return [
-      ...container.querySelectorAll<HTMLLIElement>(
-        'li.audit-trail__row:not(.audit-trail__row--skeleton)',
-      ),
+      ...container.querySelectorAll<HTMLTableRowElement>('tr.audit-trail__row'),
     ];
   }
 
-  it('words GitHub events, tags them GitHub and names the GitHub login', async () => {
+  it('words GitHub events and names the GitHub login', async () => {
     repo.audit.mockResolvedValue({
       enabled: true,
       items: [push, merged, event()],
@@ -269,19 +283,25 @@ describe('Audit tab: GitHub activity', () => {
     await poll(() => rowEls(container).length === 3);
 
     const [pushRow, prRow, appRow] = rowEls(container);
-    expect(pushRow.querySelector('.audit-trail__label')?.textContent).toContain(
-      'Pushed 3 commits to dev',
+    expect(pushRow.querySelector('.audit-trail__action')?.textContent).toBe(
+      'Pushed',
     );
-    expect(pushRow.querySelector('.audit-trail__source')?.textContent).toBe(
-      'GitHub',
+    expect(pushRow.querySelector('.audit-trail__title')?.textContent).toBe(
+      '3 commits to dev',
     );
-    expect(pushRow.querySelector('.audit-trail__actor')?.textContent).toBe(
-      'ana-gh',
+    expect(pushRow.querySelector('.audit-trail__who')?.textContent).toBe(
+      'ana-ghGitHub',
     );
-    expect(pushRow.querySelector('.audit-trail__detail')).toBeNull();
-    expect(prRow.textContent).toContain('Merged pull request #12 into uat');
+    expect(prRow.querySelector('.audit-trail__description')?.textContent).toBe(
+      'Checkoutinto uat',
+    );
+    expect(prRow.querySelector('.audit-trail__reference')?.textContent).toBe(
+      '#12',
+    );
     expect(prRow.querySelector('.audit-trail__actor')?.textContent).toBe('bo');
-    expect(appRow.querySelector('.audit-trail__source')).toBeNull();
+    expect(appRow.querySelector('.audit-trail__reference')?.textContent).toBe(
+      '',
+    );
   });
 
   it('expands a push to its commits, with the unlisted ones counted', async () => {
@@ -296,7 +316,7 @@ describe('Audit tab: GitHub activity', () => {
     const toggle = container.querySelector<HTMLButtonElement>(
       '.audit-trail__push-toggle',
     )!;
-    expect(toggle.textContent).toBe('3 commits');
+    expect(toggle.textContent).toBe('Show commits');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelector('.audit-trail__commits')).toBeNull();
 
@@ -334,7 +354,8 @@ describe('Audit tab: GitHub activity', () => {
     const container = await render();
     await poll(() => rowEls(container).length === 1);
     expect(
-      rowEls(container)[0].querySelector('.audit-trail__from')?.textContent,
+      rowEls(container)[0].querySelector('.audit-trail__reference')
+        ?.textContent,
     ).toBe('shop-api');
 
     await act(async () => button(container, 'Filter')!.click());

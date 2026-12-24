@@ -115,8 +115,13 @@ async function loadOlderPage(
 async function loadForExport(
   projectId: string,
   filters: AuditFilters,
-): Promise<{ rows: AuditRow[]; more: boolean }> {
+): Promise<{
+  rows: AuditRow[];
+  people: ProjectAuditPerson[];
+  more: boolean;
+}> {
   const rows: AuditRow[] = [];
+  const people: ProjectAuditPerson[] = [];
   let next: string | null = null;
   do {
     const response = await projectsRepository.audit(projectId, {
@@ -125,9 +130,10 @@ async function loadForExport(
     });
     const page = normalizeAuditPage(response);
     rows.push(...page.items);
+    people.push(...page.people);
     next = page.next;
   } while (next && rows.length < AUDIT_EXPORT_MAX);
-  return { rows, more: next !== null };
+  return { rows, people, more: next !== null };
 }
 
 const EMPTY_PAGE: AuditPage = {
@@ -246,10 +252,10 @@ function useAuditExport(projectId: string, filters: AuditFilters) {
     setExporting(true);
     setNote(null);
     try {
-      const { rows, more } = await loadForExport(projectId, filters);
+      const { rows, people, more } = await loadForExport(projectId, filters);
       downloadBlob(
         auditFileName(projectName, new Date()),
-        new Blob([auditCsv(rows)], { type: 'text/csv;charset=utf-8' }),
+        new Blob([auditCsv(rows, people)], { type: 'text/csv;charset=utf-8' }),
       );
       if (more)
         setNote(
