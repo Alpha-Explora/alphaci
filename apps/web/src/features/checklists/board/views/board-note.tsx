@@ -21,6 +21,7 @@ export function BoardNote({
   board,
   shown,
   onNewFeature,
+  onImport,
   onOpenHistory,
 }: Readonly<{
   deliveryProjectId: string;
@@ -28,6 +29,7 @@ export function BoardNote({
   board: ProjectBoard;
   shown: number;
   onNewFeature: () => void;
+  onImport: () => void;
   onOpenHistory?: () => void;
 }>) {
   if (board.iteration.status !== 'active') {
@@ -61,7 +63,12 @@ export function BoardNote({
         Start with a Feature: what this Project must do, told as User stories.{' '}
         <button type="button" className="inline-link" onClick={onNewFeature}>
           Add the first Feature
+        </button>{' '}
+        or{' '}
+        <button type="button" className="inline-link" onClick={onImport}>
+          import stories from a file
         </button>
+        .
       </Note>
     );
   }

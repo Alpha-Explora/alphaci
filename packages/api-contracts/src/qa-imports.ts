@@ -1,3 +1,5 @@
+import type { BacklogPriority } from './project-todos.js';
+
 export interface ImportSheet {
   name: string;
   headers: string[];
@@ -6,6 +8,14 @@ export interface ImportSheet {
 
 export interface QaImportPreviewResponse {
   sheets: ImportSheet[];
+}
+
+export interface ImportStoryRow {
+  feature: string;
+  title: string;
+  acceptanceCriteria: string | null;
+  priority: BacklogPriority | null;
+  dueDate: string | null;
 }
 
 export interface StoryImportResult {

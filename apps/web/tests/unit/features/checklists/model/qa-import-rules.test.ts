@@ -1,7 +1,9 @@
 import {
-  importRequirements,
+  hasBlankGroups,
   initialMapping,
   previewImport,
+  storyImportMessage,
+  storyRows,
 } from '../../../../../src/features/checklists/model/qa-import-rules';
 const sheet = {
   name: 'Features',
@@ -11,31 +13,103 @@ const sheet = {
     ['', 'Sign out', 'Login shown'],
   ],
 };
+const full = {
+  name: 'Backlog',
+  headers: ['Epic', 'Summary', 'Criteria', 'Priority', 'Due date'],
+  rows: [
+    ['Account', 'Sign in', '', 'HIGH', '2027-01-31T00:00:00.000Z'],
+    ['Account', 'Sign out', 'Login shown', '', ''],
+  ],
+};
+const preview = (rows: string[][]) =>
+  previewImport(
+    { ...full, rows },
+    initialMapping(full, 'requirements'),
+    'requirements',
+    false,
+  );
 describe('Grouped checklist imports', () => {
-  it('requires explicit carry-forward and preserves acceptance criteria in the batch', () => {
+  it('fills a blank Feature from the row above only when asked', () => {
     const mapping = initialMapping(sheet, 'requirements');
+    expect(hasBlankGroups(sheet, mapping)).toBe(true);
+    expect(hasBlankGroups(full, initialMapping(full, 'requirements'))).toBe(
+      false,
+    );
     expect(previewImport(sheet, mapping, 'requirements', false).errors).toEqual(
-      ['Row 3: Group and Title are required.'],
+      ['Row 3: Feature missing.'],
     );
     const result = previewImport(sheet, mapping, 'requirements', true);
     expect(result.errors).toEqual([]);
-    expect(importRequirements(result.rows)).toEqual([
+    expect(storyRows(result.rows)).toEqual([
       {
-        name: 'Account',
-        items: [
-          {
-            title: 'Sign in',
-            acceptanceCriteria: 'Profile shown',
-            verificationType: 'manual',
-          },
-          {
-            title: 'Sign out',
-            acceptanceCriteria: 'Login shown',
-            verificationType: 'manual',
-          },
-        ],
+        feature: 'Account',
+        title: 'Sign in',
+        acceptanceCriteria: 'Profile shown',
+        priority: null,
+        dueDate: null,
+      },
+      {
+        feature: 'Account',
+        title: 'Sign out',
+        acceptanceCriteria: 'Login shown',
+        priority: null,
+        dueDate: null,
       },
     ]);
+  });
+  it('reads the priority and the due date of a story', () => {
+    expect(storyRows(preview(full.rows).rows)).toEqual([
+      {
+        feature: 'Account',
+        title: 'Sign in',
+        acceptanceCriteria: null,
+        priority: 'high',
+        dueDate: '2027-01-31',
+      },
+      {
+        feature: 'Account',
+        title: 'Sign out',
+        acceptanceCriteria: 'Login shown',
+        priority: null,
+        dueDate: null,
+      },
+    ]);
+    expect(
+      preview([
+        ['Account', 'A', '', 'soon', ''],
+        ['Account', 'B', '', '', '31/01/2027'],
+        ['Account', 'C', '', '', '2027-02-31'],
+      ]).errors,
+    ).toEqual([
+      'Row 2: Priority must be low, medium, high or urgent.',
+      'Row 3: Write the due date as YYYY-MM-DD.',
+      'Row 4: Write the due date as YYYY-MM-DD.',
+    ]);
+  });
+  it('names the Feature that is too large and refuses too many', () => {
+    const rows = (features: number, stories: number) =>
+      Array.from({ length: features * stories }, (_, index) => [
+        `Feature ${String(index % features)}`,
+        `Story ${String(index)}`,
+      ]);
+    expect(preview(rows(1, 201)).errors).toEqual([
+      '"Feature 0" has more than 200 stories.',
+    ]);
+    expect(preview(rows(21, 1)).errors).toEqual([
+      'Import at most 20 Features at a time.',
+    ]);
+    expect(preview([]).errors).toEqual(['This sheet has no rows to import.']);
+  });
+  it('says what was added and what was already there', () => {
+    expect(storyImportMessage({ added: 5, skipped: 2, newFeatures: 1 })).toBe(
+      '5 stories added, with 1 new Feature. 2 were already on the Board and stay as before.',
+    );
+    expect(storyImportMessage({ added: 1, skipped: 1, newFeatures: 0 })).toBe(
+      '1 story added. 1 was already on the Board and stays as before.',
+    );
+    expect(storyImportMessage({ added: 0, skipped: 3, newFeatures: 0 })).toBe(
+      'Nothing to add. These 3 stories are already on the Board.',
+    );
   });
   it('rejects ambiguous column mappings, duplicates and overlong fields', () => {
     expect(
@@ -68,7 +142,7 @@ describe('Grouped checklist imports', () => {
         'requirements',
         false,
       ).errors[0],
-    ).toContain('length');
+    ).toBe('Row 2: User story is longer than 300 characters.');
   });
   it('groups test cases without interpreting statuses or formulas', () => {
     const cases = {

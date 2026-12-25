@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { qaImportRepository } from '../../data/qa-import-repository';
 import {
+  hasBlankGroups,
   importFileProblem,
   initialMapping,
   previewImport,
@@ -20,7 +21,6 @@ export function useQaImportViewModel(
   onImported: () => void,
 ) {
   const [open, setOpen] = useState(false);
-  const [fileName, setFileName] = useState('');
   const [sheets, setSheets] = useState<ImportSheet[]>([]);
   const [sheetIndex, setSheetIndex] = useState(0);
   const [mapping, setMapping] = useState<ImportMapping>({
@@ -42,7 +42,6 @@ export function useQaImportViewModel(
   async function upload(file: File) {
     if (busyRef.current) return;
     setSheets([]);
-    setFileName(file.name);
     setError(null);
     setSuccess(null);
     const problem = importFileProblem(file, mode);
@@ -100,7 +99,6 @@ export function useQaImportViewModel(
     open,
     show: () => {
       setSuccess(null);
-      setFileName('');
       setError(null);
       setSheets([]);
       setOpen(true);
@@ -108,12 +106,12 @@ export function useQaImportViewModel(
     close: () => {
       if (!busyRef.current) setOpen(false);
     },
-    fileName,
     sheets,
     sheetIndex,
     mapping,
     setMapping,
     carryGroup,
+    blankGroups: hasBlankGroups(sheets[sheetIndex], mapping),
     setCarryGroup,
     story,
     setStoryId,

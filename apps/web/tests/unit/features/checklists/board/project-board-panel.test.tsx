@@ -190,6 +190,23 @@ describe('reading the board', () => {
     );
   });
 
+  it('imports stories from the board and from an empty one', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    await settle(() => button('Import').click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Import stories',
+    );
+    act(() => root.unmount());
+    root = createRoot(host);
+    await mount(
+      projectBoard({ cards: [], features: [], permissions: MANAGER }),
+    );
+    await settle(() => button('import stories from a file').click());
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Download the template',
+    );
+  });
+
   it('explains a load failure and tries again', async () => {
     repo.get.mockRejectedValueOnce(
       Object.assign(new Error('x'), { status: 500 }),
