@@ -1,11 +1,11 @@
 {
-  "routeCount": 269,
+  "routeCount": 270,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "7efddfbc596988807cb0778e6aa5655fccb9103da9496dd550b9c97a7519bb00",
+  "referenceSha256": "6d9acd2b8ae1df5f6b3d05ba7e4c2c17590cad364db164dc9792232a203705b5",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "7efddfbc596988807cb0778e6aa5655fccb9103da9496dd550b9c97a7519bb00",
+  "baselineSha256": "6d9acd2b8ae1df5f6b3d05ba7e4c2c17590cad364db164dc9792232a203705b5",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -418,6 +418,12 @@
         "GET /api/v1/delivery-projects/{deliveryProjectId}/board",
         "PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}",
         "PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns"
+      ]
+    },
+    {
+      "reason": "Story import: Features and their stories from an Excel, CSV or TSV file, added to Features that already exist and skipping stories that are already there.",
+      "routes": [
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import"
       ]
     }
   ]

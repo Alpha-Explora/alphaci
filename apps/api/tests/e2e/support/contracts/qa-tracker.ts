@@ -6,6 +6,7 @@ import type {
   QaHistoryPage,
   QaImportPreviewResponse,
   SpecialAccessResponse,
+  StoryImportResult,
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
 
@@ -181,6 +182,12 @@ export const SpecialAccessResponseSchema = z.strictObject({
   specialAccess: z.array(z.enum(['qa_release', 'deployment_override'])),
 });
 
+export const StoryImportResultSchema = z.strictObject({
+  added: count,
+  skipped: count,
+  newFeatures: count,
+});
+
 export const _projectTodo: Matches<typeof ProjectTodoSchema, ProjectTodo> =
   true;
 export const _projectTodoList: Matches<
@@ -204,4 +211,8 @@ export const _importPreview: Matches<
 export const _specialAccess: Matches<
   typeof SpecialAccessResponseSchema,
   SpecialAccessResponse
+> = true;
+export const _storyImport: Matches<
+  typeof StoryImportResultSchema,
+  StoryImportResult
 > = true;

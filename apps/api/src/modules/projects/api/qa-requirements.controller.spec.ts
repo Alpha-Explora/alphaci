@@ -12,6 +12,7 @@ import { QaAutomationDispatchService } from '../application/qa-runs/qa-automatio
 import { QaProjectRunsService } from '../application/qa-runs/qa-project-runs.service';
 import { QaRequirementsService } from '../application/qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
+import { StoryImportService } from '../application/qa-checklists/story-import.service';
 import {
   DeliveryProjectQaMyItemsController,
   DeliveryProjectQaRunsController,
@@ -60,6 +61,11 @@ async function createApp() {
     dispatch: jest.fn().mockResolvedValue({ dispatched: [], failed: [] }),
   };
   const story = { itemId: ITEM, testCategories: [] };
+  const storyImport = {
+    importStories: jest
+      .fn()
+      .mockResolvedValue({ added: 1, skipped: 0, newFeatures: 0 }),
+  };
   const testCases = {
     createCategory: jest.fn().mockResolvedValue(story),
     updateCategory: jest.fn().mockResolvedValue(story),
@@ -80,6 +86,7 @@ async function createApp() {
     providers: [
       { provide: QaRequirementsService, useValue: requirements },
       { provide: QaTestCasesService, useValue: testCases },
+      { provide: StoryImportService, useValue: storyImport },
       { provide: QaProjectRunsService, useValue: projectRuns },
       { provide: QaAutomationDispatchService, useValue: dispatch },
     ],
@@ -106,7 +113,7 @@ async function createApp() {
     }),
   );
   await app.init();
-  return { app, requirements, projectRuns, dispatch, testCases };
+  return { app, requirements, projectRuns, dispatch, testCases, storyImport };
 }
 
 describe('requirements and Project run controllers', () => {
@@ -152,6 +159,34 @@ describe('requirements and Project run controllers', () => {
         items: [{ title: 'y', acceptanceCriteria: 'z'.repeat(4001) }],
       })
       .expect(400);
+  });
+
+  it('imports stories (201) from validated rows only', async () => {
+    const importPath = `/delivery-projects/${ID}/requirements/import`;
+    const row = {
+      feature: 'Checkout',
+      title: 'Pay by card',
+      priority: 'high',
+      dueDate: '2027-01-31',
+    };
+    await http()
+      .post(importPath)
+      .send({ rows: [row] })
+      .expect(201)
+      .expect({ added: 1, skipped: 0, newFeatures: 0 });
+    expect(fixture.storyImport.importStories).toHaveBeenCalledWith(
+      ID,
+      'user-1',
+      { rows: [row] },
+    );
+    for (const rows of [
+      [],
+      [{ ...row, progress: 'done' }],
+      [{ ...row, priority: 'soon' }],
+      [{ ...row, dueDate: '31/01/2027' }],
+      [{ ...row, title: 'x'.repeat(301) }],
+    ])
+      await http().post(importPath).send({ rows }).expect(400);
   });
 
   it('creates a batch (201) with the validated nested body; unknown fields are refused', async () => {

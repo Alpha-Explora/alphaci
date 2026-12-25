@@ -7,3 +7,9 @@ export interface ImportSheet {
 export interface QaImportPreviewResponse {
   sheets: ImportSheet[];
 }
+
+export interface StoryImportResult {
+  added: number;
+  skipped: number;
+  newFeatures: number;
+}
