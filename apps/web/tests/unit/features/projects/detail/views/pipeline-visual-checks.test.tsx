@@ -113,6 +113,7 @@ function run(id: number): WorkflowRunSummary {
     displayTitle: 'CI',
     headBranch: 'uat',
     headSha: 'aaaaaaa1',
+    workflowPath: null,
     event: 'push',
     status: 'completed',
     conclusion: 'success',

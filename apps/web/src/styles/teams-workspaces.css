@@ -856,29 +856,6 @@
   margin-top: 1.1rem;
 }
 
-.ws-runsection__head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.ws-runsection__branch {
-  margin: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-}
-
-.ws-runsection__count {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
 .ws-runsection__empty {
   margin: 0;
   font-size: 0.8rem;

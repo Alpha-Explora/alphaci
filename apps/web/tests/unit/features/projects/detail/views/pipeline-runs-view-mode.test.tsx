@@ -79,6 +79,7 @@ describe('PipelineRunsTab summary vs deep debug', () => {
           displayTitle: 'ci: add ALPHACI workflow',
           headBranch: 'dev',
           headSha: 'a98cf829',
+          workflowPath: null,
           event: 'push',
           status: 'completed',
           conclusion: 'failure',

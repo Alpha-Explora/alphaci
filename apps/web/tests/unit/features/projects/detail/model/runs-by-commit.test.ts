@@ -219,3 +219,45 @@ describe('groupRunsByCommit — the report must match the branch, not just the s
     expect(onUat[0]!.report).toBeNull();
   });
 });
+
+describe('a commit with no report', () => {
+  const outcome = (
+    id: number,
+    workflowPath: string,
+    conclusion: string | null,
+    minute: number,
+  ) => ({
+    id,
+    headSha: 'sha',
+    createdAt: `2026-12-01T00:0${String(minute)}:00Z`,
+    status: conclusion ? 'completed' : 'in_progress',
+    conclusion,
+    workflowPath,
+  });
+  const headline = (...runs: ReturnType<typeof outcome>[]) =>
+    commitHeadline(groupRunsByCommit(runs, [], 'dev')[0]!).tone;
+
+  it('fails when any workflow failed, whichever ran last', () => {
+    expect(
+      headline(
+        outcome(1, 'access.yml', 'failure', 1),
+        outcome(2, 'guard.yml', 'success', 2),
+      ),
+    ).toBe('failure');
+    expect(
+      headline(
+        outcome(1, 'access.yml', 'success', 1),
+        outcome(2, 'guard.yml', null, 2),
+      ),
+    ).toBe('running');
+  });
+
+  it('counts only the newest run of each workflow', () => {
+    expect(
+      headline(
+        outcome(1, 'access.yml', 'failure', 1),
+        outcome(2, 'access.yml', 'success', 2),
+      ),
+    ).toBe('success');
+  });
+});

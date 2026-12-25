@@ -1,7 +1,6 @@
 'use client';
 
 import { relativeTime } from '@/features/runs';
-import type { StageReport } from '@/shared/api/contracts';
 
 import {
   failureForJob,
@@ -15,8 +14,8 @@ import {
   githubStatusChip,
   runDuration,
   runEventLabel,
-  workflowRunLabel,
 } from '../../model/pipeline-run-card-rules';
+import type { WorkflowRow } from '../../model/pipeline-workflow-rules';
 import type { WorkflowRunSummary } from '../../view-models/use-pipeline-runs-view-model';
 import {
   useJobLogViewModel,
@@ -36,33 +35,32 @@ import {
 } from './workspace-states';
 
 export function WorkflowRunList({
-  id,
   projectId,
   branch,
-  runs,
-  stages,
+  rows,
 }: Readonly<{
-  id: string;
   projectId: string;
   branch: string;
-  runs: readonly WorkflowRunSummary[];
-  stages: readonly StageReport[];
+  rows: readonly WorkflowRow<WorkflowRunSummary>[];
 }>) {
   return (
-    <ul
-      id={id}
-      className="pipe-runs"
-      aria-label="Workflow runs for this commit"
-    >
-      {runs.map((run) => (
-        <RunRow
-          key={`${run.id}-${run.runAttempt}`}
-          projectId={projectId}
-          branch={branch}
-          run={run}
-          label={workflowRunLabel(run, stages)}
-        />
-      ))}
+    <ul className="pipe-runs" aria-label="Workflow runs for this commit">
+      {rows.map((row) =>
+        row.run ? (
+          <RunRow
+            key={`${row.key}-${String(row.run.runAttempt)}`}
+            projectId={projectId}
+            branch={branch}
+            run={row.run}
+            label={row.label}
+          />
+        ) : (
+          <li key={row.key} className="pipe-run pipe-run--none">
+            <span className="pipe-run__label">{row.label}</span>
+            <StatusChip tone={row.tone} label={row.state} />
+          </li>
+        ),
+      )}
     </ul>
   );
 }

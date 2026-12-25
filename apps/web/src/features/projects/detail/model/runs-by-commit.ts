@@ -91,12 +91,42 @@ function concludedAsFailed(run: {
   return run.status === 'completed' && isFailedConclusion(run.conclusion);
 }
 
-export function commitHeadline<
-  T extends CommitRun & { status: string; conclusion: string | null },
->(commit: CommitRunGroup<T>): CommitHeadline {
+export function commitHeadline<T extends CommitRun & RunOutcome>(
+  commit: CommitRunGroup<T>,
+): CommitHeadline {
   return commit.report
     ? reportHeadline(commit.report, commit.runs)
-    : runHeadline(commit.latest);
+    : runsHeadline(commit.runs);
+}
+
+interface RunOutcome {
+  status: string;
+  conclusion: string | null;
+  name?: string;
+  workflowPath?: string | null;
+}
+
+const HEADLINE_ORDER: readonly CommitHeadline['tone'][] = [
+  'failure',
+  'running',
+  'success',
+  'neutral',
+];
+
+function runsHeadline(runs: readonly RunOutcome[]): CommitHeadline {
+  const newest = new Map<string, CommitHeadline>();
+  for (const run of runs) {
+    const workflow = run.workflowPath ?? run.name ?? '';
+    if (!newest.has(workflow)) newest.set(workflow, runHeadline(run));
+  }
+  const [first, ...rest] = [...newest.values()];
+  return rest.reduce(
+    (worst, next) =>
+      HEADLINE_ORDER.indexOf(next.tone) < HEADLINE_ORDER.indexOf(worst.tone)
+        ? next
+        : worst,
+    first!,
+  );
 }
 
 function reportHeadline(

@@ -14,7 +14,11 @@ export function RunsTab({
 }>) {
   return (
     <div style={{ display: 'grid', gap: '1.25rem' }}>
-      <PipelineRunsTab projectId={project.id} appRole={vm.appRole} />
+      <PipelineRunsTab
+        projectId={project.id}
+        appRole={vm.appRole}
+        workflowFiles={vm.workflowFiles}
+      />
       <ReportedResults vm={vm} />
     </div>
   );

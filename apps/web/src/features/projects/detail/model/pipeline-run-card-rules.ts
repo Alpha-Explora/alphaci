@@ -3,6 +3,7 @@ import type { StageId, StageReport } from '@/shared/api/contracts';
 import { checkLabel, checkTone, summarizeChecks } from '@/features/runs';
 
 import { isFailedConclusion } from './github-conclusion';
+import type { CommitHeadline } from './runs-by-commit';
 
 const STAGE_NAMES: Record<StageId, string> = {
   access: 'Access',
@@ -339,6 +340,18 @@ export function distinctCommitTitles(
       title && uses.get(title) === 1 ? title : null,
     ]),
   );
+}
+
+const HEADLINE_TONES: Record<CommitHeadline['tone'], VerdictTone> = {
+  success: 'success',
+  failure: 'danger',
+  running: 'running',
+  neutral: 'muted',
+  warning: 'warning',
+};
+
+export function headlineTone(tone: CommitHeadline['tone']): VerdictTone {
+  return HEADLINE_TONES[tone];
 }
 
 const HEADLINE_LABELS: Record<string, string> = {

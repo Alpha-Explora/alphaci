@@ -4,23 +4,30 @@ import { useId, useMemo, useState } from 'react';
 
 import { CiRunReportExport } from '@/features/checklists/studio';
 import { checkLabel, relativeTime } from '@/features/runs';
-import type { AppRole, RunGroup, StageId } from '@/shared/api/contracts';
+import type {
+  AppRole,
+  RunGroup,
+  StageId,
+  WorkflowFileMetadata,
+} from '@/shared/api/contracts';
 
 import type { RunsViewMode } from '../../model/runs-view-mode';
 import {
   defaultOpenStage,
   headlineChipLabel,
+  headlineTone,
   stageEntries,
   stageName,
+  type StageEntry,
   type VerdictTone,
 } from '../../model/pipeline-run-card-rules';
 import {
   promotionReadiness,
   type PromotionReadiness,
 } from '../../model/promotion-readiness';
+import { workflowRows } from '../../model/pipeline-workflow-rules';
 import {
   commitHeadline,
-  type CommitHeadline,
   type CommitRunGroup,
 } from '../../model/runs-by-commit';
 import {
@@ -30,17 +37,11 @@ import {
 } from '../../model/visual-check-rules';
 import type { WorkflowRunSummary } from '../../view-models/use-pipeline-runs-view-model';
 import { useVisualChecksViewModel } from '../../view-models/use-visual-checks-view-model';
-import { ChevronIcon, InfoIcon, PromoteIcon } from './pipeline-glyphs';
+import { PromoteIcon } from './pipeline-glyphs';
 import { StageDetail, StageStepper, StatusChip } from './pipeline-stage-detail';
 import { WorkflowRunList } from './pipeline-workflow-runs';
 
-const HEADLINE_TONE: Record<CommitHeadline['tone'], VerdictTone> = {
-  success: 'success',
-  failure: 'danger',
-  running: 'running',
-  neutral: 'muted',
-  warning: 'warning',
-};
+const NO_FILES: WorkflowFileMetadata[] = [];
 
 export function CommitCard({
   projectId,
@@ -51,6 +52,7 @@ export function CommitCard({
   appRole,
   repoFullName,
   visualCaptureOn = null,
+  workflowFiles = NO_FILES,
 }: Readonly<{
   projectId: string;
   repoFullName?: string | null;
@@ -60,12 +62,13 @@ export function CommitCard({
   title: string | null;
   viewMode?: RunsViewMode;
   appRole?: AppRole;
+  workflowFiles?: readonly WorkflowFileMetadata[];
 }>) {
   const headingId = useId();
   const panelId = useId();
   const { report } = commit;
   const headline = commitHeadline(commit);
-  const tone = HEADLINE_TONE[headline.tone];
+  const tone = headlineTone(headline.tone);
 
   const entries = useMemo(
     () => (report ? stageEntries(report.stages, commit.runs) : []),
@@ -90,64 +93,87 @@ export function CommitCard({
     openEntry?.stage.stage === 'verify' && isVisualBranch(branch);
 
   return (
-    <li className="pipe-commit-item">
-      <article
-        className={`pipe-commit pipe-commit--${tone}`}
-        aria-labelledby={headingId}
-        data-commit-card
-      >
-        <CommitHeader
-          headingId={headingId}
-          title={title}
-          commit={commit}
-          tone={tone}
-          label={headlineChipLabel(headline.label)}
+    <article
+      className={`pipe-commit pipe-commit--${tone}`}
+      aria-labelledby={headingId}
+      data-commit-card
+    >
+      <CommitHeader
+        headingId={headingId}
+        title={title}
+        commit={commit}
+        tone={tone}
+        label={headlineChipLabel(headline.label)}
+      />
+
+      <GradedStages
+        branch={branch}
+        commit={commit}
+        entries={entries}
+        openStage={openStage}
+        panelId={panelId}
+        onSelect={(stage) => setChosen(openStage === stage ? null : stage)}
+        visualChip={visualChip}
+      />
+
+      {openEntry && (
+        <StageDetail
+          key={openEntry.stage.stage}
+          projectId={projectId}
+          entry={openEntry}
+          panelId={panelId}
+          viewMode={viewMode}
+          branch={branch}
+          visual={showsVisual ? visual : undefined}
+          visualChip={visualChip}
+          visualCaptureOn={visualCaptureOn}
         />
+      )}
 
-        {report ? (
-          <>
-            <StageStepper
-              entries={entries}
-              openStage={openStage}
-              panelId={panelId}
-              onSelect={(stage) =>
-                setChosen(openStage === stage ? null : stage)
-              }
-              visualChip={visualChip}
-            />
-            <PromotionBanner
-              branch={branch}
-              report={report}
-              runs={commit.runs}
-            />
-          </>
-        ) : (
-          <p className="pipe-banner pipe-banner--muted">
-            <InfoIcon />
-            <span>
-              No stage report was filed for this commit. The runs below are what
-              GitHub executed.
-            </span>
-          </p>
-        )}
+      <CommitRuns
+        projectId={projectId}
+        branch={branch}
+        commit={commit}
+        entries={entries}
+        files={workflowFiles}
+      />
+    </article>
+  );
+}
 
-        {openEntry && (
-          <StageDetail
-            key={openEntry.stage.stage}
-            projectId={projectId}
-            entry={openEntry}
-            panelId={panelId}
-            viewMode={viewMode}
-            branch={branch}
-            visual={showsVisual ? visual : undefined}
-            visualChip={visualChip}
-            visualCaptureOn={visualCaptureOn}
-          />
-        )}
-
-        <CommitRuns projectId={projectId} branch={branch} commit={commit} />
-      </article>
-    </li>
+function GradedStages({
+  branch,
+  commit,
+  entries,
+  openStage,
+  panelId,
+  onSelect,
+  visualChip,
+}: Readonly<{
+  branch: string;
+  commit: CommitRunGroup<WorkflowRunSummary>;
+  entries: readonly StageEntry[];
+  openStage: StageId | null;
+  panelId: string;
+  onSelect: (stage: StageId) => void;
+  visualChip: string | null;
+}>) {
+  if (!commit.report) return null;
+  return (
+    <>
+      <StageStepper
+        entries={entries}
+        openStage={openStage}
+        panelId={panelId}
+        onSelect={onSelect}
+        visualChip={visualChip}
+      />
+      <PromotionBanner
+        branch={branch}
+        report={commit.report}
+        runs={commit.runs}
+      />
+    </>
   );
 }
 
@@ -210,42 +236,25 @@ function CommitRuns({
   projectId,
   branch,
   commit,
+  entries,
+  files,
 }: Readonly<{
   projectId: string;
   branch: string;
   commit: CommitRunGroup<WorkflowRunSummary>;
+  entries: readonly StageEntry[];
+  files: readonly WorkflowFileMetadata[];
 }>) {
-  const runsId = useId();
-  const [chosen, setChosen] = useState<boolean | undefined>(undefined);
-  const open = chosen ?? commit.report === null;
-  const count = commit.runs.length;
-
+  const headingId = useId();
   return (
-    <>
-      <footer className="pipe-commit__foot">
-        <button
-          type="button"
-          className="pipe-foot-toggle"
-          data-runs-toggle
-          aria-expanded={open}
-          aria-controls={open ? runsId : undefined}
-          onClick={() => setChosen(!open)}
-        >
-          <ChevronIcon />
-          {count === 1 ? '1 workflow run' : `${count} workflow runs`}
-        </button>
-      </footer>
-
-      {open && (
-        <WorkflowRunList
-          id={runsId}
-          projectId={projectId}
-          branch={branch}
-          runs={commit.runs}
-          stages={commit.report?.stages ?? []}
-        />
-      )}
-    </>
+    <section className="pipe-workflows" aria-labelledby={headingId}>
+      <h5 id={headingId}>Workflows</h5>
+      <WorkflowRunList
+        projectId={projectId}
+        branch={branch}
+        rows={workflowRows(commit.runs, files, entries)}
+      />
+    </section>
   );
 }
 
