@@ -19,6 +19,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **QA:** A Semantic test coverage card lists which acceptance outcomes the test cases cover, by shared words. Read-only.
 - **Admin:** Special access: QA release (a Developer acts as QA) and deployment override (granted by the super-admin), which merges past a blocked gate with an audited reason. Apply `20261028000000_app_user_special_access.sql`.
 - **Projects:** Stories carry a due date and priority, and every Project has Team to-dos with an assignee. Apply `20261028030000_backlog_schedule.sql` and `20261028040000_project_todos.sql`.
+- **Pipeline:** Commits sit at the left with a mark per workflow, and the chosen commit lists every workflow with its result, including those with no run. A commit no longer reads Passed when one of its workflows failed.
 - **Pull requests:** Diffs switch between unified and side by side, and a conflicting pull request lists the files both sides changed.
 - **Inbox:** Notifications filter by kind: QA and defects, pull requests and merges, pipelines and deploys, team and to-dos.
 - **Projects:** Existing-repository setup detects .NET repositories and files the repository into the chosen Project.

@@ -10,6 +10,7 @@
 - **Update**: [Visual identity](design/visual-identity.md) places the repository picker in the strip, beside the Project's name.
 - **Addition**: [Project requirements](design/project-requirements.md) describes the Project board (section 2.8): its stages, columns, routes and rules. The [persona workflow](design/persona-workflow.md) says who may move, assign and edit columns, and the [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) covers its migration. Three routes join the route inventory.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the story panel: its details, editing in place, its menu, test results and activity.
+- **Update**: [Visual identity](design/visual-identity.md) describes the Pipeline tab: commits at the left, the chosen commit with every workflow at the right. Workflow runs carry their workflow file (`workflowPath`).
 
 ## 2026-12-24
 
