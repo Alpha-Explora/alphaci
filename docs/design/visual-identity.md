@@ -58,3 +58,7 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 - Nothing is added to the logo. "by Alphaexplora" is plain text at the foot of the left panel and the login page.
 - `NEXT_PUBLIC_ALPHACI_INSTANCE_LABEL` names an instance. The label shows as a pill in the strip above each page (hidden on phones) and on the login page, and replaces the browser tab title. The internal site sets it to `AlphaCI Internal`, and other deployments leave it unset. It is read when the web app is built.
 - The browser tab and home-screen icons place the mark on a dark tile. The original artwork is in `apps/web/brand/`.
+
+## Scrollbars
+
+Every area that scrolls has a slim rounded thumb and no track, set once in `shared/styles/reset.css`. A feature may hide its scrollbar. It does not set `scrollbar-width: thin` or `scrollbar-color`, which bring the system's own bar back.
