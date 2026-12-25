@@ -566,8 +566,6 @@ a.hier-card:hover {
   border-radius: 1rem;
   box-shadow: var(--shadow-hard);
   padding: 1.4rem 1.5rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .hier-dialog-title {
@@ -769,8 +767,6 @@ a.hier-card:hover {
   background: var(--bg-surface);
   border: 1px solid var(--border-layer);
   border-radius: 0.7rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
 }
 
 .invite-project {
@@ -818,17 +814,6 @@ a.hier-card:hover {
   border: 1px solid var(--border-layer);
   border-radius: 0.7rem;
   box-shadow: var(--shadow-soft);
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
-}
-
-.invite-results::-webkit-scrollbar {
-  width: 0.4rem;
-}
-
-.invite-results::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--border-strong);
 }
 
 .invite-result {
