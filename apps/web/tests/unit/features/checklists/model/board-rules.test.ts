@@ -7,6 +7,7 @@ import {
   cardNote,
   columnChoices,
   filterCards,
+  landingIndex,
   NO_BOARD_FILTERS,
   personInitials,
   splitTitle,
@@ -64,6 +65,13 @@ describe('moving a card', () => {
 });
 
 describe('what a card shows', () => {
+  it('lands a moved story in the order of the board', () => {
+    const order = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(landingIndex([{ id: 'a' }, { id: 'c' }], order, 'b')).toBe(1);
+    expect(landingIndex([{ id: 'a' }], order, 'c')).toBe(1);
+    expect(landingIndex([], order, 'a')).toBe(0);
+  });
+
   it('shows a due date until the story is Done', () => {
     const late = cardDue({ dueDate: '2026-12-20' }, 'in_qa', '2026-12-24');
     expect(late?.late).toBe(true);

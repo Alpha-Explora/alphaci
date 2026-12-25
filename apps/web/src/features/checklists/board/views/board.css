@@ -186,7 +186,6 @@
   min-height: 24rem;
   padding-bottom: 0.6rem;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .board-column {
@@ -195,13 +194,27 @@
   flex-direction: column;
   min-width: 12rem;
   border-radius: 0.65rem;
-  transition: opacity 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease;
 }
 
-/* Where a dragged story would land. */
+/* The column under a dragged story. The slot inside it says where it lands. */
 :is(.board-column, .board-lane__cell)[data-over='true'] {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  outline: 0.5rem solid color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.board-column[data-folded='true'][data-over='true'] {
   background: var(--status-brand-tint);
-  outline: 0.4rem solid var(--status-brand-tint);
+  outline: 1.5px dashed var(--brand);
+}
+
+.board-slot {
+  border: 1.5px dashed var(--brand);
+  border-radius: 0.65rem;
+  background: var(--status-brand-tint);
+  animation: board-slot-in 0.16s ease-out;
 }
 
 .board-column[data-closed='true'] {
@@ -318,7 +331,6 @@
   gap: 1.1rem 1.25rem;
   padding-bottom: 0.6rem;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 
 .board-lanes__head {
@@ -387,7 +399,9 @@
   min-width: 0;
   min-height: 3rem;
   border-radius: 0.65rem;
-  transition: opacity 0.15s ease;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .board-lane__cell[data-closed='true'] {
@@ -430,7 +444,43 @@
   outline-offset: 1px;
 }
 
-.board-card[data-busy='true'] {
+/* The place a story was lifted from. */
+.board-card[data-dragging='true'],
+[data-theme='light'] .board-card[data-dragging='true'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-strong);
+}
+
+.board-card[data-dragging='true'] > * {
+  opacity: 0.25;
+}
+
+/* The lifted story, drawn by the board because the browser's own drag picture
+   fades out at its edges. */
+.board-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 140;
+  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
+  pointer-events: none;
+}
+
+.board-ghost .board-card,
+[data-theme='light'] .board-ghost .board-card {
+  background: var(--layer-1-hover);
+  box-shadow:
+    0 0 0 1.5px var(--brand),
+    var(--shadow-hard);
+  rotate: 2deg;
+  animation: board-lift 0.16s ease-out;
+}
+
+.board-card[data-landed='true'] {
+  animation: board-land 0.45s ease-out;
+}
+
+.board-card[data-busy='true']:not([data-landed='true']) {
   opacity: 0.6;
 }
 
@@ -832,9 +882,36 @@
   }
 }
 
+@keyframes board-lift {
+  from {
+    rotate: 0deg;
+    scale: 0.98;
+  }
+}
+
+@keyframes board-slot-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes board-land {
+  from {
+    box-shadow: 0 0 0 2px var(--brand);
+    scale: 1.03;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .board-column,
   .board-lane__cell {
     transition: none;
+  }
+
+  .board-slot,
+  .board-card[data-landed='true'],
+  .board-ghost .board-card {
+    rotate: none;
+    animation: none;
   }
 }
