@@ -1,8 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
-
-import { useDismiss } from '@/shared/browser/use-dismiss';
+import { useState } from 'react';
 
 import type { RequirementDialogViewModel } from '../../requirements';
 import { doneLabel, type BoardGroup } from '../../model/board-list-rules';
@@ -13,7 +11,8 @@ import type {
 } from '../../model/board-rules';
 import type { Requirement } from '../../model/requirement-types';
 import { CardNote, CardPerson, CardTitle } from './board-card';
-import { DownIcon, MoreIcon, PlusIcon } from './board-icons';
+import { DownIcon, PlusIcon } from './board-icons';
+import { MoreMenu } from './more-menu';
 
 function StoryRow({
   card,
@@ -58,39 +57,26 @@ function GroupMenu({
   requirement: Requirement;
   dialog: RequirementDialogViewModel;
 }>) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLSpanElement>(null);
-  useDismiss(open, root, () => setOpen(false));
-  function choose(action: (requirement: Requirement) => void) {
-    setOpen(false);
-    action(requirement);
-  }
   return (
-    <span className="board-menu" ref={root}>
-      <button
-        type="button"
-        className="board-icon-button"
-        aria-label={`More for ${requirement.name}`}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <MoreIcon />
-      </button>
-      {open ? (
-        <span className="board-menu__panel">
-          <button type="button" onClick={() => choose(dialog.openEdit)}>
+    <MoreMenu label={`More for ${requirement.name}`}>
+      {(choose) => (
+        <>
+          <button
+            type="button"
+            onClick={choose(() => dialog.openEdit(requirement))}
+          >
             Edit
           </button>
           <button
             type="button"
             data-danger="true"
-            onClick={() => choose(dialog.openArchive)}
+            onClick={choose(() => dialog.openArchive(requirement))}
           >
             Archive
           </button>
-        </span>
-      ) : null}
-    </span>
+        </>
+      )}
+    </MoreMenu>
   );
 }
 

@@ -37,6 +37,10 @@ export interface RequirementItemsViewModel {
   startEdit: (item: RequirementItem) => void;
   cancel: () => void;
   submit: () => Promise<void>;
+  save: (
+    item: RequirementItem,
+    patch: Partial<RequirementItemDraft>,
+  ) => Promise<void>;
   askDelete: (item: RequirementItem) => void;
   cancelDelete: () => void;
   confirmDelete: (item: RequirementItem) => Promise<void>;
@@ -47,7 +51,7 @@ export interface RequirementItemsViewModel {
 const SAVE_ERROR = 'The change could not be saved. Try again in a moment.';
 
 export function useRequirementItemsViewModel(options: {
-  requirement: Requirement;
+  requirement: Requirement | null;
   itemLabel: string;
   onItem: (item: RequirementItem) => void;
   onRemoved: (requirementId: string, itemId: string) => void;
@@ -84,8 +88,26 @@ export function useRequirementItemsViewModel(options: {
     }
   }
 
+  async function saveItem(item: RequirementItem, next: RequirementItemDraft) {
+    const body = updateItemPayload(item, next);
+    if (!body) {
+      setEditing(null);
+      return;
+    }
+    await run(item.id, async () => {
+      onItem(
+        await requirementsRepository.updateItem(
+          item.requirementId,
+          item.id,
+          body,
+        ),
+      );
+      setEditing(null);
+    });
+  }
+
   async function submit() {
-    if (!editing || busy) return;
+    if (!requirement || !editing || busy) return;
     setAttempted(true);
     if (requirementItemDraftError(draft, itemLabel)) return;
     if (editing.mode === 'add') {
@@ -101,28 +123,20 @@ export function useRequirementItemsViewModel(options: {
       return;
     }
     const item = requirement.items.find((entry) => entry.id === editing.itemId);
-    const body = item ? updateItemPayload(item, draft) : null;
-    if (!item || !body) {
-      setEditing(null);
-      return;
-    }
-    await run(item.id, async () => {
-      onItem(
-        await requirementsRepository.updateItem(requirement.id, item.id, body),
-      );
-      setEditing(null);
-    });
+    if (item) await saveItem(item, draft);
+    else setEditing(null);
   }
 
   async function confirmDelete(item: RequirementItem) {
     await run(item.id, async () => {
-      await requirementsRepository.deleteItem(requirement.id, item.id);
+      await requirementsRepository.deleteItem(item.requirementId, item.id);
       setConfirmDeleteId(null);
-      onRemoved(requirement.id, item.id);
+      onRemoved(item.requirementId, item.id);
     });
   }
 
   async function move(item: RequirementItem, delta: -1 | 1) {
+    if (!requirement) return;
     const ids = reorderedItemIds(requirement.items, item.id, delta);
     if (!ids) return;
     await run(item.id, async () => {
@@ -151,6 +165,8 @@ export function useRequirementItemsViewModel(options: {
       if (!busy) setEditing(null);
     },
     submit,
+    save: (item, patch) =>
+      saveItem(item, { ...itemDraftFromRequirementItem(item), ...patch }),
     askDelete: (item) => {
       setConfirmDeleteId(item.id);
       setError(null);

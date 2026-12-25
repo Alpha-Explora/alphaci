@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import type { TestCaseStatus } from '../../model/test-case-types';
+
 function Icon({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <svg
@@ -80,6 +82,22 @@ export function TrashIcon() {
   return (
     <Icon>
       <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+    </Icon>
+  );
+}
+
+const TEST_CASE_MARKS: Readonly<Record<TestCaseStatus, string>> = {
+  pending: 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14',
+  passed: 'm5 12 5 5 9-10',
+  failed: 'M18 6 6 18M6 6l12 12',
+  blocked: 'M12 5v8M12 18v.5',
+  not_applicable: 'M6 12h12',
+};
+
+export function TestCaseIcon({ status }: Readonly<{ status: TestCaseStatus }>) {
+  return (
+    <Icon>
+      <path d={TEST_CASE_MARKS[status]} />
     </Icon>
   );
 }

@@ -3,6 +3,8 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import { ProjectBoardPanel, ProjectStories } from '@/features/checklists/board';
 import { boardRepository } from '@/features/checklists/data/board-repository';
+import { projectQaRunsRepository } from '@/features/checklists/data/project-qa-runs-repository';
+import { qaHistoryRepository } from '@/features/checklists/data/qa-history-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
 
@@ -28,8 +30,18 @@ jest.mock('@/features/checklists/data/requirements-repository', () => ({
 jest.mock('@/features/checklists/data/iterations-repository', () => ({
   iterationsRepository: { current: () => new Promise(() => undefined) },
 }));
+jest.mock('@/features/checklists/data/qa-history-repository', () => ({
+  qaHistoryRepository: { list: jest.fn() },
+}));
+jest.mock('@/features/checklists/data/project-qa-runs-repository', () => ({
+  projectQaRunsRepository: { current: jest.fn() },
+}));
 
 const repo = boardRepository as jest.Mocked<typeof boardRepository>;
+const history = qaHistoryRepository as jest.Mocked<typeof qaHistoryRepository>;
+const runs = projectQaRunsRepository as jest.Mocked<
+  typeof projectQaRunsRepository
+>;
 const requirements = requirementsRepository as jest.Mocked<
   typeof requirementsRepository
 >;
@@ -48,6 +60,13 @@ beforeEach(() => {
   ).IS_REACT_ACT_ENVIRONMENT = true;
   jest.resetAllMocks();
   window.localStorage.clear();
+  history.list.mockResolvedValue({ events: [], nextCursor: null });
+  runs.current.mockResolvedValue({
+    run: null,
+    heads: [],
+    stale: false,
+    requirementsChanged: false,
+  });
   requirements.listForProject.mockResolvedValue({
     deliveryProject: { id: 'dp-1', name: 'Shop', groupId: 'g-1' },
     requirements: [CHECKOUT],
@@ -273,16 +292,18 @@ describe('the story panel', () => {
     const panel = document.querySelector('.story-panel');
     expect(panel?.textContent).toContain('Pay with a saved card');
     expect(
-      [...field<HTMLSelectElement>('Column').options].map((o) => o.text),
+      [...field<HTMLSelectElement>('Status').options].map((o) => o.text),
     ).toEqual(['To do', 'In progress', 'In QA']);
-    expect(field('Priority').disabled).toBe(true);
+    expect(() => field('Priority')).toThrow();
+    expect(() => button('More for this story')).toThrow();
+    expect(panel?.textContent).toContain('None written yet.');
 
     repo.updateCard.mockResolvedValue(projectBoard());
     await fill('Assigned to', ANA.id);
     expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
       assigneeId: ANA.id,
     });
-    await fill('Column', 'in_progress');
+    await fill('Status', 'in_progress');
     expect(repo.updateCard).toHaveBeenLastCalledWith('dp-1', 'story-1', {
       columnId: 'in_progress',
       expectedRowVersion: 4,
@@ -299,6 +320,82 @@ describe('the story panel', () => {
       expect.objectContaining({ id: 'story-1', rowVersion: 4 }),
       { priority: 'high' },
     );
+  });
+
+  it('saves a typed due date when the panel closes', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    await settle(() => cardIn('To do')!.click());
+    act(() => field('Due date').focus());
+    await fill('Due date', '2027-01-31');
+    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    await settle(() => {
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    });
+    expect(requirements.setSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'story-1' }),
+      { dueDate: '2027-01-31' },
+    );
+    expect(document.querySelector('.story-panel')).toBeNull();
+  });
+
+  it('shows the QA result, the test cases and the activity', async () => {
+    const board = projectBoard();
+    board.cards[0] = boardCard({
+      qaResult: 'failed',
+      testCaseCount: 1,
+      columnId: 'in_progress',
+    });
+    runs.current.mockResolvedValue({
+      run: {
+        items: [
+          {
+            sourceItemId: 'story-1',
+            status: 'failed',
+            notes: 'The card is not offered',
+            testCategories: [
+              {
+                testCases: [
+                  {
+                    id: 'case-1',
+                    title: 'Pays with a saved card',
+                    expectedResult: 'The order is saved',
+                    status: 'failed',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      heads: [],
+    } as unknown as Awaited<ReturnType<typeof runs.current>>);
+    history.list.mockResolvedValue({
+      events: [
+        {
+          id: 'event-1',
+          createdAt: '2026-12-20T00:00:00Z',
+          iterationId: 'iteration-1',
+          iterationNumber: 1,
+          runId: 'run-1',
+          itemId: 'story-1',
+          title: 'Pay with a saved card',
+          requirementName: 'Checkout',
+          actorLogin: 'ana-qa',
+          type: 'status_changed',
+          fromStatus: 'pending',
+          toStatus: 'failed',
+          payload: { notes: 'The card is not offered' },
+        },
+      ],
+      nextCursor: null,
+    });
+    await mount(board);
+    await settle(() => cardIn('In progress')!.click());
+    const text = document.querySelector('.story-panel')?.textContent;
+    expect(text).toContain('What QA found');
+    expect(text).toContain('0 of 1 passed');
+    expect(text).toContain('Expected: The order is saved');
+    expect(text).toContain('@ana-qa QA failed');
   });
 });
 
@@ -423,15 +520,22 @@ describe('the list', () => {
     expect(column('Checkout').querySelector('.board-row')).toBeNull();
   });
 
-  it('edits a story in the panel and keeps the panel open while typing', async () => {
+  it('edits the title in place and keeps the panel open while typing', async () => {
     await mountList();
     await settle(() => cardRow().click());
-    await settle(() => button('Edit').click());
+    const panel = document.querySelector('.story-panel')!;
+    await settle(() =>
+      panel.querySelector<HTMLElement>('.story-panel__title button')!.click(),
+    );
     act(() => {
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     });
     expect(document.querySelector('.story-panel')).not.toBeNull();
-    await fill('User story', 'Pay with any saved card');
+    expect(panel.textContent).toContain('Test cases');
+    await fill('Title', ' ');
+    await settle(() => button('Save').click());
+    expect(panel.textContent).toContain('Give the user story a title.');
+    await fill('Title', 'Pay with any\nsaved card');
     requirements.updateItem.mockResolvedValue({
       ...CHECKOUT.items[0],
       title: 'Pay with any saved card',
@@ -443,11 +547,67 @@ describe('the list', () => {
       expect.objectContaining({ title: 'Pay with any saved card' }),
     );
     expect(repo.get).toHaveBeenCalledTimes(2);
+    expect(panel.querySelector('form')).toBeNull();
+  });
+
+  it('leaves the criteria alone when editing is cancelled with Escape', async () => {
+    await mountList();
+    await settle(() => cardRow().click());
+    await settle(() => button('Add acceptance criteria').click());
+    await fill('Acceptance criteria', 'The order is saved');
+    await settle(() => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    expect(document.querySelector('.story-panel form')).toBeNull();
+    expect(document.querySelector('.story-panel')).not.toBeNull();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
+  });
+
+  it('asks which test checks the story, and saves a manual check at once', async () => {
+    await mountList();
+    await settle(() => cardRow().click());
+    await fill('QA check', 'playwright');
+    expect(requirements.updateItem).not.toHaveBeenCalled();
+    await fill('Test', 'pay.spec.ts');
+    const automated = {
+      ...CHECKOUT.items[0],
+      verificationType: 'playwright' as const,
+      testIdentifier: 'pay.spec.ts',
+    };
+    requirements.updateItem.mockResolvedValue(automated);
+    await settle(() => button('Save').click());
+    expect(requirements.updateItem).toHaveBeenLastCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        expectedRowVersion: 4,
+        verificationType: 'playwright',
+        testIdentifier: 'pay.spec.ts',
+      },
+    );
+    await fill('QA check', 'manual');
+    expect(requirements.updateItem).toHaveBeenLastCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        expectedRowVersion: 4,
+        verificationType: 'manual',
+        testIdentifier: null,
+      },
+    );
   });
 
   it('asks before it deletes a story, then closes the panel', async () => {
     await mountList();
     await settle(() => cardRow().click());
+    await settle(() => button('More for this story').click());
+    expect(button('Move up').disabled).toBe(true);
     await settle(() => button('Delete').click());
     expect(requirements.deleteItem).not.toHaveBeenCalled();
     await settle(() => button('Delete').click());

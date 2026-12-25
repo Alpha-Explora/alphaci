@@ -1,46 +1,5 @@
 /* ── Stories / items ───────────────────────────────────────────────────── */
 
-.rq-item__actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.55rem;
-}
-
-.rq-item__confirm {
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-}
-
-.rq-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.45rem;
-  background: var(--layer-1);
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.rq-icon-button:hover:not(:disabled) {
-  color: var(--text-primary);
-  border-color: var(--brand);
-}
-
-.rq-icon-button:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.rq-icon-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .rq-link {
   padding: 0;
   border: 0;
@@ -59,10 +18,6 @@
 .rq-link:disabled {
   color: var(--text-muted);
   cursor: not-allowed;
-}
-
-.rq-link--danger {
-  color: var(--danger);
 }
 
 .rq-add {
@@ -104,27 +59,6 @@
 }
 
 /* ── Forms ─────────────────────────────────────────────────────────────── */
-.rq-item-form {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--border-brand);
-  border-radius: 0.7rem;
-  background: var(--layer-2);
-}
-
-.rq-item-form__row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.6rem;
-}
-
-.rq-item-form__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
 .rq-form-error {
   margin: 0;
   font-size: 0.76rem;

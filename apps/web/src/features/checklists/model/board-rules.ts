@@ -6,7 +6,7 @@ import type {
   TodoPerson,
 } from '@/shared/api/contracts';
 
-import { dueLabel, dueState, priorityLabel } from './backlog-schedule-rules';
+import { dueLabel, dueState } from './backlog-schedule-rules';
 import { qaCodeMessage } from './qa-error-messages';
 import { errorCode, errorStatus } from './wire-readers';
 
@@ -92,26 +92,6 @@ export function personInitials(person: TodoPerson): string {
       ? parts.slice(0, 2).map((part) => part.charAt(0))
       : [(parts[0] ?? '?').slice(0, 2)];
   return letters.join('').toUpperCase();
-}
-
-export interface CardLabel {
-  text: string;
-  tone: 'danger' | 'success' | 'warning';
-}
-
-const QA_LABELS: Readonly<Record<string, CardLabel>> = {
-  failed: { text: 'QA failed', tone: 'danger' },
-  passed: { text: 'QA passed', tone: 'success' },
-  accepted: { text: 'Accepted', tone: 'success' },
-};
-
-export function cardLabel(
-  card: Pick<BoardCard, 'qaResult' | 'priority'>,
-): CardLabel | null {
-  if (card.qaResult) return QA_LABELS[card.qaResult] ?? null;
-  if (card.priority === 'urgent' || card.priority === 'high')
-    return { text: priorityLabel(card.priority), tone: 'warning' };
-  return null;
 }
 
 export function isUrgent(
