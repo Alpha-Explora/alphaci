@@ -7,9 +7,9 @@ status: stable
 ---
 # Checklist imports and QA history
 
-## Import a Feature checklist
+## Import stories
 
-A Product Owner or administrator opens **Import feature checklist** in the Features header of the Project checklist. Download the CSV template or choose an XLSX, CSV or TSV file. Select a sheet, map Feature, User story and optional Acceptance criteria, and inspect every mapped row. Blank group cells use the preceding group only when explicitly selected. Fix row errors in the file and upload again. **Import rows** sends one atomic requirement batch; it creates new Features and stories. Existing Feature names are rejected, preserving existing progress and QA results. A second attempt with already-created Feature names cannot duplicate them.
+A Product Owner or administrator opens **Import** in the Board's toolbar, or **import stories from a file** on a Board without Features. Download the template or choose an XLSX, CSV or TSV file. Columns named Feature, User story, Acceptance criteria, Priority and Due date are matched, and each one can be changed. Priority is low, medium, high or urgent, and a due date is an Excel date or YYYY-MM-DD. When some Feature cells are blank, an option fills them from the row above. Fix row errors in the file and choose it again. **Import** saves every row or none. A story joins the Feature it names, and a new Feature is created when there is none. A story whose title is already in its Feature is skipped and keeps its details, progress and QA results, so the same file can be imported twice.
 
 ## Import QA test cases
 

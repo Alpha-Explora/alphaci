@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+- **Update**: [Project requirements](design/project-requirements.md) section 2.2 describes the story import: it adds to Features that exist, skips stories already there, and reads a priority and a due date. The [checklist import](runbooks/runbook-qa-checklist-imports.md) and [import and history](runbooks/runbook-qa-import-and-history.md) runbooks follow it. One route joins the route inventory.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.9 describes the Audit tab: what it covers, its filters and its export. The [persona workflow](design/persona-workflow.md) says the tab covers the Project.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's Filter and View menus, its rows and folded columns, and what a card shows. [Visual identity](design/visual-identity.md) describes the Project tabs.
 - **Update**: The Board replaces the Checklists tab ([project requirements](design/project-requirements.md) section 2.8). The [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) says the web app no longer shows Team to-dos.
