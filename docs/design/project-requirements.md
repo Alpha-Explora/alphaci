@@ -124,6 +124,7 @@ Requirement routes read and write the Project's current Iteration. Descriptions 
 | `GET /delivery-projects/:dpId/requirements?kind=&includeArchived=` | any group member | `{ deliveryProject: {id,name,groupId}, requirements: Requirement[], permissions: { canManage, canSetProgress, canManageTestCases } }` |
 | `POST /delivery-projects/:dpId/requirements` | lead, admin | `{ kind, name, description?, items?: [{title, acceptanceCriteria?, verificationType?, testIdentifier?}] }` -> 201 `Requirement` |
 | `POST /delivery-projects/:dpId/requirements/batch` | lead, admin | `{ kind, requirements: [{ name, description?, items? }] }` (1 to 20), all in one transaction |
+| `POST /delivery-projects/:dpId/requirements/import` | lead, admin | `{ rows: [{ feature, title, acceptanceCriteria?, priority?, dueDate? }] }` (1 to 1000 rows, at most 20 Features) -> 201 `{ added, skipped, newFeatures }`. A row joins the active Feature it names, or a new one. A story whose title the Feature already has is skipped and left as it is. All rows are saved or none |
 | `GET /requirements/:id` | any group member | `Requirement` |
 | `PATCH /requirements/:id` | lead, admin | `{ name?, description?, expectedVersion }` -> `Requirement` (bumps `version`) |
 | `POST /requirements/:id/archive` | lead, admin | `Requirement` |
@@ -132,9 +133,9 @@ Requirement routes read and write the Project's current Iteration. Descriptions 
 | `DELETE /requirements/:id/items/:itemId` | lead, admin | 204; open run items keep their snapshot (`source_item_id` set null) |
 | `PUT /requirements/:id/items/order` | lead, admin | `{ itemIds: string[] }`, exactly the current set; positions rewritten in one transaction (the unique `position` constraint is deferrable) |
 
-Edits are by item id and never delete-and-reinsert, so Progress survives. New items (single create, batch, add item) join the Iteration's open runs as `pending`.
+Edits are by item id and never delete-and-reinsert, so Progress survives. New items (single create, batch, import, add item) join the Iteration's open runs as `pending`.
 
-Errors: 400 `REQUIREMENT_KIND_INVALID`, 400 `REQUIREMENT_ORDER_MISMATCH`, 400 `REQUIREMENT_BATCH_INVALID`, 400 `REQUIREMENT_BATCH_DUPLICATE_NAME` (with the 0-based `index`), 403 `REQUIREMENT_MANAGE_FORBIDDEN`, 404 (not a member or not found), 409 `REQUIREMENT_NAME_TAKEN`, 409 `REQUIREMENT_STALE` (`expectedVersion`), 409 `REQUIREMENT_ITEM_STALE` (`expectedRowVersion`), 409 `REQUIREMENT_ARCHIVED`.
+Errors: 400 `REQUIREMENT_KIND_INVALID`, 400 `REQUIREMENT_ORDER_MISMATCH`, 400 `REQUIREMENT_BATCH_INVALID`, 400 `REQUIREMENT_BATCH_DUPLICATE_NAME` (with the 0-based `index`), 403 `REQUIREMENT_MANAGE_FORBIDDEN`, 404 (not a member or not found), 409 `REQUIREMENT_NAME_TAKEN`, 409 `REQUIREMENT_STALE` (`expectedVersion`), 409 `REQUIREMENT_ITEM_STALE` (`expectedRowVersion`), 409 `REQUIREMENT_ARCHIVED`. The import adds 400 `STORY_IMPORT_ROW_INVALID` (with the 0-based `index`), 400 `STORY_IMPORT_TOO_MANY_FEATURES` and 409 `STORY_IMPORT_LIMIT` when a Feature would hold more than 200 stories.
 
 ### 2.3 Progress
 
@@ -278,7 +279,7 @@ The Board tab shows the current Iteration's User stories and System requirements
 
 A Project with no stored columns shows To do, In progress, In QA and Done. A board has at most 12 columns, at least one in each stage, and each name is used once. A column stays in the stage it was created in. Cards of a deleted column go to the column named in `moves`, else to the first column of the stage. Columns belong to the Project and carry over to its next Iteration.
 
-The tab shows the stories as a board or as a list grouped by Feature, and the browser remembers the choice. In the list, a Product owner or an admin creates, edits, imports and archives Features and System requirements. Selecting a story opens a panel with its fields, its test cases, what QA found and its history. A Product owner or an admin can also edit, reorder and delete the story there. Both views use the requirement routes of section 2.2.
+The tab shows the stories as a board or as a list grouped by Feature, and the browser remembers the choice. In the list, a Product owner or an admin creates, edits and archives Features and System requirements. Both views, and a Board without Features, import stories from a file. Selecting a story opens a panel with its fields, its test cases, what QA found and its history. A Product owner or an admin can also edit, reorder and delete the story there. Both views use the requirement routes of section 2.2.
 
 The toolbar has the Board and List switch, Search, a Filter menu (My stories, Feature) and, on the board, a View menu that groups stories into rows by priority, person or Feature. A Product owner or an admin edits the columns from the View menu. A story moves between columns inside its own row, and its person or priority changes in the story panel. A column folds to a narrow strip that shows its count and still takes a story. The browser remembers the grouping, and the folded columns of each Project.
 

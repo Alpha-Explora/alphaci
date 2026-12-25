@@ -516,6 +516,80 @@ describe('QA release-tracker response contracts', () => {
     ]);
   });
 
+  it('imports stories into new and existing Features and skips repeats', async () => {
+    const path = `/api/v1/delivery-projects/${projectId}/requirements/import`;
+    const send = async (rows: object[]) =>
+      conforms(
+        'POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import',
+        (await agent.post(path).send({ rows }).expect(expectStatus(201))).body,
+      );
+    const stories = () =>
+      e2e.query(
+        `SELECT feature.name, item.title, item."position", item.priority,
+                item.due_date::text AS due, item.acceptance_criteria AS criteria
+           FROM projects.qa_checklist_items AS item
+           JOIN projects.qa_checklists AS feature ON feature.id = item.checklist_id
+          WHERE feature.delivery_project_id = $1
+          ORDER BY feature.created_at, item."position"`,
+        [projectId],
+      );
+    const rows = [
+      { feature: ' payments ', title: 'PAY BY CARD', priority: 'low' },
+      {
+        feature: 'Payments',
+        title: 'Pay by bank transfer',
+        priority: 'urgent',
+        dueDate: '2027-01-31',
+      },
+      {
+        feature: 'Refunds',
+        title: 'Ask for a refund',
+        acceptanceCriteria: 'The money is returned',
+      },
+    ];
+    expect(await send(rows)).toEqual({ added: 2, skipped: 1, newFeatures: 1 });
+    const imported = await stories();
+    expect(imported).toEqual([
+      expect.objectContaining({
+        name: 'Payments',
+        title: 'Pay by card',
+        priority: null,
+      }),
+      {
+        name: 'Payments',
+        title: 'Pay by bank transfer',
+        position: 1,
+        priority: 'urgent',
+        due: '2027-01-31',
+        criteria: null,
+      },
+      {
+        name: 'Refunds',
+        title: 'Ask for a refund',
+        position: 0,
+        priority: null,
+        due: null,
+        criteria: 'The money is returned',
+      },
+    ]);
+    expect(await send(rows)).toEqual({ added: 0, skipped: 3, newFeatures: 0 });
+
+    const tooMany = await agent
+      .post(path)
+      .send({
+        rows: [
+          { feature: 'Reports', title: 'Read a report' },
+          ...Array.from({ length: 199 }, (_, index) => ({
+            feature: 'Payments',
+            title: `Story ${String(index)}`,
+          })),
+        ],
+      })
+      .expect(409);
+    expect(tooMany.body).toMatchObject({ code: 'STORY_IMPORT_LIMIT' });
+    expect(await stories()).toEqual(imported);
+  });
+
   it('special access: an admin grants QA release', async () => {
     const [target] = await e2e.query<{ id: string }>(
       "INSERT INTO identity.app_users (login, github_user_id) VALUES ('qa-release-dev', 'qa-release-dev') RETURNING id",

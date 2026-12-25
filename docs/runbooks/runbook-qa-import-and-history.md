@@ -27,7 +27,7 @@ All paths below are under `/api/v1` and require a session and `projects.qa-check
 |---|---|
 | `GET /delivery-projects/:id/qa-history` | Project-visible readers; optional UUID `itemId`/`iterationId` and opaque `before` cursor. Newest first, 50 events plus `nextCursor`. Timestamp and ID ordering preserves tied timestamps and database precision. |
 | `POST /delivery-projects/:id/qa-import-preview` | PO, QA and admin; multipart `file`; read-only `{ sheets: [{ name, headers, rows }] }`. No file retention. |
-| `POST /delivery-projects/:id/requirements/batch` | Existing PO/admin atomic creation endpoint. Import mapping produces new functional Features and stories; existing names return a conflict. |
+| `POST /delivery-projects/:id/requirements/import` | PO/admin; `{ rows: [{ feature, title, acceptanceCriteria?, priority?, dueDate? }] }`; atomic. Adds stories to the active Features they name, creates missing Features and skips titles a Feature already has. Returns `added`, `skipped` and `newFeatures`. |
 | `POST /requirements/:id/items/:itemId/test-cases/import` | QA/admin; `{ rows: [{ category, title, expectedResult }] }`; atomic additions to a writable functional story. Returns its test categories and `added`/`skipped` counts. |
 
 Preview accepts `.xlsx`, `.csv`, and `.tsv`, at most 2 MB, 1000 data rows across sheets, 12 columns and 20 sheets. XLSX inflation is independently bounded to 10 MB before ExcelJS parses XML. Encrypted/macro/external-link workbooks, formulas, malformed archives, oversized cells and unsupported formats are rejected. Cells are literal text; formulas are never evaluated. Users choose one sheet and explicitly map grouping, title and optional details; filling down blank groups is opt-in.

@@ -1,12 +1,14 @@
-import type { QaImportPreviewResponse } from '@/shared/api/contracts';
+import type {
+  QaImportPreviewResponse,
+  StoryImportResult,
+} from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
-import { importRequirements } from '../model/qa-import-rules';
+import { storyImportMessage, storyRows } from '../model/qa-import-rules';
 import type {
   ImportRow,
   ImportSheet,
   ImportStory,
 } from '../model/qa-import-types';
-import { requirementsRepository } from './requirements-repository';
 export const qaImportRepository = {
   async preview(projectId: string, file: File): Promise<ImportSheet[]> {
     const body = new FormData();
@@ -22,11 +24,12 @@ export const qaImportRepository = {
     ).sheets;
   },
   async requirements(projectId: string, rows: ImportRow[]): Promise<string> {
-    const result = await requirementsRepository.createBatch(projectId, {
-      kind: 'functional',
-      requirements: importRequirements(rows),
-    });
-    return `${result.length} Features imported.`;
+    return storyImportMessage(
+      await request<StoryImportResult>(
+        `/delivery-projects/${encodeURIComponent(projectId)}/requirements/import`,
+        { method: 'POST', body: JSON.stringify({ rows: storyRows(rows) }) },
+      ),
+    );
   },
   async testCases(story: ImportStory, rows: ImportRow[]): Promise<string> {
     const result = await request<{ added: number; skipped: number }>(

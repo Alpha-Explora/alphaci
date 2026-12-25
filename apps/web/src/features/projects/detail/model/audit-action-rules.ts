@@ -201,6 +201,7 @@ const RULES: Readonly<Record<string, Rule>> = {
     'change',
     {
       added: ['Story added', 'plain'],
+      imported: ['Stories imported', 'plain'],
       edited: ['Story edited', 'plain'],
       scheduled: ['Rescheduled', 'plain'],
       deleted: ['Story deleted', 'plain'],

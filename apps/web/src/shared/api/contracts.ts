@@ -418,6 +418,8 @@ export type {
   QaHistoryEvent,
   QaHistoryPage,
   QaImportPreviewResponse,
+  ImportStoryRow,
+  StoryImportResult,
   SpecialAccessResponse,
 } from '@alphaci/api-contracts';
 

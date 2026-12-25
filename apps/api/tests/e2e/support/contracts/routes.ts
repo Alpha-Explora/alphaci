@@ -27,6 +27,7 @@ import {
   QaHistoryPageSchema,
   QaImportPreviewSchema,
   SpecialAccessResponseSchema,
+  StoryImportResultSchema,
 } from './qa-tracker';
 
 export const HIERARCHY_CONTRACTS = {
@@ -64,6 +65,8 @@ export const QA_TRACKER_CONTRACTS = {
     ProjectSemanticCoverageSchema,
   'POST /api/v1/delivery-projects/{deliveryProjectId}/qa-import-preview':
     QaImportPreviewSchema,
+  'POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import':
+    StoryImportResultSchema,
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
 } as const;
 

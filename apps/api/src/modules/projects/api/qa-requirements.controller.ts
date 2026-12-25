@@ -20,6 +20,7 @@ import {
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { CreateRequirementDto } from '../application/qa-checklists/dto/create-requirement.dto';
 import { CreateRequirementsBatchDto } from '../application/qa-checklists/dto/create-requirements-batch.dto';
+import { ImportStoriesDto } from '../application/qa-checklists/dto/import-stories.dto';
 import { ImportTestCasesDto } from '../application/qa-checklists/dto/import-test-cases.dto';
 import { CreateTestCaseDto } from '../application/qa-checklists/dto/create-test-case.dto';
 import { CreateTestCategoryDto } from '../application/qa-checklists/dto/create-test-category.dto';
@@ -33,6 +34,7 @@ import { UpdateTestCaseDto } from '../application/qa-checklists/dto/update-test-
 import { UpdateTestCategoryDto } from '../application/qa-checklists/dto/update-test-category.dto';
 import { QaRequirementsService } from '../application/qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
+import { StoryImportService } from '../application/qa-checklists/story-import.service';
 import { actorContext, requireUserId } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
@@ -40,7 +42,10 @@ import { QueryString } from '#kernel/http/query-string.decorator';
 @UseGuards(SessionAuthGuard, CapabilityGuard)
 @RequiresCapability('projects.qa-checklists')
 export class DeliveryProjectRequirementsController {
-  constructor(private readonly requirementsService: QaRequirementsService) {}
+  constructor(
+    private readonly requirementsService: QaRequirementsService,
+    private readonly storyImport: StoryImportService,
+  ) {}
 
   @Get()
   list(
@@ -76,6 +81,19 @@ export class DeliveryProjectRequirementsController {
     @Body() body: CreateRequirementsBatchDto,
   ) {
     return this.requirementsService.createBatch(
+      deliveryProjectId,
+      requireUserId(req),
+      body,
+    );
+  }
+
+  @Post('import')
+  importStories(
+    @Req() req: Request,
+    @Param('deliveryProjectId') deliveryProjectId: string,
+    @Body() body: ImportStoriesDto,
+  ) {
+    return this.storyImport.importStories(
       deliveryProjectId,
       requireUserId(req),
       body,

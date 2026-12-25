@@ -11,6 +11,8 @@ import type { AppRole } from '@/shared/api/contracts';
 import { boardGroups } from '../../model/board-list-rules';
 import { boardLanes } from '../../model/board-lane-rules';
 import type { ProjectBoard } from '../../model/board-rules';
+import type { ImportStory } from '../../model/qa-import-types';
+import { QaImportDialog, useQaImportViewModel } from '../../importing';
 import {
   ArchiveRequirementDialog,
   RequirementDialog,
@@ -38,6 +40,7 @@ import { ColumnsDialog } from './columns-dialog';
 import { StoryPanel } from './story-panel';
 
 type Dialog = { kind: 'columns' } | { kind: 'story'; featureId: string } | null;
+const NO_IMPORT_STORIES: ImportStory[] = [];
 
 function BoardError({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
   if (!vm.error || vm.openCard) return null;
@@ -148,6 +151,15 @@ function LoadedBoard({
     },
   });
   const newFeature = () => features.openCreate('functional');
+  const importing = useQaImportViewModel(
+    deliveryProjectId,
+    'requirements',
+    NO_IMPORT_STORIES,
+    () => {
+      requirements.reload();
+      vm.reload();
+    },
+  );
   const canEdit =
     board.permissions.canManage && board.iteration.status === 'active';
   useFeatureRequest(newFeatureRequest, canEdit, newFeature);
@@ -158,7 +170,6 @@ function LoadedBoard({
   return (
     <>
       <BoardToolbar
-        deliveryProjectId={deliveryProjectId}
         vm={vm}
         board={board}
         view={view}
@@ -167,10 +178,7 @@ function LoadedBoard({
           editColumns,
           addStory: () => addStory(vm.filters.featureId),
           newFeature,
-          imported: () => {
-            requirements.reload();
-            vm.reload();
-          },
+          importStories: importing.show,
         }}
       />
       <BoardError vm={vm} />
@@ -180,6 +188,7 @@ function LoadedBoard({
         board={board}
         shown={vm.cards.length}
         onNewFeature={newFeature}
+        onImport={importing.show}
         onOpenHistory={onOpenHistory}
       />
       {view === 'board' && grouping === 'none' ? (
@@ -227,6 +236,7 @@ function LoadedBoard({
         onClose={() => setDialog(null)}
       />
       <RequirementDialog vm={features} />
+      <QaImportDialog vm={importing} mode="requirements" />
       <ArchiveRequirementDialog vm={features} />
     </>
   );

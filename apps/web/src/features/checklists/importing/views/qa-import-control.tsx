@@ -1,118 +1,137 @@
 'use client';
 import { Dialog } from '@/features/groups/workspace';
-import { importFileAccept } from '../../model/qa-import-rules';
-import type {
-  ImportMapping,
-  ImportMode,
-  ImportStory,
-} from '../../model/qa-import-types';
+import {
+  countGroups,
+  IMPORT_FIELDS,
+  importFileAccept,
+  isRequired,
+} from '../../model/qa-import-rules';
+import type { ImportMode, ImportStory } from '../../model/qa-import-types';
 import { useQaImportViewModel } from '../view-models/use-qa-import-view-model';
 import './qa-import.css';
 
 type Vm = ReturnType<typeof useQaImportViewModel>;
+type Shown = Readonly<{ vm: Vm; mode: ImportMode }>;
 const NO_STORIES: ImportStory[] = [];
-function Mapping({ vm, mode }: Readonly<{ vm: Vm; mode: ImportMode }>) {
-  const sheet = vm.sheets[vm.sheetIndex];
-  if (!sheet) return null;
-  const fields: { key: keyof ImportMapping; label: string }[] = [
-    { key: 'group', label: mode === 'requirements' ? 'Feature' : 'Category' },
-    {
-      key: 'title',
-      label: mode === 'requirements' ? 'User story' : 'Test case',
-    },
-    {
-      key: 'details',
-      label:
-        mode === 'requirements'
-          ? 'Acceptance criteria (optional)'
-          : 'Expected result (optional)',
-    },
-  ];
+
+const COPY = {
+  requirements: {
+    title: 'Import stories',
+    file: 'File',
+    formats: 'Excel, CSV or TSV, up to 1,000 rows.',
+    fileName: 'stories-template.csv',
+    template:
+      'Feature,User story,Acceptance criteria,Priority,Due date\nCheckout,"As a shopper, I can pay with a saved card",The order is confirmed,high,2027-01-31\n',
+    description:
+      'Stories join the Feature they name, and a new Feature is created when there is none. A story that is already in its Feature is skipped.',
+    row: ['story', 'stories'],
+    group: ['Feature', 'Features'],
+  },
+  'test-cases': {
+    title: 'Import test cases',
+    file: 'File or Playwright tests',
+    formats:
+      'Excel, CSV or TSV, up to 1,000 rows, or a Playwright spec file or JSON report.',
+    fileName: 'test-cases-template.csv',
+    template:
+      'Category,Test case,Expected result\nHappy path,Sign in with a saved password,The profile is displayed\n',
+    description:
+      'Identical cases are skipped, and a conflicting case stops the import. Open QA results need another look after new cases arrive. Signed-off reports stay as they are.',
+    row: ['test case', 'test cases'],
+    group: ['category', 'categories'],
+  },
+} as const;
+
+function counted(count: number, [one, many]: readonly [string, string]) {
+  return `${String(count)} ${count === 1 ? one : many}`;
+}
+
+function SheetPicker({ vm }: Readonly<{ vm: Vm }>) {
+  if (vm.sheets.length < 2) return null;
+  return (
+    <label className="hier-field">
+      Sheet
+      <select
+        className="hier-select"
+        value={vm.sheetIndex}
+        disabled={vm.busy}
+        onChange={(event) => vm.chooseSheet(Number(event.target.value))}
+      >
+        {vm.sheets.map((entry, i) => (
+          <option key={i} value={i}>
+            {entry.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ColumnPickers({ vm, mode }: Shown) {
+  const headers = vm.sheets[vm.sheetIndex]?.headers ?? [];
+  return (
+    <div className="qa-import__mapping">
+      {IMPORT_FIELDS[mode].map(({ key, label }) => (
+        <label className="hier-field" key={key}>
+          {label}
+          <select
+            className="hier-select"
+            value={vm.mapping[key] ?? -1}
+            disabled={vm.busy}
+            onChange={(event) =>
+              vm.setMapping({
+                ...vm.mapping,
+                [key]: Number(event.target.value),
+              })
+            }
+          >
+            <option value={-1}>
+              {isRequired(key) ? 'Choose a column' : 'Not included'}
+            </option>
+            {headers.map((header, i) => (
+              <option key={i} value={i}>
+                {header || `Column ${String(i + 1)}`}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function PreviewTable({ vm, mode }: Shown) {
+  const columns = IMPORT_FIELDS[mode].filter(
+    ({ key }) => (vm.mapping[key] ?? -1) >= 0,
+  );
+  const { rows } = vm.preview;
+  if (rows.length === 0) return null;
   return (
     <>
-      <label className="hier-field">
-        Sheet
-        <select
-          className="hier-select"
-          value={vm.sheetIndex}
-          disabled={vm.busy}
-          onChange={(event) => vm.chooseSheet(Number(event.target.value))}
-        >
-          {vm.sheets.map((entry, i) => (
-            <option key={i} value={i}>
-              {entry.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="qa-import__mapping">
-        {fields.map(({ key, label }) => (
-          <label className="hier-field" key={key}>
-            {label}
-            <select
-              className="hier-select"
-              value={vm.mapping[key]}
-              disabled={vm.busy}
-              onChange={(event) =>
-                vm.setMapping({
-                  ...vm.mapping,
-                  [key]: Number(event.target.value),
-                })
-              }
-            >
-              <option value={-1}>
-                {key === 'details' ? 'Not included' : 'Choose a column'}
-              </option>
-              {sheet.headers.map((header, i) => (
-                <option key={i} value={i}>
-                  {String(i + 1)}: {header || '(blank header)'}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <label className="qa-import__carry">
-        <input
-          type="checkbox"
-          checked={vm.carryGroup}
-          disabled={vm.busy}
-          onChange={(event) => vm.setCarryGroup(event.target.checked)}
-        />{' '}
-        Use the previous group when a group cell is blank
-      </label>
-      {vm.preview.errors.length ? (
-        <ul role="alert">
-          {vm.preview.errors.slice(0, 20).map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      ) : null}
-      <p>
-        Rows: {vm.preview.rows.length} - Groups:{' '}
-        {new Set(vm.preview.rows.map((row) => row.group.toLowerCase())).size} -
-        Errors: {vm.preview.errors.length}
+      <p className="qa-import__count">
+        {counted(rows.length, COPY[mode].row)} in{' '}
+        {counted(countGroups(rows), COPY[mode].group)}
       </p>
       <div className="qa-import__table">
         <table>
-          <caption>
-            Import preview — only these mapped values will be saved
-          </caption>
+          <caption className="sr-only">What will be imported</caption>
           <thead>
             <tr>
-              <th>Row</th>
-              <th>Group</th>
-              <th>Title</th>
-              <th>Details</th>
+              {columns.map(({ key, label }) => (
+                <th key={key} scope="col">
+                  {label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {vm.preview.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.row}>
-                <td>{row.row}</td>
-                <td>{row.group}</td>
-                <td>{row.title}</td>
-                <td>{row.details}</td>
+                {columns.map(({ key }) => (
+                  <td key={key} data-field={key}>
+                    {row[key]}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -122,24 +141,35 @@ function Mapping({ vm, mode }: Readonly<{ vm: Vm; mode: ImportMode }>) {
   );
 }
 
-const COPY = {
-  requirements: {
-    title: 'Import feature checklist',
-    fileName: 'feature-checklist-template.csv',
-    template:
-      'Feature,User story,Acceptance criteria\nAccount,Sign in,The profile is displayed\n',
-    description:
-      'Creates new Features and stories. Existing Feature names are rejected; existing progress and results are preserved.',
-  },
-  'test-cases': {
-    title: 'Import test cases',
-    fileName: 'test-cases-template.csv',
-    template:
-      'Category,Test case,Expected result\nHappy path,Sign in with a saved password,The profile is displayed\n',
-    description:
-      'Adds cases to the selected story. Identical cases are skipped. Conflicting definitions stop the entire import. Open QA results require review after additions; signed-off reports stay frozen.',
-  },
-};
+function Mapping({ vm, mode }: Shown) {
+  if (vm.sheets.length === 0) return null;
+  return (
+    <>
+      <SheetPicker vm={vm} />
+      <ColumnPickers vm={vm} mode={mode} />
+      {vm.blankGroups ? (
+        <label className="qa-import__carry">
+          <input
+            type="checkbox"
+            checked={vm.carryGroup}
+            disabled={vm.busy}
+            onChange={(event) => vm.setCarryGroup(event.target.checked)}
+          />{' '}
+          When {IMPORT_FIELDS[mode][0]?.label} is blank, use the one above it
+        </label>
+      ) : null}
+      {vm.preview.errors.length ? (
+        <ul role="alert" className="qa-import__errors">
+          {vm.preview.errors.slice(0, 20).map((error) => (
+            <li key={error}>{error}</li>
+          ))}
+        </ul>
+      ) : null}
+      <PreviewTable vm={vm} mode={mode} />
+    </>
+  );
+}
+
 function StoryTarget({
   vm,
   stories,
@@ -162,23 +192,27 @@ function StoryTarget({
     </label>
   );
 }
-function ImportFile({ vm, mode }: Readonly<{ vm: Vm; mode: ImportMode }>) {
+
+function ImportFile({ vm, mode }: Shown) {
   return (
     <label className="hier-field">
-      {mode === 'test-cases' ? 'File or Playwright tests' : 'File'}
+      {COPY[mode].file}
       <input
         type="file"
         accept={importFileAccept(mode)}
         disabled={vm.busy}
+        onClick={(event) => {
+          event.currentTarget.value = '';
+        }}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void vm.upload(file);
-          event.target.value = '';
         }}
       />
     </label>
   );
 }
+
 function Feedback({ vm }: Readonly<{ vm: Vm }>) {
   return (
     <>
@@ -188,78 +222,80 @@ function Feedback({ vm }: Readonly<{ vm: Vm }>) {
     </>
   );
 }
-export function QaImportControl({
-  projectId,
+
+export function QaImportDialog({
+  vm,
   mode,
   stories = NO_STORIES,
-  label,
-  onImported,
-}: Readonly<{
-  projectId: string;
-  mode: ImportMode;
-  label?: string;
-  stories?: ImportStory[];
-  onImported: () => void;
-}>) {
-  const vm = useQaImportViewModel(projectId, mode, stories, onImported);
+}: Shown & Readonly<{ stories?: ImportStory[] }>) {
   const copy = COPY[mode];
   return (
-    <>
-      <button type="button" className="ghost-button" onClick={vm.show}>
-        {label ?? copy.title}
-      </button>
-      <Dialog open={vm.open} onClose={vm.close} title={copy.title} size="wide">
-        <div className="hier-dialog-form qa-import">
-          <div className="hier-dialog-body">
-            <p>
-              Upload an Excel (XLSX), CSV or TSV file (2 MB, 1000 rows, 12
-              columns maximum). Choose one sheet and map its columns. Formulas
-              are unsupported.
-              {mode === 'test-cases'
-                ? ' Playwright spec files and JSON reports import each describe block as a category and each test as a test case.'
-                : null}
-            </p>
-            <p>
-              {copy.description} Imported rows never set progress, QA verdicts
-              or Product Owner acceptance.
-            </p>
+    <Dialog open={vm.open} onClose={vm.close} title={copy.title} size="wide">
+      <div className="hier-dialog-form qa-import">
+        <div className="hier-dialog-body">
+          <p className="qa-import__intro">
+            {copy.formats}{' '}
             <a
-              className="qa-text-button"
+              className="inline-link"
               href={`data:text/csv;charset=utf-8,${encodeURIComponent(copy.template)}`}
               download={copy.fileName}
             >
-              Download CSV template
+              Download the template
             </a>
-            {mode === 'test-cases' ? (
-              <StoryTarget vm={vm} stories={stories} />
-            ) : null}
-            <ImportFile vm={vm} mode={mode} />
-            {vm.fileName ? <p>Selected file: {vm.fileName}</p> : null}
-            <Feedback vm={vm} />
-            <Mapping vm={vm} mode={mode} />
-          </div>
-          <div className="hier-dialog-footer">
-            <div className="hier-dialog-actions">
-              <button
-                type="button"
-                className="ghost-button"
-                disabled={vm.busy}
-                onClick={vm.close}
-              >
-                Close
-              </button>
+          </p>
+          <p className="qa-import__intro">{copy.description}</p>
+          {mode === 'test-cases' ? (
+            <StoryTarget vm={vm} stories={stories} />
+          ) : null}
+          <ImportFile vm={vm} mode={mode} />
+          <Feedback vm={vm} />
+          <Mapping vm={vm} mode={mode} />
+        </div>
+        <div className="hier-dialog-footer">
+          <div className="hier-dialog-actions">
+            <button
+              type="button"
+              className="ghost-button"
+              disabled={vm.busy}
+              onClick={vm.close}
+            >
+              Close
+            </button>
+            {vm.sheets.length > 0 ? (
               <button
                 type="button"
                 className="primary-button"
                 disabled={!vm.canSave}
                 onClick={() => void vm.save()}
               >
-                Import {vm.preview.rows.length} rows
+                Import {counted(vm.preview.rows.length, copy.row)}
               </button>
-            </div>
+            ) : null}
           </div>
         </div>
-      </Dialog>
+      </div>
+    </Dialog>
+  );
+}
+
+export function QaImportControl({
+  projectId,
+  mode,
+  stories = NO_STORIES,
+  onImported,
+}: Readonly<{
+  projectId: string;
+  mode: ImportMode;
+  stories?: ImportStory[];
+  onImported: () => void;
+}>) {
+  const vm = useQaImportViewModel(projectId, mode, stories, onImported);
+  return (
+    <>
+      <button type="button" className="ghost-button" onClick={vm.show}>
+        {COPY[mode].title}
+      </button>
+      <QaImportDialog vm={vm} mode={mode} stories={stories} />
     </>
   );
 }

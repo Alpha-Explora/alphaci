@@ -49,7 +49,7 @@ it('previews a file before a single atomic Feature import, preserving criteria',
       rows: [['Account', 'Sign in', 'Profile shown']],
     },
   ]);
-  imports.requirements.mockResolvedValue('1 Features imported.');
+  imports.requirements.mockResolvedValue('1 story added.');
   await act(async () =>
     root.render(
       <QaImportControl
@@ -59,7 +59,7 @@ it('previews a file before a single atomic Feature import, preserving criteria',
       />,
     ),
   );
-  await click('Import feature checklist');
+  await click('Import stories');
   expect(imports.preview).not.toHaveBeenCalled();
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
   Object.defineProperty(input, 'files', {
@@ -70,12 +70,19 @@ it('previews a file before a single atomic Feature import, preserving criteria',
   );
   expect(document.body.textContent).toContain('Profile shown');
   expect(imports.requirements).not.toHaveBeenCalled();
-  await click('Import 1 rows');
+  await click('Import 1 story');
   expect(imports.requirements).toHaveBeenCalledWith('project', [
-    { row: 2, group: 'Account', title: 'Sign in', details: 'Profile shown' },
+    {
+      row: 2,
+      group: 'Account',
+      title: 'Sign in',
+      details: 'Profile shown',
+      priority: '',
+      dueDate: '',
+    },
   ]);
   expect(onImported).toHaveBeenCalledTimes(1);
-  expect(document.body.textContent).toContain('1 Features imported.');
+  expect(document.body.textContent).toContain('1 story added.');
 });
 it('does not save while a mapped row has errors', async () => {
   imports.preview.mockResolvedValue([
@@ -105,13 +112,11 @@ it('does not save while a mapped row has errors', async () => {
   await act(async () =>
     input.dispatchEvent(new Event('change', { bubbles: true })),
   );
-  expect(document.body.textContent).toContain(
-    'Row 2: Group and Title are required.',
-  );
+  expect(document.body.textContent).toContain('Row 2: Category missing.');
   expect(imports.testCases).not.toHaveBeenCalled();
   expect(
     [...document.querySelectorAll<HTMLButtonElement>('button')].find((entry) =>
-      entry.textContent?.startsWith('Import 0 rows'),
+      entry.textContent?.startsWith('Import 0 test cases'),
     )?.disabled,
   ).toBe(true);
 });

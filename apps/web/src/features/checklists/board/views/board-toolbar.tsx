@@ -8,7 +8,6 @@ import {
   ViewIcon,
 } from '@/shared/ui/tool-bar';
 
-import { QaImportControl } from '../../importing';
 import { BOARD_GROUPINGS } from '../../model/board-lane-rules';
 import { boardDone, type BoardView } from '../../model/board-list-rules';
 import { versionTitle, type ProjectBoard } from '../../model/board-rules';
@@ -25,7 +24,7 @@ export interface BoardActions {
   editColumns: () => void;
   addStory: () => void;
   newFeature: () => void;
-  imported: () => void;
+  importStories: () => void;
 }
 
 function ViewSwitch({
@@ -122,38 +121,54 @@ function ViewTool({
   );
 }
 
-function FeatureActions({
-  deliveryProjectId,
+function WriteActions({
+  view,
+  hasFeatures,
   actions,
-}: Readonly<{ deliveryProjectId: string; actions: BoardActions }>) {
+}: Readonly<{
+  view: BoardView;
+  hasFeatures: boolean;
+  actions: BoardActions;
+}>) {
   return (
     <>
-      <QaImportControl
-        projectId={deliveryProjectId}
-        mode="requirements"
-        label="Import"
-        onImported={actions.imported}
-      />
       <button
         type="button"
         className="ghost-button"
-        onClick={actions.newFeature}
+        onClick={actions.importStories}
       >
-        New Feature
+        Import
       </button>
+      {view === 'list' ? (
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={actions.newFeature}
+        >
+          New Feature
+        </button>
+      ) : null}
+      {hasFeatures ? (
+        <button
+          type="button"
+          className="primary-button"
+          onClick={actions.addStory}
+        >
+          <PlusIcon />
+          Add story
+        </button>
+      ) : null}
     </>
   );
 }
 
 export function BoardToolbar({
-  deliveryProjectId,
   vm,
   board,
   view,
   onView,
   actions,
 }: Readonly<{
-  deliveryProjectId: string;
   vm: ProjectBoardViewModel;
   board: ProjectBoard;
   view: BoardView;
@@ -179,21 +194,12 @@ export function BoardToolbar({
         {view === 'board' ? (
           <ViewTool editColumns={canManage ? actions.editColumns : null} />
         ) : null}
-        {view === 'list' && canWrite ? (
-          <FeatureActions
-            deliveryProjectId={deliveryProjectId}
+        {canWrite ? (
+          <WriteActions
+            view={view}
+            hasFeatures={board.features.length > 0}
             actions={actions}
           />
-        ) : null}
-        {canWrite && board.features.length > 0 ? (
-          <button
-            type="button"
-            className="primary-button"
-            onClick={actions.addStory}
-          >
-            <PlusIcon />
-            Add story
-          </button>
         ) : null}
       </div>
     </div>

@@ -1,24 +1,80 @@
+.qa-import .hier-dialog-body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.qa-import .hier-field {
+  margin-bottom: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+.qa-import input[type='file']::file-selector-button {
+  margin-inline-end: 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: var(--layer-2);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.qa-import__intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
 .qa-import__mapping {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 0.75rem;
 }
+.qa-import__errors {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+.qa-import__count {
+  margin: 0;
+  font-weight: 600;
+}
 .qa-import__table {
-  max-height: 24rem;
+  max-height: 20rem;
   overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
 }
 .qa-import__table table {
   width: 100%;
+  min-width: 34rem;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 .qa-import__table th,
 .qa-import__table td {
-  padding: 0.5rem;
-  border: 1px solid var(--border);
+  padding: 0.55rem 0.75rem;
+  border-block-end: 1px solid var(--border);
   text-align: start;
+  vertical-align: top;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.qa-import__table tr:last-child td {
+  border-block-end: 0;
+}
+.qa-import__table th {
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.qa-import__table td[data-field='details'] {
+  color: var(--text-secondary);
+}
+.qa-import__table td[data-field='priority'] {
+  text-transform: capitalize;
+}
+.qa-import__table td[data-field='dueDate'] {
+  white-space: nowrap;
 }
 
 .qa-import__carry {
