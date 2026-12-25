@@ -13,6 +13,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** A story's panel reads as plain text. Click a detail, the title or the acceptance criteria to change it in place. Test case results and recent activity stay in view.
 - **Projects:** Every Project has a Board: drag stories between columns, assign people, and let the Product owner add, rename, recolour and delete columns. Apply `20261225000000_project_board.sql` before deploying.
 - **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.
+- **Projects:** Overview starts at the environments, with Clone beside them. The repository, status and version line above the tabs is gone. A setup problem or an external repository still shows a badge.
 - **QA:** Iterations carry a release version (v1.0.0), and starting the next asks for a patch, minor or major revision. Apply `20261028020000_iteration_versions.sql` then `20261029000000_iteration_version_patch.sql`.
 - **QA:** Product owners and QA import Feature checklists and story test cases from Excel, CSV, TSV or Playwright files, with column mapping and a preview first.
 - **QA:** Paged progress and QA history on checklist items, QA items and Release history; the Dev and QA audit trail downloads as Excel. Apply `20261027000000_qa_progress_history.sql`.

@@ -8,6 +8,7 @@
 - **Update**: The Board replaces the Checklists tab ([project requirements](design/project-requirements.md) section 2.8). The [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) says the web app no longer shows Team to-dos.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's list view and the story panel.
 - **Update**: [Visual identity](design/visual-identity.md) places the repository picker in the strip, beside the Project's name.
+- **Update**: [Visual identity](design/visual-identity.md) puts the environments and the Clone box in Overview's first row. The repository, status and version line above the tabs is gone.
 - **Addition**: [Project requirements](design/project-requirements.md) describes the Project board (section 2.8): its stages, columns, routes and rules. The [persona workflow](design/persona-workflow.md) says who may move, assign and edit columns, and the [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) covers its migration. Three routes join the route inventory.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the story panel: its details, editing in place, its menu, test results and activity.
 

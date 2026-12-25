@@ -43,6 +43,8 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 - The Projects page shows cards or a list. The two-button switch in the strip changes it, and the browser remembers the choice. Phones always show one column.
 - Printing keeps the page and its title, and leaves out the rest of the frame.
 
+A project page names the Project in the strip only. On Overview, the environments (Production, UAT) and the Clone box share the first row. A badge shows there only for a repository that is not provisioned yet or that is external.
+
 ## Rules
 
 - White text never sits on `--brand`. In the dark theme that pair is only 3.15:1.
