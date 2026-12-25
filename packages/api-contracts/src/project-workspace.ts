@@ -53,6 +53,7 @@ export interface GitHubWorkflowRunSummary {
   displayTitle: string;
   headBranch: string;
   headSha: string;
+  workflowPath: string | null;
   event: string;
   status: string;
   conclusion: string | null;

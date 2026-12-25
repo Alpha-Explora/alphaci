@@ -21,6 +21,7 @@ const ghRun = (
   displayTitle: '',
   headBranch: 'uat',
   headSha: 'f'.repeat(40),
+  workflowPath: null,
   event: 'workflow_dispatch',
   status: 'queued',
   conclusion: null,

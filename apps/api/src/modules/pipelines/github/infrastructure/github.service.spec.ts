@@ -235,6 +235,25 @@ describe('GithubService', () => {
       expect(url).toContain('per_page=100');
     });
 
+    it("names each run's workflow file, without the ref GitHub may add", async () => {
+      const path = '.github/workflows/02-alphaci-quality.yml';
+      fetchMock.mockResolvedValueOnce(
+        okJson({
+          workflow_runs: [
+            { id: 1, path: `${path}@main` },
+            { id: 2, path },
+            { id: 3 },
+          ],
+        }),
+      );
+      const runs = await service.listWorkflowRuns('token', 'o/r');
+      expect(runs.map(({ workflowPath }) => workflowPath)).toEqual([
+        path,
+        path,
+        null,
+      ]);
+    });
+
     it('filters by branch only when one is asked for', async () => {
       fetchMock.mockResolvedValueOnce(okJson({ workflow_runs: [] }));
       await service.listWorkflowRuns('token', 'o/r');
