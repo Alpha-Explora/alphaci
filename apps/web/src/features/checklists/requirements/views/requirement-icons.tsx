@@ -20,22 +20,6 @@ function Glyph({
   );
 }
 
-export function ArrowUpIcon() {
-  return (
-    <Glyph>
-      <path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />
-    </Glyph>
-  );
-}
-
-export function ArrowDownIcon() {
-  return (
-    <Glyph>
-      <path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />
-    </Glyph>
-  );
-}
-
 export function ChevronDownIcon() {
   return (
     <Glyph size={13}>

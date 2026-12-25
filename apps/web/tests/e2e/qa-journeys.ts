@@ -3566,11 +3566,11 @@ async function developerMovesProgress({
   const panel = page.getByRole('dialog', { name: FEATURE.stories[0] });
   await visible(panel, 'the story panel');
   assert.equal(
-    await panel.getByRole('button', { name: /^(Edit|Delete)$/ }).count(),
+    await panel.getByRole('button', { name: /^(Edit|More for)/ }).count(),
     0,
     'no editing for a Developer',
   );
-  await panel.getByLabel('Column').selectOption({ label: 'In QA' });
+  await panel.getByLabel('Status').selectOption({ label: 'In QA' });
   await expectText(
     group.getByRole('button', { name: FEATURE.stories[0] }),
     'In QA',
@@ -3842,7 +3842,7 @@ async function developerRequestsRetest({
     panel.getByText('The saved card is not offered at checkout.'),
     "QA's note on the failed story",
   );
-  await panel.getByLabel('Column').selectOption({ label: 'In QA' });
+  await panel.getByLabel('Status').selectOption({ label: 'In QA' });
   await expectText(
     boardColumn(page, 'In QA'),
     FEATURE.stories[0],
@@ -4967,8 +4967,12 @@ async function leadEditsBoardColumns({
 
   await feature.getByRole('button', { name: new RegExp(story) }).click();
   const panel = page.getByRole('dialog', { name: story });
+  await panel.getByRole('button', { name: 'More for this story' }).click();
   await panel.getByRole('button', { name: 'Delete' }).click();
-  await panel.getByRole('button', { name: 'Delete' }).click();
+  await panel
+    .getByRole('group', { name: 'Delete this story?' })
+    .getByRole('button', { name: 'Delete' })
+    .click();
   await absent(panel, 'the story panel');
   await expectText(feature, '0 of 1 done', 'the Feature without the story');
 }

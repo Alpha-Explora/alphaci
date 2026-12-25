@@ -94,7 +94,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='neutral'] {
   --board-color: var(--text-muted);
 }
@@ -103,7 +104,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='blue'] {
   --board-color: var(--accent-steel);
 }
@@ -112,7 +114,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='amber'] {
   --board-color: var(--warning);
 }
@@ -121,7 +124,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='green'] {
   --board-color: var(--success);
 }
@@ -130,7 +134,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='red'] {
   --board-color: var(--danger);
 }
@@ -139,7 +144,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='violet'] {
   --board-color: var(--accent-violet);
 }
@@ -148,7 +154,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='teal'] {
   --board-color: var(--accent-teal);
 }
@@ -157,7 +164,8 @@
   .board-column,
   .board-lanes__head,
   .board-columns__row,
-  .board-row
+  .board-row,
+  .story-fact__status
 )[data-color='rust'] {
   --board-color: var(--brand);
 }
@@ -426,14 +434,6 @@
   opacity: 0.6;
 }
 
-.board-card__feature {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* A button for the keyboard. The pointer hits the card, so a drag can start
    anywhere on it (Firefox does not start one on a button). */
 .board-card__title {
@@ -505,30 +505,6 @@
 .board-note-line [data-alert='true'] {
   color: var(--status-danger-text);
   font-weight: 600;
-}
-
-.board-label {
-  justify-self: start;
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.7rem;
-  font-weight: 650;
-  line-height: 1.5;
-}
-
-.board-label[data-tone='danger'] {
-  background: var(--status-danger-tint);
-  color: var(--status-danger-text);
-}
-
-.board-label[data-tone='success'] {
-  background: var(--status-success-tint);
-  color: var(--status-success-text);
-}
-
-.board-label[data-tone='warning'] {
-  background: var(--status-warning-tint);
-  color: var(--status-warning-text);
 }
 
 .board-person {
@@ -691,106 +667,17 @@
   cursor: pointer;
 }
 
-.board-menu__panel button:hover {
+.board-menu__panel button:hover:not(:disabled) {
   background: var(--layer-2);
+}
+
+.board-menu__panel button:disabled {
+  color: var(--text-muted);
+  cursor: default;
 }
 
 .board-menu__panel button[data-danger='true'] {
   color: var(--danger);
-}
-
-/* ── Story panel ───────────────────────────────────────────────────────── */
-.story-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 130;
-  width: min(26rem, 100vw);
-  padding: 1rem 1.25rem 1.5rem;
-  overflow-y: auto;
-  border-left: 1px solid var(--border-layer);
-  background: var(--layer-1);
-  box-shadow: var(--shadow-hard);
-  color: var(--text-secondary);
-  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
-}
-
-.story-panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.story-panel .story-panel__title {
-  margin: 0.4rem 0 0.7rem;
-  color: var(--text-primary);
-  font-size: 1.15rem;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-/* The browser draws the calendar button, so it needs to know the theme. */
-.story-panel input[type='date'] {
-  color-scheme: dark;
-}
-
-[data-theme='light'] .story-panel input[type='date'] {
-  color-scheme: light;
-}
-
-.story-panel .board-error {
-  margin: 0.9rem 0 0;
-}
-
-.story-panel__fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 0.8rem;
-  margin: 1.1rem 0 0.4rem;
-}
-
-.story-panel .story-panel__label {
-  margin: 0.8rem 0 0.3rem;
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.story-panel__text {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.story-panel :is(.primary-button, .ghost-button, .hier-btn-danger) {
-  min-height: 2.1rem;
-  padding: 0.35rem 0.85rem;
-  border-radius: 0.55rem;
-  font-size: 0.82rem;
-}
-
-/* The form shows the story's text, so the read-only copy steps aside. */
-.story-panel:has(.rq-item-form) .story-panel__details {
-  display: none;
-}
-
-.story-panel__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.story-panel__testing {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
-  font-size: 0.85rem;
 }
 
 /* ── Edit columns, Add story ───────────────────────────────────────────── */

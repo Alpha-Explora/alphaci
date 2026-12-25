@@ -285,6 +285,8 @@ The toolbar has the Board and List switch, Search, a Filter menu (My stories, Fe
 
 A card shows the title, one line of details and the assignee. A title that opens with "As a …, I can" shows without that opening, and the panel shows all of it. Red marks only trouble: a flag on a story with Urgent priority until QA passes it, a failed QA result and a late due date. High priority shows as a row and in the panel.
 
+The story panel lists its details as text: status, person, priority, due date, how QA checks it and the QA result. A box shows only under the pointer or the keyboard, and choosing a value saves it. The title and the acceptance criteria are edited in place with Save and Cancel, and so is the name of an automated test. A story that QA checks by hand needs no test name. Its menu moves the story up or down in its Feature and deletes it. Below are what QA found on a failed story, the test cases with the newest run's results, and the activity. Details the viewer may not change show as plain text.
+
 The Board is the only place in the web app to write and read requirements. `#checklists` links open it. A Project with no repository page yet shows the same board on its Manage page. QA verifies and signs off in QA Studio.
 
 ### 2.9 Audit trail

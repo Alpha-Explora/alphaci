@@ -1,149 +1,176 @@
 'use client';
 
-import { QaProgressHistory } from '../../history';
-import { SeverityBadge, VerificationBadge } from '../../items';
+import type { ReactNode } from 'react';
+
+import { useQaHistoryViewModel } from '../../history';
+import { SeverityBadge } from '../../items';
+import type { BoardCard } from '../../model/board-rules';
 import {
-  ItemForm,
-  StoryActions,
-  StoryTestCases,
-  useRequirementItemsViewModel,
-  type ProjectRequirementsViewModel,
-} from '../../requirements';
+  historyEventDetails,
+  type QaHistoryEvent,
+} from '../../model/qa-history-types';
+import type { ProjectQaRunItem } from '../../model/project-run-types';
+import { agoLabel } from '../../model/qa-run-rules';
+import type { RequirementItem } from '../../model/requirement-types';
+import {
+  panelTestCases,
+  storyEventLabel,
+  type PanelTestCase,
+} from '../../model/story-panel-rules';
+import { verdictsBySourceItem } from '../../model/story-verdict-rules';
+import { testCaseStatusLabel, testCaseTone } from '../../model/test-case-rules';
 import { QaFindings } from '../../returned';
 import { useProjectRunViewModel } from '../../studio';
-import type { BoardCard } from '../../model/board-rules';
-import { verdictsBySourceItem } from '../../model/story-verdict-rules';
-import { agoLabel } from '../../model/qa-run-rules';
-import { kindCopy, progressLabel } from '../../model/requirement-rules';
-import type {
-  Requirement,
-  RequirementItem,
-} from '../../model/requirement-types';
+import { DownIcon, TestCaseIcon } from './board-icons';
 
-export interface StoryRecord {
-  requirement: Requirement;
-  item: RequirementItem;
-}
-
-export function storyRecord(
-  requirements: ProjectRequirementsViewModel,
-  card: BoardCard,
-): StoryRecord | null {
-  const requirement = [...requirements.functional, ...requirements.system].find(
-    ({ id }) => id === card.requirementId,
-  );
-  const item = requirement?.items.find(({ id }) => id === card.id);
-  return requirement && item ? { requirement, item } : null;
-}
-
-export function StoryEditor({
-  story: { requirement, item },
-  requirements,
-  onChanged,
-  onDeleted,
-}: Readonly<{
-  story: StoryRecord;
-  requirements: ProjectRequirementsViewModel;
-  onChanged: () => void;
-  onDeleted: () => void;
-}>) {
-  const itemLabel = kindCopy(requirement.kind).item;
-  const items = useRequirementItemsViewModel({
-    requirement,
-    itemLabel,
-    onItem: (saved) => {
-      requirements.applyItem(saved);
-      onChanged();
-    },
-    onRemoved: (requirementId, itemId) => {
-      requirements.removeItem(requirementId, itemId);
-      onDeleted();
-    },
-    onRequirement: requirements.applyRequirement,
-  });
-  if (items.editing)
-    return <ItemForm vm={items} itemLabel={itemLabel} submitLabel="Save" />;
+function Line({
+  children,
+  more,
+}: Readonly<{ children: ReactNode; more: readonly string[] }>) {
+  if (more.length === 0) return <div className="story-line">{children}</div>;
   return (
-    <div className="story-panel__actions">
-      <StoryActions
-        item={item}
-        index={requirement.items.indexOf(item)}
-        count={requirement.items.length}
-        vm={items}
-      />
-      {items.error ? (
-        <p className="board-error" role="alert">
-          {items.error.message}
-        </p>
-      ) : null}
-    </div>
+    <details>
+      <summary className="story-line">
+        {children}
+        <DownIcon />
+      </summary>
+      {more.map((text) => (
+        <p key={text}>{text}</p>
+      ))}
+    </details>
   );
 }
 
-function StoryFindings({
-  deliveryProjectId,
-  storyId,
-}: Readonly<{ deliveryProjectId: string; storyId: string }>) {
-  const { run } = useProjectRunViewModel({ deliveryProjectId, enabled: true });
-  const verdict = verdictsBySourceItem(run).get(storyId);
-  if (!verdict) return null;
+function StoryFindings({ runItem }: Readonly<{ runItem: ProjectQaRunItem }>) {
   return (
-    <section aria-label="What QA found">
-      <h3 className="story-panel__label">What QA found</h3>
-      {verdict.defectSeverity ? (
-        <SeverityBadge severity={verdict.defectSeverity} />
-      ) : null}
-      <QaFindings runItem={verdict} />
+    <section className="story-panel__section" aria-label="What QA found">
+      <header>
+        <h3>What QA found</h3>
+        {runItem.defectSeverity ? (
+          <SeverityBadge severity={runItem.defectSeverity} />
+        ) : null}
+      </header>
+      <QaFindings runItem={runItem} />
     </section>
   );
 }
 
-function ProgressLine({ item }: Readonly<{ item: RequirementItem }>) {
-  if (!item.progressBy) return null;
-  const ago = agoLabel(item.progressAt);
+function TestCaseLine({ testCase }: Readonly<{ testCase: PanelTestCase }>) {
+  const { status, title, expectedResult } = testCase;
   return (
-    <p className="story-panel__text">
-      Progress set to {progressLabel(item.progress)} by @{item.progressBy.login}
-      {ago ? ` · ${ago}` : ''}
-    </p>
+    <li>
+      <Line more={expectedResult ? [`Expected: ${expectedResult}`] : []}>
+        <span className="story-line__mark" data-tone={testCaseTone(status)}>
+          <TestCaseIcon status={status} />
+          <span className="sr-only">{testCaseStatusLabel(status)}: </span>
+        </span>
+        <span>{title}</span>
+      </Line>
+    </li>
   );
 }
 
-export function StoryDetails({
+export function StoryQa({
   deliveryProjectId,
   card,
-  story,
+  item,
 }: Readonly<{
   deliveryProjectId: string;
   card: BoardCard;
-  story: StoryRecord | null;
+  item: RequirementItem | null;
 }>) {
+  const failed = card.qaResult === 'failed';
+  const { run } = useProjectRunViewModel({
+    deliveryProjectId,
+    enabled: failed || card.testCaseCount > 0,
+  });
+  const runItem = verdictsBySourceItem(run).get(card.id) ?? null;
+  const { cases, summary } = panelTestCases(item, runItem);
   return (
-    <div className="story-panel__details">
-      {card.qaResult === 'failed' ? (
-        <StoryFindings
-          deliveryProjectId={deliveryProjectId}
-          storyId={card.id}
-        />
+    <>
+      {failed && runItem ? <StoryFindings runItem={runItem} /> : null}
+      <section className="story-panel__section">
+        <header>
+          <h3>Test cases</h3>
+          <span>{summary}</span>
+        </header>
+        {cases.length > 0 ? (
+          <ul>
+            {cases.map((testCase) => (
+              <TestCaseLine key={testCase.id} testCase={testCase} />
+            ))}
+          </ul>
+        ) : (
+          <p className="story-panel__text">No test cases yet.</p>
+        )}
+      </section>
+    </>
+  );
+}
+
+function EventLine({ event }: Readonly<{ event: QaHistoryEvent }>) {
+  return (
+    <li>
+      <Line more={historyEventDetails(event)}>
+        <span>
+          <strong>
+            {event.actorLogin ? `@${event.actorLogin}` : 'AlphaCI'}
+          </strong>{' '}
+          {storyEventLabel(event)}
+        </span>
+        <time
+          dateTime={event.createdAt}
+          title={new Date(event.createdAt).toLocaleString()}
+        >
+          {agoLabel(event.createdAt)}
+        </time>
+      </Line>
+    </li>
+  );
+}
+
+export function StoryActivity({
+  deliveryProjectId,
+  itemId,
+}: Readonly<{ deliveryProjectId: string; itemId: string }>) {
+  const history = useQaHistoryViewModel(deliveryProjectId, itemId, undefined, {
+    open: true,
+  });
+  return (
+    <section className="story-panel__section" aria-busy={history.loading}>
+      <header>
+        <h3>Activity</h3>
+      </header>
+      {history.error ? (
+        <p className="story-edit__error" role="alert">
+          {history.error}{' '}
+          <button
+            type="button"
+            className="story-edit__open"
+            onClick={history.reload}
+          >
+            Try again
+          </button>
+        </p>
       ) : null}
-      <h3 className="story-panel__label">Acceptance criteria</h3>
-      <p className="story-panel__text">
-        {card.acceptanceCriteria ?? 'None written yet.'}
-      </p>
-      <h3 className="story-panel__label">Testing</h3>
-      <div className="story-panel__testing">
-        {story ? (
-          <VerificationBadge type={story.item.verificationType} />
-        ) : null}
-        {story?.item.testIdentifier ? (
-          <code>{story.item.testIdentifier}</code>
-        ) : null}
-        {card.testCaseCount === 0 ? <span>No test cases yet.</span> : null}
-      </div>
-      {story ? <StoryTestCases item={story.item} /> : null}
-      <h3 className="story-panel__label">Activity</h3>
-      {story ? <ProgressLine item={story.item} /> : null}
-      <QaProgressHistory projectId={deliveryProjectId} itemId={card.id} />
-    </div>
+      {history.status === 'ready' && history.events.length === 0 ? (
+        <p className="story-panel__text">Nothing has happened yet.</p>
+      ) : null}
+      <ul>
+        {history.events.map((event) => (
+          <EventLine key={event.id} event={event} />
+        ))}
+      </ul>
+      {history.nextCursor ? (
+        <button
+          type="button"
+          className="story-edit__open"
+          disabled={history.loading}
+          onClick={history.loadMore}
+        >
+          Show older
+        </button>
+      ) : null}
+    </section>
   );
 }

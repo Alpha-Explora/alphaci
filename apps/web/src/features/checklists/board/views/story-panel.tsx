@@ -1,117 +1,113 @@
 'use client';
 
+import './story-panel.css';
+
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useDismiss } from '@/shared/browser/use-dismiss';
 
-import {
-  BACKLOG_PRIORITIES,
-  priorityLabel,
-} from '../../model/backlog-schedule-rules';
-import {
-  assigneeChoices,
-  cardLabel,
-  columnChoices,
-  personName,
-  type BoardCard,
-  type ProjectBoard,
-} from '../../model/board-rules';
-import type { BacklogPriority } from '../../model/requirement-types';
+import type { BoardCard, ProjectBoard } from '../../model/board-rules';
 import type { ProjectRequirementsViewModel } from '../../requirements';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
+import {
+  storyRecord,
+  useStoryEditing,
+  type StoryEditing,
+} from '../view-models/use-story-editing';
 import { CloseIcon } from './board-icons';
-import { StoryDetails, StoryEditor, storyRecord } from './story-details';
+import { MoreMenu } from './more-menu';
+import { StoryActivity, StoryQa } from './story-details';
+import { StoryFacts } from './story-facts';
+import { StoryCriteria, StoryTest, StoryTitle } from './story-text';
 
-type PanelProps = Readonly<{
-  vm: ProjectBoardViewModel;
-  board: ProjectBoard;
-  card: BoardCard;
-}>;
-
-function PlaceFields({ vm, board, card }: PanelProps) {
-  const choices = columnChoices(card, board.columns);
-  const busy = vm.busyIds.includes(card.id);
+function StoryMenu({ editing }: Readonly<{ editing: StoryEditing }>) {
   return (
-    <>
-      <label className="hier-field">
-        <span className="hier-field-label">Column</span>
-        <select
-          className="hier-select"
-          value={card.columnId}
-          disabled={busy || choices.length < 2}
-          onChange={(event) => vm.move(card.id, event.target.value)}
-        >
-          {choices.map((column) => (
-            <option key={column.id} value={column.id}>
-              {column.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="hier-field">
-        <span className="hier-field-label">Assigned to</span>
-        <select
-          className="hier-select"
-          value={card.assignee?.id ?? ''}
-          disabled={busy || !board.permissions.canAssign}
-          onChange={(event) => vm.assign(card.id, event.target.value)}
-        >
-          <option value="">Nobody</option>
-          {assigneeChoices(board.people, card.assignee).map((person) => (
-            <option key={person.id} value={person.id}>
-              {personName(person)}
-            </option>
-          ))}
-        </select>
-      </label>
-    </>
+    <MoreMenu label="More for this story">
+      {(choose) => (
+        <>
+          <button
+            type="button"
+            disabled={!editing.canMoveUp}
+            onClick={choose(() => editing.move(-1))}
+          >
+            Move up
+          </button>
+          <button
+            type="button"
+            disabled={!editing.canMoveDown}
+            onClick={choose(() => editing.move(1))}
+          >
+            Move down
+          </button>
+          <button
+            type="button"
+            data-danger="true"
+            onClick={choose(editing.askDelete)}
+          >
+            Delete
+          </button>
+        </>
+      )}
+    </MoreMenu>
   );
 }
 
-function ScheduleFields({ vm, board, card }: PanelProps) {
-  const locked =
-    !board.permissions.canManage ||
-    board.iteration.status !== 'active' ||
-    vm.busyIds.includes(card.id);
+function DeleteQuestion({ editing }: Readonly<{ editing: StoryEditing }>) {
+  if (!editing.confirmingDelete) return null;
   return (
-    <>
-      <label className="hier-field">
-        <span className="hier-field-label">Priority</span>
-        <select
-          className="hier-select"
-          value={card.priority ?? ''}
-          disabled={locked}
-          onChange={(event) =>
-            vm.schedule(card.id, {
-              priority: (event.target.value as BacklogPriority) || null,
-            })
-          }
-        >
-          <option value="">None</option>
-          {BACKLOG_PRIORITIES.map((priority) => (
-            <option key={priority} value={priority}>
-              {priorityLabel(priority)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="hier-field">
-        <span className="hier-field-label">Due date</span>
-        <input
-          key={card.dueDate ?? ''}
-          className="hier-input"
-          type="date"
-          defaultValue={card.dueDate ?? ''}
-          disabled={locked}
-          onBlur={(event) => {
-            const dueDate = event.target.value || null;
-            if (dueDate !== card.dueDate) vm.schedule(card.id, { dueDate });
-          }}
-        />
-      </label>
-    </>
+    <div className="story-delete" role="group" aria-label="Delete this story?">
+      <p>Delete this story? QA testing under way keeps its copy.</p>
+      <button
+        type="button"
+        className="hier-btn-danger"
+        disabled={editing.saving}
+        onClick={editing.confirmDelete}
+      >
+        {editing.saving ? 'Deleting…' : 'Delete'}
+      </button>
+      <button
+        type="button"
+        className="tool-button"
+        disabled={editing.saving}
+        onClick={editing.keep}
+      >
+        Keep it
+      </button>
+    </div>
   );
+}
+
+function StoryProblem({
+  vm,
+  editing,
+}: Readonly<{ vm: ProjectBoardViewModel; editing: StoryEditing | null }>) {
+  const problem = vm.error ?? (editing?.part ? null : editing?.error);
+  if (!problem) return null;
+  return (
+    <p className="board-error" role="alert">
+      {problem}
+    </p>
+  );
+}
+
+function usePanel(onClose: () => void) {
+  const root = useRef<HTMLElement>(null);
+  const close = () => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && root.current?.contains(focused))
+      focused.blur();
+    onClose();
+  };
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    root.current?.focus();
+    return () => opener?.focus();
+  }, []);
+  useDismiss(true, root, () => {
+    if (!root.current?.querySelector('form, .board-menu__panel')) close();
+  });
+  return { root, close };
 }
 
 export function StoryPanel({
@@ -120,79 +116,67 @@ export function StoryPanel({
   card,
   deliveryProjectId,
   requirements,
-}: PanelProps &
-  Readonly<{
-    deliveryProjectId: string;
-    requirements: ProjectRequirementsViewModel;
-  }>) {
-  const root = useRef<HTMLElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
+}: Readonly<{
+  vm: ProjectBoardViewModel;
+  board: ProjectBoard;
+  card: BoardCard;
+  deliveryProjectId: string;
+  requirements: ProjectRequirementsViewModel;
+}>) {
   const titleId = useId();
-  const label = cardLabel(card);
-  const story = storyRecord(requirements, card);
+  const { root, close } = usePanel(() => vm.open(null));
   const canEdit =
     board.permissions.canManage && board.iteration.status === 'active';
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    close.current?.focus();
-    return () => opener?.focus();
-  }, []);
-  useDismiss(true, root, () => {
-    if (!root.current?.querySelector('form')) vm.open(null);
+  const story = storyRecord(requirements, card);
+  const item = story?.item ?? null;
+  const { title, acceptanceCriteria } = item ?? card;
+  const editing = useStoryEditing({
+    story: canEdit ? story : null,
+    requirements,
+    onChanged: vm.reload,
+    onDeleted: () => {
+      vm.open(null);
+      vm.reload();
+    },
   });
-
   return createPortal(
     <aside
       className="story-panel"
       ref={root}
       role="dialog"
+      tabIndex={-1}
       aria-labelledby={titleId}
     >
       <header className="story-panel__head">
-        <span className="board-card__feature">{card.featureName}</span>
+        <span>{card.featureName}</span>
+        {editing ? <StoryMenu editing={editing} /> : null}
         <button
-          ref={close}
           type="button"
           className="board-icon-button"
           aria-label="Close"
-          onClick={() => vm.open(null)}
+          onClick={close}
         >
           <CloseIcon />
         </button>
       </header>
-      <h2 className="story-panel__title" id={titleId}>
-        {card.title}
-      </h2>
-      {label ? (
-        <span className="board-label" data-tone={label.tone}>
-          {label.text}
-        </span>
-      ) : null}
-      {vm.error ? (
-        <p className="board-error" role="alert">
-          {vm.error}
-        </p>
-      ) : null}
-      <div className="story-panel__fields">
-        <PlaceFields vm={vm} board={board} card={card} />
-        <ScheduleFields vm={vm} board={board} card={card} />
-      </div>
-      {story && canEdit ? (
-        <StoryEditor
-          story={story}
-          requirements={requirements}
-          onChanged={vm.reload}
-          onDeleted={() => {
-            vm.open(null);
-            vm.reload();
-          }}
-        />
-      ) : null}
-      <StoryDetails
-        deliveryProjectId={deliveryProjectId}
+      {editing ? <DeleteQuestion editing={editing} /> : null}
+      <StoryTitle id={titleId} title={title} editing={editing} />
+      <StoryProblem vm={vm} editing={editing} />
+      <StoryFacts
+        vm={vm}
+        board={board}
         card={card}
-        story={story}
+        item={item}
+        canEdit={canEdit}
+        editing={editing}
+      />
+      <StoryTest editing={editing} />
+      <StoryCriteria criteria={acceptanceCriteria} editing={editing} />
+      <StoryQa deliveryProjectId={deliveryProjectId} card={card} item={item} />
+      <StoryActivity
+        key={String(card.rowVersion) + (card.qaResult ?? '')}
+        deliveryProjectId={deliveryProjectId}
+        itemId={card.id}
       />
     </aside>,
     document.body,

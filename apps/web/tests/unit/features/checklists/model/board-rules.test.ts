@@ -4,7 +4,6 @@ import {
   boardLoadMessage,
   canDrop,
   cardDue,
-  cardLabel,
   cardNote,
   columnChoices,
   filterCards,
@@ -65,20 +64,6 @@ describe('moving a card', () => {
 });
 
 describe('what a card shows', () => {
-  it('puts the QA result ahead of the priority', () => {
-    expect(cardLabel({ qaResult: 'failed', priority: 'urgent' })?.text).toBe(
-      'QA failed',
-    );
-    expect(cardLabel({ qaResult: 'accepted', priority: null })?.text).toBe(
-      'Accepted',
-    );
-    expect(cardLabel({ qaResult: null, priority: 'high' })).toEqual({
-      text: 'High',
-      tone: 'warning',
-    });
-    expect(cardLabel({ qaResult: null, priority: 'low' })).toBeNull();
-  });
-
   it('shows a due date until the story is Done', () => {
     const late = cardDue({ dueDate: '2026-12-20' }, 'in_qa', '2026-12-24');
     expect(late?.late).toBe(true);

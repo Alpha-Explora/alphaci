@@ -52,8 +52,9 @@ export function useQaHistoryViewModel(
   projectId: string,
   itemId?: string,
   iterationId?: string,
+  initial: { open: boolean } = { open: false },
 ) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initial.open);
   const [nonce, setNonce] = useState(0);
   const [result, setResult] = useState<HistoryResult | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
