@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { iterationsRepository } from '../../../../../src/features/checklists/data/iterations-repository';
 import { projectQaRunsRepository } from '../../../../../src/features/checklists/data/project-qa-runs-repository';
 import { requirementsRepository } from '../../../../../src/features/checklists/data/requirements-repository';
-import { IterationStatus } from '../../../../../src/features/checklists/iteration';
 import {
   normalizeCurrentIteration,
   normalizeIteration,
@@ -139,51 +138,6 @@ async function dialogGone(): Promise<boolean> {
 }
 
 const NOT_FOUND = apiErrorWith(404);
-
-describe('IterationStatus (the Project header)', () => {
-  it('shows the active iteration', async () => {
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(currentWire()),
-    );
-    const container = await render(
-      <IterationStatus deliveryProjectId="dp-1" enabled />,
-    );
-    const pill = container.querySelector('.iteration-status');
-    expect(pill?.getAttribute('data-status')).toBe('active');
-    expect(pill?.textContent).toBe('Version 3.0.0 · Active');
-    expect(iterations.current).toHaveBeenCalledWith('dp-1');
-  });
-
-  it('shows when a delivered version was delivered', async () => {
-    iterations.current.mockResolvedValue(
-      normalizeCurrentIteration(deliveredWire()),
-    );
-    const container = await render(
-      <IterationStatus deliveryProjectId="dp-1" enabled />,
-    );
-    const pill = container.querySelector('.iteration-status');
-    expect(pill?.getAttribute('data-status')).toBe('delivered');
-    expect(pill?.textContent).toMatch(/^Version 3\.0\.0 · Delivered \S/);
-  });
-
-  it('renders nothing when the version cannot be read, or when disabled', async () => {
-    iterations.current.mockRejectedValue(NOT_FOUND);
-    expect(
-      (await render(<IterationStatus deliveryProjectId="dp-1" enabled />))
-        .innerHTML,
-    ).toBe('');
-    act(() => root?.unmount());
-    iterations.current.mockClear();
-    expect(
-      (
-        await render(
-          <IterationStatus deliveryProjectId="dp-1" enabled={false} />,
-        )
-      ).innerHTML,
-    ).toBe('');
-    expect(iterations.current).not.toHaveBeenCalled();
-  });
-});
 
 function RunHarness({
   role,

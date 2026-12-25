@@ -146,6 +146,7 @@
   }
 
   .clone-card__field {
+    flex: none;
     height: 2.4rem;
   }
 

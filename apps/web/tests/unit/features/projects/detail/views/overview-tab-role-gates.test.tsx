@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { qaPromotionRepository } from '../../../../../../src/features/checklists/data/qa-promotion-repository';
@@ -24,7 +24,9 @@ jest.mock('../../../../../../src/features/checklists/returned', () => ({
   },
 }));
 jest.mock('../../../../../../src/features/projects/previews', () => ({
-  ProductionDeploymentPanel: () => null,
+  ProductionDeploymentPanel: ({ aside }: { aside: ReactNode }) => (
+    <div data-testid="deployments">{aside}</div>
+  ),
 }));
 jest.mock('@/features/capabilities/current', () => ({
   useCapabilities: jest.fn(() => ({ releaseGovernanceEnabled: true })),
@@ -115,6 +117,47 @@ async function render(
 }
 
 describe('Overview contents', () => {
+  const show = async (
+    project: Partial<ProvisionedProject> = {},
+    previews = true,
+    external = false,
+  ) => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(
+        <OverviewTab
+          project={{ ...PROJECT, ...project }}
+          external={external}
+          vm={{ ...vmFor('qa'), previewDeploymentsEnabled: previews }}
+        />,
+      );
+    });
+    return container;
+  };
+
+  it('hands Clone to the environments row, and keeps it without previews', async () => {
+    const withPreviews = await show();
+    expect(
+      withPreviews.querySelector('[data-testid="deployments"] .clone-card'),
+    ).not.toBeNull();
+    act(() => root?.unmount());
+    expect((await show({}, false)).querySelector('.clone-card')).not.toBeNull();
+  });
+
+  it('badges only a repository that is not provisioned, or an external one', async () => {
+    const badges = (container: HTMLElement) =>
+      [...container.querySelectorAll('.project-status-badge')].map(
+        (badge) => badge.textContent,
+      );
+    expect(badges(await show())).toEqual([]);
+    act(() => root?.unmount());
+    expect(badges(await show({ status: 'failed' }))).toEqual(['failed']);
+    act(() => root?.unmount());
+    expect(badges(await show({}, true, true))).toEqual(['External']);
+  });
+
   it.each(['lead', 'member', 'qa', 'admin'] as const)(
     'shows %s no facts, access, snapshot, health or drift',
     async (role) => {

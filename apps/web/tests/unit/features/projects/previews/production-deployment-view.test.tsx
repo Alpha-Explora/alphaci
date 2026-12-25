@@ -99,6 +99,35 @@ describe('ProductionDeploymentView', () => {
     expect(text).toContain('Merge pull request #44');
   });
 
+  it('keeps what it is given beside the environments, one row in every state', () => {
+    const uat = production({
+      branch: 'uat',
+      isProduction: false,
+      deploymentId: 'dpl_2',
+      targetId: 'target-2',
+      targetName: 'web-app-uat',
+    });
+    for (const branches of [[production(), uat], [production()], []]) {
+      root = createRoot(container);
+      act(() => {
+        root?.render(
+          <ProductionDeploymentView
+            aside={<p>Clone</p>}
+            error={null}
+            previews={response(branches)}
+            status="ready"
+          />,
+        );
+      });
+      expect(container.querySelectorAll('.deploy-top')).toHaveLength(1);
+      expect(
+        container.querySelector('.deploy-top .deploy-top__aside')?.textContent,
+      ).toBe('Clone');
+      act(() => root?.unmount());
+    }
+    root = null;
+  });
+
   it('links the live site only, and sends nothing to GitHub', () => {
     render([production()]);
 

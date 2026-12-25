@@ -1,21 +1,27 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import type { QaScope } from '@/features/checklists';
 import { MyQaItemsSummary } from '@/features/checklists/returned';
 import { ProductionReadinessCard } from '@/features/checklists/studio';
 import { ProductionDeploymentPanel } from '@/features/projects/previews';
 import type { ProvisionedProject } from '@/features/projects';
+import { projectStatusVariant } from '../../model/projects-rules';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { showOverviewProductionReadiness } from '../model/project-detail-tab-rules';
+import { CloneCard } from './clone-card';
 
 export function OverviewTab({
   project,
+  external = false,
   vm,
   qaScope,
 }: Readonly<{
   project: ProvisionedProject;
+  external?: boolean;
   vm: ProjectDetailTabsViewModel;
-  dangerZone?: React.ReactNode;
+  dangerZone?: ReactNode;
   qaScope?: QaScope;
 }>) {
   return (
@@ -26,6 +32,7 @@ export function OverviewTab({
         gap: '1rem',
       }}
     >
+      <ProjectBadges status={project.status} external={external} />
       <OverviewPreviews
         enabled={vm.previewDeploymentsEnabled}
         onOpenFullLogs={
@@ -66,14 +73,39 @@ function OverviewPreviews({
   onOpenPullRequest: ProjectDetailTabsViewModel['openPullRequest'] | undefined;
   project: ProvisionedProject;
 }>) {
-  if (!enabled) return null;
+  const clone = (
+    <CloneCard repoFullName={project.repoFullName} repoUrl={project.repoUrl} />
+  );
+  if (!enabled) return clone;
   return (
     <ProductionDeploymentPanel
+      aside={clone}
       enabled
       onOpenFullLogs={onOpenFullLogs}
       onOpenPullRequest={onOpenPullRequest}
       projectId={project.id}
     />
+  );
+}
+
+function ProjectBadges({
+  status,
+  external,
+}: Readonly<{ status: string; external: boolean }>) {
+  if (status === 'provisioned' && !external) return null;
+  return (
+    <p className="project-badges">
+      {status === 'provisioned' ? null : (
+        <span
+          className={`project-status-badge ${projectStatusVariant(status)}`}
+        >
+          {status}
+        </span>
+      )}
+      {external ? (
+        <span className="project-status-badge external">External</span>
+      ) : null}
+    </p>
   );
 }
 
