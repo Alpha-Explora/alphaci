@@ -96,6 +96,26 @@ export function selectableHeadBranches(
   return [];
 }
 
+export function pickableHeadBranches(
+  branches: readonly string[],
+  role: AppRole | null | undefined,
+  base: string,
+): string[] {
+  const names = selectableHeadBranches(branches, role, base);
+  return [
+    ...names.filter((name) => !isPipelineBranch(name)),
+    ...names.filter(isPipelineBranch),
+  ];
+}
+
+export function filterBranchNames(
+  names: readonly string[],
+  query: string,
+): string[] {
+  const wanted = query.trim().toLowerCase();
+  return names.filter((name) => name.toLowerCase().includes(wanted));
+}
+
 export function defaultComposeBase(
   branches: string[],
   role?: AppRole | null,
@@ -143,8 +163,8 @@ export const DEVELOPER_ROUTE_MESSAGE =
   'Developers open pull requests from a feature branch into dev, and from dev into uat.';
 
 const PRESET_LABELS: Record<PullRequestPresetId, string> = {
-  'feature-to-dev': 'Feature → Dev',
-  'dev-to-uat': 'Dev → UAT',
+  'feature-to-dev': 'Feature to dev',
+  'dev-to-uat': 'dev to uat',
   custom: 'Custom',
 };
 
