@@ -158,6 +158,19 @@ describe('ProjectDriftRepairService', () => {
       );
     });
 
+    it('leaves a repository without a pipeline alone', async () => {
+      projectsRepository.findByIdAndUser.mockResolvedValue({
+        id: 'project-1',
+        repo_full_name: 'tone/orders-api',
+        status: 'connected',
+      });
+
+      await expect(repairAs('admin')).rejects.toMatchObject({
+        response: { code: 'PIPELINE_NOT_SET_UP' },
+      });
+      expect(githubService.ensurePullRequestProtection).not.toHaveBeenCalled();
+    });
+
     it.each(['member', 'qa'])(
       'refuses %s and never touches GitHub',
       async (role) => {

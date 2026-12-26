@@ -704,7 +704,8 @@ export class ProjectsRepository implements ProjectVisibilityLookup {
     const result = await this.databaseService.query(
       `
         UPDATE projects.provisioned_projects
-        SET status = 'provisioned', updated_at = NOW()
+        SET status = CASE WHEN workflow_path = '' THEN 'connected' ELSE 'provisioned' END,
+            updated_at = NOW()
         WHERE (user_id = $1 OR workspace_id = ANY($2::uuid[]))
           AND id = ANY($3::uuid[])
           AND status = 'orphaned';
@@ -729,6 +730,21 @@ export class ProjectsRepository implements ProjectVisibilityLookup {
       [repoFullName],
     );
     return result.rows;
+  }
+
+  async findTrackedRepoFullNames(
+    repoFullNames: readonly string[],
+  ): Promise<ReadonlySet<string>> {
+    if (repoFullNames.length === 0) return new Set();
+    const result = await this.databaseService.query<{ name: string }>(
+      `
+        SELECT DISTINCT lower(repo_full_name) AS name
+        FROM projects.provisioned_projects
+        WHERE lower(repo_full_name) = ANY($1::text[]);
+      `,
+      [repoFullNames.map((name) => name.toLowerCase())],
+    );
+    return new Set(result.rows.map((row) => row.name));
   }
 
   async listAllRepoFullNames(): Promise<

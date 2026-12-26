@@ -30,7 +30,7 @@ Feature domains are UI ownership boundaries. They consume backend bounded contex
 | `runs` | `pipelines` | CI run history presentation | 27 |
 | `settings` | `identity-access` | account, workspace, and notification settings | 22 |
 | `teams` | `identity-access` | team pages over hierarchy groups: members, Projects explorer, checklist templates, activity, and team settings | 39 |
-| `workflows` | `projects` | Create project wizard and workflow studio | 70 |
+| `workflows` | `projects` | Create project wizard and workflow studio | 75 |
 | `workspace` | `identity-access` | application shell, navigation, and workspace switching | 21 |
 
 Cross-feature imports go through a domain or action `index.ts`. `src/shared/` may not import a feature.

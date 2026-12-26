@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { CreateRepoDto } from '../api/dto/create-repo.dto';
 import {
+  type GitHubInstallationRepositories,
   type GitHubRepo,
   type GitHubRepoPermissionsResult,
   GithubRepoDeleteError,
@@ -23,6 +24,26 @@ interface GitHubRepoResponse {
   html_url: string;
   updated_at: string;
 }
+
+interface InstallationRepositoryResponse {
+  full_name: string;
+  name: string;
+  private: boolean;
+  archived: boolean;
+  size: number;
+  language: string | null;
+  default_branch: string;
+  html_url: string;
+  pushed_at: string | null;
+}
+
+const REPOSITORIES_PER_PAGE = 100;
+const MAX_REPOSITORY_PAGES = 5;
+const READ_PERMISSIONS: ReadonlySet<string> = new Set([
+  'read',
+  'write',
+  'admin',
+]);
 
 export class GithubRepositoriesClient {
   constructor(
@@ -54,6 +75,65 @@ export class GithubRepositoriesClient {
     throw new BadGatewayException(
       `GitHub repo existence check failed (${String(response.status)}): ${body}`,
     );
+  }
+
+  async listInstallationRepositories(
+    accessToken: string,
+  ): Promise<GitHubInstallationRepositories> {
+    const found: InstallationRepositoryResponse[] = [];
+    let total = 0;
+    for (let page = 1; page <= MAX_REPOSITORY_PAGES; page += 1) {
+      const payload = await this.http.workspaceGet<{
+        total_count: number;
+        repositories: InstallationRepositoryResponse[];
+      }>(
+        `https://api.github.com/installation/repositories?per_page=${String(REPOSITORIES_PER_PAGE)}&page=${String(page)}`,
+        accessToken,
+        'repository listing',
+      );
+      if (!payload) break;
+      total = payload.total_count;
+      found.push(...payload.repositories);
+      if (payload.repositories.length < REPOSITORIES_PER_PAGE) break;
+    }
+    return {
+      truncated: total > found.length,
+      repositories: found
+        .map((repository) => ({
+          fullName: repository.full_name,
+          name: repository.name,
+          private: repository.private,
+          archived: repository.archived,
+          empty: repository.size === 0,
+          language: repository.language,
+          defaultBranch: repository.default_branch,
+          htmlUrl: repository.html_url,
+          pushedAt: repository.pushed_at,
+        }))
+        .sort((a, b) => (b.pushedAt ?? '').localeCompare(a.pushedAt ?? '')),
+    };
+  }
+
+  async canUserReadRepo(
+    accessToken: string,
+    repoFullName: string,
+    login: string,
+  ): Promise<boolean> {
+    const response = await this.http.fetchWithRetry(
+      `https://api.github.com/repos/${repoFullName}/collaborators/${encodeURIComponent(login)}/permission`,
+      { headers: this.http.workspaceHeaders(accessToken) },
+    );
+    if (response.status === 404) return false;
+    if (!response.ok) {
+      throw new BadGatewayException({
+        statusCode: 502,
+        error: 'Bad Gateway',
+        code: 'GITHUB_ACCESS_UNCONFIRMED',
+        message: `GitHub could not confirm access to ${repoFullName} (${String(response.status)}).`,
+      });
+    }
+    const payload = (await response.json()) as { permission?: string };
+    return READ_PERMISSIONS.has(payload.permission ?? '');
   }
 
   async listRepos(accessToken: string): Promise<GitHubRepo[]> {

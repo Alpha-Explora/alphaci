@@ -17,6 +17,7 @@ import {
   type GithubBranchesPort,
   type GithubGovernancePort,
 } from '#kernel/ports/github.port';
+import { assertPipelineSetUp } from '../../domain/pipeline-setup.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectGithubTokenResolver } from '../github-activity/project-github-token.resolver';
 import {
@@ -71,6 +72,7 @@ export class ProjectBranchProtectionService {
       throw new NotFoundException('Project not found');
     }
     await this.assertAdmin(userId);
+    assertPipelineSetUp(project);
 
     const token = await this.tokens.installationFirst(
       project.repo_full_name,

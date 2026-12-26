@@ -42,6 +42,40 @@ export interface ExistingRepoSetupPullRequestResponse {
   pullRequestUrl: string;
 }
 
+export interface ImportableRepository {
+  repoFullName: string;
+  name: string;
+  private: boolean;
+  language: string | null;
+  pushedAt: string | null;
+  empty: boolean;
+  tracked: boolean;
+}
+
+export interface ImportableRepositoriesResponse {
+  owner: string | null;
+  truncated: boolean;
+  items: ImportableRepository[];
+}
+
+export interface ImportRepositoriesRequest {
+  repoFullNames: string[];
+  workspaceId?: string;
+  deliveryProjectId?: string;
+  projectName?: string;
+}
+
+export interface ImportedRepository {
+  repoFullName: string;
+  projectId: string | null;
+  error: string | null;
+}
+
+export interface ImportRepositoriesResponse {
+  deliveryProjectId: string | null;
+  items: ImportedRepository[];
+}
+
 export interface CreateGithubRepoResponse {
   repoUrl: string;
   cloneUrl: string;

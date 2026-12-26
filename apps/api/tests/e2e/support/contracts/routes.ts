@@ -13,6 +13,10 @@ import {
   ProjectCiRunsResponseSchema,
   RunsResponseSchema,
 } from './ci-runs';
+import {
+  ImportableRepositoriesSchema,
+  ImportRepositoriesSchema,
+} from './repository-imports';
 import { DeploymentProvidersResponseSchema } from './deployment-providers';
 import {
   DeliveryProjectSchema,
@@ -70,6 +74,11 @@ export const QA_TRACKER_CONTRACTS = {
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
 } as const;
 
+export const REPOSITORY_IMPORT_CONTRACTS = {
+  'GET /api/v1/repository-imports/repositories': ImportableRepositoriesSchema,
+  'POST /api/v1/repository-imports': ImportRepositoriesSchema,
+} as const;
+
 export const ACCOUNT_CONTRACTS = {
   'GET /api/v1/auth/me': AuthMeResponseSchema,
   'GET /api/v1/subscription/me': SubscriptionResponseSchema,
@@ -95,6 +104,7 @@ export const DEPLOYMENT_PROVIDER_CONTRACTS = {
 export const ROUTE_CONTRACTS = {
   ...HIERARCHY_CONTRACTS,
   ...QA_TRACKER_CONTRACTS,
+  ...REPOSITORY_IMPORT_CONTRACTS,
   ...ACCOUNT_CONTRACTS,
   ...CI_RUNS_CONTRACTS,
   ...DEPLOYMENT_PROVIDER_CONTRACTS,
