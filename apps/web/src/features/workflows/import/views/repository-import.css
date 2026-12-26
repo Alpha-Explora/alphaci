@@ -1,0 +1,164 @@
+/* Add existing repositories: one row for where they go, one list to tick. */
+.repo-import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.repo-import__into {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--layer-1);
+}
+
+.repo-import__field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.repo-import__field select,
+.repo-import__name {
+  width: auto;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.5rem;
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.repo-import__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.repo-import__actions .primary-button,
+.repo-import__actions .ghost-button {
+  min-height: 2.25rem;
+  padding: 0.35rem 1rem;
+  font-size: 0.85rem;
+}
+
+.repo-import__note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.repo-import__alert {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--status-danger-tint);
+  color: var(--status-danger-text);
+  font-size: 0.85rem;
+}
+
+.repo-import__alert p,
+.repo-import__alert ul {
+  margin: 0 0 0.4rem;
+}
+
+.repo-import__list {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.75rem;
+}
+
+.repo-import__list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repo-import__list li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+input.repo-import__search {
+  width: 100%;
+  max-width: none;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+input.repo-import__search:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.repo-import__row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.repo-import__row:hover,
+.repo-import__row[data-checked='true'] {
+  background: var(--layer-1);
+}
+
+.repo-import__row:has(input:disabled) {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.repo-import__row input[type='checkbox'] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--brand-strong);
+}
+
+.repo-import__row code {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-family: ui-monospace, sfmono-regular, menlo, monospace;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.repo-import__meta {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.repo-import__empty {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}

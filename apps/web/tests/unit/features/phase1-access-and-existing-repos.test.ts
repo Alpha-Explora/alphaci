@@ -9,7 +9,7 @@ import {
   buildSetupExistingRepoPayload,
   existingRepoFiling,
 } from '@/features/workflows/studio/model/studio-command-payloads';
-import { attachExistingRepositoryHref } from '@/features/groups/model/add-repository-rules';
+import { importRepositoriesHref } from '@/features/groups/model/add-repository-rules';
 import { actingQaRole, parseSpecialAccess } from '@/shared/api/special-access';
 import { promotionWire } from './checklists/qa-promotion-fixtures';
 
@@ -141,11 +141,9 @@ describe('existing repositories in a Project', () => {
     ).toBe('Orders');
   });
 
-  it("links a Project's dialog to the existing-repository mode of the wizard", () => {
+  it("links a Project's dialog to the page that adds existing repositories", () => {
     expect(
-      attachExistingRepositoryHref('4c1b6f0e-0000-4000-8000-000000000001'),
-    ).toBe(
-      '/workflows?tab=setup&mode=existing&project=4c1b6f0e-0000-4000-8000-000000000001',
-    );
+      importRepositoriesHref(null, '4c1b6f0e-0000-4000-8000-000000000001'),
+    ).toBe('/workflows/import?project=4c1b6f0e-0000-4000-8000-000000000001');
   });
 });

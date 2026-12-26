@@ -168,10 +168,10 @@ export class RepositoryImportService {
     ) {
       const batch = repositories.slice(start, start + ACCESS_CHECK_CONCURRENCY);
       const allowed = await Promise.all(
-        batch.map(
-          (repository) =>
-            !repository.private ||
-            this.github.canUserReadRepo(token, repository.fullName, login),
+        batch.map((repository) =>
+          repository.private
+            ? this.github.canUserReadRepo(token, repository.fullName, login)
+            : Promise.resolve(true),
         ),
       );
       readable.push(...batch.filter((_repository, index) => allowed[index]));

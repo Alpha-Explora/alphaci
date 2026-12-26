@@ -10,7 +10,7 @@ import {
   type CreateRepositoryViewModel,
 } from '../view-models/use-create-repository-view-model';
 import {
-  attachExistingRepositoryHref,
+  importRepositoriesHref,
   type RepositoryOutcomeView,
 } from '../../model/add-repository-rules';
 
@@ -58,8 +58,8 @@ function CreateRepositoryDialogBody({
       <div className="create-repo">
         <p className="hier-field-hint">
           Already have the code on GitHub?{' '}
-          <Link href={attachExistingRepositoryHref(deliveryProjectId)}>
-            Attach an existing repository
+          <Link href={importRepositoriesHref(null, deliveryProjectId)}>
+            Add an existing repository
           </Link>{' '}
           to this Project instead.
         </p>

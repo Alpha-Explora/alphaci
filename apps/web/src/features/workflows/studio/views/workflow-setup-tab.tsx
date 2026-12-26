@@ -39,6 +39,7 @@ import {
   isProjectQuotaReached,
   isRepositoryStepReady,
   nextWizardStep,
+  offersExistingMode,
   teamChoiceState,
   wizardStepReadyFlags,
 } from '../model/setup-tab-rules';
@@ -177,7 +178,11 @@ export function WorkflowSetupTab({
   });
   const [activeWizardStep, setActiveWizardStep] = useState(0);
   const [furthestWizardStep, setFurthestWizardStep] = useState(0);
-  const isExistingMode = isExistingSetupMode(setupMode, existingRepoAllowed);
+  const existingModeOffered = offersExistingMode(
+    existingRepoAllowed,
+    projectCatalog.enforcedOrg,
+  );
+  const isExistingMode = isExistingSetupMode(setupMode, existingModeOffered);
   const projectQuota = findProjectQuota(usageItems);
   const projectQuotaReached = isProjectQuotaReached(projectQuota);
   const hasSelectedProjectType = Boolean(projectCatalog.selectedProjectType);
@@ -362,7 +367,7 @@ export function WorkflowSetupTab({
           onSelect={goToWizardStep}
         />
         <SetupModeToggle
-          allowed={existingRepoAllowed}
+          allowed={existingModeOffered}
           setupMode={setupMode}
           onChangeSetupMode={onChangeSetupMode}
         />

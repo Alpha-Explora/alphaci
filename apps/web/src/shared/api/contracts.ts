@@ -446,6 +446,11 @@ export type {
   ExistingRepoWarningCode,
   GitHubRepo,
   GitHubReposResponse,
+  ImportableRepositoriesResponse,
+  ImportableRepository,
+  ImportedRepository,
+  ImportRepositoriesRequest,
+  ImportRepositoriesResponse,
 } from '@alphaci/api-contracts';
 
 export interface CreateProjectResult {
