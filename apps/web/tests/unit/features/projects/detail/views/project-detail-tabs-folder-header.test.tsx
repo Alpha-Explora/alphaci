@@ -116,11 +116,6 @@ describe('ProjectDetailTabs header', () => {
   it('titles a multi-repository Project and switches on the current tab', () => {
     const container = render(FOLDER);
     expect(container.querySelector('h1')?.textContent).toBe('shop');
-    const repo = container.querySelector('.project-folder-header__repo');
-    expect(repo?.textContent).toContain('Org/shop-fe');
-    expect(repo?.querySelector('.project-status-badge')?.textContent).toBe(
-      'provisioned',
-    );
     expect(container.querySelector('.repo-picker')).not.toBeNull();
 
     expect(container.textContent).not.toContain('Manage project');
@@ -156,7 +151,7 @@ describe('ProjectDetailTabs header', () => {
     }
   });
 
-  it('renders the header exactly as before without a multi-repository Project', () => {
+  it('titles the page with the repository without a multi-repository Project', () => {
     for (const folder of [
       undefined,
       {
@@ -167,10 +162,6 @@ describe('ProjectDetailTabs header', () => {
     ]) {
       const container = render(folder);
       expect(container.querySelector('h1')?.textContent).toBe('Org/shop-fe');
-      expect(
-        container.querySelector('.project-detail-header__identity p')
-          ?.textContent,
-      ).toBe('shop-frontendprovisioned');
       expect(container.querySelector('.repo-picker')).toBeNull();
       expect(container.textContent).not.toContain('Manage project');
       act(() => root?.unmount());
@@ -183,10 +174,7 @@ describe('ProjectDetailTabs header, product view', () => {
   it("puts the sections in a Project's title row and drops the switch", () => {
     for (const appRole of ['lead', 'qa'] as const) {
       const container = render(FOLDER, appRole);
-      const header = container.querySelector('.project-folder-header');
-      expect(header?.classList.contains('project-detail-header--tabs')).toBe(
-        true,
-      );
+      const header = container.querySelector('.project-detail-header--tabs');
       expect(
         header?.querySelector(
           '[data-tour="project-detail-tabs"] [role="tablist"]',
@@ -202,17 +190,12 @@ describe('ProjectDetailTabs header, product view', () => {
     }
   });
 
-  it("puts the sections above a single repository's title too", () => {
-    const container = render(undefined, 'lead');
-    const aside = container.querySelector(
-      '.project-detail-header--tabs .project-detail-header__aside',
-    );
-    expect(aside?.querySelector('[role="tablist"]')).not.toBeNull();
+  it('puts the sections of a single repository there too', () => {
     expect(
-      container.querySelector(
-        '.project-detail-header__identity .project-status-badge',
-      )?.textContent,
-    ).toBe('provisioned');
+      render(undefined, 'lead').querySelector(
+        '.project-detail-header--tabs [role="tablist"]',
+      ),
+    ).not.toBeNull();
   });
 
   it('gives Developers and admins the picker, with every tab on its own row', () => {
@@ -245,80 +228,19 @@ describe('ProjectDetailTabs header, product view', () => {
   });
 });
 
-describe('ProjectDetailTabs header, Overview summary', () => {
-  it('puts the identity and Clone under the aside, for every role and header', () => {
-    for (const appRole of ['qa', 'lead', 'member', 'admin'] as const) {
+describe('ProjectDetailTabs title', () => {
+  it('is for screen readers only, with no status or version beside it', () => {
+    for (const tab of ['overview', 'hosting']) {
+      mockTab = tab;
       for (const folder of [FOLDER, undefined]) {
-        const container = render(folder, appRole);
-        const header = container.querySelector('.project-detail-header');
+        const container = render(folder, 'admin');
+        const titles = container.querySelectorAll('h1');
+        expect(titles).toHaveLength(1);
         expect(
-          header?.classList.contains('project-detail-header--summary'),
+          titles[0]?.classList.contains('project-detail-header__sr-title'),
         ).toBe(true);
-        expect(
-          header?.querySelector(
-            ':scope > .project-detail-header__identity, :scope > .project-folder-header__identity',
-          ),
-        ).not.toBeNull();
-        expect(
-          header?.querySelector(
-            ':scope > .project-detail-header__clone .clone-card__input',
-          ),
-        ).not.toBeNull();
-        expect(
-          container.querySelector('.project-detail-header__sr-title'),
-        ).toBeNull();
-        expect(
-          container.querySelector('.project-sections .clone-card'),
-        ).toBeNull();
-        unmount();
-      }
-    }
-  });
-
-  it("keeps the product view's sections in the header, above the summary", () => {
-    const container = render(FOLDER, 'qa');
-    const header = container.querySelector('.project-folder-header');
-    expect(header?.classList.contains('project-detail-header--tabs')).toBe(
-      true,
-    );
-    expect(
-      header?.firstElementChild?.matches('.project-folder-header__aside'),
-    ).toBe(true);
-    expect(
-      header?.querySelector('.project-folder-header__aside [role="tablist"]'),
-    ).not.toBeNull();
-  });
-
-  it('hides the identity and Clone on every other tab, keeping the aside', () => {
-    mockTab = 'hosting';
-    for (const appRole of ['qa', 'lead', 'member', 'admin'] as const) {
-      for (const folder of [FOLDER, undefined]) {
-        const container = render(folder, appRole);
-        expect(
-          container.querySelector('.project-detail-header--summary'),
-        ).toBeNull();
-        expect(
-          container.querySelector(
-            '.project-folder-header__identity, .project-detail-header__identity',
-          ),
-        ).toBeNull();
         expect(container.querySelector('.project-status-badge')).toBeNull();
-        expect(container.querySelector('.clone-card')).toBeNull();
-        const title = container.querySelector('h1');
-        expect(
-          title?.classList.contains('project-detail-header__sr-title'),
-        ).toBe(true);
-        expect(title?.textContent).toBe(folder ? 'shop' : 'Org/shop-fe');
-        expect(container.querySelector('.repo-picker') !== null).toBe(
-          Boolean(folder) && (appRole === 'member' || appRole === 'admin'),
-        );
-        if (appRole === 'qa' || appRole === 'lead') {
-          expect(
-            container.querySelector(
-              '.project-detail-header--bare [role="tablist"]',
-            ),
-          ).not.toBeNull();
-        }
+        expect(container.querySelector('.iteration-status')).toBeNull();
         unmount();
       }
     }

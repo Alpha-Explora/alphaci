@@ -1,65 +1,28 @@
-/* The project page's header: the title and repository line on Overview, and
- * the sections in the title row for a Product owner and QA. Tokens only, so
- * both themes follow tokens.css. */
+/* The project page's sections row. The page's title is in the app strip, and
+ * here for screen readers only. Tokens only, so both themes follow tokens.css. */
 
-/* ── Header ────────────────────────────────────────────────────────────── */
-.project-folder-header {
-  flex-wrap: wrap;
-  row-gap: 0.75rem;
+.project-detail-header__sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
-.project-folder-header__identity {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-/* Beats `.project-detail-header p` (0,1,1): a flex row, not a description. */
-.project-detail-header .project-folder-header__repo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.6rem;
-  margin: 0.15rem 0 0;
-  min-width: 0;
-}
-
-.project-folder-header__repo-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.project-folder-header__aside,
-.project-detail-header__aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  min-width: 0;
-  max-width: 100%;
-}
-
-/* ── Sections in the title row (QA Team, Product owner) ─────────────────
- * Their five tabs sit in line with the title instead of on a row of their
- * own. The header's divider is the only rule: the strip drops its own.
- * Two classes: beats `.project-detail-header` (0,1,0) whichever sheet loads
- * last. No border of its own: the sections are a nav bar across the page,
- * its underline the header's only rule, so the Overview summary under it
- * reads as the panel's first row rather than a second header. */
+/* ── Sections for the QA Team and the Product owner ─────────────────────
+ * Their few tabs share a row with the studio controls, and the row's underline
+ * is the header's only rule. Two classes: beats `.project-detail-header`
+ * (0,1,0) whichever sheet loads last. */
 .project-detail-header.project-detail-header--tabs {
-  align-items: flex-end;
-  flex-wrap: wrap;
-  row-gap: 0.75rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 0;
+  align-items: stretch;
+  flex-direction: column;
+  padding-bottom: 0;
 }
 
-/* Flush with the Clone box and the cards under it, so the end fade (there for
- * a strip that scrolls) would dim the last tab. Five short tabs fit any
- * desktop width; on a phone the strip still scrolls, just without the fade. */
 .project-detail-header--tabs .project-tabs {
   max-width: 100%;
   border-bottom: 0;
@@ -147,119 +110,9 @@
   padding-bottom: 0;
 }
 
-.project-page-body:has(.project-studio-controls)
-  .project-detail-header.project-detail-header--tabs {
-  padding-bottom: 0;
-}
-
 @media (max-width: 640px) {
   /* A phone: the tabs take the full first line and scroll, as before. */
   .project-tabs-bar__tabs {
     flex-basis: 100%;
-  }
-
-  .project-folder-header__aside,
-  .project-detail-header__aside {
-    align-items: flex-start;
-    width: 100%;
-  }
-
-  /* Stacked: the strip takes the full width and scrolls, as it does below
-     the title for every other role. */
-  .project-detail-header.project-detail-header--tabs {
-    align-items: stretch;
-  }
-
-  .project-detail-header--tabs .project-tabs {
-    align-self: stretch;
-  }
-}
-
-/* ── Header layouts: Overview summary, nav bar, other tabs ──────────────
- * Last in the sheet, same specificity: these override the `--tabs` rules
- * above at every width.
- *
- * `--summary` (Overview): the aside (the sections)
- * spans the top; under it the identity (title over repository line) and the
- * Clone box share a row, left and right, centred on each other: the two
- * blocks are about the same height and have no eyebrows left to pair up.
- * Aside first in the markup, so without one the identity takes the top row
- * and no empty row is left. */
-.project-detail-header.project-detail-header--summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
-  align-items: center;
-  gap: 1.1rem 2.5rem;
-  padding-bottom: 1.1rem;
-}
-
-.project-detail-header--summary > .project-detail-header__aside,
-.project-detail-header--summary > .project-folder-header__aside {
-  grid-column: 1 / -1;
-  justify-self: end;
-}
-
-.project-detail-header--summary > .project-detail-header__identity,
-.project-detail-header--summary > .project-folder-header__identity,
-.project-detail-header__clone {
-  min-width: 0;
-}
-
-/* `--tabs` (QA Team, Product owner): the aside carries the nav bar's
- * underline (the header itself has none; see above). */
-.project-detail-header--tabs > .project-detail-header__aside,
-.project-detail-header--tabs > .project-folder-header__aside {
-  justify-self: stretch;
-  align-items: flex-end;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.project-detail-header.project-detail-header--tabs.project-detail-header--summary {
-  padding-bottom: 0.35rem;
-}
-
-/* `--bare` (any other tab): the aside alone, no rule of its own. A
- * Developer's strip below brings its own underline. */
-.project-detail-header.project-detail-header--bare {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.project-detail-header--bare > .project-folder-header__aside {
-  align-self: flex-end;
-}
-
-.project-detail-header--tabs.project-detail-header--bare
-  > .project-detail-header__aside,
-.project-detail-header--tabs.project-detail-header--bare
-  > .project-folder-header__aside {
-  align-self: stretch;
-}
-
-/* Off Overview the title stays the route's h1, for screen readers only. */
-.project-detail-header__sr-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* One column, in reading order: the aside, the title, then Clone. */
-@media (max-width: 900px) {
-  .project-detail-header.project-detail-header--summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .project-detail-header--summary > .project-folder-header__aside {
-    justify-self: stretch;
-    align-items: flex-start;
   }
 }

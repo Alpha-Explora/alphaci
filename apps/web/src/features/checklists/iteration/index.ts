@@ -1,6 +1,5 @@
 export {
   IterationLockedNotice,
-  IterationStatus,
   IterationStatusPill,
 } from './views/iteration-status';
 export {
