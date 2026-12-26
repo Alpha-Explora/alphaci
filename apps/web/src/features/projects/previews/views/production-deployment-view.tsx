@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import type { DeploymentLogFocus } from '@/features/projects/deployment-logs';
 import { previewKey, splitOverviewPreviews } from '../../model/projects-rules';
@@ -20,16 +20,32 @@ export type ProductionDeploymentViewProps = Pick<
   BranchPreviewsViewProps,
   'previews' | 'status' | 'error'
 > & {
+  aside?: ReactNode;
   projectId?: string;
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
   onOpenPullRequest?: (pullRequestNumber: number) => void;
 };
 
+function TopRow({
+  aside,
+  children,
+}: Readonly<{ aside: ReactNode; children?: ReactNode }>) {
+  if (!aside && !children) return null;
+  return (
+    <div className="deploy-top">
+      {children}
+      {aside ? <div className="deploy-top__aside">{aside}</div> : null}
+    </div>
+  );
+}
+
 function EnvironmentCards({
+  aside,
   cards,
   projectId,
   onOpenFullLogs,
 }: Readonly<{
+  aside: ReactNode;
   cards: ProjectBranchPreview[];
   projectId?: string;
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
@@ -44,13 +60,15 @@ function EnvironmentCards({
 
   return (
     <>
-      <EnvironmentSwitcher
-        environments={cards}
-        idPrefix={idPrefix}
-        onSelect={setChosen}
-        panelId={panelId}
-        selected={shownKey}
-      />
+      <TopRow aside={aside}>
+        <EnvironmentSwitcher
+          environments={cards}
+          idPrefix={idPrefix}
+          onSelect={setChosen}
+          panelId={panelId}
+          selected={shownKey}
+        />
+      </TopRow>
       <div
         aria-labelledby={environmentTabId(idPrefix, shownKey)}
         id={panelId}
@@ -68,6 +86,7 @@ function EnvironmentCards({
 }
 
 export function ProductionDeploymentView({
+  aside,
   previews,
   status,
   error,
@@ -90,7 +109,11 @@ export function ProductionDeploymentView({
 
   if (production.length === 0) {
     return (
-      <section aria-labelledby="overview-previews-heading">
+      <section
+        aria-labelledby="overview-previews-heading"
+        className="deploy-cards"
+      >
+        <TopRow aside={aside} />
         <h4 className="ws-reported__head" id="overview-previews-heading">
           Branch previews
         </h4>
@@ -109,19 +132,23 @@ export function ProductionDeploymentView({
     <section aria-label="Deployments" className="deploy-cards">
       {environments.length > 0 ? (
         <EnvironmentCards
+          aside={aside}
           cards={[...production, ...environments]}
           onOpenFullLogs={onOpenFullLogs}
           projectId={projectId}
         />
       ) : (
-        production.map((preview) => (
-          <ProductionDeploymentCard
-            key={previewKey(preview)}
-            onOpenFullLogs={onOpenFullLogs}
-            preview={preview}
-            projectId={projectId}
-          />
-        ))
+        <>
+          <TopRow aside={aside} />
+          {production.map((preview) => (
+            <ProductionDeploymentCard
+              key={previewKey(preview)}
+              onOpenFullLogs={onOpenFullLogs}
+              preview={preview}
+              projectId={projectId}
+            />
+          ))}
+        </>
       )}
       <ActiveBranchesList
         branches={visibleBranches}

@@ -4101,19 +4101,18 @@ async function leadSwitchesRepositories({
     () => new URL(page.url()).pathname === `/projects/${PROJECT_ID}`,
   );
 
-  const header = page.locator('.project-folder-header');
   await expectText(
     page.locator('.app-strip-title'),
     'storefront',
     'the Project title',
   );
-  await expectText(
-    header.locator('.project-folder-header__repo'),
-    'tone/storefront-web',
-    'the frontend subtitle',
+  await eventually("the frontend repository's clone address", async () =>
+    (await page.getByLabel('HTTPS clone URL').inputValue()).includes(
+      'tone/storefront-web',
+    ),
   );
-  const tabs = header.getByRole('tablist', { name: 'Project sections' });
-  await visible(tabs, 'the sections above the repository line');
+  const tabs = page.getByRole('tablist', { name: 'Project sections' });
+  await visible(tabs, 'the sections');
   await neverShown(
     backend,
     page.getByRole('button', { name: /^Repository: / }),

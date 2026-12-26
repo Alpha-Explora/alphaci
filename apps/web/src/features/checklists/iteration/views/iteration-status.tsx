@@ -9,7 +9,6 @@ import {
   type IterationTitleInput,
 } from '../../model/iteration-rules';
 import type { ProjectIteration } from '../../model/iteration-types';
-import { useCurrentIterationViewModel } from '../view-models/use-current-iteration-view-model';
 
 function LockGlyph() {
   return (
@@ -51,15 +50,6 @@ export function IterationStatusPill({
       <span className="iteration-status__label">{label}</span>
     </span>
   );
-}
-
-export function IterationStatus({
-  deliveryProjectId,
-  enabled,
-}: Readonly<{ deliveryProjectId: string | null; enabled: boolean }>) {
-  const vm = useCurrentIterationViewModel({ deliveryProjectId, enabled });
-  if (vm.status !== 'ready' || !vm.current) return null;
-  return <IterationStatusPill iteration={vm.current.iteration} />;
 }
 
 export function IterationLockedNotice({

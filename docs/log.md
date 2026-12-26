@@ -3,11 +3,13 @@
 ## 2026-12-25
 
 - **Update**: [Project requirements](design/project-requirements.md) section 2.2 describes the story import: it adds to Features that exist, skips stories already there, and reads a priority and a due date. The [checklist import](runbooks/runbook-qa-checklist-imports.md) and [import and history](runbooks/runbook-qa-import-and-history.md) runbooks follow it. One route joins the route inventory.
+- **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes how a story looks while it is dragged, and [Visual identity](design/visual-identity.md) describes the scrollbars.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.9 describes the Audit tab: what it covers, its filters and its export. The [persona workflow](design/persona-workflow.md) says the tab covers the Project.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's Filter and View menus, its rows and folded columns, and what a card shows. [Visual identity](design/visual-identity.md) describes the Project tabs.
 - **Update**: The Board replaces the Checklists tab ([project requirements](design/project-requirements.md) section 2.8). The [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) says the web app no longer shows Team to-dos.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the board's list view and the story panel.
 - **Update**: [Visual identity](design/visual-identity.md) places the repository picker in the strip, beside the Project's name.
+- **Update**: [Visual identity](design/visual-identity.md) puts the environments and the Clone box in Overview's first row. The repository, status and version line above the tabs is gone.
 - **Addition**: [Project requirements](design/project-requirements.md) describes the Project board (section 2.8): its stages, columns, routes and rules. The [persona workflow](design/persona-workflow.md) says who may move, assign and edit columns, and the [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) covers its migration. Three routes join the route inventory.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.8 describes the story panel: its details, editing in place, its menu, test results and activity.
 - **Update**: [Visual identity](design/visual-identity.md) describes the Pipeline tab: commits at the left, the chosen commit with every workflow at the right. Workflow runs carry their workflow file (`workflowPath`).

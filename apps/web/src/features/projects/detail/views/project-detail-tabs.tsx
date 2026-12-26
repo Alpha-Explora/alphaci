@@ -3,21 +3,18 @@
 import './project-page-header.css';
 
 import { useState, type ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 import {
   qaScopeFromFolder,
   withProjectOnPage,
   type QaScope,
 } from '@/features/checklists';
-import { IterationStatus } from '@/features/checklists/iteration';
 
 import { PageTitle } from '@/shared/layout/page-strip';
-import { projectStatusVariant } from '../../model/projects-rules';
 import type { ProvisionedProject } from '@/features/projects';
 import type { AppRole } from '@/shared/api/contracts';
 import type { SpecialAccess } from '@/shared/api/special-access';
-import { cloneValue } from '../model/clone-rules';
 import {
   isAboutOneRepository,
   isStudioTab,
@@ -27,7 +24,6 @@ import {
 import type { ProjectFolderViewModel } from '../view-models/use-project-folder-view-model';
 import { useProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
-import { CloneCard } from './clone-card';
 import { ProjectRepoPicker } from './project-repo-picker';
 import { projectDetailTabGroups } from './project-detail-tab-config';
 import { ProjectDetailTopTabs } from './project-detail-top-tabs';
@@ -60,6 +56,7 @@ interface ProjectDetailTabsProps {
 
 interface ProjectDetailTabPanelProps {
   project: ProvisionedProject;
+  external: boolean;
   vm: ProjectDetailTabsViewModel;
   dangerZone?: ReactNode;
   qaScope: QaScope;
@@ -127,8 +124,6 @@ export function ProjectDetailTabs({
   const headerTabs = productView ? (
     <TitleRowTabs controls={studioControls} tabs={tabs} />
   ) : undefined;
-  const clone = overviewClone(vm.tab, project);
-  const iteration = iterationStatusFor(folder, vm);
 
   return (
     <section
@@ -136,15 +131,8 @@ export function ProjectDetailTabs({
       aria-label="Project detail"
     >
       <RepoPickerFor folder={folder} productView={productView} vm={vm} />
-      <ProjectPageHeader
-        project={project}
-        external={external}
-        folder={folder}
-        vm={vm}
-        tabs={headerTabs}
-        clone={clone}
-        iteration={iteration}
-      />
+      <HiddenTitle project={project} folder={folder} />
+      {headerTabs}
       <div
         className="project-sections"
         data-tour={productView ? undefined : 'project-detail-tabs'}
@@ -166,6 +154,7 @@ export function ProjectDetailTabs({
           >
             <TabPanel
               project={project}
+              external={external}
               vm={vm}
               dangerZone={dangerZone}
               qaScope={qaScope}
@@ -191,10 +180,12 @@ function TitleRowTabs({
   tabs,
 }: Readonly<{ controls: ReactNode; tabs: ReactNode }>) {
   return (
-    <div className="project-tabs-bar">
-      {controls}
-      <div className="project-tabs-bar__tabs" data-tour="project-detail-tabs">
-        {tabs}
+    <div className="project-detail-header project-detail-header--tabs">
+      <div className="project-tabs-bar">
+        {controls}
+        <div className="project-tabs-bar__tabs" data-tour="project-detail-tabs">
+          {tabs}
+        </div>
       </div>
     </div>
   );
@@ -221,209 +212,14 @@ function RepoPickerFor({
   );
 }
 
-function iterationStatusFor(
-  folder: ProjectFolderViewModel | undefined,
-  vm: ProjectDetailTabsViewModel,
-): ReactNode {
-  const deliveryProjectId = folder?.project?.deliveryProjectId ?? null;
-  if (!deliveryProjectId || !vm.qaChecklistsEnabled) return undefined;
-  return <IterationStatus deliveryProjectId={deliveryProjectId} enabled />;
-}
-
-function overviewClone(
-  tab: ProjectDetailTab,
-  project: ProvisionedProject,
-): ReactNode {
-  if (
-    tab !== 'overview' ||
-    !cloneValue('https', project.repoFullName, project.repoUrl)
-  ) {
-    return undefined;
-  }
-  return (
-    <CloneCard repoFullName={project.repoFullName} repoUrl={project.repoUrl} />
-  );
-}
-
-function ProjectPageHeader({
+function HiddenTitle({
   project,
-  external,
   folder,
-  vm,
-  tabs,
-  clone,
-  iteration,
-}: Readonly<{
-  project: ProvisionedProject;
-  external: boolean;
-  folder: ProjectFolderViewModel | undefined;
-  vm: ProjectDetailTabsViewModel;
-  tabs: ReactNode;
-  clone: ReactNode;
-  iteration: ReactNode;
-}>) {
-  const identityShown = vm.tab === 'overview';
-  if (!folder?.projectName) {
-    return (
-      <ProjectDetailHeader
-        project={project}
-        external={external}
-        tabs={tabs}
-        clone={clone}
-        identityShown={identityShown}
-        iteration={iteration}
-      />
-    );
-  }
-  return (
-    <ProjectFolderHeader
-      project={project}
-      external={external}
-      projectName={folder.projectName}
-      tabs={tabs}
-      clone={clone}
-      identityShown={identityShown}
-      iteration={iteration}
-    />
-  );
-}
-
-function headerClassName(
-  base: string,
-  tabs: ReactNode,
-  identityShown: boolean,
-): string {
-  return [
-    base,
-    tabs ? 'project-detail-header--tabs' : '',
-    identityShown
-      ? 'project-detail-header--summary'
-      : 'project-detail-header--bare',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function HiddenTitle({ title }: Readonly<{ title: string }>) {
+}: Readonly<Pick<ProjectDetailTabsProps, 'project' | 'folder'>>) {
   return (
     <PageTitle className="project-detail-header__sr-title" path={PROJECTS_PATH}>
-      {title}
+      {folder?.projectName ?? project.repoFullName}
     </PageTitle>
-  );
-}
-
-function HeaderClone({ clone }: Readonly<{ clone: ReactNode }>) {
-  if (!clone) return null;
-  return <div className="project-detail-header__clone">{clone}</div>;
-}
-
-function ProjectDetailHeader({
-  project,
-  external,
-  tabs,
-  clone,
-  identityShown,
-  iteration,
-}: Readonly<{
-  project: ProvisionedProject;
-  external: boolean;
-  tabs?: ReactNode;
-  clone?: ReactNode;
-  identityShown: boolean;
-  iteration?: ReactNode;
-}>) {
-  const title = project.repoFullName;
-  if (!identityShown && !tabs) return <HiddenTitle title={title} />;
-  return (
-    <div
-      className={headerClassName('project-detail-header', tabs, identityShown)}
-    >
-      {tabs ? <div className="project-detail-header__aside">{tabs}</div> : null}
-      {identityShown ? (
-        <div className="project-detail-header__identity">
-          <PageTitle className="workflow-page-title" path={PROJECTS_PATH}>
-            {title}
-          </PageTitle>
-          <p className="project-folder-header__repo">
-            <span>{project.serviceName}</span>
-            <ProjectStatusBadges project={project} external={external} />
-            {iteration}
-          </p>
-        </div>
-      ) : (
-        <HiddenTitle title={title} />
-      )}
-      <HeaderClone clone={clone} />
-    </div>
-  );
-}
-
-function ProjectStatusBadges({
-  project,
-  external,
-}: Readonly<{ project: ProvisionedProject; external: boolean }>) {
-  return (
-    <span className="project-detail-header-badges">
-      <span
-        className={`project-status-badge ${projectStatusVariant(project.status)}`}
-      >
-        {project.status}
-      </span>
-      {external ? (
-        <span className="project-status-badge external">External</span>
-      ) : null}
-    </span>
-  );
-}
-
-function ProjectFolderHeader({
-  project,
-  external,
-  projectName,
-  tabs,
-  clone,
-  identityShown,
-  iteration,
-}: Readonly<{
-  project: ProvisionedProject;
-  external: boolean;
-  projectName: string;
-  tabs?: ReactNode;
-  clone?: ReactNode;
-  identityShown: boolean;
-  iteration?: ReactNode;
-}>) {
-  const reduceMotion = useReducedMotion();
-  return (
-    <motion.div
-      className={headerClassName(
-        'project-detail-header project-folder-header',
-        tabs,
-        identityShown,
-      )}
-      initial={reduceMotion ? false : { opacity: 0, y: -4 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-    >
-      {tabs ? <div className="project-folder-header__aside">{tabs}</div> : null}
-      {identityShown ? (
-        <div className="project-folder-header__identity">
-          <PageTitle className="workflow-page-title" path={PROJECTS_PATH}>
-            {projectName}
-          </PageTitle>
-          <p className="project-folder-header__repo">
-            <span className="project-folder-header__repo-name">
-              {project.repoFullName}
-            </span>
-            <ProjectStatusBadges project={project} external={external} />
-            {iteration}
-          </p>
-        </div>
-      ) : (
-        <HiddenTitle title={projectName} />
-      )}
-      <HeaderClone clone={clone} />
-    </motion.div>
   );
 }
 

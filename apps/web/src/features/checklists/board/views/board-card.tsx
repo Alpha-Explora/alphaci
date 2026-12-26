@@ -1,5 +1,7 @@
 'use client';
 
+import type { DragEvent } from 'react';
+
 import { todayDateOnly } from '../../model/backlog-schedule-rules';
 import {
   cardNote,
@@ -69,11 +71,26 @@ export function CardPerson({ card }: Readonly<{ card: BoardCard }>) {
   );
 }
 
+export function CardFoot({
+  card,
+  stage,
+  feature,
+}: Shown & Readonly<{ feature: boolean }>) {
+  return (
+    <span className="board-card__foot">
+      <CardNote card={card} stage={stage} feature={feature} />
+      <CardPerson card={card} />
+    </span>
+  );
+}
+
 export function BoardCardItem({
   card,
   stage,
   feature,
   busy,
+  dragging,
+  landed,
   onOpen,
   onDragStart,
   onDragEnd,
@@ -81,8 +98,10 @@ export function BoardCardItem({
   Readonly<{
     feature: boolean;
     busy: boolean;
+    dragging: boolean;
+    landed: boolean;
     onOpen: () => void;
-    onDragStart: () => void;
+    onDragStart: (event: DragEvent<HTMLElement>) => void;
     onDragEnd: () => void;
   }>) {
   return (
@@ -90,23 +109,18 @@ export function BoardCardItem({
     <li
       className="board-card"
       data-busy={busy || undefined}
+      data-dragging={dragging || undefined}
+      data-landed={landed || undefined}
       data-stage={stage}
       draggable={card.moveStages.length > 0 && !busy}
       onClick={onOpen}
-      onDragStart={(event) => {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', card.title);
-        onDragStart();
-      }}
+      onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
       <button type="button" className="board-card__title board-title">
         <CardTitle card={card} stage={stage} />
       </button>
-      <span className="board-card__foot">
-        <CardNote card={card} stage={stage} feature={feature} />
-        <CardPerson card={card} />
-      </span>
+      <CardFoot card={card} stage={stage} feature={feature} />
     </li>
   );
 }
