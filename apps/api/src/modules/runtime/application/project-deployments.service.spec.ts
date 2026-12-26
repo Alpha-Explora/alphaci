@@ -196,6 +196,7 @@ describe('ProjectDeploymentsService', () => {
   describe('live deploy history', () => {
     const renderClient = {
       getDeployHistory: jest.fn(),
+      getSuspension: jest.fn(),
     };
     const clientRegistry = {
       getClient: jest.fn().mockReturnValue(renderClient),
@@ -219,6 +220,7 @@ describe('ProjectDeploymentsService', () => {
 
     beforeEach(() => {
       renderClient.getDeployHistory.mockReset();
+      renderClient.getSuspension.mockReset();
       clientRegistry.getClient.mockReturnValue(renderClient);
     });
 
@@ -278,6 +280,62 @@ describe('ProjectDeploymentsService', () => {
         ],
       });
       expect(provider.listDeployments).not.toHaveBeenCalled();
+    });
+
+    describe('suspensions', () => {
+      const renderTarget = (id: string) => ({
+        id,
+        provider: 'render',
+        slot: 'backend',
+        ownershipMode: 'flowci_managed',
+        providerProjectId: `srv-${id}`,
+        providerProjectName: id,
+        branchName: 'main',
+        providerMetadata: {},
+      });
+
+      beforeEach(() => {
+        configService.getOrThrow.mockReturnValue({
+          deploymentHistory: { enabled: true, liveProvidersEnabled: true },
+          envProvisioning: { flowciManaged: { renderToken: 'rnd_secret' } },
+        });
+      });
+
+      it('lists only the targets the provider suspended', async () => {
+        deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce(
+          [renderTarget('main'), renderTarget('uat')],
+        );
+        renderClient.getSuspension.mockImplementation(
+          ({ targetId }: { targetId: string }) =>
+            Promise.resolve(targetId === 'srv-main' ? 'billing' : null),
+        );
+
+        await expect(
+          createLiveService().listSuspensions(projectReference),
+        ).resolves.toEqual(new Map([['main', 'billing']]));
+      });
+
+      it('claims no suspension when the provider does not answer', async () => {
+        deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce(
+          [renderTarget('main')],
+        );
+        renderClient.getSuspension.mockRejectedValueOnce(new Error('down'));
+
+        await expect(
+          createLiveService().listSuspensions(projectReference),
+        ).resolves.toEqual(new Map());
+      });
+
+      it('asks nothing of a provider that has no suspensions', async () => {
+        deploymentTargetsRepository.listDeploymentTargets.mockResolvedValueOnce(
+          [renderTarget('main')],
+        );
+        clientRegistry.getClient.mockReturnValue({});
+
+        await expect(
+          createLiveService().listSuspensions(projectReference),
+        ).resolves.toEqual(new Map());
+      });
     });
 
     it('shares one provider deploy-history call between viewers inside the short TTL', async () => {

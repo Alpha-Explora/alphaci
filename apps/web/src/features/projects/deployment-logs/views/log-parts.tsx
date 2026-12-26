@@ -188,13 +188,19 @@ function LogNotices({
   );
 }
 
-function emptyText(vm: DeploymentLogsViewModel): string {
+function emptyText(vm: DeploymentLogsViewModel, providerLabel: string): string {
   if (vm.errorsOnly) return 'No errors in this range.';
   if (vm.search.trim()) return 'No lines match this search.';
+  if (vm.lookbackDays !== null) {
+    return `No log lines in the last ${vm.lookbackDays} days. ${providerLabel} does not return older ones.`;
+  }
   return 'No log lines in this range yet.';
 }
 
-function LogBodyState({ vm }: Readonly<{ vm: DeploymentLogsViewModel }>) {
+function LogBodyState({
+  vm,
+  providerLabel,
+}: Readonly<{ vm: DeploymentLogsViewModel; providerLabel: string }>) {
   if (vm.status === 'error') {
     return (
       <div className="deploy-logs__frame">
@@ -207,7 +213,8 @@ function LogBodyState({ vm }: Readonly<{ vm: DeploymentLogsViewModel }>) {
       </div>
     );
   }
-  const text = vm.status === 'ready' ? emptyText(vm) : 'Loading logs…';
+  const text =
+    vm.status === 'ready' ? emptyText(vm, providerLabel) : 'Loading logs…';
   return (
     <div className="deploy-logs__frame">
       <p className="deploy-logs__state">{text}</p>
@@ -237,7 +244,7 @@ export function LogBody({
           onLoadOlder={vm.loadOlder}
         />
       ) : silent ? null : (
-        <LogBodyState vm={vm} />
+        <LogBodyState providerLabel={providerLabel} vm={vm} />
       )}
     </>
   );

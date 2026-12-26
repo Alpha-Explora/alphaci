@@ -62,6 +62,7 @@ const PREVIEW_STATUS_LABELS: Record<ProjectBranchPreview['status'], string> = {
   superseded: 'Replaced',
   unknown: 'Unknown',
   not_deployed: 'Not deployed yet',
+  suspended: 'Suspended',
 };
 
 export function previewStatusLabel(
@@ -70,10 +71,16 @@ export function previewStatusLabel(
   return PREVIEW_STATUS_LABELS[status];
 }
 
+const DANGER_STATUSES: ReadonlySet<ProjectBranchPreview['status']> = new Set([
+  'failed',
+  'canceled',
+  'suspended',
+]);
+
 export function previewStatusTone(
   status: ProjectBranchPreview['status'],
 ): PreviewStatusTone {
-  if (status === 'failed' || status === 'canceled') return 'danger';
+  if (DANGER_STATUSES.has(status)) return 'danger';
   if (status === 'ready') return 'ok';
   return 'pending';
 }
@@ -86,9 +93,38 @@ export function canFramePreview(preview: ProjectBranchPreview): boolean {
   );
 }
 
+export function isPreviewReachable(
+  preview: Pick<ProjectBranchPreview, 'status' | 'previewUrl'>,
+): boolean {
+  return (
+    Boolean(preview.previewUrl) &&
+    preview.status !== 'not_deployed' &&
+    preview.status !== 'suspended'
+  );
+}
+
+export function suspensionNotice(
+  preview: Pick<
+    ProjectBranchPreview,
+    'status' | 'suspendedBy' | 'provider' | 'providerLabel'
+  >,
+): string | null {
+  if (preview.status !== 'suspended') return null;
+  const host = previewHostLabel(preview);
+  if (preview.suspendedBy === 'billing') {
+    return `${host} suspended this service because of a billing or usage limit. It stays offline until the limit resets or the plan changes.`;
+  }
+  if (preview.suspendedBy === 'user') {
+    return `Someone suspended this service on ${host}. It stays offline until it is resumed there.`;
+  }
+  return `${host} suspended this service, so it is offline.`;
+}
+
 export function previewUnavailableReason(
   preview: ProjectBranchPreview,
 ): string {
+  const suspended = suspensionNotice(preview);
+  if (suspended) return suspended;
   if (preview.status === 'not_deployed') {
     return preview.previewUrl
       ? `Nothing has been deployed here yet. The first release to ${preview.branch} appears at this address.`

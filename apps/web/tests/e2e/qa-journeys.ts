@@ -2509,6 +2509,7 @@ class QaMockBackend {
           logWindow: null,
           trigger: null,
           startedAt: null,
+          suspendedBy: null,
           recentDeploys: [],
         },
         {
@@ -2537,6 +2538,7 @@ class QaMockBackend {
           logWindow: null,
           trigger: null,
           startedAt: null,
+          suspendedBy: null,
           recentDeploys: [],
         },
       ],

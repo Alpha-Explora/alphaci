@@ -250,6 +250,16 @@
 /* A fixed-width thumbnail beside the facts, as on the provider's own
    deployment page, so the card stays short on a wide screen; one column once
    the card is too narrow for both. */
+.deploy-card__notice {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border-coral);
+  border-radius: 0.6rem;
+  background: var(--accent-rose-light);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
 .deploy-card__body {
   display: grid;
   grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);

@@ -856,6 +856,43 @@ describe('RenderEnvClient', () => {
     });
   });
 
+  describe('getSuspension', () => {
+    it.each([
+      [
+        'billing',
+        { suspended: 'suspended', suspenders: ['billing'] },
+        'billing',
+      ],
+      ['a person', { suspended: 'suspended', suspenders: ['user'] }, 'user'],
+      ['an unnamed cause', { suspended: 'suspended' }, 'other'],
+      ['nobody', { suspended: 'not_suspended', suspenders: [] }, null],
+    ])('reads a service suspended by %s', async (_label, payload, expected) => {
+      global.fetch = jest.fn().mockResolvedValueOnce(jsonResponse(payload));
+
+      await expect(
+        new RenderEnvClient().getSuspension({
+          token: 'rnd',
+          targetId: 'srv-1',
+        }),
+      ).resolves.toBe(expected);
+    });
+
+    it('reports no suspension for a service that is gone', async () => {
+      global.fetch = jest.fn().mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        text: () => Promise.resolve(''),
+      });
+
+      await expect(
+        new RenderEnvClient().getSuspension({
+          token: 'rnd',
+          targetId: 'srv-1',
+        }),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe('getDeployHistory', () => {
     it('maps Render deploy events into provider deploy events', async () => {
       global.fetch = jest.fn().mockResolvedValueOnce(
@@ -1085,6 +1122,55 @@ describe('RenderEnvClient', () => {
       expect(requested.searchParams.getAll('level')).toEqual(['info']);
       expect(requested.searchParams.get('direction')).toBe('forward');
       expect(init.headers['Authorization']).toBe('Bearer rnd');
+    });
+
+    it('asks only for the last 30 days when the window starts earlier', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-26T00:00:00.000Z'));
+      try {
+        global.fetch = jest
+          .fn()
+          .mockResolvedValueOnce(jsonResponse({ logs: [] }));
+
+        const page = await new RenderEnvClient().queryLogs({
+          token: 'rnd',
+          targetId: 'srv-1',
+          renderOwnerId: 'owner-1',
+          startTime: '2026-11-24T16:33:31.000Z',
+        });
+
+        const [url] = (fetch as jest.Mock).mock.calls[0] as [string];
+        expect(new URL(url).searchParams.get('startTime')).toBe(
+          '2026-11-26T01:00:00.000Z',
+        );
+        expect(page.lookbackDays).toBe(30);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('answers an older window with an empty page and no request', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-12-26T00:00:00.000Z'));
+      try {
+        global.fetch = jest.fn();
+
+        await expect(
+          new RenderEnvClient().queryLogs({
+            token: 'rnd',
+            targetId: 'srv-1',
+            renderOwnerId: 'owner-1',
+            startTime: '2026-10-01T00:00:00.000Z',
+            endTime: '2026-10-02T00:00:00.000Z',
+          }),
+        ).resolves.toEqual({
+          logs: [],
+          hasMore: false,
+          next: null,
+          lookbackDays: 30,
+        });
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('reverses a default (backward) page so lines tied at the same millisecond come out in emission order', async () => {

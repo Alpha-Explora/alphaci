@@ -25,6 +25,7 @@ import {
   deployedAgo,
   deploymentCardTitle,
   displayHost,
+  isPreviewReachable,
   previewFrameSandbox,
   previewHostLabel,
   previewStatusLabel,
@@ -32,6 +33,7 @@ import {
   previewSurface,
   previewUnavailableReason,
   shortCommitSha,
+  suspensionNotice,
 } from '../../model/projects-rules';
 import type {
   ProjectBranchPreview,
@@ -129,6 +131,7 @@ function LogsSurface({ preview, projectId, onOpenFullLogs }: SurfaceProps) {
   return (
     <DeploymentLogTail
       logWindow={preview.logWindow}
+      offline={preview.status === 'suspended'}
       onOpenFullLogs={onOpenFullLogs}
       projectId={projectId}
       providerLabel={previewHostLabel(preview)}
@@ -314,11 +317,9 @@ function RecentDeploys({ preview }: CardProps) {
 }
 
 function DeploymentActions({ preview }: CardProps) {
-  const deployed = preview.status !== 'not_deployed';
-
   return (
     <div className="deploy-card__actions">
-      {deployed && preview.previewUrl ? (
+      {isPreviewReachable(preview) && preview.previewUrl ? (
         <a
           className="primary-button target-action-btn"
           href={preview.previewUrl}
@@ -339,6 +340,7 @@ export function ProductionDeploymentCard({
 }: CardProps & SurfaceProps) {
   const surface = previewSurface(preview);
   const Surface = PREVIEW_SURFACES[surface];
+  const notice = surface === 'logs' ? suspensionNotice(preview) : null;
 
   return (
     <article className="deploy-card" data-surface={surface}>
@@ -351,6 +353,11 @@ export function ProductionDeploymentCard({
         </div>
         <DeploymentActions preview={preview} />
       </header>
+      {notice ? (
+        <p className="deploy-card__notice" role="status">
+          {notice}
+        </p>
+      ) : null}
       <div className={`deploy-card__body deploy-card__body--${surface}`}>
         <Surface
           onOpenFullLogs={onOpenFullLogs}

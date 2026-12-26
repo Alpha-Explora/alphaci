@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-26
+
+- **Update**: [Visual identity](design/visual-identity.md) describes how Overview shows a service its host has suspended.
+
 ## 2026-12-25
 
 - **Update**: [Project requirements](design/project-requirements.md) section 2.2 describes the story import: it adds to Features that exist, skips stories already there, and reads a priority and a due date. The [checklist import](runbooks/runbook-qa-checklist-imports.md) and [import and history](runbooks/runbook-qa-import-and-history.md) runbooks follow it. One route joins the route inventory.

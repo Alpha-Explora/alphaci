@@ -1,3 +1,4 @@
+import type { DeploymentSuspension } from '#kernel/ports/deployment-runtime.port';
 import type {
   DeploymentStrategy,
   EnvProvider,
@@ -135,6 +136,7 @@ export interface ProviderLogPage {
   logs: DeploymentLogLine[];
   hasMore: boolean;
   next: DeploymentLogsWindow | null;
+  lookbackDays?: number;
 }
 
 export interface AddProviderDomainInput extends ProviderTargetStatusInput {
@@ -176,6 +178,9 @@ export interface RuntimeEnvProviderClient {
   deleteTarget(
     input: DeleteProviderTargetInput,
   ): Promise<DeleteProviderTargetResult>;
+  getSuspension?(
+    input: ProviderTargetStatusInput,
+  ): Promise<DeploymentSuspension | null>;
   getDeployHistory?(
     input: ProviderTargetStatusInput,
   ): Promise<ProviderDeployEvent[]>;

@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import {
   canFramePreview,
+  isPreviewReachable,
   previewFrameSandbox,
   previewHostLabel,
   previewStatusLabel,
@@ -59,11 +60,7 @@ function PreviewActions({
     <footer className="branch-preview__actions">
       {preview.previewUrl ? (
         <>
-          {preview.status === 'not_deployed' ? (
-            <code className="branch-preview__pending-url">
-              {preview.previewUrl}
-            </code>
-          ) : (
+          {isPreviewReachable(preview) ? (
             <a
               className="ghost-button target-action-btn"
               href={preview.previewUrl}
@@ -72,6 +69,10 @@ function PreviewActions({
             >
               Open site
             </a>
+          ) : (
+            <code className="branch-preview__pending-url">
+              {preview.previewUrl}
+            </code>
           )}
           <button
             className="ghost-button target-action-btn"

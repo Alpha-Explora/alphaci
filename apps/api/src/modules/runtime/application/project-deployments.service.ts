@@ -19,13 +19,17 @@ import {
   type DeploymentHistoryQuery,
   type DeploymentHistoryResponse,
   type DeploymentProjectReference,
+  type DeploymentSuspension,
 } from '#kernel/ports/deployment-runtime.port';
 import { HOSTED_BRANCHES } from '#kernel/config/pipeline-branches';
 import { LocalDeploymentHistoryProvider } from './local-deployment-history.provider';
 import type { ProjectDeploymentHistoryItem } from './project-deployments.types';
 import { DeploymentProviderRegistry } from '../core/deployment-provider.registry';
 import type { DeploymentProvider } from '../core/deployment-provider.contract';
-import type { ProviderDeployEvent } from './ports/runtime-env-provider.client';
+import type {
+  ProviderDeployEvent,
+  ProviderTargetStatusInput,
+} from './ports/runtime-env-provider.client';
 import { ShortTtlCoalescer } from './short-ttl-coalescer';
 import { DeploymentHistorySourceRegistry } from '../core/deployment-history-source.registry';
 import { renderEnvironmentNameOf } from '../core/deployment-target-settings';
@@ -44,6 +48,8 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
   private readonly deployHistoryReads = new ShortTtlCoalescer<
     ProviderDeployEvent[]
   >();
+  private readonly suspensionReads =
+    new ShortTtlCoalescer<DeploymentSuspension | null>();
 
   constructor(
     private readonly deploymentTargetsRepository: DeploymentTargetsRepository,
@@ -158,6 +164,67 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
     return environments;
   }
 
+  async listSuspensions(
+    project: DeploymentProjectReference,
+  ): Promise<ReadonlyMap<string, DeploymentSuspension>> {
+    const suspensions = new Map<string, DeploymentSuspension>();
+    if (!this.enabled()) return suspensions;
+
+    const targets =
+      await this.deploymentTargetsRepository.listDeploymentTargets(
+        project.projectId,
+      );
+    await Promise.all(
+      targets.map(async (target) => {
+        const suspension = await this.readSuspension(target, project.userId);
+        if (suspension) suspensions.set(target.id, suspension);
+      }),
+    );
+    return suspensions;
+  }
+
+  private async readSuspension(
+    target: DeploymentTargetSummary,
+    userId: string,
+  ): Promise<DeploymentSuspension | null> {
+    try {
+      if (this.historySources.find(target.provider)) return null;
+      const client = this.clientRegistry.getClient(target.provider);
+      if (!client.getSuspension) return null;
+      const input = await this.providerReadInput(target, userId);
+      if (!input) return null;
+      const getSuspension = client.getSuspension.bind(client);
+      return await this.suspensionReads.run(
+        this.shareKey(target),
+        DEPLOY_HISTORY_SHARE_TTL_MS,
+        () => getSuspension(input),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Suspension state unavailable for target ${target.id} on ${target.provider}: ${this.sanitizeError(error)}`,
+      );
+      return null;
+    }
+  }
+
+  private async providerReadInput(
+    target: DeploymentTargetSummary,
+    userId: string,
+  ): Promise<ProviderTargetStatusInput | null> {
+    if (!target.providerProjectId?.trim()) return null;
+    const token = await this.resolveProviderToken(target, userId);
+    if (!token) return null;
+    return {
+      token,
+      targetId: target.providerProjectId,
+      ...this.providerOperationInput(target),
+    };
+  }
+
+  private shareKey(target: DeploymentTargetSummary): string {
+    return `${target.id}|${target.providerConnectionId ?? target.ownershipMode ?? 'default'}`;
+  }
+
   private async fetchLiveDeployments(
     targets: DeploymentTargetSummary[],
     userId: string,
@@ -228,19 +295,13 @@ export class ProjectDeploymentsService implements DeploymentHistoryQuery {
       if (!target.providerProjectId?.trim()) return skipped;
       const client = this.clientRegistry.getClient(target.provider);
       if (!client.getDeployHistory) return skipped;
-      const token = await this.resolveProviderToken(target, userId);
-      if (!token) return skipped;
+      const input = await this.providerReadInput(target, userId);
+      if (!input) return skipped;
       const getDeployHistory = client.getDeployHistory.bind(client);
-      const providerProjectId = target.providerProjectId;
       const events = await this.deployHistoryReads.run(
-        `${target.id}|${target.providerConnectionId ?? target.ownershipMode ?? 'default'}`,
+        this.shareKey(target),
         DEPLOY_HISTORY_SHARE_TTL_MS,
-        () =>
-          getDeployHistory({
-            token,
-            targetId: providerProjectId,
-            ...this.providerOperationInput(target),
-          }),
+        () => getDeployHistory(input),
       );
       const items = events.map((event) => ({
         id: event.id,

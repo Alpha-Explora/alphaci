@@ -99,7 +99,7 @@ export function ProductionDeploymentView({
       ? splitOverviewPreviews(previews)
       : { production: [], environments: [], branches: [] };
   const hasLiveProduction = production.some(
-    (preview) => preview.status === 'ready',
+    (preview) => preview.status === 'ready' || preview.status === 'suspended',
   );
   const visibleBranches = hasLiveProduction
     ? branches.filter((preview) =>

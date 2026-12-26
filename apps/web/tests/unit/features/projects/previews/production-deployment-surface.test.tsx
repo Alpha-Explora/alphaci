@@ -127,6 +127,34 @@ describe('Production Deployment card surface', () => {
     expect(text()).toContain('Render · alphaci-api');
   });
 
+  it('says a suspended service is offline, and why, in place of Live and Visit', () => {
+    render(
+      production({ ...LOGS, status: 'suspended', suspendedBy: 'billing' }),
+    );
+    act(() =>
+      FakeEventSource.latest().emit({
+        kind: 'snapshot',
+        ...page([]),
+        lookbackDays: 30,
+      }),
+    );
+
+    expect(text()).toContain(
+      'Render suspended this service because of a billing or usage limit.',
+    );
+    expect(text()).toContain('StatusSuspended');
+    expect(text()).toContain(
+      'No log lines in the last 30 days. Render does not return older ones.',
+    );
+    expect(text()).not.toContain('may be asleep');
+    expect(container.querySelector('.deploy-logs__badge')).toBeNull();
+    expect(
+      [...container.querySelectorAll('a')].some(
+        (link) => link.textContent === 'Visit',
+      ),
+    ).toBe(false);
+  });
+
   it('shows one environment at a time: Production first, UAT behind its tab, with recent deploys folded', () => {
     const uat = production({
       ...LOGS,

@@ -40,6 +40,7 @@ describe('ProjectPreviewsService', () => {
   const deploymentsService = {
     listDeployments: jest.fn(),
     listEnvironments: jest.fn(),
+    listSuspensions: jest.fn(),
   };
   const embeddabilityProbe = { check: jest.fn() };
   const capabilityResolver = { deployment: jest.fn() };
@@ -61,6 +62,7 @@ describe('ProjectPreviewsService', () => {
       deployments: [],
     });
     deploymentsService.listEnvironments.mockResolvedValue([]);
+    deploymentsService.listSuspensions.mockResolvedValue(new Map());
     providerCatalog.list.mockReturnValue([
       {
         id: 'render',
@@ -140,6 +142,27 @@ describe('ProjectPreviewsService', () => {
         },
       ],
     });
+  });
+
+  it('reports a suspended service over its last deploy and does not probe it', async () => {
+    deploymentsService.listDeployments.mockResolvedValue({
+      enabled: true,
+      mode: 'live',
+      liveProvidersEnabled: true,
+      deployments: [deployment()],
+    });
+    deploymentsService.listSuspensions.mockResolvedValue(
+      new Map([['target-vercel', 'billing']]),
+    );
+
+    const response = await createService().listPreviews(projectReference);
+
+    expect(response.branches[0]).toMatchObject({
+      status: 'suspended',
+      suspendedBy: 'billing',
+      recentDeploys: [expect.objectContaining({ status: 'ready' })],
+    });
+    expect(embeddabilityProbe.check).not.toHaveBeenCalled();
   });
 
   it('frames the environment’s stable address and keeps the deployment’s own beside it', async () => {

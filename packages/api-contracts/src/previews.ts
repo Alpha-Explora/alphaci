@@ -7,7 +7,9 @@ import type {
 export type PreviewSurface = 'page' | 'logs';
 
 export type ProjectBranchPreviewStatus =
-  DeploymentHistoryStatus | 'not_deployed';
+  DeploymentHistoryStatus | 'not_deployed' | 'suspended';
+
+export type DeploymentSuspension = 'billing' | 'user' | 'other';
 
 export interface ProjectPreviewDeploy {
   id: string;
@@ -33,6 +35,7 @@ export interface ProjectBranchPreview {
   logsAvailable: boolean;
   logWindow: { startTime: string; endTime: string | null } | null;
   status: ProjectBranchPreviewStatus;
+  suspendedBy: DeploymentSuspension | null;
   commitSha: string | null;
   commitMessage: string | null;
   pullRequestNumber: number | null;

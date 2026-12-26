@@ -13,6 +13,7 @@ import type {
   DeploymentHistoryResponse,
   DeploymentProvider,
   DeploymentSlot,
+  DeploymentSuspension,
   EnvLane,
   EnvVarMetadata,
 } from '@alphaci/api-contracts';
@@ -40,6 +41,7 @@ export type {
   DeploymentHistoryStatus,
   DeploymentProvider,
   DeploymentSlot,
+  DeploymentSuspension,
   EnvVarMetadata,
   EnvVarProvisionStatus,
   ProjectDriftRepairAction,
@@ -154,6 +156,9 @@ export interface DeploymentHistoryQuery {
   listEnvironments(
     project: DeploymentProjectReference,
   ): Promise<DeploymentEnvironment[]>;
+  listSuspensions(
+    project: DeploymentProjectReference,
+  ): Promise<ReadonlyMap<string, DeploymentSuspension>>;
 }
 
 export const DEPLOYMENT_HISTORY_QUERY = Symbol('DEPLOYMENT_HISTORY_QUERY');

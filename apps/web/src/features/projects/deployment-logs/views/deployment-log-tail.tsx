@@ -20,6 +20,7 @@ export interface DeploymentLogTailProps {
   targetId: string;
   logWindow: LogWindow;
   providerLabel: string;
+  offline?: boolean;
   onOpenFullLogs?: (focus: DeploymentLogFocus) => void;
 }
 
@@ -38,6 +39,7 @@ export function DeploymentLogTail({
   targetId,
   logWindow,
   providerLabel,
+  offline = false,
   onOpenFullLogs,
 }: Readonly<DeploymentLogTailProps>) {
   const vm = useDeploymentLogsViewModel({
@@ -47,7 +49,7 @@ export function DeploymentLogTail({
   });
   const now = useMinuteClock();
   const since =
-    vm.source === 'live' && logWindow.endTime === null
+    !offline && vm.source === 'live' && logWindow.endTime === null
       ? quietSince(vm.lines, now)
       : null;
 
@@ -57,7 +59,7 @@ export function DeploymentLogTail({
       className="deploy-logs-tail"
     >
       <div className="deploy-logs-tail__bar">
-        <LogSourceBadge source={vm.source} tail={vm.tail} />
+        {offline ? null : <LogSourceBadge source={vm.source} tail={vm.tail} />}
         <ErrorsChip vm={vm} />
         <TimeZoneLabel at={vm.lines[0]?.timestamp ?? null} />
         <span aria-hidden="true" className="deploy-logs-tail__spacer" />
