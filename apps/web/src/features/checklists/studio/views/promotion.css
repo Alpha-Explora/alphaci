@@ -450,7 +450,6 @@
   box-shadow: var(--shadow-hard);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   animation: qa-promo-pop-in 140ms ease-out;
 }
 

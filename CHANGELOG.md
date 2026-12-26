@@ -9,6 +9,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** Import stories from the Board or its list. A file can add to Features that already exist, carries priority and due date, and skips stories that are already there.
 - **Projects:** The Audit tab is a table of who did what, to which story, across every repository of the Project, with search, filters and an export. Assigning a story and moving it between columns are now recorded.
 - **Projects:** The Board has a cleaner layout: Search, Filter and View replace the row of boxes, cards show one line of details, and urgent stories have a red flag. Stories group into rows, and columns fold.
+- **Projects:** Dragging a story lifts the whole card and opens a slot where it will land. Scrollbars are slim and follow the light and dark themes.
 - **Projects:** The Board also shows as a list by Feature, where a Product owner adds, edits, imports and archives Features. A story's panel edits it and shows QA's findings, test cases and history.
 - **Projects:** A story's panel reads as plain text. Click a detail, the title or the acceptance criteria to change it in place. Test case results and recent activity stay in view.
 - **Projects:** Every Project has a Board: drag stories between columns, assign people, and let the Product owner add, rename, recolour and delete columns. Apply `20261225000000_project_board.sql` before deploying.
