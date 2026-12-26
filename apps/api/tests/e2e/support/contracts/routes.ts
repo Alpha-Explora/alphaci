@@ -72,6 +72,9 @@ export const QA_TRACKER_CONTRACTS = {
   'POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import':
     StoryImportResultSchema,
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
+} as const;
+
+export const REPOSITORY_IMPORT_CONTRACTS = {
   'GET /api/v1/repository-imports/repositories': ImportableRepositoriesSchema,
   'POST /api/v1/repository-imports': ImportRepositoriesSchema,
 } as const;
@@ -101,6 +104,7 @@ export const DEPLOYMENT_PROVIDER_CONTRACTS = {
 export const ROUTE_CONTRACTS = {
   ...HIERARCHY_CONTRACTS,
   ...QA_TRACKER_CONTRACTS,
+  ...REPOSITORY_IMPORT_CONTRACTS,
   ...ACCOUNT_CONTRACTS,
   ...CI_RUNS_CONTRACTS,
   ...DEPLOYMENT_PROVIDER_CONTRACTS,
