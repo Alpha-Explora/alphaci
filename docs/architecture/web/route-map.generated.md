@@ -12,7 +12,7 @@ sources:
 
 # Frontend route map
 
-The current App Router exposes **27 pages**. Routes under `src/app/` are a routing table. Feature code lives in `src/features/`.
+The current App Router exposes **28 pages**. Routes under `src/app/` are a routing table. Feature code lives in `src/features/`.
 
 | Route | Page module | Feature composition |
 |---|---|---|
@@ -43,6 +43,7 @@ The current App Router exposes **27 pages**. Routes under `src/app/` are a routi
 | `/signup` | `src/app/(access)/signup/page.tsx` | `inline route composition` |
 | `/teams` | `src/app/(platform)/teams/page.tsx` | `@/features/teams/detail` |
 | `/workflows` | `src/app/(platform)/workflows/page.tsx` | `@/features/workflows/studio` |
+| `/workflows/import` | `src/app/(platform)/workflows/import/page.tsx` | `@/features/workflows/import` |
 
 `/`, `/login`, `/signup`, and `/auth/callback` may contain small inline composition. Other pages re-export a feature view.
 

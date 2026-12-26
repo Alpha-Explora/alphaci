@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+- **Update**: The [persona workflow](design/persona-workflow.md) says who may add existing repositories to a Project, and what the `connected` status means. Two routes join the route inventory.
 - **Update**: [Visual identity](design/visual-identity.md) describes how Overview shows a service its host has suspended.
 
 ## 2026-12-25
