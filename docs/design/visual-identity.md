@@ -28,6 +28,10 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 
 The Pipeline tab lists the commits at the left and shows the chosen one at the right, the newest until another is picked. Each commit has its result and a mark per workflow. The chosen commit shows its stages, the stage that failed, and every workflow of the repository with its result, its jobs and its logs. A workflow with no run on the commit is listed with the stage's verdict, or as No result when AlphaCI has no report. A commit with no report fails when the newest run of any of its workflows failed. On a narrow screen the list and the commit take turns.
 
+## New pull request
+
+The page asks one question first: which branch to merge. The top row holds the type (Feature to dev, dev to uat, Custom), Cancel and Create pull request. The row below reads as a sentence, Merge one branch into another, and a branch the type fixes is shown as plain text. Until a branch is chosen, the page lists the branches with a search, and pipeline branches come last. After that, the title, description and changed files are at the left, and the counts, commits and draft option at the right. A narrow screen puts the counts, commits and draft option above the files.
+
 ## Page frame
 
 `AppFrame` in `apps/web/src/features/workspace/selection/` draws every signed-in page. Its rules are in `apps/web/src/styles/app-shell.css`.
