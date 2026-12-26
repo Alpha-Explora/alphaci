@@ -20,6 +20,7 @@ interface GitHubWorkflowRunRow {
   display_title?: string;
   head_branch?: string;
   head_sha?: string;
+  path?: string;
   head_commit?: { message?: string };
   event?: string;
   status?: string;
@@ -50,6 +51,27 @@ interface GitHubRunJobRow {
   }>;
 }
 
+function runSummary(run: GitHubWorkflowRunRow): GitHubWorkflowRunSummary {
+  return {
+    id: run.id,
+    name: run.name ?? 'Workflow',
+    displayTitle:
+      run.display_title ?? run.head_commit?.message?.split('\n')[0] ?? '',
+    headBranch: run.head_branch ?? '',
+    headSha: run.head_sha ?? '',
+    workflowPath: run.path?.split('@')[0] ?? null,
+    event: run.event ?? '',
+    status: run.status ?? 'unknown',
+    conclusion: run.conclusion ?? null,
+    runNumber: run.run_number ?? 0,
+    runAttempt: run.run_attempt ?? 1,
+    htmlUrl: run.html_url ?? '',
+    actor: run.actor?.login ?? null,
+    createdAt: run.created_at ?? '',
+    updatedAt: run.updated_at ?? '',
+  };
+}
+
 export class GithubWorkflowRunsClient {
   constructor(
     private readonly http: GithubHttp,
@@ -75,23 +97,7 @@ export class GithubWorkflowRunsClient {
       'workflow run list',
     );
 
-    return (payload?.workflow_runs ?? []).map((run) => ({
-      id: run.id,
-      name: run.name ?? 'Workflow',
-      displayTitle:
-        run.display_title ?? run.head_commit?.message?.split('\n')[0] ?? '',
-      headBranch: run.head_branch ?? '',
-      headSha: run.head_sha ?? '',
-      event: run.event ?? '',
-      status: run.status ?? 'unknown',
-      conclusion: run.conclusion ?? null,
-      runNumber: run.run_number ?? 0,
-      runAttempt: run.run_attempt ?? 1,
-      htmlUrl: run.html_url ?? '',
-      actor: run.actor?.login ?? null,
-      createdAt: run.created_at ?? '',
-      updatedAt: run.updated_at ?? '',
-    }));
+    return (payload?.workflow_runs ?? []).map(runSummary);
   }
 
   async getLatestWorkflowFileRun(
@@ -109,24 +115,7 @@ export class GithubWorkflowRunsClient {
       'workflow file run',
     );
     const run = payload?.workflow_runs?.[0];
-    if (!run) return null;
-    return {
-      id: run.id,
-      name: run.name ?? 'Workflow',
-      displayTitle:
-        run.display_title ?? run.head_commit?.message?.split('\n')[0] ?? '',
-      headBranch: run.head_branch ?? '',
-      headSha: run.head_sha ?? '',
-      event: run.event ?? '',
-      status: run.status ?? 'unknown',
-      conclusion: run.conclusion ?? null,
-      runNumber: run.run_number ?? 0,
-      runAttempt: run.run_attempt ?? 1,
-      htmlUrl: run.html_url ?? '',
-      actor: run.actor?.login ?? null,
-      createdAt: run.created_at ?? '',
-      updatedAt: run.updated_at ?? '',
-    };
+    return run ? runSummary(run) : null;
   }
 
   async getWorkflowRunJobs(

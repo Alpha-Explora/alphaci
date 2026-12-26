@@ -8,6 +8,7 @@ import {
   getProjectWorkflowRuns,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 import { getRuns } from '@/features/runs/data';
+import type { WorkflowFileMetadata } from '@/shared/api/contracts';
 import { failureLog } from '../failure-log-fixtures';
 
 jest.mock(
@@ -75,6 +76,7 @@ function run(
     displayTitle: title,
     headBranch: 'dev',
     headSha: sha,
+    workflowPath: null,
     event,
     status: 'completed',
     conclusion,
@@ -183,15 +185,30 @@ describe('PipelineRunsTab commit card', () => {
     jest.clearAllMocks();
   });
 
-  async function render() {
+  async function render(workflowFiles?: WorkflowFileMetadata[]) {
     await act(async () => {
       root = createRoot(host);
-      root.render(<PipelineRunsTab projectId="p1" appRole="member" />);
+      root.render(
+        <PipelineRunsTab
+          projectId="p1"
+          appRole="member"
+          workflowFiles={workflowFiles}
+        />,
+      );
     });
   }
 
-  function cards() {
-    return [...host.querySelectorAll<HTMLElement>('[data-commit-card]')];
+  function card() {
+    return host.querySelector<HTMLElement>('[data-commit-card]')!;
+  }
+
+  function picks() {
+    return [...host.querySelectorAll<HTMLButtonElement>('[data-commit-pick]')];
+  }
+
+  async function pick(index: number) {
+    await act(async () => picks()[index]!.click());
+    return card();
   }
 
   function steps(card: HTMLElement) {
@@ -203,7 +220,7 @@ describe('PipelineRunsTab commit card', () => {
   it('reads each stage in one plain word, reconciled with GitHub', async () => {
     await render();
 
-    expect(steps(cards()[0]!)).toEqual([
+    expect(steps(card())).toEqual([
       'QualityPassed',
       'PackageFailed after passing',
       'VerifyDid not start',
@@ -212,18 +229,16 @@ describe('PipelineRunsTab commit card', () => {
 
   it('opens the failing stage without a click, and leaves a clean commit compact', async () => {
     await render();
-
-    const [failing, clean] = cards();
-    expect(failing!.querySelector('.pipe-stage__title')?.textContent).toContain(
+    expect(card().querySelector('.pipe-stage__title')?.textContent).toContain(
       'Package',
     );
-    expect(clean!.querySelector('.pipe-stage')).toBeNull();
+    expect((await pick(1)).querySelector('.pipe-stage')).toBeNull();
   });
 
   it('opens and closes a stage from its step', async () => {
     await render();
 
-    const clean = cards()[1]!;
+    const clean = await pick(1);
     const step = clean.querySelector<HTMLButtonElement>('.pipe-step__button')!;
     await act(async () => step.click());
     expect(step.getAttribute('aria-expanded')).toBe('true');
@@ -237,31 +252,83 @@ describe('PipelineRunsTab commit card', () => {
   it('says the promotion failed rather than that it was never opened', async () => {
     await render();
 
-    expect(cards()[0]!.textContent).toContain(
+    expect(card().textContent).toContain(
       'The promotion into uat failed after Package reported',
     );
   });
 
   it('drops a title every commit shares, and identifies the commit by its sha', async () => {
     await render();
-
     expect(
-      cards().map((card) => card.querySelector('h4')?.textContent),
+      picks().map(
+        (entry) => entry.querySelector('.pipe-pick__title')?.textContent,
+      ),
     ).toEqual(['Commit aaaaaaa', 'Commit bbbbbbb']);
+    expect(card().querySelector('h4')?.textContent).toBe('Commit aaaaaaa');
+  });
+
+  it('shows the newest commit first, and the one picked from the list', async () => {
+    await render();
+    expect(picks().map((entry) => entry.getAttribute('aria-current'))).toEqual([
+      'true',
+      null,
+    ]);
+    expect((await pick(1)).textContent).toContain('bbbbbbb');
+    expect(host.querySelectorAll('[data-commit-card]')).toHaveLength(1);
+    const split = host.querySelector<HTMLElement>('.pipe-split')!;
+    expect(split.dataset.opened).toBe('true');
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.pipe-split__back')!.click(),
+    );
+    expect(split.dataset.opened).toBeUndefined();
+  });
+
+  it('lists every workflow of the repository, with or without a run', async () => {
+    mockedReports.mockRejectedValue(new Error('down'));
+    const file = (name: string, stage: string, path: string) =>
+      ({ name, stage, path, gated: true }) as WorkflowFileMetadata;
+    const runs = [
+      { ...run(21, 'ccccccc3', 'success'), workflowPath: 'guard.yml' },
+      { ...run(20, 'ccccccc3', 'failure'), workflowPath: 'access.yml' },
+    ];
+    mockedRuns.mockResolvedValue({
+      repoFullName: 'org/repo',
+      actionsUrl: 'https://github.com/org/repo/actions',
+      runs,
+    });
+    await render([
+      file('ALPHACI 1 Access', 'access', 'access.yml'),
+      file('ALPHACI 2 Quality', 'quality', 'quality.yml'),
+      file('ALPHACI Env Guard', 'guard', 'guard.yml'),
+      file('ALPHACI 5 Promote', 'promote', 'promote.yml'),
+    ]);
+    expect(
+      [...card().querySelectorAll('.pipe-run')].map((row) => [
+        row.querySelector('.pipe-run__label')?.textContent,
+        row.querySelector('.pipe-chip')?.textContent,
+      ]),
+    ).toEqual([
+      ['ALPHACI 1 Access', 'Failed'],
+      ['ALPHACI 2 Quality', 'No result'],
+      ['ALPHACI Env Guard', 'Passed'],
+    ]);
+    expect(card().querySelector('.pipe-commit__actions')?.textContent).toBe(
+      'Failed',
+    );
+    expect(picks()[0]!.querySelectorAll('.pipe-mark')).toHaveLength(3);
+    expect(host.textContent).toContain('The stage results could not be read');
   });
 
   it('offers each reported commit an Export results menu beside its verdict', async () => {
     await render();
-
-    for (const card of cards()) {
-      const trigger = card.querySelector<HTMLButtonElement>(
-        '.pipe-commit__actions .qa-export__trigger',
-      );
-      expect(trigger?.textContent).toContain('Export results');
+    for (const index of [0, 1]) {
+      const shown = await pick(index);
       expect(
-        card.querySelector(
-          ".pipe-commit__actions .pipe-chip, .pipe-commit__actions [class*='chip']",
-        ),
+        shown.querySelector('.pipe-commit__actions .qa-export__trigger')
+          ?.textContent,
+      ).toContain('Export results');
+      expect(
+        shown.querySelector('.pipe-commit__actions .pipe-chip'),
       ).not.toBeNull();
     }
   });
@@ -269,22 +336,22 @@ describe('PipelineRunsTab commit card', () => {
   it('exports the execution the card shows: its repository, branch and full commit', async () => {
     await render();
 
-    const [failing, clean] = cards();
+    const failing = card();
     await act(async () =>
-      failing!.querySelector<HTMLButtonElement>('.qa-export__trigger')!.click(),
+      failing.querySelector<HTMLButtonElement>('.qa-export__trigger')!.click(),
     );
-    const pdf = failing!.querySelector<HTMLAnchorElement>(
+    const pdf = failing.querySelector<HTMLAnchorElement>(
       '[role="menuitem"][href]',
     );
     expect(pdf?.getAttribute('href')).toBe(
       '/runs/report?repoFullName=org%2Frepo&branch=dev&commitSha=aaaaaaa1&print=1',
     );
     expect(
-      [...failing!.querySelectorAll('.qa-export__item-title')].map(
+      [...failing.querySelectorAll('.qa-export__item-title')].map(
         (node) => node.textContent,
       ),
     ).toEqual(['Download PDF', 'Copy PR Markdown', 'Download JSON']);
-    expect(clean!.querySelector('[role="menu"]')).toBeNull();
+    expect((await pick(1)).querySelector('[role="menu"]')).toBeNull();
   });
 
   it('reads the log only for the stage that failed after passing, never for a clean commit', async () => {
@@ -324,7 +391,7 @@ describe('PipelineRunsTab commit card', () => {
 
     await render();
 
-    const stageCard = cards()[0]!.querySelector('.pipe-stage')!;
+    const stageCard = card().querySelector('.pipe-stage')!;
     expect(stageCard.textContent).toContain(
       'failed after the stage reported success',
     );
@@ -341,15 +408,12 @@ describe('PipelineRunsTab commit card', () => {
   it('loads jobs only when a single run is opened, never for the list', async () => {
     await render();
 
-    const card = cards()[0]!;
-    await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-runs-toggle]')!.click(),
-    );
-    expect(card.querySelectorAll('[data-run-head]')).toHaveLength(2);
+    const shown = card();
+    expect(shown.querySelectorAll('[data-run-head]')).toHaveLength(2);
     expect(mockedJobs).not.toHaveBeenCalled();
 
     await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
+      shown.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
     );
     expect(mockedJobs).toHaveBeenCalledTimes(1);
     expect(mockedJobs).toHaveBeenCalledWith('p1', 14);
@@ -414,16 +478,13 @@ describe('PipelineRunsTab commit card', () => {
 
     await render();
     const before = mockedFailureLog.mock.calls.length;
-    const card = cards()[0]!;
+    const shown = card();
     await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-runs-toggle]')!.click(),
-    );
-    await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
+      shown.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
     );
 
     expect(mockedFailureLog.mock.calls.length - before).toBe(1);
-    const rows = [...card.querySelectorAll<HTMLElement>('.pipe-job')];
+    const rows = [...shown.querySelectorAll<HTMLElement>('.pipe-job')];
     expect(rows).toHaveLength(3);
     expect(rows[0]!.querySelector('.pipe-job__error')).toBeNull();
     expect(rows[1]!.querySelector('.pipe-job__preview')?.textContent).toBe(
@@ -446,15 +507,12 @@ describe('PipelineRunsTab commit card', () => {
   it('renders no link to GitHub, even with a run list and a run open', async () => {
     await render();
 
-    const card = cards()[0]!;
+    const shown = card();
     await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-runs-toggle]')!.click(),
-    );
-    await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
+      shown.querySelector<HTMLButtonElement>('[data-run-head]')!.click(),
     );
     expect(
-      card.querySelector("[data-run-head][aria-expanded='true']"),
+      shown.querySelector("[data-run-head][aria-expanded='true']"),
     ).not.toBeNull();
     expect(host.querySelector('a[href*="github.com"]')).toBeNull();
     expect(host.textContent).not.toContain('Open this run on GitHub');
@@ -464,27 +522,23 @@ describe('PipelineRunsTab commit card', () => {
   it('names each workflow run by the stage it executed', async () => {
     await render();
 
-    const card = cards()[0]!;
-    await act(async () =>
-      card.querySelector<HTMLButtonElement>('[data-runs-toggle]')!.click(),
-    );
-    const labels = [...card.querySelectorAll('.pipe-run__label')].map(
+    const shown = card();
+    const labels = [...shown.querySelectorAll('.pipe-run__label')].map(
       (label) => label.textContent,
     );
     expect(labels).toEqual(['Package workflow', 'Quality workflow']);
   });
 
-  it("keeps a graded commit's run list folded when its report arrives after the runs", async () => {
+  it('keeps the chosen commit when its report arrives after the runs', async () => {
     const graded = await getRuns();
     let release: (value: typeof graded) => void = () => undefined;
     mockedReports.mockReturnValue(
       new Promise((resolve) => (release = resolve)),
     );
-
     await render();
-    expect(cards()[0]!.querySelectorAll('[data-run-head]')).toHaveLength(2);
-
+    await pick(1);
     await act(async () => release(graded));
-    expect(cards()[0]!.querySelectorAll('[data-run-head]')).toHaveLength(0);
+    expect(card().querySelector('.pipe-steps')).not.toBeNull();
+    expect(card().textContent).toContain('bbbbbbb');
   });
 });

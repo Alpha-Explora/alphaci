@@ -31,7 +31,6 @@ export function PipelineTab({
         >
           <button
             type="button"
-            className="ghost-button"
             aria-pressed={vm.pipelineView === 'runs'}
             onClick={() => vm.setPipelineView('runs')}
           >
@@ -39,7 +38,6 @@ export function PipelineTab({
           </button>
           <button
             type="button"
-            className="ghost-button"
             aria-pressed={vm.pipelineView === 'configuration'}
             onClick={() => vm.setPipelineView('configuration')}
           >

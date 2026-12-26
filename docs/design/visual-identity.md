@@ -24,6 +24,10 @@ AlphaCI uses warm charcoal and paper neutrals with one brand colour, Terracotta 
 
 `--terracotta-*`, `--ink-*`, `--stone-*` and `--paper-*` are fixed in both themes. They are for surfaces that stay dark or light whichever theme is on, such as the site footer.
 
+## Pipeline
+
+The Pipeline tab lists the commits at the left and shows the chosen one at the right, the newest until another is picked. Each commit has its result and a mark per workflow. The chosen commit shows its stages, the stage that failed, and every workflow of the repository with its result, its jobs and its logs. A workflow with no run on the commit is listed with the stage's verdict, or as No result when AlphaCI has no report. A commit with no report fails when the newest run of any of its workflows failed. On a narrow screen the list and the commit take turns.
+
 ## Page frame
 
 `AppFrame` in `apps/web/src/features/workspace/selection/` draws every signed-in page. Its rules are in `apps/web/src/styles/app-shell.css`.
