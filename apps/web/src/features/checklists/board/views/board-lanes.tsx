@@ -5,19 +5,28 @@ import { useState } from 'react';
 import type { BoardLane } from '../../model/board-lane-rules';
 import {
   canDrop,
+  type BoardCard,
   type BoardColumn,
   type ProjectBoard,
 } from '../../model/board-rules';
 import type { FoldedColumns } from '../view-models/use-board-layout';
+import { useBoardDrag, type BoardDrag } from '../view-models/use-board-drag';
 import { useDropTarget } from '../view-models/use-drop-target';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
-import {
-  CardStack,
-  ColumnHead,
-  useBoardDrag,
-  type BoardDrag,
-} from './board-columns';
+import { CardStack, ColumnHead } from './board-columns';
+import { BoardGhost } from './board-ghost';
 import { DownIcon } from './board-icons';
+
+function laneMove(
+  lane: BoardLane,
+  column: BoardColumn,
+  card: BoardCard | null,
+) {
+  const inLane = card !== null && lane.cards.some(({ id }) => id === card.id);
+  const accepts = inLane && canDrop(card, column);
+  const home = inLane && card.columnId === column.id;
+  return { accepts, closed: card !== null && !accepts && !home };
+}
 
 function LaneCell({
   lane,
@@ -35,20 +44,18 @@ function LaneCell({
   feature: boolean;
 }>) {
   const cards = lane.cards.filter((card) => card.columnId === column.id);
-  const { card } = drag;
-  const inLane = lane.cards.some(({ id }) => id === card?.id);
-  const accepts = inLane && canDrop(card, column);
-  const home = inLane && card?.columnId === column.id;
+  const card = drag.held?.card ?? null;
+  const { accepts, closed } = laneMove(lane, column, card);
   const drop = useDropTarget(accepts, () => {
     if (card) vm.move(card.id, column.id);
-    drag.set(null);
+    drag.land();
   });
   return (
     <div
       className="board-lane__cell"
       role="group"
       aria-label={`${lane.name}, ${column.name}`}
-      data-closed={(card !== null && !accepts && !home) || undefined}
+      data-closed={closed || undefined}
       {...drop}
     >
       {folded ? (
@@ -59,6 +66,7 @@ function LaneCell({
           column={column}
           vm={vm}
           drag={drag}
+          over={drop['data-over'] === true}
           feature={feature}
         />
       )}
@@ -158,6 +166,7 @@ export function BoardLanes({
           feature={feature}
         />
       ))}
+      <BoardGhost held={drag.held} columns={board.columns} feature={feature} />
     </div>
   );
 }

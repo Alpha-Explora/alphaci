@@ -64,6 +64,16 @@ export function columnChoices(
   );
 }
 
+export function landingIndex(
+  cards: readonly Pick<BoardCard, 'id'>[],
+  order: readonly Pick<BoardCard, 'id'>[],
+  cardId: string,
+): number {
+  const position = (id: string) => order.findIndex((card) => card.id === id);
+  const after = cards.findIndex(({ id }) => position(id) > position(cardId));
+  return after < 0 ? cards.length : after;
+}
+
 export function withCard(
   board: ProjectBoard,
   cardId: string,

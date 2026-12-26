@@ -1,56 +1,66 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment } from 'react';
 
 import {
   canDrop,
+  landingIndex,
   type BoardCard,
   type BoardColumn,
   type ProjectBoard,
 } from '../../model/board-rules';
 import type { FoldedColumns } from '../view-models/use-board-layout';
+import { useBoardDrag, type BoardDrag } from '../view-models/use-board-drag';
 import { useDropTarget } from '../view-models/use-drop-target';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { BoardCardItem } from './board-card';
+import { BoardGhost } from './board-ghost';
 import { FoldIcon } from './board-icons';
-
-export interface BoardDrag {
-  card: BoardCard | null;
-  set: (card: BoardCard | null) => void;
-}
-
-export function useBoardDrag(): BoardDrag {
-  const [card, set] = useState<BoardCard | null>(null);
-  return { card, set };
-}
 
 export function CardStack({
   cards,
   column,
   vm,
   drag,
+  over,
   feature = true,
 }: Readonly<{
   cards: readonly BoardCard[];
   column: BoardColumn;
   vm: ProjectBoardViewModel;
   drag: BoardDrag;
+  over: boolean;
   feature?: boolean;
 }>) {
+  const { held } = drag;
+  const slotAt =
+    over && held ? landingIndex(cards, vm.cards, held.card.id) : -1;
+  const slot = (
+    <li
+      className="board-slot"
+      style={{ height: held?.height }}
+      aria-hidden="true"
+    />
+  );
   return (
     <ul className="board-column__cards">
-      {cards.map((card) => (
-        <BoardCardItem
-          key={card.id}
-          card={card}
-          stage={column.stage}
-          feature={feature}
-          busy={vm.busyIds.includes(card.id)}
-          onOpen={() => vm.open(card.id)}
-          onDragStart={() => drag.set(card)}
-          onDragEnd={() => drag.set(null)}
-        />
+      {cards.map((card, index) => (
+        <Fragment key={card.id}>
+          {index === slotAt ? slot : null}
+          <BoardCardItem
+            card={card}
+            stage={column.stage}
+            feature={feature}
+            busy={vm.busyIds.includes(card.id)}
+            dragging={held?.card.id === card.id}
+            landed={drag.landedId === card.id}
+            onOpen={() => vm.open(card.id)}
+            onDragStart={(event) => drag.start(card, event)}
+            onDragEnd={drag.end}
+          />
+        </Fragment>
       ))}
+      {slotAt === cards.length ? slot : null}
     </ul>
   );
 }
@@ -118,11 +128,12 @@ function BoardColumnView({
   folded: boolean;
   onToggle: () => void;
 }>) {
-  const accepts = canDrop(drag.card, column);
-  const closed = drag.card !== null && !accepts;
+  const card = drag.held?.card ?? null;
+  const accepts = canDrop(card, column);
+  const closed = card !== null && !accepts;
   const drop = useDropTarget(accepts, () => {
-    if (drag.card) vm.move(drag.card.id, column.id);
-    drag.set(null);
+    if (card) vm.move(card.id, column.id);
+    drag.land();
   });
   return (
     <section
@@ -130,7 +141,7 @@ function BoardColumnView({
       aria-label={column.name}
       data-color={column.color}
       data-folded={folded || undefined}
-      data-closed={(closed && drag.card?.columnId !== column.id) || undefined}
+      data-closed={(closed && card.columnId !== column.id) || undefined}
       {...drop}
     >
       <ColumnHead
@@ -140,7 +151,13 @@ function BoardColumnView({
         onToggle={onToggle}
       />
       {folded ? null : (
-        <CardStack cards={cards} column={column} vm={vm} drag={drag} />
+        <CardStack
+          cards={cards}
+          column={column}
+          vm={vm}
+          drag={drag}
+          over={drop['data-over'] === true}
+        />
       )}
     </section>
   );
@@ -169,6 +186,7 @@ export function BoardColumns({
           onToggle={() => folds.toggle(column.id)}
         />
       ))}
+      <BoardGhost held={drag.held} columns={board.columns} />
     </div>
   );
 }

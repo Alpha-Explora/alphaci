@@ -153,7 +153,11 @@ async function fill(label: string, value: string) {
 function drag(target: Element, type: string): Event {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.assign(event, {
-    dataTransfer: { effectAllowed: '', setData: jest.fn() },
+    dataTransfer: {
+      effectAllowed: '',
+      setData: jest.fn(),
+      setDragImage: jest.fn(),
+    },
   });
   act(() => {
     target.dispatchEvent(event);
@@ -279,6 +283,22 @@ describe('moving a story', () => {
       'Someone changed this story meanwhile',
     );
     expect(repo.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('lifts the card, shows where it lands, and puts it back when let go', async () => {
+    await mount();
+    drag(cardIn('To do')!, 'dragstart');
+    expect(document.querySelector('.board-ghost')?.textContent).toContain(
+      'Pay with a saved card',
+    );
+    expect(cardIn('To do')?.dataset.dragging).toBe('true');
+    expect(host.querySelector('.board-slot')).toBeNull();
+    drag(column('In QA'), 'dragover');
+    expect(column('In QA').querySelector('.board-slot')).not.toBeNull();
+    drag(cardIn('To do')!, 'dragend');
+    expect(document.querySelector('.board-ghost')).toBeNull();
+    expect(cardIn('To do')?.dataset.dragging).toBeUndefined();
+    expect(repo.updateCard).not.toHaveBeenCalled();
   });
 
   it('waits for a write before it reads the board again', async () => {
