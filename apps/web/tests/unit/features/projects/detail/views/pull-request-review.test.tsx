@@ -472,15 +472,10 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
     expect(button).toBeDefined();
     await act(async () => button?.click());
 
-    const baseSelect = host.querySelector<HTMLSelectElement>('.ws-select');
-    expect(baseSelect).toBeDefined();
-    const baseOptions = [...(baseSelect?.querySelectorAll('option') ?? [])].map(
-      (option) => option.value,
-    );
-    expect(baseOptions).toEqual(['dev']);
-    expect(host.textContent).toContain('Feature → Dev');
+    expect(host.querySelector('select')).toBeNull();
+    expect(host.querySelector('.ws-compose__locked')?.textContent).toBe('dev');
+    expect(host.textContent).toContain('Feature to dev');
     expect(host.textContent).not.toContain('Custom');
-    expect(baseOptions).not.toContain('main');
   });
 });
 
