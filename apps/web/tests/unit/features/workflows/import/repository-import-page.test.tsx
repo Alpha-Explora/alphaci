@@ -182,6 +182,15 @@ describe('RepositoryImportPage', () => {
     expect(submit()?.disabled).toBe(true);
   });
 
+  it('lets a Product owner start a project or pick one with no Features', async () => {
+    mockRole.current = 'lead';
+    await render();
+
+    const options = [...host.querySelectorAll('option')];
+    expect(options.map((option) => option.value)).toEqual(['new', 'dp-9']);
+    expect(options[1]?.disabled).toBe(false);
+  });
+
   it('asks GitHub for nothing when the role cannot add repositories', async () => {
     mockRole.current = 'qa';
     await render();

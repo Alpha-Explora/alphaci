@@ -1,3 +1,5 @@
+import type { RepositoryEntry } from '#kernel/rules/repository-entry.gate';
+
 export interface EnsureProjectLinkInput {
   projectId: string;
   workspaceId: string | null;
@@ -45,6 +47,7 @@ export interface ProjectLinkPort {
     deliveryProjectId: string;
     workspaceId: string;
     userId: string;
+    entry?: RepositoryEntry;
   }): Promise<void>;
 }
 

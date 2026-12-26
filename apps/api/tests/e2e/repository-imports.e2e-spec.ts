@@ -56,6 +56,11 @@ describe('Adding existing repositories', () => {
 
   const add = (body: object) =>
     agent.post('/api/v1/repository-imports').send(body);
+  const actAs = (role: string) =>
+    e2e.query('UPDATE identity.app_users SET app_role=$1 WHERE id=$2', [
+      role,
+      userId,
+    ]);
   const savedRepositories = () =>
     e2e.query(
       `SELECT repo_full_name, status, workflow_path, template_id, visibility
@@ -76,6 +81,8 @@ describe('Adding existing repositories', () => {
               repository('import-api'),
               repository('import-web', false),
               repository('import-later'),
+              repository('import-owner'),
+              repository('import-developer'),
               repository('import-secret'),
             ],
           }),
@@ -109,6 +116,8 @@ describe('Adding existing repositories', () => {
       ['import-api', false],
       ['import-web', false],
       ['import-later', false],
+      ['import-owner', false],
+      ['import-developer', false],
     ]);
 
     const added = conforms(
@@ -172,6 +181,8 @@ describe('Adding existing repositories', () => {
       ['import-api', true],
       ['import-web', true],
       ['import-later', false],
+      ['import-owner', false],
+      ['import-developer', false],
     ]);
     const again = await add({
       repoFullNames: ['e2e-org/import-api'],
@@ -197,24 +208,74 @@ describe('Adding existing repositories', () => {
     expect(refused.body).toMatchObject({ code: 'PIPELINE_NOT_SET_UP' });
   });
 
-  it.each(['lead', 'qa'])('refuses a %s', async (role) => {
-    await e2e.query('UPDATE identity.app_users SET app_role=$1 WHERE id=$2', [
-      role,
-      userId,
-    ]);
+  it('lets a Product owner start a Project, and a Developer add to it once it has a Feature', async () => {
     try {
-      await agent.get('/api/v1/repository-imports/repositories').expect(403);
+      await actAs('lead');
+      const started = await add({
+        repoFullNames: ['e2e-org/import-later'],
+        workspaceId,
+        projectName: 'Owner system',
+      }).expect(expectStatus(200));
+      const { deliveryProjectId } = started.body as {
+        deliveryProjectId: string;
+      };
+      expect(started.body).toMatchObject({ items: [{ error: null }] });
+      const joined = await add({
+        repoFullNames: ['e2e-org/import-owner'],
+        workspaceId,
+        deliveryProjectId,
+      }).expect(expectStatus(200));
+      expect(joined.body).toMatchObject({ items: [{ error: null }] });
+      await agent
+        .post(`/api/v1/delivery-projects/${deliveryProjectId}/repositories`)
+        .send({ name: 'new-one', projectTypeId: 'nestjs' })
+        .expect(expectStatus(403));
+
+      await actAs('member');
+      const mine = { repoFullNames: ['e2e-org/import-developer'], workspaceId };
+      expect(
+        (await add({ ...mine, projectName: 'Mine' }).expect(expectStatus(400)))
+          .body,
+      ).toMatchObject({ code: 'PROJECT_REQUIRED' });
+      expect(
+        (await add({ ...mine, deliveryProjectId }).expect(expectStatus(409)))
+          .body,
+      ).toMatchObject({ code: 'PROJECT_FEATURES_REQUIRED' });
+
+      await actAs('lead');
+      await agent
+        .post(`/api/v1/delivery-projects/${deliveryProjectId}/requirements`)
+        .send({ kind: 'functional', name: 'Payments' })
+        .expect(expectStatus(201));
+      await actAs('member');
+      expect(
+        (await add({ ...mine, deliveryProjectId }).expect(expectStatus(200)))
+          .body,
+      ).toMatchObject({ items: [{ error: null }] });
+      expect(await savedRepositories()).toHaveLength(5);
+    } finally {
+      await actAs('admin');
+    }
+  });
+
+  it('refuses QA', async () => {
+    const before = await savedRepositories();
+    await actAs('qa');
+    try {
+      const refused = await agent
+        .get('/api/v1/repository-imports/repositories')
+        .expect(403);
+      expect(refused.body).toMatchObject({
+        code: 'REPOSITORY_IMPORT_FORBIDDEN',
+      });
       await add({
         repoFullNames: ['e2e-org/import-later'],
         workspaceId,
         projectName: 'Not allowed',
       }).expect(403);
-      expect(await savedRepositories()).toHaveLength(2);
+      expect(await savedRepositories()).toEqual(before);
     } finally {
-      await e2e.query(
-        "UPDATE identity.app_users SET app_role='admin' WHERE id=$1",
-        [userId],
-      );
+      await actAs('admin');
     }
   });
 

@@ -136,6 +136,7 @@ export type AddRepositoryState = 'enabled' | 'blocked' | 'hidden';
 
 export interface FolderFeatureGate {
   addRepository: AddRepositoryState;
+  importRepositories: boolean;
   featureNudge: boolean;
 }
 
@@ -143,6 +144,7 @@ export function folderFeatureGate(
   folder: Pick<ProjectFolder, 'featureCount'>,
   caller: {
     appRole: AppRole | null | undefined;
+    canCreateProject: boolean;
     canCreateRepository: boolean;
     canManageRequirements: boolean;
     qaChecklistsEnabled: boolean;
@@ -156,6 +158,8 @@ export function folderFeatureGate(
     addRepository = blocked ? 'blocked' : 'enabled';
   return {
     addRepository,
+    importRepositories:
+      !blocked && (caller.canCreateRepository || caller.canCreateProject),
     featureNudge: folder.featureCount === 0 && caller.canManageRequirements,
   };
 }
@@ -222,9 +226,14 @@ export function emptyProjectsCopy(caller: {
   return null;
 }
 
-export function emptyRepositoriesCopy(canCreateRepository: boolean): string {
-  return canCreateRepository
-    ? 'No repositories in this Project yet. Add the first one and it lands here.'
+export function emptyRepositoriesCopy(caller: {
+  canCreateRepository: boolean;
+  canCreateProject: boolean;
+}): string {
+  if (caller.canCreateRepository)
+    return 'No repositories in this Project yet. Add the first one and it lands here.';
+  return caller.canCreateProject
+    ? 'No repositories in this Project yet. Import an existing one, or a Developer creates one.'
     : 'No repositories in this Project yet. Developers add them.';
 }
 

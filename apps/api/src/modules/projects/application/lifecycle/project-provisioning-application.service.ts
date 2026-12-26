@@ -412,11 +412,10 @@ export class ProjectProvisioningApplicationService {
     input: ConnectRepositoriesInput,
   ): Promise<ImportRepositoriesResponse> {
     const workspaceId =
-      await this.support.workspaceGate.resolveWorkspaceIdForCreate(
+      await this.support.workspaceGate.resolveWorkspaceIdForImport(
         userId,
         input.workspaceId,
         input.deliveryProjectId,
-        { requireFeatures: false },
       );
     await this.support.assertProjectNameAvailableForCreate({
       projectName: input.projectName,
@@ -428,6 +427,7 @@ export class ProjectProvisioningApplicationService {
         deliveryProjectId: input.deliveryProjectId,
         workspaceId,
         userId,
+        entry: 'import',
       });
       await this.support.workspaceGate.assertProjectHasFeatures(
         userId,

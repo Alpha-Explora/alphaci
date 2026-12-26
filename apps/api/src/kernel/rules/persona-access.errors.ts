@@ -12,6 +12,13 @@ export function repositoryCreateForbidden(): ForbiddenException {
   );
 }
 
+export function repositoryImportForbidden(): ForbiddenException {
+  return forbidden(
+    'REPOSITORY_IMPORT_FORBIDDEN',
+    'Product owners and Developers add existing repositories.',
+  );
+}
+
 export function projectCreateForbidden(): ForbiddenException {
   return forbidden(
     'PROJECT_CREATE_FORBIDDEN',

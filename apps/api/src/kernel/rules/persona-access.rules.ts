@@ -1,12 +1,14 @@
 import {
   canCreateProjectFolder,
   canCreateRepository,
+  canImportRepository,
   canManageEnvVars,
   canManageHosting,
   canManageProjectLifecycle,
   canManageRequirements,
   isAllowedPullRequestRoute,
   repositoryCreateRequiresProject,
+  repositoryImportRequiresProject,
 } from '@alphaci/persona-rules';
 import {
   PIPELINE_BRANCHES,
@@ -18,12 +20,14 @@ import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
 export {
   canCreateProjectFolder,
   canCreateRepository,
+  canImportRepository,
   canManageEnvVars,
   canManageHosting,
   canManageProjectLifecycle,
   canManageRequirements,
   isAllowedPullRequestRoute,
   repositoryCreateRequiresProject,
+  repositoryImportRequiresProject,
 };
 
 export function canMergeViaWorkspace(

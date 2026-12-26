@@ -243,7 +243,7 @@ export function WorkflowBuilder({
               loadingProjects={projects.loadingProjects}
               onOpenSetup={openIndividualSetup}
               canCreateProjects={gates.canCreateProjects}
-              canImport={!guest && gates.canCreateRepositories}
+              canImport={gates.canImportRepositories}
               guest={guest}
               onGuestCreate={guest ? sendGuestToSignup : undefined}
               onStartGuide={guest ? undefined : startCurrentProjectsTour}

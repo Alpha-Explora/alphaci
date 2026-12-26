@@ -447,6 +447,22 @@ describe('ProjectExplorer', () => {
     );
   });
 
+  it('gives a Product owner Import existing in the detail, without Add repository', async () => {
+    mockSession.appRole = 'lead';
+    repo.list.mockResolvedValue(foldersSnapshot({}, servedRole()));
+    repo.requirementCounts.mockResolvedValue({});
+    const container = await renderExplorer();
+
+    await act(async () => manage(container, 'wallet')!.click());
+    expect(link(container, 'Import existing')?.getAttribute('href')).toBe(
+      '/workflows/import?group=ws-1&project=dp-2',
+    );
+    expect(link(container, 'Add repository')).toBeUndefined();
+    expect(container.querySelector('.pf-empty-folder')?.textContent).toContain(
+      'Import an existing one',
+    );
+  });
+
   it("follows the server's canCreateRepository over the app role", async () => {
     mockSession.appRole = 'member';
     repo.list.mockResolvedValue(

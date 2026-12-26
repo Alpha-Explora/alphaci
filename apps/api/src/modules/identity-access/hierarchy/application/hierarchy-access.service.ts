@@ -11,14 +11,12 @@ import {
   type AppRole,
   PlatformAdminAccessService,
 } from '#modules/identity-access/admin/index.js';
+import { projectCreateForbidden } from '#kernel/rules/persona-access.errors';
+import { canCreateProjectFolder } from '#kernel/rules/persona-access.rules';
 import {
-  projectCreateForbidden,
-  repositoryCreateForbidden,
-} from '#kernel/rules/persona-access.errors';
-import {
-  canCreateProjectFolder,
-  canCreateRepository,
-} from '#kernel/rules/persona-access.rules';
+  assertMayAddRepository,
+  type RepositoryEntry,
+} from '#kernel/rules/repository-entry.gate';
 import {
   AssignmentsRepository,
   type AssignmentRecord,
@@ -74,13 +72,6 @@ export class HierarchyAccessService {
     }
   }
 
-  private async assertCanCreateRepositoryRole(userId: string): Promise<void> {
-    if (await this.isPlatformAdmin(userId)) return;
-    if (!canCreateRepository(await this.getAppRole(userId))) {
-      throw repositoryCreateForbidden();
-    }
-  }
-
   async assertCanCreateProjectInGroup(
     groupId: string,
     userId: string,
@@ -114,6 +105,7 @@ export class HierarchyAccessService {
   async assertCanCreateUnderDeliveryProject(
     deliveryProjectId: string,
     userId: string,
+    entry: RepositoryEntry = 'create',
   ): Promise<{ groupId: string }> {
     const groupId =
       await this.deliveryProjectsRepository.findGroupIdForDeliveryProject(
@@ -124,7 +116,7 @@ export class HierarchyAccessService {
     }
     if (!(await this.isPlatformAdmin(userId))) {
       await this.assertGroupMembership(groupId, userId);
-      await this.assertCanCreateRepositoryRole(userId);
+      assertMayAddRepository(await this.getAppRole(userId), entry);
     }
     return { groupId };
   }

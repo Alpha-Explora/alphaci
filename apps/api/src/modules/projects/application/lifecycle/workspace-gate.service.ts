@@ -15,16 +15,14 @@ import {
   WORKSPACES_PORT,
   type WorkspacesPort,
 } from '#kernel/ports/workspaces.port';
-import {
-  projectRequired,
-  repositoryCreateForbidden,
-} from '#kernel/rules/persona-access.errors';
+import { projectRequired } from '#kernel/rules/persona-access.errors';
 import { assertProjectHasFeatureForRepositoryCreate } from '#kernel/rules/project-features.gate';
 import {
-  canCreateRepository,
   repositoryCreateRequiresFeature,
   repositoryCreateRequiresProject,
+  repositoryImportRequiresProject,
 } from '#kernel/rules/persona-access.rules';
+import { assertMayAddRepository } from '#kernel/rules/repository-entry.gate';
 
 @Injectable()
 export class WorkspaceGateService {
@@ -42,9 +40,7 @@ export class WorkspaceGateService {
     options: { requireFeatures?: boolean } = {},
   ): Promise<void> {
     const role = await this.projectsRepository.findAppRole(userId);
-    if (!canCreateRepository(role)) {
-      throw repositoryCreateForbidden();
-    }
+    assertMayAddRepository(role, 'create');
     if (repositoryCreateRequiresProject(role) && !deliveryProjectId) {
       throw projectRequired();
     }
@@ -88,12 +84,11 @@ export class WorkspaceGateService {
       'Select which team this project belongs to before creating it.',
     );
   }
-  async resolveWorkspaceIdForCreate(
+
+  private async assertWorkspaceMember(
     userId: string,
     workspaceId?: string | null,
-    deliveryProjectId?: string | null,
-    options: { requireFeatures?: boolean } = {},
-  ): Promise<string | null> {
+  ): Promise<void> {
     if (
       workspaceId &&
       !(await this.projectsRepository.canCreateInWorkspace(userId, workspaceId))
@@ -103,6 +98,29 @@ export class WorkspaceGateService {
         'You are not a member of the selected group.',
       );
     }
+  }
+
+  async resolveWorkspaceIdForImport(
+    userId: string,
+    workspaceId?: string | null,
+    deliveryProjectId?: string | null,
+  ): Promise<string> {
+    await this.assertWorkspaceMember(userId, workspaceId);
+    const role = await this.projectsRepository.findAppRole(userId);
+    assertMayAddRepository(role, 'import');
+    if (repositoryImportRequiresProject(role) && !deliveryProjectId) {
+      throw projectRequired();
+    }
+    return workspaceId || this.resolveImplicitWorkspaceId(userId);
+  }
+
+  async resolveWorkspaceIdForCreate(
+    userId: string,
+    workspaceId?: string | null,
+    deliveryProjectId?: string | null,
+    options: { requireFeatures?: boolean } = {},
+  ): Promise<string | null> {
+    await this.assertWorkspaceMember(userId, workspaceId);
     await this.assertCanCreateRepositories(userId, deliveryProjectId, options);
     if (!workspaceId) {
       return this.resolveImplicitWorkspaceId(userId);

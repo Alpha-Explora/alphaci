@@ -1,13 +1,14 @@
 import {
   canCreateProjectFolder,
   canCreateRepository,
+  canImportRepository,
   repositoryCreateRequiresProject,
 } from '@alphaci/persona-rules';
 import type { AppRole } from '@/shared/api/contracts';
 
 type Role = AppRole | null | undefined;
 
-export { canCreateProjectFolder };
+export { canCreateProjectFolder, canImportRepository };
 
 export const canCreateRepositoryInProject = canCreateRepository;
 
@@ -29,14 +30,14 @@ export function resolveCanCreateRepository(
   return canCreateRepositoryInProject(appRole);
 }
 
-const FEATURELESS_REPOSITORY_CREATORS: ReadonlyArray<AppRole> = ['admin'];
+const FEATURELESS_REPOSITORY_ROLES: ReadonlyArray<AppRole> = ['admin', 'lead'];
 
 export function repositoryBlockedByFeatures(
   appRole: Role,
   featureCount: number | null,
 ): boolean {
   const exempt =
-    appRole != null && FEATURELESS_REPOSITORY_CREATORS.includes(appRole);
+    appRole != null && FEATURELESS_REPOSITORY_ROLES.includes(appRole);
   return featureCount === 0 && !exempt;
 }
 
@@ -44,6 +45,8 @@ export const PROJECT_CREATE_FORBIDDEN_MESSAGE =
   'Product owners create Projects.';
 export const REPOSITORY_CREATE_FORBIDDEN_MESSAGE =
   'Developers create repositories inside a Project.';
+export const REPOSITORY_IMPORT_FORBIDDEN_MESSAGE =
+  'Product owners and Developers add existing repositories.';
 export const PROJECT_REQUIRED_MESSAGE =
   'Choose the Project this repository belongs to.';
 export const NO_PROJECT_YET_MESSAGE =
@@ -54,6 +57,7 @@ export const PROJECT_FEATURES_REQUIRED_MESSAGE =
 const CREATION_MESSAGES: Readonly<Record<string, string>> = {
   PROJECT_CREATE_FORBIDDEN: PROJECT_CREATE_FORBIDDEN_MESSAGE,
   REPOSITORY_CREATE_FORBIDDEN: REPOSITORY_CREATE_FORBIDDEN_MESSAGE,
+  REPOSITORY_IMPORT_FORBIDDEN: REPOSITORY_IMPORT_FORBIDDEN_MESSAGE,
   PROJECT_REQUIRED: PROJECT_REQUIRED_MESSAGE,
   PROJECT_FEATURES_REQUIRED: PROJECT_FEATURES_REQUIRED_MESSAGE,
   WORKSPACE_MEMBERSHIP_REQUIRED: 'You are not a member of the selected group.',
