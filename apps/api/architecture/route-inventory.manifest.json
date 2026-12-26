@@ -1,11 +1,11 @@
 {
-  "routeCount": 270,
+  "routeCount": 272,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "6d9acd2b8ae1df5f6b3d05ba7e4c2c17590cad364db164dc9792232a203705b5",
+  "referenceSha256": "02dbc5bac7d1501227c882c9dc864aa2c9c24c39d77d0ee9c844c23a218832e4",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "6d9acd2b8ae1df5f6b3d05ba7e4c2c17590cad364db164dc9792232a203705b5",
+  "baselineSha256": "02dbc5bac7d1501227c882c9dc864aa2c9c24c39d77d0ee9c844c23a218832e4",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -18,10 +18,7 @@
     },
     {
       "reason": "Member directory: who may join a workspace on this deployment, readable by the people in it, for the member picker and client systems (ADR-0011).",
-      "routes": [
-        "GET /api/v1/directory",
-        "GET /api/v1/directory/members"
-      ]
+      "routes": ["GET /api/v1/directory", "GET /api/v1/directory/members"]
     },
     {
       "reason": "Pull request authoring: compare two branches and open a pull request as the signed-in person, so work is proposed from the product instead of on GitHub.",
@@ -59,9 +56,7 @@
     },
     {
       "reason": "QA report export (Slice 4): a signed-off run's frozen report, or an open run's live one, downloadable as JSON or Markdown for sharing outside the product.",
-      "routes": [
-        "GET /api/v1/projects/{projectId}/qa-runs/{runId}/report"
-      ]
+      "routes": ["GET /api/v1/projects/{projectId}/qa-runs/{runId}/report"]
     },
     {
       "reason": "Playwright and automated verification (Slice 5): \"Run Playwright\" re-dispatches the generated verify workflow for a QA run's branch, attributed to the signed-in user's own GitHub token.",
@@ -71,9 +66,7 @@
     },
     {
       "reason": "Project folders (A2): a team lead moves a repository into another project of the same team, so a frontend and backend that were created apart can sit under one project.",
-      "routes": [
-        "POST /api/v1/repositories/{repositoryId}/move"
-      ]
+      "routes": ["POST /api/v1/repositories/{repositoryId}/move"]
     },
     {
       "reason": "QA promotion and My QA items (Slice 6): the \"Merge to main\" gate and action for a QA-approved uat commit, and the Overview \"My QA items\" card (returned items plus open developer-targeted items on the current uat run).",
@@ -91,15 +84,11 @@
     },
     {
       "reason": "Delete a Project (delivery project) together with every repository inside it, reusing disconnectProject's GitHub/Render/Vercel/Sonar teardown per repository.",
-      "routes": [
-        "DELETE /api/v1/delivery-projects/{deliveryProjectId}"
-      ]
+      "routes": ["DELETE /api/v1/delivery-projects/{deliveryProjectId}"]
     },
     {
       "reason": "Read-only list of the sibling repositories of the Project (delivery project) a project is filed under, for the project page repository switcher.",
-      "routes": [
-        "GET /api/v1/projects/{projectId}/folder"
-      ]
+      "routes": ["GET /api/v1/projects/{projectId}/folder"]
     },
     {
       "reason": "Retired the legacy workspace-member write routes: team membership is managed only through the hierarchy groups routes (lead/admin-gated, offboarding revokes assignments). GET /workspaces/{workspaceId}/members stays read-only.",
@@ -182,15 +171,11 @@
     },
     {
       "reason": "CI run report export: one pipeline execution (repository, branch, commit) as a downloadable failures-first report in JSON or Markdown, for the developer who has to fix it. Same session auth and project visibility as GET /ci/runs.",
-      "routes": [
-        "GET /api/v1/ci/runs/report"
-      ]
+      "routes": ["GET /api/v1/ci/runs/report"]
     },
     {
       "reason": "SonarCloud repair: switch off Automatic Analysis on a provisioned project so SonarCloud accepts its CI scans again. Lead/admin only, same session auth and project visibility as the other project lifecycle routes.",
-      "routes": [
-        "POST /api/v1/projects/{id}/sonar/disable-automatic-analysis"
-      ]
+      "routes": ["POST /api/v1/projects/{id}/sonar/disable-automatic-analysis"]
     },
     {
       "reason": "QA screenshots (A1): attach, list and delete evidence images on a Project run item, stored in a private bucket and served by short-lived signed URLs. Same session auth, capability gate and Project visibility as the other Project-run routes.",
@@ -260,21 +245,15 @@
     },
     {
       "reason": "Distribute the configured installer archive only when its bytes match the pinned checksum.",
-      "routes": [
-        "GET /api/v1/onprem/installer/{version}"
-      ]
+      "routes": ["GET /api/v1/onprem/installer/{version}"]
     },
     {
       "reason": "Code tab commit column: the latest commit of the opened folder or file and of each entry in it, read in batched GraphQL requests so the file list can show what last changed each path and when.",
-      "routes": [
-        "GET /api/v1/projects/{projectId}/workspace/files/commits"
-      ]
+      "routes": ["GET /api/v1/projects/{projectId}/workspace/files/commits"]
     },
     {
       "reason": "Self-hosted storage (WP-A): screenshot bytes for STORAGE_DRIVER=postgres are served at a short-lived HMAC-signed link. No session guard, because the signed link is the authorization and <img> loads cannot send the session cookie cross-site.",
-      "routes": [
-        "GET /api/v1/qa-attachments/content"
-      ]
+      "routes": ["GET /api/v1/qa-attachments/content"]
     },
     {
       "reason": "Roll back a deployment from inside ALPHACI: put an earlier Render deploy or Vercel production deployment back live (Developers and admins, reason required, recorded in the Audit trail), and resume a Vercel rollback that holds new deploys.",
@@ -285,9 +264,7 @@
     },
     {
       "reason": "Deliver recipient-scoped live Inbox snapshots for workspace membership notifications, protected by session and notification capability guards.",
-      "routes": [
-        "GET /api/v1/notifications/stream"
-      ]
+      "routes": ["GET /api/v1/notifications/stream"]
     },
     {
       "reason": "QA test cases: QA writes test case categories and test cases under a User story, and records each test case result in a Project run (ADR-0014, amendment 10).",
@@ -309,9 +286,7 @@
     },
     {
       "reason": "Create a repository branch from the fixed dev source",
-      "routes": [
-        "POST /api/v1/projects/{projectId}/workspace/branches"
-      ]
+      "routes": ["POST /api/v1/projects/{projectId}/workspace/branches"]
     },
     {
       "reason": "Bound addresses (ADR-0023): a workspace lists, uploads and deletes the certificates its environments serve under their own hostname (the IIS certificate store), and a machine downloads a certificate only while one of its bound addresses uses it.",
@@ -347,9 +322,7 @@
     },
     {
       "reason": "Story schedule: a story's due date and priority.",
-      "routes": [
-        "PATCH /api/v1/requirements/{id}/items/{itemId}/schedule"
-      ]
+      "routes": ["PATCH /api/v1/requirements/{id}/items/{itemId}/schedule"]
     },
     {
       "reason": "Semantic coverage: which requirements the Project's test cases cover, by matching their words.",
@@ -359,30 +332,22 @@
     },
     {
       "reason": "Special access: an admin grants a person QA release or deployment override; deployment override is super-admin only.",
-      "routes": [
-        "PATCH /api/v1/admin/users/{id}/special-access"
-      ]
+      "routes": ["PATCH /api/v1/admin/users/{id}/special-access"]
     },
     {
       "reason": "Retired the team member role route: what a person may do in a team comes from their app role (Admin Console), so a stored team role granted nothing and let a team lose its last manager.",
-      "removedRoutes": [
-        "PATCH /api/v1/groups/{groupId}/members/{memberId}"
-      ]
+      "removedRoutes": ["PATCH /api/v1/groups/{groupId}/members/{memberId}"]
     },
     {
       "reason": "Retired legacy on-prem host registration: new hosts enrol as reusable machines, and existing token-registered hosts are listed for operators so they can be moved before the token flow is removed.",
-      "routes": [
-        "GET /api/v1/workspaces/{workspaceId}/onprem-legacy-hosts"
-      ],
+      "routes": ["GET /api/v1/workspaces/{workspaceId}/onprem-legacy-hosts"],
       "removedRoutes": [
         "POST /api/v1/projects/{projectId}/environments/{environmentId}/hosts"
       ]
     },
     {
       "reason": "Retired the legacy create-system route: it made a Project and a bare repository in one step, and the web no longer calls it. A Project is created empty (POST /groups/{groupId}/projects) or by provisioning, which always names it.",
-      "removedRoutes": [
-        "POST /api/v1/groups/{groupId}/systems"
-      ]
+      "removedRoutes": ["POST /api/v1/groups/{groupId}/systems"]
     },
     {
       "reason": "Retired unassigned team QA checklists: every live checklist now belongs to a Project and Iteration and is edited as a Project requirement, so the team-level create, edit, item replace, archive and project-sharing routes have nothing left to act on.",
@@ -424,6 +389,13 @@
       "reason": "Story import: Features and their stories from an Excel, CSV or TSV file, added to Features that already exist and skipping stories that are already there.",
       "routes": [
         "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import"
+      ]
+    },
+    {
+      "reason": "Existing repositories: list the ones a person can open on GitHub and add them to a Project before their pipeline is set up.",
+      "routes": [
+        "GET /api/v1/repository-imports/repositories",
+        "POST /api/v1/repository-imports"
       ]
     }
   ]

@@ -536,6 +536,20 @@ export class GithubService
     return this.organization.readTeamRoster(...args);
   }
 
+  listInstallationRepositories(
+    ...args: Parameters<
+      GithubRepositoriesClient['listInstallationRepositories']
+    >
+  ): ReturnType<GithubRepositoriesClient['listInstallationRepositories']> {
+    return this.repositories.listInstallationRepositories(...args);
+  }
+
+  canUserReadRepo(
+    ...args: Parameters<GithubRepositoriesClient['canUserReadRepo']>
+  ): ReturnType<GithubRepositoriesClient['canUserReadRepo']> {
+    return this.repositories.canUserReadRepo(...args);
+  }
+
   repoExists(
     ...args: Parameters<GithubRepositoriesClient['repoExists']>
   ): ReturnType<GithubRepositoriesClient['repoExists']> {

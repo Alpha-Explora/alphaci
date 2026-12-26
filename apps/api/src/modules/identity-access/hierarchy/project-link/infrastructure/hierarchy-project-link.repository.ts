@@ -27,6 +27,15 @@ export interface LinkResult {
   deliveryProjectId: string;
 }
 
+const READY_PROJECT_STATUSES: ReadonlySet<string> = new Set([
+  'provisioned',
+  'connected',
+]);
+
+function linkedRepositoryStatus(projectStatus: string): 'active' | 'pending' {
+  return READY_PROJECT_STATUSES.has(projectStatus) ? 'active' : 'pending';
+}
+
 @Injectable()
 export class HierarchyProjectLinkRepository {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -279,7 +288,7 @@ export class HierarchyProjectLinkRepository {
         input.repoFullName,
         input.visibility,
         input.createdBy,
-        input.projectStatus === 'provisioned' ? 'active' : 'pending',
+        linkedRepositoryStatus(input.projectStatus),
         input.projectId,
         input.origin ?? 'attached',
       ],
@@ -356,7 +365,7 @@ export class HierarchyProjectLinkRepository {
             input.repoFullName,
             input.visibility,
             input.createdBy,
-            input.projectStatus === 'provisioned' ? 'active' : 'pending',
+            linkedRepositoryStatus(input.projectStatus),
             input.projectId,
             input.origin ?? 'attached',
           ],

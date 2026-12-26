@@ -13,6 +13,10 @@ import {
   ProjectCiRunsResponseSchema,
   RunsResponseSchema,
 } from './ci-runs';
+import {
+  ImportableRepositoriesSchema,
+  ImportRepositoriesSchema,
+} from './repository-imports';
 import { DeploymentProvidersResponseSchema } from './deployment-providers';
 import {
   DeliveryProjectSchema,
@@ -68,6 +72,8 @@ export const QA_TRACKER_CONTRACTS = {
   'POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import':
     StoryImportResultSchema,
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
+  'GET /api/v1/repository-imports/repositories': ImportableRepositoriesSchema,
+  'POST /api/v1/repository-imports': ImportRepositoriesSchema,
 } as const;
 
 export const ACCOUNT_CONTRACTS = {

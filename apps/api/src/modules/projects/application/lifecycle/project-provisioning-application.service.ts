@@ -5,6 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { ImportRepositoriesResponse } from '@alphaci/api-contracts';
 import {
   ONPREM_ASSIGNMENT,
   type OnpremAssignmentPort,
@@ -21,6 +22,7 @@ import {
 import {
   GITHUB_PROJECT_PORT,
   type GithubProjectPort,
+  type GitHubInstallationRepository,
 } from '#kernel/ports/github.port';
 import {
   PROJECT_LINK_PORT,
@@ -63,6 +65,13 @@ import { environmentTargetsProblem } from '../../domain/environment-deployment-t
 import { assignmentConfigForSlot } from '../../domain/host-assignment-slots.policy';
 
 export type * from './projects.service.types';
+
+export interface ConnectRepositoriesInput {
+  repositories: readonly GitHubInstallationRepository[];
+  workspaceId: string | undefined;
+  deliveryProjectId: string | undefined;
+  projectName: string | undefined;
+}
 
 interface HostAssignmentRow {
   projectId: string;
@@ -396,6 +405,86 @@ export class ProjectProvisioningApplicationService {
     }
 
     return this.singleRepository.setupProject(userId, oauthAccessToken, dto);
+  }
+
+  async connectRepositories(
+    userId: string,
+    input: ConnectRepositoriesInput,
+  ): Promise<ImportRepositoriesResponse> {
+    const workspaceId =
+      await this.support.workspaceGate.resolveWorkspaceIdForCreate(
+        userId,
+        input.workspaceId,
+        input.deliveryProjectId,
+        { requireFeatures: false },
+      );
+    await this.support.assertProjectNameAvailableForCreate({
+      projectName: input.projectName,
+      deliveryProjectId: input.deliveryProjectId,
+      workspaceId,
+    });
+    if (input.deliveryProjectId) {
+      await this.support.assertDeliveryProjectAvailableForCreate({
+        deliveryProjectId: input.deliveryProjectId,
+        workspaceId,
+        userId,
+      });
+      await this.support.workspaceGate.assertProjectHasFeatures(
+        userId,
+        input.deliveryProjectId,
+      );
+    }
+
+    let deliveryProjectId = input.deliveryProjectId ?? null;
+    const items: ImportRepositoriesResponse['items'] = [];
+    for (const repository of input.repositories) {
+      const created = await this.connectRepository(
+        {
+          userId,
+          workspaceId,
+          repoFullName: repository.fullName,
+          templateId: '',
+          workflowPath: '',
+          serviceName: repository.name,
+          status: 'connected',
+          repoUrl: repository.htmlUrl,
+          visibility: repository.private ? 'private' : 'public',
+        },
+        {
+          accessGrant: 'none',
+          ...(deliveryProjectId
+            ? { deliveryProjectId }
+            : input.projectName
+              ? { projectName: input.projectName }
+              : {}),
+        },
+        items.length > 0,
+      );
+      deliveryProjectId ??= created?.deliveryProjectId ?? null;
+      items.push({
+        repoFullName: repository.fullName,
+        projectId: created?.row.id ?? null,
+        error: created
+          ? null
+          : 'This repository could not be added. Try it again.',
+      });
+    }
+    return { deliveryProjectId, items };
+  }
+
+  private async connectRepository(
+    row: Parameters<ProjectProvisioningSupport['createProjectRow']>[0],
+    link: Parameters<ProjectProvisioningSupport['createProjectRow']>[1],
+    othersAdded: boolean,
+  ): Promise<Awaited<
+    ReturnType<ProjectProvisioningSupport['createProjectRow']>
+  > | null> {
+    try {
+      return await this.support.createProjectRow(row, link);
+    } catch (error) {
+      if (!othersAdded) throw error;
+      return null;
+    }
   }
 
   buildWorkflowYaml(
