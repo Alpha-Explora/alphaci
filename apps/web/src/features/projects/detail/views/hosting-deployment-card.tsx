@@ -8,7 +8,11 @@ import type {
   ProjectDeploymentHistoryItem,
   ProjectDeploymentsResponse,
 } from '@/shared/api/contracts';
-import { deployedAgo, shortCommitSha } from '../../model/projects-rules';
+import {
+  deployedAgo,
+  shortCommitSha,
+  suspensionNotice,
+} from '../../model/projects-rules';
 import {
   deployDurationLabel,
   deployStatusWord,
@@ -137,9 +141,15 @@ function EnvironmentAddress({
 }>) {
   const address = environmentAddress(environment, providerPublicUrl(target));
   const undeployed = isKnownUndeployed(environment, previewsKnown);
+  const suspended = environment.preview
+    ? suspensionNotice(environment.preview)
+    : null;
   return (
     <div className="hosting-address">
-      {address ? <AddressLine address={address} live={!undeployed} /> : null}
+      {address ? (
+        <AddressLine address={address} live={!undeployed && !suspended} />
+      ) : null}
+      {suspended ? <p className="hosting-quiet">{suspended}</p> : null}
       {undeployed ? (
         <p className="hosting-quiet">
           {undeployedSentence(environment.branch ?? '', Boolean(address))}

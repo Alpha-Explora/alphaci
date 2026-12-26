@@ -56,6 +56,7 @@ export interface DeploymentLogsViewModel {
   source: LogSource | null;
   reason: string | null;
   rateLimitedUntil: number | null;
+  lookbackDays: number | null;
   supportedFilters: readonly LogFilterKey[];
   tail: LogTailState;
   atLive: boolean;
@@ -107,6 +108,7 @@ function readState(state: LogState, key: string, on: boolean) {
     source: state.source,
     reason: state.reason,
     rateLimitedUntil: state.rateLimitedUntil,
+    lookbackDays: state.lookbackDays,
     supportedFilters: state.filters ?? [],
     atLive: state.buffer.atLive,
     error: state.error,

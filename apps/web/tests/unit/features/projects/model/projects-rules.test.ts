@@ -1,6 +1,8 @@
 import { ApiError } from '../../../../../src/shared/api/request';
 import type { ProjectBranchPreview } from '../../../../../src/shared/api/contracts';
 import {
+  isPreviewReachable,
+  suspensionNotice,
   canFramePreview,
   createdLabel,
   deployedAgo,
@@ -478,5 +480,31 @@ describe('createdLabel', () => {
     expect(createdLabel({ createdAt: null, createdBy: null }, now)).toBe(
       'Nothing deployed yet',
     );
+  });
+});
+
+describe('suspensionNotice', () => {
+  const suspended = branchPreview({
+    status: 'suspended',
+    provider: 'render',
+    providerLabel: 'Render',
+    previewUrl: 'https://api.onrender.com',
+  });
+
+  it.each([
+    ['billing' as const, 'billing or usage limit'],
+    ['user' as const, 'Someone suspended this service on Render'],
+    ['other' as const, 'Render suspended this service, so it is offline.'],
+  ])('explains a service suspended by %s', (suspendedBy, expected) => {
+    expect(suspensionNotice({ ...suspended, suspendedBy })).toContain(expected);
+  });
+
+  it('says nothing about a running service, and offers a link only to that one', () => {
+    const running = branchPreview({ previewUrl: 'https://api.onrender.com' });
+
+    expect(suspensionNotice(running)).toBeNull();
+    expect(isPreviewReachable(running)).toBe(true);
+    expect(isPreviewReachable(suspended)).toBe(false);
+    expect(previewStatusTone('suspended')).toBe('danger');
   });
 });

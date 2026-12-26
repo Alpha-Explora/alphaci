@@ -16,6 +16,7 @@ export function branchPreview(
     logsAvailable: false,
     logWindow: null,
     status: 'ready',
+    suspendedBy: null,
     commitSha: null,
     commitMessage: null,
     pullRequestNumber: null,

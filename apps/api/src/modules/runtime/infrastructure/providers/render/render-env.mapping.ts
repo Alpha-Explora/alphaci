@@ -1,3 +1,4 @@
+import type { DeploymentSuspension } from '#kernel/ports/deployment-runtime.port';
 import {
   clampLogLimit,
   normalizeLogLevel,
@@ -32,11 +33,13 @@ export type RenderServiceStatusPayload = RenderServiceUrlFields & {
   id?: string;
   name?: string;
   suspended?: string;
+  suspenders?: string[];
   ownerId?: string;
   service?: RenderServiceUrlFields & {
     id?: string;
     name?: string;
     suspended?: string;
+    suspenders?: string[];
     ownerId?: string;
   };
 };
@@ -90,6 +93,16 @@ export function readServiceStatus(
     ...(state !== undefined ? { state } : {}),
     ...(ownerId ? { ownerId } : {}),
   };
+}
+
+export function readServiceSuspension(
+  payload: RenderServiceStatusPayload,
+): DeploymentSuspension | null {
+  const service = payload.service ?? payload;
+  if (service.suspended !== 'suspended') return null;
+  const suspenders = service.suspenders ?? [];
+  if (suspenders.includes('billing')) return 'billing';
+  return suspenders.includes('user') ? 'user' : 'other';
 }
 
 const RENDER_LOG_TYPES: ReadonlySet<string> = new Set([
@@ -186,6 +199,30 @@ export interface RenderLogsQueryInput {
   level?: readonly string[];
   text?: string;
   instance?: readonly string[];
+}
+
+export const RENDER_LOG_LOOKBACK_DAYS = 30;
+const HOUR_MS = 3_600_000;
+const RENDER_LOG_LOOKBACK_MS = (RENDER_LOG_LOOKBACK_DAYS * 24 - 1) * HOUR_MS;
+
+export interface RenderLogRange {
+  startTime?: string;
+  shortened: boolean;
+}
+
+export function renderLogRange(
+  query: Pick<RenderLogsQueryInput, 'startTime' | 'endTime'>,
+  now: number = Date.now(),
+): RenderLogRange | null {
+  const floor = now - RENDER_LOG_LOOKBACK_MS;
+  if (query.endTime && Date.parse(query.endTime) <= floor) return null;
+  if (query.startTime && Date.parse(query.startTime) < floor) {
+    return { startTime: new Date(floor).toISOString(), shortened: true };
+  }
+  return {
+    ...(query.startTime ? { startTime: query.startTime } : {}),
+    shortened: false,
+  };
 }
 
 export function buildRenderLogsQueryParams(

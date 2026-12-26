@@ -28,6 +28,7 @@ export interface DeploymentLogsResponse {
   logs: DeploymentLogLine[];
   hasMore: boolean;
   next: DeploymentLogsWindow | null;
+  lookbackDays?: number;
   filters: LogFilterKey[];
 }
 

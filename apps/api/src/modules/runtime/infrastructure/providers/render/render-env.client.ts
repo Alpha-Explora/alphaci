@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type { AppConfig } from '#kernel/config/app.config';
+import type { DeploymentSuspension } from '#kernel/ports/deployment-runtime.port';
 import {
   fetchProviderConnection,
   throwIfRateLimited,
@@ -27,6 +28,9 @@ import type { DeploymentProvider } from '../../../core/deployment-provider-runti
 import {
   buildRenderLogsQueryParams,
   mapRenderLogsPage,
+  readServiceSuspension,
+  RENDER_LOG_LOOKBACK_DAYS,
+  renderLogRange,
   readCreatedService,
   readServiceStatus,
   type RenderCreatedServicePayload,
@@ -218,17 +222,11 @@ export class RenderEnvClient implements DeploymentProvider {
   async getTargetStatus(
     input: ProviderTargetStatusInput,
   ): Promise<ProviderTargetStatus> {
-    const response = await fetch(
-      `${RENDER_API_URL}/services/${input.targetId}`,
-      { headers: this.headers(input.token) },
-    );
-    if (response.status === 404) {
+    const payload = await this.loadService(input);
+    if (!payload) {
       return { exists: false };
     }
-    await this.assertOk(response, 'Render service status could not be loaded');
-    const status = readServiceStatus(
-      (await response.json()) as RenderServiceStatusPayload,
-    );
+    const status = readServiceStatus(payload);
 
     return {
       exists: true,
@@ -238,6 +236,25 @@ export class RenderEnvClient implements DeploymentProvider {
         ? { metadata: { renderOwnerId: status.ownerId } }
         : {}),
     };
+  }
+
+  async getSuspension(
+    input: ProviderTargetStatusInput,
+  ): Promise<DeploymentSuspension | null> {
+    const payload = await this.loadService(input);
+    return payload ? readServiceSuspension(payload) : null;
+  }
+
+  private async loadService(
+    input: ProviderTargetStatusInput,
+  ): Promise<RenderServiceStatusPayload | null> {
+    const response = await fetch(
+      `${RENDER_API_URL}/services/${input.targetId}`,
+      { headers: this.headers(input.token) },
+    );
+    if (response.status === 404) return null;
+    await this.assertOk(response, 'Render service status could not be loaded');
+    return (await response.json()) as RenderServiceStatusPayload;
   }
 
   async deleteTarget(
@@ -334,10 +351,20 @@ export class RenderEnvClient implements DeploymentProvider {
       );
     }
 
+    const range = renderLogRange(input);
+    if (!range) {
+      return {
+        logs: [],
+        hasMore: false,
+        next: null,
+        lookbackDays: RENDER_LOG_LOOKBACK_DAYS,
+      };
+    }
+
     const params = buildRenderLogsQueryParams(
       input.renderOwnerId,
       input.targetId,
-      input,
+      { ...input, ...range },
     );
     const response = await fetch(
       `${RENDER_API_URL}/logs?${params.toString()}`,
@@ -347,7 +374,10 @@ export class RenderEnvClient implements DeploymentProvider {
     await this.assertOk(response, 'Render logs could not be loaded');
     const data = (await response.json()) as RenderLogsPayload;
 
-    return mapRenderLogsPage(data, input.direction ?? 'backward');
+    return {
+      ...mapRenderLogsPage(data, input.direction ?? 'backward'),
+      ...(range.shortened ? { lookbackDays: RENDER_LOG_LOOKBACK_DAYS } : {}),
+    };
   }
 
   private async getDefaultOwnerId(token: string): Promise<string> {

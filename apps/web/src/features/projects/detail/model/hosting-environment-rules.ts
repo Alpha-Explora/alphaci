@@ -46,6 +46,7 @@ const STATUS_WORDS: Record<ProjectBranchPreview['status'], string> = {
   superseded: 'replaced',
   unknown: 'unknown',
   not_deployed: 'not deployed',
+  suspended: 'suspended',
 };
 
 export function isNamedEnvironmentBranch(branch: string): boolean {

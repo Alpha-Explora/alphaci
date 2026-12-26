@@ -14,6 +14,7 @@ export interface LogState {
   buffer: LogBuffer;
   next: LogCursor | null;
   hasMore: boolean;
+  lookbackDays: number | null;
   source: LogSource | null;
   reason: string | null;
   rateLimitedUntil: number | null;
@@ -29,6 +30,7 @@ export function initialLogState(key: string): LogState {
     buffer: EMPTY_LOG_BUFFER,
     next: null,
     hasMore: false,
+    lookbackDays: null,
     source: null,
     reason: null,
     rateLimitedUntil: null,
@@ -62,6 +64,7 @@ export function applySnapshot(
     buffer: merged,
     next: seed ? page.next : current.next,
     hasMore: seed ? page.hasMore : current.hasMore,
+    lookbackDays: page.lookbackDays ?? null,
     filters: page.filters,
     rateLimitedUntil: page.rateLimited
       ? cooldownEnd(now, page.retryAfterMs)

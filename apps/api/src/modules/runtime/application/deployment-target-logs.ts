@@ -135,6 +135,7 @@ export class DeploymentTargetLogs {
         logs: page.logs,
         hasMore: page.hasMore,
         next: page.next,
+        ...(page.lookbackDays ? { lookbackDays: page.lookbackDays } : {}),
         filters,
       };
     } catch (err) {

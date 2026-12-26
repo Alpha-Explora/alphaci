@@ -10,6 +10,7 @@ import {
   type DeploymentHistoryItem,
   type DeploymentHistoryQuery,
   type DeploymentProjectReference,
+  type DeploymentSuspension,
 } from '#kernel/ports/deployment-runtime.port';
 import {
   DEPLOYMENT_PROVIDER_CATALOG,
@@ -52,9 +53,10 @@ export class ProjectPreviewsService {
       };
     }
 
-    const [history, environments] = await Promise.all([
+    const [history, environments, suspensions] = await Promise.all([
       this.deploymentsService.listDeployments(project),
       this.deploymentsService.listEnvironments(project),
+      this.deploymentsService.listSuspensions(project),
     ]);
 
     const stableUrls = new Map(
@@ -78,6 +80,7 @@ export class ProjectPreviewsService {
           stableUrls.get(`${deployment.targetId}::${deployment.branch}`) ??
             null,
           isProduction(deployment),
+          suspensions.get(deployment.targetId) ?? null,
         );
       }),
     );
@@ -175,15 +178,13 @@ export class ProjectPreviewsService {
     recent: DeploymentHistoryItem[],
     stableUrl: string | null,
     isProduction: boolean,
+    suspendedBy: DeploymentSuspension | null,
   ): Promise<ProjectBranchPreview> {
+    const status = suspendedBy ? 'suspended' : deployment.status;
     const previewUrl = stableUrl ?? deployment.deploymentUrl;
     const logsAvailable = this.logsAvailable(deployment.provider);
     const surface = resolvePreviewSurface(deployment.slot, logsAvailable);
-    const verdict = await this.resolveEmbedVerdict(
-      surface,
-      deployment.status,
-      previewUrl,
-    );
+    const verdict = await this.resolveEmbedVerdict(surface, status, previewUrl);
 
     return {
       branch: deployment.branch as string,
@@ -197,7 +198,8 @@ export class ProjectPreviewsService {
       providerLabel: this.providerLabel(deployment.provider),
       logsAvailable,
       logWindow: { startTime: deployment.createdAt, endTime: null },
-      status: deployment.status,
+      status,
+      suspendedBy,
       commitSha: deployment.commitSha,
       commitMessage: deployment.commitMessage,
       pullRequestNumber: deployment.pullRequestNumber,
@@ -217,7 +219,7 @@ export class ProjectPreviewsService {
 
   private async resolveEmbedVerdict(
     surface: ReturnType<typeof resolvePreviewSurface>,
-    status: DeploymentHistoryItem['status'],
+    status: ProjectBranchPreview['status'],
     previewUrl: string | null,
   ): Promise<{ embeddable: boolean | null; reason: string | null }> {
     if (surface === 'logs') {
@@ -309,6 +311,7 @@ function toPendingPreview(
     logsAvailable,
     logWindow: null,
     status: 'not_deployed',
+    suspendedBy: null,
     commitSha: null,
     commitMessage: null,
     pullRequestNumber: null,
