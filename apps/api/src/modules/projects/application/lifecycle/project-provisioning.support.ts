@@ -9,7 +9,6 @@ import type {
   AuditEventPublisher,
   NotificationEventPublisher,
 } from '#kernel/events/platform-event-publisher.js';
-import type { RepositoryEntry } from '#kernel/rules/repository-entry.gate';
 import { PROTECTED_BRANCHES } from '#kernel/config/pipeline-branches';
 import type { AppConfig } from '#kernel/config/app.config';
 import type { CiProjectPort } from '#kernel/ports/ci-project.port';
@@ -609,7 +608,6 @@ export class ProjectProvisioningSupport {
     deliveryProjectId: string;
     workspaceId: string | null;
     userId: string;
-    entry?: RepositoryEntry;
   }): Promise<void> {
     if (!input.workspaceId) {
       throw new BadRequestException(
@@ -626,7 +624,6 @@ export class ProjectProvisioningSupport {
         deliveryProjectId: input.deliveryProjectId,
         workspaceId: input.workspaceId,
         userId: input.userId,
-        ...(input.entry && { entry: input.entry }),
       },
     );
   }

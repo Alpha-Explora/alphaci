@@ -47,28 +47,24 @@ function pair(): ProjectFolder {
 describe('Features before repositories', () => {
   const developer = {
     appRole: 'member' as const,
-    canCreateProject: false,
     canCreateRepository: true,
     canManageRequirements: false,
     qaChecklistsEnabled: true,
   };
   const productOwner = {
     appRole: 'lead' as const,
-    canCreateProject: true,
     canCreateRepository: false,
     canManageRequirements: true,
     qaChecklistsEnabled: true,
   };
   const admin = {
     appRole: 'admin' as const,
-    canCreateProject: true,
     canCreateRepository: true,
     canManageRequirements: true,
     qaChecklistsEnabled: true,
   };
   const qa = {
     appRole: 'qa' as const,
-    canCreateProject: false,
     canCreateRepository: false,
     canManageRequirements: false,
     qaChecklistsEnabled: true,
@@ -77,12 +73,10 @@ describe('Features before repositories', () => {
   it("disables a Developer's Add repository (not hides it) while the Project has no Feature", () => {
     expect(folderFeatureGate({ featureCount: 0 }, developer)).toEqual({
       addRepository: 'blocked',
-      importRepositories: false,
       featureNudge: false,
     });
     expect(folderFeatureGate({ featureCount: 1 }, developer)).toEqual({
       addRepository: 'enabled',
-      importRepositories: true,
       featureNudge: false,
     });
   });
@@ -96,15 +90,13 @@ describe('Features before repositories', () => {
     ).toBe('enabled');
   });
 
-  it('nudges a Product owner and an admin; both may import, and an admin may also create', () => {
+  it('nudges a Product owner and an admin; an admin may still add a repository', () => {
     expect(folderFeatureGate({ featureCount: 0 }, productOwner)).toEqual({
       addRepository: 'hidden',
-      importRepositories: true,
       featureNudge: true,
     });
     expect(folderFeatureGate({ featureCount: 0 }, admin)).toEqual({
       addRepository: 'enabled',
-      importRepositories: true,
       featureNudge: true,
     });
     expect(
@@ -115,7 +107,6 @@ describe('Features before repositories', () => {
   it('offers QA neither', () => {
     expect(folderFeatureGate({ featureCount: 0 }, qa)).toEqual({
       addRepository: 'hidden',
-      importRepositories: false,
       featureNudge: false,
     });
   });
@@ -399,24 +390,10 @@ describe('role copy', () => {
   });
 
   it('says who fills an empty Project', () => {
-    expect(
-      emptyRepositoriesCopy({
-        canCreateRepository: true,
-        canCreateProject: false,
-      }),
-    ).toMatch(/Add the first one/);
-    expect(
-      emptyRepositoriesCopy({
-        canCreateRepository: false,
-        canCreateProject: true,
-      }),
-    ).toMatch(/Import an existing one/);
-    expect(
-      emptyRepositoriesCopy({
-        canCreateRepository: false,
-        canCreateProject: false,
-      }),
-    ).toBe('No repositories in this Project yet. Developers add them.');
+    expect(emptyRepositoriesCopy(true)).toMatch(/Add the first one/);
+    expect(emptyRepositoriesCopy(false)).toBe(
+      'No repositories in this Project yet. Developers add them.',
+    );
   });
 });
 

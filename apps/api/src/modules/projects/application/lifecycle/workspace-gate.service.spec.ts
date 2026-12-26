@@ -91,46 +91,6 @@ describe('WorkspaceGateService repository-create gate', () => {
   });
 });
 
-describe('WorkspaceGateService repository-import gate', () => {
-  it.each(['admin', 'lead'])(
-    'lets a %s import with or without a Project',
-    async (role) => {
-      const { service } = build(role);
-      for (const dp of [undefined, 'dp-1']) {
-        await expect(
-          service.resolveWorkspaceIdForImport('user-1', 'ws-1', dp),
-        ).resolves.toBe('ws-1');
-      }
-    },
-  );
-
-  it('lets a member import into a Project, and asks for one', async () => {
-    const { service } = build('member');
-    await expect(
-      service.resolveWorkspaceIdForImport('user-1', 'ws-1', 'dp-1'),
-    ).resolves.toBe('ws-1');
-    await expect(
-      service.resolveWorkspaceIdForImport('user-1', 'ws-1'),
-    ).rejects.toMatchObject({ response: { code: 'PROJECT_REQUIRED' } });
-  });
-
-  it('refuses QA, and a lead of another team', async () => {
-    await expect(
-      build('qa').service.resolveWorkspaceIdForImport('user-1', 'ws-1', 'dp-1'),
-    ).rejects.toMatchObject({
-      response: { code: 'REPOSITORY_IMPORT_FORBIDDEN' },
-    });
-    await expect(
-      build('lead', false).service.resolveWorkspaceIdForImport(
-        'user-1',
-        'ws-other',
-      ),
-    ).rejects.toMatchObject({
-      response: { code: 'WORKSPACE_MEMBERSHIP_REQUIRED' },
-    });
-  });
-});
-
 describe('WorkspaceGateService Feature-before-repository gate', () => {
   it('a member into a Project with no active Feature gets 409 PROJECT_FEATURES_REQUIRED', async () => {
     const { service, projectsRepository, readiness } = build('member', true, {

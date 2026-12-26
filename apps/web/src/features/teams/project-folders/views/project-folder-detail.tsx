@@ -44,22 +44,6 @@ function scrollToMembers() {
     ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function offersRepositories(gate: FolderFeatureGate): boolean {
-  return gate.importRepositories || gate.addRepository !== 'hidden';
-}
-
-function ImportExistingLink({
-  offered,
-  href,
-}: Readonly<{ offered: boolean; href: string }>) {
-  if (!offered) return null;
-  return (
-    <Link className="ghost-button" href={href}>
-      Import existing
-    </Link>
-  );
-}
-
 function DetailActions({
   vm,
   folder,
@@ -77,7 +61,7 @@ function DetailActions({
       : null;
   const studio = verifyId ? studioLinkFor(vm.appRole, verifyId) : null;
   const members = canManageProjectMembers(vm.appRole);
-  if (!studio && !members && !offersRepositories(gate)) return null;
+  if (!studio && !members && gate.addRepository === 'hidden') return null;
   return (
     <div className="pf-detail__actions">
       {studio ? (
@@ -97,10 +81,14 @@ function DetailActions({
           Members
         </button>
       ) : null}
-      <ImportExistingLink
-        offered={gate.importRepositories}
-        href={importRepositoriesHref(vm.groupId, folder.deliveryProjectId)}
-      />
+      {gate.addRepository === 'enabled' ? (
+        <Link
+          className="ghost-button"
+          href={importRepositoriesHref(vm.groupId, folder.deliveryProjectId)}
+        >
+          Import existing
+        </Link>
+      ) : null}
       <AddRepositoryAction
         state={gate.addRepository}
         href={createRepositoryHref(vm.groupId, folder.deliveryProjectId)}
@@ -194,7 +182,7 @@ function EmptyRepositories({
       <p id={noteId}>
         {gate.addRepository === 'blocked'
           ? FEATURES_REQUIRED_NOTE
-          : emptyRepositoriesCopy(vm)}
+          : emptyRepositoriesCopy(vm.canCreateRepository)}
       </p>
     </div>
   );

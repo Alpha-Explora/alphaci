@@ -13,7 +13,6 @@ Before this package each side kept its own list, and the web comments read
 | `canManageRequirements`                                                                     | create or edit a Project's requirements: admin, lead                                                               |
 | `canCreateProjectFolder`                                                                    | create a Project: admin, lead                                                                                      |
 | `canCreateRepository`, `repositoryCreateRequiresProject`                                    | create or onboard a repository, and whether it must name a Project: admin, member; only admin may omit the Project |
-| `canImportRepository`, `repositoryImportRequiresProject`                                    | add an existing repository, and whether it must name a Project: admin, lead, member; only member must name one     |
 | `isPullRequestRole`, `isAllowedPullRequestRoute`                                            | open or merge a workspace pull request, by `head` and `base`; nothing into production                              |
 | `PIPELINE_BRANCHES`, `WORKING_BRANCH`, `QA_BRANCH`, `PRODUCTION_BRANCH`, `isPipelineBranch` | the promotion flow `dev` > `uat` > `main` that the route rule reads                                                |
 

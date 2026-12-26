@@ -92,13 +92,13 @@ describe('resolveCanCreateRepository', () => {
 describe('Features before repositories', () => {
   it('blocks a Developer (and any unnamed role) from a Project with exactly 0 Features', () => {
     expect(repositoryBlockedByFeatures('member', 0)).toBe(true);
+    expect(repositoryBlockedByFeatures('lead', 0)).toBe(true);
     expect(repositoryBlockedByFeatures('qa', 0)).toBe(true);
     expect(repositoryBlockedByFeatures(undefined, 0)).toBe(true);
     expect(repositoryBlockedByFeatures('owner' as never, 0)).toBe(true);
   });
 
-  it('exempts admins and Product owners, and never blocks once a Feature exists', () => {
-    expect(repositoryBlockedByFeatures('lead', 0)).toBe(false);
+  it('exempts admins, and never blocks once a Feature exists', () => {
     expect(repositoryBlockedByFeatures('admin', 0)).toBe(false);
     expect(repositoryBlockedByFeatures('member', 1)).toBe(false);
   });

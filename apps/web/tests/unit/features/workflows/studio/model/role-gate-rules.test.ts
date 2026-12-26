@@ -43,7 +43,6 @@ describe('studioCreateGates', () => {
       {
         canCreateRepositories: false,
         canCreateProjects: true,
-        canImportRepositories: true,
         existingRepoAllowed: true,
       },
     ],
@@ -53,7 +52,6 @@ describe('studioCreateGates', () => {
       {
         canCreateRepositories: true,
         canCreateProjects: false,
-        canImportRepositories: true,
         existingRepoAllowed: false,
       },
     ],
@@ -63,7 +61,6 @@ describe('studioCreateGates', () => {
       {
         canCreateRepositories: true,
         canCreateProjects: true,
-        canImportRepositories: true,
         existingRepoAllowed: true,
       },
     ],
@@ -73,7 +70,6 @@ describe('studioCreateGates', () => {
       {
         canCreateRepositories: false,
         canCreateProjects: false,
-        canImportRepositories: false,
         existingRepoAllowed: true,
       },
     ],
@@ -83,7 +79,6 @@ describe('studioCreateGates', () => {
       {
         canCreateRepositories: true,
         canCreateProjects: false,
-        canImportRepositories: false,
         existingRepoAllowed: true,
       },
     ],

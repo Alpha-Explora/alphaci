@@ -15,8 +15,6 @@ export function canManageRequirements(role: MaybeAppRole): boolean;
 export function canCreateProjectFolder(role: MaybeAppRole): boolean;
 export function canCreateRepository(role: MaybeAppRole): boolean;
 export function repositoryCreateRequiresProject(role: MaybeAppRole): boolean;
-export function canImportRepository(role: MaybeAppRole): boolean;
-export function repositoryImportRequiresProject(role: MaybeAppRole): boolean;
 export function isPullRequestRole(role: MaybeAppRole): boolean;
 export function isAllowedPullRequestRoute(
   role: MaybeAppRole,

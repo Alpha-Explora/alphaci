@@ -28,13 +28,6 @@ const MATRIX = {
     qa: false,
     member: true,
   },
-  canImportRepository: { admin: true, lead: true, qa: false, member: true },
-  repositoryImportRequiresProject: {
-    admin: false,
-    lead: false,
-    qa: false,
-    member: true,
-  },
   isPullRequestRole: { admin: true, lead: true, qa: false, member: true },
 };
 

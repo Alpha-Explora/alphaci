@@ -8,7 +8,6 @@ const PRODUCTION_BRANCH = 'main';
 const PROJECT_MANAGEMENT_ROLES = ['admin', 'lead'];
 const PROJECT_CREATOR_ROLES = ['admin', 'lead'];
 const REPOSITORY_CREATOR_ROLES = ['admin', 'member'];
-const REPOSITORY_IMPORTER_ROLES = ['admin', 'lead', 'member'];
 const HOSTING_CONFIG_ROLES = ['admin', 'member'];
 const PULL_REQUEST_ROLES = ['admin', 'lead', 'member'];
 
@@ -47,14 +46,6 @@ function canCreateRepository(role) {
 
 function repositoryCreateRequiresProject(role) {
   return canCreateRepository(role) && role !== 'admin';
-}
-
-function canImportRepository(role) {
-  return named(REPOSITORY_IMPORTER_ROLES, role);
-}
-
-function repositoryImportRequiresProject(role) {
-  return canImportRepository(role) && !canCreateProjectFolder(role);
 }
 
 function isPullRequestRole(role) {
@@ -103,8 +94,6 @@ module.exports = Object.freeze({
   canCreateProjectFolder,
   canCreateRepository,
   repositoryCreateRequiresProject,
-  canImportRepository,
-  repositoryImportRequiresProject,
   isPullRequestRole,
   isAllowedPullRequestRoute,
   SPECIAL_ACCESS,

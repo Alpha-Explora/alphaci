@@ -11,7 +11,8 @@ import {
   type GithubRepositoriesPort,
   type GitHubInstallationRepository,
 } from '#kernel/ports/github.port';
-import { assertMayAddRepository } from '#kernel/rules/repository-entry.gate';
+import { repositoryCreateForbidden } from '#kernel/rules/persona-access.errors';
+import { canCreateRepository } from '#kernel/rules/persona-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectProvisioningApplicationService } from '../lifecycle/project-provisioning-application.service';
 import type { ImportRepositoriesDto } from './dto/import-repositories.dto';
@@ -113,10 +114,8 @@ export class RepositoryImportService {
   }
 
   private async assertCanImport(userId: string): Promise<void> {
-    assertMayAddRepository(
-      await this.projectsRepository.findAppRole(userId),
-      'import',
-    );
+    const role = await this.projectsRepository.findAppRole(userId);
+    if (!canCreateRepository(role)) throw repositoryCreateForbidden();
   }
 
   private async readableRepositories(

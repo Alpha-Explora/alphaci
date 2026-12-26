@@ -2,7 +2,6 @@ import {
   REPOSITORY_CREATE_FORBIDDEN_MESSAGE,
   canCreateProjectFolder,
   canCreateRepositoryInProject,
-  canImportRepository,
   creationRefusalMessage,
   repositoryRequiresProject,
 } from '@/features/groups';
@@ -14,7 +13,6 @@ import { formatApiError } from './workflow-studio-rules';
 export interface StudioCreateGates {
   canCreateRepositories: boolean;
   canCreateProjects: boolean;
-  canImportRepositories: boolean;
   existingRepoAllowed: boolean;
 }
 
@@ -25,7 +23,6 @@ export function studioCreateGates(
   return {
     canCreateRepositories: canCreateRepositories(appRole, guest),
     canCreateProjects: !guest && canCreateProjectFolder(appRole),
-    canImportRepositories: !guest && canImportRepository(appRole),
     existingRepoAllowed: guest || !repositoryRequiresProject(appRole),
   };
 }

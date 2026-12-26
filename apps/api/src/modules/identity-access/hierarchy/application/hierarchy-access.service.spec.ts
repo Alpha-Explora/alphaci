@@ -336,27 +336,6 @@ describe('HierarchyAccessService', () => {
       }
     });
 
-    it.each([
-      ['member', true],
-      ['admin', true],
-      ['lead', true],
-      ['qa', false],
-    ])('repository import into a Project: %s allowed=%s', async (role, ok) => {
-      arrange(role);
-      const call = service.assertCanCreateUnderDeliveryProject(
-        'dp-1',
-        'user-1',
-        'import',
-      );
-      if (ok) {
-        await expect(call).resolves.toEqual({ groupId: 'group-1' });
-      } else {
-        await expect(call).rejects.toMatchObject({
-          response: { code: 'REPOSITORY_IMPORT_FORBIDDEN' },
-        });
-      }
-    });
-
     it("refuses a member into another team's Project (404, existence hidden)", async () => {
       arrange('member', false);
       await expect(

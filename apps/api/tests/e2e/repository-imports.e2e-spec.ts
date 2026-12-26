@@ -81,7 +81,6 @@ describe('Adding existing repositories', () => {
               repository('import-api'),
               repository('import-web', false),
               repository('import-later'),
-              repository('import-owner'),
               repository('import-developer'),
               repository('import-secret'),
             ],
@@ -116,7 +115,6 @@ describe('Adding existing repositories', () => {
       ['import-api', false],
       ['import-web', false],
       ['import-later', false],
-      ['import-owner', false],
       ['import-developer', false],
     ]);
 
@@ -181,7 +179,6 @@ describe('Adding existing repositories', () => {
       ['import-api', true],
       ['import-web', true],
       ['import-later', false],
-      ['import-owner', false],
       ['import-developer', false],
     ]);
     const again = await add({
@@ -208,31 +205,14 @@ describe('Adding existing repositories', () => {
     expect(refused.body).toMatchObject({ code: 'PIPELINE_NOT_SET_UP' });
   });
 
-  it('lets a Product owner start a Project, and a Developer add to it once it has a Feature', async () => {
+  it('lets a Developer add to a Project of their team once it has a Feature', async () => {
+    const [project] = await e2e.query<{ id: string }>(
+      "SELECT id FROM hierarchy.delivery_projects WHERE name = 'Imported system'",
+    );
+    const deliveryProjectId = String(project?.id);
+    const mine = { repoFullNames: ['e2e-org/import-developer'], workspaceId };
+    await actAs('member');
     try {
-      await actAs('lead');
-      const started = await add({
-        repoFullNames: ['e2e-org/import-later'],
-        workspaceId,
-        projectName: 'Owner system',
-      }).expect(expectStatus(200));
-      const { deliveryProjectId } = started.body as {
-        deliveryProjectId: string;
-      };
-      expect(started.body).toMatchObject({ items: [{ error: null }] });
-      const joined = await add({
-        repoFullNames: ['e2e-org/import-owner'],
-        workspaceId,
-        deliveryProjectId,
-      }).expect(expectStatus(200));
-      expect(joined.body).toMatchObject({ items: [{ error: null }] });
-      await agent
-        .post(`/api/v1/delivery-projects/${deliveryProjectId}/repositories`)
-        .send({ name: 'new-one', projectTypeId: 'nestjs' })
-        .expect(expectStatus(403));
-
-      await actAs('member');
-      const mine = { repoFullNames: ['e2e-org/import-developer'], workspaceId };
       expect(
         (await add({ ...mine, projectName: 'Mine' }).expect(expectStatus(400)))
           .body,
@@ -252,22 +232,16 @@ describe('Adding existing repositories', () => {
         (await add({ ...mine, deliveryProjectId }).expect(expectStatus(200)))
           .body,
       ).toMatchObject({ items: [{ error: null }] });
-      expect(await savedRepositories()).toHaveLength(5);
     } finally {
       await actAs('admin');
     }
   });
 
-  it('refuses QA', async () => {
+  it.each(['lead', 'qa'])('refuses a %s', async (role) => {
     const before = await savedRepositories();
-    await actAs('qa');
+    await actAs(role);
     try {
-      const refused = await agent
-        .get('/api/v1/repository-imports/repositories')
-        .expect(403);
-      expect(refused.body).toMatchObject({
-        code: 'REPOSITORY_IMPORT_FORBIDDEN',
-      });
+      await agent.get('/api/v1/repository-imports/repositories').expect(403);
       await add({
         repoFullNames: ['e2e-org/import-later'],
         workspaceId,

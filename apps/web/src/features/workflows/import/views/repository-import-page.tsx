@@ -5,12 +5,14 @@ import './repository-import.css';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { REPOSITORY_IMPORT_FORBIDDEN_MESSAGE } from '@/features/groups';
 import { TeamPageShell } from '@/features/teams/shell';
 import type { AppRole, ImportableRepository } from '@/shared/api/contracts';
 import { PagePath } from '@/shared/layout/page-strip';
 
-import { studioCreateGates } from '../../studio/model/role-gate-rules';
+import {
+  REPOSITORY_CREATE_ROLE_NOTE,
+  studioCreateGates,
+} from '../../studio/model/role-gate-rules';
 import {
   addButtonLabel,
   MAX_IMPORT_SELECTION,
@@ -54,10 +56,10 @@ function RepositoryImport({
   appRole: AppRole | null | undefined;
 }>) {
   const gates = studioCreateGates(appRole, false);
-  if (!gates.canImportRepositories) {
+  if (!gates.canCreateRepositories) {
     return (
       <p className="repo-import__note" role="status">
-        {REPOSITORY_IMPORT_FORBIDDEN_MESSAGE}
+        {REPOSITORY_CREATE_ROLE_NOTE}
       </p>
     );
   }
@@ -66,7 +68,7 @@ function RepositoryImport({
       groupId={groupId}
       teamName={teamName}
       appRole={appRole}
-      canStartProject={gates.canCreateProjects}
+      canStartProject={gates.existingRepoAllowed && gates.canCreateProjects}
     />
   );
 }

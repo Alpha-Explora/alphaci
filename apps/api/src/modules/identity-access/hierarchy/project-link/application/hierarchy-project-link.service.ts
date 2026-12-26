@@ -4,7 +4,6 @@ import type {
   DeliveryProjectOverviewFacts,
   DeliveryProjectOverviewQuery,
 } from '#kernel/ports/delivery-project-overview.port';
-import type { RepositoryEntry } from '#kernel/rules/repository-entry.gate';
 import type {
   EnsureLinkResult,
   ProjectFolderLink,
@@ -186,13 +185,11 @@ export class HierarchyProjectLinkService
     deliveryProjectId: string;
     workspaceId: string;
     userId: string;
-    entry?: RepositoryEntry;
   }): Promise<void> {
     const { groupId } =
       await this.accessService.assertCanCreateUnderDeliveryProject(
         input.deliveryProjectId,
         input.userId,
-        input.entry,
       );
 
     if (groupId !== input.workspaceId) {
