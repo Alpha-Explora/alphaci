@@ -77,6 +77,9 @@ function setup({
 } = {}) {
   const repository = {
     listFolderRows: jest.fn().mockResolvedValue(rows),
+    listArchivedProjects: jest
+      .fn()
+      .mockResolvedValue([{ id: 'dp-old', name: 'Old shop' }]),
     listLinkedProjectIds: jest.fn().mockResolvedValue(new Set(linked)),
   };
   const access = {
@@ -97,13 +100,15 @@ function setup({
         ),
       ),
   };
+  const sync = { refreshAll: jest.fn().mockResolvedValue(undefined) };
   const service = new ProjectFoldersService(
     repository as unknown as ProjectFoldersRepository,
     access as unknown as HierarchyAccessService,
     lookup,
     readiness,
+    sync,
   );
-  return { service, repository, access, lookup, readiness };
+  return { service, repository, access, lookup, readiness, sync };
 }
 
 describe('ProjectFoldersService.listProjectFolders', () => {
@@ -123,6 +128,14 @@ describe('ProjectFoldersService.listProjectFolders', () => {
     },
   );
 
+  it('follows renames on GitHub before it reads the folders', async () => {
+    const { service, repository, sync } = setup();
+    await service.listProjectFolders('group-1', 'user-1');
+    expect(sync.refreshAll.mock.invocationCallOrder[0]).toBeLessThan(
+      repository.listFolderRows.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
   it('returns one folder per project with its repositories and their roles', async () => {
     const { service, lookup } = setup();
 
@@ -140,6 +153,7 @@ describe('ProjectFoldersService.listProjectFolders', () => {
         name: 'testfinals',
         createdAt: '2026-09-01T00:00:00Z',
         featureCount: 0,
+        archivedRepositories: [],
         repositories: [
           {
             repositoryId: 'repo-fe',

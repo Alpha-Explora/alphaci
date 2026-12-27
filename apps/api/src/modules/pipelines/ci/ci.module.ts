@@ -21,6 +21,8 @@ import {
   CI_RUN_VALIDATION,
 } from '#kernel/ports/ci-project.port';
 import { CI_STAGE_RESULTS_LOOKUP } from '#kernel/ports/ci-stage-results.port';
+import { CI_REPOSITORY_NAMES } from '#kernel/ports/repository-name.port';
+import { CiRepositoryNamesRepository } from './infrastructure/ci-repository-names.repository';
 import { CiTokensRepository } from './infrastructure/ci-tokens.repository';
 
 @Module({
@@ -38,6 +40,11 @@ import { CiTokensRepository } from './infrastructure/ci-tokens.repository';
     {
       provide: CI_TOKEN_STATUS_LOOKUP,
       useExisting: CiTokensRepository,
+    },
+    CiRepositoryNamesRepository,
+    {
+      provide: CI_REPOSITORY_NAMES,
+      useExisting: CiRepositoryNamesRepository,
     },
     CiReportsService,
     CiRunReportsRepository,
@@ -66,6 +73,7 @@ import { CiTokensRepository } from './infrastructure/ci-tokens.repository';
     CI_RUN_VALIDATION,
     CiTokensRepository,
     CI_TOKEN_STATUS_LOOKUP,
+    CI_REPOSITORY_NAMES,
     CI_STAGE_RESULTS_LOOKUP,
     VISUAL_REGRESSION_PORT,
     PLAYWRIGHT_LIVE_PORT,

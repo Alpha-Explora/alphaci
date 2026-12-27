@@ -24,6 +24,7 @@ export function foldersWire(
         name: 'testfinals',
         createdAt: '2026-09-20T00:00:00.000Z',
         featureCount: 1,
+        archivedRepositories: [],
         repositories: [
           {
             repositoryId: 'repo-fe',
@@ -57,9 +58,11 @@ export function foldersWire(
         name: 'wallet',
         createdAt: '2026-09-21T00:00:00.000Z',
         featureCount: 1,
+        archivedRepositories: [],
         repositories: [],
       },
     ],
+    archivedProjects: [],
     unfiled: [
       {
         id: 'proj-blaine',

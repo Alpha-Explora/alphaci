@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
 import {
   ACCESS_DIRECTORY,
   workspaceIdsWithRole,
@@ -11,6 +11,10 @@ import {
 } from '#kernel/ports/access-directory.port';
 import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
 import type { ProjectOwnership } from '#kernel/ports/project-ownership.port';
+import type {
+  RepositoryNameChange,
+  RepositoryNameHolder,
+} from '#kernel/ports/repository-name.port';
 import type { SpecialAccess } from '#kernel/rules/special-access.rules';
 import type { ProjectVisibilityLookup } from '#kernel/ports/project-visibility.port';
 import type {
@@ -97,7 +101,9 @@ export interface CreateProvisionedProjectInput {
 }
 
 @Injectable()
-export class ProjectsRepository implements ProjectVisibilityLookup {
+export class ProjectsRepository
+  implements ProjectVisibilityLookup, RepositoryNameHolder
+{
   private readonly logger = new Logger(ProjectsRepository.name);
 
   constructor(
@@ -730,6 +736,31 @@ export class ProjectsRepository implements ProjectVisibilityLookup {
       [repoFullName],
     );
     return result.rows;
+  }
+
+  async renameRepository(
+    { from, to }: RepositoryNameChange,
+    db: SqlExecutor,
+  ): Promise<void> {
+    await db.query(
+      `
+        UPDATE projects.qa_run_repositories
+        SET repo_full_name = $2
+        WHERE lower(repo_full_name) = lower($1);
+      `,
+      [from, to],
+    );
+    await db.query(
+      `
+        UPDATE projects.provisioned_projects
+        SET repo_full_name = $2,
+            repo_name = split_part($2, '/', 2),
+            github_repository_url = 'https://github.com/' || $2,
+            updated_at = NOW()
+        WHERE lower(repo_full_name) = lower($1);
+      `,
+      [from, to],
+    );
   }
 
   async findTrackedRepoFullNames(

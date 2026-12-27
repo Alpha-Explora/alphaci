@@ -44,6 +44,7 @@ import { ProjectRenameAuditRelay } from './application/project-rename-audit.rela
 import { RepositoriesController } from './api/repositories.controller';
 import { RepositoriesRepository } from './infrastructure/repositories.repository';
 import { RepositoriesService } from './application/repositories.service';
+import { RepositoryLifecycleService } from './application/repository-lifecycle.service';
 import { SystemsController } from './api/systems.controller';
 import { SystemsRepository } from './infrastructure/systems.repository';
 import { SystemsService } from './application/systems.service';
@@ -86,6 +87,7 @@ import { SystemsService } from './application/systems.service';
     ProjectFoldersService,
     RepositoriesRepository,
     RepositoriesService,
+    RepositoryLifecycleService,
     AssignmentsRepository,
     AssignmentsService,
     GithubAccessSyncRepository,

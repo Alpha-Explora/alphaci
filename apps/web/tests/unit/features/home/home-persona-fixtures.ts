@@ -33,6 +33,7 @@ export function folder(
     systemId: 'sys-1',
     createdAt: '2026-10-10T09:00:00Z',
     featureCount: 1,
+    archivedRepositories: [],
     repositories: [],
     ...overrides,
   };
@@ -69,6 +70,7 @@ export function snapshot(
     canCreateProject: true,
     canCreateRepository: true,
     folders,
+    archivedProjects: [],
     unfiled: [],
     ...flags,
   };

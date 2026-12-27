@@ -10,6 +10,10 @@ import {
   type ProjectOwnershipLookup,
 } from '#kernel/ports/project-ownership.port';
 import {
+  REPOSITORY_SYNC,
+  type RepositorySyncPort,
+} from '#kernel/ports/repository-sync.port';
+import {
   USER_SUBSCRIPTION_LOOKUP,
   type UserSubscriptionLookup,
 } from '#kernel/ports/user-footprint.port';
@@ -56,6 +60,8 @@ export class CiTokensRepository {
     private readonly accessDirectory: AccessDirectoryPort,
     @Inject(USER_SUBSCRIPTION_LOOKUP)
     private readonly subscriptions: UserSubscriptionLookup,
+    @Inject(REPOSITORY_SYNC)
+    private readonly repositorySync: Pick<RepositorySyncPort, 'confirmName'>,
   ) {}
 
   async upsertProjectToken(data: ProjectCiTokenInput): Promise<void> {
@@ -99,7 +105,14 @@ export class CiTokensRepository {
       const project = await this.projectOwnership.findOwnership(
         token.project_id,
       );
-      if (!project || project.repoFullName !== repoFullName) continue;
+      if (!project) continue;
+      const known =
+        project.repoFullName === repoFullName ||
+        (await this.repositorySync.confirmName(
+          project.projectId,
+          repoFullName,
+        ));
+      if (!known) continue;
       const [[owner], subscription] = await Promise.all([
         this.accessDirectory.findUsers([project.ownerId]),
         this.subscriptions.findLatestSubscription(project.ownerId),

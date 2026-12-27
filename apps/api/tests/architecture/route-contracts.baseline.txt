@@ -218,6 +218,7 @@ POST /api/v1/repositories/{repositoryId}/archive
 POST /api/v1/repositories/{repositoryId}/assignments
 POST /api/v1/repositories/{repositoryId}/assignments/{assignmentId}/reconcile
 POST /api/v1/repositories/{repositoryId}/move
+POST /api/v1/repositories/{repositoryId}/restore
 POST /api/v1/requirements/{id}/archive
 POST /api/v1/requirements/{id}/items
 POST /api/v1/requirements/{id}/items/{itemId}/test-cases/import

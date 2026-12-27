@@ -13,13 +13,17 @@ import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { MoveRepositoryDto } from './dto/move-repository.dto';
-import { UpdateRepositoryDto } from './dto/update-repository.dto';
+import { RenameRepositoryDto } from './dto/rename-repository.dto';
 import { RepositoriesService } from '../application/repositories.service';
+import { RepositoryLifecycleService } from '../application/repository-lifecycle.service';
 
 @Controller('repositories')
 @UseGuards(SessionAuthGuard)
 export class RepositoriesController {
-  constructor(private readonly repositoriesService: RepositoriesService) {}
+  constructor(
+    private readonly repositoriesService: RepositoriesService,
+    private readonly lifecycle: RepositoryLifecycleService,
+  ) {}
 
   @Get(':repositoryId')
   getRepository(
@@ -33,15 +37,15 @@ export class RepositoriesController {
   }
 
   @Patch(':repositoryId')
-  updateRepository(
+  renameRepository(
     @Req() req: Request,
     @Param('repositoryId') repositoryId: string,
-    @Body() body: UpdateRepositoryDto,
+    @Body() body: RenameRepositoryDto,
   ) {
-    return this.repositoriesService.updateRepository(
+    return this.lifecycle.rename(
       repositoryId,
       this.requireUserId(req),
-      body,
+      body.name,
     );
   }
 
@@ -64,9 +68,22 @@ export class RepositoriesController {
     @Req() req: Request,
     @Param('repositoryId') repositoryId: string,
   ) {
-    return this.repositoriesService.archiveRepository(
+    return this.lifecycle.setArchived(
       repositoryId,
       this.requireUserId(req),
+      true,
+    );
+  }
+
+  @Post(':repositoryId/restore')
+  restoreRepository(
+    @Req() req: Request,
+    @Param('repositoryId') repositoryId: string,
+  ) {
+    return this.lifecycle.setArchived(
+      repositoryId,
+      this.requireUserId(req),
+      false,
     );
   }
 

@@ -1,7 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ProjectAuditPerson } from '@alphaci/api-contracts';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
+import type {
+  RepositoryNameChange,
+  RepositoryNameHolder,
+} from '#kernel/ports/repository-name.port';
 import {
   ACCESS_DIRECTORY,
   type AccessDirectoryPort,
@@ -80,7 +84,7 @@ const IN_SCOPE = `(
           )`;
 
 @Injectable()
-export class AuditEventsRepository {
+export class AuditEventsRepository implements RepositoryNameHolder {
   constructor(
     private readonly databaseService: DatabaseService,
     @Inject(ACCESS_DIRECTORY)
@@ -384,6 +388,16 @@ export class AuditEventsRepository {
     );
     const row = result.rows[0];
     return row ? { etag: row.etag, syncedAt: row.last_synced_at } : null;
+  }
+
+  async renameRepository(
+    { from, to }: RepositoryNameChange,
+    db: SqlExecutor,
+  ): Promise<void> {
+    await db.query(
+      `DELETE FROM audit.github_event_syncs WHERE lower(repo_full_name) IN (lower($1), lower($2));`,
+      [from, to],
+    );
   }
 
   async saveGithubSyncState(

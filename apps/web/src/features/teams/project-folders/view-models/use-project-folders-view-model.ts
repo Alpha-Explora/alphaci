@@ -31,6 +31,7 @@ export interface ProjectFoldersViewModel {
   error: string | null;
   folders: ProjectFolder[];
   unfiled: UnfiledProject[];
+  archivedProjects: ProjectFoldersSnapshot['archivedProjects'];
   count: number | null;
   canManage: boolean;
   canCreateProject: boolean;
@@ -194,13 +195,20 @@ function snapshotFields(
   featureCounts: Record<string, number> | null,
 ) {
   if (!current) {
-    return { folders: [], unfiled: [], count: null, canManage: false };
+    return {
+      folders: [],
+      unfiled: [],
+      archivedProjects: [],
+      count: null,
+      canManage: false,
+    };
   }
   return {
     folders: featureCounts
       ? withFeatureCounts(current.folders, featureCounts)
       : current.folders,
     unfiled: current.unfiled,
+    archivedProjects: current.archivedProjects,
     count: current.folders.length,
     canManage: current.canManage,
   };

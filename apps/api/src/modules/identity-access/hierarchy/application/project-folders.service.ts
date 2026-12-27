@@ -14,6 +14,10 @@ import {
   type ProjectRequirementsReadinessPort,
 } from '#kernel/ports/project-requirements-readiness.port';
 import {
+  REPOSITORY_SYNC,
+  type RepositorySyncPort,
+} from '#kernel/ports/repository-sync.port';
+import {
   canCreateProjectFolder,
   canCreateRepository,
 } from '#kernel/rules/persona-access.rules';
@@ -34,6 +38,8 @@ export class ProjectFoldersService {
     private readonly projectLookup: ProjectLookupPort,
     @Inject(PROJECT_REQUIREMENTS_READINESS)
     private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
+    @Inject(REPOSITORY_SYNC)
+    private readonly repositorySync: Pick<RepositorySyncPort, 'refreshAll'>,
   ) {}
 
   async listProjectFolders(
@@ -42,9 +48,11 @@ export class ProjectFoldersService {
   ): Promise<TeamProjectFoldersResponse> {
     const canManage = await this.resolveCanManage(groupId, userId);
     const role = await this.resolvePersona(userId);
+    await this.repositorySync.refreshAll();
 
-    const [rows, linkedProjectIds, projects] = await Promise.all([
+    const [rows, archived, linkedProjectIds, projects] = await Promise.all([
       this.projectFoldersRepository.listFolderRows(groupId),
+      this.projectFoldersRepository.listArchivedProjects(groupId),
       this.projectFoldersRepository.listLinkedProjectIds(groupId),
       this.projectLookup.listWorkspaceProjects(groupId),
     ]);
@@ -63,6 +71,10 @@ export class ProjectFoldersService {
       canCreateProject: canCreateProjectFolder(role),
       canCreateRepository: canCreateRepository(role),
       folders,
+      archivedProjects: archived.map(({ id, name }) => ({
+        deliveryProjectId: id,
+        name,
+      })),
       unfiled: projects
         .filter((project) => !linkedProjectIds.has(project.id))
         .map((project) => ({
@@ -111,6 +123,7 @@ export function groupFolders(
         createdAt: row.created_at,
         featureCount: 0,
         repositories: [],
+        archivedRepositories: [],
       };
       folders.set(row.delivery_project_id, folder);
     }
@@ -119,7 +132,11 @@ export function groupFolders(
     const project = row.provisioned_project_id
       ? projectsById.get(row.provisioned_project_id)
       : undefined;
-    folder.repositories.push({
+    const list =
+      row.repository_status === 'archived'
+        ? folder.archivedRepositories
+        : folder.repositories;
+    list.push({
       repositoryId: row.repository_id,
       name: row.repository_name ?? row.repo_full_name ?? row.repository_id,
       repoFullName: row.repo_full_name,

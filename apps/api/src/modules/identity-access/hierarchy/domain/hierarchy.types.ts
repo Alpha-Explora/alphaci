@@ -78,8 +78,6 @@ export const HIERARCHY_EVENT_CODES = {
   deliveryProjectMemberAdded: 'hierarchy.delivery_project.member_added',
   deliveryProjectMemberRemoved: 'hierarchy.delivery_project.member_removed',
   repositoryCreated: 'hierarchy.repository.created',
-  repositoryRenamed: 'hierarchy.repository.renamed',
-  repositoryArchived: 'hierarchy.repository.archived',
   repositoryMoved: 'hierarchy.repository.moved',
   assignmentRequested: 'hierarchy.assignment.requested',
   assignmentGrantVerified: 'hierarchy.assignment.grant_verified',

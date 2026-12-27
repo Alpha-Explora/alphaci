@@ -15,6 +15,7 @@ import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { AddDeliveryProjectMemberDto } from './dto/add-delivery-project-member.dto';
+import { ArchiveDeliveryProjectDto } from './dto/archive-delivery-project.dto';
 import { CreateDeliveryProjectRepositoryDto } from './dto/create-delivery-project-repository.dto';
 import { DeleteDeliveryProjectDto } from './dto/delete-delivery-project.dto';
 import { UpdateDeliveryProjectDto } from './dto/update-delivery-project.dto';
@@ -59,10 +60,12 @@ export class DeliveryProjectsController {
   archiveDeliveryProject(
     @Req() req: Request,
     @Param('deliveryProjectId') deliveryProjectId: string,
+    @Body() body: ArchiveDeliveryProjectDto,
   ) {
     return this.deliveryProjectsService.archiveDeliveryProject(
       deliveryProjectId,
       this.requireUserId(req),
+      body.archiveRepositories === true,
     );
   }
 

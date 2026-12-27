@@ -83,7 +83,7 @@ describe('projectFoldersRepository', () => {
     await projectFoldersRepository.archive('dp-1');
     expect(mockedRequest).toHaveBeenCalledWith(
       '/delivery-projects/dp-1/archive',
-      { method: 'POST' },
+      { method: 'POST', body: '{}' },
     );
   });
 

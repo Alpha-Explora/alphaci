@@ -1,11 +1,11 @@
 {
-  "routeCount": 272,
+  "routeCount": 273,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "02dbc5bac7d1501227c882c9dc864aa2c9c24c39d77d0ee9c844c23a218832e4",
+  "referenceSha256": "fdd7da8e3c52b2cc3c0c82b3cffcc763c6a65570b7bb232ad2d752c8da600d7e",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "02dbc5bac7d1501227c882c9dc864aa2c9c24c39d77d0ee9c844c23a218832e4",
+  "baselineSha256": "fdd7da8e3c52b2cc3c0c82b3cffcc763c6a65570b7bb232ad2d752c8da600d7e",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -397,6 +397,10 @@
         "GET /api/v1/repository-imports/repositories",
         "POST /api/v1/repository-imports"
       ]
+    },
+    {
+      "reason": "Restoring a repository that was archived, here and on GitHub.",
+      "routes": ["POST /api/v1/repositories/{repositoryId}/restore"]
     }
   ]
 }

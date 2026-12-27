@@ -36,6 +36,7 @@ function conforms<Route extends ContractRoute>(
 
 function repository(name: string, isPrivate = true) {
   return {
+    id: [...name].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7),
     fullName: `e2e-org/${name}`,
     name,
     private: isPrivate,

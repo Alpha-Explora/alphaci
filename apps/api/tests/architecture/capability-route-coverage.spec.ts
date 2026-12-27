@@ -190,9 +190,10 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       reason: 'identity hierarchy surface',
       routes: [
         { handler: 'getRepository', method: 'GET' },
-        { handler: 'updateRepository', method: 'PATCH' },
+        { handler: 'renameRepository', method: 'PATCH' },
         { handler: 'moveRepository', method: 'POST' },
         { handler: 'archiveRepository', method: 'POST' },
+        { handler: 'restoreRepository', method: 'POST' },
       ],
     },
     'src/modules/identity-access/hierarchy/api/systems.controller.ts': {

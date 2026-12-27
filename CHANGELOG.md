@@ -6,6 +6,8 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** Product owners and admins rename, archive and restore repositories and Projects. A repository changes on GitHub too. Archiving a Project archives its repositories on GitHub only when you tick the box.
+- **Projects:** Renaming or archiving a repository on GitHub now shows in AlphaCI, and its pipeline keeps working under the new name. Before, AlphaCI refused the pipeline of a renamed repository.
 - **Projects:** Import stories from the Board or its list. A file can add to Features that already exist, carries priority and due date, and skips stories that are already there.
 - **Projects:** The Audit tab is a table of who did what, to which story, across every repository of the Project, with search, filters and an export. Assigning a story and moving it between columns are now recorded.
 - **Projects:** The Board has a cleaner layout: Search, Filter and View replace the row of boxes, cards show one line of details, and urgent stories have a red flag. Stories group into rows, and columns fold.

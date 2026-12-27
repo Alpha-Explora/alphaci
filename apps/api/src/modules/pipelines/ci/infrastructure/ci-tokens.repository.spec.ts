@@ -13,6 +13,7 @@ describe('CiTokensRepository', () => {
   const findOwnership = jest.fn();
   const findUsers = jest.fn();
   const findLatestSubscription = jest.fn();
+  const confirmName = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -23,6 +24,7 @@ describe('CiTokensRepository', () => {
       { findOwnership },
       { findUsers } as never,
       { findLatestSubscription },
+      { confirmName },
     );
   });
 
@@ -84,11 +86,27 @@ describe('CiTokensRepository', () => {
       rows: [{ project_id: 'project-1', token_status: 'active' }],
     });
     findOwnership.mockResolvedValueOnce(ownership('owner/other'));
+    confirmName.mockResolvedValueOnce(false);
 
     await expect(
       repository.findValidationContext('sha256-token', 'owner/repo'),
     ).resolves.toBeNull();
     expect(findLatestSubscription).not.toHaveBeenCalled();
+  });
+
+  it('accepts the new name of a repository that was renamed on GitHub', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{ project_id: 'project-1', token_status: 'active' }],
+    });
+    findOwnership.mockResolvedValueOnce(ownership('owner/old-name'));
+    confirmName.mockResolvedValueOnce(true);
+    findUsers.mockResolvedValueOnce([]);
+    findLatestSubscription.mockResolvedValueOnce(null);
+
+    await expect(
+      repository.findValidationContext('sha256-token', 'owner/new-name'),
+    ).resolves.toMatchObject({ repo_full_name: 'owner/new-name' });
+    expect(confirmName).toHaveBeenCalledWith('project-1', 'owner/new-name');
   });
 
   it('reports no subscription and no internal flag when the owner has neither', async () => {
