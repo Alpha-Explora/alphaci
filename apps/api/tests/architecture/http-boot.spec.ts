@@ -1,3 +1,4 @@
+import type { OpenAPIObject } from '@nestjs/swagger';
 import request from 'supertest';
 
 import type { ProviderReleaserRegistryPort } from '../../src/modules/runtime/application/ports/provider-releaser.port';
@@ -21,6 +22,9 @@ Object.assign(process.env, {
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createHttpApplication } =
   require('../../src/main.js') as typeof import('../../src/main.js');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { createApiDocument } =
+  require('../../src/kernel/http/api-docs/api-document.js') as typeof import('../../src/kernel/http/api-docs/api-document.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { DeploymentStrategyResolver } =
   require('../../src/modules/runtime/domain/deployment-strategy.resolver.js') as typeof import('../../src/modules/runtime/domain/deployment-strategy.resolver.js');
@@ -157,7 +161,44 @@ const { ProjectBranchProtectionService } =
 const { ProjectAuditService } =
   require('../../src/modules/projects/application/audit/project-audit.service.js') as typeof import('../../src/modules/projects/application/audit/project-audit.service.js');
 
+type OperationObject = NonNullable<OpenAPIObject['paths'][string]['post']>;
+
+function bodyReference(body: OperationObject['requestBody']): string | null {
+  const schema =
+    body && 'content' in body ? body.content['application/json']?.schema : null;
+  return schema && '$ref' in schema
+    ? (schema.$ref.split('/').at(-1) ?? null)
+    : null;
+}
+
 describe('HTTP application boot', () => {
+  it('documents the fields of every request body', async () => {
+    const app = await createHttpApplication();
+    await app.init();
+
+    try {
+      const { paths, components } = createApiDocument(app);
+      const bodies = Object.values(paths).flatMap((path) =>
+        Object.values(path as Record<string, OperationObject>).flatMap(
+          ({ requestBody }) => bodyReference(requestBody) ?? [],
+        ),
+      );
+      const undocumented = [...new Set(bodies)].filter((name) => {
+        const schema = components?.schemas?.[name];
+        return (
+          !schema ||
+          !('properties' in schema) ||
+          !Object.keys(schema.properties ?? {}).length
+        );
+      });
+
+      expect(bodies.length).toBeGreaterThan(50);
+      expect(undocumented).toEqual([]);
+    } finally {
+      await app.close();
+    }
+  }, 60_000);
+
   it('initializes the real Express middleware and serves health without a DB', async () => {
     const app = await createHttpApplication();
     await app.init();

@@ -58,8 +58,7 @@ function setup(
   const board = {
     listColumns: jest.fn().mockResolvedValue(options.columns ?? []),
     listStories: jest.fn().mockResolvedValue([storyRow(options.story)]),
-    setColumn: jest.fn().mockResolvedValue(undefined),
-    setAssignee: jest.fn().mockResolvedValue(undefined),
+    saveCard: jest.fn().mockResolvedValue(undefined),
     saveColumns: jest.fn().mockResolvedValue(true),
   };
   const iteration = {
@@ -155,7 +154,9 @@ describe('ProjectBoardService', () => {
       actor,
       { progress: 'done', expectedRowVersion: 3 },
     );
-    expect(board.setColumn).toHaveBeenCalledWith('story-1', 'c-qa');
+    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
+      columnId: 'c-qa',
+    });
   });
 
   it('leaves Progress alone between two columns of one stage', async () => {
@@ -165,7 +166,9 @@ describe('ProjectBoardService', () => {
     });
     await service.updateCard(DP, 'story-1', actor, { columnId: 'c-review' });
     expect(requirements.setProgress).not.toHaveBeenCalled();
-    expect(board.setColumn).toHaveBeenCalledWith('story-1', 'c-review');
+    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
+      columnId: 'c-review',
+    });
   });
 
   it('records a move between columns of one stage, once', async () => {
@@ -212,7 +215,7 @@ describe('ProjectBoardService', () => {
   it('stores no column id while the default columns are in use', async () => {
     const { service, board } = setup();
     await service.updateCard(DP, 'story-1', actor, { columnId: 'in_progress' });
-    expect(board.setColumn).toHaveBeenCalledWith('story-1', null);
+    expect(board.saveCard).toHaveBeenCalledWith('story-1', { columnId: null });
   });
 
   it.each([
@@ -225,7 +228,7 @@ describe('ProjectBoardService', () => {
       service.updateCard(DP, 'story-1', actor, { columnId }),
     ).rejects.toMatchObject({ response: { code } });
     expect(requirements.setProgress).not.toHaveBeenCalled();
-    expect(board.setColumn).not.toHaveBeenCalled();
+    expect(board.saveCard).not.toHaveBeenCalled();
   });
 
   it('changes nothing in a delivered version', async () => {
@@ -233,7 +236,7 @@ describe('ProjectBoardService', () => {
     await expect(
       service.updateCard(DP, 'story-1', actor, { assigneeId: 'qa-1' }),
     ).rejects.toThrow('delivered');
-    expect(board.setAssignee).not.toHaveBeenCalled();
+    expect(board.saveCard).not.toHaveBeenCalled();
     const [card] = (await service.get(DP, 'dev-1')).cards;
     expect(card?.moveStages).toEqual([]);
   });
@@ -241,7 +244,9 @@ describe('ProjectBoardService', () => {
   it('assigns a teammate and tells them', async () => {
     const { service, board, notifications } = setup();
     await service.updateCard(DP, 'story-1', actor, { assigneeId: 'qa-1' });
-    expect(board.setAssignee).toHaveBeenCalledWith('story-1', PEOPLE[1]);
+    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
+      assignee: PEOPLE[1],
+    });
     expect(notifications.record).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 'qa-1',
@@ -255,8 +260,51 @@ describe('ProjectBoardService', () => {
     const { service, board, notifications } = setup();
     await service.updateCard(DP, 'story-1', actor, { assigneeId: 'dev-1' });
     await service.updateCard(DP, 'story-1', actor, { assigneeId: null });
-    expect(board.setAssignee).toHaveBeenLastCalledWith('story-1', null);
+    expect(board.saveCard).toHaveBeenLastCalledWith('story-1', {
+      assignee: null,
+    });
     expect(notifications.record).not.toHaveBeenCalled();
+  });
+
+  it('moves and assigns in one save', async () => {
+    const { service, board } = setup({ columns: OWN_COLUMNS });
+    await service.updateCard(DP, 'story-1', actor, {
+      columnId: 'c-build',
+      assigneeId: 'qa-1',
+    });
+    expect(board.saveCard).toHaveBeenCalledTimes(1);
+    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
+      columnId: 'c-build',
+      assignee: PEOPLE[1],
+    });
+  });
+
+  it.each([
+    ['the assignee', { columnId: 'c-qa', assigneeId: 'stranger' }],
+    ['the column', { columnId: 'c-done', assigneeId: 'qa-1' }],
+  ])('changes nothing when %s is refused', async (_part, change) => {
+    const { service, board, requirements, audit, notifications } = setup({
+      columns: OWN_COLUMNS,
+    });
+    await expect(
+      service.updateCard(DP, 'story-1', actor, change),
+    ).rejects.toMatchObject({ status: expect.any(Number) as number });
+    expect(requirements.setProgress).not.toHaveBeenCalled();
+    expect(board.saveCard).not.toHaveBeenCalled();
+    expect(audit.recordBestEffort).not.toHaveBeenCalled();
+    expect(notifications.record).not.toHaveBeenCalled();
+  });
+
+  it('leaves the card alone when someone else changed the story first', async () => {
+    const { service, board, requirements } = setup({ columns: OWN_COLUMNS });
+    requirements.setProgress.mockRejectedValue(new Error('stale'));
+    await expect(
+      service.updateCard(DP, 'story-1', actor, {
+        columnId: 'c-qa',
+        assigneeId: 'qa-1',
+      }),
+    ).rejects.toThrow('stale');
+    expect(board.saveCard).not.toHaveBeenCalled();
   });
 
   it('refuses an assignee outside the Project team', async () => {

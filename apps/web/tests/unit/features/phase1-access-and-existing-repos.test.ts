@@ -9,7 +9,7 @@ import {
   buildSetupExistingRepoPayload,
   existingRepoFiling,
 } from '@/features/workflows/studio/model/studio-command-payloads';
-import { importRepositoriesHref } from '@/features/groups/model/add-repository-rules';
+import { importRepositoriesHref } from '@/features/groups/model/repository-links';
 import { actingQaRole, parseSpecialAccess } from '@/shared/api/special-access';
 import { promotionWire } from './checklists/qa-promotion-fixtures';
 

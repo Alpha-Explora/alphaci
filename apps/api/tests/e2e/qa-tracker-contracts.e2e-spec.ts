@@ -237,6 +237,18 @@ describe('QA release-tracker response contracts', () => {
       .send({ columnId: 'done' })
       .expect(expectStatus(403));
 
+    await agent
+      .patch(base + '/cards/' + story.id)
+      .send({
+        columnId: 'todo',
+        assigneeId: '00000000-0000-4000-8000-000000000000',
+      })
+      .expect(expectStatus(400));
+    expect(cardOf(await read())).toMatchObject({
+      columnId: 'in_progress',
+      assignee: { id: userId },
+    });
+
     const [todo, building, inQa, done] = initial.columns;
     const saved = conforms(
       'PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns',

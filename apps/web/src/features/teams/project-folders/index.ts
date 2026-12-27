@@ -15,7 +15,4 @@ export type {
   ProjectFoldersSnapshot,
   RepoRole,
 } from './model/project-folder-types';
-export {
-  createRepositoryHref,
-  folderLandingProjectId,
-} from './model/project-folder-rules';
+export { folderLandingProjectId } from './model/project-folder-rules';

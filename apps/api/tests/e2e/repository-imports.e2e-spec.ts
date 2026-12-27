@@ -187,7 +187,12 @@ describe('Adding existing repositories', () => {
       deliveryProjectId: added.deliveryProjectId,
     }).expect(expectStatus(200));
     expect(again.body).toMatchObject({
-      items: [{ error: 'This repository is already in AlphaCI.' }],
+      items: [
+        {
+          code: 'REPOSITORY_ALREADY_ADDED',
+          error: 'This repository is already in AlphaCI.',
+        },
+      ],
     });
     expect(
       e2e.externalCalls.filter(

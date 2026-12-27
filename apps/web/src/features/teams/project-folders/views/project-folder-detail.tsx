@@ -7,6 +7,7 @@ import { PageTitle } from '@/shared/layout/page-strip';
 import { ProjectStories } from '@/features/checklists/board';
 import {
   canManageProjectMembers,
+  createRepositoryHref,
   importRepositoriesHref,
   PROJECT_MEMBERS_ANCHOR,
   projectStatusLabel,
@@ -17,7 +18,6 @@ import type { RenameArchiveViewModel } from '@/features/groups/rename-archive';
 
 import {
   FEATURES_REQUIRED_NOTE,
-  createRepositoryHref,
   emptyRepositoriesCopy,
   folderBoardHref,
   folderFeatureGate,

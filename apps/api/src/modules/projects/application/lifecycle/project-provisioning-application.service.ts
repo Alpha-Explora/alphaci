@@ -59,6 +59,7 @@ import {
   type ProjectRequirementsReadinessPort,
 } from '#kernel/ports/project-requirements-readiness.port';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
+import { refusedRepository } from '../repository-import/import-refusals';
 import { WorkflowFragmentRegistry } from '#kernel/ports/workflow-fragment.port';
 import { validateProjectEnvironmentDefinitions } from '../../domain/project-environment.policy';
 import { environmentTargetsProblem } from '../../domain/environment-deployment-targets.policy';
@@ -461,13 +462,16 @@ export class ProjectProvisioningApplicationService {
         items.length > 0,
       );
       deliveryProjectId ??= created?.deliveryProjectId ?? null;
-      items.push({
-        repoFullName: repository.fullName,
-        projectId: created?.row.id ?? null,
-        error: created
-          ? null
-          : 'This repository could not be added. Try it again.',
-      });
+      items.push(
+        created
+          ? {
+              repoFullName: repository.fullName,
+              projectId: created.row.id,
+              code: null,
+              error: null,
+            }
+          : refusedRepository(repository.fullName, 'REPOSITORY_NOT_ADDED'),
+      );
     }
     return { deliveryProjectId, items };
   }

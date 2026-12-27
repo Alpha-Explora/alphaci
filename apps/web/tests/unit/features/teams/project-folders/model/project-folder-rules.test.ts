@@ -1,7 +1,7 @@
+import { createRepositoryHref } from '../../../../../../src/features/groups';
 import {
   accessLossFrom,
   createErrorMessage,
-  createRepositoryHref,
   deleteConfirmMatches,
   deleteErrorMessage,
   deleteNoticeText,

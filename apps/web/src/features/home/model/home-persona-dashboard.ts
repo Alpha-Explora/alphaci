@@ -1,4 +1,4 @@
-import { createRepositoryHref } from '@/features/teams/project-folders';
+import { createRepositoryHref } from '@/features/groups';
 
 import {
   failedOrBlockedCount,

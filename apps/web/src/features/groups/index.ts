@@ -77,4 +77,7 @@ export {
   useGroupSystemRouteViewModel,
 } from './view-models/use-group-route-view-model';
 export { useGroupViewModel } from './view-models/use-group-view-model';
-export { importRepositoriesHref } from './model/add-repository-rules';
+export {
+  createRepositoryHref,
+  importRepositoriesHref,
+} from './model/repository-links';

@@ -19,6 +19,8 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** Overview starts at the environments, with Clone beside them. The repository, status and version line above the tabs is gone. A setup problem or an external repository still shows a badge.
 - **Hosting:** A service suspended on Render reads Suspended, with the reason, in place of Live. Its logs open on the last 30 days, the most Render returns, in place of an error.
 - **Board:** A picked due date shows and saves at once. A High story says so on its card. Letting go of a story no longer leaves a gap in the column.
+- **Board:** Moving and assigning a story together is one save. When one part is refused, nothing changes.
+- **Projects:** A Project's own page opens the Create repository wizard. The separate, shorter form there is gone.
 - **Projects:** Creating a repository takes three steps, Repository, Hosting and Review, across the whole page. Shared defaults and Generate YAML only are gone from the wizard.
 - **Hosting:** The wizard takes the uat and the Production value of each variable together. Production values for a Vercel app are now saved. They were dropped without a message.
 - **Hosting:** Adding a service is one form across the page. The provider follows the repository's stack, and setup errors show in red.

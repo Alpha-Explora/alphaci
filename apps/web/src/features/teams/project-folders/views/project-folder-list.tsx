@@ -4,12 +4,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { requirementCountLabel } from '@/features/checklists';
+import { createRepositoryHref } from '@/features/groups';
 import type { RenameArchiveViewModel } from '@/features/groups/rename-archive';
 import { LoadingRows } from '@/features/groups/workspace';
 import type { AppRole } from '@/shared/api/contracts';
 
 import {
-  createRepositoryHref,
   emptyProjectsCopy,
   folderFeatureGate,
   folderBoardHref,
