@@ -3,8 +3,6 @@ import type {
   CreateDeliveryProjectRequest,
   CreateGroupRequest,
   AddGroupMemberRequest,
-  CreateRepositoryRequest,
-  CreatedRepositoryResponse,
   DeliveryProject,
   GroupActivityQuery,
   GroupActivityResponse,
@@ -212,16 +210,6 @@ export function reopenDeliveryProject(
   return request<DeliveryProject>(
     `/delivery-projects/${enc(deliveryProjectId)}/reopen`,
     { method: 'POST' },
-  );
-}
-
-export function createRepository(
-  deliveryProjectId: string,
-  payload: CreateRepositoryRequest,
-): Promise<CreatedRepositoryResponse> {
-  return request<CreatedRepositoryResponse>(
-    `/delivery-projects/${enc(deliveryProjectId)}/repositories`,
-    { method: 'POST', body: JSON.stringify(payload) },
   );
 }
 

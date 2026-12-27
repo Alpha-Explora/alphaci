@@ -3,6 +3,7 @@
 import './delivery-project.css';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import {
   useGroupDeliveryProjectRouteViewModel,
   type HierarchyRepository,
@@ -26,10 +27,13 @@ import { ProjectStories } from '@/features/checklists/board';
 
 import { useDeliveryProjectViewModel } from '../view-models/use-delivery-project-view-model';
 import type { AppRole } from '@/shared/api/contracts';
-import { CreateRepositoryDialog } from './create-repository-dialog';
 import { ProjectMembersSection } from '../../project-members';
 import { groupDisplayName } from '../../model/groups-rules';
 import { canManageProjectMembers } from '../../model/project-members-rules';
+import {
+  createRepositoryHref,
+  importRepositoriesHref,
+} from '../../model/repository-links';
 
 function HierarchyNotReady({
   crumb,
@@ -64,7 +68,7 @@ function emptyRepositoriesMessage(
   appRole: AppRole | null,
 ): string {
   if (canCreate)
-    return 'Add a repository to provision a GitHub repo with its pipeline and hosting.';
+    return 'Create a repository with its pipeline and hosting, or add one you already have.';
   if (canManageProjectMembers(appRole))
     return 'No repositories in this Project yet. Developers add them.';
   return "You don't have access to any repositories in this delivery project yet.";
@@ -140,13 +144,20 @@ function DeliveryProjectDetail({
 
   const project = vm.project;
   const createButton = vm.canCreateRepository ? (
-    <button
-      type="button"
-      className="primary-button"
-      onClick={() => vm.setDialogOpen(true)}
-    >
-      Add repository
-    </button>
+    <span className="delivery-project-add">
+      <Link
+        className="ghost-button"
+        href={importRepositoriesHref(groupId, project.id)}
+      >
+        Add existing
+      </Link>
+      <Link
+        className="primary-button"
+        href={createRepositoryHref(groupId, project.id)}
+      >
+        Create repository
+      </Link>
+    </span>
   ) : undefined;
 
   return (
@@ -217,15 +228,6 @@ function DeliveryProjectDetail({
             />
           </div>
         </>
-      ) : null}
-
-      {vm.canCreateRepository ? (
-        <CreateRepositoryDialog
-          open={vm.dialogOpen}
-          deliveryProjectId={project.id}
-          onClose={() => vm.setDialogOpen(false)}
-          onCreated={vm.prependRepository}
-        />
       ) : null}
     </>
   );

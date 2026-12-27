@@ -1,6 +1,5 @@
 export type {
   AddGroupMemberRequest,
-  CreatedRepositoryResponse,
   DeliveryProject,
   DeliveryProjectMember,
   DeliveryProjectMemberKind,

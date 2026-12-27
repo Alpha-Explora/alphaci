@@ -1,4 +1,4 @@
-import { createRepositoryHref } from '@/features/teams/project-folders';
+import { createRepositoryHref } from '@/features/groups';
 
 import { newProjectHref } from './home-rules';
 import { homePersonaFor } from './home-persona-rules';

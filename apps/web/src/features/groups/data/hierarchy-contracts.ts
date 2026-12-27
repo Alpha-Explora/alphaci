@@ -1,7 +1,6 @@
 import type {
   AppRole,
   ConfigurationEnvironmentScope,
-  DeploymentProvisioningRequest,
   GithubAccessSyncState,
   HierarchyDeliveryProject,
   HierarchyGroup,
@@ -20,7 +19,6 @@ export type {
   ConfigurationEnvironmentScope,
   ConfigurationItemMetadata,
   ConfigurationWriteResponse,
-  CreatedRepositoryResponse,
   DeliveryProjectMember,
   DeliveryProjectMemberKind,
   GroupActivityGithubLink,
@@ -42,7 +40,6 @@ export type {
   RepositoryAccessStatusResponse,
   RepositoryAssignment,
   RepositoryConfigurationResponse,
-  RepositoryHostingFailure,
   DirectoryEntry as InternalUserDirectoryEntry,
 } from '@/shared/api/contracts';
 
@@ -153,21 +150,6 @@ export interface CreateDeliveryProjectRequest {
 export interface UpdateDeliveryProjectRequest {
   name?: string;
   description?: string;
-}
-
-export interface CreateRepositoryRequest {
-  name: string;
-  projectTypeId: string;
-  visibility?: 'private' | 'public';
-  workflowRecipeId?: string;
-  serviceName?: string;
-  repoShape?: 'standalone' | 'mono';
-  servicePath?: string;
-  nodeVersion?: string;
-  coverageThreshold?: number;
-  tests?: Partial<Record<string, boolean>>;
-  outputFileName?: string;
-  deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
 export interface CreateAssignmentRequest {

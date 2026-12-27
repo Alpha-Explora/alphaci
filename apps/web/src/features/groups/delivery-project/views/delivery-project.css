@@ -17,3 +17,9 @@
   letter-spacing: 0;
   white-space: nowrap;
 }
+
+.delivery-project-add {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

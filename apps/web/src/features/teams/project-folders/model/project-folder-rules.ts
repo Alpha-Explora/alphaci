@@ -200,15 +200,6 @@ export function studioLinkFor(
   };
 }
 
-export function createRepositoryHref(
-  groupId: string,
-  deliveryProjectId?: string,
-): string {
-  const params = new URLSearchParams({ tab: 'setup', group: groupId });
-  if (deliveryProjectId) params.set('project', deliveryProjectId);
-  return `/workflows?${params.toString()}`;
-}
-
 export const EMPTY_PROJECTS_CREATOR_LINE =
   'Create the first Project for this team.';
 export const EMPTY_PROJECTS_DEVELOPER_LINE = NO_PROJECT_YET_MESSAGE;

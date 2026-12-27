@@ -35,9 +35,6 @@ export interface DeliveryProjectViewModel {
   reopen: () => Promise<void>;
   appRole: AppRole | null;
   qaEnabled: boolean;
-  dialogOpen: boolean;
-  setDialogOpen: (open: boolean) => void;
-  prependRepository: (repository: HierarchyRepository) => void;
 }
 
 function availableProjectActions(
@@ -59,7 +56,6 @@ export function useDeliveryProjectViewModel(
   groupId: string,
   deliveryProjectId: string,
 ): DeliveryProjectViewModel {
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [reopening, setReopening] = useState(false);
   const [reopenError, setReopenError] = useState<string | null>(null);
   const { session } = useAuthSession();
@@ -119,9 +115,5 @@ export function useDeliveryProjectViewModel(
       qaChecklistsEnabled &&
       Boolean(appRole) &&
       projectResource.data?.canAccessQa !== false,
-    dialogOpen,
-    setDialogOpen,
-    prependRepository: (repository) =>
-      reposResource.setData((current) => [repository, ...(current ?? [])]),
   };
 }
