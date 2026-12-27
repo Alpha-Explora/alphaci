@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 269 current API routes."
+description: "Generated inventory of the 266 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **269 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **266 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -87,8 +87,6 @@ The current compiled API exposes **269 routes** under the global `/api/v1` prefi
 - `GET /api/v1/github/app/install-url`
 - `GET /api/v1/github/installations/accounts`
 - `GET /api/v1/github/installations/repos`
-- `GET /api/v1/github/repos`
-- `GET /api/v1/github/token-scopes`
 - `GET /api/v1/groups`
 - `GET /api/v1/groups/{groupId}`
 - `GET /api/v1/groups/{groupId}/activity`
@@ -220,7 +218,6 @@ The current compiled API exposes **269 routes** under the global `/api/v1` prefi
 - `POST /api/v1/existing-repos/setup-pr`
 - `POST /api/v1/feedback`
 - `POST /api/v1/github/installations`
-- `POST /api/v1/github/repos`
 - `POST /api/v1/github/webhooks`
 - `POST /api/v1/groups`
 - `POST /api/v1/groups/{groupId}/archive`

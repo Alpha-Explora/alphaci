@@ -1387,18 +1387,25 @@ describe('GithubService', () => {
     });
   });
 
-  describe('listRepos', () => {
+  describe('getRepo', () => {
     it('returns a mapped repository by owner and name', async () => {
       fetchMock.mockResolvedValueOnce({
         ok: true,
-        json: async () => makeRepo({ default_branch: 'master' }),
+        json: async () =>
+          makeRepo({ default_branch: 'master', description: null }),
       });
 
       await expect(
         service.getRepo('gh-token', 'user', 'my-repo'),
-      ).resolves.toMatchObject({
+      ).resolves.toEqual({
+        id: 1,
+        name: 'my-repo',
         fullName: 'user/my-repo',
+        private: false,
+        description: null,
         defaultBranch: 'master',
+        htmlUrl: 'https://github.com/user/my-repo',
+        updatedAt: '2026-01-01T00:00:00Z',
       });
 
       expect(fetchMock).toHaveBeenCalledWith(
@@ -1409,77 +1416,6 @@ describe('GithubService', () => {
           }),
         }),
       );
-    });
-
-    it('returns mapped repos on success', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [makeRepo()],
-      });
-
-      const result = await service.listRepos('gh-token');
-
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('api.github.com/user/repos'),
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: 'Bearer gh-token',
-          }),
-        }),
-      );
-
-      expect(result).toEqual([
-        {
-          id: 1,
-          name: 'my-repo',
-          fullName: 'user/my-repo',
-          private: false,
-          description: 'A test repo',
-          defaultBranch: 'main',
-          htmlUrl: 'https://github.com/user/my-repo',
-          updatedAt: '2026-01-01T00:00:00Z',
-        },
-      ]);
-    });
-
-    it('returns empty array when response is not ok', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: false,
-        json: async () => ({ message: 'Unauthorized' }),
-      });
-
-      const result = await service.listRepos('bad-token');
-      expect(result).toEqual([]);
-    });
-
-    it('maps null description correctly', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [makeRepo({ description: null })],
-      });
-
-      const result = await service.listRepos('gh-token');
-      expect(result[0]?.description).toBeNull();
-    });
-
-    it('maps private repos correctly', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [makeRepo({ private: true })],
-      });
-
-      const result = await service.listRepos('gh-token');
-      expect(result[0]?.private).toBe(true);
-    });
-
-    it('returns empty array for empty response', async () => {
-      fetchMock.mockResolvedValueOnce({
-        ok: true,
-        json: async () => [],
-      });
-
-      const result = await service.listRepos('gh-token');
-      expect(result).toEqual([]);
     });
   });
 

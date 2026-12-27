@@ -251,9 +251,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'linkInstallation', method: 'POST' },
         { handler: 'listLinkedRepos', method: 'GET' },
         { handler: 'listInstallationAccounts', method: 'GET' },
-        { handler: 'tokenScopes', method: 'GET' },
-        { handler: 'repos', method: 'GET' },
-        { handler: 'createRepo', method: 'POST' },
       ],
     },
     'src/modules/platform-ops/feedback/api/feedback.controller.ts': {

@@ -66,8 +66,6 @@ GET /api/v1/feedback/me
 GET /api/v1/github/app/install-url
 GET /api/v1/github/installations/accounts
 GET /api/v1/github/installations/repos
-GET /api/v1/github/repos
-GET /api/v1/github/token-scopes
 GET /api/v1/groups
 GET /api/v1/groups/{groupId}
 GET /api/v1/groups/{groupId}/activity
@@ -199,7 +197,6 @@ POST /api/v1/existing-repos/discover
 POST /api/v1/existing-repos/setup-pr
 POST /api/v1/feedback
 POST /api/v1/github/installations
-POST /api/v1/github/repos
 POST /api/v1/github/webhooks
 POST /api/v1/groups
 POST /api/v1/groups/{groupId}/archive

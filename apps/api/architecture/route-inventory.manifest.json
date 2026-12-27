@@ -1,11 +1,11 @@
 {
-  "routeCount": 269,
+  "routeCount": 266,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "3a0d7251ef90a2e0eb4d4e33aa88d4a18bba40178cfcdda4001db064e4ba29b6",
+  "referenceSha256": "d62231bc91c3ba657133cfc1742ecf2eb89975a3897f224bf7bf358dc92e593d",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "3a0d7251ef90a2e0eb4d4e33aa88d4a18bba40178cfcdda4001db064e4ba29b6",
+  "baselineSha256": "d62231bc91c3ba657133cfc1742ecf2eb89975a3897f224bf7bf358dc92e593d",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -408,6 +408,14 @@
       "reason": "Retired the second way to create a repository in a Project: the wizard sends the Project with POST /projects or POST /projects/setup.",
       "removedRoutes": [
         "POST /api/v1/delivery-projects/{deliveryProjectId}/repositories"
+      ]
+    },
+    {
+      "reason": "Retired the GitHub repository list, create and token check routes: repositories are created inside a Project, the import lists existing ones, and no screen used the token check.",
+      "removedRoutes": [
+        "GET /api/v1/github/repos",
+        "GET /api/v1/github/token-scopes",
+        "POST /api/v1/github/repos"
       ]
     }
   ]

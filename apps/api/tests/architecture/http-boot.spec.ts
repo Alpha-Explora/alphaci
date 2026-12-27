@@ -83,7 +83,6 @@ const { PROJECT_REQUIREMENTS_READINESS } =
 const { ProjectRequirementsReadinessAdapter } =
   require('../../src/modules/projects/application/qa-checklists/project-requirements-readiness.adapter.js') as typeof import('../../src/modules/projects/application/qa-checklists/project-requirements-readiness.adapter.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { ProjectFoldersService } =
   require('../../src/modules/identity-access/hierarchy/application/project-folders.service.js') as typeof import('../../src/modules/identity-access/hierarchy/application/project-folders.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -142,9 +141,6 @@ const { AssignmentsService } =
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { ExistingReposService } =
   require('../../src/modules/projects/application/existing-repos/existing-repos.service.js') as typeof import('../../src/modules/projects/application/existing-repos/existing-repos.service.js');
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { GithubController } =
-  require('../../src/modules/pipelines/github/api/github.controller.js') as typeof import('../../src/modules/pipelines/github/api/github.controller.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { DEPLOYMENT_PROJECT_REFERENCE_LOOKUP } =
   require('../../src/kernel/ports/deployment-runtime.port.js') as typeof import('../../src/kernel/ports/deployment-runtime.port.js');
@@ -658,7 +654,6 @@ describe('HTTP application boot', () => {
     ['RepoConfigBrokerService', () => RepoConfigBrokerService],
     ['AssignmentsService', () => AssignmentsService],
     ['ExistingReposService', () => ExistingReposService],
-    ['GithubController', () => GithubController],
   ] as const)(
     'gives %s the real APP_ROLE_LOOKUP, not a silently-undefined optional',
     async (_name, target) => {

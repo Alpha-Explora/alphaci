@@ -10,7 +10,6 @@ import {
   notFound,
   unavailable,
 } from '#kernel/http/coded-errors';
-import type { CreateRepoDto } from '../api/dto/create-repo.dto';
 import {
   type GitHubInstallationRepositories,
   type GitHubRepo,
@@ -53,6 +52,12 @@ const READ_PERMISSIONS: ReadonlySet<string> = new Set([
   'write',
   'admin',
 ]);
+
+interface NewRepository {
+  repoName: string;
+  description?: string;
+  private: boolean;
+}
 
 export class GithubRepositoriesClient {
   constructor(
@@ -220,26 +225,6 @@ export class GithubRepositoriesClient {
     return READ_PERMISSIONS.has(payload.permission ?? '');
   }
 
-  async listRepos(accessToken: string): Promise<GitHubRepo[]> {
-    const response = await this.http.fetchWithRetry(
-      'https://api.github.com/user/repos?per_page=100&sort=updated&type=all',
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'cicd-workflow-product',
-        },
-      },
-    );
-
-    if (!response.ok) {
-      return [];
-    }
-
-    const payload = (await response.json()) as GitHubRepoResponse[];
-    return payload.map((repo) => this.toRepo(repo));
-  }
-
   async getRepo(
     accessToken: string,
     owner: string,
@@ -282,7 +267,7 @@ export class GithubRepositoriesClient {
 
   async createRepo(
     accessToken: string,
-    dto: CreateRepoDto,
+    dto: NewRepository,
     ownerLogin?: string,
   ): Promise<{
     repoUrl: string;
@@ -304,7 +289,7 @@ export class GithubRepositoriesClient {
 
   private async createRepoForOrg(
     accessToken: string,
-    dto: CreateRepoDto,
+    dto: NewRepository,
     orgLogin: string,
   ): Promise<{
     repoUrl: string;
