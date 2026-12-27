@@ -29,6 +29,11 @@ export interface BoardStoryRow {
   test_case_count: number;
 }
 
+export interface BoardCardChange {
+  columnId?: string | null;
+  assignee?: { id: string; login: string | null } | null;
+}
+
 export interface SaveBoardColumnsInput {
   deliveryProjectId: string;
   storedIds: readonly string[];
@@ -111,33 +116,32 @@ export class ProjectBoardRepository {
     return result.rows;
   }
 
-  async setColumn(itemId: string, columnId: string | null): Promise<void> {
+  async saveCard(itemId: string, change: BoardCardChange): Promise<void> {
+    const setsColumn = change.columnId !== undefined;
+    const setsAssignee = change.assignee !== undefined;
+    if (!setsColumn && !setsAssignee) return;
     await this.databaseService.query(
       `
-        INSERT INTO projects.project_board_cards (item_id, column_id)
-        VALUES ($1, $2)
-        ON CONFLICT (item_id)
-          DO UPDATE SET column_id = EXCLUDED.column_id, updated_at = NOW();
-      `,
-      [itemId, columnId],
-    );
-  }
-
-  async setAssignee(
-    itemId: string,
-    assignee: { id: string; login: string | null } | null,
-  ): Promise<void> {
-    await this.databaseService.query(
-      `
-        INSERT INTO projects.project_board_cards
-          (item_id, assignee_id, assignee_login)
-        VALUES ($1, $2, $3)
+        INSERT INTO projects.project_board_cards AS card
+          (item_id, column_id, assignee_id, assignee_login)
+        VALUES ($1, $2, $3, $4)
         ON CONFLICT (item_id) DO UPDATE SET
-          assignee_id = EXCLUDED.assignee_id,
-          assignee_login = EXCLUDED.assignee_login,
+          column_id =
+            CASE WHEN $5 THEN EXCLUDED.column_id ELSE card.column_id END,
+          assignee_id =
+            CASE WHEN $6 THEN EXCLUDED.assignee_id ELSE card.assignee_id END,
+          assignee_login =
+            CASE WHEN $6 THEN EXCLUDED.assignee_login ELSE card.assignee_login END,
           updated_at = NOW();
       `,
-      [itemId, assignee?.id ?? null, assignee?.login ?? null],
+      [
+        itemId,
+        change.columnId ?? null,
+        change.assignee?.id ?? null,
+        change.assignee?.login ?? null,
+        setsColumn,
+        setsAssignee,
+      ],
     );
   }
 
