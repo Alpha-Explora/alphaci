@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 262 current API routes."
+description: "Generated inventory of the 265 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **262 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **265 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -144,6 +144,7 @@ The current compiled API exposes **262 routes** under the global `/api/v1` prefi
 - `GET /api/v1/projects/{projectId}/workspace/visual`
 - `GET /api/v1/projects/{projectId}/workspace/visual/image`
 - `GET /api/v1/provider-connections`
+- `GET /api/v1/pull-request-reviews/waiting`
 - `GET /api/v1/qa-attachments/content`
 - `GET /api/v1/qa-checklists/{id}`
 - `GET /api/v1/repositories/{repositoryId}`
@@ -255,6 +256,7 @@ The current compiled API exposes **262 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/{projectId}/workspace/browser-tests`
 - `POST /api/v1/projects/{projectId}/workspace/pull-requests`
 - `POST /api/v1/projects/{projectId}/workspace/pull-requests/{number}/merge`
+- `POST /api/v1/projects/{projectId}/workspace/pull-requests/{number}/review`
 - `POST /api/v1/projects/{projectId}/workspace/visual/approve`
 - `POST /api/v1/provider-connections`
 - `POST /api/v1/repositories/{repositoryId}/archive`
@@ -277,6 +279,7 @@ The current compiled API exposes **262 routes** under the global `/api/v1` prefi
 - `POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke`
 - `PUT /api/v1/ci/releases/{releaseId}/manifest`
 - `PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns`
+- `PUT /api/v1/delivery-projects/{deliveryProjectId}/dev-lead`
 - `PUT /api/v1/projects/{projectId}/deployment-targets/{targetId}/environment`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/secrets/{secretName}`
 - `PUT /api/v1/repositories/{repositoryId}/configuration/variables/{variableName}`

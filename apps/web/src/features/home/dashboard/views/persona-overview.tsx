@@ -128,7 +128,9 @@ export function PersonaOverview({
   runs,
   historyCount,
   reduced,
+  reviews,
 }: Readonly<{
+  reviews?: ReactNode;
   layout: HomeLayout;
   data: PersonaDashboard;
   states: HomeSectionStates;
@@ -164,6 +166,7 @@ export function PersonaOverview({
       />
       <div className="dashboard-main-grid">
         <div className="home-main-col">
+          {reviews}
           {layout.main.map((id, index) => (
             <Fragment key={id}>
               {BLOCKS[id]({ ...base, order: 2 + index })}

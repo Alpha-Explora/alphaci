@@ -15,12 +15,14 @@ import {
   addProjectMember,
   getProjectMembers,
   removeProjectMember,
+  setProjectDevLead,
   syncProjectMembers,
 } from '../../data/project-members-api';
 import {
   addedMessage,
   apiErrorCode,
   canManageProjectMembers,
+  devLeadMessage,
   eligibleProjectMemberCandidates,
   memberDisplayName,
   projectMemberErrorMessage,
@@ -28,7 +30,7 @@ import {
   resyncedMessage,
 } from '../../model/project-members-rules';
 
-type Busy = 'add' | 'remove' | 'sync' | null;
+type Busy = 'add' | 'remove' | 'sync' | 'dev-lead' | null;
 
 function memberListStatus(state: ResourceState, count: number): ResourceState {
   if (state === 'empty' || state === 'ready') {
@@ -63,6 +65,7 @@ export interface ProjectMembersViewModel {
   confirmRemove: () => Promise<void>;
 
   resync: () => Promise<void>;
+  changeDevLead: (member: DeliveryProjectMember) => Promise<void>;
 }
 
 interface Feedback {
@@ -252,6 +255,26 @@ export function useProjectMembersViewModel(input: {
     }
   }
 
+  async function changeDevLead(member: DeliveryProjectMember) {
+    const isDevLead = !member.isDevLead;
+    setBusy('dev-lead');
+    try {
+      const response = await setProjectDevLead(
+        deliveryProjectId,
+        isDevLead ? member.userId : null,
+      );
+      resource.setData(() => response.items);
+      setFeedback({ notice: devLeadMessage(member, isDevLead), error: null });
+    } catch (cause) {
+      setFeedback({
+        notice: null,
+        error: projectMemberErrorMessage(cause, 'dev-lead'),
+      });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return {
     visible:
       canManage &&
@@ -280,5 +303,6 @@ export function useProjectMembersViewModel(input: {
     cancelRemove: () => setRemoveTarget(null),
     confirmRemove,
     resync,
+    changeDevLead,
   };
 }

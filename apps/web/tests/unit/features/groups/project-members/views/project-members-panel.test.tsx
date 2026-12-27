@@ -6,6 +6,7 @@ import { useProjectMembersViewModel } from '../../../../../../src/features/group
 import {
   addProjectMember,
   getProjectMembers,
+  setProjectDevLead,
 } from '../../../../../../src/features/groups/data/project-members-api';
 import { groupsRepository } from '../../../../../../src/features/groups/data/groups-repository';
 import type { AppRole } from '../../../../../../src/shared/api/contracts';
@@ -16,6 +17,7 @@ jest.mock(
     addProjectMember: jest.fn(),
     getProjectMembers: jest.fn(),
     removeProjectMember: jest.fn(),
+    setProjectDevLead: jest.fn(),
     syncProjectMembers: jest.fn(),
   }),
 );
@@ -51,6 +53,7 @@ function Section({ appRole }: Readonly<{ appRole: AppRole | null }>) {
 
 const base = {
   deliveryProjectId: 'dp1',
+  isDevLead: false,
   status: 'active' as const,
   addedBy: 'u-lead',
   createdAt: '2026-10-08T00:00:00Z',
@@ -134,6 +137,32 @@ describe('ProjectMembersPanel', () => {
         '[aria-label="Remove Dana Dev from this Project"]',
       ),
     ).not.toBeNull();
+  });
+
+  it('offers the dev lead role to Developers only, and badges who holds it', async () => {
+    const dana = {
+      ...base,
+      id: 'm1',
+      userId: 'u-dev',
+      memberKind: 'developer' as const,
+      login: 'dana',
+      name: 'Dana Dev',
+    };
+    jest
+      .mocked(setProjectDevLead)
+      .mockResolvedValue({ items: [{ ...dana, isDevLead: true }] });
+    act(() => root.render(<Section appRole="lead" />));
+    await poll(() => text().includes('Quinn QA'));
+    const offers = container.querySelectorAll<HTMLButtonElement>(
+      '[aria-label$="the dev lead"]',
+    );
+    expect(offers).toHaveLength(1);
+    await act(async () => offers[0].click());
+    expect(setProjectDevLead).toHaveBeenCalledWith('dp1', 'u-dev');
+    expect(
+      container.querySelector('.project-members__kind--dev-lead')?.textContent,
+    ).toBe('Dev lead');
+    expect(button('Remove as dev lead')).toBeDefined();
   });
 
   it('hides the re-sync button while sync is stub', async () => {

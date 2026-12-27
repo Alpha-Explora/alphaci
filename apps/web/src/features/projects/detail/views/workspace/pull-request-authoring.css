@@ -613,24 +613,29 @@ input.ws-branch-picker__search:focus-visible {
 
 /* ── Unified / side-by-side ───────────────────────────────────────────── */
 
+.ws-diffview__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .ws-diffmode {
   display: inline-flex;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
+  gap: 0.9rem;
 }
 
 .ws-diffmode__option {
-  padding: 0.25rem 0.65rem;
-  border: 1px solid var(--border-strong);
-  border-radius: 0.45rem;
+  padding: 0.2rem 0;
+  border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 0.75rem;
   cursor: pointer;
 }
 
 .ws-diffmode__option[aria-pressed='true'] {
-  background: var(--bg-elevated);
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -663,70 +668,4 @@ input.ws-branch-picker__search:focus-visible {
 
 .ws-diffline__empty {
   background: var(--bg-elevated);
-}
-
-/* ── Conflicts ────────────────────────────────────────────────────────── */
-
-.ws-conflicts {
-  margin: 0.5rem 0 0.75rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--border-amber);
-  border-radius: 0.6rem;
-  background: var(--accent-amber-light);
-  font-size: 0.8rem;
-}
-
-.ws-conflicts__title {
-  margin: 0 0 0.35rem;
-  font-weight: 700;
-}
-
-.ws-conflicts ul {
-  margin: 0.25rem 0 0.5rem;
-  padding-left: 1.1rem;
-}
-
-.ws-conflicts code {
-  font-family: ui-monospace, sfmono-regular, menlo, monospace;
-}
-
-.ws-conflicts ol {
-  margin: 0.25rem 0 0;
-  padding-left: 1.2rem;
-  color: var(--text-secondary);
-}
-
-/* ── Merge ────────────────────────────────────────────────────────────── */
-
-.ws-mergeaction {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.ws-mergestate {
-  margin: 0;
-  padding: 0.45rem 0.7rem;
-  border-left: 3px solid var(--border-subtle);
-  font-size: 0.85rem;
-  color: var(--text-primary);
-}
-
-.ws-mergestate--ok {
-  border-left-color: var(--success);
-}
-
-.ws-mergestate--caution {
-  border-left-color: var(--warning);
-  background: var(--accent-amber-light);
-}
-
-.ws-mergestate--blocked {
-  border-left-color: var(--danger);
-  background: var(--accent-rose-light);
-}
-
-.ws-mergestate--pending {
-  color: var(--text-secondary);
 }

@@ -30,6 +30,8 @@ export interface PullRequestsViewModel {
   handleCreated: (pr: PullRequestSummary) => void;
   handleMerged: (pullNumber: number) => void;
   handleViewExisting: (pullNumber: number) => void;
+  openPullRequest: (pullNumber: number) => void;
+  closePullRequest: () => void;
 }
 
 export function usePullRequestsViewModel({
@@ -97,6 +99,14 @@ export function usePullRequestsViewModel({
       setFocusNumber(null);
       setComposing(true);
     },
+    openPullRequest: (pullNumber) => {
+      setNotice(null);
+      setFocusNumber(pullNumber);
+    },
+    closePullRequest: () => {
+      setNotice(null);
+      setFocusNumber(null);
+    },
     cancelComposing: () => setComposing(false),
     retry: () => {
       setLoading(true);
@@ -125,26 +135,19 @@ export function usePullRequestsViewModel({
 }
 
 export interface PullRequestFilesViewModel {
-  open: boolean;
   files: PullRequestFile[] | null;
-  loading: boolean;
   error: string | null;
-  toggle: () => void;
   retry: () => void;
 }
 
 export function usePullRequestFilesViewModel({
   projectId,
   pullNumber,
-  focused,
 }: Readonly<{
   projectId: string;
   pullNumber: number;
-  focused: boolean;
 }>): PullRequestFilesViewModel {
-  const [open, setOpen] = useState(focused);
   const [files, setFiles] = useState<PullRequestFile[] | null>(null);
-  const [loading, setLoading] = useState(focused);
   const [error, setError] = useState<string | null>(null);
   const requests = useLatestRequestSequence();
 
@@ -156,32 +159,18 @@ export function usePullRequestFilesViewModel({
       })
       .catch(() => {
         if (lease.isCurrent()) setError('The changed files could not be read.');
-      })
-      .finally(() => {
-        if (lease.isCurrent()) setLoading(false);
       });
+    return lease.cancel;
   }, [projectId, pullNumber, requests]);
 
-  const loadFiles = useCallback(() => {
-    setLoading(true);
-    setError(null);
-    fetchFiles();
-  }, [fetchFiles]);
-
-  useEffect(() => {
-    if (focused) fetchFiles();
-  }, [focused, fetchFiles]);
+  useEffect(() => fetchFiles(), [fetchFiles]);
 
   return {
-    open,
     files,
-    loading,
     error,
-    toggle: () => {
-      const next = !open;
-      setOpen(next);
-      if (next && files === null && !loading) loadFiles();
+    retry: () => {
+      setError(null);
+      fetchFiles();
     },
-    retry: loadFiles,
   };
 }

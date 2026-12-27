@@ -10,6 +10,7 @@ import {
   getProjectPullRequestFiles,
   getProjectPullRequestDetail,
   mergeProjectPullRequest,
+  reviewProjectPullRequest,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 
 jest.mock(
@@ -22,6 +23,7 @@ jest.mock(
     getProjectPullRequestFiles: jest.fn(),
     getProjectPullRequestDetail: jest.fn(),
     mergeProjectPullRequest: jest.fn(),
+    reviewProjectPullRequest: jest.fn(),
     getProjectJobLog: jest.fn(),
   }),
 );
@@ -78,7 +80,7 @@ describe('PullRequestsTab review panel', () => {
         />,
       );
     });
-    const toggle = host.querySelector<HTMLButtonElement>('.ws-pr__head');
+    const toggle = host.querySelector<HTMLButtonElement>('.pull-row');
     await act(async () => toggle?.click());
   }
 
@@ -145,6 +147,7 @@ describe('PullRequestsTab review panel', () => {
         },
       ],
       viewerIsAuthor: true,
+      review: null,
       conflicts: null,
     });
     mockedMerge.mockResolvedValue({
@@ -161,25 +164,24 @@ describe('PullRequestsTab review panel', () => {
     jest.clearAllMocks();
   });
 
-  it('filters pull requests from a state dropdown', async () => {
+  it('goes back to the list and filters it by state', async () => {
     await render();
 
-    const stateFilter = host.querySelector<HTMLSelectElement>(
-      'select[aria-label="Pull request state"]',
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.pull-back')?.click(),
     );
-    expect(stateFilter).not.toBeNull();
-    expect(
-      Array.from(stateFilter!.options, (option) => option.textContent),
-    ).toEqual(['Open', 'Closed', 'All']);
-
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(
-        HTMLSelectElement.prototype,
-        'value',
-      )?.set;
-      setter?.call(stateFilter, 'closed');
-      stateFilter?.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const states = [
+      ...host.querySelectorAll<HTMLButtonElement>(
+        '[aria-label="Pull request state"] button',
+      ),
+    ];
+    expect(states.map((item) => item.textContent)).toEqual([
+      'Open',
+      'Closed',
+      'All',
+    ]);
+    expect(states[0]).toHaveAttribute('aria-pressed', 'true');
+    await act(async () => states[1].click());
 
     expect(mockedList).toHaveBeenLastCalledWith('p1', 'closed');
   });
@@ -213,21 +215,20 @@ describe('PullRequestsTab review panel', () => {
     expect(host.textContent).not.toContain('details ↗');
   });
 
-  it('lays the merge state and the merge action out as one Merge block under the checks', async () => {
+  it('opens one pull request at a time, with the decision beside its checks and files', async () => {
     await render();
 
-    const merge = host.querySelector<HTMLElement>('.ws-merge');
-    expect(merge?.querySelector('.ws-merge__title')?.textContent).toBe('Merge');
-    expect(merge?.querySelector('.ws-mergestate')).not.toBeNull();
+    const merge = host.querySelector<HTMLElement>(
+      'section[aria-label="Merge"]',
+    );
+    expect(merge?.querySelector('[role="status"]')).not.toBeNull();
     expect(
       [...(merge?.querySelectorAll('button') ?? [])].some(
         (button) => button.textContent === 'Merge',
       ),
     ).toBe(true);
-    const checks = host.querySelector('.ws-checks')!;
-    expect(
-      checks.compareDocumentPosition(merge!) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(host.querySelector('.pull-row')).toBeNull();
+    expect(host.querySelector('.pull-top .ws-checks')).not.toBeNull();
   });
 
   it('explains a blocked pull request rather than only reporting it', async () => {
@@ -270,6 +271,7 @@ describe('PullRequestsTab review panel', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      review: null,
       conflicts: null,
     });
 
@@ -301,7 +303,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
         />,
       );
     });
-    const toggle = host.querySelector<HTMLButtonElement>('.ws-pr__head');
+    const toggle = host.querySelector<HTMLButtonElement>('.pull-row');
     await act(async () => toggle?.click());
   }
 
@@ -346,6 +348,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      review: null,
       conflicts: null,
     };
   }
@@ -465,6 +468,9 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
 
   it("offers 'New pull request' to a Developer, and never lists main as a base", async () => {
     await render('member');
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('.pull-back')?.click(),
+    );
 
     const button = [...host.querySelectorAll('button')].find(
       (candidate) => candidate.textContent === 'New pull request',

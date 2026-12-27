@@ -17,6 +17,7 @@ import { ProjectWorkspaceService } from '../application/workspace/project-worksp
 import { CreatePullRequestDto } from './dto/create-pull-request.dto';
 import { CreateBranchDto } from './dto/create-branch.dto';
 import { MergePullRequestDto } from './dto/merge-pull-request.dto';
+import { ReviewPullRequestDto } from './dto/review-pull-request.dto';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
 @Controller('projects/:projectId/workspace')
@@ -228,6 +229,23 @@ export class ProjectWorkspaceController {
       this.oauthToken(req),
       this.requireNumericId(pullNumber, 'pull request'),
       method,
+      body.overrideReason,
+    );
+  }
+
+  @Post('pull-requests/:number/review')
+  reviewPullRequest(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+    @Param('number') pullNumber: string,
+    @Body() body: ReviewPullRequestDto,
+  ) {
+    return this.workspaceService.reviewPullRequest(
+      projectId,
+      this.requireUserId(req),
+      this.oauthToken(req),
+      this.requireNumericId(pullNumber, 'pull request'),
+      body,
     );
   }
 

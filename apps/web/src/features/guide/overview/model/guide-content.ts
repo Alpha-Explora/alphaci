@@ -63,7 +63,8 @@ export const GUIDE_STEPS: Readonly<Record<AppRole, readonly GuideStep[]>> = {
     },
     {
       title: 'Open a pull request into dev',
-      detail: 'The checks run by themselves.',
+      detail:
+        'The checks run by themselves. A dev lead approves it, if there is one.',
       place: 'Project, Pull requests',
     },
     {
@@ -152,6 +153,16 @@ export const GUIDE_TOPICS: readonly GuideTopic[] = [
       'Open Pipeline in the Project and choose the red run.',
       'Read the failed step and its log.',
       'Push a fix to the same branch. The checks run again.',
+    ],
+  },
+  {
+    id: 'dev-lead',
+    title: 'The dev lead',
+    points: [
+      'One Developer in a Project who approves pull requests into dev and uat.',
+      'A Product owner or admin chooses them under Project members.',
+      'New commits after an approval need another look.',
+      'A Project without a dev lead works as before.',
     ],
   },
   {

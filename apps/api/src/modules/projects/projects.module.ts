@@ -53,6 +53,9 @@ import { ProjectWorkflowSettingsRepository } from './infrastructure/project-work
 import { ProjectWorkflowUpdateRequestsRepository } from './infrastructure/project-workflow-update-requests.repository';
 import { ProjectsRepository } from './infrastructure/projects.repository';
 import { ProjectWorkspaceController } from './api/project-workspace.controller';
+import { PullRequestReviewsController } from './api/pull-request-reviews.controller';
+import { DevLeadReviewQueueService } from './application/workspace/dev-lead-review-queue.service';
+import { DevLeadReviewService } from './application/workspace/dev-lead-review.service';
 import { BrowserTestsService } from './application/workspace/browser-tests.service';
 import { ProjectVisualController } from './api/project-visual.controller';
 import { ProjectVisualService } from './application/visual/project-visual.service';
@@ -92,6 +95,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
   controllers: [
     ProjectsController,
     ProjectWorkspaceController,
+    PullRequestReviewsController,
     ProjectVisualController,
     ProjectPlaywrightLiveController,
     ProjectFolderController,
@@ -120,6 +124,8 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     ProjectReconciliationService,
     ProjectProvisioningApplicationService,
     ProjectWorkspaceService,
+    DevLeadReviewService,
+    DevLeadReviewQueueService,
     BrowserTestsService,
     ProjectVisualService,
     ProjectPlaywrightLiveService,

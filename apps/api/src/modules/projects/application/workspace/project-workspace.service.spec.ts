@@ -95,9 +95,24 @@ function build(
   } as unknown as ProjectsRepository;
   const recordBestEffort = jest.fn(() => Promise.resolve());
   const audit = { recordBestEffort } as unknown as AuditEventPublisher;
+  const devLeadReviews = {
+    describe: jest.fn(() => Promise.resolve(null)),
+    clearForMerge: jest.fn(
+      (): Promise<{ overrideReason: string | null } | null> =>
+        Promise.resolve(null),
+    ),
+    submit: jest.fn(),
+    requestReview: jest.fn(() => Promise.resolve()),
+  };
 
   return {
-    service: new ProjectWorkspaceService(repository, github, audit),
+    service: new ProjectWorkspaceService(
+      repository,
+      github,
+      audit,
+      devLeadReviews as never,
+    ),
+    devLeadReviews,
     github,
     recordBestEffort,
     findByIdAndUser,
@@ -1227,6 +1242,69 @@ describe('ProjectWorkspaceService', () => {
       await expect(
         service.mergePullRequest('p1', 'u1', 'gho_user', 7, 'merge'),
       ).resolves.toMatchObject({ merged: true });
+    });
+  });
+
+  describe('dev lead approval', () => {
+    const MERGED = { merged: true, message: 'ok', sha: 'merged-sha' };
+
+    it('does not merge what the dev lead has not cleared', async () => {
+      const mergePullRequest = jest.fn();
+      const { service, devLeadReviews } = build({
+        appRole: 'member',
+        github: { mergePullRequest } as unknown as Partial<GithubService>,
+      });
+      devLeadReviews.clearForMerge.mockRejectedValue(new ConflictException());
+      await expect(
+        service.mergePullRequest('p1', 'u1', 'gho_user', 7, 'merge'),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mergePullRequest).not.toHaveBeenCalled();
+    });
+
+    it('merges only the commit that was cleared', async () => {
+      const mergePullRequest = jest.fn(() => Promise.resolve(MERGED));
+      const { service, devLeadReviews, recordBestEffort } = build({
+        appRole: 'member',
+        github: { mergePullRequest } as unknown as Partial<GithubService>,
+      });
+      devLeadReviews.clearForMerge.mockResolvedValue({ overrideReason: null });
+      await service.mergePullRequest('p1', 'u1', 'gho_user', 7, 'merge');
+      expect(mergePullRequest).toHaveBeenCalledWith(
+        'gho_user',
+        'Alpha-Explora/orders-api',
+        7,
+        { method: 'merge', sha: 'sha123' },
+      );
+      expect(recordBestEffort).toHaveBeenCalledTimes(1);
+    });
+
+    it('records why an admin merged without approval', async () => {
+      const { service, devLeadReviews, recordBestEffort } = build({
+        appRole: 'admin',
+        github: {
+          mergePullRequest: jest.fn(() => Promise.resolve(MERGED)),
+        } as unknown as Partial<GithubService>,
+      });
+      devLeadReviews.clearForMerge.mockResolvedValue({
+        overrideReason: 'Production is down',
+      });
+      await service.mergePullRequest(
+        'p1',
+        'u1',
+        'gho_user',
+        7,
+        'merge',
+        'Production is down',
+      );
+      expect(recordBestEffort).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventCode: 'pull_request_approval_overridden',
+          metadata: {
+            pullRequestNumber: 7,
+            overrideReason: 'Production is down',
+          },
+        }),
+      );
     });
   });
 

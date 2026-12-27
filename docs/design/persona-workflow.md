@@ -35,6 +35,20 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | **QA Team** | `qa` | `QA Team` | `qa-team` | Writes test cases under User stories, tests the `uat` build in QA Studio, records test case results, marks items Pending, Passed or Failed with a severity, runs Playwright, and signs runs off. |
 | **Developer** | `member` | `Developer` | `developers` | Creates repositories in a Project that has a Feature, creates branches from `dev`, opens pull requests into `dev` and from `dev` into `uat`, sets Progress on stories, fixes failed stories from "My QA items", and manages hosting and environment variables. |
 
+### Dev lead
+
+The dev lead is a role inside one Project, held by one of its Developers (`hierarchy.delivery_project_members.is_dev_lead`, at most one per Project). The person keeps the global role `member`, stays in the `developers` team on GitHub, and is an ordinary Developer in every other Project. A Product owner or admin gives and takes the role with `PUT /delivery-projects/:id/dev-lead` (`{ userId }`, `null` for nobody). Anyone who is not an active Developer in the Project answers `400 DEV_LEAD_NOT_A_PROJECT_DEVELOPER`. Leaving the Project gives the role up.
+
+While a Project has a dev lead, `DevLeadReviewService` holds every pull request into `dev` or `uat` in its repositories:
+
+- **Review**: `POST /projects/:id/workspace/pull-requests/:number/review` with `decision` (`approve` or `request_changes`), `headSha` and `note`. The review is written to GitHub with the dev lead's own account, so a review made on github.com counts too. Refusals: `403 DEV_LEAD_ONLY`, `409 OWN_PULL_REQUEST`, `409 PULL_REQUEST_MOVED` when commits arrived since the page was read, and `400 REVIEW_NOTE_REQUIRED`.
+- **Merge**: allowed for the dev lead, and for anyone else who may merge once the dev lead's latest review approves the current head commit. Otherwise `409 DEV_LEAD_APPROVAL_REQUIRED`. AlphaCI asks GitHub to merge exactly the approved commit.
+- **Their own pull request**: GitHub refuses a self-review, so the dev lead merges it directly.
+- **Without approval**: an admin sends `overrideReason` (15 characters or more), recorded as `pull_request_approval_overridden`.
+- **What waits**: `GET /pull-request-reviews/waiting` fills the Home list, including the pull requests that `promote-to-uat` opens.
+
+The hold is AlphaCI's own. Somebody with Write on the repository can still merge on github.com, as the branch protection asks for no approvals.
+
 ---
 
 ## 3. Feature Separation Matrix
@@ -93,6 +107,9 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | **Inbox & Notifications** | "Project created" | **Yes** | No | **Yes** | `project_created` |
 | | "QA failed" (story returned to the Developers) | Yes | No (Sender) | **Yes** | `qa.item.failed`: repository owner, workspace leads, every Developer |
 | | "Ready for QA" (Progress set to `done`) | No | **Yes** | No (Sender) | `qa.item.retest_requested`: workspace QA and the previous verifier |
+| | "Review requested" (pull request opened in AlphaCI into `dev` or `uat`) | No | No | Dev lead only | `pull_request.review_requested` |
+| | "Approved" / "Changes requested" | If author | If author | If author | `pull_request.approved`, `pull_request.changes_requested` |
+| | "You are the dev lead" | No | No | The person named | `hierarchy.delivery_project.dev_lead_changed` |
 | | "Story for you" (assigned on the board) | If assigned | If assigned | If assigned | `project.story.assigned` |
 | | "QA run signed off" | **Yes** | No (Sender) | No | `qa.run.signed_off`: run creator, repository owner, workspace leads |
 | | "Product owner rejected" | No (Sender) | **Yes** | **Yes** | `qa.item.po_rejected`: run creator, signer, repository owner, workspace QA, leads, Developers |
@@ -141,12 +158,12 @@ Code flows forward: feature branch → `dev` → `uat` → `main`. Nobody pushes
 - **Hop 1 (Feature Integration)**:
   - `head`: a feature branch, usually created from `dev` in ALPHACI
   - `base`: **`dev`**
-  - Opened by the developer.
+  - Opened by the developer. In a Project with a dev lead it merges after their approval (see "Dev lead").
 - **Hop 2 (Promotion to QA)**:
   - `head`: **`dev`**
   - `base`: **`uat`**
   - Opened by the CI `promote-to-uat` job after a successful `dev` build, or by a developer.
-  - Merged by a developer, lead or admin. This `dev → uat` hop is the only route into `uat` open to a Developer: `feature → uat` and any PR out of `uat` are refused with 403 `PR_ROUTE_RESTRICTED` (open and merge; the merge reads the head from the PR). Lead and admin may open or merge any route except into `main`.
+  - Merged by a developer, lead or admin, after the dev lead's approval in a Project that has one. This `dev → uat` hop is the only route into `uat` open to a Developer: `feature → uat` and any PR out of `uat` are refused with 403 `PR_ROUTE_RESTRICTED` (open and merge; the merge reads the head from the PR). Lead and admin may open or merge any route except into `main`.
   - Merging deploys `uat`.
 - **Hop 3 (Production Release Gate)**:
   - `head`: **`uat`**

@@ -6,6 +6,7 @@ import type {
   GitHubPullRequestCheck,
   GitHubPullRequestDetail,
   GitHubPullRequestFile,
+  GitHubPullRequestReview,
   GitHubPullRequestSummary,
   GitHubRepo,
   GitHubRunJob,
@@ -88,6 +89,11 @@ export type GitHubJobLogResult =
   | { status: 'ok'; content: string; truncated: boolean }
   | { status: 'expired' }
   | { status: 'no-access' };
+
+export interface GitHubReviewResult {
+  submitted: boolean;
+  message: string;
+}
 
 export interface GitHubMergeResult {
   merged: boolean;
@@ -368,6 +374,17 @@ export interface GithubPullRequestsPort {
     repoFullName: string,
     headSha: string,
   ): Promise<GitHubPullRequestCheck[]>;
+  listPullRequestReviews(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+  ): Promise<GitHubPullRequestReview[]>;
+  submitPullRequestReview(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+    input: { approve: boolean; commitSha: string; note: string },
+  ): Promise<GitHubReviewResult>;
   mergePullRequest(
     accessToken: string,
     repoFullName: string,

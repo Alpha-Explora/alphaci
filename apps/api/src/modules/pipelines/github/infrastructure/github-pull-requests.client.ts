@@ -31,13 +31,40 @@ import type {
 import type {
   GitHubOpenPullRequestInput,
   GitHubOpenPullRequestResult,
+  GitHubReviewResult,
 } from '#kernel/ports/github.port';
+import type {
+  GitHubPullRequestReview,
+  GitHubReviewState,
+} from '@alphaci/api-contracts';
+import { unavailable } from '#kernel/http/coded-errors';
 import { jsonMessage } from '#kernel/text/json';
 import type { GithubHttp } from './github-http';
 
 interface GitHubPullRequestResponse {
   number?: number;
   html_url?: string;
+}
+
+interface GitHubReviewRow {
+  user?: { login?: string } | null;
+  state?: string;
+  commit_id?: string | null;
+  body?: string | null;
+  submitted_at?: string | null;
+}
+
+const REVIEW_PAGE_SIZE = 100;
+const MAX_REVIEW_PAGES = 10;
+
+function toReview(row: GitHubReviewRow): GitHubPullRequestReview {
+  return {
+    author: row.user?.login ?? null,
+    state: (row.state ?? 'pending').toLowerCase() as GitHubReviewState,
+    commitSha: row.commit_id ?? null,
+    body: row.body?.trim() ? row.body : null,
+    submittedAt: row.submitted_at ?? null,
+  };
 }
 
 export class GithubPullRequestsClient {
@@ -222,6 +249,68 @@ export class GithubPullRequestsClient {
         }
       }),
     );
+  }
+
+  async listPullRequestReviews(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+  ): Promise<GitHubPullRequestReview[]> {
+    const rows: GitHubReviewRow[] = [];
+    for (let page = 1; page <= MAX_REVIEW_PAGES; page += 1) {
+      const batch =
+        (await this.http.workspaceGet<GitHubReviewRow[]>(
+          `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/reviews?per_page=${String(REVIEW_PAGE_SIZE)}&page=${String(page)}`,
+          accessToken,
+          'pull request reviews',
+        )) ?? [];
+      rows.push(...batch);
+      if (batch.length < REVIEW_PAGE_SIZE) break;
+    }
+    return rows.map((row) => toReview(row));
+  }
+
+  async submitPullRequestReview(
+    accessToken: string,
+    repoFullName: string,
+    pullNumber: number,
+    input: { approve: boolean; commitSha: string; note: string },
+  ): Promise<GitHubReviewResult> {
+    const response = await this.http.fetchWithRetry(
+      `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/reviews`,
+      {
+        method: 'POST',
+        headers: {
+          ...this.http.workspaceHeaders(accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          event: input.approve ? 'APPROVE' : 'REQUEST_CHANGES',
+          commit_id: input.commitSha,
+          ...(input.note ? { body: input.note } : {}),
+        }),
+      },
+    );
+    const text = await response.text();
+    if (response.status === 422) {
+      return { submitted: false, message: validationMessage(text) };
+    }
+    const refusal = userWriteRefusal(
+      response.status,
+      response.headers?.get('x-ratelimit-remaining') === '0',
+      repoFullName,
+    );
+    if (refusal) return { submitted: false, message: refusal };
+    if (!response.ok) {
+      throw unavailable(
+        'GITHUB_REVIEW_FAILED',
+        `GitHub review failed (${String(response.status)}): ${text.slice(0, 300)}`,
+      );
+    }
+    return {
+      submitted: true,
+      message: input.approve ? 'Approved.' : 'Changes requested.',
+    };
   }
 
   async mergePullRequest(

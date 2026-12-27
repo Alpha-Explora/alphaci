@@ -37,6 +37,7 @@ import { GroupsRepository } from './infrastructure/groups.repository';
 import { GroupsService } from './application/groups.service';
 import { HierarchyAccessService } from './application/hierarchy-access.service';
 import { MeController } from './api/me.controller';
+import { ProjectDevLeadService } from './application/project-dev-lead.service';
 import { ProjectFoldersController } from './api/project-folders.controller';
 import { ProjectFoldersRepository } from './infrastructure/project-folders.repository';
 import { ProjectFoldersService } from './application/project-folders.service';
@@ -83,6 +84,7 @@ import { SystemsService } from './application/systems.service';
     ProjectRenameAuditRelay,
     DeliveryProjectMembersRepository,
     DeliveryProjectMembersService,
+    ProjectDevLeadService,
     ProjectFoldersRepository,
     ProjectFoldersService,
     RepositoriesRepository,

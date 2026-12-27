@@ -6,27 +6,15 @@
       "description": "Workspace membership and access management.",
       "maturity": "stable",
       "configuration": "workspaces.enabled",
-      "configurationFlags": [
-        "workspaces.enabled"
-      ],
+      "configurationFlags": ["workspaces.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "workspaces",
         "viewFlag": "workspacesEnabled",
-        "domains": [
-          "settings"
-        ],
-        "routes": [
-          "/settings"
-        ],
-        "featureBarrels": [
-          "@/features/settings"
-        ]
+        "domains": ["settings"],
+        "routes": ["/settings"],
+        "featureBarrels": ["@/features/settings"]
       }
     },
     {
@@ -35,30 +23,15 @@
       "description": "Hierarchy groups, systems, repositories, and assignments.",
       "maturity": "stable",
       "configuration": "hierarchy.enabled",
-      "configurationFlags": [
-        "hierarchy.enabled"
-      ],
+      "configurationFlags": ["hierarchy.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "hierarchy",
         "viewFlag": "hierarchyEnabled",
-        "domains": [
-          "groups",
-          "teams"
-        ],
-        "routes": [
-          "/teams",
-          "/groups/[groupId]"
-        ],
-        "featureBarrels": [
-          "@/features/groups",
-          "@/features/teams"
-        ]
+        "domains": ["groups", "teams"],
+        "routes": ["/teams", "/groups/[groupId]"],
+        "featureBarrels": ["@/features/groups", "@/features/teams"]
       }
     },
     {
@@ -68,12 +41,8 @@
       "maturity": "not-implemented",
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
-      "requires": [
-        "identity.workspaces"
-      ],
-      "editions": [
-        "enterprise"
-      ],
+      "requires": ["identity.workspaces"],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -89,12 +58,8 @@
       "maturity": "not-implemented",
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
-      "requires": [
-        "identity.workspaces"
-      ],
-      "editions": [
-        "edu"
-      ],
+      "requires": ["identity.workspaces"],
+      "editions": ["edu"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -110,12 +75,8 @@
       "maturity": "not-implemented",
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
-      "requires": [
-        "identity.hierarchy"
-      ],
-      "editions": [
-        "edu"
-      ],
+      "requires": ["identity.hierarchy"],
+      "editions": ["edu"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -131,12 +92,8 @@
       "maturity": "not-implemented",
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
-      "requires": [
-        "identity.workspaces"
-      ],
-      "editions": [
-        "edu"
-      ],
+      "requires": ["identity.workspaces"],
+      "editions": ["edu"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -152,12 +109,8 @@
       "maturity": "not-implemented",
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
-      "requires": [
-        "identity.workspaces"
-      ],
-      "editions": [
-        "edu"
-      ],
+      "requires": ["identity.workspaces"],
+      "editions": ["edu"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -174,11 +127,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -193,25 +142,15 @@
       "description": "Project audit event recording through the application outbox.",
       "maturity": "stable",
       "configuration": "auditEvents.enabled",
-      "configurationFlags": [
-        "auditEvents.enabled"
-      ],
+      "configurationFlags": ["auditEvents.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "auditEvents",
         "viewFlag": "auditEventsEnabled",
-        "domains": [
-          "capabilities"
-        ],
+        "domains": ["capabilities"],
         "routes": [],
-        "featureBarrels": [
-          "@/features/capabilities"
-        ]
+        "featureBarrels": ["@/features/capabilities"]
       }
     },
     {
@@ -220,30 +159,15 @@
       "description": "In-app notification persistence and live recipient-scoped workspace membership delivery.",
       "maturity": "stable",
       "configuration": "notifications.enabled",
-      "configurationFlags": [
-        "notifications.enabled"
-      ],
+      "configurationFlags": ["notifications.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "notifications",
         "viewFlag": "notificationsEnabled",
-        "domains": [
-          "notifications",
-          "settings"
-        ],
-        "routes": [
-          "/inbox",
-          "/settings"
-        ],
-        "featureBarrels": [
-          "@/features/notifications",
-          "@/features/settings"
-        ]
+        "domains": ["notifications", "settings"],
+        "routes": ["/inbox", "/settings"],
+        "featureBarrels": ["@/features/notifications", "@/features/settings"]
       }
     },
     {
@@ -254,9 +178,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -273,23 +195,13 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "saas"
-      ],
+      "editions": ["saas"],
       "surface": {
         "apiField": null,
         "viewFlag": "publicSiteEnabled",
-        "domains": [
-          "public-site"
-        ],
-        "routes": [
-          "/",
-          "/pricing",
-          "/guide"
-        ],
-        "featureBarrels": [
-          "@/features/public-site"
-        ],
+        "domains": ["public-site"],
+        "routes": ["/", "/pricing", "/guide"],
+        "featureBarrels": ["@/features/public-site"],
         "artifactSymbols": []
       }
     },
@@ -299,15 +211,9 @@
       "description": "Subscription entitlement gating for authenticated access and CI run validation.",
       "maturity": "stable",
       "configuration": "subscription.gateEnabled",
-      "configurationFlags": [
-        "subscription.gateEnabled"
-      ],
+      "configurationFlags": ["subscription.gateEnabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -322,25 +228,15 @@
       "description": "Usage tracking and quota policy checks.",
       "maturity": "limited",
       "configuration": "usageQuotas.enabled",
-      "configurationFlags": [
-        "usageQuotas.enabled"
-      ],
+      "configurationFlags": ["usageQuotas.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "usageQuotas",
         "viewFlag": "usageQuotasEnabled",
-        "domains": [
-          "capabilities"
-        ],
+        "domains": ["capabilities"],
         "routes": [],
-        "featureBarrels": [
-          "@/features/capabilities"
-        ]
+        "featureBarrels": ["@/features/capabilities"]
       }
     },
     {
@@ -351,9 +247,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "saas"
-      ],
+      "editions": ["saas"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -368,28 +262,14 @@
       "description": "Provider-backed environments, shared release registration, promotion, and rollback; managed-host operations require the dependent managed-host-delivery capability.",
       "maturity": "limited",
       "configuration": "envProvisioning.enabled plus provider configuration",
-      "configurationFlags": [
-        "envProvisioning.enabled"
-      ],
+      "configurationFlags": ["envProvisioning.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "envProvisioning",
         "viewFlag": "envProvisioningEnabled",
-        "domains": [
-          "workflows",
-          "projects",
-          "hosts"
-        ],
-        "routes": [
-          "/workflows",
-          "/projects/[projectId]",
-          "/hosts"
-        ],
+        "domains": ["workflows", "projects", "hosts"],
+        "routes": ["/workflows", "/projects/[projectId]", "/hosts"],
         "featureBarrels": [
           "@/features/workflows",
           "@/features/projects",
@@ -403,30 +283,14 @@
       "description": "Customer host management, enrollment, assignment, readiness, and signed agent delivery.",
       "maturity": "limited",
       "configuration": "managedHostDelivery.enabled plus on-prem operator configuration",
-      "configurationFlags": [
-        "managedHostDelivery.enabled"
-      ],
-      "requires": [
-        "runtime.env-provisioning"
-      ],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "configurationFlags": ["managedHostDelivery.enabled"],
+      "requires": ["runtime.env-provisioning"],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "managedHostDelivery",
         "viewFlag": "managedHostDeliveryEnabled",
-        "domains": [
-          "hosts",
-          "projects",
-          "workflows"
-        ],
-        "routes": [
-          "/hosts",
-          "/projects/[projectId]",
-          "/workflows"
-        ],
+        "domains": ["hosts", "projects", "workflows"],
+        "routes": ["/hosts", "/projects/[projectId]", "/workflows"],
         "featureBarrels": [
           "@/features/hosts",
           "@/features/projects",
@@ -441,30 +305,15 @@
       "description": "Google Cloud deployment provider, including optional dedicated per-customer projects.",
       "maturity": "limited",
       "configuration": "gcpDeployments.enabled plus GCP provider configuration",
-      "configurationFlags": [
-        "gcpDeployments.enabled"
-      ],
+      "configurationFlags": ["gcpDeployments.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
-        "domains": [
-          "workflows",
-          "projects"
-        ],
-        "routes": [
-          "/workflows",
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/workflows",
-          "@/features/projects"
-        ]
+        "domains": ["workflows", "projects"],
+        "routes": ["/workflows", "/projects/[projectId]"],
+        "featureBarrels": ["@/features/workflows", "@/features/projects"]
       }
     },
     {
@@ -473,27 +322,15 @@
       "description": "Deployment history read model exposed through the Runtime context.",
       "maturity": "limited",
       "configuration": "deploymentHistory.enabled",
-      "configurationFlags": [
-        "deploymentHistory.enabled"
-      ],
+      "configurationFlags": ["deploymentHistory.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "deploymentHistory",
         "viewFlag": "deploymentHistoryEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -502,29 +339,15 @@
       "description": "Branch-scoped preview deployment grouping when the provider supports it.",
       "maturity": "limited",
       "configuration": "previewDeployments.enabled and deploymentHistory.enabled",
-      "configurationFlags": [
-        "previewDeployments.enabled"
-      ],
-      "requires": [
-        "runtime.deployment-history"
-      ],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "configurationFlags": ["previewDeployments.enabled"],
+      "requires": ["runtime.deployment-history"],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "previewDeployments",
         "viewFlag": "previewDeploymentsEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -533,27 +356,15 @@
       "description": "Configuration drift detection using the current local or provider snapshot mode.",
       "maturity": "limited",
       "configuration": "driftDetection.enabled",
-      "configurationFlags": [
-        "driftDetection.enabled"
-      ],
+      "configurationFlags": ["driftDetection.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "driftDetection",
         "viewFlag": "driftDetectionEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -562,27 +373,15 @@
       "description": "Safe drift repair using the current configured repair mode.",
       "maturity": "limited",
       "configuration": "driftRepair.enabled",
-      "configurationFlags": [
-        "driftRepair.enabled"
-      ],
+      "configurationFlags": ["driftRepair.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "driftRepair",
         "viewFlag": "driftRepairEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -593,9 +392,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -612,9 +409,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -631,9 +426,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -648,28 +441,16 @@
       "description": "Enterprise client composition through a declared or deployment-mounted deny-only policy.",
       "maturity": "limited",
       "configuration": "composition.client.enabled and an Enterprise client policy source",
-      "configurationFlags": [
-        "composition.client.enabled"
-      ],
+      "configurationFlags": ["composition.client.enabled"],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": "clientComposition",
         "viewFlag": "clientCompositionEnabled",
-        "domains": [
-          "settings"
-        ],
-        "routes": [
-          "/settings"
-        ],
-        "featureBarrels": [
-          "@/features/settings/client-composition"
-        ],
-        "artifactSymbols": [
-          "EnterpriseClientCompositionSettingsView"
-        ]
+        "domains": ["settings"],
+        "routes": ["/settings"],
+        "featureBarrels": ["@/features/settings/client-composition"],
+        "artifactSymbols": ["EnterpriseClientCompositionSettingsView"]
       }
     },
     {
@@ -678,27 +459,15 @@
       "description": "Project synchronization snapshot reads and findings.",
       "maturity": "limited",
       "configuration": "projectSyncSnapshots.enabled",
-      "configurationFlags": [
-        "projectSyncSnapshots.enabled"
-      ],
+      "configurationFlags": ["projectSyncSnapshots.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "projectSyncSnapshots",
         "viewFlag": "projectSyncSnapshotsEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -707,27 +476,15 @@
       "description": "Workflow settings preview and validation.",
       "maturity": "stable",
       "configuration": "workflowSettingsPreview.enabled",
-      "configurationFlags": [
-        "workflowSettingsPreview.enabled"
-      ],
+      "configurationFlags": ["workflowSettingsPreview.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "workflowSettingsPreview",
         "viewFlag": "workflowSettingsPreviewEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -736,27 +493,15 @@
       "description": "Workflow update pull-request requests.",
       "maturity": "limited",
       "configuration": "workflowUpdatePr.enabled",
-      "configurationFlags": [
-        "workflowUpdatePr.enabled"
-      ],
+      "configurationFlags": ["workflowUpdatePr.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "workflowUpdatePr",
         "viewFlag": "workflowUpdatePrEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -765,27 +510,15 @@
       "description": "Project target management composition with Runtime.",
       "maturity": "stable",
       "configuration": "projectTargetManagement.enabled",
-      "configurationFlags": [
-        "projectTargetManagement.enabled"
-      ],
+      "configurationFlags": ["projectTargetManagement.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "projectTargetManagement",
         "viewFlag": "projectTargetManagementEnabled",
-        "domains": [
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/projects"
-        ]
+        "domains": ["projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/projects"]
       }
     },
     {
@@ -794,42 +527,24 @@
       "description": "QA checklist definitions and sharing, requirements, test cases, QA runs, sign-off, and evidence; governed acceptance, iteration start, and merge actions require release-governance.",
       "maturity": "limited",
       "configuration": "qaChecklists.enabled",
-      "configurationFlags": [
-        "qaChecklists.enabled"
-      ],
+      "configurationFlags": ["qaChecklists.enabled"],
       "requires": [],
       "options": [
         {
           "key": "testCaseAuthors",
           "env": "QA_TEST_CASE_AUTHORS",
           "description": "Who writes a User story's test cases and records their results: the QA Team and admins, or also Product owners for a deployment without a QA Team.",
-          "values": [
-            "qa-team",
-            "qa-team-and-leads"
-          ],
+          "values": ["qa-team", "qa-team-and-leads"],
           "default": "qa-team"
         }
       ],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "qaChecklists",
         "viewFlag": "qaChecklistsEnabled",
-        "domains": [
-          "checklists",
-          "projects",
-          "teams"
-        ],
-        "routes": [
-          "/projects/[projectId]",
-          "/teams"
-        ],
-        "featureBarrels": [
-          "@/features/checklists"
-        ],
+        "domains": ["checklists", "projects", "teams"],
+        "routes": ["/projects/[projectId]", "/teams"],
+        "featureBarrels": ["@/features/checklists"],
         "artifactSymbols": []
       }
     },
@@ -839,30 +554,15 @@
       "description": "PO acceptance, controlled production merges, and starting the next project iteration.",
       "maturity": "limited",
       "configuration": "releaseGovernance.enabled; existing QA and workflow safety gates remain mandatory",
-      "configurationFlags": [
-        "releaseGovernance.enabled"
-      ],
-      "requires": [
-        "projects.qa-checklists"
-      ],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "configurationFlags": ["releaseGovernance.enabled"],
+      "requires": ["projects.qa-checklists"],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "releaseGovernance",
         "viewFlag": "releaseGovernanceEnabled",
-        "domains": [
-          "checklists",
-          "projects"
-        ],
-        "routes": [
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/checklists"
-        ],
+        "domains": ["checklists", "projects"],
+        "routes": ["/projects/[projectId]"],
+        "featureBarrels": ["@/features/checklists"],
         "artifactSymbols": []
       }
     },
@@ -872,30 +572,15 @@
       "description": "CI run report ingestion and tracking.",
       "maturity": "limited",
       "configuration": "ciRunTracking.enabled",
-      "configurationFlags": [
-        "ciRunTracking.enabled"
-      ],
+      "configurationFlags": ["ciRunTracking.enabled"],
       "requires": [],
-      "editions": [
-        "saas",
-        "edu",
-        "enterprise"
-      ],
+      "editions": ["saas", "edu", "enterprise"],
       "surface": {
         "apiField": "ciRunTracking",
         "viewFlag": "ciRunTrackingEnabled",
-        "domains": [
-          "runs",
-          "projects"
-        ],
-        "routes": [
-          "/runs",
-          "/projects/[projectId]"
-        ],
-        "featureBarrels": [
-          "@/features/runs",
-          "@/features/projects"
-        ]
+        "domains": ["runs", "projects"],
+        "routes": ["/runs", "/projects/[projectId]"],
+        "featureBarrels": ["@/features/runs", "@/features/projects"]
       }
     },
     {
@@ -906,9 +591,7 @@
       "configuration": "Not implemented in this backend. No AppConfig flag.",
       "configurationFlags": [],
       "requires": [],
-      "editions": [
-        "enterprise"
-      ],
+      "editions": ["enterprise"],
       "surface": {
         "apiField": null,
         "viewFlag": null,
@@ -1115,15 +798,11 @@
         "apps/web/src/app/page.tsx",
         "apps/web/src/features/public-site/landing/views/landing-view.tsx"
       ],
-      "permissions": [
-        "apps/web/src/shared/composition/build-profile.ts"
-      ],
+      "permissions": ["apps/web/src/shared/composition/build-profile.ts"],
       "prerequisites": [
         "SaaS web build; platform.public-site remains unimplemented as an API capability"
       ],
-      "evidence": [
-        "apps/web/tests/unit/app/root-edition-gate.test.ts"
-      ]
+      "evidence": ["apps/web/tests/unit/app/root-edition-gate.test.ts"]
     },
     {
       "id": "runtime.selfhost-appliance",
@@ -1163,9 +842,7 @@
         "apps/api/src/packs/enterprise/client-policy-source.ts",
         "apps/web/src/features/settings/client-composition/views/enterprise-client-composition-settings-view.tsx"
       ],
-      "permissions": [
-        "apps/api/src/packs/enterprise/client-policy.ts"
-      ],
+      "permissions": ["apps/api/src/packs/enterprise/client-policy.ts"],
       "prerequisites": [
         "Selected deployment client policy; deny-only narrowing, not per-tenant edition selection"
       ],

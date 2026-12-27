@@ -51,6 +51,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   browser_tests_pull_request_created: 'Browser tests pull request opened',
   pull_request_created: 'Pull request opened',
   pull_request_merged: 'Pull request merged',
+  pull_request_approval_overridden: 'Merged without dev lead approval',
   workflow_pr_created: 'Workflow update pull request opened',
   'qa.run.created': 'QA testing started',
   'qa.run.signed_off': 'QA testing signed off',
@@ -86,6 +87,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'hierarchy.delivery_project.archived': 'Project archived',
   'hierarchy.delivery_project.reopened': 'Project reopened',
   'hierarchy.delivery_project.deleted': 'Project deleted',
+  'hierarchy.delivery_project.dev_lead_changed': 'Dev lead changed',
   'hierarchy.delivery_project.member_added': 'Person added to the Project',
   'hierarchy.delivery_project.member_removed':
     'Person removed from the Project',

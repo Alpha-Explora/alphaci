@@ -6,6 +6,9 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** A Project can have a dev lead: the Product owner or an admin gives the role to one of its Developers, who stays a Developer everywhere else. Apply `20261228000000_project_dev_lead.sql` before deploying.
+- **Pull requests:** The tab is a plain list, and a pull request opens on its own page: checks beside the title, changed files at the left, the review and merge at the right, with one main button at a time.
+- **Pull requests:** In a Project with a dev lead, pull requests into dev or uat merge only after they approve the latest commit. Home and Inbox show what waits. Admins can merge without approval by recording a reason.
 - **Projects:** Product owners and admins rename, archive and restore repositories and Projects. A repository changes on GitHub too. Archiving a Project archives its repositories on GitHub only when you tick the box.
 - **Projects:** Renaming or archiving a repository on GitHub now shows in AlphaCI, and its pipeline keeps working under the new name. Before, AlphaCI refused the pipeline of a renamed repository.
 - **Projects:** Import stories from the Board or its list. A file can add to Features that already exist, carries priority and due date, and skips stories that are already there.
@@ -136,6 +139,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Projects:** Deleting a Project with a linked repository finishes the first time, and the options in the delete dialog fit beside their boxes.
 - **Hosting:** Editing or syncing a hosting target keeps its site link instead of falling back to the provider's default address.
 - **Pipelines:** A stage the pipeline does not run on a branch shows as not applicable and muted, instead of an unstyled status.
 - **Billing:** `GET /subscription/me` returns the plan amount as a number; it came back as text.

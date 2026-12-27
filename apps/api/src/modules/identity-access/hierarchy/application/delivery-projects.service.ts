@@ -381,7 +381,7 @@ export class DeliveryProjectsService {
         const rowDeleted = await this.repositoriesRepository.deleteById(
           repository.id,
         );
-        if (!rowDeleted) {
+        if (!rowDeleted && !repository.provisionedProjectId) {
           throw conflict(
             'REPOSITORY_ALREADY_DELETED',
             `Repository "${repository.name}" was already removed by another request.`,

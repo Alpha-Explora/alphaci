@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   getProjectPullRequestDetail,
   mergeProjectPullRequest,
+  reviewProjectPullRequest,
   type PullRequestDetailResponse,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 import {
@@ -17,6 +18,7 @@ jest.mock(
   () => ({
     getProjectPullRequestDetail: jest.fn(),
     mergeProjectPullRequest: jest.fn(),
+    reviewProjectPullRequest: jest.fn(),
   }),
 );
 
@@ -32,6 +34,7 @@ const DETAIL: PullRequestDetailResponse = {
   checks: [],
   viewerIsAuthor: true,
   conflicts: null,
+  review: null,
   pullRequest: {
     number: 1,
     title: 'Logistics management platform',
@@ -101,6 +104,46 @@ describe('usePullRequestReviewViewModel merging', () => {
     });
 
     expect(mockMerge).toHaveBeenCalledWith('p1', 1, 'merge');
+  });
+
+  it('reviews the commit that is on screen, then reads the result', async () => {
+    await act(async () => {
+      await current().review('request_changes', ' Add a test ');
+    });
+
+    expect(reviewProjectPullRequest).toHaveBeenCalledWith('p1', 1, {
+      decision: 'request_changes',
+      headSha: 'aa89d92',
+      note: 'Add a test',
+    });
+    expect(mockDetail).toHaveBeenCalledTimes(2);
+    expect(current().reviewing).toBe(false);
+  });
+
+  it('says why a review was refused', async () => {
+    jest.mocked(reviewProjectPullRequest).mockRejectedValue(
+      new ApiError('Conflict', 409, {
+        code: 'PULL_REQUEST_MOVED',
+        message: 'New commits arrived while you were reading.',
+      }),
+    );
+    await act(async () => {
+      await current().review('approve', '');
+    });
+    expect(current().reviewError).toContain('New commits arrived');
+  });
+
+  it('sends the reason when an admin merges without approval', async () => {
+    mockMerge.mockResolvedValue({ merged: true, message: 'Merged.', sha: 'x' });
+    await act(async () => {
+      await current().merge('Production is down');
+    });
+    expect(mockMerge).toHaveBeenCalledWith(
+      'p1',
+      1,
+      'merge',
+      'Production is down',
+    );
   });
 
   it('sends the method the person picked', async () => {

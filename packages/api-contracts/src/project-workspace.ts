@@ -110,6 +110,17 @@ export interface GitHubPullRequestDetail extends GitHubPullRequestSummary {
   body: string | null;
 }
 
+export type GitHubReviewState =
+  'approved' | 'changes_requested' | 'commented' | 'dismissed' | 'pending';
+
+export interface GitHubPullRequestReview {
+  author: string | null;
+  state: GitHubReviewState;
+  commitSha: string | null;
+  body: string | null;
+  submittedAt: string | null;
+}
+
 export interface GitHubCheckAnnotation {
   path: string;
   line: number | null;
@@ -227,6 +238,44 @@ export interface ProjectPullRequestDetailResponse {
   checks: GitHubPullRequestCheck[];
   viewerIsAuthor: boolean;
   conflicts: ProjectPullRequestConflicts | null;
+  review: ProjectPullRequestReview | null;
+}
+
+export type ProjectPullRequestReviewState =
+  'waiting' | 'approved' | 'changes_requested' | 'outdated';
+
+export interface ProjectPullRequestReview {
+  devLead: { login: string | null; name: string | null };
+  state: ProjectPullRequestReviewState;
+  note: string | null;
+  viewerIsDevLead: boolean;
+  canReview: boolean;
+  canMerge: boolean;
+  canOverride: boolean;
+}
+
+export interface ProjectPullRequestReviewInput {
+  decision: 'approve' | 'request_changes';
+  headSha: string;
+  note?: string;
+}
+
+export interface WaitingPullRequest {
+  projectId: string;
+  projectName: string;
+  repository: string;
+  number: number;
+  title: string;
+  headRef: string;
+  baseRef: string;
+  author: string | null;
+  updatedAt: string;
+  state: ProjectPullRequestReviewState;
+}
+
+export interface WaitingPullRequestsResponse {
+  items: WaitingPullRequest[];
+  incomplete: boolean;
 }
 
 export interface ProjectPullRequestConflicts {

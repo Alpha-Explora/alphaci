@@ -56,6 +56,7 @@ export interface HomeDashboardViewModel {
   sections: HomeSectionStates;
   persona: PersonaDashboard;
   reload: () => void;
+  refreshKey: number;
   welcomeDismissed: boolean;
   dismissWelcome: () => void;
 }
@@ -301,6 +302,7 @@ export function useHomeDashboardViewModel(options: {
     sections,
     persona,
     reload,
+    refreshKey: nonce,
     welcomeDismissed,
     dismissWelcome,
   };
