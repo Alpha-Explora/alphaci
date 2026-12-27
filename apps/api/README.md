@@ -48,6 +48,8 @@ npm run start:enterprise-client
 npm run start:enterprise-internal
 ```
 
+Set `ENABLE_SWAGGER=true` to read the API at `/api/v1/docs`: every route by area, with the fields each request takes. The fields come from the DTO checks, so a new DTO needs no extra annotations.
+
 These development commands run `nest start --watch` on port 4000 (`PORT`). The first three select
 the SaaS, EDU, and full Enterprise compositions; `start:enterprise-client`
 also selects the declared `st-peter` Enterprise client policy, and

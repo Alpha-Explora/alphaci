@@ -3,12 +3,13 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import session from 'express-session';
 import helmet from 'helmet';
 import { Pool } from 'pg';
 import { AppModule } from './app.module.js';
+import { createApiDocument } from '#kernel/http/api-docs/api-document.js';
 import { AllExceptionsFilter } from '#kernel/http/filters/all-exceptions.filter.js';
 import {
   BODY_SIZE_LIMIT,
@@ -113,15 +114,8 @@ export function configureHttpApplication(
   app.useGlobalFilters(new AllExceptionsFilter());
 
   if (enableSwagger) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('Tribe Backend')
-      .setDescription('Tribe Backend API')
-      .setVersion('1.0.0')
-      .build();
-
-    const document = SwaggerModule.createDocument(app, swaggerConfig);
-    SwaggerModule.setup('api/v1/docs', app, document);
-    logger.log('Swagger docs available at /api/v1/docs');
+    SwaggerModule.setup('api/v1/docs', app, () => createApiDocument(app));
+    logger.log('API docs available at /api/v1/docs');
   }
 
   return app;
