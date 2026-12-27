@@ -16,7 +16,6 @@ import type { Request } from 'express';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
 import { AddDeliveryProjectMemberDto } from './dto/add-delivery-project-member.dto';
 import { ArchiveDeliveryProjectDto } from './dto/archive-delivery-project.dto';
-import { CreateDeliveryProjectRepositoryDto } from './dto/create-delivery-project-repository.dto';
 import { DeleteDeliveryProjectDto } from './dto/delete-delivery-project.dto';
 import { UpdateDeliveryProjectDto } from './dto/update-delivery-project.dto';
 import { RepositoriesService } from '../application/repositories.service';
@@ -92,23 +91,6 @@ export class DeliveryProjectsController {
       this.requireUserId(req),
       body,
       req.session.githubAccessToken,
-    );
-  }
-
-  @Post(':deliveryProjectId/repositories')
-  createRepository(
-    @Req() req: Request,
-    @Param('deliveryProjectId') deliveryProjectId: string,
-    @Body() body: CreateDeliveryProjectRepositoryDto,
-  ) {
-    return this.repositoriesService.createRepository(
-      deliveryProjectId,
-      this.requireUserId(req),
-      {
-        githubAccessToken: req.session.githubAccessToken ?? null,
-        login: req.session.user?.login,
-      },
-      body,
     );
   }
 

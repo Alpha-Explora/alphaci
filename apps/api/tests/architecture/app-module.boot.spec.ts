@@ -4,7 +4,6 @@ import { OutboxDispatcher } from '#kernel/events/outbox-dispatcher';
 import { OUTBOX_TOPICS } from '#kernel/events/outbox-topics';
 import { AUDIT_LATEST_EVENT_QUERY_PORT } from '#kernel/ports/audit.port';
 import { DELIVERY_PROJECT_OVERVIEW_QUERY } from '#kernel/ports/delivery-project-overview.port';
-import { DELIVERY_PROJECT_REPOSITORY_PROVISIONING } from '#kernel/ports/delivery-project-repository-provisioning.port';
 import { DeliveryProjectMembersService } from '../../src/modules/identity-access/hierarchy/application/delivery-project-members.service';
 import { HierarchyProjectLinkService } from '../../src/modules/identity-access/hierarchy/project-link/application/hierarchy-project-link.service';
 import { RepositoriesService } from '../../src/modules/identity-access/hierarchy/application/repositories.service';
@@ -132,13 +131,7 @@ describe('AppModule boot smoke', () => {
       expect(typeof members['appRoleLookup']?.['findAppRole']).toBe('function');
 
       const repositories = internals(app.get(RepositoriesService));
-      expect(
-        typeof repositories['repositoryProvisioning']?.['provisionRepository'],
-      ).toBe('function');
       expect(repositories['membersService']).toBe(membersInstance);
-      expect(
-        app.get(DELIVERY_PROJECT_REPOSITORY_PROVISIONING, { strict: false }),
-      ).toBe(repositories['repositoryProvisioning']);
 
       const link = internals(app.get(HierarchyProjectLinkService));
       expect(link['projectMembers']).toBe(membersInstance);

@@ -341,7 +341,6 @@ export type {
   ConfigurationEnvironmentScope,
   ConfigurationItemMetadata,
   ConfigurationWriteResponse,
-  CreatedRepositoryResponse,
   DeliveryProject as HierarchyDeliveryProject,
   DeliveryProjectMember,
   DeliveryProjectMemberKind,
@@ -371,8 +370,6 @@ export type {
   RepositoryAccessStatusResponse,
   RepositoryAssignment,
   RepositoryConfigurationResponse,
-  RepositoryHostingFailure,
-  RepositoryHostingSummary,
 } from '@alphaci/api-contracts';
 
 export type {

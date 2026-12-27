@@ -1,11 +1,11 @@
 {
-  "routeCount": 270,
+  "routeCount": 269,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "1ea70d843a47474ec394205df7b30b3ddd509a61b967591082069cf2bedbc5a2",
+  "referenceSha256": "3a0d7251ef90a2e0eb4d4e33aa88d4a18bba40178cfcdda4001db064e4ba29b6",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "1ea70d843a47474ec394205df7b30b3ddd509a61b967591082069cf2bedbc5a2",
+  "baselineSha256": "3a0d7251ef90a2e0eb4d4e33aa88d4a18bba40178cfcdda4001db064e4ba29b6",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -402,6 +402,12 @@
         "PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}",
         "PATCH /api/v1/requirements/{id}/items/{itemId}/progress",
         "PATCH /api/v1/requirements/{id}/items/{itemId}/schedule"
+      ]
+    },
+    {
+      "reason": "Retired the second way to create a repository in a Project: the wizard sends the Project with POST /projects or POST /projects/setup.",
+      "removedRoutes": [
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/repositories"
       ]
     }
   ]

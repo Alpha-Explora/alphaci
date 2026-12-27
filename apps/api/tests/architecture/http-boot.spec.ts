@@ -83,8 +83,6 @@ const { PROJECT_REQUIREMENTS_READINESS } =
 const { ProjectRequirementsReadinessAdapter } =
   require('../../src/modules/projects/application/qa-checklists/project-requirements-readiness.adapter.js') as typeof import('../../src/modules/projects/application/qa-checklists/project-requirements-readiness.adapter.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { RepositoriesService } =
-  require('../../src/modules/identity-access/hierarchy/application/repositories.service.js') as typeof import('../../src/modules/identity-access/hierarchy/application/repositories.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { ProjectFoldersService } =
   require('../../src/modules/identity-access/hierarchy/application/project-folders.service.js') as typeof import('../../src/modules/identity-access/hierarchy/application/project-folders.service.js');
@@ -454,13 +452,6 @@ describe('HTTP application boot', () => {
       });
       expect(readiness).toBeInstanceOf(ProjectRequirementsReadinessAdapter);
 
-      const repositories: unknown = app.get(RepositoriesService, {
-        strict: false,
-      });
-      expect(
-        (repositories as { requirementsReadiness?: unknown })
-          .requirementsReadiness,
-      ).toBe(readiness);
       const folders: unknown = app.get(ProjectFoldersService, {
         strict: false,
       });

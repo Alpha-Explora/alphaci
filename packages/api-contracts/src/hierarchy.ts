@@ -1,4 +1,3 @@
-import type { DeploymentProvisioningResult } from './deployment-provisioning.js';
 import type { Group, LifecycleStatus } from './groups.js';
 
 export type HierarchyRepositoryStatus = 'pending' | 'active' | 'archived';
@@ -68,29 +67,6 @@ export interface HierarchyRepository {
   updatedAt: string;
   assignmentCount: number;
   htmlUrl: string | null;
-}
-
-export interface RepositoryHostingFailure {
-  slot: string;
-  provider: string;
-  reason: string;
-}
-
-export interface RepositoryHostingSummary {
-  outcome: 'provisioned' | 'partial' | 'failed' | 'skipped';
-  failures: RepositoryHostingFailure[];
-}
-
-export interface CreatedRepositoryResponse extends HierarchyRepository {
-  provisioning: {
-    projectId: string;
-    repoFullName: string;
-    repoUrl: string;
-    workflowPath: string;
-    branchesCreated: string[];
-    hosting: RepositoryHostingSummary;
-    deploymentProvisioning: DeploymentProvisioningResult;
-  };
 }
 
 export interface RepositoryAssignment {
