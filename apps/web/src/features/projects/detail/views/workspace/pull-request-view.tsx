@@ -52,10 +52,13 @@ export function PullRequestView({
         <span aria-hidden="true">←</span> Pull requests
       </button>
       {vm.status === 'error' ? (
-        <WorkspaceError
-          message={vm.error ?? 'This pull request could not be read.'}
-          onRetry={vm.reload}
-        />
+        <>
+          <WorkspaceError
+            message={vm.error ?? 'This pull request could not be read.'}
+            onRetry={vm.reload}
+          />
+          <PullRequestFiles projectId={projectId} pullNumber={pullNumber} />
+        </>
       ) : detail ? (
         <LoadedPullRequest
           projectId={projectId}
@@ -89,7 +92,7 @@ function LoadedPullRequest({
     <>
       <header className="pull-top">
         <PullRequestTitle pr={detail.pullRequest} />
-        <ChecksOverview vm={checks} />
+        <ChecksOverview vm={checks} unavailable={detail.checksUnavailable} />
       </header>
       <div className="pull-layout">
         <aside className="pull-side" aria-label="Decision">

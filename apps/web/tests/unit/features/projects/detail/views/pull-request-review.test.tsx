@@ -147,6 +147,7 @@ describe('PullRequestsTab review panel', () => {
         },
       ],
       viewerIsAuthor: true,
+      checksUnavailable: false,
       review: null,
       conflicts: null,
     });
@@ -231,6 +232,35 @@ describe('PullRequestsTab review panel', () => {
     expect(host.querySelector('.pull-top .ws-checks')).not.toBeNull();
   });
 
+  it('still shows the changed files when the pull request itself cannot be read', async () => {
+    mockedDetail.mockRejectedValue(new Error('GitHub is down'));
+    mockedFiles.mockResolvedValue([
+      {
+        filename: 'src/cart.ts',
+        status: 'modified',
+        additions: 1,
+        deletions: 0,
+        changes: 1,
+        patch: null,
+      },
+    ]);
+    await render();
+    expect(host.textContent).toContain('This pull request could not be read.');
+    expect(host.textContent).toContain('src/cart.ts');
+  });
+
+  it('says when the checks could not be read, and keeps the rest', async () => {
+    const detail = await mockedDetail('p1', 1);
+    mockedDetail.mockResolvedValue({
+      ...detail,
+      checks: [],
+      checksUnavailable: true,
+    });
+    await render();
+    expect(host.textContent).toContain('The checks could not be read.');
+    expect(host.querySelector('section[aria-label="Merge"]')).not.toBeNull();
+  });
+
   it('explains a blocked pull request rather than only reporting it', async () => {
     await render();
 
@@ -271,6 +301,7 @@ describe('PullRequestsTab review panel', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      checksUnavailable: false,
       review: null,
       conflicts: null,
     });
@@ -348,6 +379,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      checksUnavailable: false,
       review: null,
       conflicts: null,
     };

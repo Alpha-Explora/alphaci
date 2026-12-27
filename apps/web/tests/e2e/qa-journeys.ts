@@ -2795,6 +2795,7 @@ class QaMockBackend {
         body: null,
       },
       checks: FEATURE_CHECKS,
+      checksUnavailable: false,
       viewerIsAuthor: false,
       conflicts: null,
       review: this.devLeadId

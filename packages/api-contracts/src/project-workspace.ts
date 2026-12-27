@@ -236,6 +236,7 @@ export interface ProjectPullRequestDetailResponse {
   repoFullName: string;
   pullRequest: GitHubPullRequestDetail;
   checks: GitHubPullRequestCheck[];
+  checksUnavailable: boolean;
   viewerIsAuthor: boolean;
   conflicts: ProjectPullRequestConflicts | null;
   review: ProjectPullRequestReview | null;
