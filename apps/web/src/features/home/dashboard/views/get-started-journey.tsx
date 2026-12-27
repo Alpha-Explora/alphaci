@@ -162,7 +162,7 @@ function JourneyStepItem({
       <JourneyNode done={step.done} index={index} />
       <div className="getstarted-copy">
         <strong>{step.title}</strong>
-        <small>{step.desc}</small>
+        {isCurrent ? <small>{step.desc}</small> : null}
         <JourneyCta step={step} isCurrent={isCurrent} />
       </div>
       <JourneyState done={step.done} isCurrent={isCurrent} />

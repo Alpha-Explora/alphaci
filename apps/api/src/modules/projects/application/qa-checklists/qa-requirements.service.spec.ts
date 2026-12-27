@@ -977,6 +977,12 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
     const overview = await service.overview('group-1', 'lead-1', true);
 
     expect(overview.groups[0]?.counts.readyForQa).toBe(2);
+    expect(overview.groups[0]?.counts.board).toEqual({
+      todo: 2,
+      in_progress: 1,
+      in_qa: 5,
+      done: 1,
+    });
   });
 
   it('with no run every done item is ready for QA', async () => {
@@ -1081,6 +1087,7 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
         requirements: [],
         latestRun: expect.objectContaining({ id: 'run-empty', status: 'open' }),
         counts: {
+          board: { todo: 0, in_progress: 0, in_qa: 0, done: 0 },
           readyForQa: 0,
           openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
           members: { developer: 1, qa: 1 },

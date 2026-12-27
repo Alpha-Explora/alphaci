@@ -4,13 +4,12 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import {
-  countLabel,
-  defectSegments,
+  defectParts,
+  partsTotal,
   runStatusBadge,
-  segmentSummary,
-  segmentTotal,
+  shortTime,
   testsLabel,
-  verificationSegments,
+  verificationParts,
   verifyStatusLabel,
   verifyTone,
 } from '../../model/home-label-rules';
@@ -20,45 +19,30 @@ import type {
   UatAutomationRow,
   VerificationRow,
 } from '../../model/home-persona-types';
-import { shortRepoName, timeAgo } from '../../model/home-rules';
+import { shortRepoName } from '../../model/home-rules';
 import {
+  BarLegend,
   EmptyLine,
   HomeBlock,
-  HomeRow,
-  HomeRowList,
-  HomeSideBlock,
-  SegmentBar,
-  StatusDot,
-  type BlockContext,
-} from './persona-blocks';
+  HomeLine,
+  StageBar,
+  ToneIcon,
+} from './home-card';
+import { Paged } from './home-paging';
+import { HomeRow, HomeRowList, type BlockContext } from './persona-blocks';
 
 export const QA_COUNTS_MISSING = 'QA counts did not load.';
 
-function VerificationLink({
-  row,
-  reduced,
-}: Readonly<{ row: VerificationRow; reduced: boolean | null }>) {
+const NO_VERIFICATION = { passed: 0, failed: 0, blocked: 0, pending: 0 };
+const VERIFICATION_LEGEND = verificationParts(NO_VERIFICATION);
+
+function VerificationLink({ row }: Readonly<{ row: VerificationRow }>) {
   const badge = runStatusBadge(row.status, row.verdict);
-  const segments = verificationSegments(row.counts);
-  const summary = segmentSummary(segments, 'No items verified yet');
   return (
-    <Link href={row.href} className="home-verify-row">
-      <span className="home-verify-head">
-        <strong>{row.name}</strong>
-        <span className={`team-status-badge team-status-badge--${badge.tone}`}>
-          {badge.label}
-        </span>
-      </span>
-      <SegmentBar
-        segments={segments.map((segment) => ({
-          key: segment.key,
-          value: segment.value,
-          tone: segment.key,
-        }))}
-        label={summary}
-        reduced={reduced}
-      />
-      <small className="home-verify-legend">{summary}</small>
+    <Link href={row.href} className="home-verify">
+      <strong>{row.name}</strong>
+      <StageBar parts={verificationParts(row.counts)} empty="Not started" />
+      {row.status === 'open' ? null : <ToneIcon {...badge} />}
     </Link>
   );
 }
@@ -68,44 +52,51 @@ export function verificationBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeBlock
       id="projects-in-verification"
-      kicker="PROJECTS IN VERIFICATION"
-      title={data.scope.mode === 'mine' ? 'My Projects' : "The team's Projects"}
+      title="Verification"
+      legend={
+        data.verification.length ? (
+          <BarLegend parts={VERIFICATION_LEGEND} />
+        ) : null
+      }
       note={data.fallbackLine}
       state={homeBlockState('projects-in-verification', ctx.states)}
       reduced={reduced}
       order={ctx.order}
     >
       {data.verification.length ? (
-        <HomeRowList label="Projects in QA testing" reduced={reduced}>
-          {data.verification.map((row) => (
-            <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-              <VerificationLink row={row} reduced={reduced} />
-            </HomeRow>
-          ))}
-        </HomeRowList>
+        <Paged
+          items={data.verification}
+          rows="third"
+          label="Verification pages"
+        >
+          {(shown) => (
+            <HomeRowList label="Projects in QA testing" reduced={reduced}>
+              {shown.map((row) => (
+                <HomeRow key={row.deliveryProjectId} reduced={reduced}>
+                  <VerificationLink row={row} />
+                </HomeRow>
+              ))}
+            </HomeRowList>
+          )}
+        </Paged>
       ) : (
-        <EmptyLine>No Project is in QA testing yet.</EmptyLine>
+        <EmptyLine>Nothing in QA yet.</EmptyLine>
       )}
     </HomeBlock>
   );
 }
 
 function UatLink({ row }: Readonly<{ row: UatAutomationRow }>) {
-  const tests = testsLabel(row.tests);
-  const detail = [verifyStatusLabel(row.verify), tests, timeAgo(row.startedAt)]
-    .filter(Boolean)
-    .join(' · ');
+  const status = verifyStatusLabel(row.verify);
   return (
-    <Link href={row.href} className="team-project-row">
-      <StatusDot tone={verifyTone(row.verify)} />
-      <span className="team-project-copy">
-        <strong>{shortRepoName(row.repoFullName)}</strong>
-        <small>{detail}</small>
-      </span>
-      <span className="dashboard-row-arrow" aria-hidden="true">
-        →
-      </span>
-    </Link>
+    <HomeLine
+      href={row.href}
+      icon={<ToneIcon tone={verifyTone(row.verify)} label={status} />}
+      title={shortRepoName(row.repoFullName)}
+      detail={row.tests ? `${row.tests.passed}/${row.tests.total}` : null}
+      tip={testsLabel(row.tests) ?? status}
+      end={shortTime(row.startedAt)}
+    />
   );
 }
 
@@ -114,20 +105,26 @@ export function uatAutomationBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeBlock
       id="uat-automation"
-      kicker="UAT AUTOMATION"
-      title="Latest uat run per repository"
+      title="UAT runs"
       state={homeBlockState('uat-automation', ctx.states)}
       reduced={reduced}
       order={ctx.order}
     >
       {data.uatAutomation.length ? (
-        <HomeRowList label="Latest uat run per repository" reduced={reduced}>
-          {data.uatAutomation.map((row) => (
-            <HomeRow key={row.repoFullName} reduced={reduced}>
-              <UatLink row={row} />
-            </HomeRow>
-          ))}
-        </HomeRowList>
+        <Paged items={data.uatAutomation} rows="third" label="UAT run pages">
+          {(shown) => (
+            <HomeRowList
+              label="Latest uat run per repository"
+              reduced={reduced}
+            >
+              {shown.map((row) => (
+                <HomeRow key={row.repoFullName} reduced={reduced}>
+                  <UatLink row={row} />
+                </HomeRow>
+              ))}
+            </HomeRowList>
+          )}
+        </Paged>
       ) : (
         <EmptyLine>No uat runs yet.</EmptyLine>
       )}
@@ -139,93 +136,62 @@ function RetestList({
   rows,
   reduced,
 }: Readonly<{ rows: ReadonlyArray<RetestRow>; reduced: boolean | null }>) {
-  if (!rows.length)
-    return <EmptyLine>Nothing is waiting for a re-test.</EmptyLine>;
+  if (!rows.length) return <EmptyLine>All clear.</EmptyLine>;
   return (
-    <HomeRowList
-      label="Projects with items ready for a re-test"
-      reduced={reduced}
-    >
-      {rows.map((row) => (
-        <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-          <Link href={row.href} className="team-project-row">
-            <StatusDot tone="ok" />
-            <span className="team-project-copy">
-              <strong>{row.name}</strong>
-              <small>
-                {countLabel(row.ready, 'item ready', 'items ready')}
-              </small>
-            </span>
-            <span className="dashboard-row-arrow" aria-hidden="true">
-              →
-            </span>
-          </Link>
-        </HomeRow>
-      ))}
-    </HomeRowList>
+    <Paged items={rows} rows="few" label="Re-test pages">
+      {(shown) => (
+        <HomeRowList
+          label="Projects with items ready for a re-test"
+          reduced={reduced}
+        >
+          {shown.map((row) => (
+            <HomeRow key={row.deliveryProjectId} reduced={reduced}>
+              <HomeLine href={row.href} title={row.name} end={row.ready} />
+            </HomeRow>
+          ))}
+        </HomeRowList>
+      )}
+    </Paged>
   );
 }
 
 export function retestBlock(ctx: BlockContext): ReactNode {
   const rows = ctx.data.retest;
   return (
-    <HomeSideBlock
+    <HomeBlock
       id="ready-for-retest"
-      kicker="READY FOR RE-TEST"
+      title="Re-test"
       state={homeBlockState('ready-for-retest', ctx.states)}
-      slotClass={ctx.slotClass}
+      reduced={ctx.reduced}
+      order={ctx.order}
     >
       {rows ? (
         <RetestList rows={rows} reduced={ctx.reduced} />
       ) : (
         <EmptyLine>{QA_COUNTS_MISSING}</EmptyLine>
       )}
-    </HomeSideBlock>
-  );
-}
-
-function DefectBreakdown({ ctx }: Readonly<{ ctx: BlockContext }>) {
-  const defects = ctx.data.defects;
-  const segments = defectSegments(defects);
-  if (segmentTotal(segments) === 0)
-    return <EmptyLine>No open defects.</EmptyLine>;
-  const summary = segmentSummary(segments, 'No open defects');
-  return (
-    <div className="home-defects">
-      <SegmentBar
-        segments={segments.map((segment) => ({
-          key: segment.key,
-          value: segment.value,
-          tone: segment.key,
-        }))}
-        label={`Open defects: ${summary}`}
-        reduced={ctx.reduced}
-      />
-      <ul className="home-defect-legend">
-        {segments.map((segment) => (
-          <li key={segment.key}>
-            <span
-              className={`home-legend-swatch home-seg-part--${segment.key}`}
-              aria-hidden="true"
-            />
-            <span className="home-defect-label">{segment.label}</span>
-            <span className="home-defect-count">{segment.value}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </HomeBlock>
   );
 }
 
 export function defectsBlock(ctx: BlockContext): ReactNode {
+  const parts = defectParts(ctx.data.defects);
   return (
-    <HomeSideBlock
+    <HomeBlock
       id="defects"
-      kicker="DEFECTS BY SEVERITY"
+      title="Defects"
       state={homeBlockState('defects', ctx.states)}
-      slotClass={ctx.slotClass}
+      reduced={ctx.reduced}
+      order={ctx.order}
     >
-      <DefectBreakdown ctx={ctx} />
-    </HomeSideBlock>
+      {partsTotal(parts) ? (
+        <>
+          <BarLegend parts={parts} />
+          <StageBar parts={parts} empty="" />
+        </>
+      ) : (
+        <EmptyLine>All clear.</EmptyLine>
+      )}
+    </HomeBlock>
   );
 }

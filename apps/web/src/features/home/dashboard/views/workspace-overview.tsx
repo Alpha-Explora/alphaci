@@ -1,10 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { motion } from 'framer-motion';
 
 import {
-  RUN_STAGE_LABELS,
   buildWorkspaceAttentionItems,
   computeRunStats,
   failedDeliveryProjects,
@@ -24,58 +22,19 @@ import type {
   RunStats,
   WorkspaceAttentionItem,
 } from '../../model/home-types';
-import type { HomeShortcutId } from '../../model/home-persona-types';
 import { repoProjectIds } from '../../model/home-run-rules';
-import { KeyboardShortcuts } from './dashboard-chrome';
 import { GetStartedJourney } from './get-started-journey';
+import {
+  DashboardMetric,
+  EmptyLine,
+  HomeBlock,
+  HomeLine,
+  InlineLink,
+  ToneIcon,
+} from './home-card';
+import { Paged } from './home-paging';
 import { sectionVariants } from './motion';
-import { PipelineActivity } from './pipeline-activity';
-import { useCountUp } from './count-up';
-
-function metricText(
-  known: number | null,
-  shown: number | null,
-  suffix: string,
-): string {
-  if (known === null) return '—';
-  return `${shown ?? known}${suffix}`;
-}
-
-export function DashboardMetric({
-  value,
-  label,
-  loading,
-  reduced,
-  href,
-  suffix,
-}: Readonly<{
-  value: number | null;
-  label: string;
-  loading: boolean;
-  reduced: boolean | null;
-  href?: string;
-  suffix?: string;
-}>) {
-  const known = loading || value === null ? null : value;
-  const animatedValue = useCountUp(reduced ? null : known, 700);
-  const content = (
-    <>
-      <span className="metric-cell-num">
-        {metricText(known, reduced ? known : animatedValue, suffix ?? '')}
-      </span>
-      <span className="metric-cell-label">{label}</span>
-    </>
-  );
-
-  if (href) {
-    return (
-      <Link href={href} className="metric-cell metric-cell--link">
-        {content}
-      </Link>
-    );
-  }
-  return <div className="metric-cell">{content}</div>;
-}
+import { RunsBlock } from './pipeline-runs';
 
 function WorkspaceMetricsRail({
   projects,
@@ -149,110 +108,80 @@ function WorkspaceMetricsRail({
   );
 }
 
-export function TeamProjectsList({
+function TeamProjectsList({
   group,
   projects,
   loading,
+  reduced,
 }: Readonly<{
   group: GroupSummary | null;
   projects: ProvisionedProject[];
   loading: boolean;
+  reduced: boolean | null;
 }>) {
   return (
-    <section
-      className="side-rail-block side-rail-block--grow"
-      aria-label="Team projects"
-    >
-      <div className="side-rail-head">
-        <p className="dashboard-section-kicker">TEAM PROJECTS</p>
-        <Link
+    <HomeBlock
+      id="team-projects"
+      title="Team projects"
+      action={
+        <InlineLink
           href={
             group ? `/groups/${group.id}/systems` : '/workflows?tab=current'
           }
-          className="dashboard-inline-link"
         >
-          All <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-      <div className="side-rail-scroll">
-        {loading ? (
-          <p className="dashboard-empty">Loading projects…</p>
-        ) : (
-          <TeamProjectsBody projects={projects} />
-        )}
-      </div>
-    </section>
+          All
+        </InlineLink>
+      }
+      state={{ loading, error: null }}
+      reduced={reduced}
+      order={4}
+    >
+      <TeamProjectsBody projects={projects} />
+    </HomeBlock>
   );
 }
 
 function TeamProjectsBody({
   projects,
 }: Readonly<{ projects: ProvisionedProject[] }>) {
-  if (!projects.length) {
-    return (
-      <p className="dashboard-empty">No projects in this workspace yet.</p>
-    );
-  }
+  if (!projects.length)
+    return <EmptyLine>No projects in this workspace yet.</EmptyLine>;
   return (
-    <div className="team-projects-list">
-      {projects.slice(0, 4).map((project) => {
-        const tone = projectTone(project.status);
-        return (
-          <Link
-            key={project.id}
-            href="/workflows?tab=current"
-            className="team-project-row"
-          >
-            <span
-              className={`team-status-dot team-status-dot--${tone}`}
-              aria-hidden="true"
-            />
-            <span className="team-project-copy">
-              <strong>{shortRepoName(project.repoFullName)}</strong>
-              <small>{project.serviceName}</small>
-            </span>
-            <span className={`team-status-badge team-status-badge--${tone}`}>
-              {projectBadgeLabel(project.status)}
-            </span>
-          </Link>
-        );
-      })}
-    </div>
+    <Paged items={projects} rows="few" label="Team project pages">
+      {(shown) => (
+        <ul className="home-row-list">
+          {shown.map((project) => (
+            <li key={project.id}>
+              <HomeLine
+                href="/workflows?tab=current"
+                icon={
+                  <ToneIcon
+                    tone={projectTone(project.status)}
+                    label={projectBadgeLabel(project.status)}
+                  />
+                }
+                title={shortRepoName(project.repoFullName)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Paged>
   );
 }
 
-export function QualityCard({
-  runStats,
-  loading,
-}: Readonly<{
-  runStats: RunStats;
-  loading: boolean;
-}>) {
-  const streakClass =
-    runStats.failureStreak > 0 ? ' quality-stat-value--danger' : '';
+function AttentionLinks({
+  items,
+}: Readonly<{ items: ReadonlyArray<WorkspaceAttentionItem> }>) {
+  if (!items.length) return null;
   return (
-    <section
-      className="side-rail-block side-rail-block--divided"
-      aria-label="Quality"
-    >
-      <p className="dashboard-section-kicker side-rail-kicker">QUALITY</p>
-      <div className="quality-card">
-        <div className="quality-stat">
-          <span className="quality-stat-label">Scanning stage</span>
-          <span className="quality-stat-value">
-            {runStats.worstStage
-              ? RUN_STAGE_LABELS[runStats.worstStage.stage]
-              : 'None'}
-          </span>
-        </div>
-        <div className="quality-stat">
-          <span className="quality-stat-label">Failure streak</span>
-          <span className={`quality-stat-value${streakClass}`}>
-            {loading ? '—' : runStats.failureStreak}
-          </span>
-        </div>
-      </div>
-    </section>
+    <p className="home-attention" role="status">
+      {items.map((item) => (
+        <InlineLink key={item.label} href={item.href}>
+          {item.label}
+        </InlineLink>
+      ))}
+    </p>
   );
 }
 
@@ -267,7 +196,6 @@ function WorkspacePopulatedOverview({
   reduced,
   runStats,
   attentionItems,
-  shortcuts,
 }: Readonly<{
   group: GroupSummary | null;
   projects: ProvisionedProject[];
@@ -279,7 +207,6 @@ function WorkspacePopulatedOverview({
   reduced: boolean | null;
   runStats: RunStats;
   attentionItems: WorkspaceAttentionItem[];
-  shortcuts: ReadonlyArray<HomeShortcutId>;
 }>) {
   return (
     <>
@@ -294,33 +221,29 @@ function WorkspacePopulatedOverview({
         reduced={reduced}
       />
 
+      {loading ? null : <AttentionLinks items={attentionItems} />}
       <div className="dashboard-main-grid">
-        <PipelineActivity
-          runs={runs}
+        <RunsBlock
+          id="team-runs"
+          title="Latest runs"
           stats={runStats}
-          loading={loading}
+          runs={runs}
+          emptyText="No runs yet."
+          state={{ loading, error: null }}
           reduced={reduced}
-          attentionItems={attentionItems}
+          order={3}
           projectIds={repoProjectIds([], projects)}
         />
 
-        <motion.aside
-          className="dashboard-side-col"
-          custom={4}
-          variants={sectionVariants}
-          initial={reduced ? false : 'hidden'}
-          animate="visible"
-        >
+        <aside className="dashboard-side-col" aria-label="Team summary">
           <TeamProjectsList
             group={group}
             projects={projects}
             loading={loading}
+            reduced={reduced}
           />
-          <QualityCard runStats={runStats} loading={loading} />
-        </motion.aside>
+        </aside>
       </div>
-
-      <KeyboardShortcuts reduced={reduced} shortcuts={shortcuts} />
     </>
   );
 }
@@ -334,7 +257,6 @@ export function DashboardWorkspaceOverview({
   workflowHistoryCount,
   loading,
   reduced,
-  shortcuts,
 }: Readonly<{
   group: GroupSummary | null;
   portfolio: DeliveryPortfolioNode[];
@@ -344,7 +266,6 @@ export function DashboardWorkspaceOverview({
   workflowHistoryCount: number;
   loading: boolean;
   reduced: boolean | null;
-  shortcuts: ReadonlyArray<HomeShortcutId>;
 }>) {
   const { deliveryProjectCount, repositoryCount } =
     workspacePortfolioCounts(portfolio);
@@ -391,7 +312,6 @@ export function DashboardWorkspaceOverview({
         reduced={reduced}
         runStats={runStats}
         attentionItems={attentionItems}
-        shortcuts={shortcuts}
       />
     </div>
   );

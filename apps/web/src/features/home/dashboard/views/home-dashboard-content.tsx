@@ -1,12 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
-
-import {
-  AppFrame,
-  useWorkspaceSelection,
-} from '@/features/workspace/selection';
+import { AppFrame } from '@/features/workspace/selection';
 import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { WelcomeModal } from './welcome-modal';
 import type { useAuthSession } from '@/features/auth/session';
@@ -18,14 +12,11 @@ import {
   firstDashboardError,
   shouldShowWelcomeModal,
 } from '../../model/home-rules';
-import { dashboardShortcutHref } from '../../model/home-layout-rules';
-import type { HomeShortcutId } from '../../model/home-persona-types';
 import {
   useHomeDashboardViewModel,
   type HomeDashboardViewModel,
 } from '../view-models/use-home-dashboard-view-model';
 import { DashboardWorkspaceOverview } from './workspace-overview';
-import { isEditableShortcutTarget } from './dashboard-shortcuts';
 import { PersonaOverview } from './persona-overview';
 import {
   DashboardErrorNotice,
@@ -53,7 +44,6 @@ export function HomeDashboardContent({
 }>) {
   const appRole = session?.appRole;
   const vm = useHomeDashboardViewModel({ enabled, appRole });
-  const { selectedWorkspaceId } = useWorkspaceSelection();
 
   const guest = isGuest(session);
   const layout = vm.layout;
@@ -85,8 +75,6 @@ export function HomeDashboardContent({
     historyLoading,
   );
 
-  useDashboardShortcuts(layout.shortcuts, selectedWorkspaceId);
-
   const showWelcome = shouldShowWelcomeModal({
     signedIn: enabled,
     guest,
@@ -101,7 +89,6 @@ export function HomeDashboardContent({
       session={session}
       onLogout={onLogout}
       isLoggingOut={isLoggingOut}
-      className="dashboard-shell--fit"
     >
       <HomeDashboardNotices
         showWelcome={showWelcome}
@@ -131,7 +118,6 @@ export function HomeDashboardContent({
             workflowHistoryCount={history.length}
             loading={overviewBusy}
             reduced={prefersReducedMotion}
-            shortcuts={layout.shortcuts}
           />
         ) : (
           <RoleHomeOverview vm={vm} reduced={prefersReducedMotion} />
@@ -156,30 +142,6 @@ function RoleHomeOverview({
       reduced={reduced}
     />
   );
-}
-
-function useDashboardShortcuts(
-  shortcuts: ReadonlyArray<HomeShortcutId>,
-  groupId: string | null,
-) {
-  const router = useRouter();
-  useEffect(() => {
-    function handleDashboardShortcut(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isEditableShortcutTarget(event.target)) return;
-      const href = dashboardShortcutHref(
-        event.key.toLowerCase(),
-        shortcuts,
-        groupId,
-      );
-      if (!href) return;
-      event.preventDefault();
-      router.push(href);
-    }
-
-    window.addEventListener('keydown', handleDashboardShortcut);
-    return () => window.removeEventListener('keydown', handleDashboardShortcut);
-  }, [router, shortcuts, groupId]);
 }
 
 function HomeDashboardNotices({

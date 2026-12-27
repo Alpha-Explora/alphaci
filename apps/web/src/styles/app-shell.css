@@ -670,9 +670,8 @@
   border-radius: 12px 0 0;
 }
 
-/* The panel scrolls, so its blocks keep their full height. Home fits the
-   window instead and lets its own lists scroll. */
-.app-page-panel:not(.dashboard-shell--fit) > * {
+/* The panel scrolls, so its blocks keep their full height. */
+.app-page-panel > * {
   flex-shrink: 0;
 }
 
@@ -774,45 +773,7 @@
   }
 }
 
-/* Slim, container-less delivery + activity rail (replaces two boxed panels). */
-.side-rail-block {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-
-.side-rail-block--divided {
-  margin-top: 0.85rem;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--border-soft);
-}
-
-.side-rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex: 0 0 auto;
-  padding-bottom: 0.5rem;
-}
-
-.side-rail-kicker {
-  margin: 0 0 0.55rem;
-}
-
-.side-rail-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  margin: 0 -0.2rem;
-  padding: 0.1rem 0.2rem 0;
-}
-
 /* Sidebar block that stretches to fill available height (team, activity). */
-.side-rail-block--grow {
-  flex: 1 1 auto;
-}
 
 .side-tabs {
   position: sticky;

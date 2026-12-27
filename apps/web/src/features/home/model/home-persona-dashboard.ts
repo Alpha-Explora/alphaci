@@ -1,6 +1,12 @@
 import { createRepositoryHref } from '@/features/groups';
 
 import {
+  finishedRunsLine,
+  nextSteps,
+  nextStepsHint,
+  projectStatusRows,
+} from './home-overview-rules';
+import {
   failedOrBlockedCount,
   inProgressCount,
   pendingCount,
@@ -26,14 +32,17 @@ import type {
   HomeMetric,
   HomeMetricId,
   HomeScope,
+  NextStep,
   PersonaDashboard,
   ProductionView,
 } from './home-persona-types';
+import { countLabel } from './home-label-rules';
 import { computeRunStats, newProjectHref } from './home-rules';
 import {
   branchHealth,
   failingBranchCount,
   latestRunByRepo,
+  liveRuns,
   repoProjectIds,
   runsFailuresFirst,
   runsInScope,
@@ -62,7 +71,8 @@ export interface HomeFacts {
   runStats: RunStats;
   uatStats: RunStats;
   production: ProductionView;
-  attention: number;
+  steps: ReadonlyArray<NextStep>;
+  qaUnread: boolean;
   failingBranches: number;
 }
 
@@ -71,10 +81,11 @@ type MetricValue = Omit<HomeMetric, 'id'>;
 function metric(
   label: string,
   value: number | null,
+  hint: string,
   href: string | null = null,
   suffix = '',
 ): MetricValue {
-  return { label, value, suffix, href };
+  return { label, value, suffix, href, hint };
 }
 
 function qaSum(
@@ -94,37 +105,82 @@ const isOpen = (project: TeamQaProject) =>
 const METRICS: Readonly<
   Record<HomeMetricId, (facts: HomeFacts) => MetricValue>
 > = {
-  'scope-projects': (f) =>
+  repositories: (f) =>
     metric(
-      f.scope.mode === 'mine' ? 'My Projects' : 'Team Projects',
-      f.scope.projectIds.length,
+      'Repositories',
+      repositoryCount(f.scopedFolders),
+      "In the team's Projects",
       PROJECTS_HREF,
     ),
-  repositories: (f) =>
-    metric('Repositories', repositoryCount(f.scopedFolders), PROJECTS_HREF),
-  returned: (f) => metric('Returned by QA', qaSum(f, returnedCount)),
-  'in-progress': (f) => metric('In progress', qaSum(f, inProgressCount)),
-  running: (f) => metric('Running', f.runStats.running, RUNS_HREF),
-  'failing-runs': (f) => metric('Failing runs', f.runStats.failures, RUNS_HREF),
+  returned: (f) =>
+    metric('Returned by QA', qaSum(f, returnedCount), 'Sent back to be fixed'),
+  'in-progress': (f) =>
+    metric('In progress', qaSum(f, inProgressCount), 'Being worked on now'),
+  running: (f) =>
+    metric(
+      'Running now',
+      f.runStats.running,
+      'Pipelines in progress',
+      RUNS_HREF,
+    ),
+  'failing-runs': (f) =>
+    metric(
+      'Failed runs',
+      f.runStats.failures,
+      f.runStats.sample.length
+        ? `In the last ${countLabel(f.runStats.sample.length, 'run', 'runs')}`
+        : 'No runs yet',
+      RUNS_HREF,
+    ),
   'success-rate': (f) =>
-    metric('Success rate', f.runStats.successRate, RUNS_HREF, '%'),
-  'in-verification': (f) => metric('In verification', qaSum(f, isOpen)),
-  'pending-items': (f) => metric('Pending items', qaSum(f, pendingCount)),
+    metric(
+      'Success rate',
+      f.runStats.successRate,
+      finishedRunsLine(f.runStats),
+      RUNS_HREF,
+      '%',
+    ),
+  'in-verification': (f) =>
+    metric('In verification', qaSum(f, isOpen), 'Projects QA is testing'),
+  'pending-items': (f) =>
+    metric('Pending items', qaSum(f, pendingCount), 'Still to be tested'),
   'failed-or-blocked': (f) =>
-    metric('Failed or blocked', qaSum(f, failedOrBlockedCount)),
+    metric(
+      'Failed or blocked',
+      qaSum(f, failedOrBlockedCount),
+      'Did not pass yet',
+    ),
   'ready-for-retest': (f) =>
-    metric('Ready for re-test', readyForRetestTotal(f.overview, f.scopedQa)),
+    metric(
+      'Ready for re-test',
+      readyForRetestTotal(f.overview, f.scopedQa),
+      'Fixed and back with QA',
+    ),
   'uat-pass-rate': (f) =>
-    metric('UAT pass rate', f.uatStats.successRate, RUNS_HREF, '%'),
-  projects: (f) => metric('Projects', f.scope.projectIds.length, PROJECTS_HREF),
+    metric(
+      'UAT pass rate',
+      f.uatStats.successRate,
+      finishedRunsLine(f.uatStats),
+      RUNS_HREF,
+      '%',
+    ),
   'awaiting-promotion': (f) =>
     metric(
-      'Awaiting promotion',
+      'Ready to ship',
       f.production.mode === 'full' ? f.production.ready.length : null,
+      'Signed off by QA, not merged yet',
     ),
-  'need-attention': (f) => metric('Need attention', f.attention),
+  'need-attention': (f) =>
+    f.qaUnread && !f.steps.length
+      ? metric('Need attention', null, 'QA progress did not load')
+      : metric('Need attention', f.steps.length, nextStepsHint(f.steps)),
   'failing-branches': (f) =>
-    metric('Failing branches', f.failingBranches, RUNS_HREF),
+    metric(
+      'Failing branches',
+      f.failingBranches,
+      f.runStats.sample.length ? 'Across dev, uat and main' : 'No runs yet',
+      RUNS_HREF,
+    ),
 };
 
 export function homeMetrics(
@@ -170,7 +226,8 @@ export function buildPersonaDashboard(
   const scope = homeScopeFor({ persona: layout.persona, folders, overview });
   const scopedFolders = foldersInScope(folders, scope);
   const scopedQa = qaProjectsInScope(overview, scope);
-  const scopedRuns = runsInScope(input.teamRuns, scope, scopedFolders);
+  const teamRuns = liveRuns(input.teamRuns, input.folders);
+  const scopedRuns = runsInScope(teamRuns, scope, scopedFolders);
   const ids = repoProjectIds(folders, input.projects);
   const health = branchHealth(scopedRuns, scopedFolders, ids);
   const production = productionView(overview, links);
@@ -180,6 +237,12 @@ export function buildPersonaDashboard(
     layout.qa,
     links,
   );
+  const steps = nextSteps({
+    branchHealth: health,
+    production,
+    needsAttention,
+    groupId: links.groupId,
+  });
   const runStats = computeRunStats(scopedRuns);
   const facts: HomeFacts = {
     scope,
@@ -187,9 +250,10 @@ export function buildPersonaDashboard(
     overview,
     scopedQa,
     runStats,
-    uatStats: computeRunStats(uatRuns(input.teamRuns)),
+    uatStats: computeRunStats(uatRuns(teamRuns)),
     production,
-    attention: needsAttention.length,
+    steps,
+    qaUnread: layout.qa && !overview,
     failingBranches: failingBranchCount(health),
   };
   return {
@@ -210,12 +274,18 @@ export function buildPersonaDashboard(
     ),
     addRepositoryHref: addRepositoryHref(input.folders, scope, input.groupId),
     verification: verificationRows(scopedQa, links),
-    uatAutomation: uatAutomationRows(input.teamRuns, ids),
+    uatAutomation: uatAutomationRows(teamRuns, ids),
     retest: retestRows(overview, scopedQa, links),
     defects: defectTotals(scopedQa),
-    production,
     branchHealth: health,
-    needsAttention,
+    nextSteps: steps,
+    projectStatus: projectStatusRows({
+      folders: scopedFolders,
+      overview,
+      production,
+      branchHealth: health,
+      links,
+    }),
     createProjectHref: createProjectHref(input.folders, input.groupId),
     runProjectIds: ids,
   };

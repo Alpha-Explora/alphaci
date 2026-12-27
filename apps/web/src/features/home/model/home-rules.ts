@@ -6,7 +6,6 @@ export {
 export { newProjectHref } from '@/features/workflows';
 
 import type {
-  ConnectorTone,
   DeliveryPortfolioNode,
   MyAssignedRepository,
   ProjectTone,
@@ -14,7 +13,6 @@ import type {
   RunGroup,
   RunStats,
   StageId,
-  StageStatus,
   WorkspaceAttentionItem,
 } from './home-types';
 
@@ -189,16 +187,6 @@ export function projectBadgeLabel(
   if (status === 'failed') return 'Failed';
   if (status === 'connected') return 'Pipeline not set up';
   return 'Idle';
-}
-
-export function connectorTone(
-  prev: StageStatus,
-  next: StageStatus,
-): ConnectorTone {
-  if (next === 'failure') return 'danger';
-  if (prev === 'success' && next === 'success') return 'success';
-  if (prev === 'success' && next === 'running') return 'flowing';
-  return 'pending';
 }
 
 export function computeRunStats(runs: RunGroup[]): RunStats {

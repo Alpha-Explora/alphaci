@@ -1,172 +1,102 @@
 'use client';
 
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import {
-  countLabel,
-  mergedLabel,
-  signedOffLine,
-  verdictBadge,
-} from '../../model/home-label-rules';
 import { homeBlockState } from '../../model/home-layout-rules';
-import type {
-  AttentionRow,
-  OpenRunRow,
-  ProductionView,
-  ReadyForProductionRow,
-} from '../../model/home-persona-types';
+import { BOARD_LEGEND } from '../../model/home-overview-rules';
+import type { HomeStage, NextStep } from '../../model/home-persona-types';
 import {
+  BarLegend,
   EmptyLine,
   HomeBlock,
+  HomeLine,
+  InlineLink,
+  ToneIcon,
+} from './home-card';
+import { Paged } from './home-paging';
+import {
   HomeRow,
   HomeRowList,
-  HomeSideBlock,
-  InlineLink,
-  StatusDot,
+  StatusTable,
   type BlockContext,
 } from './persona-blocks';
 
-function ReadyLink({ row }: Readonly<{ row: ReadyForProductionRow }>) {
-  const badge = verdictBadge(row.verdict);
-  return (
-    <Link href={row.href} className="team-project-row">
-      <StatusDot tone="ok" />
-      <span className="team-project-copy">
-        <strong>{row.name}</strong>
-        <small>
-          {signedOffLine(row)} · {mergedLabel(row)}
-        </small>
-      </span>
-      <span className={`team-status-badge team-status-badge--${badge.tone}`}>
-        {badge.label}
-      </span>
-      <span className="dashboard-row-arrow" aria-hidden="true">
-        →
-      </span>
-    </Link>
-  );
+const STEP_KINDS: Readonly<Record<NextStep['kind'], HomeStage>> = {
+  failing: { label: 'Failing', tone: 'danger' },
+  ship: { label: 'Ready to ship', tone: 'ok' },
+  setup: { label: 'Setup', tone: 'warn' },
+};
+
+function StepsBody({ ctx }: Readonly<{ ctx: BlockContext }>) {
+  const steps = ctx.data.nextSteps;
+  if (steps.length)
+    return (
+      <Paged items={steps} rows="few" label="Attention pages">
+        {(shown) => (
+          <HomeRowList label="What needs your attention" reduced={ctx.reduced}>
+            {shown.map((step) => (
+              <HomeRow key={step.key} reduced={ctx.reduced}>
+                <HomeLine
+                  href={step.href}
+                  icon={<ToneIcon {...STEP_KINDS[step.kind]} />}
+                  title={step.title}
+                  detail={step.summary}
+                  tip={`${step.action}. ${step.detail}`}
+                  end="→"
+                />
+              </HomeRow>
+            ))}
+          </HomeRowList>
+        )}
+      </Paged>
+    );
+  if (ctx.states.qaOverview.error) return null;
+  return <EmptyLine>All clear.</EmptyLine>;
 }
 
-function openRunDetail(row: OpenRunRow): string {
-  const parts = [
-    row.failed ? countLabel(row.failed, 'failed', 'failed') : null,
-    row.blocked ? countLabel(row.blocked, 'blocked', 'blocked') : null,
-  ].filter(Boolean);
-  return parts.length ? parts.join(' · ') : 'Nothing failed or blocked so far';
-}
-
-function OpenRunLink({ row }: Readonly<{ row: OpenRunRow }>) {
-  return (
-    <Link href={row.href} className="home-quiet-row">
-      <span className="home-quiet-name">{row.name}</span>
-      <span className="home-quiet-detail">{openRunDetail(row)}</span>
-    </Link>
-  );
-}
-
-function ReadyList({
-  production,
-  reduced,
-}: Readonly<{ production: ProductionView; reduced: boolean | null }>) {
-  if (!production.ready.length)
-    return <EmptyLine>Nothing is signed off and waiting to ship.</EmptyLine>;
-  return (
-    <HomeRowList label="Projects ready for production" reduced={reduced}>
-      {production.ready.map((row) => (
-        <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-          <ReadyLink row={row} />
-        </HomeRow>
-      ))}
-    </HomeRowList>
-  );
-}
-
-function StillVerifying({
-  production,
-}: Readonly<{ production: ProductionView }>) {
-  if (!production.open.length) return null;
-  return (
-    <div className="home-quiet-group">
-      <p className="home-subhead">Still in verification</p>
-      <ul className="home-quiet-list">
-        {production.open.map((row) => (
-          <li key={row.deliveryProjectId}>
-            <OpenRunLink row={row} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ProductionBody({
-  production,
-  reduced,
-}: Readonly<{ production: ProductionView; reduced: boolean | null }>) {
-  return (
-    <>
-      <ReadyList production={production} reduced={reduced} />
-      <StillVerifying production={production} />
-    </>
-  );
-}
-
-export function readyForProductionBlock(ctx: BlockContext): ReactNode {
+export function nextStepsBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeBlock
-      id="ready-for-production"
-      kicker="READY FOR PRODUCTION"
-      title="Signed off by QA"
-      state={homeBlockState('ready-for-production', ctx.states)}
+      id="next-steps"
+      title="Needs attention"
+      note={ctx.states.qaOverview.error}
+      state={homeBlockState('next-steps', ctx.states)}
       reduced={ctx.reduced}
       order={ctx.order}
     >
-      <ProductionBody production={ctx.data.production} reduced={ctx.reduced} />
-      <p className="home-block-foot">
-        Final checks and the merge to main run in PO Studio.
-      </p>
+      <StepsBody ctx={ctx} />
     </HomeBlock>
   );
 }
 
-function AttentionLink({ row }: Readonly<{ row: AttentionRow }>) {
+export function projectStatusBlock(ctx: BlockContext): ReactNode {
+  const { projectStatus, createProjectHref } = ctx.data;
+  const board = projectStatus.some((row) => row.board !== null);
   return (
-    <Link href={row.href} className="team-project-row">
-      <StatusDot tone="warn" />
-      <span className="team-project-copy">
-        <strong>{row.name}</strong>
-        <small>{row.reasons.join(' · ')}</small>
-      </span>
-      <span className="dashboard-row-arrow" aria-hidden="true">
-        →
-      </span>
-    </Link>
-  );
-}
-
-export function needsAttentionBlock(ctx: BlockContext): ReactNode {
-  const { data, reduced } = ctx;
-  const href = data.createProjectHref;
-  return (
-    <HomeSideBlock
-      id="needs-attention"
-      kicker="PROJECTS NEEDING ATTENTION"
-      action={href ? <InlineLink href={href}>Create project</InlineLink> : null}
-      state={homeBlockState('needs-attention', ctx.states)}
-      slotClass={ctx.slotClass}
+    <HomeBlock
+      id="project-status"
+      title="Projects"
+      legend={board ? <BarLegend parts={BOARD_LEGEND} /> : null}
+      action={
+        createProjectHref ? (
+          <InlineLink href={createProjectHref} label="Create project">
+            New
+          </InlineLink>
+        ) : null
+      }
+      state={homeBlockState('project-status', ctx.states)}
+      reduced={ctx.reduced}
+      order={ctx.order}
     >
-      {data.needsAttention.length ? (
-        <HomeRowList label="Projects needing attention" reduced={reduced}>
-          {data.needsAttention.map((row) => (
-            <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-              <AttentionLink row={row} />
-            </HomeRow>
-          ))}
-        </HomeRowList>
+      {projectStatus.length ? (
+        <Paged items={projectStatus} rows="many" label="Project pages">
+          {(shown) => (
+            <StatusTable rows={shown} first="Project" board={board} branches />
+          )}
+        </Paged>
       ) : (
-        <EmptyLine>No Project is waiting on you.</EmptyLine>
+        <EmptyLine>No Projects yet.</EmptyLine>
       )}
-    </HomeSideBlock>
+    </HomeBlock>
   );
 }

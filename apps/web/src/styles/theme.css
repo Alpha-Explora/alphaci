@@ -87,11 +87,6 @@
   ) !important;
 }
 
-[data-theme='light'] .pipeline-dot.active {
-  background: var(--brand);
-  border-color: var(--brand);
-}
-
 /* ── Error/retry inline blocks ───────────────────────────────── */
 [data-theme='light'] .error-inline {
   background: color-mix(

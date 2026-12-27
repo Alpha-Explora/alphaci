@@ -1,8 +1,6 @@
 import {
   runCardHref,
   runCardReason,
-  runCardStages,
-  stageDotTone,
 } from '../../../../../src/features/home/model/home-run-card-rules';
 import type {
   FriendlyMessage,
@@ -44,40 +42,6 @@ function failedRun(stages: StageReport[]) {
     stages,
   };
 }
-
-describe('stage dot tone', () => {
-  it('keeps every known stage status, stalled and blocked included', () => {
-    for (const status of [
-      'success',
-      'failure',
-      'running',
-      'cancelled',
-      'pending',
-      'blocked',
-      'stalled',
-    ] as const) {
-      expect(stageDotTone(status)).toBe(status);
-    }
-  });
-
-  it('reads an unknown or missing status as pending', () => {
-    expect(stageDotTone('queued')).toBe('pending');
-    expect(stageDotTone(undefined)).toBe('pending');
-    expect(stageDotTone(null)).toBe('pending');
-  });
-
-  it('lists the four stages in pipeline order, unreported ones pending', () => {
-    const stages = runCardStages(
-      failedRun([stage('verify', 'blocked'), stage('quality', 'stalled')]),
-    );
-    expect(stages).toEqual([
-      { id: 'access', status: 'pending' },
-      { id: 'quality', status: 'stalled' },
-      { id: 'package', status: 'pending' },
-      { id: 'verify', status: 'blocked' },
-    ]);
-  });
-});
 
 describe('run card reason', () => {
   it('names the first failing stage and its error message', () => {

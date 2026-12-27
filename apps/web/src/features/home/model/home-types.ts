@@ -51,8 +51,6 @@ export interface DeliveryPortfolioNode {
 
 export type ProjectTone = 'ok' | 'warn' | 'danger' | 'muted';
 
-export type ConnectorTone = 'success' | 'danger' | 'flowing' | 'pending';
-
 export interface WorkspaceAttentionItem {
   tone: string;
   label: string;

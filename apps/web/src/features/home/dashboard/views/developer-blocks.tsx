@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { countLabel } from '../../model/home-label-rules';
+import { defectParts, partsSummary } from '../../model/home-label-rules';
 import { homeBlockState } from '../../model/home-layout-rules';
 import { MY_WORK_EMPTY_LINE } from '../../model/home-persona-rules';
 import type {
@@ -11,56 +11,33 @@ import type {
   MyWorkRepository,
   ReturnedRow,
 } from '../../model/home-persona-types';
-import type { TeamQaDefectCounts } from '../../model/home-types';
 import {
   EmptyLine,
   HomeBlock,
+  HomeLine,
+  InlineLink,
+  ToneIcon,
+} from './home-card';
+import { Paged } from './home-paging';
+import {
   HomeRow,
   HomeRowList,
-  HomeSideBlock,
-  InlineLink,
-  RUN_TONE_DOT,
-  RUN_TONE_LABEL,
-  RunsBlock,
-  StatusDot,
+  RunIcon,
   type BlockContext,
 } from './persona-blocks';
+import { RunsBlock } from './pipeline-runs';
 
-const SEVERITIES = ['blocker', 'major', 'minor'] as const;
-
-function DefectChips({ defects }: Readonly<{ defects: TeamQaDefectCounts }>) {
-  const shown = SEVERITIES.filter((severity) => defects[severity] > 0);
-  if (!shown.length) return null;
-  return (
-    <span className="home-sev-chips">
-      {shown.map((severity) => (
-        <span key={severity} className={`home-sev home-sev--${severity}`}>
-          {defects[severity]} {severity}
-        </span>
-      ))}
-    </span>
-  );
-}
+const REPOSITORIES_SHOWN = 2;
 
 function ReturnedLink({ row }: Readonly<{ row: ReturnedRow }>) {
   return (
-    <Link href={row.href} className="team-project-row">
-      <StatusDot tone="danger" />
-      <span className="team-project-copy">
-        <strong>{row.name}</strong>
-        <small>
-          {countLabel(
-            row.returned,
-            'item returned to development',
-            'items returned to development',
-          )}
-        </small>
-      </span>
-      <DefectChips defects={row.defects} />
-      <span className="dashboard-row-arrow" aria-hidden="true">
-        →
-      </span>
-    </Link>
+    <HomeLine
+      href={row.href}
+      icon={<ToneIcon tone="danger" label="Returned by QA" />}
+      title={row.name}
+      tip={partsSummary(defectParts(row.defects)) || undefined}
+      end={row.returned}
+    />
   );
 }
 
@@ -69,29 +46,28 @@ export function returnedByQaBlock(ctx: BlockContext): ReactNode {
   return (
     <HomeBlock
       id="returned-by-qa"
-      kicker="RETURNED BY QA"
-      title={
-        data.scope.mode === 'mine'
-          ? 'In my Projects'
-          : "Across the team's Projects"
-      }
+      title="Returned by QA"
       state={homeBlockState('returned-by-qa', ctx.states)}
       reduced={reduced}
       order={ctx.order}
     >
       {data.returned.length ? (
-        <HomeRowList
-          label="Projects with items returned by QA"
-          reduced={reduced}
-        >
-          {data.returned.map((row) => (
-            <HomeRow key={row.deliveryProjectId} reduced={reduced}>
-              <ReturnedLink row={row} />
-            </HomeRow>
-          ))}
-        </HomeRowList>
+        <Paged items={data.returned} rows="third" label="Returned pages">
+          {(shown) => (
+            <HomeRowList
+              label="Projects with items returned by QA"
+              reduced={reduced}
+            >
+              {shown.map((row) => (
+                <HomeRow key={row.deliveryProjectId} reduced={reduced}>
+                  <ReturnedLink row={row} />
+                </HomeRow>
+              ))}
+            </HomeRowList>
+          )}
+        </Paged>
       ) : (
-        <EmptyLine>Nothing returned by QA.</EmptyLine>
+        <EmptyLine>All clear.</EmptyLine>
       )}
     </HomeBlock>
   );
@@ -102,11 +78,11 @@ export function scopedRunsBlock(ctx: BlockContext): ReactNode {
   return (
     <RunsBlock
       id="scoped-runs"
-      kicker={mine ? 'MY PIPELINE RUNS' : 'TEAM PIPELINE RUNS'}
-      title="Failures first"
+      title={mine ? 'My runs' : 'Team runs'}
+      stats={ctx.data.runStats}
+      rows="third"
       runs={ctx.data.runs}
-      running={ctx.data.runStats.running}
-      emptyText={mine ? 'No runs in your Projects yet.' : 'No runs yet.'}
+      emptyText="No runs yet."
       state={homeBlockState('scoped-runs', ctx.states)}
       reduced={ctx.reduced}
       order={ctx.order}
@@ -120,13 +96,10 @@ function RepositoryLine({
 }: Readonly<{ repository: MyWorkRepository }>) {
   const content = (
     <>
-      <StatusDot
-        tone={RUN_TONE_DOT[repository.tone]}
-        label={`Latest run ${RUN_TONE_LABEL[repository.tone]}`}
-      />
+      <RunIcon tone={repository.tone} />
       <span className="home-work-repo-name">{repository.name}</span>
       {repository.branch ? (
-        <span className="run-card-branch-pill">{repository.branch}</span>
+        <span className="home-work-branch">{repository.branch}</span>
       ) : null}
     </>
   );
@@ -143,6 +116,7 @@ function RepositoryLine({
 }
 
 function WorkProject({ project }: Readonly<{ project: MyWorkProject }>) {
+  const hidden = project.repositories.length - REPOSITORIES_SHOWN;
   return (
     <li className="home-work-project">
       <Link href={project.href} className="home-work-project-link">
@@ -152,8 +126,8 @@ function WorkProject({ project }: Readonly<{ project: MyWorkProject }>) {
         </span>
       </Link>
       {project.waiting ? (
-        <p className="home-work-waiting" role="status">
-          {project.waiting}
+        <p className="home-work-waiting" role="status" title={project.waiting}>
+          Waiting for the next version
         </p>
       ) : null}
       {project.repositories.length ? (
@@ -161,11 +135,14 @@ function WorkProject({ project }: Readonly<{ project: MyWorkProject }>) {
           className="home-work-repos"
           aria-label={`Repositories in ${project.name}`}
         >
-          {project.repositories.map((repository) => (
-            <li key={repository.repositoryId}>
-              <RepositoryLine repository={repository} />
-            </li>
-          ))}
+          {project.repositories
+            .slice(0, REPOSITORIES_SHOWN)
+            .map((repository) => (
+              <li key={repository.repositoryId}>
+                <RepositoryLine repository={repository} />
+              </li>
+            ))}
+          {hidden > 0 ? <li className="home-work-empty">+{hidden}</li> : null}
         </ul>
       ) : (
         <p className="home-work-empty">No repositories yet.</p>
@@ -178,23 +155,37 @@ export function myWorkBlock(ctx: BlockContext): ReactNode {
   const { data } = ctx;
   const href = data.addRepositoryHref;
   return (
-    <HomeSideBlock
+    <HomeBlock
       id="my-work"
-      kicker={data.scope.mode === 'mine' ? 'MY WORK' : 'TEAM PROJECTS'}
-      action={href ? <InlineLink href={href}>Add repository</InlineLink> : null}
+      title={data.scope.mode === 'mine' ? 'My work' : 'Team Projects'}
+      action={
+        href ? (
+          <InlineLink href={href} label="Add repository">
+            Add
+          </InlineLink>
+        ) : null
+      }
       note={data.fallbackLine}
       state={homeBlockState('my-work', ctx.states)}
-      slotClass={ctx.slotClass}
+      reduced={ctx.reduced}
+      order={ctx.order}
     >
       {data.myWork.length ? (
-        <ul className="home-work-list">
-          {data.myWork.map((project) => (
-            <WorkProject key={project.deliveryProjectId} project={project} />
-          ))}
-        </ul>
+        <Paged items={data.myWork} rows="third" label="Project pages">
+          {(shown) => (
+            <ul className="home-work-list">
+              {shown.map((project) => (
+                <WorkProject
+                  key={project.deliveryProjectId}
+                  project={project}
+                />
+              ))}
+            </ul>
+          )}
+        </Paged>
       ) : (
         <EmptyLine>{MY_WORK_EMPTY_LINE}</EmptyLine>
       )}
-    </HomeSideBlock>
+    </HomeBlock>
   );
 }

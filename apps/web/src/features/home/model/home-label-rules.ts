@@ -5,6 +5,7 @@ import type {
   TeamQaVerificationCounts,
 } from './home-types';
 import type {
+  BarPart,
   ReadyForProductionRow,
   UatAutomationRow,
   VerificationRow,
@@ -42,48 +43,38 @@ export function runStatusBadge(
     : { label: 'Signed off', tone: 'muted' };
 }
 
-export function verdictBadge(verdict: ReadyForProductionRow['verdict']): Badge {
-  return VERDICT_BADGES[verdict];
-}
-
-export interface LabelledSegment {
-  key: string;
-  value: number;
-  label: string;
-}
-
-export function verificationSegments(
-  counts: TeamQaVerificationCounts,
-): LabelledSegment[] {
+export function verificationParts(counts: TeamQaVerificationCounts): BarPart[] {
   return [
-    { key: 'passed', value: counts.passed, label: 'passed' },
-    { key: 'failed', value: counts.failed, label: 'failed' },
-    { key: 'blocked', value: counts.blocked, label: 'blocked' },
-    { key: 'pending', value: counts.pending, label: 'pending' },
+    { label: 'Passed', value: counts.passed, tone: 'ok' },
+    { label: 'Failed', value: counts.failed, tone: 'danger' },
+    { label: 'Blocked', value: counts.blocked, tone: 'warn' },
+    { label: 'Pending', value: counts.pending, tone: 'muted' },
   ];
 }
 
-export function defectSegments(defects: TeamQaDefectCounts): LabelledSegment[] {
+export function defectParts(defects: TeamQaDefectCounts): BarPart[] {
   return [
-    { key: 'blocker', value: defects.blocker, label: 'blocker' },
-    { key: 'major', value: defects.major, label: 'major' },
-    { key: 'minor', value: defects.minor, label: 'minor' },
-    { key: 'unrated', value: defects.unrated, label: 'unrated' },
+    { label: 'Blocker', value: defects.blocker, tone: 'danger' },
+    { label: 'Major', value: defects.major, tone: 'warn' },
+    { label: 'Minor', value: defects.minor, tone: 'running' },
+    { label: 'Unrated', value: defects.unrated, tone: 'muted' },
   ];
 }
 
-export function segmentTotal(segments: ReadonlyArray<LabelledSegment>): number {
-  return segments.reduce((sum, segment) => sum + segment.value, 0);
+export function partsTotal(parts: ReadonlyArray<BarPart>): number {
+  return parts.reduce((sum, part) => sum + part.value, 0);
 }
 
-export function segmentSummary(
-  segments: ReadonlyArray<LabelledSegment>,
-  empty: string,
-): string {
-  const parts = segments
-    .filter((segment) => segment.value > 0)
-    .map((segment) => `${segment.value} ${segment.label}`);
-  return parts.length ? parts.join(' · ') : empty;
+export function partsSummary(parts: ReadonlyArray<BarPart>): string {
+  return parts
+    .filter((part) => part.value > 0)
+    .map((part) => `${part.label} ${part.value}`)
+    .join(', ');
+}
+
+export function shortTime(iso: string, now?: number): string {
+  const text = timeAgo(iso, now);
+  return text === 'just now' ? 'now' : text.replace(' ago', '');
 }
 
 const VERIFY_LABELS: Readonly<Partial<Record<StageStatus, string>>> = {
@@ -97,10 +88,10 @@ export function verifyStatusLabel(status: StageStatus): string {
   return VERIFY_LABELS[status] ?? 'Verify not run';
 }
 
-export function verifyTone(status: StageStatus): ProjectTone {
+export function verifyTone(status: StageStatus): BarPart['tone'] {
   if (status === 'success') return 'ok';
   if (status === 'failure') return 'danger';
-  if (status === 'running') return 'warn';
+  if (status === 'running') return 'running';
   return 'muted';
 }
 

@@ -11,6 +11,7 @@ import { WorkspaceProvider } from '@/features/workspace/selection';
 import { useAuthSession } from '@/features/auth/session';
 
 import { HomeDashboardContent } from './home-dashboard-content';
+import './home.css';
 
 export function HomeDashboardView() {
   const router = useRouter();

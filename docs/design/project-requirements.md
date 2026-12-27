@@ -226,7 +226,8 @@ The run is the current Iteration's run for the current heads, else its newest op
 ```ts
 { groups: [{ deliveryProject: {id,name}, requirements: RequirementSummary[],
              latestRun: LatestRun | null,
-             counts: { readyForQa: number,
+             counts: { board: { todo, in_progress, in_qa, done },
+                       readyForQa: number,
                        openDefects: { blocker, major, minor, unrated },
                        members: { developer: number, qa: number } },
              promotion: { mergedRepositories, totalRepositories, lastMergedAt: iso | null } | null,
@@ -244,6 +245,7 @@ interface LatestRun { id; status: 'open'|'signed_off'; createdAt: iso;
 Everything reads the current Iteration of each Project, in batches over all the team's Projects, so the number of database round trips does not grow with the number of Projects. Projects with no requirements are listed with an empty array.
 
 - `latestRun` is the Iteration's newest Project run; `verification` comes from the same run.
+- `counts.board` counts the non-archived requirement items by the Board's stages (section 2.8), with the same rule and the newest run's items.
 - `counts.readyForQa` uses `bucketMyQaItem` over the non-archived requirement items and the newest run's items; with no run every done item counts. **Known gap:** my-items picks its run from the live `uat` heads; the overview makes no GitHub call and always reads the newest run. They differ only when the newest run is signed off and a head has since moved: my-items then has no run and lists every done item, the overview counts only the done items that run left undecided.
 - `counts.openDefects` counts the newest run's items that are `failed` or `blocked`, by severity (null is `unrated`).
 - `counts.members` counts ACTIVE `hierarchy.delivery_project_members` rows by `member_kind`; `viewerMembership` is the caller's own active row (null for leads, admins and non-members). Both come through the `DELIVERY_PROJECT_OVERVIEW_QUERY` port.

@@ -2,12 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { DashboardWorkspaceOverview } from '../../../../../src/features/home/dashboard/views/workspace-overview';
-import { RunActivityCard } from '../../../../../src/features/home/dashboard/views/pipeline-activity';
+import { RunsBlock } from '../../../../../src/features/home/dashboard/views/pipeline-runs';
 import type {
   GroupSummary,
   ProvisionedProject,
   RunGroup,
 } from '../../../../../src/features/home/model/home-types';
+import { computeRunStats } from '../../../../../src/features/home/model/home-rules';
 import type { StageReport } from '../../../../../src/shared/api/contracts';
 
 jest.mock('next/navigation', () => ({
@@ -66,61 +67,55 @@ function mount(node: React.ReactNode): HTMLElement {
   return container;
 }
 
-describe('Home run card', () => {
+function runs(items: RunGroup[], projectIds = new Map<string, string>()) {
+  return mount(
+    <RunsBlock
+      id="runs"
+      title="Latest runs"
+      stats={computeRunStats(items)}
+      runs={items}
+      emptyText="No runs yet."
+      state={{ loading: false, error: null }}
+      reduced
+      order={1}
+      projectIds={projectIds}
+    />,
+  );
+}
+
+describe('Home run rows', () => {
   it('shows why a failed run failed, without terminal colour codes', () => {
-    const container = mount(<RunActivityCard run={FAILED} reduced />);
-    const reason = container.querySelector('.run-card-reason');
-    expect(reason?.textContent).toBe('Verify: 2 browser tests failed');
-    expect(container.textContent).not.toContain(ESC);
-    expect(container.querySelector('a')?.getAttribute('aria-label')).toContain(
-      'Verify: 2 browser tests failed.',
-    );
+    const container = runs([FAILED]);
+    const tip = container.querySelector('.home-line')?.getAttribute('title');
+    expect(tip).toContain('Verify: 2 browser tests failed');
+    expect(tip).not.toContain(ESC);
+    expect(container.querySelector('[aria-label="Failed"]')).not.toBeNull();
   });
 
-  it('draws stalled and blocked stages with their own dot classes', () => {
-    const blocked = {
-      ...FAILED,
-      stages: [
-        stage('access', 'failure', 'Token rejected'),
-        stage('quality', 'blocked'),
-      ],
-    };
-    const container = mount(<RunActivityCard run={blocked} reduced />);
-    const dots = [...container.querySelectorAll('.run-track-dot')].map(
-      (dot) => dot.className,
-    );
-    expect(dots[0]).toContain('pipeline-dot--failure');
-    expect(dots[1]).toContain('pipeline-dot--blocked');
-    const stalled = mount(<RunActivityCard run={FAILED} reduced />);
-    expect(stalled.querySelector('.pipeline-dot--stalled')).not.toBeNull();
-  });
-
-  it('shows no reason line on a run that passed', () => {
-    const passed = {
-      ...FAILED,
-      overallStatus: 'success' as const,
-      stages: [stage('access', 'success')],
-    };
-    const container = mount(<RunActivityCard run={passed} reduced />);
-    expect(container.querySelector('.run-card-reason')).toBeNull();
+  it('shows no reason on a run that passed', () => {
+    const container = runs([
+      {
+        ...FAILED,
+        overallStatus: 'success',
+        stages: [stage('access', 'success')],
+      },
+    ]);
+    expect(container.querySelector('[aria-label="Passed"]')).not.toBeNull();
+    expect(
+      container.querySelector('.home-line')?.getAttribute('title'),
+    ).not.toContain('Verify');
   });
 
   it("opens the run's Project on its Pipeline tab, or the runs page when the repository is unknown", () => {
-    const linked = mount(
-      <RunActivityCard
-        run={FAILED}
-        reduced
-        projectIds={new Map([['acme/api', 'p1']])}
-      />,
-    );
-    expect(linked.querySelector('a')?.getAttribute('href')).toBe(
+    const row = (container: HTMLElement) =>
+      container.querySelector('.home-line')?.getAttribute('href');
+    expect(row(runs([FAILED], new Map([['acme/api', 'p1']])))).toBe(
       '/projects/p1#pipeline',
     );
-    const unknown = mount(<RunActivityCard run={FAILED} reduced />);
-    expect(unknown.querySelector('a')?.getAttribute('href')).toBe('/runs');
+    expect(row(runs([FAILED]))).toBe('/runs');
   });
 
-  it("links the team dashboard's run cards to the Project from the projects list, never to GitHub", () => {
+  it("links the team dashboard's runs to the Project from the projects list, never to GitHub", () => {
     const project = {
       id: 'p1',
       repoFullName: 'acme/API',
@@ -143,10 +138,9 @@ describe('Home run card', () => {
         workflowHistoryCount={0}
         loading={false}
         reduced
-        shortcuts={['runs']}
       />,
     );
-    const card = container.querySelector('.run-card a');
+    const card = container.querySelector('.home-line');
     expect(card?.getAttribute('href')).toBe('/projects/p1#pipeline');
     const hrefs = [...container.querySelectorAll('a')].map(
       (a) => a.getAttribute('href') ?? '',

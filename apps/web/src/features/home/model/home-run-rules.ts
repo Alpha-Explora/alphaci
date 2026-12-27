@@ -8,6 +8,7 @@ import type {
 } from './home-persona-types';
 import type {
   ProjectFolder,
+  ProjectFoldersSnapshot,
   ProvisionedProject,
   RunGroup,
   RunOverallStatus,
@@ -45,6 +46,18 @@ export function repoKeysOf(folders: ReadonlyArray<ProjectFolder>): Set<string> {
     }
   }
   return keys;
+}
+
+export function liveRuns(
+  runs: ReadonlyArray<RunGroup>,
+  snapshot: ProjectFoldersSnapshot | null,
+): ReadonlyArray<RunGroup> {
+  if (!snapshot) return runs;
+  const live = repoKeysOf(snapshot.folders);
+  for (const { repoFullName } of snapshot.unfiled) {
+    if (repoFullName) live.add(repoKey(repoFullName));
+  }
+  return runs.filter((run) => live.has(repoKey(run.repoFullName)));
 }
 
 export function runsInScope(

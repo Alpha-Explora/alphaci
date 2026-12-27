@@ -24,6 +24,8 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** Creating a repository takes three steps, Repository, Hosting and Review, across the whole page. Shared defaults and Generate YAML only are gone from the wizard.
 - **Hosting:** The wizard takes the uat and the Production value of each variable together. Production values for a Vercel app are now saved. They were dropped without a message.
 - **Hosting:** Adding a service is one form across the page. The provider follows the repository's stack, and setup errors show in red.
+- **Home:** Every Project's Board shows as one bar with its story counts: To do, In progress, In QA and Done. Choosing the bar opens the Board. Update the API with the web app.
+- **Home:** A calmer page that fits one screen, with icons in place of most text. Product owners see what needs attention and each Project's branch results. The keyboard shortcuts are gone.
 - **Guide:** Guide sits in the left panel, with short steps for each role and answers by topic. The old tours, the Settings tab and their outdated branch names are gone.
 - **Pages:** Repeated and long text is shorter across the app, and the name is AlphaCI everywhere. Inbox shows a repeated message once, with a count.
 - **Projects:** Import adds existing GitHub repositories to a Project, several at once, without changing them. The Board, code and commits work straight away. Apply `20261227000000_connected_repositories.sql` before deploying.
@@ -67,7 +69,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Iterations:** Merging to main delivers the iteration (Merge all repositories for multi-repository Projects); the Product owner then starts the next and picks what carries over.
 - **Code:** The Code tab shows each file's last commit, and the Commits tab can browse files at any commit.
 - **Audit:** Repository GitHub activity (pushes, pull requests, reviews, branches, tags) appears in the Audit trail, which is now readable and paged.
-- **Home:** Laid out per role, with its own blocks and shortcuts for Developers, the QA Team, Product owners and admins.
+- **Home:** Laid out per role, with its own blocks for Developers, the QA Team, Product owners and admins.
 - **Notifications:** Live workspace member alerts; the Inbox and badge update without reloading.
 - **Branches:** `dev`, `uat` and `main` require a pull request on new projects, and admins can apply this to existing repositories.
 - **Editions:** Build profiles (hosted, enterprise), per-client capability policies, and the Enterprise client-composition settings page.
