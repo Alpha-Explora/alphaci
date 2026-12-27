@@ -324,21 +324,21 @@ const OWNERSHIP_COPY: Record<
   string
 > = {
   'render:byo:native_git':
-    "ALPHACI creates a Render service in your account using Render's native Git build. Render must have access to the repository.",
+    "AlphaCI creates a Render service in your account using Render's native Git build. Render must have access to the repository.",
   'render:byo:other':
-    'ALPHACI uses your Render account and deploys through the generated GitHub Actions image workflow.',
+    'AlphaCI uses your Render account and deploys through the generated GitHub Actions image workflow.',
   'render:managed:native_git':
-    "ALPHACI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
+    "AlphaCI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
   'render:managed:other':
-    "ALPHACI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
+    "AlphaCI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
   'vercel:byo:native_git':
-    "ALPHACI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
+    "AlphaCI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
   'vercel:byo:other':
-    "ALPHACI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
+    "AlphaCI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
   'vercel:managed:native_git':
-    "ALPHACI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
+    "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
   'vercel:managed:other':
-    "ALPHACI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
+    "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
 };
 
 export function ownershipDescription(

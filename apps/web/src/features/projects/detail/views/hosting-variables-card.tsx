@@ -94,7 +94,7 @@ export function HostingVariablesCard({
       <EditorMessage managed={managed} />
       <VariableRows rows={rows} managed={managed} />
       <p className="hosting-quiet hosting-vars__footer">
-        Values are write-only: ALPHACI sends them to {providerName} and never
+        Values are write-only: AlphaCI sends them to {providerName} and never
         shows them again.
       </p>
     </section>

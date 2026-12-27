@@ -83,6 +83,24 @@ describe('flattenGroups', () => {
     ]);
   });
 
+  it('shows the same message once, with how often it repeats', () => {
+    const read = { ...at(0, 'read'), readAt: '2026-09-25T00:00:00Z' };
+    const other = { ...at(0, 'other'), body: 'uat deployed' };
+    const rows = flattenGroups([
+      { label: 'Today', items: [at(0, 'a'), at(0, 'b'), other, read] },
+    ]).filter(
+      (r): r is Extract<typeof r, { type: 'item' }> => r.type === 'item',
+    );
+
+    expect(rows.map((r) => [r.item.id, r.repeats.map(({ id }) => id)])).toEqual(
+      [
+        ['a', ['b']],
+        ['other', []],
+        ['read', []],
+      ],
+    );
+  });
+
   it('numbers items continuously across group boundaries', () => {
     const rows = flattenGroups(
       groupNotificationsByDay([at(0, 'a'), at(1, 'b'), at(3, 'c')]),

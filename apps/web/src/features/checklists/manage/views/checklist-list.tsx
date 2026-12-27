@@ -69,8 +69,8 @@ function ListState({
       </h4>
       <p className="hier-state-text">
         {canManage
-          ? 'Requirements now belong to Projects. Open a Project to add Features and System requirements; they apply to every repository in it.'
-          : 'Requirements now belong to Projects. Your Product owner writes them on each Project.'}
+          ? 'Write new requirements on a Project.'
+          : 'Your Product owner writes requirements on each Project.'}
       </p>
       {canManage ? (
         <Link
@@ -167,9 +167,7 @@ export function ChecklistList({
     <div className="qa-list">
       <div className="qa-list__toolbar">
         <p className="group-section-lede qa-list__lede">
-          This team&apos;s earlier QA checklists. Each is now a System
-          requirement of the Project its repositories belong to, edited there;
-          new requirements are written on a Project.
+          Requirements now live on each Project&apos;s Board.
         </p>
         <label className="qa-toggle">
           <input

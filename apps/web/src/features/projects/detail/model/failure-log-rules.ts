@@ -28,7 +28,7 @@ export function failureForJob(
 const UNAVAILABLE: Record<LogUnavailableReason, string> = {
   'log-expired': 'This log has expired (GitHub keeps logs for 90 days).',
   'log-no-access':
-    "ALPHACI can't read this log: its GitHub connection has no access to Actions logs for this repository. Ask an admin to check the GitHub App's Actions permission.",
+    "AlphaCI can't read this log: its GitHub connection has no access to Actions logs for this repository. Ask an admin to check the GitHub App's Actions permission.",
   'no-failed-job':
     'No job in this run reported a failure, which usually means the workflow was rejected before any job started.',
 };

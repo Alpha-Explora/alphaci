@@ -70,7 +70,7 @@ function DiscoveryNotices({
         className="existing-repo-notice existing-repo-notice--ok"
         role="status"
       >
-        Nothing in the way — ALPHACI will commit the workflows to{' '}
+        Nothing in the way — AlphaCI will commit the workflows to{' '}
         <strong>{baseBranch}</strong> and install its secrets.
       </p>
     );
@@ -211,8 +211,8 @@ function ExistingRepoSetupFields({
         style={{ margin: 0, fontSize: '0.82rem' }}
       >
         Scan the repository to detect its project type, then set up CI/CD
-        workflows. ALPHACI works against the dev branch (or uat when there is no
-        dev) and never touches main. Leave the base branch blank to let ALPHACI
+        workflows. AlphaCI works against the dev branch (or uat when there is no
+        dev) and never touches main. Leave the base branch blank to let AlphaCI
         choose.
       </p>
 

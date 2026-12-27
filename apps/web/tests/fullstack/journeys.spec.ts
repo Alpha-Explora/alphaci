@@ -187,7 +187,7 @@ test.describe('sign-in', () => {
     await page.waitForURL('**/home', { timeout: 15_000 });
     await expectVisibleText(
       page,
-      `Welcome to ALPHACI, @${QUICK_LOGIN_ACCOUNT.login}`,
+      `Welcome to AlphaCI, @${QUICK_LOGIN_ACCOUNT.login}`,
     );
   });
 

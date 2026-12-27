@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-27
+
+- **Update**: The signed-in Guide has steps for each role and short topics. The product tours and the Guide tab in Settings are removed, so the feature map changes.
+
 ## 2026-12-26
 
 - **Update**: The [persona workflow](design/persona-workflow.md) says who may add existing repositories to a Project, and what the `connected` status means. Two routes join the route inventory.
@@ -54,6 +58,7 @@
 - **Update**: QA view models read a 404 as a Project that is gone or no longer reachable, and show an error to retry instead of hiding the card (#128, slice 1).
 - **Update**: #129: integration specs for run filing and the status fold now seed a real project row, so they pass on Postgres as well as PGlite.
 - **Update**: `20261212020000_fold_retired_run_statuses.sql` turns stored run item and event `returned_to_dev` into `failed` and `in_progress` into `pending`, and narrows the status, severity and verifier checks to `pending`, `passed`, `failed` and `blocked`. The API and web run item types, verification counts and report summaries drop both values (ADR-0014 amendment 19). The home "Returned by QA" count now counts `failed`.
+
 ## 2026-12-12
 
 - **Update**: The repository-scope QA run API is gone: `/projects/:id/qa-runs` and every route under it, `qa-my-items`, `qa-returned-items`, `QA_RUN_LEGACY_READONLY` and the promotion status's `checklists`. At startup the API files each repository's older runs under its Project's Iteration 1, and the Project's `qa-history` lists them (ADR-0014 amendment 18, `docs/design/project-requirements.md`).
@@ -61,6 +66,7 @@
 - **Update**: Retired legacy on-prem host registration and hand-made on-prem targets (#143). Existing token hosts keep working and are listed on the Hosts page.
 - **Update**: A Project name is unique per team and `hierarchy.delivery_projects` holds the rule: a partial unique index on (group_id, lower(btrim(name))) for live Projects. Every provisioning path names its Project or joins one: the link takes `projectName` (always locked and checked) instead of `chainName` plus `enforceUniqueChainName`, the repository-name fallback for multi-repository and multi-service Projects is gone, and a team create or setup without `projectName` or `deliveryProjectId` answers 400 `PROJECT_NAME_REQUIRED` before any GitHub call. `POST /groups/{groupId}/systems`, `createBareRepository`, `createHierarchyManagedProject` and `assertCanCreateInGroup` are removed. `20261212000000_unique_project_names.sql` renames later duplicates to "Name (2)" and so on into `hierarchy.delivery_project_renames`; `ProjectRenameAuditRelay` publishes each as an audit event when the API starts, since the migration may not write the audit schema.
 - **Update**: New NestJS scaffolds (standalone, one repository per service, and the multi-service backend) ship a Bruno collection in `tests/api` whose smoke request checks `/health` returns `status: ok` and the service's own name; the health controller now reports `service`. The Bruno builders moved from the .NET scaffold to `scaffolds/api-test-starter.ts`. Provisioning passes `hasApiTestCollection` for the backends it scaffolds, and the NestJS toolchain declares the API suite only then, so repositories without a collection do not get a failing job. The verify stage adds the Schemathesis contract scan only for a toolchain that publishes an OpenAPI path (.NET today).
+
 ## 2026-12-11
 
 - **Update**: Repository shapes and project types have one id each end to end (the catalog's repository-shape and stack keys); a migration rewrites stored `monorepo`/`multi-repo` and legacy project type ids, and a template's kind comes from the catalog or a typed stack table instead of a name comparison (#136, part).

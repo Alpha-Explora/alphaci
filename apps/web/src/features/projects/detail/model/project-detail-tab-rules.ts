@@ -497,19 +497,19 @@ export function targetDetachMessage(
   target: DeploymentTarget,
 ): string {
   if (response.providerResourceDeleted) {
-    return `Target detached from ALPHACI and the ${target.provider} resource was deleted.`;
+    return `Target detached from AlphaCI and the ${target.provider} resource was deleted.`;
   }
   if (response.providerDeleteError) {
     return detachProviderErrorMessage(response.providerDeleteError, target);
   }
-  return 'Target detached from ALPHACI. Provider resource was not deleted.';
+  return 'Target detached from AlphaCI. Provider resource was not deleted.';
 }
 
 function detachProviderErrorMessage(
   providerDeleteError: string,
   target: DeploymentTarget,
 ): string {
-  return `Target detached from ALPHACI, but the ${target.provider} resource could not be deleted automatically (${providerDeleteError}). Ask an ALPHACI admin to remove it.`;
+  return `Target detached from AlphaCI, but the ${target.provider} resource could not be deleted automatically (${providerDeleteError}). Ask an AlphaCI admin to remove it.`;
 }
 
 const RENDER_ENVIRONMENT_NAMES: readonly EnvEnvironment[] = [
@@ -706,7 +706,7 @@ export function reinstallSecretsFailure(
   if (status === 401) {
     return {
       message:
-        "GitHub needs you to sign in again before ALPHACI can reinstall this target's secrets.",
+        "GitHub needs you to sign in again before AlphaCI can reinstall this target's secrets.",
       signInHref: reinstallSecretsSignInHref(projectId),
     };
   }

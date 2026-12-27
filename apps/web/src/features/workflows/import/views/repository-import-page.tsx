@@ -101,10 +101,7 @@ function RepositoryImportForm({
       }}
     >
       <Destination vm={vm} teamName={teamName} />
-      <p className="repo-import__note">
-        Your team gets the Board, code and commits straight away. Nothing
-        changes in GitHub until you set up the pipeline.
-      </p>
+      <p className="repo-import__note">Nothing changes in GitHub.</p>
       {vm.error ? (
         <p className="repo-import__alert" role="alert">
           {vm.error}{' '}

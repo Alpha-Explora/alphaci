@@ -90,8 +90,7 @@ function HostsHeader({ vm, showAdd }: { vm: HostsVm; showAdd: boolean }) {
       <div>
         <h2 className="hosts__title">Hosts</h2>
         <p className="hosts-muted">
-          Machines you own where AlphaCI deploys your apps. Add each machine
-          once, then pick it for an environment in a project’s Hosting tab.
+          Your own machines. Pick one in a project’s Hosting tab.
         </p>
       </div>
       {showAdd ? (

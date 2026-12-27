@@ -39,7 +39,6 @@ export interface NotificationsInboxViewModel {
   items: NotificationItem[];
   unreadCount: number;
   unreadItemCount: number;
-  totalCount: number;
   isEnabled: boolean;
   status: NotificationsStatus;
   error: string | null;
@@ -50,7 +49,10 @@ export interface NotificationsInboxViewModel {
   categoryCounts: CategoryCount[];
   markingId: string | null;
   isMarkingAll: boolean;
-  markRead: (id: string) => Promise<void>;
+  markRead: (
+    item: NotificationItem,
+    repeats: NotificationItem[],
+  ) => Promise<void>;
   markAllRead: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -104,12 +106,13 @@ export function useNotificationsInboxViewModel(
     if (userId) await notificationsFeed.refresh(userId);
   }, [userId]);
   const markRead = useCallback(
-    async (id: string) => {
+    async (item: NotificationItem, repeats: NotificationItem[]) => {
       if (!userId) return;
-      setMarkingId(id);
+      setMarkingId(item.id);
       setCommandError(null);
       try {
-        await notificationsFeed.markRead(userId, id);
+        for (const { id } of [item, ...repeats])
+          await notificationsFeed.markRead(userId, id);
       } catch (error) {
         setCommandError(toUserError(error, 'Notification update failed.'));
       } finally {
@@ -141,7 +144,6 @@ export function useNotificationsInboxViewModel(
     items: response.items,
     unreadCount: response.unreadCount,
     unreadItemCount: unreadItems.length,
-    totalCount: response.items.length,
     isEnabled: response.enabled,
     status: gatedFeedStatus(capability, feed.status),
     error: commandError ?? feed.error,

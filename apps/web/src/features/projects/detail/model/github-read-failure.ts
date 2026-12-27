@@ -41,7 +41,7 @@ export function githubReadFailure(
   if (needsGithubSignIn(cause)) {
     return {
       kind: 'reauth',
-      message: `GitHub needs you to sign in again before ALPHACI can ${input.subject}.`,
+      message: `GitHub needs you to sign in again before AlphaCI can ${input.subject}.`,
       signInHref: reinstallSecretsSignInHref(input.projectId),
     };
   }

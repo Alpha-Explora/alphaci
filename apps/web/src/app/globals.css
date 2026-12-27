@@ -1348,45 +1348,6 @@ html[data-theme='light'] {
   padding: 0;
 }
 
-/* ── driver.js onboarding tour — dark glass theme overrides ────────────── */
-
-/* Highlighted element — crisp brand outline */
-
-/* Mobile adjustments */
-@media (max-width: 600px) {
-  .driver-popover {
-    max-width: calc(100vw - 2rem);
-  }
-
-  .driver-popover-title {
-    font-size: 0.92rem;
-  }
-
-  .driver-popover-description {
-    font-size: 0.8rem;
-  }
-
-  .driver-popover-btn-base,
-  .driver-popover-next-btn {
-    padding: 0.35rem 0.75rem;
-    font-size: 0.78rem;
-  }
-}
-
-/* Reduced motion — disable the entry animation and all button transitions */
-@media (prefers-reduced-motion: reduce) {
-  .driver-popover {
-    animation: none !important;
-    transition: none !important;
-  }
-
-  .driver-popover-btn-base,
-  .driver-popover-next-btn,
-  .driver-popover-close-btn {
-    transition: none !important;
-  }
-}
-
 .help-tip__trigger:hover,
 .help-tip__trigger:focus-visible {
   color: var(--brand);

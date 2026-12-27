@@ -33,19 +33,10 @@ export function AdminUsersView() {
       >
         <div>
           <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>
-            Users
+            {data
+              ? `${data.total} ${data.total === 1 ? 'user' : 'users'}`
+              : 'Users'}
           </h1>
-          {data && (
-            <p
-              style={{
-                color: 'var(--text-secondary)',
-                fontSize: '0.85rem',
-                margin: '0.25rem 0 0',
-              }}
-            >
-              {data.total} total
-            </p>
-          )}
         </div>
         <form onSubmit={onSubmit} style={{ display: 'flex', gap: '0.5rem' }}>
           <input

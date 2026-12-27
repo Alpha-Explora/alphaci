@@ -84,7 +84,6 @@ function WorkflowStudioRoute() {
             plan={fields.plan}
             guest={guest}
             session={session}
-            onboardingCompleted={fields.onboardingCompleted}
           />
         </div>
       </AppFrame>
@@ -177,7 +176,7 @@ function StudioGuestBanner({ guest }: Readonly<{ guest: boolean }>) {
   return (
     <div className="guest-banner" role="alert">
       <p className="guest-banner-text">
-        You are viewing ALPHACI in preview mode. Sign up to unlock all features.
+        You are viewing AlphaCI in preview mode. Sign up to unlock all features.
       </p>
       <div className="guest-banner-actions">
         <Link

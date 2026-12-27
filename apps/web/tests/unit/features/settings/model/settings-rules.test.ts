@@ -38,14 +38,12 @@ describe('settingsNavSections', () => {
       'team',
       'appearance',
       'connections',
-      'guide',
       'danger',
     ]);
     expect(settingsNavSections(false)).toEqual([
       'account',
       'appearance',
       'connections',
-      'guide',
       'danger',
     ]);
   });
@@ -67,7 +65,6 @@ describe('visibleSettingsSection', () => {
   it('falls back from a hidden Team tab to Account', () => {
     expect(visibleSettingsSection('team', false)).toBe('account');
     expect(visibleSettingsSection('team', true)).toBe('team');
-    expect(visibleSettingsSection('guide', false)).toBe('guide');
   });
 });
 

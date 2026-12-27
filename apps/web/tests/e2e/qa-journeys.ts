@@ -3266,11 +3266,7 @@ async function leadWritesProjectRequirements({
   const storefrontCard = page.locator('li.pf-card').filter({
     has: page.locator('.pf-card__name', { hasText: /^storefront$/ }),
   });
-  await expectText(
-    storefrontCard,
-    'Add a Feature so Developers can add repositories.',
-    'the Product owner nudge',
-  );
+  await expectText(storefrontCard, 'Add a Feature', 'the Product owner nudge');
   assert.equal(
     await page.locator('.pf-card__add').count(),
     0,

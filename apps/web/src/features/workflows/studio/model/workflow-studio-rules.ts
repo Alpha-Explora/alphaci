@@ -243,7 +243,7 @@ function parseRenderProvisioningMessage(message: string): string | null {
       message,
     )
   ) {
-    return 'Render service was created, but ALPHACI could not install the deployment secrets.';
+    return 'Render service was created, but AlphaCI could not install the deployment secrets.';
   }
 
   if (/image pull|registry|GHCR/i.test(message)) {
@@ -356,7 +356,7 @@ function stripNoisyApiPayload(message: string): string {
 export function studioSessionFields(
   session:
     | {
-        user: { login?: string; onboardingCompleted?: boolean };
+        user: { login?: string };
         subscription: { plan?: string };
       }
     | null
@@ -364,11 +364,9 @@ export function studioSessionFields(
 ): {
   login: string;
   plan: string;
-  onboardingCompleted: boolean | undefined;
 } {
   return {
     login: session?.user.login ?? 'builder',
     plan: session?.subscription.plan ?? 'pro',
-    onboardingCompleted: session?.user.onboardingCompleted,
   };
 }

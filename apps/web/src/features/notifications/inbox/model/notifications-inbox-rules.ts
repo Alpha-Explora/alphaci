@@ -39,6 +39,15 @@ export function groupNotificationsByDay(
   return groups.filter((group) => group.items.length > 0);
 }
 
+function saysTheSame(a: NotificationItem, b: NotificationItem): boolean {
+  return (
+    a.title === b.title &&
+    a.body === b.body &&
+    a.projectId === b.projectId &&
+    Boolean(a.readAt) === Boolean(b.readAt)
+  );
+}
+
 export function flattenGroups(
   groups: NotificationsInboxGroup[],
 ): NotificationsInboxRow[] {
@@ -47,7 +56,12 @@ export function flattenGroups(
   for (const group of groups) {
     rows.push({ type: 'header', label: group.label });
     for (const item of group.items) {
-      rows.push({ type: 'item', item, index });
+      const last = rows.at(-1);
+      if (last?.type === 'item' && saysTheSame(last.item, item)) {
+        last.repeats.push(item);
+        continue;
+      }
+      rows.push({ type: 'item', item, repeats: [], index });
       index += 1;
     }
   }

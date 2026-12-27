@@ -164,7 +164,7 @@ describe('branchOptions', () => {
   });
 });
 
-describe("ALPHACI's GitHub App", () => {
+describe("AlphaCI's GitHub App", () => {
   it.each([
     ['alphaci-enterprise[bot]', 'x', true],
     ['AlphaCI-Enterprise[bot]', null, true],
@@ -249,7 +249,7 @@ describe('githubReadFailure', () => {
     const expected = {
       kind: 'reauth',
       message:
-        "GitHub needs you to sign in again before ALPHACI can show this repository's commits.",
+        "GitHub needs you to sign in again before AlphaCI can show this repository's commits.",
       signInHref: '/login?next=/projects/p%201',
     };
     expect(githubReadFailure(new ApiError('x', 401), input)).toEqual(expected);

@@ -4,11 +4,11 @@ export const QA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   QA_NO_REQUIREMENTS:
     'This Project has no requirements yet. A Product owner adds a Feature or a System requirement before QA can start a run.',
   QA_UAT_HEAD_UNREADABLE:
-    'ALPHACI could not read the uat branch of every repository in this Project, so the run was not started.',
+    'AlphaCI could not read the uat branch of every repository in this Project, so the run was not started.',
   QA_UAT_BRANCH_MISSING:
     'A repository in this Project has no uat branch yet. Deploy it to uat, then start the run.',
   QA_NO_REPOSITORIES:
-    'This Project has no repositories linked to ALPHACI yet. A Developer adds one before QA can start a run.',
+    'This Project has no repositories linked to AlphaCI yet. A Developer adds one before QA can start a run.',
   REQUIREMENT_MOVED_TO_PROJECT:
     "This checklist now belongs to a Project. Edit it from that Project's System requirements.",
   QA_PROJECT_REQUIRED:

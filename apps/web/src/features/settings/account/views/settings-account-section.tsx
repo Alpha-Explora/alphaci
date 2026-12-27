@@ -6,15 +6,8 @@ import type { useAuthSession } from '@/features/auth/session';
 import EnterpriseClientCompositionSettingsView from '@/features/settings/client-composition';
 import type { ClientCompositionInfo } from '@/shared/api/contracts';
 
-import type { WorkspacesMeResponse } from '../../model/settings-types';
-import {
-  GithubIcon,
-  HoverField,
-  SettingsSection,
-  UserIcon,
-} from './settings-chrome';
+import { GithubIcon } from './settings-chrome';
 import { SettingsUserAvatar } from './settings-user-avatar';
-import { WorkspaceMembersSection } from './workspace-members-section';
 
 type SettingsSession = ReturnType<typeof useAuthSession>['session'];
 
@@ -65,9 +58,13 @@ function AccountIdentityChips({
 function AccountProfileHeader({
   session,
   prefersReducedMotion,
+  onLogout,
+  isLoggingOut,
 }: Readonly<{
   session: SettingsSession;
   prefersReducedMotion: boolean | null;
+  onLogout: () => void;
+  isLoggingOut: boolean;
 }>) {
   const motionProps = prefersReducedMotion ? undefined : { opacity: 0, y: 14 };
   return (
@@ -118,18 +115,6 @@ function AccountProfileHeader({
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p
-            style={{
-              fontSize: '0.65rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.1em',
-              color: 'var(--brand)',
-              margin: '0 0 0.25rem',
-            }}
-          >
-            SETTINGS / ACCOUNT
-          </p>
           <h2
             style={{
               fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)',
@@ -142,106 +127,32 @@ function AccountProfileHeader({
           </h2>
           <AccountIdentityChips session={session} />
         </div>
+        <button
+          type="button"
+          className="ghost-button settings-sign-out"
+          disabled={isLoggingOut}
+          onClick={onLogout}
+        >
+          {isLoggingOut ? 'Signing out…' : 'Sign out'}
+        </button>
       </div>
     </motion.div>
-  );
-}
-
-function AccountIdentitySection({
-  session,
-}: Readonly<{ session: SettingsSession }>) {
-  return (
-    <SettingsSection icon={<UserIcon />} title="Account" index={0}>
-      <div className="settings-account-fields">
-        <div className="settings-account-fields__row">
-          <HoverField
-            label="Display name"
-            value={session?.user.name ?? '—'}
-            editable={false}
-          />
-          <HoverField
-            label="GitHub login"
-            value={`@${session?.user.login ?? '—'}`}
-            editable={false}
-          />
-        </div>
-        {session?.user.email ? (
-          <HoverField
-            label="Email"
-            value={session.user.email}
-            editable={false}
-          />
-        ) : null}
-      </div>
-    </SettingsSection>
-  );
-}
-
-function AccountWorkspaceSection({
-  workspaces,
-  workspacesError,
-}: Readonly<{
-  workspaces: WorkspacesMeResponse | null;
-  workspacesError: string | null;
-}>) {
-  if (workspacesError) {
-    return (
-      <SettingsSection icon={<UserIcon />} title="Workspace" index={1}>
-        <p className="error-text" style={{ margin: 0 }}>
-          {workspacesError}
-        </p>
-      </SettingsSection>
-    );
-  }
-
-  if (workspaces?.items.length) {
-    return (
-      <SettingsSection icon={<UserIcon />} title="Workspace" index={1}>
-        <div className="settings-workspaces">
-          {workspaces.items.map((workspace) => (
-            <article key={workspace.id} className="settings-workspace">
-              <div className="settings-workspace__header">
-                <strong>{workspace.name}</strong>
-                <span>
-                  {workspace.kind} / {workspace.role}
-                </span>
-              </div>
-              <WorkspaceMembersSection workspace={workspace} />
-            </article>
-          ))}
-        </div>
-      </SettingsSection>
-    );
-  }
-
-  return (
-    <SettingsSection icon={<UserIcon />} title="Workspace" index={1}>
-      <p
-        style={{
-          margin: 0,
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
-        }}
-      >
-        Loading workspace...
-      </p>
-    </SettingsSection>
   );
 }
 
 export function SettingsAccountSection({
   session,
   prefersReducedMotion,
-  workspacesEnabled,
-  workspaces,
-  workspacesError,
+  onLogout,
+  isLoggingOut,
+  logoutMessage,
   clientComposition,
 }: Readonly<{
   session: SettingsSession;
   prefersReducedMotion: boolean | null;
-  workspacesEnabled: boolean;
-  workspaces: WorkspacesMeResponse | null;
-  workspacesError: string | null;
+  onLogout: () => void;
+  isLoggingOut: boolean;
+  logoutMessage: string | null;
   clientComposition: ClientCompositionInfo | null;
 }>) {
   return (
@@ -249,14 +160,10 @@ export function SettingsAccountSection({
       <AccountProfileHeader
         session={session}
         prefersReducedMotion={prefersReducedMotion}
+        onLogout={onLogout}
+        isLoggingOut={isLoggingOut}
       />
-      <AccountIdentitySection session={session} />
-      {workspacesEnabled ? (
-        <AccountWorkspaceSection
-          workspaces={workspaces}
-          workspacesError={workspacesError}
-        />
-      ) : null}
+      {logoutMessage ? <p className="error-text">{logoutMessage}</p> : null}
       {clientComposition ? (
         <EnterpriseClientCompositionSettingsView
           composition={clientComposition}

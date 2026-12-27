@@ -246,7 +246,7 @@ function CommitItem({
           {row.alphaciSetup ? (
             <span
               className="commits__tag commits__tag--setup"
-              title="Written by ALPHACI's GitHub App"
+              title="Written by AlphaCI's GitHub App"
             >
               {ALPHACI_SETUP_LABEL}
             </span>
@@ -329,7 +329,9 @@ function CommitTitle({
       >
         {row.title}
       </a>
-      <span className="commits__pr">#{number}</span>
+      {row.title.includes(`#${number}`) ? null : (
+        <span className="commits__pr">#{number}</span>
+      )}
     </>
   );
 }

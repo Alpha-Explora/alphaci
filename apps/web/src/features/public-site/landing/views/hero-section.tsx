@@ -236,7 +236,7 @@ export function HeroSection({
             : { opacity: massiveTextOpacity, x: massiveTextX }
         }
       >
-        ALPHACI ALPHACI ALPHACI
+        AlphaCI AlphaCI AlphaCI
       </motion.h1>
       <HeroCopy
         reduced={reduced}

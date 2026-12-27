@@ -476,13 +476,13 @@ describe('hostingNotice', () => {
     ).toBe("Render didn't answer, so deploy history may be incomplete.");
   });
 
-  it('says ALPHACI could not load it when our own read failed', () => {
+  it('says AlphaCI could not load it when our own read failed', () => {
     expect(
       hostingNotice({
         ...base,
         deploymentsError: 'Unable to load deployment history.',
       }),
-    ).toBe("ALPHACI couldn't load deploy history, so it may be incomplete.");
+    ).toBe("AlphaCI couldn't load deploy history, so it may be incomplete.");
   });
 });
 

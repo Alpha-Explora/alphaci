@@ -409,12 +409,12 @@ function failureLines(cause: unknown): string[] {
 const CODE_ERRORS: Record<string, Omit<QaDispatchError, 'failures'>> = {
   GITHUB_REAUTH: {
     message:
-      'GitHub needs you to sign in again before ALPHACI can start Playwright for you.',
+      'GitHub needs you to sign in again before AlphaCI can start Playwright for you.',
     signIn: true,
   },
   VERIFY_WORKFLOW_MISSING: {
     message:
-      "This repository has no verify workflow for ALPHACI to start. Add the verify stage to the project's workflow, then try again.",
+      "This repository has no verify workflow for AlphaCI to start. Add the verify stage to the project's workflow, then try again.",
     signIn: false,
   },
 };

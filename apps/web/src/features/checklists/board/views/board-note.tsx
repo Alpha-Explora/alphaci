@@ -60,13 +60,12 @@ export function BoardNote({
   if (board.features.length === 0) {
     return (
       <Note>
-        Start with a Feature: what this Project must do, told as User stories.{' '}
         <button type="button" className="inline-link" onClick={onNewFeature}>
           Add the first Feature
         </button>{' '}
         or{' '}
         <button type="button" className="inline-link" onClick={onImport}>
-          import stories from a file
+          import stories
         </button>
         .
       </Note>

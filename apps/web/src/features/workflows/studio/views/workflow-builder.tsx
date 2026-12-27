@@ -12,13 +12,12 @@ import { studioCreateGates } from '../model/role-gate-rules';
 import { WorkflowCurrentTab } from './workflow-current-tab';
 import { GeneratingOverlay } from './generating-overlay';
 import { WorkflowSetupTab } from './workflow-setup-tab';
-import { BackIcon, GuideIcon } from './studio-icons';
+import { BackIcon } from './studio-icons';
 
 interface WorkflowBuilderProps {
   login: string;
   plan: string;
   guest?: boolean;
-  onboardingCompleted?: boolean;
   session?: import('@/features/auth/session').AuthSession | null;
 }
 
@@ -71,11 +70,7 @@ function WorkflowStatusBanners({
   );
 }
 
-function SetupViewHeader({
-  guest,
-  onBack,
-  onStartTour,
-}: Readonly<{ guest: boolean; onBack: () => void; onStartTour: () => void }>) {
+function SetupViewHeader({ onBack }: Readonly<{ onBack: () => void }>) {
   return (
     <div className="project-detail-header current-projects-header">
       <div className="current-projects-heading">
@@ -85,27 +80,12 @@ function SetupViewHeader({
         >
           Create project
         </PageTitle>
-        <p>
-          Provision a repository and its gated ALPHACI workflow inside one of
-          your teams.
-        </p>
       </div>
       <PageActions className="current-projects-actions">
         <button type="button" className="ghost-button" onClick={onBack}>
           <BackIcon />
           Back to projects
         </button>
-        {guest ? null : (
-          <button
-            type="button"
-            className="ghost-button"
-            aria-label="Show guided tour for the Create Project form"
-            onClick={onStartTour}
-          >
-            <GuideIcon />
-            Show guide
-          </button>
-        )}
       </PageActions>
     </div>
   );
@@ -114,7 +94,6 @@ function SetupViewHeader({
 export function WorkflowBuilder({
   guest = false,
   session,
-  onboardingCompleted,
 }: Readonly<WorkflowBuilderProps>) {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
@@ -122,7 +101,6 @@ export function WorkflowBuilder({
   const vm = useWorkflowStudioViewModel({
     guest,
     session,
-    onboardingCompleted,
   });
   const gates = studioCreateGates(session?.appRole, guest);
   const sendGuestToSignup = () => router.push('/signup');
@@ -165,8 +143,6 @@ export function WorkflowBuilder({
     envProvisioningEnabled,
     hosting,
     github,
-    startTour,
-    startCurrentProjectsTour,
   } = vm;
 
   const actions = studioGuestActions({
@@ -191,11 +167,7 @@ export function WorkflowBuilder({
         <div className="workflow-view-body">
           {activeView === 'setup' ? (
             <div className="project-detail-panel project-detail-panel--page setup-view">
-              <SetupViewHeader
-                guest={guest}
-                onBack={showProjects}
-                onStartTour={startTour}
-              />
+              <SetupViewHeader onBack={showProjects} />
               <WorkflowSetupTab
                 canCreateRepositories={gates.canCreateRepositories}
                 form={createForm}
@@ -246,7 +218,6 @@ export function WorkflowBuilder({
               canImport={!guest && gates.canCreateRepositories}
               guest={guest}
               onGuestCreate={guest ? sendGuestToSignup : undefined}
-              onStartGuide={guest ? undefined : startCurrentProjectsTour}
             />
           ) : null}
         </div>

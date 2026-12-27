@@ -161,7 +161,7 @@ export function useEnvVariablesEditor(
     if (confirmDeleteId !== item.id) {
       setConfirmDeleteId(item.id);
       setMessage(
-        'Confirm delete to remove this key from the provider and ALPHACI metadata.',
+        'Confirm delete to remove this key from the provider and AlphaCI metadata.',
       );
       return;
     }

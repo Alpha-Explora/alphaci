@@ -2,7 +2,7 @@
    The expanded pull request's checks, read top to bottom:
 
    .ws-checks__head     one count line over a bar split the same way.
-   .ws-checks__stages   ALPHACI's four stages as pills (Access → Verify).
+   .ws-checks__stages   AlphaCI's four stages as pills (Access → Verify).
    .ws-checkgroup       GitHub's checks under the workflow they belong to,
                         failures first; a failed check opens on its error.
 
@@ -116,7 +116,7 @@
   outline-offset: 2px;
 }
 
-/* ── ALPHACI's stages ────────────────────────────────────────────────────── */
+/* ── AlphaCI's stages ────────────────────────────────────────────────────── */
 
 .ws-checks__stages {
   display: flex;

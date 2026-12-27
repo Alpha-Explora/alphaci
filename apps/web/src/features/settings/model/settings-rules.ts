@@ -27,7 +27,6 @@ export function settingsNavSections(canManageTeam: boolean): SettingsSection[] {
     ...(canManageTeam ? (['team'] as const) : []),
     'appearance',
     'connections',
-    'guide',
     'danger',
   ];
 }
@@ -37,7 +36,6 @@ const SECTIONS: ReadonlySet<string> = new Set<SettingsSection>([
   'team',
   'appearance',
   'connections',
-  'guide',
   'danger',
 ]);
 

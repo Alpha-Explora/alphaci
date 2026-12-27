@@ -155,7 +155,7 @@ describe('Browser tests card', () => {
     expect(host.textContent).toContain('Opens a pull request into dev.');
   });
 
-  it("says a repository's own browser tests already run, and that ALPHACI's checks are what is missing", async () => {
+  it("says a repository's own browser tests already run, and that AlphaCI's checks are what is missing", async () => {
     await render(
       status({
         ownTests: {
@@ -165,7 +165,7 @@ describe('Browser tests card', () => {
       }),
     );
     expect(host.querySelector('.pipe-tests__lead')?.textContent).toBe(
-      "Your 2 browser test files on dev run in the Verify stage. ALPHACI's standard checks are not added yet:",
+      "Your 2 browser test files on dev run in the Verify stage. AlphaCI's standard checks are not added yet:",
     );
     expect(addButton()).toBeDefined();
   });

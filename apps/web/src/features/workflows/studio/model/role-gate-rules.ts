@@ -39,7 +39,7 @@ export const REPOSITORY_CREATE_ROLE_NOTE = REPOSITORY_CREATE_FORBIDDEN_MESSAGE;
 const ROLE_GATE_MESSAGES: Readonly<Record<string, string>> = {
   project_role_forbidden: 'Your role cannot create or onboard repositories.',
   repo_not_accessible:
-    'ALPHACI cannot access that repository with your GitHub account. Check the name and your access, then try again.',
+    'AlphaCI cannot access that repository with your GitHub account. Check the name and your access, then try again.',
   main_pr_restricted:
     'Pull requests into main are restricted to the PO Studio promotion flow.',
   pr_base_branch_missing:

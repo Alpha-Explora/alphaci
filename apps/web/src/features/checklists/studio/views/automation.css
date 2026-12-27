@@ -161,7 +161,7 @@
   color: var(--text-secondary);
 }
 
-/* A beacon while ALPHACI is still watching for the results. */
+/* A beacon while AlphaCI is still watching for the results. */
 .qa-auto__pulse {
   flex-shrink: 0;
   width: 0.5rem;

@@ -181,18 +181,7 @@ function InboxHeader({
       transition={{ duration: 0.35, ease: [0.25, 0, 0, 1] }}
     >
       <div>
-        <PageTitle>
-          Inbox
-          {vm.unreadCount > 0 && (
-            <span className="notification-center-unread-chip">
-              {vm.unreadCount} unread
-            </span>
-          )}
-        </PageTitle>
-        <p className="inbox-subtitle">
-          System notifications — project provisioning, workflow runs,
-          membership, and sync events.
-        </p>
+        <PageTitle>Inbox</PageTitle>
       </div>
       <InboxToolbar vm={vm} />
     </motion.div>
@@ -213,7 +202,7 @@ function InboxToolbar({ vm }: Readonly<{ vm: InboxViewModel }>) {
           aria-pressed={vm.filter === 'all'}
           onClick={() => vm.setFilter('all')}
         >
-          All<span className="inbox-filter-tab-count">{vm.totalCount}</span>
+          All
         </button>
         <button
           type="button"
@@ -222,7 +211,9 @@ function InboxToolbar({ vm }: Readonly<{ vm: InboxViewModel }>) {
           onClick={() => vm.setFilter('unread')}
         >
           Unread
-          <span className="inbox-filter-tab-count">{vm.unreadItemCount}</span>
+          {vm.unreadCount > 0 ? (
+            <span className="inbox-filter-tab-count">{vm.unreadCount}</span>
+          ) : null}
         </button>
       </div>
       {vm.unreadItemCount > 0 && (
@@ -314,7 +305,7 @@ function EmptyInbox({
         <p className="inbox-empty-sub">
           {unread
             ? 'Everything in your inbox has been read.'
-            : 'New activity on your projects and workflows will show up here.'}
+            : 'New activity shows up here.'}
         </p>
       </div>
     </motion.div>
@@ -352,13 +343,16 @@ function NotificationRow({
           className="inbox-row-link"
           aria-label={`${row.item.title} — ${notificationLabel(row.item.eventCode)}`}
           onClick={() => {
-            if (!row.item.readAt) void vm.markRead(row.item.id);
+            if (!row.item.readAt) void vm.markRead(row.item, row.repeats);
           }}
         />
       ) : null}
       <NotificationGlyph item={row.item} />
       <span className="inbox-row-text">
-        <strong className="inbox-row-title">{row.item.title}</strong>
+        <strong className="inbox-row-title">
+          {row.item.title}
+          {row.repeats.length > 0 ? `, ${row.repeats.length + 1} times` : ''}
+        </strong>
         <span className="inbox-row-snippet">{row.item.body}</span>
       </span>
       <time dateTime={row.item.createdAt} className="inbox-row-time">
@@ -380,7 +374,7 @@ function NotificationAction({
       type="button"
       className="inbox-row-action dash-action-btn"
       disabled={vm.markingId === row.item.id || vm.isMarkingAll}
-      onClick={() => void vm.markRead(row.item.id)}
+      onClick={() => void vm.markRead(row.item, row.repeats)}
     >
       {vm.markingId === row.item.id ? 'Saving...' : 'Mark read'}
     </button>

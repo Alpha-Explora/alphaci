@@ -376,8 +376,7 @@ function MergeControl({
   if (gate.reason === 'route-restricted') {
     return (
       <p className="ws-hint" role="status">
-        Developers merge feature → dev and dev → uat pull requests. Ask a Team
-        lead to merge this one.
+        Ask a Product owner to merge this one.
       </p>
     );
   }

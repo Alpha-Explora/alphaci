@@ -487,7 +487,7 @@ describe('Hosting tab: Production', () => {
       'Vercel rejected the value',
     );
     expect(card.textContent).toContain(
-      'Values are write-only: ALPHACI sends them to Vercel and never shows them again.',
+      'Values are write-only: AlphaCI sends them to Vercel and never shows them again.',
     );
     expect(card.querySelector('.hosting-notice')).toBeNull();
   });

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { json } from './support';
 
-const PAGE_MARKERS = ['Ship with calm, not chaos.', 'ALPHACI'];
+const PAGE_MARKERS = ['Ship with calm, not chaos.', 'AlphaCI'];
 
 function isProtectedPreview(status: number | undefined, body: string): boolean {
   if (status === 401 || status === 403) return true;

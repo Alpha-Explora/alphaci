@@ -68,7 +68,7 @@ function GuestBanner() {
   return (
     <div className="guest-banner" role="alert">
       <p className="guest-banner-text">
-        You are viewing ALPHACI in preview mode. Sign up to see your pipeline
+        You are viewing AlphaCI in preview mode. Sign up to see your pipeline
         runs.
       </p>
       <div className="guest-banner-actions">

@@ -150,7 +150,7 @@ export function SetupWizardReview({
           </span>
           <h3 id="repo-wizard-review-title">Review your repository</h3>
           <p>
-            ALPHACI will create the repository, protected branches, and the
+            AlphaCI will create the repository, protected branches, and the
             selected CI workflow in one operation.
           </p>
         </div>

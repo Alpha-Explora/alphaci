@@ -12,15 +12,11 @@ export function TeamMembersPanel({
   const vm = useTeamMembersViewModel({ team, onMembershipChanged });
 
   return (
-    <section
-      className="glass-panel team-detail-surface"
-      aria-labelledby="team-members-title"
-    >
+    <section className="glass-panel team-detail-surface" aria-label="Members">
       <div className="group-section-head">
-        <h2 className="group-section-title" id="team-members-title">
-          Members
-          <span className="group-section-count">{team.memberCount}</span>
-        </h2>
+        <p className="group-section-lede">
+          {team.memberCount} {team.memberCount === 1 ? 'person' : 'people'}
+        </p>
         {vm.canManage ? (
           <button
             type="button"

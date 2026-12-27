@@ -233,7 +233,7 @@ describe('Hosting service header', () => {
     openMenu();
     act(() => menuItem('Detach')?.click());
     expect(container.textContent).toContain(
-      'Confirm detach to remove this target from ALPHACI only.',
+      'Confirm detach to remove this target from AlphaCI only.',
     );
     expect(button('Confirm detach')).toBeDefined();
     act(() => button('Cancel')?.click());

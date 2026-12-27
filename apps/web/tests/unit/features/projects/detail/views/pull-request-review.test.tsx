@@ -408,7 +408,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
     );
     expect(merge).toBeUndefined();
     expect(host.textContent).toContain(
-      'Developers merge feature → dev and dev → uat pull requests. Ask a Team lead to merge this one.',
+      'Ask a Product owner to merge this one.',
     );
   });
 

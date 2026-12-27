@@ -3,7 +3,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { FlowExplainer } from '@/features/guide/overview';
 
 import { handleWelcomeModalKeyDown } from './welcome-modal-focus';
 
@@ -11,26 +10,6 @@ export interface WelcomeModalProps {
   displayName: string;
   onDismiss: () => void;
 }
-
-const FLOW_STEPS = [
-  {
-    label: 'Connect GitHub',
-    detail: 'Install the GitHub App to grant ALPHACI access to your account.',
-  },
-  {
-    label: 'Create a project',
-    detail: 'Choose a repo shape, stack, and CI recipe in the Setup form.',
-  },
-  {
-    label: 'We provision everything',
-    detail:
-      'ALPHACI creates the repo, branches, and commits the workflow file.',
-  },
-  {
-    label: 'Push and ship',
-    detail: 'Open a pull request and your CI pipeline runs automatically.',
-  },
-] as const;
 
 const EASE_SPRING: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -53,18 +32,6 @@ const panelVariants = {
     scale: 0.97,
     y: 4,
     transition: { duration: 0.18, ease: 'easeIn' as const },
-  },
-};
-
-const stepItemVariants = {
-  hidden: { opacity: 0, x: -8 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      duration: 0.25,
-      ease: [0.25, 0, 0, 1] as [number, number, number, number],
-    },
   },
 };
 
@@ -145,108 +112,10 @@ function WelcomeCloseButton({
   );
 }
 
-function WelcomeFlowSteps({
-  prefersReducedMotion,
-}: Readonly<{ prefersReducedMotion: boolean | null }>) {
-  const stepListVariants = {
-    hidden: {},
-    visible: {
-      transition: {
-        staggerChildren: prefersReducedMotion ? 0 : 0.06,
-        delayChildren: prefersReducedMotion ? 0 : 0.18,
-      },
-    },
-  };
-
-  return (
-    <motion.ol
-      aria-label="How ALPHACI works"
-      variants={prefersReducedMotion ? undefined : stepListVariants}
-      initial={prefersReducedMotion ? 'visible' : 'hidden'}
-      animate="visible"
-      style={{
-        listStyle: 'none',
-        margin: 0,
-        padding: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.6rem',
-      }}
-    >
-      {FLOW_STEPS.map((step, index) => (
-        <motion.li
-          key={step.label}
-          variants={prefersReducedMotion ? undefined : stepItemVariants}
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '0.75rem',
-            padding: '0.65rem 0.8rem',
-            background: 'color-mix(in srgb, var(--tint-brand) 4%, transparent)',
-            border:
-              '1px solid color-mix(in srgb, var(--tint-brand) 10%, transparent)',
-            borderRadius: '0.6rem',
-          }}
-        >
-          <span
-            aria-hidden="true"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '1.5rem',
-              height: '1.5rem',
-              borderRadius: '50%',
-              background:
-                'color-mix(in srgb, var(--tint-brand) 12%, transparent)',
-              border:
-                '1px solid color-mix(in srgb, var(--tint-brand) 30%, transparent)',
-              fontSize: '0.72rem',
-              fontWeight: 800,
-              color: 'var(--brand)',
-              flexShrink: 0,
-            }}
-          >
-            {index + 1}
-          </span>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.1rem',
-            }}
-          >
-            <span
-              style={{
-                fontSize: '0.88rem',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-              }}
-            >
-              {step.label}
-            </span>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                color: 'var(--text-secondary)',
-                lineHeight: 1.45,
-              }}
-            >
-              {step.detail}
-            </span>
-          </div>
-        </motion.li>
-      ))}
-    </motion.ol>
-  );
-}
-
 function WelcomeModalActions({
-  onTakeTour,
   onOpenGuide,
   onDismiss,
 }: Readonly<{
-  onTakeTour: () => void;
   onOpenGuide: () => void;
   onDismiss: () => void;
 }>) {
@@ -255,18 +124,10 @@ function WelcomeModalActions({
       <button
         type="button"
         className="primary-button"
-        onClick={onTakeTour}
-        style={{ fontSize: '0.85rem' }}
-      >
-        Take the guided tour
-      </button>
-      <button
-        type="button"
-        className="ghost-button"
         onClick={onOpenGuide}
         style={{ fontSize: '0.85rem' }}
       >
-        Explore the guide
+        Open the guide
       </button>
       <button
         type="button"
@@ -303,7 +164,6 @@ function WelcomeModalPanel({
   dialogRef,
   prefersReducedMotion,
   onDismiss,
-  onTakeTour,
   onOpenGuide,
 }: Readonly<{
   displayName: string;
@@ -311,7 +171,6 @@ function WelcomeModalPanel({
   dialogRef: RefObject<HTMLDivElement | null>;
   prefersReducedMotion: boolean | null;
   onDismiss: () => void;
-  onTakeTour: () => void;
   onOpenGuide: () => void;
 }>) {
   const motionProps = presenceProps(prefersReducedMotion, panelVariants);
@@ -411,7 +270,7 @@ function WelcomeModalPanel({
             }}
           >
             {'Welcome to '}
-            <span style={{ color: 'var(--brand)' }}>ALPHACI</span>
+            <span style={{ color: 'var(--brand)' }}>AlphaCI</span>
             {', '}
             <span style={{ color: 'var(--text-primary)' }}>@{displayName}</span>
           </h2>
@@ -424,32 +283,11 @@ function WelcomeModalPanel({
               lineHeight: 1.6,
             }}
           >
-            From a blank slate to a GitHub repository with CI/CD in one step.
-            Here is how it works:
+            The guide shows the steps for your role.
           </p>
         </header>
 
-        <WelcomeFlowSteps prefersReducedMotion={prefersReducedMotion} />
-
-        <div
-          style={{
-            padding: '0.9rem 1rem',
-            borderRadius: '0.7rem',
-            background: 'rgba(255, 255, 255, 0.02)',
-            border: '1px solid var(--border-soft)',
-          }}
-        >
-          <FlowExplainer
-            variant="compact"
-            heading="Once you push, every change runs through"
-          />
-        </div>
-
-        <WelcomeModalActions
-          onTakeTour={onTakeTour}
-          onOpenGuide={onOpenGuide}
-          onDismiss={onDismiss}
-        />
+        <WelcomeModalActions onOpenGuide={onOpenGuide} onDismiss={onDismiss} />
       </div>
     </motion.div>
   );
@@ -482,11 +320,6 @@ export function WelcomeModal({ displayName, onDismiss }: WelcomeModalProps) {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [onDismiss]);
-
-  function handleTakeTour() {
-    onDismiss();
-    router.push('/workflows?tour=1');
-  }
 
   function handleOpenGuide() {
     onDismiss();
@@ -523,7 +356,6 @@ export function WelcomeModal({ displayName, onDismiss }: WelcomeModalProps) {
           dialogRef={dialogRef}
           prefersReducedMotion={prefersReducedMotion}
           onDismiss={onDismiss}
-          onTakeTour={handleTakeTour}
           onOpenGuide={handleOpenGuide}
         />
       </motion.div>

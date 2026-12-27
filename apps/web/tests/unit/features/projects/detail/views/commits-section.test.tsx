@@ -142,7 +142,7 @@ describe('Commits tab', () => {
     ).toBe('feature/x');
   });
 
-  it("labels ALPHACI's own setup commits instead of calling them direct pushes", async () => {
+  it("labels AlphaCI's own setup commits instead of calling them direct pushes", async () => {
     repo.commits.mockResolvedValue(
       page('dev', [
         {
@@ -158,7 +158,7 @@ describe('Commits tab', () => {
     await poll(() => rows(container).length === 3);
     const [setup, direct, viaPr] = rows(container);
     expect(setup.querySelector('.commits__tag')?.textContent).toBe(
-      'ALPHACI setup',
+      'AlphaCI setup',
     );
     expect(setup.getAttribute('data-direct-push')).toBeNull();
     expect(direct.querySelector('.commits__tag')?.textContent).toBe(

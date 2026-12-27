@@ -28,7 +28,6 @@ import {
   AddFeatureButton,
   AddRepositoryAction,
   FeatureNudge,
-  FeatureNudgeText,
 } from './feature-gate';
 import {
   ChecklistIcon,
@@ -204,7 +203,6 @@ function FolderTile(props: Readonly<FolderItemProps>) {
       </FolderOpen>
       <ManageButton folder={folder} onOpen={onOpen} />
       <TileRepositories folder={folder} />
-      {gate.featureNudge ? <FeatureNudgeText /> : null}
       {canAdd ? (
         <div className="pf-tile__foot">
           {gate.featureNudge ? (

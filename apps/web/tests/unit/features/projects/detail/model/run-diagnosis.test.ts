@@ -9,7 +9,7 @@ describe('diagnoseRunWithoutJobs', () => {
 
     expect(result.isFailure).toBe(true);
     expect(result.title).toContain('rejected');
-    expect(result.message).toContain('secret');
+    expect(result.message).toContain('GitHub refused');
   });
 
   it("treats GitHub's own startup_failure the same way", () => {

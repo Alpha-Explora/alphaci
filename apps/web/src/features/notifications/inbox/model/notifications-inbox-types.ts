@@ -9,4 +9,9 @@ export interface NotificationsInboxGroup {
 
 export type NotificationsInboxRow =
   | { type: 'header'; label: string }
-  | { type: 'item'; item: NotificationItem; index: number };
+  | {
+      type: 'item';
+      item: NotificationItem;
+      repeats: NotificationItem[];
+      index: number;
+    };

@@ -500,24 +500,24 @@ describe('Project env provisioning UI', () => {
       workflowFiles: [
         {
           stage: 'access',
-          name: 'ALPHACI Access Gate',
+          name: 'AlphaCI Access Gate',
           path: '.github/workflows/00-alphaci-access.yml',
           gated: true,
-          yaml: 'name: ALPHACI Access Gate',
+          yaml: 'name: AlphaCI Access Gate',
         },
         {
           stage: 'quality',
-          name: 'ALPHACI Quality',
+          name: 'AlphaCI Quality',
           path: '.github/workflows/10-alphaci-quality.yml',
           gated: true,
-          yaml: 'name: ALPHACI Quality',
+          yaml: 'name: AlphaCI Quality',
         },
         {
           stage: 'package',
-          name: 'ALPHACI Package',
+          name: 'AlphaCI Package',
           path: '.github/workflows/20-alphaci-package.yml',
           gated: true,
-          yaml: 'name: ALPHACI Package',
+          yaml: 'name: AlphaCI Package',
         },
       ],
       diffSummary: [
@@ -564,13 +564,13 @@ describe('Project env provisioning UI', () => {
       findingId: 'finding-1',
       action: 'rotate_ci_token',
       status: 'completed',
-      message: 'CI token rotated in ALPHACI',
+      message: 'CI token rotated in AlphaCI',
       result: { tokenPrefix: 'aci_prefix' },
     });
     mockedProjectApi.getProjectCiRun.mockResolvedValue({
       id: 'local-project-1-quality',
       stage: 'quality',
-      workflowName: 'ALPHACI Quality',
+      workflowName: 'AlphaCI Quality',
     });
     mockedProjectApi.rerunProjectCiRun.mockResolvedValue({
       enabled: false,
@@ -1399,7 +1399,7 @@ describe('Project env provisioning UI', () => {
     );
   });
 
-  it('requires confirmation before detaching a target from ALPHACI', async () => {
+  it('requires confirmation before detaching a target from AlphaCI', async () => {
     mockCapabilities(true, true, false, false, true);
     mockEnvHook();
     mockedProjectApi.getProjectOverview.mockResolvedValue(
@@ -1894,7 +1894,7 @@ describe('Project env provisioning UI', () => {
       await Promise.resolve();
     });
     expect(rendered.container.textContent).toContain(
-      "ALPHACI couldn't load deploy history, so it may be incomplete.",
+      "AlphaCI couldn't load deploy history, so it may be incomplete.",
     );
     expect(rendered.container.textContent).not.toContain(
       'Unable to load deployment history.',
