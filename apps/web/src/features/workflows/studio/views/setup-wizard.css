@@ -675,12 +675,18 @@
     gap: 1rem;
   }
 
-  .wizard-target .env-var-row {
+  .wizard-target .env-var-row,
+  .wizard-target .env-var-row[data-lanes='1'] {
     grid-template-columns: minmax(0, 1fr) 2.4rem;
   }
 
-  .wizard-target .env-var-row > label:first-child {
+  .wizard-target .env-var-row > label:not(:first-child) {
     grid-column: 1 / -1;
+  }
+
+  .wizard-target .env-var-row .env-var-row__remove {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .wizard-segmented__option {

@@ -170,7 +170,9 @@ describe('ProjectDeploymentProvisioningService', () => {
         deploymentTargetsService.createDeploymentTarget,
       ).toHaveBeenCalledTimes(services);
       expect(
-        envVarsService.provisionEnvVars.mock.calls.map((c) => c[2]),
+        envVarsService.provisionEnvVars.mock.calls.map(
+          (call: unknown[]) => call[2],
+        ),
       ).toEqual([
         {
           deploymentTargetId: 'target-uat',
