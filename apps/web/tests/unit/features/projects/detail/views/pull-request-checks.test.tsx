@@ -1,7 +1,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
-import { PullRequestChecks } from '../../../../../../src/features/projects/detail/views/workspace/pull-request-checks';
+import {
+  ChecksList,
+  ChecksOverview,
+} from '../../../../../../src/features/projects/detail/views/workspace/pull-request-checks';
+import { usePullRequestChecksViewModel } from '../../../../../../src/features/projects/detail/view-models/use-pull-request-checks-view-model';
 import {
   getProjectJobLog,
   type PullRequestCheck,
@@ -108,7 +112,17 @@ const FAILING: PullRequestCheck[] = [
   }),
 ];
 
-describe('PullRequestChecks', () => {
+function Checks({ checks }: Readonly<{ checks: PullRequestCheck[] }>) {
+  const vm = usePullRequestChecksViewModel(checks);
+  return (
+    <>
+      <ChecksOverview vm={vm} />
+      <ChecksList projectId="p1" vm={vm} />
+    </>
+  );
+}
+
+describe('pull request checks', () => {
   let root: Root | null = null;
   let host: HTMLDivElement;
 
@@ -132,7 +146,7 @@ describe('PullRequestChecks', () => {
   async function render(checks: PullRequestCheck[]) {
     await act(async () => {
       root = createRoot(host);
-      root.render(<PullRequestChecks projectId="p1" checks={checks} />);
+      root.render(<Checks checks={checks} />);
     });
   }
 

@@ -32,7 +32,7 @@ The Pipeline tab lists the commits at the left and shows the chosen one at the r
 
 The tab is a plain list, one row each: an icon with its own shape for open, draft, merged or closed, the title, who opened it, and its branches. Opening one replaces the list.
 
-A pull request has its checks and changed files at the left and the decision at the right, which stays in view while the files scroll. The decision is Review, in a Project with a dev lead, then Merge, with a thin line between them. There are no cards. Only one button is filled at a time: Approve while the dev lead's review is waiting, and Merge after that. The text box for asking for changes, or for merging without approval, shows once its button is pressed. On a narrow screen the decision comes before the checks.
+The title and branches of a pull request share the top row with its checks: the count and one mark per AlphaCI stage, at the right. Below, the changed files are at the left and the decision is at the right, where it stays in view while the files scroll. The full list of checks opens above the files, by itself when one failed or is running. The decision is Review, in a Project with a dev lead, then Merge, with a thin line between them. There are no cards. Only one button is filled at a time: Approve while the dev lead's review is waiting, and Merge after that. The text box for asking for changes, or for merging without approval, shows once its button is pressed. On a narrow screen the checks go under the title, and the decision comes before the files.
 
 ## New pull request
 

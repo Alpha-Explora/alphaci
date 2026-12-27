@@ -228,7 +228,7 @@ describe('PullRequestsTab review panel', () => {
       ),
     ).toBe(true);
     expect(host.querySelector('.pull-row')).toBeNull();
-    expect(host.querySelector('.pull-main .ws-checks')).not.toBeNull();
+    expect(host.querySelector('.pull-top .ws-checks')).not.toBeNull();
   });
 
   it('explains a blocked pull request rather than only reporting it', async () => {

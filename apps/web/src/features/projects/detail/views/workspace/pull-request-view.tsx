@@ -9,14 +9,16 @@ import {
   STATE_LABELS,
 } from '../../model/pull-request-view-rules';
 import { usePullRequestFilesViewModel } from '../../view-models/use-pull-requests-view-model';
+import { usePullRequestChecksViewModel } from '../../view-models/use-pull-request-checks-view-model';
 import {
   usePullRequestReviewViewModel,
   type PullRequestDetail,
   type PullRequestDetailResponse,
+  type PullRequestReviewViewModel,
 } from '../../view-models/use-pull-request-review-view-model';
 import { DevLeadReview } from './dev-lead-review';
 import { DiffView } from './diff-view';
-import { PullRequestChecks } from './pull-request-checks';
+import { ChecksList, ChecksOverview } from './pull-request-checks';
 import { StateIcon } from './pull-request-glyphs';
 import { PullRequestMerge } from './pull-request-merge';
 import { WorkspaceError, WorkspaceLoading } from './workspace-states';
@@ -55,25 +57,13 @@ export function PullRequestView({
           onRetry={vm.reload}
         />
       ) : detail ? (
-        <>
-          <PullRequestHeader pr={detail.pullRequest} />
-          <div className="pull-layout">
-            <aside className="pull-side" aria-label="Decision">
-              <DevLeadReview detail={detail} vm={vm} />
-              <PullRequestMerge
-                detail={detail}
-                vm={vm}
-                appRole={appRole}
-                onOpenPoStudio={onOpenPoStudio}
-              />
-            </aside>
-            <div className="pull-main">
-              <PullRequestChecks projectId={projectId} checks={detail.checks} />
-              <ConflictFiles detail={detail} />
-              <PullRequestFiles projectId={projectId} pullNumber={pullNumber} />
-            </div>
-          </div>
-        </>
+        <LoadedPullRequest
+          projectId={projectId}
+          detail={detail}
+          vm={vm}
+          appRole={appRole}
+          onOpenPoStudio={onOpenPoStudio}
+        />
       ) : (
         <WorkspaceLoading rows={4} />
       )}
@@ -81,10 +71,53 @@ export function PullRequestView({
   );
 }
 
-function PullRequestHeader({ pr }: Readonly<{ pr: PullRequestDetail }>) {
+function LoadedPullRequest({
+  projectId,
+  detail,
+  vm,
+  appRole,
+  onOpenPoStudio,
+}: Readonly<{
+  projectId: string;
+  detail: PullRequestDetailResponse;
+  vm: PullRequestReviewViewModel;
+  appRole?: AppRole;
+  onOpenPoStudio?: () => void;
+}>) {
+  const checks = usePullRequestChecksViewModel(detail.checks);
+  return (
+    <>
+      <header className="pull-top">
+        <PullRequestTitle pr={detail.pullRequest} />
+        <ChecksOverview vm={checks} />
+      </header>
+      <div className="pull-layout">
+        <aside className="pull-side" aria-label="Decision">
+          <DevLeadReview detail={detail} vm={vm} />
+          <PullRequestMerge
+            detail={detail}
+            vm={vm}
+            appRole={appRole}
+            onOpenPoStudio={onOpenPoStudio}
+          />
+        </aside>
+        <div className="pull-main">
+          <ChecksList projectId={projectId} vm={checks} />
+          <ConflictFiles detail={detail} />
+          <PullRequestFiles
+            projectId={projectId}
+            pullNumber={detail.pullRequest.number}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PullRequestTitle({ pr }: Readonly<{ pr: PullRequestDetail }>) {
   const state = pullRequestState(pr);
   return (
-    <header className="pull-head">
+    <div className="pull-head">
       <h3>
         {pr.title} <span>#{pr.number}</span>
       </h3>
@@ -96,7 +129,7 @@ function PullRequestHeader({ pr }: Readonly<{ pr: PullRequestDetail }>) {
           {pr.author ? `, by ${pr.author}` : ''}
         </span>
       </p>
-    </header>
+    </div>
   );
 }
 

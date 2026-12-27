@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
 import './pull-request-checks.css';
 
@@ -9,16 +9,13 @@ import {
   annotationTone,
   checkHasDetail,
   checkStartsOpen,
-  checksStartExpanded,
-  groupPullRequestChecks,
-  stagePills,
-  summarizePullRequestChecks,
   type CheckGroup,
   type CheckRow,
   type CheckTone,
   type StagePill,
 } from '../../model/pull-request-check-rules';
 import type { PullRequestCheck } from '../../view-models/use-pull-request-review-view-model';
+import type { PullRequestChecksViewModel } from '../../view-models/use-pull-request-checks-view-model';
 import { useJobLogViewModel } from '../../view-models/use-run-jobs-view-model';
 import { JobLogPanel } from './job-log-view';
 
@@ -31,51 +28,46 @@ const MARK: Record<CheckTone, string> = {
   neutral: '–',
 };
 
-export function PullRequestChecks({
-  projectId,
-  checks,
-}: Readonly<{ projectId: string; checks: readonly PullRequestCheck[] }>) {
-  const listId = useId();
-  const summary = summarizePullRequestChecks(checks);
-  const groups = groupPullRequestChecks(checks);
-  const [chosen, setChosen] = useState<boolean | undefined>(undefined);
-  const expanded = chosen ?? checksStartExpanded(summary);
-
-  if (checks.length === 0) {
+export function ChecksOverview({
+  vm,
+}: Readonly<{ vm: PullRequestChecksViewModel }>) {
+  if (vm.summary.total === 0) {
     return <p className="ws-hint">No checks have run on this commit.</p>;
   }
-
   return (
     <section className="ws-checks" aria-label="Checks">
       <div className="ws-checks__head">
-        <p className="ws-checks__summary">{summary.label}</p>
-        {groups.length > 0 && (
+        <p className="ws-checks__summary">{vm.summary.label}</p>
+        {vm.groups.length > 0 && (
           <button
             type="button"
             className="ws-checks__toggle"
-            aria-expanded={expanded}
-            aria-controls={expanded ? listId : undefined}
-            onClick={() => setChosen(!expanded)}
+            aria-expanded={vm.expanded}
+            aria-controls={vm.expanded ? vm.listId : undefined}
+            onClick={vm.toggle}
           >
-            {expanded
+            {vm.expanded
               ? 'Hide checks'
-              : `Show all ${String(summary.total)} checks`}
+              : `Show all ${String(vm.summary.total)} checks`}
           </button>
         )}
       </div>
-      <StagePills pills={stagePills(checks)} />
-      {expanded && groups.length > 0 && (
-        <div id={listId} className="ws-checks__groups">
-          {groups.map((group) => (
-            <CheckGroupList
-              key={group.name}
-              projectId={projectId}
-              group={group}
-            />
-          ))}
-        </div>
-      )}
+      <StagePills pills={vm.stages} />
     </section>
+  );
+}
+
+export function ChecksList({
+  projectId,
+  vm,
+}: Readonly<{ projectId: string; vm: PullRequestChecksViewModel }>) {
+  if (!vm.expanded) return null;
+  return (
+    <div id={vm.listId} className="ws-checks__groups">
+      {vm.groups.map((group) => (
+        <CheckGroupList key={group.name} projectId={projectId} group={group} />
+      ))}
+    </div>
   );
 }
 
