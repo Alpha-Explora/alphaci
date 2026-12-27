@@ -300,6 +300,37 @@ describe('DeliveryProjectsService.deleteDeliveryProject', () => {
     ]);
   });
 
+  it('finishes when disconnecting the project already removed the repository row', async () => {
+    const linked = repository({
+      id: 'repo-linked',
+      provisionedProjectId: 'project-1',
+    });
+    const {
+      service,
+      projectLifecyclePort,
+      repositoriesRepository,
+      deliveryProjectsRepository,
+    } = setup({ repositories: [linked] });
+    projectLifecyclePort.disconnectProject.mockResolvedValue({
+      githubRepoDeleted: false,
+    });
+    repositoriesRepository.deleteById.mockResolvedValue(false);
+
+    const result = await service.deleteDeliveryProject(
+      DELIVERY_PROJECT_ID,
+      USER_ID,
+      confirmedDto(),
+      TOKEN,
+    );
+
+    expect(result.deletedRepositories.map((r) => r.repositoryId)).toEqual([
+      'repo-linked',
+    ]);
+    expect(deliveryProjectsRepository.deleteById).toHaveBeenCalledWith(
+      DELIVERY_PROJECT_ID,
+    );
+  });
+
   it('handles a mixed folder (ghost + linked), processing and reporting both', async () => {
     const ghost = repository({ id: 'repo-ghost', provisionedProjectId: null });
     const linked = repository({

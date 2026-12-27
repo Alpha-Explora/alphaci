@@ -1098,6 +1098,15 @@ a.pf-chip:focus-visible {
   cursor: pointer;
 }
 
+.pf-delete-optin input[type='checkbox'] {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  accent-color: var(--brand);
+}
+
 .pf-delete-optin input {
   margin-top: 0.15rem;
   flex-shrink: 0;

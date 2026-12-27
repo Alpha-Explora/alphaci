@@ -136,6 +136,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Projects:** Deleting a Project with a linked repository finishes the first time, and the options in the delete dialog fit beside their boxes.
 - **Hosting:** Editing or syncing a hosting target keeps its site link instead of falling back to the provider's default address.
 - **Pipelines:** A stage the pipeline does not run on a branch shows as not applicable and muted, instead of an unstyled status.
 - **Billing:** `GET /subscription/me` returns the plan amount as a number; it came back as text.
