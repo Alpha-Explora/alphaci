@@ -21,12 +21,8 @@ export function ProjectNameField({
 }: Readonly<ProjectNameFieldProps>) {
   if (joinedProjectName !== null) {
     return (
-      <p
-        className="repo-creation-scope wizard-field__context"
-        data-testid="setup-adding-to-project"
-      >
-        <span className="repo-creation-scope__dot" aria-hidden="true" />
-        <span>{addingToProjectLine(joinedProjectName)}</span>
+      <p className="setup-target-project" data-testid="setup-adding-to-project">
+        {addingToProjectLine(joinedProjectName)}
       </p>
     );
   }

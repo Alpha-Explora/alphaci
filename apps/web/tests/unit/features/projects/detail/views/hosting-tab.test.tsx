@@ -686,30 +686,29 @@ describe('Hosting tab: empty state', () => {
     expect(card.querySelector('h3')?.textContent).toBe('Host this repository');
     expect(card.textContent).toContain('publishes to Production');
     expect(card.textContent).toContain('gets its own address');
-    expect(card.querySelector('.env-provisioning-panel')).not.toBeNull();
+    expect(card.querySelector('.hosting-setup')).not.toBeNull();
     expect(container.querySelector('[role="tablist"]')).toBeNull();
   });
 
   it('labels every field of the create flow and ends it with the primary button', () => {
     mockEnvHook([], []);
     render(vmFor('member', { deploymentTargets: [] }));
-    const grid = container.querySelector('.hosting-empty .env-target-grid')!;
+    const grid = container.querySelector('.hosting-setup__fields')!;
     const labels = Array.from(
-      grid.querySelectorAll('label > span:first-child'),
+      grid.querySelectorAll('.hosting-setup__field > span:first-child'),
     ).map((span) => span.textContent);
     expect(labels).toEqual([
-      'Setup',
       'Service name',
+      'Branch',
       'Root directory',
       'Build command',
-      'Branch',
     ]);
     for (const label of Array.from(grid.querySelectorAll('label'))) {
       expect(label.querySelector('input, select')).not.toBeNull();
     }
     const save = grid.querySelector('[data-testid="save-target"]')!;
-    expect(save.textContent).toBe('Create target');
-    expect(save.className).toContain('primary-button');
+    expect(save.textContent).toBe('Create service');
+    expect(save.className).toContain('hosting-btn--primary');
     expect(grid.lastElementChild).toBe(save);
   });
 
@@ -718,6 +717,6 @@ describe('Hosting tab: empty state', () => {
     expect(container.querySelector('.hosting-empty')?.textContent).toContain(
       'Developers and admins can change hosting services and custom domains.',
     );
-    expect(container.querySelector('.env-provisioning-panel')).toBeNull();
+    expect(container.querySelector('.hosting-setup')).toBeNull();
   });
 });

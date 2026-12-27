@@ -97,7 +97,7 @@ preserves failed and unverified checks.
 
 ## Project setup
 
-The Create project wizard offers on-prem hosting for one repository and for two
+The Create repository wizard offers on-prem hosting for one repository and for two
 repositories (backend and frontend); two services in one repository are not
 supported on-prem. Each on-prem environment can optionally select a machine.
 Port and health path come from each project type's `serviceRuntime` in the

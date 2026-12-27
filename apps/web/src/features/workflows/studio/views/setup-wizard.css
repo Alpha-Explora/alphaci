@@ -1,10 +1,158 @@
-/* ── Create project wizard: one form system across the steps ─────────────────
-   A two-column field grid (labels, hints and controls aligned, one column on
-   narrow screens), the Delivery step's Hosting choice as a segmented radio
-   group drawn like the Pipeline tab's toggle, the read-only environments
-   path, and the Vercel / Render target cards. Dark first; tokens only, so the
-   light theme follows.
-   ------------------------------------------------------------------------- */
+/* Create repository wizard: three steps across the whole page panel. */
+.app-page-panel:has(.setup-view),
+.workflow-view-body:has(.setup-view) {
+  padding-bottom: 0;
+}
+
+.setup-view .create-project-main {
+  min-height: calc(100dvh - var(--strip-height) - 1.4rem);
+  padding: 0;
+}
+
+.repo-wizard-step {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.wizard-columns {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.wizard-columns--hosting {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.wizard-columns--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wizard-card,
+.wizard-target {
+  min-width: 0;
+  padding: 1.35rem 1.5rem 1.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 0.85rem;
+  background: var(--layer-1);
+}
+
+.wizard-card__title {
+  margin: 0 0 1.1rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.setup-team {
+  margin: 0 0 1.5rem;
+}
+
+.setup-target-project {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 1rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.setup-target-project strong {
+  color: var(--text-primary);
+}
+
+.repo-wizard-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+}
+
+.repo-wizard-progress__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0 0.8rem;
+  border: 0;
+  border-bottom: 2px solid var(--border-layer);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.repo-wizard-progress__step:disabled {
+  cursor: default;
+}
+
+.repo-wizard-progress__step.is-complete,
+.repo-wizard-progress__step:not(:disabled):hover {
+  color: var(--text-secondary);
+}
+
+.repo-wizard-progress__step.is-complete {
+  border-bottom-color: var(--border-brand);
+}
+
+.repo-wizard-progress__step.is-active {
+  border-bottom-color: var(--brand);
+  color: var(--text-primary);
+}
+
+.repo-wizard-progress__step:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.repo-wizard-progress__number {
+  display: inline-grid;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 0.72rem;
+}
+
+.repo-wizard-progress__step.is-active .repo-wizard-progress__number {
+  border-color: var(--brand-strong);
+  background: var(--brand-strong);
+  color: var(--on-brand);
+}
+
+.repo-wizard-progress__step.is-complete .repo-wizard-progress__number {
+  border-color: var(--border-brand);
+  color: var(--brand);
+}
+
+.repo-wizard-actions {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border-soft);
+  background: var(--layer-0);
+}
+
+.repo-wizard-step > :not(.repo-wizard-actions) {
+  margin-bottom: 1.25rem;
+}
+
+.repo-wizard-actions button {
+  min-width: 7rem;
+  min-height: 2.5rem;
+  padding: 0 1.15rem;
+  font-size: 0.9rem;
+}
 
 /* ── Field grid ── */
 
@@ -15,7 +163,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem 1rem;
   align-items: start;
-  margin-top: 0.25rem;
 }
 
 .wizard-field {
@@ -34,14 +181,11 @@
   align-items: center;
   gap: 0.35rem;
   margin: 0;
-  padding: 0 0 0 0.5rem;
-  border-left: 2px solid var(--brand);
+  padding: 0;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .wizard-field__hint {
@@ -75,58 +219,51 @@
   overflow-wrap: anywhere;
 }
 
-/* "Adding to Project: <name>" sits in the grid like any other row. */
-.wizard-field__context {
-  margin: 0;
-}
-
-.wizard-field__note {
-  margin: 0;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 0.6rem;
-  background: var(--layer-1);
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
 .wizard-grid input,
 .wizard-grid select,
-.deployment-target-section.wizard-target input,
-.deployment-target-section.wizard-target select,
-details.wizard-shared-defaults input,
-details.wizard-shared-defaults select {
+.wizard-target input,
+.wizard-target select {
   min-height: 2.4rem;
 }
 
-.wizard-generate-yaml {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-top: 1rem;
+/* Backend and frontend side by side. */
+.wizard-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
 }
 
-/* "Change team" beside the Project line. */
-.repo-creation-scope__action {
-  flex: none;
-  margin-left: auto;
+.wizard-pair__service {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
 }
 
-/* ── Delivery step ── */
+.wizard-pair__service > legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+/* ── Hosting step ── */
 
 .wizard-delivery {
   --input-measure: none;
 
   display: grid;
-  gap: 1.25rem;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(min-content, 1fr);
+  grid-auto-rows: auto;
+  gap: 1rem;
   min-width: 0;
-  margin-top: 0.25rem;
+}
+
+.wizard-card .wizard-hosting + .wizard-environments {
+  margin-top: 1.4rem;
 }
 
 .wizard-notice {
@@ -232,11 +369,6 @@ details.wizard-shared-defaults select {
 .wizard-environments {
   display: grid;
   gap: 0.6rem;
-  margin: 0;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border-soft);
-  border-radius: 0.75rem;
-  background: var(--layer-1);
 }
 
 .wizard-environments__path {
@@ -381,30 +513,35 @@ details.wizard-shared-defaults select {
   font-size: 0.875rem;
 }
 
-/* ── Vercel / Render targets ── */
+/* ── Vercel / Render services ── */
 
-.wizard-delivery .deployment-provisioning-setup {
+.wizard-targets {
+  display: grid;
   gap: 1rem;
-  padding: 0;
-  border: 0;
-  background: none;
 }
 
-.deployment-target-section.wizard-target {
-  --input-measure: none;
-
+.wizard-target {
+  display: grid;
+  align-content: start;
   gap: 1rem;
-  padding: 1rem 1.1rem 1.1rem 1.25rem;
-  border-color: var(--border-soft);
-  border-radius: 0.75rem;
-  background: var(--layer-1);
 }
 
 .wizard-target__header {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: 0.4rem 0.75rem;
+  gap: 0.75rem;
+}
+
+.wizard-target__mark {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .wizard-target__heading {
@@ -418,10 +555,6 @@ details.wizard-shared-defaults select {
   font-weight: 650;
 }
 
-.wizard-target__about {
-  grid-column: 1 / -1;
-}
-
 .wizard-target__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -429,11 +562,8 @@ details.wizard-shared-defaults select {
   align-items: start;
 }
 
-/* Above the legacy .env-var-row / .deployment-variable-panel input rules. */
-.deployment-target-section.wizard-target input,
-.deployment-target-section.wizard-target select,
-details.wizard-shared-defaults input,
-details.wizard-shared-defaults select {
+.wizard-target input,
+.wizard-target select {
   width: 100%;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -450,14 +580,6 @@ details.wizard-shared-defaults select {
   border-top: 1px solid var(--border-soft);
 }
 
-.wizard-target__variables-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-}
-
 .wizard-target__variables-title {
   display: grid;
   flex: 1 1 18rem;
@@ -470,16 +592,13 @@ details.wizard-shared-defaults select {
   font-size: 0.84rem;
 }
 
-.wizard-target__lane {
-  display: grid;
-  flex: 0 1 14rem;
-  gap: 0.4rem;
-  min-width: 0;
+.wizard-target .env-var-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 2.4rem;
+  gap: 0.6rem;
 }
 
-.wizard-target .env-var-row {
+.wizard-target .env-var-row[data-lanes='1'] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 2.4rem;
-  gap: 0.6rem;
 }
 
 .wizard-target .env-var-row .env-var-row__remove {
@@ -491,89 +610,55 @@ details.wizard-shared-defaults select {
   font-size: 0.8rem;
 }
 
-/* Shared defaults: optional, collapsed until opened, and after the cards.
-   dashboard-projects.css gives .deployment-target-section `order: 2`, which
-   pulled an unordered block like this one above the cards. */
-.wizard-shared-defaults {
-  order: 3;
-  border: 1px dashed var(--border-strong);
-  border-radius: 0.75rem;
-}
-
-.wizard-shared-defaults > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.75rem;
-  padding: 0.8rem 1rem;
-  list-style: none;
-  cursor: pointer;
-}
-
-.wizard-shared-defaults > summary::-webkit-details-marker {
-  display: none;
-}
-
-.wizard-shared-defaults > summary::before {
-  content: '';
-  width: 0.45rem;
-  height: 0.45rem;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: rotate(-45deg);
-  transition: transform 160ms ease-out;
-}
-
-.wizard-shared-defaults[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-.wizard-shared-defaults > summary:focus-visible {
-  border-radius: 0.75rem;
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.wizard-shared-defaults__title {
-  color: var(--text-primary);
-  font-size: 0.84rem;
-  font-weight: 650;
-}
-
-.wizard-shared-defaults__meta {
-  color: var(--text-muted);
-  font-size: 0.76rem;
-}
-
-.wizard-shared-defaults__body {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0 1rem 1rem;
-}
-
-.wizard-shared-defaults .deployment-provider-groups,
-.wizard-shared-defaults .deployment-variable-panel {
-  border-color: var(--border-soft);
-  background: var(--layer-1);
-}
-
 /* ── Review ── */
 
-.repo-wizard-review .repo-wizard-review__grid > div.repo-wizard-review__wide {
-  grid-column: 1 / -1;
-  border-right: 0;
+.repo-wizard-review__grid {
+  display: grid;
+  margin: 0;
+}
+
+.repo-wizard-review__grid > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  padding: 0.85rem 0;
+}
+
+.repo-wizard-review__grid > div + div {
+  border-top: 1px solid var(--border-soft);
+}
+
+.repo-wizard-review dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.repo-wizard-review dd {
+  grid-column: 2;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .repo-wizard-review dd.repo-wizard-review__detail {
-  margin-top: 0.25rem;
   color: var(--text-secondary);
-  font-weight: 500;
-  white-space: normal;
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+@media (max-width: 1100px) {
+  .wizard-columns,
+  .wizard-columns--hosting {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
   .wizard-grid,
   .wizard-target__grid,
+  .wizard-pair,
   .wizard-machines__row,
   .wizard-machines__fields {
     grid-template-columns: minmax(0, 1fr);
@@ -583,21 +668,30 @@ details.wizard-shared-defaults select {
     min-height: 0;
   }
 
-  .wizard-target__header {
-    grid-template-columns: auto minmax(0, 1fr);
+  .repo-wizard-review__grid > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .wizard-target__header .deployment-target-role {
-    grid-column: 1 / -1;
-    justify-self: start;
+  .repo-wizard-review dd {
+    grid-column: 1;
   }
 
-  .wizard-target .env-var-row {
+  .repo-wizard-progress {
+    gap: 1rem;
+  }
+
+  .wizard-target .env-var-row,
+  .wizard-target .env-var-row[data-lanes='1'] {
     grid-template-columns: minmax(0, 1fr) 2.4rem;
   }
 
-  .wizard-target .env-var-row > label:first-child {
+  .wizard-target .env-var-row > label:not(:first-child) {
     grid-column: 1 / -1;
+  }
+
+  .wizard-target .env-var-row .env-var-row__remove {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .wizard-segmented__option {
@@ -607,8 +701,7 @@ details.wizard-shared-defaults select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wizard-segmented__option,
-  .wizard-shared-defaults > summary::before {
+  .wizard-segmented__option {
     transition: none;
   }
 }

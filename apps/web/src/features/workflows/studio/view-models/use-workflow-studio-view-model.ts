@@ -3,10 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import {
-  discoverExistingRepo,
-  generateWorkflow,
-} from '@/features/workflows/data';
+import { discoverExistingRepo } from '@/features/workflows/data';
 import { createProject, setupProject } from '@/features/projects/data';
 import type {
   CreateProjectResult,
@@ -25,7 +22,6 @@ import { useOnpremHosting } from './use-onprem-hosting';
 import { useProjectOptionsCatalog } from './use-project-options-catalog';
 import { useProvisionedProjects } from './use-provisioned-projects';
 import { useWorkflowCatalog } from './use-workflow-catalog';
-import { useWorkflowHistory } from './use-workflow-history';
 import { useCreateTarget } from './use-create-target';
 import { useTeamProjectOptions } from './use-team-project-options';
 import { useWizardHosting } from './use-wizard-hosting';
@@ -39,7 +35,6 @@ import {
   scopeCreatePayload,
 } from '../model/create-target-rules';
 import {
-  formatApiError,
   searchWithoutTab,
   type WorkflowView,
 } from '../model/workflow-studio-rules';
@@ -49,7 +44,6 @@ import {
   projectNameForRequest,
 } from '../model/project-name-rules';
 import {
-  buildGenerateWorkflowPayload,
   buildSetupExistingRepoPayload,
   existingRepoFiling,
 } from '../model/studio-command-payloads';
@@ -121,7 +115,6 @@ export function useWorkflowStudioViewModel(options: {
 
   const catalog = useWorkflowCatalog();
   const projectCatalog = useProjectOptionsCatalog();
-  const history = useWorkflowHistory(setStatusMessage);
   const projects = useProvisionedProjects(setStatusMessage);
   const createForm = useCreateProjectForm();
   const github = useGithubInstallations(setStatusMessage, () => undefined);
@@ -403,39 +396,6 @@ export function useWorkflowStudioViewModel(options: {
     }
   }
 
-  async function handleGenerateWorkflow() {
-    const payloadResult = buildGenerateWorkflowPayload({
-      serviceName: createForm.serviceName,
-      repoName: createForm.repoName,
-      selectedTemplateId: catalog.selectedTemplate?.id,
-      allTemplates: catalog.allTemplates,
-      selectedProjectTypeId: projectCatalog.selectedProjectType?.id,
-      servicePath: createForm.servicePath,
-      nodeVersion: createForm.nodeVersion,
-      coverageThreshold: createForm.coverageThreshold,
-    });
-    if (!payloadResult.ok) {
-      setStatusMessage(payloadResult.message);
-      return;
-    }
-
-    setIsCreatingProject(true);
-    setStatusMessage('Generating workflow YAML...');
-
-    try {
-      await generateWorkflow(payloadResult.payload);
-      await history.loadHistory(true);
-      showProjects();
-      setStatusMessage(
-        `Workflow generated for "${payloadResult.payload.serviceName}". Copy or download it from the Generated YAML History section.`,
-      );
-    } catch (error) {
-      setStatusMessage(formatApiError(error, 'Workflow generation failed'));
-    } finally {
-      setIsCreatingProject(false);
-    }
-  }
-
   return {
     activeView,
     statusMessage,
@@ -477,10 +437,8 @@ export function useWorkflowStudioViewModel(options: {
     handleCreateProject,
     handleDiscoverExistingRepo,
     handleSetupExistingRepo,
-    handleGenerateWorkflow,
     catalog,
     projectCatalog,
-    history,
     projects,
     createForm,
     deploymentProvisioning,

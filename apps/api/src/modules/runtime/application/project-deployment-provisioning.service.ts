@@ -540,13 +540,13 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       this.mergeEnvSet(mergedByScope, envSet, target);
     }
 
-    const targetScope = scopeKey(this.targetScope(target));
+    const targetScopes = this.targetScopes(target).map(scopeKey);
     return [...mergedByScope.values()]
       .map(({ scope, varsByKey }) => ({
         ...scope,
         vars: [...varsByKey.values()],
       }))
-      .filter((envSet) => scopeKey(envSet) === targetScope)
+      .filter((envSet) => targetScopes.includes(scopeKey(envSet)))
       .filter((envSet) => envSet.vars.length > 0);
   }
 
@@ -612,6 +612,20 @@ export class ProjectDeploymentProvisioningService implements DeploymentProvision
       return PRODUCTION_SCOPE;
     }
     return previewScope(requestedBranch(target));
+  }
+
+  private targetScopes(target: DeploymentProvisioningTargetDto): EnvVarScope[] {
+    const own = this.targetScope(target);
+    const servesEveryLane =
+      this.providerPolicyRegistry
+        .find(target.provider)
+        ?.provisioning?.resolveCrossLinkLane({
+          branchName: target.branchName ?? null,
+          renderEnvironmentName: target.renderEnvironmentName ?? null,
+        }) === null;
+    return servesEveryLane && own.lane !== 'production'
+      ? [own, PRODUCTION_SCOPE]
+      : [own];
   }
 
   private envSetScope(

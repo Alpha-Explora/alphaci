@@ -2,7 +2,6 @@ import type {
   DeploymentProvisioningEnvSet,
   DeploymentProvisioningRequest,
   DeploymentProvisioningTargetRequest,
-  DeploymentProvisioningVariableGroup,
   EnvLane,
   EnvOwnershipMode,
   CreatableEnvProvider,
@@ -10,8 +9,6 @@ import type {
   RenderDeployMethod,
   RenderRuntime,
 } from '@/shared/api/contracts';
-
-export const lanes: EnvLane[] = ['preview', 'production'];
 
 export const renderRuntimeOptions: Array<{
   value: RenderRuntime;
@@ -58,10 +55,6 @@ const FALLBACK_BY_KIND: Record<
   },
 };
 
-export function laneLabel(lane: EnvLane): string {
-  return lane === 'production' ? 'Production' : 'Branch (preview)';
-}
-
 export function blankEnvSet(
   lane: EnvLane = 'preview',
 ): DeploymentProvisioningEnvSet {
@@ -97,31 +90,76 @@ export function updateTargetAt(
   };
 }
 
-export function updateEnvSet(
+export interface VariableRow {
+  key: string;
+  values: Record<EnvLane, string>;
+}
+
+export function blankVariableRow(): VariableRow {
+  return { key: '', values: { preview: '', production: '' } };
+}
+
+export function isBlankRow(row: VariableRow): boolean {
+  return !row.key && !row.values.preview && !row.values.production;
+}
+
+export function variableLanes(
   target: DeploymentProvisioningTargetRequest,
-  envSet: DeploymentProvisioningEnvSet,
+): EnvLane[] {
+  if (target.provider === 'render' && target.ownershipMode === 'byo') {
+    return [
+      activeBranch(target.branchName) === 'main' ? 'production' : 'preview',
+    ];
+  }
+  return ['preview', 'production'];
+}
+
+function laneVars(
+  target: DeploymentProvisioningTargetRequest,
+  lane: EnvLane,
+): DeploymentProvisioningEnvSet['vars'] {
+  return target.env?.find((envSet) => envSet.lane === lane)?.vars ?? [];
+}
+
+export function variableRows(
+  target: DeploymentProvisioningTargetRequest,
+): VariableRow[] {
+  const preview = laneVars(target, 'preview');
+  const production = laneVars(target, 'production');
+  const count = Math.max(1, preview.length, production.length);
+  return Array.from({ length: count }, (_, index) => ({
+    key: preview[index]?.key ?? production[index]?.key ?? '',
+    values: {
+      preview: preview[index]?.value ?? '',
+      production: production[index]?.value ?? '',
+    },
+  }));
+}
+
+export function withVariableRows(
+  target: DeploymentProvisioningTargetRequest,
+  rows: readonly VariableRow[],
 ): DeploymentProvisioningTargetRequest {
   return {
     ...target,
-    env: [envSet],
+    env: variableLanes(target).map((lane) => ({
+      lane,
+      vars: rows.map((row) => ({ key: row.key, value: row.values[lane] })),
+    })),
   };
 }
 
-export function updateEnvVar(
-  envSet: DeploymentProvisioningEnvSet,
-  index: number,
-  patch: Partial<{ key: string; value: string }>,
-): DeploymentProvisioningEnvSet {
-  const vars = [...envSet.vars];
-  const current = vars[index] ?? { key: '', value: '' };
-  vars[index] = { ...current, ...patch };
-  return { ...envSet, vars };
-}
-
-export function envVarsForDisplay(
-  envSet: DeploymentProvisioningEnvSet,
-): Array<{ key: string; value: string }> {
-  return envSet.vars.length > 0 ? envSet.vars : [{ key: '', value: '' }];
+export function variableReviewLines(
+  targets: readonly DeploymentProvisioningTargetRequest[],
+): string[] {
+  return targets.map((target) => {
+    const counts = variableLanes(target).map(
+      (lane) =>
+        `${variableLaneLabel(lane, target)} ${laneVars(target, lane).length || 'none'}`,
+    );
+    const prefix = targets.length > 1 ? `${targetKindLabel(target)} · ` : '';
+    return prefix + counts.join(' · ');
+  });
 }
 
 export function providerLabel(provider: CreatableEnvProvider): string {
@@ -134,181 +172,6 @@ export function targetKindLabel(
   return target.provider === 'vercel' ? 'Vercel frontend' : 'Render backend';
 }
 
-export function targetTitle(
-  target: DeploymentProvisioningTargetRequest,
-): string {
-  if (target.slot === 'standalone') {
-    return 'Deployment target';
-  }
-
-  return target.provider === 'vercel' ? 'Frontend app' : 'Backend service';
-}
-
-export function targetProviderSummary(
-  target: DeploymentProvisioningTargetRequest,
-): string {
-  const branch = activeBranch(target.branchName);
-  const provider = target.provider === 'vercel' ? 'Vercel' : 'Render';
-  return `${provider} on ${branch}`;
-}
-
-export function readonlyValueLabel(value: string): string {
-  return value.trim() || 'Not set';
-}
-
-export function blankVariableGroup(
-  provider: CreatableEnvProvider,
-  index = 1,
-): DeploymentProvisioningVariableGroup {
-  return {
-    name: `${providerLabel(provider)} variable group ${index}`,
-    provider,
-    appliesTo: 'all',
-    env: [blankEnvSet()],
-  };
-}
-
-export function variableGroupsForValue(
-  value: DeploymentProvisioningRequest,
-  providers: CreatableEnvProvider[],
-): DeploymentProvisioningVariableGroup[] {
-  if (value.variableGroups?.length) {
-    const fallbackProvider = providers[0] ?? 'render';
-    return value.variableGroups.map((group) => ({
-      ...group,
-      provider: group.provider ?? fallbackProvider,
-    }));
-  }
-
-  if (value.sharedEnv?.length) {
-    const sharedEnv = value.sharedEnv;
-    return providers.map((provider) => ({
-      name: `${providerLabel(provider)} shared variables`,
-      provider,
-      appliesTo: 'all',
-      env: sharedEnv,
-    }));
-  }
-
-  return [];
-}
-
-export function updateVariableGroupAt(
-  value: DeploymentProvisioningRequest,
-  currentGroups: DeploymentProvisioningVariableGroup[],
-  index: number,
-  group: DeploymentProvisioningVariableGroup,
-): DeploymentProvisioningRequest {
-  const nextGroups = [...currentGroups];
-  nextGroups[index] = {
-    ...group,
-    targetBranches: group.targetBranches?.map((targetKey) =>
-      targetKey.endsWith(':test')
-        ? `${targetKey.slice(0, -':test'.length)}:uat`
-        : targetKey,
-    ),
-  };
-  return { ...value, variableGroups: nextGroups, sharedEnv: undefined };
-}
-
-export function addVariableGroup(
-  value: DeploymentProvisioningRequest,
-  currentGroups: DeploymentProvisioningVariableGroup[],
-  provider: CreatableEnvProvider,
-): DeploymentProvisioningRequest {
-  const providerGroupCount = currentGroups.filter(
-    (group) => group.provider === provider,
-  ).length;
-  return {
-    ...value,
-    variableGroups: [
-      ...currentGroups,
-      blankVariableGroup(provider, providerGroupCount + 1),
-    ],
-    sharedEnv: undefined,
-  };
-}
-
-export function removeVariableGroup(
-  value: DeploymentProvisioningRequest,
-  currentGroups: DeploymentProvisioningVariableGroup[],
-  index: number,
-): DeploymentProvisioningRequest {
-  const nextGroups = currentGroups.filter(
-    (_, currentIndex) => currentIndex !== index,
-  );
-  return { ...value, variableGroups: nextGroups, sharedEnv: undefined };
-}
-
-export function countVars(
-  envSets: DeploymentProvisioningEnvSet[] | undefined,
-): number {
-  return (envSets ?? []).reduce(
-    (total, envSet) =>
-      total +
-      envSet.vars.filter((variable) => variable.key.trim() && variable.value)
-        .length,
-    0,
-  );
-}
-
-export function targetBranchKey(
-  target: DeploymentProvisioningTargetRequest,
-): string {
-  const branch = activeBranch(target.branchName);
-  return `${target.slot}:${target.provider}:${branch}`;
-}
-
-export function targetBranchLabel(
-  target: DeploymentProvisioningTargetRequest,
-): string {
-  const branch = activeBranch(target.branchName);
-  const targetLabel = target.slot === 'frontend' ? 'Frontend' : 'Backend';
-  return `${targetLabel} - ${providerLabel(target.provider)} - ${branch}`;
-}
-
-export function targetScopeIncludes(
-  group: DeploymentProvisioningVariableGroup,
-  targetKey: string,
-): boolean {
-  return (
-    group.appliesTo !== 'selected' ||
-    (group.targetBranches ?? []).some(
-      (selectedKey) =>
-        (selectedKey.endsWith(':test')
-          ? `${selectedKey.slice(0, -':test'.length)}:uat`
-          : selectedKey) === targetKey,
-    )
-  );
-}
-
-export function toggleGroupTargetBranch(
-  group: DeploymentProvisioningVariableGroup,
-  targetKey: string,
-  allTargetKeys: string[],
-): DeploymentProvisioningVariableGroup {
-  const selected = new Set(
-    group.targetBranches?.length
-      ? group.targetBranches.map((selectedKey) =>
-          selectedKey.endsWith(':test')
-            ? `${selectedKey.slice(0, -':test'.length)}:uat`
-            : selectedKey,
-        )
-      : allTargetKeys,
-  );
-  if (selected.has(targetKey)) {
-    selected.delete(targetKey);
-  } else {
-    selected.add(targetKey);
-  }
-
-  return {
-    ...group,
-    appliesTo: 'selected',
-    targetBranches: [...selected],
-  };
-}
-
 export function defaultProjectPlaceholder(
   repoShape: string,
   target: DeploymentProvisioningTargetRequest,
@@ -319,35 +182,30 @@ export function defaultProjectPlaceholder(
   return 'project-name-uat';
 }
 
-const OWNERSHIP_COPY: Record<
-  `${CreatableEnvProvider}:${'byo' | 'managed'}:${'native_git' | 'other'}`,
-  string
-> = {
-  'render:byo:native_git':
-    "AlphaCI creates a Render service in your account using Render's native Git build. Render must have access to the repository.",
-  'render:byo:other':
-    'AlphaCI uses your Render account and deploys through the generated GitHub Actions image workflow.',
-  'render:managed:native_git':
-    "AlphaCI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
-  'render:managed:other':
-    "AlphaCI creates the Render service on the organization's Render account and deploys it as a container image built by GitHub Actions.",
-  'vercel:byo:native_git':
-    "AlphaCI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
-  'vercel:byo:other':
-    "AlphaCI creates a Vercel project in your account and deploys through GitHub Actions. You do not need to install Vercel's GitHub integration.",
-  'vercel:managed:native_git':
-    "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
-  'vercel:managed:other':
-    "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
-};
+const BYO_NATIVE_RENDER_NOTE = 'Render must have access to the repository.';
 
-export function ownershipDescription(
+export function targetSummary(
   target: DeploymentProvisioningTargetRequest,
 ): string {
-  const ownership = target.ownershipMode === 'byo' ? 'byo' : 'managed';
-  const method =
-    target.renderDeployMethod === 'native_git' ? 'native_git' : 'other';
-  return OWNERSHIP_COPY[`${target.provider}:${ownership}:${method}`];
+  const instance =
+    target.provider === 'render'
+      ? `${target.renderInstanceType?.trim() || 'free'} web service`
+      : null;
+  const account =
+    target.ownershipMode === 'byo'
+      ? `Your ${providerLabel(target.provider)} account`
+      : "Your organization's account";
+  return [account, instance].filter(Boolean).join(' · ');
+}
+
+export function targetAccessNote(
+  target: DeploymentProvisioningTargetRequest,
+): string | null {
+  const connectsGit =
+    target.provider === 'render' &&
+    target.ownershipMode === 'byo' &&
+    target.renderDeployMethod === 'native_git';
+  return connectsGit ? BYO_NATIVE_RENDER_NOTE : null;
 }
 
 export function targetFieldAriaLabel(
@@ -453,15 +311,15 @@ export function variableLaneLabel(
   lane: EnvLane,
   target: DeploymentProvisioningTargetRequest,
 ): string {
-  return lane === 'production'
-    ? 'Production'
-    : `${activeBranch(target.branchName)} branch`;
+  return lane === 'production' ? 'Production' : activeBranch(target.branchName);
 }
 
 export function targetNameLabel(
   target: DeploymentProvisioningTargetRequest,
 ): string {
-  return target.provider === 'vercel' ? 'Project name' : 'Service name';
+  return target.provider === 'vercel'
+    ? 'Vercel project name'
+    : 'Render service name';
 }
 
 export function sanitizeProvisioningTarget(

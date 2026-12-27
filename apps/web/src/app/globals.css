@@ -588,10 +588,6 @@ html[data-theme='light'] {
   color: var(--brand);
 }
 
-.generate-workflow-row .ghost-button {
-  flex-shrink: 0;
-}
-
 /* ── Reduced motion ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .flow-ribbon,
@@ -829,16 +825,6 @@ html[data-theme='light'] {
   display: flex;
   gap: 0.35rem;
   flex-wrap: wrap;
-}
-
-.deployment-flow-branch--button.active {
-  border-color: rgba(45, 212, 191, 0.35);
-  background: rgba(45, 212, 191, 0.1);
-  color: var(--success);
-}
-
-.deployment-target-heading .helper-text {
-  margin: 0.18rem 0 0;
 }
 
 .deployment-provisioning-setup .primary-button,
@@ -1365,14 +1351,6 @@ html[data-theme='light'] {
   min-height: 2rem;
   padding: 0.38rem 0.68rem;
   font-size: 0.76rem;
-}
-
-.service-pair-panel__header .helper-text {
-  margin: 0.3rem 0 0;
-}
-
-.repo-wizard-actions .primary-button {
-  min-width: 9rem;
 }
 
 .dashboard-run-row .pipeline-dot {

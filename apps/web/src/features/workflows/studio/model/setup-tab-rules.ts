@@ -61,28 +61,6 @@ export function isCreateDisabled(input: {
   return !input.hasSelectedProjectType;
 }
 
-export function isGenerateDisabled(input: {
-  isCreatingProject: boolean;
-  isDiscoveringExistingRepo: boolean;
-  isSettingUpExistingRepo: boolean;
-  loadingProjectOptions: boolean;
-  hasSelectedProjectType: boolean;
-  serviceName: string;
-  repoName: string;
-}): boolean {
-  if (
-    input.isCreatingProject ||
-    input.isDiscoveringExistingRepo ||
-    input.isSettingUpExistingRepo
-  ) {
-    return true;
-  }
-  if (input.loadingProjectOptions || !input.hasSelectedProjectType) {
-    return true;
-  }
-  return !(input.serviceName || input.repoName);
-}
-
 export function isExistingDiscoverDisabled(input: {
   isDiscoveringExistingRepo: boolean;
   isSettingUpExistingRepo: boolean;
@@ -223,9 +201,7 @@ export function wizardStepReadyFlags(input: {
   createReady: boolean;
 }): readonly boolean[] {
   return [
-    input.blueprint,
-    input.repository,
-    input.automation,
+    input.blueprint && input.repository && input.automation,
     input.delivery,
     input.createReady,
   ];
@@ -345,19 +321,6 @@ export function countWorkspaces(
     return 0;
   }
   return workspaces.length;
-}
-
-export function soleWorkspaceOf<T>(
-  mustChooseTeam: boolean,
-  workspaces?: readonly T[] | null,
-): T | null {
-  if (!mustChooseTeam) {
-    return null;
-  }
-  if (!workspaces || workspaces.length !== 1) {
-    return null;
-  }
-  return workspaces[0] ?? null;
 }
 
 export function isOfferedRepoShape(shape: {

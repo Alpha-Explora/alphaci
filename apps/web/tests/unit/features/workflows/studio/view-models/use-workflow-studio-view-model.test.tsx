@@ -4,10 +4,7 @@ import { useSearchParams } from 'next/navigation';
 
 import { useWorkflowStudioViewModel } from '../../../../../../src/features/workflows/studio/view-models/use-workflow-studio-view-model';
 import { createProject } from '@/features/projects/data';
-import {
-  discoverExistingRepo,
-  generateWorkflow,
-} from '@/features/workflows/data';
+import { discoverExistingRepo } from '@/features/workflows/data';
 
 const mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
@@ -23,7 +20,6 @@ jest.mock('../../../../../../src/features/projects/data', () => ({
 
 jest.mock('../../../../../../src/features/workflows/data', () => ({
   discoverExistingRepo: jest.fn(),
-  generateWorkflow: jest.fn(),
 }));
 
 jest.mock(
@@ -31,13 +27,6 @@ jest.mock(
   () => ({
     getCategories: jest.fn().mockResolvedValue({ categories: [] }),
     getTemplates: jest.fn().mockResolvedValue({ templates: [] }),
-  }),
-);
-
-jest.mock(
-  '../../../../../../src/features/workflows/studio/data/workflows-api',
-  () => ({
-    getWorkflowHistory: jest.fn().mockResolvedValue({ items: [] }),
   }),
 );
 
@@ -192,15 +181,6 @@ describe('useWorkflowStudioViewModel', () => {
     });
     expect(get()!.statusMessage).toContain('Choose a linked repository');
     expect(discoverExistingRepo).not.toHaveBeenCalled();
-  });
-
-  it('blocks workflow generation without a service name', async () => {
-    const get = await renderVm();
-    await act(async () => {
-      await get()!.handleGenerateWorkflow();
-    });
-    expect(get()!.statusMessage).toContain('Enter a service name');
-    expect(generateWorkflow).not.toHaveBeenCalled();
   });
 
   it('omits baseBranch on discovery when none is typed', async () => {

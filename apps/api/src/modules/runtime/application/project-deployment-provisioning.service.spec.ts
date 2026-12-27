@@ -119,6 +119,77 @@ describe('ProjectDeploymentProvisioningService', () => {
     expect(result.status).toBe('completed');
   });
 
+  it.each([
+    { provider: 'vercel' as const, slot: 'frontend' as const, services: 1 },
+    { provider: 'render' as const, slot: 'backend' as const, services: 2 },
+  ])(
+    'writes both the uat and the Production variables on $provider',
+    async ({ provider, slot, services }) => {
+      deploymentTargetsService.createDeploymentTarget.mockImplementation(
+        (_project: string, _user: string, dto: { branchName: string }) =>
+          Promise.resolve({
+            id: `target-${dto.branchName}`,
+            provider,
+            providerProjectId: 'p-1',
+            providerProjectName: 'orders',
+            branchName: dto.branchName,
+          }),
+      );
+      const service = new ProjectDeploymentProvisioningService(
+        deploymentTargetsService as never,
+        envVarsService as never,
+        ciSecretsInstallerRegistry as never,
+        providerPolicyRegistry,
+        { find: () => undefined } as never,
+      );
+
+      await service.provisionForProject({
+        projectId: 'project-1',
+        userId: 'user-1',
+        repoFullName: 'tone/orders',
+        githubAccessToken: 'token',
+        request: {
+          enabled: true,
+          targets: [
+            {
+              slot,
+              provider,
+              ownershipMode: 'flowci_managed',
+              projectName: 'orders',
+              branchName: 'uat',
+              env: [
+                { lane: 'preview', vars: [{ key: 'API_URL', value: 'u' }] },
+                { lane: 'production', vars: [{ key: 'API_URL', value: 'p' }] },
+              ],
+            },
+          ],
+        },
+      });
+
+      expect(
+        deploymentTargetsService.createDeploymentTarget,
+      ).toHaveBeenCalledTimes(services);
+      expect(
+        envVarsService.provisionEnvVars.mock.calls.map(
+          (call: unknown[]) => call[2],
+        ),
+      ).toEqual([
+        {
+          deploymentTargetId: 'target-uat',
+          lane: 'preview',
+          gitBranch: 'uat',
+          vars: [{ key: 'API_URL', value: 'u' }],
+        },
+        {
+          deploymentTargetId: services === 1 ? 'target-uat' : 'target-main',
+          lane: 'production',
+          gitBranch: null,
+          vars: [{ key: 'API_URL', value: 'p' }],
+        },
+      ]);
+    },
+  );
+
   it('still writes the Vercel variables when GitHub refuses the deploy secrets', async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     deploymentTargetsService.createDeploymentTarget.mockResolvedValue({

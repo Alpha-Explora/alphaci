@@ -34,7 +34,6 @@ import {
   isExistingSetupDisabled,
   isFinalCreateDisabled,
   isExistingSetupMode,
-  isGenerateDisabled,
   isProjectChoiceMissing,
   isProjectQuotaReached,
   isRepositoryStepReady,
@@ -56,10 +55,8 @@ import { ExistingRepoSetupPanel } from './existing-repo-setup-panel';
 import { NewRepoWizard, RepositoryCreationProgress } from './new-repo-wizard';
 import { SetupModeToggle } from './setup-mode-toggle';
 import { SetupResultPanel } from './setup-result-panel';
-import { CatalogLoadingNotice, SetupTabHeader } from './setup-tab-header';
 import { WIZARD_STEPS } from './setup-tab-shared';
 import { SetupTeamScope } from './setup-team-scope';
-import { GenerateYamlLink } from './setup-wizard-automation';
 
 interface WorkflowSetupTabProps {
   canCreateRepositories: boolean;
@@ -94,14 +91,13 @@ interface WorkflowSetupTabProps {
   onChangeSetupMode: (value: 'new' | 'existing') => void;
   onCreateProject: () => void;
   onDiscoverExistingRepo: () => void;
-  onGenerateWorkflow: () => void;
   onSetupExistingRepo: () => void;
   onViewProject: () => void;
   projectCatalog: ProjectOptionsCatalogState;
   reducedMotion: boolean;
 }
 
-const REPOSITORY_STEP_INDEX = 1;
+const REPOSITORY_STEP_INDEX = 0;
 
 function setupTabEnter(reducedMotion: boolean) {
   if (reducedMotion) {
@@ -166,7 +162,6 @@ export function WorkflowSetupTab({
   onChangeSetupMode,
   onCreateProject,
   onDiscoverExistingRepo,
-  onGenerateWorkflow,
   onSetupExistingRepo,
   onViewProject,
   projectCatalog,
@@ -200,15 +195,6 @@ export function WorkflowSetupTab({
     isMicroservicesShape: projectCatalog.isMicroservicesShape,
     isMultiRepoShape: projectCatalog.isMultiRepoShape,
     hasSelectedProjectType,
-  });
-  const generateDisabled = isGenerateDisabled({
-    isCreatingProject,
-    isDiscoveringExistingRepo,
-    isSettingUpExistingRepo,
-    loadingProjectOptions: projectCatalog.loadingProjectOptions,
-    hasSelectedProjectType,
-    serviceName: form.serviceName,
-    repoName: form.repoName,
   });
   const existingDiscoverDisabled = isExistingDiscoverDisabled({
     isDiscoveringExistingRepo,
@@ -283,7 +269,7 @@ export function WorkflowSetupTab({
   const finalCreateDisabled = isFinalCreateDisabled({
     createDisabled,
     teamChoiceMissing: team.teamChoiceMissing,
-    priorStepsReady: wizardStepReady.slice(0, 4).every(Boolean),
+    priorStepsReady: wizardStepReady.slice(0, -1).every(Boolean),
   });
 
   const [seenProjectNameError, setSeenProjectNameError] = useState<
@@ -321,7 +307,7 @@ export function WorkflowSetupTab({
       <section
         className="create-project-layout"
         id="workflow-panel-setup"
-        aria-label="Create project"
+        aria-label="Create repository"
       >
         <div className="create-project-main">
           <p className="env-empty-state" role="status">
@@ -336,18 +322,12 @@ export function WorkflowSetupTab({
     <motion.section
       className="create-project-layout"
       id="workflow-panel-setup"
-      aria-label="Create project"
+      aria-label="Create repository"
       initial={setupTabEnter(reducedMotion)}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
     >
       <div className="create-project-main">
-        <SetupTabHeader
-          showTitle={creationScope === 'in-team'}
-          form={form}
-          isExistingMode={isExistingMode}
-          projectCatalog={projectCatalog}
-        />
         <SetupTeamScope
           creationScope={creationScope}
           isExistingMode={isExistingMode}
@@ -358,7 +338,6 @@ export function WorkflowSetupTab({
           onClearProject={onClearProject}
           targetProjectLabel={targetProjectLabel}
         />
-        <CatalogLoadingNotice loading={projectCatalog.loadingProjectOptions} />
         <RepositoryCreationProgress
           activeStep={activeWizardStep}
           furthestStep={furthestWizardStep}
@@ -417,13 +396,6 @@ export function WorkflowSetupTab({
           reducedMotion={reducedMotion}
           selectedProjectKind={selectedProjectKind}
           wizardStepReady={wizardStepReady}
-        />
-        <GenerateYamlLink
-          activeWizardStep={activeWizardStep}
-          generateDisabled={generateDisabled}
-          isCreatingProject={isCreatingProject}
-          isExistingMode={isExistingMode}
-          onGenerateWorkflow={onGenerateWorkflow}
         />
         <InlineSetupResult
           createResult={createResult}

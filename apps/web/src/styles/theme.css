@@ -186,9 +186,7 @@ html:not([data-theme='light'])
     .settings-profile-header,
     .settings-card,
     .settings-preference-card,
-    .env-provisioning-section,
-    .deployment-variable-panel,
-    .deployment-provider-groups
+    .env-provisioning-section
   ) {
   background: var(--layer-1);
   border-color: var(--border-layer);
@@ -205,7 +203,7 @@ html:not([data-theme='light'])
 
 html:not([data-theme='light'])
   .dash-shell
-  :is(.premium-input, input, select, textarea, .env-static-field) {
+  :is(.premium-input, input, select, textarea) {
   background-color: var(--ink-850);
   border-color: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
 }
@@ -234,9 +232,7 @@ html:not([data-theme='light']) .dash-shell .settings-sidebar-profile {
   box-shadow: 0 10px 26px color-mix(in srgb, var(--ink-600) 7%, transparent) !important;
 }
 
-html:not([data-theme='light'])
-  .dash-shell
-  :is(.service-pair-panel, .env-provisioning-section) {
+html:not([data-theme='light']) .dash-shell .env-provisioning-section {
   background-color: var(--bg-surface);
   border-color: color-mix(in srgb, var(--tint-line-soft) 20%, transparent);
 }

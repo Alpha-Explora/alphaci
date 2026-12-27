@@ -1,8 +1,10 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import type {
-  DeploymentTarget,
   CreatableEnvProvider,
+  DeploymentTarget,
   RenderRuntime,
   UsageLimitItem,
 } from '@/features/projects';
@@ -11,284 +13,266 @@ import type {
   ProviderConnection,
 } from '@/shared/api/contracts';
 import {
+  canSaveEnvTarget,
   RENDER_RUNTIME_OPTIONS,
   USAGE_LABELS,
-  canSaveEnvTarget,
+  type HostingDraft,
 } from '../model/env-panel-rules';
+import { ProviderMark } from './hosting-status';
 
-export function EnvHostingSection({
-  activeProviderConnectionId,
-  branchName,
-  buildCommand,
-  hosting,
-  matchingConnections,
-  message,
-  onSaveTarget,
-  ownershipMode,
-  projectName,
-  provider,
-  providerProjectId,
-  providerProjectName,
-  renderRuntime,
-  resourceUsageItems,
-  rootDirectory,
-  saving,
-  setBranchName,
-  setBuildCommand,
-  setProjectName,
-  setProviderConnectionId,
-  setProviderProjectId,
-  setProviderProjectName,
-  setRenderRuntime,
-  setRootDirectory,
-  setStartCommand,
-  setTargetAction,
-  startCommand,
-  targetAction,
-  targets,
-}: Readonly<{
+interface HostingFormProps {
   activeProviderConnectionId: string;
-  branchName: string;
-  buildCommand: string;
+  draft: HostingDraft;
   hosting: { label: string; provider: CreatableEnvProvider };
   matchingConnections: ProviderConnection[];
-  message: string | null;
+  onChange: (patch: Partial<HostingDraft>) => void;
   onSaveTarget: () => void;
   ownershipMode: EnvOwnershipMode;
-  projectName: string;
-  provider: CreatableEnvProvider;
-  providerProjectId: string;
-  providerProjectName: string;
-  renderRuntime: RenderRuntime;
-  resourceUsageItems: UsageLimitItem[];
-  rootDirectory: string;
   saving: boolean;
-  setBranchName: (value: string) => void;
-  setBuildCommand: (value: string) => void;
-  setProjectName: (value: string) => void;
-  setProviderConnectionId: (value: string) => void;
-  setProviderProjectId: (value: string) => void;
-  setProviderProjectName: (value: string) => void;
-  setRenderRuntime: (value: RenderRuntime) => void;
-  setRootDirectory: (value: string) => void;
-  setStartCommand: (value: string) => void;
-  setTargetAction: (value: 'create' | 'register_existing') => void;
-  startCommand: string;
-  targetAction: 'create' | 'register_existing';
-  targets: DeploymentTarget[];
-}>) {
+}
+
+export function EnvHostingSection({
+  error,
+  message,
+  resourceUsageItems,
+  targets,
+  ...form
+}: Readonly<
+  HostingFormProps & {
+    error: string | null;
+    message: string | null;
+    resourceUsageItems: UsageLimitItem[];
+    targets: DeploymentTarget[];
+  }
+>) {
   return (
-    <section className="env-provisioning-section env-provisioning-section--hosting">
-      <div className="env-section-header">
-        <h4>{hosting.label} service</h4>
-        {message ? <span>{message}</span> : null}
-      </div>
-
+    <section className="hosting-setup" aria-label={form.hosting.label}>
       {targets.length === 0 ? (
-        <EnvHostingForm
-          activeProviderConnectionId={activeProviderConnectionId}
-          branchName={branchName}
-          buildCommand={buildCommand}
-          hosting={hosting}
-          matchingConnections={matchingConnections}
-          onSaveTarget={onSaveTarget}
-          ownershipMode={ownershipMode}
-          projectName={projectName}
-          provider={provider}
-          providerProjectId={providerProjectId}
-          providerProjectName={providerProjectName}
-          renderRuntime={renderRuntime}
-          rootDirectory={rootDirectory}
-          saving={saving}
-          setBranchName={setBranchName}
-          setBuildCommand={setBuildCommand}
-          setProjectName={setProjectName}
-          setProviderConnectionId={setProviderConnectionId}
-          setProviderProjectId={setProviderProjectId}
-          setProviderProjectName={setProviderProjectName}
-          setRenderRuntime={setRenderRuntime}
-          setRootDirectory={setRootDirectory}
-          setStartCommand={setStartCommand}
-          setTargetAction={setTargetAction}
-          startCommand={startCommand}
-          targetAction={targetAction}
-        />
+        <EnvHostingForm {...form} />
       ) : (
-        <div className="hosting-service-locked" role="status">
-          <strong>{targets[0]?.providerProjectName || hosting.label}</strong>
-          <span>
-            This repository uses one fixed {hosting.label} service. Its settings
-            and status are shown below.
-          </span>
-        </div>
+        <p className="hosting-quiet" role="status">
+          This repository uses {targets[0]?.providerProjectName}.
+        </p>
       )}
-
+      {error ? (
+        <p className="hosting-setup__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message && !error ? (
+        <p className="hosting-quiet" role="status">
+          {message}
+        </p>
+      ) : null}
       <EnvUsageList items={resourceUsageItems} />
     </section>
   );
 }
 
-function EnvHostingForm({
-  activeProviderConnectionId,
-  branchName,
-  buildCommand,
-  hosting,
-  matchingConnections,
-  onSaveTarget,
-  ownershipMode,
-  projectName,
-  provider,
-  providerProjectId,
-  providerProjectName,
-  renderRuntime,
-  rootDirectory,
-  saving,
-  setBranchName,
-  setBuildCommand,
-  setProjectName,
-  setProviderConnectionId,
-  setProviderProjectId,
-  setProviderProjectName,
-  setRenderRuntime,
-  setRootDirectory,
-  setStartCommand,
-  setTargetAction,
-  startCommand,
-  targetAction,
-}: Readonly<{
-  activeProviderConnectionId: string;
-  branchName: string;
-  buildCommand: string;
-  hosting: { label: string };
-  matchingConnections: ProviderConnection[];
-  onSaveTarget: () => void;
-  ownershipMode: EnvOwnershipMode;
-  projectName: string;
-  provider: CreatableEnvProvider;
-  providerProjectId: string;
-  providerProjectName: string;
-  renderRuntime: RenderRuntime;
-  rootDirectory: string;
-  saving: boolean;
-  setBranchName: (value: string) => void;
-  setBuildCommand: (value: string) => void;
-  setProjectName: (value: string) => void;
-  setProviderConnectionId: (value: string) => void;
-  setProviderProjectId: (value: string) => void;
-  setProviderProjectName: (value: string) => void;
-  setRenderRuntime: (value: RenderRuntime) => void;
-  setRootDirectory: (value: string) => void;
-  setStartCommand: (value: string) => void;
-  setTargetAction: (value: 'create' | 'register_existing') => void;
-  startCommand: string;
-  targetAction: 'create' | 'register_existing';
-}>) {
+function EnvHostingForm(props: Readonly<HostingFormProps>) {
+  const { draft, hosting, onChange, ownershipMode, saving } = props;
+  const creating = draft.action === 'create';
   const canSave = canSaveEnvTarget({
     saving,
-    branchName,
-    targetAction,
-    projectName,
-    providerProjectId,
-    providerProjectName,
+    branchName: draft.branchName,
+    targetAction: draft.action,
+    projectName: draft.projectName,
+    providerProjectId: draft.providerProjectId,
+    providerProjectName: draft.providerProjectName,
     ownershipMode,
-    activeProviderConnectionId,
+    activeProviderConnectionId: props.activeProviderConnectionId,
   });
-
   return (
-    <div className="env-target-grid">
-      <FieldLabel label="Setup">
-        <select
-          aria-label="Target action"
-          value={targetAction}
+    <div className="hosting-setup__columns">
+      <div className="hosting-setup__about">
+        <div className="hosting-setup__provider">
+          <ProviderMark provider={hosting.provider} />
+          <div>
+            <strong>{hosting.label}</strong>
+            <span className="hosting-quiet">
+              {ownershipMode === 'byo'
+                ? 'Your own account'
+                : "Your organization's account"}
+            </span>
+          </div>
+        </div>
+        <ServiceSourceChoice draft={draft} onChange={onChange} />
+      </div>
+      <div className="hosting-setup__fields">
+        {ownershipMode === 'byo' ? <EnvConnectionSelect {...props} /> : null}
+        {creating ? (
+          <FieldLabel label="Service name">
+            <input
+              value={draft.projectName}
+              onChange={(event) =>
+                onChange({ projectName: event.target.value })
+              }
+              autoComplete="off"
+            />
+          </FieldLabel>
+        ) : (
+          <ExistingServiceFields draft={draft} onChange={onChange} />
+        )}
+        {creating ? (
+          <BuildSettings
+            draft={draft}
+            onChange={onChange}
+            provider={hosting.provider}
+          />
+        ) : null}
+        <button
+          className="hosting-btn hosting-btn--primary hosting-setup__submit"
+          data-testid="save-target"
+          disabled={!canSave}
+          type="button"
+          onClick={props.onSaveTarget}
+        >
+          {saveLabel(creating, saving)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function saveLabel(creating: boolean, saving: boolean): string {
+  if (saving) return creating ? 'Creating…' : 'Connecting…';
+  return creating ? 'Create service' : 'Connect service';
+}
+
+type DraftProps = Readonly<Pick<HostingFormProps, 'draft' | 'onChange'>>;
+
+const SERVICE_SOURCES = [
+  { value: 'create', label: 'Create a new service' },
+  { value: 'register_existing', label: 'Use an existing service' },
+] as const;
+
+function ServiceSourceChoice({ draft, onChange }: DraftProps) {
+  return (
+    <fieldset className="hosting-setup__source">
+      <legend className="sr-only">Service</legend>
+      {SERVICE_SOURCES.map((source) => (
+        <label key={source.value}>
+          <input
+            type="radio"
+            name="hosting-service-source"
+            value={source.value}
+            checked={draft.action === source.value}
+            onChange={() => onChange({ action: source.value })}
+          />
+          {source.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function BranchField({ draft, onChange }: DraftProps) {
+  return (
+    <FieldLabel label="Branch">
+      <select
+        value={draft.branchName}
+        onChange={(event) => onChange({ branchName: event.target.value })}
+      >
+        <option value="uat">uat</option>
+        <option value="main">main</option>
+      </select>
+    </FieldLabel>
+  );
+}
+
+function ExistingServiceFields({ draft, onChange }: DraftProps) {
+  return (
+    <>
+      <FieldLabel label="Service ID">
+        <input
+          value={draft.providerProjectId}
           onChange={(event) =>
-            setTargetAction(
-              event.target.value as 'create' | 'register_existing',
-            )
+            onChange({ providerProjectId: event.target.value })
+          }
+          autoComplete="off"
+        />
+      </FieldLabel>
+      <FieldLabel label="Service name">
+        <input
+          value={draft.providerProjectName}
+          onChange={(event) =>
+            onChange({ providerProjectName: event.target.value })
+          }
+          autoComplete="off"
+        />
+      </FieldLabel>
+      <BranchField draft={draft} onChange={onChange} />
+    </>
+  );
+}
+
+function BuildSettings({
+  draft,
+  onChange,
+  provider,
+}: DraftProps & Readonly<{ provider: CreatableEnvProvider }>) {
+  return (
+    <>
+      <BranchField draft={draft} onChange={onChange} />
+      <FieldLabel label="Root directory">
+        <input
+          value={draft.rootDirectory}
+          onChange={(event) => onChange({ rootDirectory: event.target.value })}
+        />
+      </FieldLabel>
+      <FieldLabel label="Build command">
+        <input
+          value={draft.buildCommand}
+          onChange={(event) => onChange({ buildCommand: event.target.value })}
+        />
+      </FieldLabel>
+      {provider === 'render' ? (
+        <RenderFields draft={draft} onChange={onChange} />
+      ) : null}
+    </>
+  );
+}
+
+function RenderFields({ draft, onChange }: DraftProps) {
+  return (
+    <>
+      <FieldLabel label="Start command">
+        <input
+          value={draft.startCommand}
+          onChange={(event) => onChange({ startCommand: event.target.value })}
+        />
+      </FieldLabel>
+      <FieldLabel label="Deploy method">
+        <select
+          value={draft.renderRuntime}
+          onChange={(event) =>
+            onChange({ renderRuntime: event.target.value as RenderRuntime })
           }
         >
-          <option value="create">Create new target</option>
-          <option value="register_existing">Use existing target</option>
+          {RENDER_RUNTIME_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
       </FieldLabel>
-      <div className="env-target-grid__field env-target-grid__field--wide">
-        <span>Hosting provider</span>
-        <span className="env-static-field">{hosting.label}</span>
-      </div>
-      <div className="env-target-grid__field">
-        <span>Ownership</span>
-        <span className="env-static-field">
-          {ownershipMode === 'byo'
-            ? 'Bring your own provider'
-            : 'Managed by the organization'}
-        </span>
-      </div>
-      {ownershipMode === 'byo' ? (
-        <EnvConnectionSelect
-          activeProviderConnectionId={activeProviderConnectionId}
-          matchingConnections={matchingConnections}
-          provider={provider}
-          setProviderConnectionId={setProviderConnectionId}
-        />
-      ) : null}
-      {targetAction === 'create' ? (
-        <EnvCreateFields
-          buildCommand={buildCommand}
-          projectName={projectName}
-          provider={provider}
-          renderRuntime={renderRuntime}
-          rootDirectory={rootDirectory}
-          setBuildCommand={setBuildCommand}
-          setProjectName={setProjectName}
-          setRenderRuntime={setRenderRuntime}
-          setRootDirectory={setRootDirectory}
-          setStartCommand={setStartCommand}
-          startCommand={startCommand}
-        />
-      ) : (
-        <EnvRegisterFields
-          providerProjectId={providerProjectId}
-          providerProjectName={providerProjectName}
-          setProviderProjectId={setProviderProjectId}
-          setProviderProjectName={setProviderProjectName}
-        />
-      )}
-      <FieldLabel label="Branch">
-        <input
-          value={branchName}
-          onChange={(event) => setBranchName(event.target.value)}
-          placeholder="Branch"
-        />
-      </FieldLabel>
-      <button
-        className="primary-button env-target-grid__submit"
-        data-testid="save-target"
-        disabled={!canSave}
-        type="button"
-        onClick={onSaveTarget}
-      >
-        {targetAction === 'create' ? 'Create target' : 'Register target'}
-      </button>
-    </div>
+    </>
   );
 }
 
 function EnvConnectionSelect({
   activeProviderConnectionId,
+  hosting,
   matchingConnections,
-  provider,
-  setProviderConnectionId,
-}: Readonly<{
-  activeProviderConnectionId: string;
-  matchingConnections: ProviderConnection[];
-  provider: CreatableEnvProvider;
-  setProviderConnectionId: (value: string) => void;
-}>) {
+  onChange,
+}: Readonly<HostingFormProps>) {
   return (
     <FieldLabel label="Provider connection">
       <select
-        aria-label="Provider connection"
         value={activeProviderConnectionId}
-        onChange={(event) => setProviderConnectionId(event.target.value)}
+        onChange={(event) =>
+          onChange({ providerConnectionId: event.target.value })
+        }
         disabled={!matchingConnections.length}
       >
         {matchingConnections.length ? (
@@ -298,128 +282,19 @@ function EnvConnectionSelect({
             </option>
           ))
         ) : (
-          <option value="">No saved {provider} connection</option>
+          <option value="">No saved {hosting.provider} connection</option>
         )}
       </select>
     </FieldLabel>
   );
 }
 
-function EnvCreateFields({
-  buildCommand,
-  projectName,
-  provider,
-  renderRuntime,
-  rootDirectory,
-  setBuildCommand,
-  setProjectName,
-  setRenderRuntime,
-  setRootDirectory,
-  setStartCommand,
-  startCommand,
-}: Readonly<{
-  buildCommand: string;
-  projectName: string;
-  provider: CreatableEnvProvider;
-  renderRuntime: RenderRuntime;
-  rootDirectory: string;
-  setBuildCommand: (value: string) => void;
-  setProjectName: (value: string) => void;
-  setRenderRuntime: (value: RenderRuntime) => void;
-  setRootDirectory: (value: string) => void;
-  setStartCommand: (value: string) => void;
-  startCommand: string;
-}>) {
-  return (
-    <>
-      <FieldLabel label="Service name">
-        <input
-          value={projectName}
-          onChange={(event) => setProjectName(event.target.value)}
-          placeholder="Provider project name"
-        />
-      </FieldLabel>
-      <FieldLabel label="Root directory">
-        <input
-          value={rootDirectory}
-          onChange={(event) => setRootDirectory(event.target.value)}
-          placeholder="Root directory"
-        />
-      </FieldLabel>
-      <FieldLabel label="Build command">
-        <input
-          value={buildCommand}
-          onChange={(event) => setBuildCommand(event.target.value)}
-          placeholder="Build command"
-        />
-      </FieldLabel>
-      {provider === 'render' ? (
-        <>
-          <FieldLabel label="Deploy method">
-            <select
-              aria-label="Render runtime"
-              value={renderRuntime}
-              onChange={(event) =>
-                setRenderRuntime(event.target.value as RenderRuntime)
-              }
-            >
-              {RENDER_RUNTIME_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </FieldLabel>
-          <FieldLabel label="Start command">
-            <input
-              value={startCommand}
-              onChange={(event) => setStartCommand(event.target.value)}
-              placeholder="Start command"
-            />
-          </FieldLabel>
-        </>
-      ) : null}
-    </>
-  );
-}
-
-function EnvRegisterFields({
-  providerProjectId,
-  providerProjectName,
-  setProviderProjectId,
-  setProviderProjectName,
-}: Readonly<{
-  providerProjectId: string;
-  providerProjectName: string;
-  setProviderProjectId: (value: string) => void;
-  setProviderProjectName: (value: string) => void;
-}>) {
-  return (
-    <>
-      <FieldLabel label="Service ID">
-        <input
-          value={providerProjectId}
-          onChange={(event) => setProviderProjectId(event.target.value)}
-          placeholder="Provider project ID"
-        />
-      </FieldLabel>
-      <FieldLabel label="Service name">
-        <input
-          value={providerProjectName}
-          onChange={(event) => setProviderProjectName(event.target.value)}
-          placeholder="Provider project name"
-        />
-      </FieldLabel>
-    </>
-  );
-}
-
 function FieldLabel({
   label,
   children,
-}: Readonly<{ label: string; children: React.ReactNode }>) {
+}: Readonly<{ label: string; children: ReactNode }>) {
   return (
-    <label className="env-target-grid__field">
+    <label className="hosting-setup__field">
       <span>{label}</span>
       {children}
     </label>

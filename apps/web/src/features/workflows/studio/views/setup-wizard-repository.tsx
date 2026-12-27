@@ -1,31 +1,16 @@
 'use client';
 
+import { repositoryAddressHint } from '../model/setup-review-rules';
 import { githubOrgLogin, repoNamePlaceholder } from '../model/setup-tab-rules';
-import type { GithubInstallationsState } from '../view-models/use-github-installations';
 import {
   ProjectBlockerNote,
   ProjectChoiceField,
 } from './setup-project-choice-field';
 import { ProjectNameField } from './setup-project-name-field';
+import { PipelineSettings } from './setup-wizard-pipeline';
 import type { WizardStepProps } from './setup-wizard-props';
-
-function RepositoryOwnerField({
-  github,
-}: Readonly<{ github: GithubInstallationsState }>) {
-  const owner = githubOrgLogin(github.allRepositoriesAccount?.accountLogin);
-  return (
-    <div className="wizard-field wizard-field--full">
-      <span className="wizard-field__label">Repository owner</span>
-      <span className="wizard-field__static">{owner} organization</span>
-      <p className="wizard-field__hint">
-        All repositories are created in the <strong>{owner}</strong>{' '}
-        organization, from the <strong>cicd-workflow</strong> source. This needs
-        this environment&apos;s GitHub App installed there with all-repositories
-        access.
-      </p>
-    </div>
-  );
-}
+import { RepoShapeField, StackFields } from './setup-wizard-stack';
+import { WizardCard } from './wizard-card';
 
 function ProjectRow({
   form,
@@ -65,53 +50,83 @@ export function SetupWizardRepository({
   projectCatalog,
 }: Readonly<WizardStepProps>) {
   return (
-    <div className="wizard-grid">
-      <ProjectRow
-        form={form}
-        joinedProjectName={joinedProjectName}
-        projectChoice={projectChoice}
-        projectBlocker={projectBlocker}
+    <div className="wizard-columns">
+      <WizardCard title="Repository">
+        <div className="wizard-grid">
+          <ProjectRow
+            form={form}
+            joinedProjectName={joinedProjectName}
+            projectChoice={projectChoice}
+            projectBlocker={projectBlocker}
+          />
+          <RepositoryNameField
+            form={form}
+            github={github}
+            projectCatalog={projectCatalog}
+          />
+          <VisibilityField form={form} />
+        </div>
+      </WizardCard>
+      <WizardCard title="Stack and pipeline">
+        <div className="wizard-grid">
+          <RepoShapeField projectCatalog={projectCatalog} />
+          <StackFields form={form} projectCatalog={projectCatalog} />
+          <PipelineSettings form={form} projectCatalog={projectCatalog} />
+        </div>
+      </WizardCard>
+    </div>
+  );
+}
+
+function RepositoryNameField({
+  form,
+  github,
+  projectCatalog,
+}: Readonly<Pick<WizardStepProps, 'form' | 'github' | 'projectCatalog'>>) {
+  return (
+    <div className="wizard-field wizard-field--full">
+      <label className="wizard-field__label" htmlFor="repo-name">
+        Repository name
+      </label>
+      <input
+        id="repo-name"
+        value={form.repoName}
+        onChange={(event) => form.setRepoName(event.target.value)}
+        placeholder={repoNamePlaceholder(
+          projectCatalog.selectedProjectType?.runtime,
+        )}
+        className="premium-input"
+        aria-describedby="repo-name-hint"
+        autoComplete="off"
       />
+      <p id="repo-name-hint" className="wizard-field__hint">
+        {repositoryAddressHint({
+          owner: githubOrgLogin(github.allRepositoriesAccount?.accountLogin),
+          repoName: form.repoName,
+          isMultiRepoShape: projectCatalog.isMultiRepoShape,
+        })}
+      </p>
+    </div>
+  );
+}
 
-      <RepositoryOwnerField github={github} />
-
-      <div className="wizard-field">
-        <label className="wizard-field__label" htmlFor="repo-name">
-          Repository name
-        </label>
-        <input
-          id="repo-name"
-          value={form.repoName}
-          onChange={(event) => form.setRepoName(event.target.value)}
-          placeholder={repoNamePlaceholder(
-            projectCatalog.selectedProjectType?.runtime,
-          )}
-          className="premium-input"
-          aria-describedby="repo-name-hint"
-          autoComplete="off"
-        />
-        <p id="repo-name-hint" className="wizard-field__hint">
-          Lowercase letters, numbers, and <code>-</code> <code>_</code>{' '}
-          <code>.</code>; spaces become hyphens. The service takes the same
-          name.
-        </p>
-      </div>
-      <div className="wizard-field">
-        <label className="wizard-field__label" htmlFor="repo-visibility">
-          Visibility
-        </label>
-        <select
-          id="repo-visibility"
-          value={form.visibility}
-          onChange={(event) =>
-            form.setVisibility(event.target.value as 'private' | 'public')
-          }
-          className="premium-input"
-        >
-          <option value="private">Private</option>
-          <option value="public">Public</option>
-        </select>
-      </div>
+function VisibilityField({ form }: Readonly<Pick<WizardStepProps, 'form'>>) {
+  return (
+    <div className="wizard-field wizard-field--full">
+      <label className="wizard-field__label" htmlFor="repo-visibility">
+        Visibility
+      </label>
+      <select
+        id="repo-visibility"
+        value={form.visibility}
+        onChange={(event) =>
+          form.setVisibility(event.target.value as 'private' | 'public')
+        }
+        className="premium-input"
+      >
+        <option value="private">Private</option>
+        <option value="public">Public</option>
+      </select>
     </div>
   );
 }

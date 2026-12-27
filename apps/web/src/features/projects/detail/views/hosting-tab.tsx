@@ -310,23 +310,9 @@ function HostingEmptyState({ project, vm }: TabProps) {
         Host this repository
       </h3>
       <p className="hosting-quiet">
-        Connect one hosting service and AlphaCI deploys this repository from
-        Git:
+        main publishes to Production, uat gets its own address for QA, and other
+        branches get previews.
       </p>
-      <ul className="hosting-empty__points">
-        <li>
-          <code className="hosting-mono">main</code> publishes to Production.
-        </li>
-        <li>
-          <code className="hosting-mono">uat</code> gets its own address, where
-          QA checks it.
-        </li>
-        <li>Every other branch gets a preview.</li>
-        <li>
-          Variables are set per environment, and their values are never shown
-          again.
-        </li>
-      </ul>
       <EmptyStateBody body={body} project={project} vm={vm} />
     </section>
   );
@@ -343,13 +329,11 @@ function EmptyStateBody({
 }>) {
   if (body === 'create') {
     return (
-      <div className="hosting-empty__setup">
-        <ProjectEnvPanel
-          onTargetCreated={vm.handleTargetCreated}
-          project={project}
-          section="hosting"
-        />
-      </div>
+      <ProjectEnvPanel
+        onTargetCreated={vm.handleTargetCreated}
+        project={project}
+        section="hosting"
+      />
     );
   }
   return <p className="env-empty-state">{EMPTY_NOTES[body]}</p>;

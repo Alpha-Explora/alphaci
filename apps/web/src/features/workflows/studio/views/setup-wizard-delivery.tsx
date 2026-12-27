@@ -9,11 +9,13 @@ import {
   type HostingOption,
 } from '../model/hosting-choice-rules';
 import type { HostingChoiceState } from '../view-models/use-hosting-choice';
+import { RENDER_VARIABLES_MISSING_MESSAGE } from '../model/create-target-rules';
 import { firstHostProblem } from '../model/setup-delivery-rules';
 import { DeploymentProvisioningSetup } from './deployment-provisioning-setup';
 import { EnvironmentsPath } from './setup-wizard-environments';
 import { SetupHostSelection } from './setup-host-selection';
 import type { WizardStepProps } from './setup-wizard-props';
+import { WizardCard } from './wizard-card';
 
 function QuotaNotice({
   projectQuota,
@@ -34,8 +36,7 @@ function RenderVariablesNotice({ missing }: Readonly<{ missing: boolean }>) {
   }
   return (
     <p className="wizard-notice wizard-notice--alert" role="alert">
-      Add at least one Render environment variable before creating the
-      repository.
+      {RENDER_VARIABLES_MISSING_MESSAGE}
     </p>
   );
 }
@@ -175,32 +176,42 @@ export function SetupWizardDelivery({
   const hostProblem = firstHostProblem(hostProblems);
   return (
     <div className="wizard-delivery">
-      <HostingChoiceField hosting={hosting} />
-      <EnvironmentsPath
-        choice={hosting.choice}
-        environments={form.environments}
-        layout={hosting.layout}
-      />
-      {hosting.choice === 'onprem' ? (
-        <SetupHostSelection
-          environments={form.environments}
-          hostProblems={hostProblems}
-          hostSelection={hostSelection}
-          onChange={form.setEnvironments}
-          slots={hosting.onpremSlots}
-          runtimes={hosting.onpremRuntimes}
-        />
-      ) : null}
+      <div
+        className={
+          hosting.choice === 'none'
+            ? 'wizard-columns wizard-columns--single'
+            : 'wizard-columns wizard-columns--hosting'
+        }
+      >
+        <WizardCard title="Where it runs">
+          <HostingChoiceField hosting={hosting} />
+          <EnvironmentsPath
+            choice={hosting.choice}
+            environments={form.environments}
+            layout={hosting.layout}
+          />
+        </WizardCard>
+        {hosting.choice === 'onprem' ? (
+          <SetupHostSelection
+            environments={form.environments}
+            hostProblems={hostProblems}
+            hostSelection={hostSelection}
+            onChange={form.setEnvironments}
+            slots={hosting.onpremSlots}
+            runtimes={hosting.onpremRuntimes}
+          />
+        ) : null}
+        {hosting.choice === 'hosted' ? (
+          <HostedTargets
+            deploymentOwnershipMode={deploymentOwnershipMode}
+            deploymentProvisioning={deploymentProvisioning}
+            envProvisioningEnabled={envProvisioningEnabled}
+            projectCatalog={projectCatalog}
+            selectedProjectKind={selectedProjectKind}
+          />
+        ) : null}
+      </div>
       <HostProblemNotice problem={hostProblem} />
-      {hosting.choice === 'hosted' ? (
-        <HostedTargets
-          deploymentOwnershipMode={deploymentOwnershipMode}
-          deploymentProvisioning={deploymentProvisioning}
-          envProvisioningEnabled={envProvisioningEnabled}
-          projectCatalog={projectCatalog}
-          selectedProjectKind={selectedProjectKind}
-        />
-      ) : null}
       <QuotaNotice projectQuota={projectQuota} />
       <RenderVariablesNotice missing={renderVariablesMissing} />
     </div>

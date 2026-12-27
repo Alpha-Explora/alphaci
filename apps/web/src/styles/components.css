@@ -299,13 +299,6 @@
   flex-shrink: 0;
 }
 
-.generate-workflow-row {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.5rem;
-}
-
 .inline-link {
   color: var(--brand);
   text-decoration: underline;
