@@ -160,7 +160,6 @@ PATCH /api/v1/requirements/{id}
 PATCH /api/v1/requirements/{id}/items/{itemId}
 PATCH /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}
 PATCH /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}
-PATCH /api/v1/systems/{systemId}
 POST /api/v1/admin/branch-protection/apply
 POST /api/v1/admin/users/{id}/app-role/reset
 POST /api/v1/admin/users/{id}/role
@@ -250,7 +249,6 @@ POST /api/v1/requirements/{id}/items/{itemId}/test-categories
 POST /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}/test-cases
 POST /api/v1/subscription/monthly/activate
 POST /api/v1/subscription/monthly/cancel
-POST /api/v1/systems/{systemId}/archive
 POST /api/v1/systems/{systemId}/delivery-projects
 POST /api/v1/workflows/generate
 POST /api/v1/workspaces/{workspaceId}/onprem-certificates

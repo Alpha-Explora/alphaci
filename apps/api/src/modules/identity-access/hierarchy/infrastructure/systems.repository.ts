@@ -105,49 +105,6 @@ export class SystemsRepository {
     return result.rows[0]?.group_id ?? null;
   }
 
-  async update(
-    systemId: string,
-    input: { name?: string; description?: string | null },
-  ): Promise<SystemRecord | null> {
-    const result = await this.databaseService.query<SystemRow>(
-      `
-        UPDATE hierarchy.systems
-        SET
-          name = COALESCE($2, name),
-          description = CASE WHEN $3::boolean THEN $4 ELSE description END,
-          updated_at = NOW()
-        WHERE id = $1
-        RETURNING id, group_id, name, description, owner_id, status, archived_at, created_at, updated_at;
-      `,
-      [
-        systemId,
-        input.name ?? null,
-        input.description !== undefined,
-        input.description ?? null,
-      ],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    const counts = await this.getDeliveryProjectCounts([row.id]);
-    return this.toRecord(row, counts.get(row.id) ?? 0);
-  }
-
-  async archive(systemId: string): Promise<SystemRecord | null> {
-    const result = await this.databaseService.query<SystemRow>(
-      `
-        UPDATE hierarchy.systems
-        SET status = 'archived', archived_at = NOW(), updated_at = NOW()
-        WHERE id = $1
-        RETURNING id, group_id, name, description, owner_id, status, archived_at, created_at, updated_at;
-      `,
-      [systemId],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    const counts = await this.getDeliveryProjectCounts([row.id]);
-    return this.toRecord(row, counts.get(row.id) ?? 0);
-  }
-
   async deleteById(systemId: string): Promise<boolean> {
     const result = await this.databaseService.query(
       `DELETE FROM hierarchy.systems WHERE id = $1;`,

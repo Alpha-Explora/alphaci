@@ -201,8 +201,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'listSystems', method: 'GET' },
         { handler: 'createEmptyProject', method: 'POST' },
         { handler: 'getSystem', method: 'GET' },
-        { handler: 'updateSystem', method: 'PATCH' },
-        { handler: 'archiveSystem', method: 'POST' },
         { handler: 'createDeliveryProject', method: 'POST' },
         { handler: 'listDeliveryProjects', method: 'GET' },
       ],

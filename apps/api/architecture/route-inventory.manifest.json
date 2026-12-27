@@ -1,11 +1,11 @@
 {
-  "routeCount": 264,
+  "routeCount": 262,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "2e0ec9b02e4dbcd773a47de927f247f78f3f2e81150464fe31d293fcdf20dc4e",
+  "referenceSha256": "6b4d89cb089616e09a452d6e8f28ad418a5c0c50c09ffd51bf9586068962c88f",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "2e0ec9b02e4dbcd773a47de927f247f78f3f2e81150464fe31d293fcdf20dc4e",
+  "baselineSha256": "6b4d89cb089616e09a452d6e8f28ad418a5c0c50c09ffd51bf9586068962c88f",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -423,6 +423,13 @@
       "removedRoutes": [
         "GET /api/v1/projects/{id}/ci-runs/{runId}",
         "POST /api/v1/projects/{id}/ci-runs/{runId}/rerun"
+      ]
+    },
+    {
+      "reason": "Retired the edit and archive routes of systems: a Project is what people rename and archive.",
+      "removedRoutes": [
+        "PATCH /api/v1/systems/{systemId}",
+        "POST /api/v1/systems/{systemId}/archive"
       ]
     }
   ]

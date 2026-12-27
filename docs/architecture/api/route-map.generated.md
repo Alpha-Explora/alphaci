@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 264 current API routes."
+description: "Generated inventory of the 262 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **264 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **262 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -181,7 +181,6 @@ The current compiled API exposes **264 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/requirements/{id}/items/{itemId}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}`
-- `PATCH /api/v1/systems/{systemId}`
 - `POST /api/v1/admin/branch-protection/apply`
 - `POST /api/v1/admin/users/{id}/app-role/reset`
 - `POST /api/v1/admin/users/{id}/role`
@@ -271,7 +270,6 @@ The current compiled API exposes **264 routes** under the global `/api/v1` prefi
 - `POST /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}/test-cases`
 - `POST /api/v1/subscription/monthly/activate`
 - `POST /api/v1/subscription/monthly/cancel`
-- `POST /api/v1/systems/{systemId}/archive`
 - `POST /api/v1/systems/{systemId}/delivery-projects`
 - `POST /api/v1/workflows/generate`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-certificates`
