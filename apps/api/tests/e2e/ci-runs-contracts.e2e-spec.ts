@@ -49,7 +49,6 @@ describe('CI run response contracts', () => {
   let e2e: E2eApplication;
   let agent: SignedInAgent;
   let projectId: string;
-  let listedRunId: string;
 
   beforeAll(async () => {
     for (const [name, value] of Object.entries(FLAGS)) {
@@ -131,32 +130,6 @@ describe('CI run response contracts', () => {
       ).body,
     );
     expect(response.runs).toHaveLength(1);
-    listedRunId = required(response.runs[0]).id;
-  });
-
-  it('GET /projects/:id/ci-runs/:runId returns a listed run', async () => {
-    const runId = listedRunId;
-    const run = conforms(
-      'GET /api/v1/projects/{id}/ci-runs/{runId}',
-      (
-        await agent
-          .get(`/api/v1/projects/${projectId}/ci-runs/${runId}`)
-          .expect(expectStatus(200))
-      ).body,
-    );
-    expect(run.id).toBe(runId);
-  });
-
-  it('POST /projects/:id/ci-runs/:runId/rerun says rerun is unavailable', async () => {
-    const answer = conforms(
-      'POST /api/v1/projects/{id}/ci-runs/{runId}/rerun',
-      (
-        await agent
-          .post(`/api/v1/projects/${projectId}/ci-runs/any-run/rerun`)
-          .expect(expectStatus(201))
-      ).body,
-    );
-    expect(answer.enabled).toBe(false);
   });
 
   it('exercises every route it declares a contract for', () => {

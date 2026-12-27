@@ -182,16 +182,6 @@ const makeProjectCiRunsService = () =>
       githubActionsUrl: 'https://github.com/testuser/orders-api/actions',
       runs: [],
     }),
-    getRun: jest.fn().mockResolvedValue({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-      workflowName: 'ALPHACI 2 Quality',
-    }),
-    rerun: jest.fn().mockResolvedValue({
-      enabled: false,
-      runId: 'local-project-1-quality',
-      reason: 'Live GitHub run sync is not enabled',
-    }),
   }) as unknown as ProjectCiRunsService;
 
 const makeProjectDeploymentsService = () =>
@@ -496,42 +486,6 @@ describe('ProjectsController', () => {
     });
   });
 
-  it('returns a local CI run detail', async () => {
-    const result = await controller.getCiRun(
-      makeRequest(),
-      'project-1',
-      'local-project-1-quality',
-    );
-
-    expect(ciRunsService.getRun).toHaveBeenCalledWith(
-      'project-1',
-      'local-project-1-quality',
-      'user-1',
-    );
-    expect(result).toMatchObject({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-    });
-  });
-
-  it('returns disabled rerun state while live GitHub is off', async () => {
-    const result = await controller.rerunCiRun(
-      makeRequest(),
-      'project-1',
-      'local-project-1-quality',
-    );
-
-    expect(ciRunsService.rerun).toHaveBeenCalledWith(
-      'project-1',
-      'local-project-1-quality',
-      'user-1',
-    );
-    expect(result).toMatchObject({
-      enabled: false,
-      reason: 'Live GitHub run sync is not enabled',
-    });
-  });
-
   it('lists local deployment history without requiring provider credentials', async () => {
     const result = await controller.listDeployments(
       makeRequest(fakeUser, undefined),
@@ -805,24 +759,6 @@ describe('ProjectsController', () => {
         ),
     ],
     ['ci runs', () => controller.listCiRuns(makeUnauthRequest(), 'project-1')],
-    [
-      'ci run detail',
-      () =>
-        controller.getCiRun(
-          makeUnauthRequest(),
-          'project-1',
-          'local-project-1-quality',
-        ),
-    ],
-    [
-      'ci rerun',
-      () =>
-        controller.rerunCiRun(
-          makeUnauthRequest(),
-          'project-1',
-          'local-project-1-quality',
-        ),
-    ],
     [
       'deployments',
       () => controller.listDeployments(makeUnauthRequest(), 'project-1'),

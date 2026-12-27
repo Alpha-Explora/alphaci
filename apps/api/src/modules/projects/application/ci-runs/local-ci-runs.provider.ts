@@ -53,14 +53,6 @@ export class LocalCiRunsProvider implements CiRunsProvider {
     return Promise.resolve(runs);
   }
 
-  async getRun(
-    context: CiRunsProjectContext,
-    runId: string,
-  ): Promise<ProjectCiRun | null> {
-    const runs = await this.listRuns(context);
-    return runs.find((run) => run.id === runId) ?? null;
-  }
-
   private githubWorkflowUrl(
     repoFullName: string,
     workflowPath: string,

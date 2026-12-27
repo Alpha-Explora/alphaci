@@ -343,8 +343,6 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'previewWorkflowSettings', method: 'POST' },
         { handler: 'createWorkflowUpdatePullRequest', method: 'POST' },
         { handler: 'listCiRuns', method: 'GET' },
-        { handler: 'getCiRun', method: 'GET' },
-        { handler: 'rerunCiRun', method: 'POST' },
         { handler: 'listDeployments', method: 'GET' },
         { handler: 'listPreviews', method: 'GET' },
         { handler: 'listDriftFindings', method: 'GET' },

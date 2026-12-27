@@ -21,8 +21,4 @@ export interface CiRunsProjectContext {
 
 export interface CiRunsProvider {
   listRuns(context: CiRunsProjectContext): Promise<ProjectCiRun[]>;
-  getRun(
-    context: CiRunsProjectContext,
-    runId: string,
-  ): Promise<ProjectCiRun | null>;
 }

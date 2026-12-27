@@ -7,12 +7,7 @@ import {
   WorkspaceMemberSummarySchema,
   WorkspacesMeResponseSchema,
 } from './account';
-import {
-  ProjectCiRunRerunResponseSchema,
-  ProjectCiRunSchema,
-  ProjectCiRunsResponseSchema,
-  RunsResponseSchema,
-} from './ci-runs';
+import { ProjectCiRunsResponseSchema, RunsResponseSchema } from './ci-runs';
 import {
   ImportableRepositoriesSchema,
   ImportRepositoriesSchema,
@@ -90,9 +85,6 @@ export const ACCOUNT_CONTRACTS = {
 export const CI_RUNS_CONTRACTS = {
   'GET /api/v1/ci/runs': RunsResponseSchema,
   'GET /api/v1/projects/{id}/ci-runs': ProjectCiRunsResponseSchema,
-  'GET /api/v1/projects/{id}/ci-runs/{runId}': ProjectCiRunSchema,
-  'POST /api/v1/projects/{id}/ci-runs/{runId}/rerun':
-    ProjectCiRunRerunResponseSchema,
 } as const;
 
 export const DEPLOYMENT_PROVIDER_CONTRACTS = {

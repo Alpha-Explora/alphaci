@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 266 current API routes."
+description: "Generated inventory of the 264 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **266 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **264 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -106,7 +106,6 @@ The current compiled API exposes **266 routes** under the global `/api/v1` prefi
 - `GET /api/v1/projects`
 - `GET /api/v1/projects/{id}/audit`
 - `GET /api/v1/projects/{id}/ci-runs`
-- `GET /api/v1/projects/{id}/ci-runs/{runId}`
 - `GET /api/v1/projects/{id}/commits`
 - `GET /api/v1/projects/{id}/deployments`
 - `GET /api/v1/projects/{id}/drift`
@@ -234,7 +233,6 @@ The current compiled API exposes **266 routes** under the global `/api/v1` prefi
 - `POST /api/v1/projects/sync`
 - `POST /api/v1/projects/{id}/audit/sync`
 - `POST /api/v1/projects/{id}/branch-protection`
-- `POST /api/v1/projects/{id}/ci-runs/{runId}/rerun`
 - `POST /api/v1/projects/{id}/drift/run`
 - `POST /api/v1/projects/{id}/drift/{findingId}/repair`
 - `POST /api/v1/projects/{id}/sonar/disable-automatic-analysis`

@@ -1,11 +1,11 @@
 {
-  "routeCount": 266,
+  "routeCount": 264,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "d62231bc91c3ba657133cfc1742ecf2eb89975a3897f224bf7bf358dc92e593d",
+  "referenceSha256": "2e0ec9b02e4dbcd773a47de927f247f78f3f2e81150464fe31d293fcdf20dc4e",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "d62231bc91c3ba657133cfc1742ecf2eb89975a3897f224bf7bf358dc92e593d",
+  "baselineSha256": "2e0ec9b02e4dbcd773a47de927f247f78f3f2e81150464fe31d293fcdf20dc4e",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -416,6 +416,13 @@
         "GET /api/v1/github/repos",
         "GET /api/v1/github/token-scopes",
         "POST /api/v1/github/repos"
+      ]
+    },
+    {
+      "reason": "Retired the single CI run and rerun routes: the rerun only ever answered that it was not built, and the Pipeline tab reads runs from GitHub.",
+      "removedRoutes": [
+        "GET /api/v1/projects/{id}/ci-runs/{runId}",
+        "POST /api/v1/projects/{id}/ci-runs/{runId}/rerun"
       ]
     }
   ]

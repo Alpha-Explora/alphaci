@@ -1,6 +1,5 @@
 import type {
   ProjectCiRun,
-  ProjectCiRunRerunResponse,
   ProjectCiRunsResponse,
   RunsResponse,
 } from '@alphaci/api-contracts';
@@ -242,20 +241,10 @@ export const ProjectCiRunsResponseSchema = z.strictObject({
   runs: z.array(ProjectCiRunSchema),
 });
 
-export const ProjectCiRunRerunResponseSchema = z.strictObject({
-  enabled: z.literal(false),
-  runId: z.string(),
-  reason: z.string(),
-});
-
 export const _runs: Matches<typeof RunsResponseSchema, RunsResponse> = true;
 export const _projectCiRun: Matches<typeof ProjectCiRunSchema, ProjectCiRun> =
   true;
 export const _projectCiRuns: Matches<
   typeof ProjectCiRunsResponseSchema,
   ProjectCiRunsResponse
-> = true;
-export const _projectCiRunRerun: Matches<
-  typeof ProjectCiRunRerunResponseSchema,
-  ProjectCiRunRerunResponse
 > = true;
