@@ -65,9 +65,15 @@ export interface ImportRepositoriesRequest {
   projectName?: string;
 }
 
+export type ImportRefusalCode =
+  | 'REPOSITORY_ALREADY_ADDED'
+  | 'REPOSITORY_NOT_ACCESSIBLE'
+  | 'REPOSITORY_NOT_ADDED';
+
 export interface ImportedRepository {
   repoFullName: string;
   projectId: string | null;
+  code: ImportRefusalCode | null;
   error: string | null;
 }
 

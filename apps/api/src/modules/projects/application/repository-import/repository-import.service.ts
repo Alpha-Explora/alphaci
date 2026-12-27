@@ -16,6 +16,7 @@ import { canCreateRepository } from '#kernel/rules/persona-access.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectProvisioningApplicationService } from '../lifecycle/project-provisioning-application.service';
 import type { ImportRepositoriesDto } from './dto/import-repositories.dto';
+import { refusedRepository } from './import-refusals';
 
 const ACCESS_CHECK_CONCURRENCY = 10;
 
@@ -86,13 +87,14 @@ export class RepositoryImportService {
       const repository = known.get(key);
       if (repository && !tracked.has(key)) accepted.push(repository);
       else {
-        refused.push({
-          repoFullName,
-          projectId: null,
-          error: repository
-            ? 'This repository is already in AlphaCI.'
-            : 'Your GitHub account cannot open this repository.',
-        });
+        refused.push(
+          refusedRepository(
+            repoFullName,
+            repository
+              ? 'REPOSITORY_ALREADY_ADDED'
+              : 'REPOSITORY_NOT_ACCESSIBLE',
+          ),
+        );
       }
     }
     if (accepted.length === 0)

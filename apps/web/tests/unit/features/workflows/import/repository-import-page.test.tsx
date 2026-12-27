@@ -117,11 +117,13 @@ describe('RepositoryImportPage', () => {
         {
           repoFullName: 'Alpha-Explora/pakiapps-be',
           projectId: 'a',
+          code: null,
           error: null,
         },
         {
           repoFullName: 'Alpha-Explora/pakiapps-fe',
           projectId: 'b',
+          code: null,
           error: null,
         },
       ],
@@ -157,6 +159,7 @@ describe('RepositoryImportPage', () => {
         {
           repoFullName: 'Alpha-Explora/pakiapps-be',
           projectId: null,
+          code: 'REPOSITORY_ALREADY_ADDED',
           error: 'This repository is already in AlphaCI.',
         },
       ],

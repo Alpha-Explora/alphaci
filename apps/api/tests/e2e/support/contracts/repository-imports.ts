@@ -33,6 +33,13 @@ export const ImportRepositoriesSchema = z.strictObject({
     z.strictObject({
       repoFullName: z.string(),
       projectId: z.uuid().nullable(),
+      code: z
+        .enum([
+          'REPOSITORY_ALREADY_ADDED',
+          'REPOSITORY_NOT_ACCESSIBLE',
+          'REPOSITORY_NOT_ADDED',
+        ])
+        .nullable(),
       error: z.string().nullable(),
     }),
   ),

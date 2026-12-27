@@ -143,6 +143,10 @@ describe('RepositoryImportService', () => {
       'Your GitHub account cannot open this repository.',
       'This repository is already in AlphaCI.',
     ]);
+    expect(response.items.slice(1).map((item) => item.code)).toEqual([
+      'REPOSITORY_NOT_ACCESSIBLE',
+      'REPOSITORY_ALREADY_ADDED',
+    ]);
   });
 
   it('creates nothing when every repository was refused', async () => {
