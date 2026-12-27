@@ -59,9 +59,7 @@ async function createApp() {
   };
   const story = { itemId: ITEM, testCategories: [] };
   const stories = {
-    update: jest
-      .fn()
-      .mockResolvedValue({ item: { id: 'item-1' }, readyForQaNotified: false }),
+    update: jest.fn().mockResolvedValue({ id: 'item-1' }),
   };
   const storyImport = {
     importStories: jest
@@ -277,28 +275,6 @@ describe('requirements and Project run controllers', () => {
     );
   });
 
-  it('validates the Progress body: an enum value and an expectedRowVersion', async () => {
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}/progress`)
-      .send({ progress: 'done', expectedRowVersion: 3, note: 'ok' })
-      .expect(200);
-    expect(fixture.stories.update).toHaveBeenCalledWith(
-      ID,
-      ITEM,
-      { userId: 'user-1', userLogin: 'tone' },
-      { progress: 'done', expectedRowVersion: 3, note: 'ok' },
-    );
-
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}/progress`)
-      .send({ progress: 'finished', expectedRowVersion: 3 })
-      .expect(400);
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}/progress`)
-      .send({ progress: 'done' })
-      .expect(400);
-  });
-
   it('changes any part of a story through one route and answers the story', async () => {
     const change = {
       expectedRowVersion: 3,
@@ -319,10 +295,15 @@ describe('requirements and Project run controllers', () => {
       { userId: 'user-1', userLogin: 'tone' },
       expect.objectContaining(change),
     );
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}`)
-      .send({ priority: 'someday' })
-      .expect(400);
+    for (const wrong of [
+      { priority: 'someday' },
+      { progress: 'finished', expectedRowVersion: 3 },
+    ]) {
+      await http()
+        .patch(`/requirements/${ID}/items/${ITEM}`)
+        .send(wrong)
+        .expect(400);
+    }
   });
 
   it('routes PUT items/order to reorder, not to the item update, and DELETE item answers 204', async () => {

@@ -10,7 +10,6 @@ import type {
   QaRequirementItem,
   QaRequirementKind,
   QaRequirementList,
-  QaRequirementProgressResult,
   QaRequirementSummary,
   QaRequirementTestCase,
   QaRequirementTestCategory,
@@ -32,7 +31,6 @@ export type TestCase = QaRequirementTestCase;
 export type TestCaseCategory = QaRequirementTestCategory;
 export type Requirement = QaRequirement;
 export type RequirementListResult = QaRequirementList;
-export type RequirementProgressResult = QaRequirementProgressResult;
 export type RequirementSummary = QaRequirementSummary;
 export type OverviewDefectCounts = QaOverviewDefectCounts;
 export type OverviewLatestRun = QaOverviewLatestRun;

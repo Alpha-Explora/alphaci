@@ -46,12 +46,6 @@ export interface ProjectBoard {
   permissions: { canManage: boolean; canAssign: boolean };
 }
 
-export interface UpdateBoardCardRequest {
-  columnId?: string;
-  expectedRowVersion?: number;
-  assigneeId?: string | null;
-}
-
 export interface SaveBoardColumnsRequest {
   columns: Array<Omit<BoardColumn, 'id'> & { id?: string }>;
   moves?: Array<{ fromColumnId: string; toColumnId: string }>;

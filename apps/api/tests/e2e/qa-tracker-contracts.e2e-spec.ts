@@ -211,34 +211,30 @@ describe('QA release-tracker response contracts', () => {
     const story = cardOf(initial);
     expect(story.columnId).toBe('todo');
 
-    const moved = conforms(
-      'PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}',
-      (
-        await agent
-          .patch(base + '/cards/' + story.id)
-          .send({
-            columnId: 'in_progress',
-            expectedRowVersion: story.rowVersion,
-            assigneeId: userId,
-          })
-          .expect(expectStatus(200))
-      ).body,
-    );
-    expect(cardOf(moved)).toMatchObject({
+    const storyPath = `/api/v1/requirements/${story.requirementId}/items/${story.id}`;
+    await agent
+      .patch(storyPath)
+      .send({
+        columnId: 'in_progress',
+        expectedRowVersion: story.rowVersion,
+        assigneeId: userId,
+      })
+      .expect(expectStatus(200));
+    expect(cardOf(await read())).toMatchObject({
       columnId: 'in_progress',
       assignee: { id: userId },
     });
     await agent
-      .patch(base + '/cards/' + story.id)
+      .patch(storyPath)
       .send({ columnId: 'in_qa', expectedRowVersion: story.rowVersion })
       .expect(expectStatus(409));
     await agent
-      .patch(base + '/cards/' + story.id)
+      .patch(storyPath)
       .send({ columnId: 'done' })
       .expect(expectStatus(403));
 
     await agent
-      .patch(base + '/cards/' + story.id)
+      .patch(storyPath)
       .send({
         columnId: 'todo',
         assigneeId: '00000000-0000-4000-8000-000000000000',
@@ -250,7 +246,6 @@ describe('QA release-tracker response contracts', () => {
     });
 
     const [todo, building, inQa, done] = initial.columns;
-    const storyPath = `/api/v1/requirements/${story.requirementId}/items/${story.id}`;
     const onBoard = cardOf(await read());
     await agent
       .patch(storyPath)
@@ -331,7 +326,7 @@ describe('QA release-tracker response contracts', () => {
     const current = cardOf(last);
     const first = last.columns[0];
     await agent
-      .patch(base + '/cards/' + current.id)
+      .patch(storyPath)
       .send({
         columnId: first?.id,
         expectedRowVersion: current.rowVersion,
@@ -436,7 +431,7 @@ describe('QA release-tracker response contracts', () => {
       await agent.get(todos).expect(200);
       await agent
         .patch(
-          `/api/v1/requirements/${source.requirement_id}/items/${source.item_id}/progress`,
+          `/api/v1/requirements/${source.requirement_id}/items/${source.item_id}`,
         )
         .send({ progress: 'done', expectedRowVersion: source.row_version })
         .expect(200);

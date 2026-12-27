@@ -26,8 +26,6 @@ import { CreateTestCaseDto } from '../application/qa-checklists/dto/create-test-
 import { CreateTestCategoryDto } from '../application/qa-checklists/dto/create-test-category.dto';
 import { ReorderRequirementItemsDto } from '../application/qa-checklists/dto/reorder-requirement-items.dto';
 import { RequirementItemDto } from '../application/qa-checklists/dto/requirement-item.dto';
-import { SetProgressDto } from '../application/qa-checklists/dto/set-progress.dto';
-import { SetItemScheduleDto } from '../application/qa-checklists/dto/set-item-schedule.dto';
 import { UpdateRequirementDto } from '../application/qa-checklists/dto/update-requirement.dto';
 import { UpdateStoryDto } from '../application/qa-checklists/dto/update-story.dto';
 import { UpdateTestCaseDto } from '../application/qa-checklists/dto/update-test-case.dto';
@@ -173,19 +171,13 @@ export class RequirementsController {
   }
 
   @Patch(':id/items/:itemId')
-  async updateItem(
+  updateItem(
     @Req() req: Request,
     @Param('id') id: string,
     @Param('itemId') itemId: string,
     @Body() body: UpdateStoryDto,
   ) {
-    const updated = await this.stories.update(
-      id,
-      itemId,
-      storyActor(req),
-      body,
-    );
-    return updated.item;
+    return this.stories.update(id, itemId, storyActor(req), body);
   }
 
   @Delete(':id/items/:itemId')
@@ -196,32 +188,6 @@ export class RequirementsController {
     @Param('itemId') itemId: string,
   ): Promise<void> {
     await this.requirementsService.deleteItem(id, itemId, requireUserId(req));
-  }
-
-  @Patch(':id/items/:itemId/progress')
-  setProgress(
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Param('itemId') itemId: string,
-    @Body() body: SetProgressDto,
-  ) {
-    return this.stories.update(id, itemId, storyActor(req), body);
-  }
-
-  @Patch(':id/items/:itemId/schedule')
-  async setItemSchedule(
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Param('itemId') itemId: string,
-    @Body() body: SetItemScheduleDto,
-  ) {
-    const updated = await this.stories.update(
-      id,
-      itemId,
-      storyActor(req),
-      body,
-    );
-    return updated.item;
   }
 
   @Post(':id/items/:itemId/test-categories')

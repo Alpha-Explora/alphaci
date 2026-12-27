@@ -59,8 +59,6 @@ export const QA_TRACKER_CONTRACTS = {
   'PATCH /api/v1/delivery-projects/{deliveryProjectId}/todos/{todoId}':
     ProjectTodoSchema,
   'GET /api/v1/delivery-projects/{deliveryProjectId}/board': ProjectBoardSchema,
-  'PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}':
-    ProjectBoardSchema,
   'PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns':
     ProjectBoardSchema,
   'GET /api/v1/delivery-projects/{deliveryProjectId}/qa-history':

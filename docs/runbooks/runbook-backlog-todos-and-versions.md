@@ -25,7 +25,7 @@ A backend running before these migrations keeps working; the frontend hides vers
 
 ## Story due dates and priority
 
-`PATCH /api/v1/requirements/{id}/items/{itemId}/schedule` with `{ "dueDate": "YYYY-MM-DD" | null, "priority": "low" | "medium" | "high" | "urgent" | null }`. Omitted keys are left; `null` clears. Product owners and admins only, on an active Iteration and a non-archived Feature. Scheduling does not bump `row_version`, so a Developer's progress write is never made stale by it, and it does not reopen QA review. Each change records `requirement.updated` with `change: scheduled`. A Done story is never shown as overdue.
+`PATCH /api/v1/requirements/{id}/items/{itemId}` with `{ "dueDate": "YYYY-MM-DD" | null, "priority": "low" | "medium" | "high" | "urgent" | null }`. Omitted keys are left; `null` clears. Product owners and admins only, on an active Iteration and a non-archived Feature. Scheduling does not bump `row_version`, so a Developer's progress write is never made stale by it, and it does not reopen QA review. Each change records `requirement.updated` with `change: scheduled`. A Done story is never shown as overdue.
 
 ## Team to-dos
 

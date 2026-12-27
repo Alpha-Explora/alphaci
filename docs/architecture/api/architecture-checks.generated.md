@@ -31,10 +31,10 @@ This snapshot is generated from the current source tree. It is descriptive evide
 | `identity-access` | 155 | 35 | 9 | 5 | 0 | 0 |
 | `pipelines` | 99 | 34 | 1 | 1 | 0 | 0 |
 | `platform-ops` | 40 | 11 | 0 | 0 | 0 | 0 |
-| `projects` | 420 | 150 | 25 | 5 | 0 | 0 |
+| `projects` | 418 | 150 | 25 | 5 | 0 | 0 |
 | `runtime` | 240 | 86 | 11 | 4 | 0 | 0 |
 
-| Total | 977 | 321 | 46 | 15 | 0 | 0 |
+| Total | 975 | 321 | 46 | 15 | 0 | 0 |
 
 Dead in-process adapters measured by the source report: **0**.
 

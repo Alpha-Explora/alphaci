@@ -139,7 +139,7 @@ Errors: 400 `REQUIREMENT_KIND_INVALID`, 400 `REQUIREMENT_ORDER_MISMATCH`, 400 `R
 
 ### 2.3 Progress
 
-`PATCH /requirements/:id/items/:itemId` with `progress` (member, lead, admin). The older `PATCH /requirements/:id/items/:itemId/progress` runs the same update and also says whether QA was told
+`PATCH /requirements/:id/items/:itemId` with `progress` (member, lead, admin).
 
 ```json
 { "progress": "done", "expectedRowVersion": 3, "note": "optional, max 1000" }
@@ -274,7 +274,6 @@ The Board tab shows the current Iteration's User stories and System requirements
 | Route | Who | Notes |
 |---|---|---|
 | `GET /delivery-projects/:dpId/board` | group member | `ProjectBoard`: columns, cards, Features, people to assign and the viewer's permissions. Each card lists the stages the viewer may move it to in `moveStages` |
-| `PATCH /delivery-projects/:dpId/board/cards/:itemId` | see section 4.1 | `{ columnId?, expectedRowVersion?, assigneeId? }`. A move into another stage sets Progress through the same rules as section 2.3, so QA hears about a story that enters `in_qa`. Moving to `done` by hand answers 403 `BOARD_MOVE_FORBIDDEN`; a stale `expectedRowVersion` answers 409 |
 | `PUT /delivery-projects/:dpId/board/columns` | lead, admin | the whole list, plus `moves` that say where the cards of a deleted column go. Others get 403 `BOARD_COLUMNS_FORBIDDEN`; a column that no longer exists answers 409 `BOARD_COLUMN_UNKNOWN` |
 
 A Project with no stored columns shows To do, In progress, In QA and Done. A board has at most 12 columns, at least one in each stage, and each name is used once. A column stays in the stage it was created in. Cards of a deleted column go to the column named in `moves`, else to the first column of the stage. Columns belong to the Project and carry over to its next Iteration.

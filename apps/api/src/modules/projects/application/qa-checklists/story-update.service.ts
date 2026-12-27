@@ -29,7 +29,7 @@ import {
 } from './qa-errors';
 import type {
   RequirementActorContext,
-  RequirementProgressResult,
+  RequirementItem,
 } from './qa-requirements.contracts';
 import { ReadyForQaNotifier } from './ready-for-qa.notifier';
 import { REQUIREMENT_EVENTS, requirementEvent } from './requirement-events';
@@ -85,7 +85,7 @@ export class StoryUpdateService {
     itemId: string,
     actor: RequirementActorContext,
     dto: UpdateStoryDto,
-  ): Promise<RequirementProgressResult> {
+  ): Promise<RequirementItem> {
     assertUsable(dto);
     const requirement = await this.requireRequirement(
       requirementId,
@@ -116,23 +116,21 @@ export class StoryUpdateService {
 
     const saved = { requirement, before, after, write, plan };
     await this.recordChanges(saved, actor);
-    const categories = await this.testCases.listByItemIds([itemId]);
-    return {
-      item: toRequirementItem(
-        after,
-        role,
+    if (write.progress === 'done') {
+      await this.readyForQa.announce({
         requirement,
-        toTestCategories(categories.get(itemId) ?? []),
-      ),
-      readyForQaNotified:
-        write.progress === 'done' &&
-        (await this.readyForQa.announce({
-          requirement,
-          story: after,
-          actor,
-          note: dto.note ?? null,
-        })),
-    };
+        story: after,
+        actor,
+        note: dto.note ?? null,
+      });
+    }
+    const categories = await this.testCases.listByItemIds([itemId]);
+    return toRequirementItem(
+      after,
+      role,
+      requirement,
+      toTestCategories(categories.get(itemId) ?? []),
+    );
   }
 
   private async requireRequirement(

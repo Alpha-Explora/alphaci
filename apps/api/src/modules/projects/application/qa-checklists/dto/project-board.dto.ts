@@ -3,12 +3,9 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
-  IsInt,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
-  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -23,23 +20,6 @@ import {
 } from '../../../domain/project-board.rules';
 
 const COLUMN_ID_MAX = 36;
-
-export class UpdateBoardCardDto {
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(COLUMN_ID_MAX)
-  columnId?: string;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  expectedRowVersion?: number;
-
-  @IsOptional()
-  @IsUUID()
-  assigneeId?: string | null;
-}
 
 export class BoardColumnDto {
   @IsOptional()

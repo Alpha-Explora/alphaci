@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 273 current API routes."
+description: "Generated inventory of the 270 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **273 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **270 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -171,7 +171,6 @@ The current compiled API exposes **273 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/admin/users/{id}/app-role`
 - `PATCH /api/v1/admin/users/{id}/special-access`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}`
-- `PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/acceptance`
 - `PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/test-cases/{testCaseId}`
@@ -183,8 +182,6 @@ The current compiled API exposes **273 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/repositories/{repositoryId}`
 - `PATCH /api/v1/requirements/{id}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}`
-- `PATCH /api/v1/requirements/{id}/items/{itemId}/progress`
-- `PATCH /api/v1/requirements/{id}/items/{itemId}/schedule`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}`
 - `PATCH /api/v1/systems/{systemId}`
