@@ -10,26 +10,33 @@ import type {
   QaRequirementKind,
   RequirementItemInput,
 } from '../application/qa-checklists/qa-requirements.contracts';
+import {
+  saveBoardCard,
+  type BoardCardChange,
+} from './project-board.repository';
 import type {
   QaChecklistItemRow,
   QaChecklistRow,
 } from './qa-checklists.repository';
 
-export interface UpdateRequirementItemPatch {
+export interface StoryTextPatch {
   title?: string;
   acceptanceCriteria?: string | null;
   verificationType?: QaChecklistVerificationType;
   testIdentifier?: string | null;
 }
 
-export interface RequirementItemSchedulePatch {
+export interface StorySchedulePatch {
   dueDate?: string | null;
   priority?: BacklogPriority | null;
 }
 
-export interface RequirementProgressActor {
-  id: string;
-  login: string;
+export interface StoryWrite {
+  text: StoryTextPatch | null;
+  schedule: StorySchedulePatch | null;
+  progress: QaProgress | null;
+  progressBy: { id: string; login: string };
+  card: BoardCardChange | null;
 }
 
 @Injectable()
@@ -81,53 +88,88 @@ export class QaRequirementsRepository {
     });
   }
 
-  async updateItemDefinition(
+  async updateStory(
     checklistId: string,
     itemId: string,
-    expectedRowVersion: number,
-    patch: UpdateRequirementItemPatch,
+    expectedRowVersion: number | null,
+    write: StoryWrite,
   ): Promise<QaChecklistItemRow | null> {
     return this.databaseService.withTransaction(async (client) => {
-      if (patch.title !== undefined) {
+      if (write.text?.title !== undefined) {
         await this.requireAvailableStoryTitle(
           client,
           checklistId,
-          patch.title,
+          write.text.title,
           itemId,
         );
       }
-      const result = await client.query<QaChecklistItemRow>(
-        `
-          UPDATE projects.qa_checklist_items
-          SET
-            title = COALESCE($4, title),
-            acceptance_criteria = CASE WHEN $5::boolean THEN $6 ELSE acceptance_criteria END,
-            verification_type = COALESCE($7, verification_type),
-            test_identifier = CASE WHEN $8::boolean THEN $9 ELSE test_identifier END,
-            row_version = row_version + 1,
-            updated_at = NOW()
-          WHERE id = $1 AND checklist_id = $2 AND row_version = $3
-          RETURNING *;
-        `,
-        [
-          itemId,
-          checklistId,
-          expectedRowVersion,
-          patch.title ?? null,
-          patch.acceptanceCriteria !== undefined,
-          patch.acceptanceCriteria ?? null,
-          patch.verificationType ?? null,
-          patch.testIdentifier !== undefined,
-          patch.testIdentifier ?? null,
-        ],
+      const row = await this.writeStoryRow(
+        client,
+        checklistId,
+        itemId,
+        expectedRowVersion,
+        write,
       );
-      const row = result.rows[0];
-      if (!row) {
-        return null;
-      }
-      await this.touchChecklist(client, checklistId);
+      if (!row) return null;
+      if (write.text) await this.touchChecklist(client, checklistId);
+      if (write.card) await saveBoardCard(client, itemId, write.card);
       return row;
     });
+  }
+
+  private async writeStoryRow(
+    client: Pick<PoolClient, 'query'>,
+    checklistId: string,
+    itemId: string,
+    expectedRowVersion: number | null,
+    { text, schedule, progress, progressBy }: StoryWrite,
+  ): Promise<QaChecklistItemRow | null> {
+    const result = await client.query<QaChecklistItemRow>(
+      `
+        UPDATE projects.qa_checklist_items
+        SET
+          title = COALESCE($4, title),
+          acceptance_criteria =
+            CASE WHEN $5::boolean THEN $6 ELSE acceptance_criteria END,
+          verification_type = COALESCE($7, verification_type),
+          test_identifier =
+            CASE WHEN $8::boolean THEN $9 ELSE test_identifier END,
+          due_date = CASE WHEN $10::boolean THEN $11::date ELSE due_date END,
+          priority = CASE WHEN $12::boolean THEN $13 ELSE priority END,
+          progress = CASE WHEN $14::boolean THEN $15 ELSE progress END,
+          progress_by = CASE WHEN $14::boolean THEN $16 ELSE progress_by END,
+          progress_by_login =
+            CASE WHEN $14::boolean THEN $17 ELSE progress_by_login END,
+          progress_at = CASE WHEN $14::boolean THEN NOW() ELSE progress_at END,
+          row_version = row_version + CASE WHEN $18::boolean THEN 1 ELSE 0 END,
+          updated_at = CASE WHEN $19::boolean THEN NOW() ELSE updated_at END
+        WHERE id = $1 AND checklist_id = $2
+          AND ($3::integer IS NULL OR row_version = $3::integer)
+        RETURNING *;
+      `,
+      [
+        itemId,
+        checklistId,
+        expectedRowVersion,
+        text?.title ?? null,
+        text?.acceptanceCriteria !== undefined,
+        text?.acceptanceCriteria ?? null,
+        text?.verificationType ?? null,
+        text?.testIdentifier !== undefined,
+        text?.testIdentifier ?? null,
+        schedule?.dueDate !== undefined,
+        schedule?.dueDate ?? null,
+        schedule?.priority !== undefined,
+        schedule?.priority ?? null,
+        progress !== null,
+        progress,
+        progressBy.id,
+        progressBy.login,
+        text !== null || progress !== null,
+        text !== null || progress !== null || schedule !== null,
+      ],
+    );
+    return result.rows[0] ?? null;
   }
 
   private async requireAvailableStoryTitle(
@@ -214,65 +256,6 @@ export class QaRequirementsRepository {
       await this.touchChecklist(client, checklistId);
       return true;
     });
-  }
-
-  async setItemSchedule(
-    checklistId: string,
-    itemId: string,
-    patch: RequirementItemSchedulePatch,
-  ): Promise<QaChecklistItemRow | null> {
-    const result = await this.databaseService.query<QaChecklistItemRow>(
-      `
-        UPDATE projects.qa_checklist_items
-        SET
-          due_date = CASE WHEN $3::boolean THEN $4::date ELSE due_date END,
-          priority = CASE WHEN $5::boolean THEN $6 ELSE priority END,
-          updated_at = NOW()
-        WHERE id = $1 AND checklist_id = $2
-        RETURNING *;
-      `,
-      [
-        itemId,
-        checklistId,
-        patch.dueDate !== undefined,
-        patch.dueDate ?? null,
-        patch.priority !== undefined,
-        patch.priority ?? null,
-      ],
-    );
-    return result.rows[0] ?? null;
-  }
-
-  async setProgress(
-    checklistId: string,
-    itemId: string,
-    expectedRowVersion: number,
-    progress: QaProgress,
-    actor: RequirementProgressActor,
-  ): Promise<QaChecklistItemRow | null> {
-    const result = await this.databaseService.query<QaChecklistItemRow>(
-      `
-        UPDATE projects.qa_checklist_items
-        SET
-          progress = $4,
-          progress_by = $5,
-          progress_by_login = $6,
-          progress_at = NOW(),
-          row_version = row_version + 1,
-          updated_at = NOW()
-        WHERE id = $1 AND checklist_id = $2 AND row_version = $3
-        RETURNING *;
-      `,
-      [
-        itemId,
-        checklistId,
-        expectedRowVersion,
-        progress,
-        actor.id,
-        actor.login,
-      ],
-    );
-    return result.rows[0] ?? null;
   }
 
   async listItemsByIds(

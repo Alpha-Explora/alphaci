@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 import type { DeliveryProjectOverviewFacts } from '#kernel/ports/delivery-project-overview.port';
 import { capabilityOptionsFrom } from '#kernel/composition/capability-options.port.js';
@@ -21,7 +21,6 @@ import type {
   QaRunItemFact,
 } from '../../infrastructure/qa-project-runs.repository';
 import type { QaRequirementsRepository } from '../../infrastructure/qa-requirements.repository';
-import type { QaRunsRepository } from '../../infrastructure/qa-runs.repository';
 import type { QaTestCasesRepository } from '../../infrastructure/qa-test-cases.repository';
 import type { QaAccessService } from './qa-access.service';
 import type {
@@ -31,7 +30,6 @@ import type {
 import { QaRequirementsService } from './qa-requirements.service';
 
 const DP = 'dp-1';
-const actor = { userId: 'dev-1', userLogin: 'dev' };
 
 const requirementRow = (
   overrides: Partial<QaChecklistRow> = {},
@@ -169,11 +167,8 @@ function setup({
   } as unknown as jest.Mocked<QaChecklistsRepository>;
   const requirements = {
     findItem: jest.fn().mockResolvedValue(itemRow()),
-    setProgress: jest.fn(),
     reorderItems: jest.fn(),
     appendItem: jest.fn(),
-    updateItemDefinition: jest.fn(),
-    setItemSchedule: jest.fn(),
     deleteItem: jest.fn(),
     listByWorkspace: jest.fn().mockResolvedValue([requirementRow()]),
   } as unknown as jest.Mocked<QaRequirementsRepository>;
@@ -183,9 +178,6 @@ function setup({
     findLatestRunHeadlines: jest.fn().mockResolvedValue(new Map()),
     listItemFactsByRunIds: jest.fn().mockResolvedValue(new Map()),
   } as unknown as jest.Mocked<QaProjectRunsRepository>;
-  const runs = {
-    requestRetest: jest.fn().mockResolvedValue({ id: 'ri-1' }),
-  } as unknown as jest.Mocked<QaRunsRepository>;
   const access = {
     findAppRole: jest.fn().mockResolvedValue(role),
     canAccessWorkspace: jest.fn().mockResolvedValue(member),
@@ -213,7 +205,6 @@ function setup({
       .mockResolvedValue(new Map([[DP, overviewFacts({ viewerKind: 'qa' })]])),
   } as unknown as jest.Mocked<QaProjectContextService>;
   const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
-  const notifications = { record: jest.fn().mockResolvedValue(undefined) };
   const { service: iterations, repository: iterationRepository } =
     fakeIterations(iteration);
   const testCases = {
@@ -224,13 +215,11 @@ function setup({
     checklists,
     requirements,
     projectRuns,
-    runs,
     access,
     projectContext,
     iterations,
     testCases,
     audit,
-    notifications,
     { deleteByDeliveryProject: jest.fn().mockResolvedValue(0) } as never,
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
@@ -245,11 +234,9 @@ function setup({
     requirements,
     testCases,
     projectRuns,
-    runs,
     access,
     projectContext,
     audit,
-    notifications,
   };
 }
 
@@ -366,174 +353,12 @@ describe('QaRequirementsService - who may define requirements', () => {
     });
   });
 
-  it('item edits are by id, stale on a moved row_version', async () => {
-    const { service, requirements } = setup();
-    requirements.updateItemDefinition.mockResolvedValue(null);
-
-    await expect(
-      service.updateItem('req-1', 'item-1', 'lead-1', {
-        expectedRowVersion: 9,
-        title: 'New',
-      }),
-    ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_ITEM_STALE' } });
-    expect(requirements.updateItemDefinition).toHaveBeenCalledWith(
-      'req-1',
-      'item-1',
-      9,
-      { title: 'New' },
-    );
-  });
-
   it('purgeDeliveryProject deletes the Project requirements and its board columns', async () => {
     const { service, checklists, board } = setup();
 
     expect(await service.purgeDeliveryProject(DP)).toEqual({ removed: 2 });
     expect(checklists.deleteByDeliveryProject).toHaveBeenCalledWith(DP);
     expect(board.deleteByDeliveryProject).toHaveBeenCalledWith(DP);
-  });
-});
-
-describe('QaRequirementsService.setProgress', () => {
-  const done = (overrides: Partial<QaChecklistItemRow> = {}) =>
-    itemRow({ progress: 'done', row_version: 2, ...overrides });
-
-  it.each(['member', 'lead', 'admin'] as const)(
-    '%s may set Progress',
-    async (role) => {
-      const { service, requirements } = setup({ role });
-      requirements.setProgress.mockResolvedValue(
-        itemRow({ progress: 'in_progress', row_version: 2 }),
-      );
-
-      const result = await service.setProgress('req-1', 'item-1', actor, {
-        progress: 'in_progress',
-        expectedRowVersion: 1,
-      });
-
-      expect(result.item.progress).toBe('in_progress');
-      expect(result.readyForQaNotified).toBe(false);
-    },
-  );
-
-  it('QA gets 403 PROGRESS_FORBIDDEN and nothing is written', async () => {
-    const { service, requirements } = setup({ role: 'qa' });
-
-    await expect(
-      service.setProgress('req-1', 'item-1', actor, {
-        progress: 'done',
-        expectedRowVersion: 1,
-      }),
-    ).rejects.toMatchObject({ response: { code: 'PROGRESS_FORBIDDEN' } });
-    expect(requirements.setProgress).not.toHaveBeenCalled();
-  });
-
-  it('a stale row_version is REQUIREMENT_ITEM_STALE; an archived requirement is REQUIREMENT_ARCHIVED', async () => {
-    const stale = setup({ role: 'member' });
-    stale.requirements.setProgress.mockResolvedValue(null);
-    await expect(
-      stale.service.setProgress('req-1', 'item-1', actor, {
-        progress: 'done',
-        expectedRowVersion: 1,
-      }),
-    ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_ITEM_STALE' } });
-
-    const archived = setup({
-      role: 'member',
-      row: requirementRow({ archived_at: '2026-10-01T00:00:00.000Z' }),
-    });
-    await expect(
-      archived.service.setProgress('req-1', 'item-1', actor, {
-        progress: 'done',
-        expectedRowVersion: 1,
-      }),
-    ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_ARCHIVED' } });
-  });
-
-  it('done re-queues a returned run item and tells QA (previous verifier included), never the actor', async () => {
-    const { service, requirements, projectRuns, runs, notifications } = setup({
-      role: 'member',
-    });
-    requirements.setProgress.mockResolvedValue(done());
-    projectRuns.findReturnedOpenRunItems.mockResolvedValue([
-      { id: 'ri-1', run_id: 'run-1', verified_by: 'qa-9' },
-    ] as never);
-
-    const result = await service.setProgress('req-1', 'item-1', actor, {
-      progress: 'done',
-      expectedRowVersion: 1,
-      note: 'fixed it',
-    });
-
-    expect(runs.requestRetest).toHaveBeenCalledWith(
-      'run-1',
-      'ri-1',
-      { id: 'dev-1', login: 'dev' },
-      'fixed it',
-    );
-    expect(result.readyForQaNotified).toBe(true);
-    const recipients = notifications.record.mock.calls
-      .map((call) => (call[0] as { userId: string }).userId)
-      .sort();
-    expect(recipients).toEqual(['qa-1', 'qa-9']);
-    expect(notifications.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        projectId: 'p-web',
-        eventCode: 'qa.item.retest_requested',
-        title: 'Ready for QA: "Pay by card"',
-      }),
-    );
-  });
-
-  it('done notifies QA even when no run item was returned', async () => {
-    const { service, requirements, runs, notifications } = setup({
-      role: 'member',
-    });
-    requirements.setProgress.mockResolvedValue(done());
-
-    const result = await service.setProgress('req-1', 'item-1', actor, {
-      progress: 'done',
-      expectedRowVersion: 1,
-    });
-
-    expect(runs.requestRetest).not.toHaveBeenCalled();
-    expect(result.readyForQaNotified).toBe(true);
-    expect(notifications.record).toHaveBeenCalledTimes(1);
-  });
-
-  it('notifies QA in the workspace before the Project has a repository', async () => {
-    const { service, requirements, projectContext, notifications } = setup({
-      role: 'member',
-    });
-    projectContext.anchorProjectId.mockResolvedValue(null);
-    requirements.setProgress.mockResolvedValue(done());
-
-    const result = await service.setProgress('req-1', 'item-1', actor, {
-      progress: 'done',
-      expectedRowVersion: 1,
-    });
-
-    expect(result.readyForQaNotified).toBe(true);
-    expect(notifications.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'qa-1',
-        projectId: null,
-        workspaceId: 'group-1',
-        eventCode: 'qa.item.retest_requested',
-      }),
-    );
-  });
-
-  it('moving away from done notifies nobody', async () => {
-    const { service, requirements, notifications } = setup({ role: 'member' });
-    requirements.setProgress.mockResolvedValue(itemRow({ row_version: 3 }));
-
-    const result = await service.setProgress('req-1', 'item-1', actor, {
-      progress: 'todo',
-      expectedRowVersion: 2,
-    });
-
-    expect(result.readyForQaNotified).toBe(false);
-    expect(notifications.record).not.toHaveBeenCalled();
   });
 });
 
@@ -1470,27 +1295,11 @@ describe('QaRequirementsService - Iterations', () => {
         'addItem',
         (f) => f.service.addItem('req-1', 'lead-1', { title: 'Another' }),
       ],
-      [
-        'updateItem',
-        (f) =>
-          f.service.updateItem('req-1', 'item-1', 'lead-1', {
-            expectedRowVersion: 1,
-            title: 'Renamed',
-          }),
-      ],
       ['deleteItem', (f) => f.service.deleteItem('req-1', 'item-1', 'lead-1')],
       [
         'reorderItems',
         (f) =>
           f.service.reorderItems('req-1', 'lead-1', { itemIds: ['item-1'] }),
-      ],
-      [
-        'setProgress',
-        (f) =>
-          f.service.setProgress('req-1', 'item-1', actor, {
-            progress: 'done',
-            expectedRowVersion: 1,
-          }),
       ],
     ];
 
@@ -1513,10 +1322,8 @@ describe('QaRequirementsService - Iterations', () => {
       expect(fixture.checklists.updateMeta).not.toHaveBeenCalled();
       expect(fixture.checklists.archive).not.toHaveBeenCalled();
       expect(fixture.requirements.appendItem).not.toHaveBeenCalled();
-      expect(fixture.requirements.updateItemDefinition).not.toHaveBeenCalled();
       expect(fixture.requirements.deleteItem).not.toHaveBeenCalled();
       expect(fixture.requirements.reorderItems).not.toHaveBeenCalled();
-      expect(fixture.requirements.setProgress).not.toHaveBeenCalled();
     });
 
     it('reads stay open: the requirements of a delivered Iteration still list', async () => {
@@ -1548,86 +1355,8 @@ describe('QaRequirementsService - Iterations', () => {
   });
 });
 
-describe('QaRequirementsService.setItemSchedule - backlog deadlines (phase 4)', () => {
-  it('sets only the keys sent, without a row version, and answers the dated item', async () => {
-    const { service, requirements, audit } = setup();
-    requirements.setItemSchedule.mockResolvedValue(
-      itemRow({ due_date: new Date(2026, 10, 14), priority: 'high' }),
-    );
-
-    const item = await service.setItemSchedule('req-1', 'item-1', 'lead-1', {
-      dueDate: '2026-11-14',
-    });
-
-    expect(requirements.setItemSchedule).toHaveBeenCalledWith(
-      'req-1',
-      'item-1',
-      {
-        dueDate: '2026-11-14',
-      },
-    );
-    expect(item).toMatchObject({
-      dueDate: '2026-11-14',
-      priority: 'high',
-      rowVersion: 1,
-    });
-    expect(audit.recordBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({
-        metadata: expect.objectContaining({
-          change: 'scheduled',
-          itemId: 'item-1',
-        }),
-      }),
-    );
-  });
-
-  it('clears with null', async () => {
-    const { service, requirements } = setup();
-    requirements.setItemSchedule.mockResolvedValue(
-      itemRow({ due_date: null, priority: null }),
-    );
-
-    const item = await service.setItemSchedule('req-1', 'item-1', 'lead-1', {
-      dueDate: null,
-      priority: null,
-    });
-
-    expect(requirements.setItemSchedule).toHaveBeenCalledWith(
-      'req-1',
-      'item-1',
-      {
-        dueDate: null,
-        priority: null,
-      },
-    );
-    expect(item).toMatchObject({ dueDate: null, priority: null });
-  });
-
-  it('refuses an empty body and an impossible date before any write', async () => {
-    const { service, requirements } = setup();
-
-    await expect(
-      service.setItemSchedule('req-1', 'item-1', 'lead-1', {}),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    await expect(
-      service.setItemSchedule('req-1', 'item-1', 'lead-1', {
-        dueDate: '2026-02-30',
-      }),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(requirements.setItemSchedule).not.toHaveBeenCalled();
-  });
-
-  it('is for Product owners and admins: a Developer or QA is refused', async () => {
-    for (const role of ['member', 'qa'] as const) {
-      const { service, requirements } = setup({ role });
-      await expect(
-        service.setItemSchedule('req-1', 'item-1', 'u-1', { priority: 'low' }),
-      ).rejects.toBeDefined();
-      expect(requirements.setItemSchedule).not.toHaveBeenCalled();
-    }
-  });
-
-  it('reads a story without schedule columns exactly as before', async () => {
+describe('QaRequirementsService.toItem', () => {
+  it('reads a story without schedule columns exactly as before', () => {
     const { service } = setup();
     const item = service.toItem(itemRow(), 'lead', { archived_at: null });
     expect(item).not.toHaveProperty('dueDate');

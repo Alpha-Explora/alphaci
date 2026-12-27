@@ -30,7 +30,11 @@ import { QaAttachmentStorageModule } from '../../qa-attachment-storage.module';
 import { QaChecklistsModule } from '../qa-checklists/qa-checklists.module';
 import { QaRequirementsService } from '../qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../qa-checklists/qa-test-cases.service';
+import { ReadyForQaNotifier } from '../qa-checklists/ready-for-qa.notifier';
+import { StoryCardEvents } from '../qa-checklists/story-card.events';
+import { StoryCardPlanner } from '../qa-checklists/story-card.planner';
 import { StoryImportService } from '../qa-checklists/story-import.service';
+import { StoryUpdateService } from '../qa-checklists/story-update.service';
 import { StoryImportRepository } from '../../infrastructure/story-import.repository';
 import { QaAutomationDispatchService } from './qa-automation-dispatch.service';
 import { QaAutomationService } from './qa-automation.service';
@@ -98,8 +102,12 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     ProjectTodosRepository,
     QaSemanticCoverageService,
     QaTestCasesService,
+    ReadyForQaNotifier,
+    StoryCardEvents,
+    StoryCardPlanner,
     StoryImportService,
     StoryImportRepository,
+    StoryUpdateService,
     QaProjectRunsService,
     QaRunAttachmentsService,
     QaCommitResolutionService,

@@ -116,35 +116,6 @@ export class ProjectBoardRepository {
     return result.rows;
   }
 
-  async saveCard(itemId: string, change: BoardCardChange): Promise<void> {
-    const setsColumn = change.columnId !== undefined;
-    const setsAssignee = change.assignee !== undefined;
-    if (!setsColumn && !setsAssignee) return;
-    await this.databaseService.query(
-      `
-        INSERT INTO projects.project_board_cards AS card
-          (item_id, column_id, assignee_id, assignee_login)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (item_id) DO UPDATE SET
-          column_id =
-            CASE WHEN $5 THEN EXCLUDED.column_id ELSE card.column_id END,
-          assignee_id =
-            CASE WHEN $6 THEN EXCLUDED.assignee_id ELSE card.assignee_id END,
-          assignee_login =
-            CASE WHEN $6 THEN EXCLUDED.assignee_login ELSE card.assignee_login END,
-          updated_at = NOW();
-      `,
-      [
-        itemId,
-        change.columnId ?? null,
-        change.assignee?.id ?? null,
-        change.assignee?.login ?? null,
-        setsColumn,
-        setsAssignee,
-      ],
-    );
-  }
-
   async saveColumns(input: SaveBoardColumnsInput): Promise<boolean> {
     return this.databaseService.withTransaction(async (client) => {
       await client.query(
@@ -233,4 +204,37 @@ export class ProjectBoardRepository {
     if (!id) throw new Error('project_board_columns insert returned no row');
     return id;
   }
+}
+
+export async function saveBoardCard(
+  client: Pick<PoolClient, 'query'>,
+  itemId: string,
+  change: BoardCardChange,
+): Promise<void> {
+  const setsColumn = change.columnId !== undefined;
+  const setsAssignee = change.assignee !== undefined;
+  if (!setsColumn && !setsAssignee) return;
+  await client.query(
+    `
+      INSERT INTO projects.project_board_cards AS card
+        (item_id, column_id, assignee_id, assignee_login)
+      VALUES ($1, $2, $3, $4)
+      ON CONFLICT (item_id) DO UPDATE SET
+        column_id =
+          CASE WHEN $5 THEN EXCLUDED.column_id ELSE card.column_id END,
+        assignee_id =
+          CASE WHEN $6 THEN EXCLUDED.assignee_id ELSE card.assignee_id END,
+        assignee_login =
+          CASE WHEN $6 THEN EXCLUDED.assignee_login ELSE card.assignee_login END,
+        updated_at = NOW();
+    `,
+    [
+      itemId,
+      change.columnId ?? null,
+      change.assignee?.id ?? null,
+      change.assignee?.login ?? null,
+      setsColumn,
+      setsAssignee,
+    ],
+  );
 }

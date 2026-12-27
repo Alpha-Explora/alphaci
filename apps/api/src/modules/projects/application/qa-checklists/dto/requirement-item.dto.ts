@@ -8,7 +8,7 @@ import {
 
 import type { QaChecklistVerificationType } from '../qa-checklists.contracts';
 
-const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
+export const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
   'manual',
   'playwright',
   'unit_test',

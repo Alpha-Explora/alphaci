@@ -1,14 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import type {
-  BoardCard,
-  ProjectBoard,
-  TodoPerson,
-} from '@alphaci/api-contracts';
+import { Inject, Injectable } from '@nestjs/common';
+import type { BoardCard, ProjectBoard } from '@alphaci/api-contracts';
 
-import {
-  AuditEventPublisher,
-  NotificationEventPublisher,
-} from '#kernel/events/platform-event-publisher.js';
+import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import {
   badRequest,
   conflict,
@@ -24,11 +17,9 @@ import {
   moveStages,
   placeCard,
   sortColumns,
-  STAGE_PROGRESS,
   storyQaResult,
   storyStage,
   type BoardColumnShape,
-  type BoardStage,
   type ColumnsProblem,
 } from '../../domain/project-board.rules';
 import { isIterationWritable } from '../../domain/project-iteration.rules';
@@ -48,29 +39,21 @@ import {
   QaProjectContextService,
   type QaProjectContext,
 } from './qa-project-context.service';
+import type { RequirementActorContext } from './qa-requirements.contracts';
 import {
-  QaRequirementsService,
-  type RequirementActorContext,
-} from './qa-requirements.service';
+  BOARD_COLUMN_UNKNOWN_MESSAGE,
+  BOARD_TEAM_ROLES,
+} from './story-card.planner';
+import { StoryUpdateService } from './story-update.service';
 
-export const PROJECT_STORY_ASSIGNED_EVENT = 'project.story.assigned';
-const STORY_MOVED_EVENT = 'project.story.moved';
 const COLUMNS_CHANGED_EVENT = 'project.board.columns_changed';
-
-const TEAM_ROLES: ReadonlySet<PlatformAppRole> = new Set([
-  'lead',
-  'member',
-  'qa',
-  'admin',
-]);
 
 const COLUMN_MESSAGES: Readonly<Record<ColumnsProblem, string>> = {
   BOARD_COLUMNS_LIMIT: 'A board can have at most 12 columns.',
   BOARD_STAGE_EMPTY: 'Keep at least one column in every stage.',
   BOARD_COLUMN_NAME_INVALID: 'Give every column a name of 1 to 40 characters.',
   BOARD_COLUMN_NAME_TAKEN: 'Two columns cannot have the same name.',
-  BOARD_COLUMN_UNKNOWN:
-    'The columns have changed since you opened them. Reload and try again.',
+  BOARD_COLUMN_UNKNOWN: BOARD_COLUMN_UNKNOWN_MESSAGE,
   BOARD_COLUMN_STAGE_FIXED:
     'A column stays in its stage. Add a new column in the other stage instead.',
 };
@@ -92,26 +75,15 @@ function stateOf(story: BoardStoryRow) {
   };
 }
 
-interface PlannedMove {
-  from: BoardColumnShape;
-  target: BoardColumnShape;
-  storedColumnId: string | null;
-  progress: (typeof STAGE_PROGRESS)[keyof typeof STAGE_PROGRESS] | null;
-}
-
 @Injectable()
 export class ProjectBoardService {
-  private readonly logger = new Logger(ProjectBoardService.name);
-
   constructor(
     private readonly board: ProjectBoardRepository,
     private readonly checklists: QaChecklistsRepository,
     private readonly context: QaProjectContextService,
     private readonly access: QaAccessService,
     private readonly iterations: ProjectIterationsService,
-    private readonly requirements: QaRequirementsService,
-    @Inject(NotificationEventPublisher)
-    private readonly notifications: Pick<NotificationEventPublisher, 'record'>,
+    private readonly stories: StoryUpdateService,
     @Inject(AuditEventPublisher)
     private readonly audit: Pick<AuditEventPublisher, 'recordBestEffort'>,
   ) {}
@@ -134,33 +106,12 @@ export class ProjectBoardService {
         'This story is no longer on the board.',
       );
     }
-    this.iterations.assertWritable(state.iteration);
-    const move = dto.columnId
-      ? this.planMove(state, story, dto.columnId)
-      : null;
-    const assignee =
-      dto.assigneeId === undefined
-        ? undefined
-        : await this.resolveAssignee(state, dto.assigneeId);
-
-    if (move?.progress) {
-      await this.requirements.setProgress(
-        story.requirement_id,
-        story.id,
-        actor,
-        {
-          progress: move.progress,
-          expectedRowVersion: dto.expectedRowVersion ?? story.row_version,
-        },
-      );
-    }
-    await this.board.saveCard(story.id, {
-      ...(move ? { columnId: move.storedColumnId } : {}),
-      ...(assignee === undefined ? {} : { assignee }),
+    await this.stories.update(story.requirement_id, story.id, actor, {
+      ...dto,
+      ...(dto.columnId && dto.expectedRowVersion === undefined
+        ? { expectedRowVersion: story.row_version }
+        : {}),
     });
-    if (move) await this.recordMove(state, story, actor, move);
-    if (assignee !== undefined)
-      await this.recordAssignee(state, story, actor, assignee);
     return this.get(deliveryProjectId, actor.userId);
   }
 
@@ -233,141 +184,6 @@ export class ProjectBoardService {
     return { project, iteration, role, stored, columns, stories };
   }
 
-  private planMove(
-    state: BoardState,
-    story: BoardStoryRow,
-    columnId: string,
-  ): PlannedMove {
-    const target = state.columns.find(({ id }) => id === columnId);
-    if (!target) {
-      throw conflict(
-        'BOARD_COLUMN_UNKNOWN',
-        COLUMN_MESSAGES.BOARD_COLUMN_UNKNOWN,
-      );
-    }
-    const stage = storyStage(stateOf(story));
-    if (!moveStages(state.role, stage, true).includes(target.stage))
-      throw this.moveRefused(target.stage);
-    return {
-      from: columnOf(state.columns, stage, story.column_id),
-      target,
-      storedColumnId: state.stored.length > 0 ? target.id : null,
-      progress:
-        target.stage === stage || target.stage === 'done'
-          ? null
-          : STAGE_PROGRESS[target.stage],
-    };
-  }
-
-  private async recordMove(
-    state: BoardState,
-    story: BoardStoryRow,
-    actor: RequirementActorContext,
-    { from, target }: PlannedMove,
-  ): Promise<void> {
-    if (target.stage !== from.stage || target.id === from.id) return;
-    await this.recordStory(STORY_MOVED_EVENT, state, story, actor, {
-      message: `"${story.title}" moved to ${target.name}`,
-      metadata: { fromColumn: from.name, toColumn: target.name },
-    });
-  }
-
-  private async recordStory(
-    eventCode: string,
-    state: BoardState,
-    story: BoardStoryRow,
-    actor: RequirementActorContext,
-    event: { message: string; metadata: Record<string, unknown> },
-  ): Promise<void> {
-    await this.audit.recordBestEffort({
-      workspaceId: state.project.groupId,
-      actorUserId: actor.userId,
-      eventCode,
-      message: event.message,
-      metadata: {
-        deliveryProjectId: state.project.deliveryProjectId,
-        itemId: story.id,
-        itemTitle: story.title,
-        featureName: story.requirement_name,
-        ...event.metadata,
-      },
-    });
-  }
-
-  private moveRefused(target: BoardStage) {
-    return forbidden(
-      'BOARD_MOVE_FORBIDDEN',
-      target === 'done'
-        ? 'A story reaches Done when QA passes it.'
-        : 'You cannot move this story to that column.',
-    );
-  }
-
-  private async resolveAssignee(
-    state: BoardState,
-    assigneeId: string | null,
-  ): Promise<TodoPerson | null> {
-    if (!TEAM_ROLES.has(state.role)) {
-      throw forbidden(
-        'BOARD_ASSIGN_FORBIDDEN',
-        'Your role cannot assign stories.',
-      );
-    }
-    if (!assigneeId) return null;
-    const people = await this.listPeople(state.project);
-    const assignee = people.find(({ id }) => id === assigneeId);
-    if (!assignee) {
-      throw badRequest(
-        'BOARD_ASSIGNEE_INVALID',
-        'Assign the story to someone on this Project team.',
-      );
-    }
-    return assignee;
-  }
-
-  private async recordAssignee(
-    state: BoardState,
-    story: BoardStoryRow,
-    actor: RequirementActorContext,
-    assignee: TodoPerson | null,
-  ): Promise<void> {
-    if ((assignee?.id ?? null) === story.assignee_id) return;
-    await this.recordStory(PROJECT_STORY_ASSIGNED_EVENT, state, story, actor, {
-      message: assignee?.login
-        ? `"${story.title}" assigned to @${assignee.login}`
-        : `"${story.title}" assigned to nobody`,
-      metadata: {
-        fromAssignee: story.assignee_login,
-        toAssignee: assignee?.login ?? null,
-      },
-    });
-    if (assignee)
-      await this.notifyAssignee(state.project, story, assignee.id, actor);
-  }
-
-  private async notifyAssignee(
-    project: QaProjectContext,
-    story: BoardStoryRow,
-    assigneeId: string,
-    actor: RequirementActorContext,
-  ): Promise<void> {
-    if (assigneeId === actor.userId) return;
-    try {
-      await this.notifications.record({
-        userId: assigneeId,
-        projectId: await this.context.anchorProjectId(project),
-        workspaceId: project.groupId,
-        eventCode: PROJECT_STORY_ASSIGNED_EVENT,
-        title: `Story for you in ${project.name}`,
-        body: `${story.title}, from @${actor.userLogin}.`,
-      });
-    } catch (error) {
-      this.logger.warn(
-        `Story ${story.id} was assigned but notifying failed: ${String(error)}`,
-      );
-    }
-  }
-
   private listPeople(project: QaProjectContext) {
     return this.access.listWorkspaceMembers(
       project.groupId,
@@ -401,7 +217,7 @@ export class ProjectBoardService {
       people,
       permissions: {
         canManage,
-        canAssign: writable && TEAM_ROLES.has(state.role),
+        canAssign: writable && BOARD_TEAM_ROLES.has(state.role),
       },
     };
   }

@@ -13,6 +13,7 @@ import { QaProjectRunsService } from '../application/qa-runs/qa-project-runs.ser
 import { QaRequirementsService } from '../application/qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
 import { StoryImportService } from '../application/qa-checklists/story-import.service';
+import { StoryUpdateService } from '../application/qa-checklists/story-update.service';
 import {
   DeliveryProjectQaMyItemsController,
   DeliveryProjectQaRunsController,
@@ -35,12 +36,8 @@ async function createApp() {
     update: jest.fn().mockResolvedValue({ id: 'req-1' }),
     archive: jest.fn().mockResolvedValue({ id: 'req-1' }),
     addItem: jest.fn().mockResolvedValue({ id: 'item-1' }),
-    updateItem: jest.fn().mockResolvedValue({ id: 'item-1' }),
     deleteItem: jest.fn().mockResolvedValue(undefined),
     reorderItems: jest.fn().mockResolvedValue({ id: 'req-1' }),
-    setProgress: jest
-      .fn()
-      .mockResolvedValue({ item: {}, readyForQaNotified: false }),
     overview: jest.fn().mockResolvedValue({ groups: [] }),
   };
   const projectRuns = {
@@ -61,6 +58,11 @@ async function createApp() {
     dispatch: jest.fn().mockResolvedValue({ dispatched: [], failed: [] }),
   };
   const story = { itemId: ITEM, testCategories: [] };
+  const stories = {
+    update: jest
+      .fn()
+      .mockResolvedValue({ item: { id: 'item-1' }, readyForQaNotified: false }),
+  };
   const storyImport = {
     importStories: jest
       .fn()
@@ -87,6 +89,7 @@ async function createApp() {
       { provide: QaRequirementsService, useValue: requirements },
       { provide: QaTestCasesService, useValue: testCases },
       { provide: StoryImportService, useValue: storyImport },
+      { provide: StoryUpdateService, useValue: stories },
       { provide: QaProjectRunsService, useValue: projectRuns },
       { provide: QaAutomationDispatchService, useValue: dispatch },
     ],
@@ -113,7 +116,15 @@ async function createApp() {
     }),
   );
   await app.init();
-  return { app, requirements, projectRuns, dispatch, testCases, storyImport };
+  return {
+    app,
+    requirements,
+    projectRuns,
+    dispatch,
+    testCases,
+    storyImport,
+    stories,
+  };
 }
 
 describe('requirements and Project run controllers', () => {
@@ -271,7 +282,7 @@ describe('requirements and Project run controllers', () => {
       .patch(`/requirements/${ID}/items/${ITEM}/progress`)
       .send({ progress: 'done', expectedRowVersion: 3, note: 'ok' })
       .expect(200);
-    expect(fixture.requirements.setProgress).toHaveBeenCalledWith(
+    expect(fixture.stories.update).toHaveBeenCalledWith(
       ID,
       ITEM,
       { userId: 'user-1', userLogin: 'tone' },
@@ -285,6 +296,32 @@ describe('requirements and Project run controllers', () => {
     await http()
       .patch(`/requirements/${ID}/items/${ITEM}/progress`)
       .send({ progress: 'done' })
+      .expect(400);
+  });
+
+  it('changes any part of a story through one route and answers the story', async () => {
+    const change = {
+      expectedRowVersion: 3,
+      title: 'Pay by card',
+      dueDate: '2027-01-08',
+      priority: 'high',
+      columnId: 'in_qa',
+      assigneeId: null,
+    };
+    const response = await http()
+      .patch(`/requirements/${ID}/items/${ITEM}`)
+      .send(change)
+      .expect(200);
+    expect(response.body).toEqual({ id: 'item-1' });
+    expect(fixture.stories.update).toHaveBeenLastCalledWith(
+      ID,
+      ITEM,
+      { userId: 'user-1', userLogin: 'tone' },
+      expect.objectContaining(change),
+    );
+    await http()
+      .patch(`/requirements/${ID}/items/${ITEM}`)
+      .send({ priority: 'someday' })
       .expect(400);
   });
 
@@ -390,19 +427,11 @@ describe('requirements and Project run controllers', () => {
     await http().patch(path).send({ status: 'passed' }).expect(400);
   });
 
-  it('PATCH requirement and item need their version guards', async () => {
+  it('PATCH requirement needs its version guard', async () => {
     await http().patch(`/requirements/${ID}`).send({ name: 'x' }).expect(400);
     await http()
       .patch(`/requirements/${ID}`)
       .send({ name: 'x', expectedVersion: 1 })
-      .expect(200);
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}`)
-      .send({ title: 'x' })
-      .expect(400);
-    await http()
-      .patch(`/requirements/${ID}/items/${ITEM}`)
-      .send({ title: 'x', acceptanceCriteria: null, expectedRowVersion: 2 })
       .expect(200);
   });
 

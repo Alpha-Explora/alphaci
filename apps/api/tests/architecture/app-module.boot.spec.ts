@@ -169,7 +169,6 @@ describe('AppModule boot smoke', () => {
         'checklists',
         'requirements',
         'projectRuns',
-        'runs',
         'access',
         'projectContext',
         'iterations',

@@ -8,7 +8,10 @@ import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { ProjectIterationsRepository } from '../../src/modules/projects/infrastructure/project-iterations.repository';
 import { QaChecklistsRepository } from '../../src/modules/projects/infrastructure/qa-checklists.repository';
 import { QaProjectRunsRepository } from '../../src/modules/projects/infrastructure/qa-project-runs.repository';
-import { QaRequirementsRepository } from '../../src/modules/projects/infrastructure/qa-requirements.repository';
+import {
+  QaRequirementsRepository,
+  type StoryWrite,
+} from '../../src/modules/projects/infrastructure/qa-requirements.repository';
 import {
   QaProgressNotDoneError,
   QaRunItemChangedError,
@@ -615,6 +618,14 @@ describeDatabase('project_requirements migration', () => {
   describe('repositories', () => {
     const qa = { id: randomUUID(), login: 'qa' };
     const dev = { id: randomUUID(), login: 'dev' };
+    const storyWrite = (change: Partial<StoryWrite>): StoryWrite => ({
+      text: null,
+      schedule: null,
+      progress: null,
+      progressBy: dev,
+      card: null,
+      ...change,
+    });
     let checklists: QaChecklistsRepository;
     let requirements: QaRequirementsRepository;
     let projectRuns: QaProjectRunsRepository;
@@ -703,12 +714,11 @@ describeDatabase('project_requirements migration', () => {
     });
 
     it('edits items by id without losing Progress, and Progress writes are not requirement changes', async () => {
-      const set = await requirements.setProgress(
+      const set = await requirements.updateStory(
         featureId,
         storyA,
         1,
-        'in_progress',
-        dev,
+        storyWrite({ progress: 'in_progress' }),
       );
       expect(set).toMatchObject({
         progress: 'in_progress',
@@ -716,7 +726,12 @@ describeDatabase('project_requirements migration', () => {
         progress_by_login: 'dev',
       });
       expect(
-        await requirements.setProgress(featureId, storyA, 1, 'done', dev),
+        await requirements.updateStory(
+          featureId,
+          storyA,
+          1,
+          storyWrite({ progress: 'done' }),
+        ),
       ).toBeNull();
 
       const since = (
@@ -725,19 +740,26 @@ describeDatabase('project_requirements migration', () => {
         )
       ).rows[0]!.now;
       await client.query(`SELECT pg_sleep(0.05);`);
-      await requirements.setProgress(featureId, storyA, 2, 'done', dev);
+      await requirements.updateStory(
+        featureId,
+        storyA,
+        2,
+        storyWrite({ progress: 'done' }),
+      );
       expect(
         await requirements.requirementsChangedSince(iterationB, since),
       ).toBe(false);
 
-      const edited = await requirements.updateItemDefinition(
+      const edited = await requirements.updateStory(
         featureId,
         storyA,
         3,
-        {
-          title: 'Pay by credit card',
-          acceptanceCriteria: null,
-        },
+        storyWrite({
+          text: {
+            title: 'Pay by credit card',
+            acceptanceCriteria: null,
+          },
+        }),
       );
       expect(edited).toMatchObject({
         title: 'Pay by credit card',
@@ -749,10 +771,66 @@ describeDatabase('project_requirements migration', () => {
         await requirements.requirementsChangedSince(iterationB, since),
       ).toBe(true);
       expect(
-        await requirements.updateItemDefinition(featureId, storyA, 3, {
-          title: 'x',
-        }),
+        await requirements.updateStory(
+          featureId,
+          storyA,
+          3,
+          storyWrite({
+            text: {
+              title: 'x',
+            },
+          }),
+        ),
       ).toBeNull();
+    });
+
+    it('writes every part of a story at once, or none of it when it is stale', async () => {
+      const columns = await client.query<{
+        column_id: string | null;
+        assignee_login: string | null;
+      }>(
+        'SELECT column_id, assignee_login FROM projects.project_board_cards WHERE item_id = $1',
+        [storyA],
+      );
+      expect(columns.rows).toEqual([]);
+      const write = storyWrite({
+        text: { title: 'Pay with a saved card' },
+        schedule: { dueDate: '2027-01-08', priority: 'high' },
+        progress: 'in_progress',
+        card: { columnId: null, assignee: dev },
+      });
+      const cardOf = async () =>
+        (
+          await client.query<{ assignee_login: string | null }>(
+            'SELECT assignee_login FROM projects.project_board_cards WHERE item_id = $1',
+            [storyA],
+          )
+        ).rows[0];
+
+      expect(
+        await requirements.updateStory(featureId, storyA, 3, write),
+      ).toBeNull();
+      expect(await cardOf()).toBeUndefined();
+
+      expect(
+        await requirements.updateStory(featureId, storyA, 4, write),
+      ).toMatchObject({
+        title: 'Pay with a saved card',
+        priority: 'high',
+        progress: 'in_progress',
+        row_version: 5,
+      });
+      expect(await cardOf()).toEqual({ assignee_login: 'dev' });
+
+      expect(
+        await requirements.updateStory(
+          featureId,
+          storyA,
+          null,
+          storyWrite({ card: { columnId: null } }),
+        ),
+      ).toMatchObject({ row_version: 5, priority: 'high' });
+      expect(await cardOf()).toEqual({ assignee_login: 'dev' });
     });
 
     it('appends, reorders (exact set only) and deletes items', async () => {
@@ -892,7 +970,12 @@ describeDatabase('project_requirements migration', () => {
         'pending',
       );
 
-      await requirements.setProgress(featureId, storyB, 1, 'done', dev);
+      await requirements.updateStory(
+        featureId,
+        storyB,
+        1,
+        storyWrite({ progress: 'done' }),
+      );
       const passed = await runs.updateItem(
         runId,
         itemId,

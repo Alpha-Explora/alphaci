@@ -5,14 +5,11 @@ import type {
   ProjectBoardRepository,
 } from '../../infrastructure/project-board.repository';
 import type { QaChecklistsRepository } from '../../infrastructure/qa-checklists.repository';
-import {
-  PROJECT_STORY_ASSIGNED_EVENT,
-  ProjectBoardService,
-} from './project-board.service';
+import { ProjectBoardService } from './project-board.service';
 import type { ProjectIterationsService } from './project-iterations.service';
 import type { QaAccessService } from './qa-access.service';
 import type { QaProjectContextService } from './qa-project-context.service';
-import type { QaRequirementsService } from './qa-requirements.service';
+import type { StoryUpdateService } from './story-update.service';
 
 const DP = 'dp-1';
 const PEOPLE = [
@@ -58,7 +55,6 @@ function setup(
   const board = {
     listColumns: jest.fn().mockResolvedValue(options.columns ?? []),
     listStories: jest.fn().mockResolvedValue([storyRow(options.story)]),
-    saveCard: jest.fn().mockResolvedValue(undefined),
     saveColumns: jest.fn().mockResolvedValue(true),
   };
   const iteration = {
@@ -73,8 +69,7 @@ function setup(
       if (options.delivered) throw new Error('delivered');
     }),
   };
-  const requirements = { setProgress: jest.fn().mockResolvedValue({}) };
-  const notifications = { record: jest.fn().mockResolvedValue(undefined) };
+  const stories = { update: jest.fn().mockResolvedValue({}) };
   const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const service = new ProjectBoardService(
     board as unknown as ProjectBoardRepository,
@@ -100,11 +95,10 @@ function setup(
       listWorkspaceMembers: jest.fn().mockResolvedValue(PEOPLE),
     } as unknown as QaAccessService,
     iterations as unknown as ProjectIterationsService,
-    requirements as unknown as QaRequirementsService,
-    notifications,
+    stories as unknown as StoryUpdateService,
     audit,
   );
-  return { service, board, requirements, notifications, audit };
+  return { service, board, stories, audit };
 }
 
 const actor = { userId: 'dev-1', userLogin: 'dev' };
@@ -142,176 +136,32 @@ describe('ProjectBoardService', () => {
     expect(card).toMatchObject({ columnId: 'c-build', qaResult: 'failed' });
   });
 
-  it('changes Progress when a move crosses a stage', async () => {
-    const { service, board, requirements } = setup({ columns: OWN_COLUMNS });
-    await service.updateCard(DP, 'story-1', actor, {
+  it('hands a card change to the story update, with the version on the board', async () => {
+    const { service, stories } = setup({ columns: OWN_COLUMNS });
+    const board = await service.updateCard(DP, 'story-1', actor, {
       columnId: 'c-qa',
-      expectedRowVersion: 3,
-    });
-    expect(requirements.setProgress).toHaveBeenCalledWith(
-      'req-1',
-      'story-1',
-      actor,
-      { progress: 'done', expectedRowVersion: 3 },
-    );
-    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
-      columnId: 'c-qa',
-    });
-  });
-
-  it('leaves Progress alone between two columns of one stage', async () => {
-    const { service, board, requirements } = setup({
-      columns: OWN_COLUMNS,
-      story: { progress: 'in_progress' },
-    });
-    await service.updateCard(DP, 'story-1', actor, { columnId: 'c-review' });
-    expect(requirements.setProgress).not.toHaveBeenCalled();
-    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
-      columnId: 'c-review',
-    });
-  });
-
-  it('records a move between columns of one stage, once', async () => {
-    const { service, audit } = setup({
-      columns: OWN_COLUMNS,
-      story: { progress: 'in_progress', column_id: 'c-build' },
-    });
-    await service.updateCard(DP, 'story-1', actor, { columnId: 'c-build' });
-    expect(audit.recordBestEffort).not.toHaveBeenCalled();
-    await service.updateCard(DP, 'story-1', actor, { columnId: 'c-review' });
-    expect(audit.recordBestEffort).toHaveBeenCalledTimes(1);
-    expect(audit.recordBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventCode: 'project.story.moved',
-        actorUserId: 'dev-1',
-        metadata: expect.objectContaining({
-          deliveryProjectId: DP,
-          itemId: 'story-1',
-          fromColumn: OWN_COLUMNS.find(({ id }) => id === 'c-build')?.name,
-          toColumn: OWN_COLUMNS.find(({ id }) => id === 'c-review')?.name,
-        }) as unknown,
-      }),
-    );
-  });
-
-  it('records who a story was given to, and nothing when it stays theirs', async () => {
-    const { service, audit } = setup({
-      story: { assignee_id: 'dev-1', assignee_login: 'dev' },
-    });
-    await service.updateCard(DP, 'story-1', actor, { assigneeId: 'dev-1' });
-    expect(audit.recordBestEffort).not.toHaveBeenCalled();
-    await service.updateCard(DP, 'story-1', actor, { assigneeId: null });
-    expect(audit.recordBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventCode: 'project.story.assigned',
-        metadata: expect.objectContaining({
-          fromAssignee: 'dev',
-          toAssignee: null,
-        }) as unknown,
-      }),
-    );
-  });
-
-  it('stores no column id while the default columns are in use', async () => {
-    const { service, board } = setup();
-    await service.updateCard(DP, 'story-1', actor, { columnId: 'in_progress' });
-    expect(board.saveCard).toHaveBeenCalledWith('story-1', { columnId: null });
-  });
-
-  it.each([
-    ['member', 'done', 'BOARD_MOVE_FORBIDDEN'],
-    ['qa', 'in_progress', 'BOARD_MOVE_FORBIDDEN'],
-    ['member', 'nowhere', 'BOARD_COLUMN_UNKNOWN'],
-  ] as const)('refuses %s moving to %s', async (role, columnId, code) => {
-    const { service, board, requirements } = setup({ role });
-    await expect(
-      service.updateCard(DP, 'story-1', actor, { columnId }),
-    ).rejects.toMatchObject({ response: { code } });
-    expect(requirements.setProgress).not.toHaveBeenCalled();
-    expect(board.saveCard).not.toHaveBeenCalled();
-  });
-
-  it('changes nothing in a delivered version', async () => {
-    const { service, board } = setup({ delivered: true });
-    await expect(
-      service.updateCard(DP, 'story-1', actor, { assigneeId: 'qa-1' }),
-    ).rejects.toThrow('delivered');
-    expect(board.saveCard).not.toHaveBeenCalled();
-    const [card] = (await service.get(DP, 'dev-1')).cards;
-    expect(card?.moveStages).toEqual([]);
-  });
-
-  it('assigns a teammate and tells them', async () => {
-    const { service, board, notifications } = setup();
-    await service.updateCard(DP, 'story-1', actor, { assigneeId: 'qa-1' });
-    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
-      assignee: PEOPLE[1],
-    });
-    expect(notifications.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'qa-1',
-        projectId: 'p-web',
-        eventCode: PROJECT_STORY_ASSIGNED_EVENT,
-      }),
-    );
-  });
-
-  it('does not notify someone who takes a story, or clears one', async () => {
-    const { service, board, notifications } = setup();
-    await service.updateCard(DP, 'story-1', actor, { assigneeId: 'dev-1' });
-    await service.updateCard(DP, 'story-1', actor, { assigneeId: null });
-    expect(board.saveCard).toHaveBeenLastCalledWith('story-1', {
-      assignee: null,
-    });
-    expect(notifications.record).not.toHaveBeenCalled();
-  });
-
-  it('moves and assigns in one save', async () => {
-    const { service, board } = setup({ columns: OWN_COLUMNS });
-    await service.updateCard(DP, 'story-1', actor, {
-      columnId: 'c-build',
       assigneeId: 'qa-1',
     });
-    expect(board.saveCard).toHaveBeenCalledTimes(1);
-    expect(board.saveCard).toHaveBeenCalledWith('story-1', {
-      columnId: 'c-build',
-      assignee: PEOPLE[1],
+    expect(stories.update).toHaveBeenCalledWith('req-1', 'story-1', actor, {
+      columnId: 'c-qa',
+      assigneeId: 'qa-1',
+      expectedRowVersion: 3,
     });
+    expect(board.cards).toHaveLength(1);
   });
 
-  it.each([
-    ['the assignee', { columnId: 'c-qa', assigneeId: 'stranger' }],
-    ['the column', { columnId: 'c-done', assigneeId: 'qa-1' }],
-  ])('changes nothing when %s is refused', async (_part, change) => {
-    const { service, board, requirements, audit, notifications } = setup({
-      columns: OWN_COLUMNS,
-    });
+  it('answers 404 for a story that left the board', async () => {
+    const { service, stories } = setup();
     await expect(
-      service.updateCard(DP, 'story-1', actor, change),
-    ).rejects.toMatchObject({ status: expect.any(Number) as number });
-    expect(requirements.setProgress).not.toHaveBeenCalled();
-    expect(board.saveCard).not.toHaveBeenCalled();
-    expect(audit.recordBestEffort).not.toHaveBeenCalled();
-    expect(notifications.record).not.toHaveBeenCalled();
+      service.updateCard(DP, 'gone', actor, { assigneeId: null }),
+    ).rejects.toMatchObject({ response: { code: 'BOARD_CARD_NOT_FOUND' } });
+    expect(stories.update).not.toHaveBeenCalled();
   });
 
-  it('leaves the card alone when someone else changed the story first', async () => {
-    const { service, board, requirements } = setup({ columns: OWN_COLUMNS });
-    requirements.setProgress.mockRejectedValue(new Error('stale'));
-    await expect(
-      service.updateCard(DP, 'story-1', actor, {
-        columnId: 'c-qa',
-        assigneeId: 'qa-1',
-      }),
-    ).rejects.toThrow('stale');
-    expect(board.saveCard).not.toHaveBeenCalled();
-  });
-
-  it('refuses an assignee outside the Project team', async () => {
-    const { service } = setup();
-    await expect(
-      service.updateCard(DP, 'story-1', actor, { assigneeId: 'stranger' }),
-    ).rejects.toMatchObject({ response: { code: 'BOARD_ASSIGNEE_INVALID' } });
+  it('offers no moves in a delivered version', async () => {
+    const { service } = setup({ delivered: true });
+    const [card] = (await service.get(DP, 'dev-1')).cards;
+    expect(card?.moveStages).toEqual([]);
   });
 
   it.each(['member', 'qa'] as const)(
