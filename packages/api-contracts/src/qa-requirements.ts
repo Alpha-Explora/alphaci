@@ -119,11 +119,6 @@ export interface UpdateStoryRequest {
   assigneeId?: string | null;
 }
 
-export interface QaRequirementProgressResult {
-  item: QaRequirementItem;
-  readyForQaNotified: boolean;
-}
-
 export interface QaRequirementSummary {
   id: string;
   kind: QaRequirementKind;

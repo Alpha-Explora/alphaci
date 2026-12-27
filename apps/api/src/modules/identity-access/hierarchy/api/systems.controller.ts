@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  Patch,
   Post,
   Req,
   UnauthorizedException,
@@ -12,7 +11,6 @@ import {
 import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
-import { UpdateSystemDto } from './dto/update-system.dto';
 import { CreateDeliveryProjectDto } from './dto/create-delivery-project.dto';
 import { CreateEmptyProjectDto } from './dto/create-empty-project.dto';
 import { DeliveryProjectsService } from '../application/delivery-projects.service';
@@ -47,24 +45,6 @@ export class SystemsController {
   @Get('systems/:systemId')
   getSystem(@Req() req: Request, @Param('systemId') systemId: string) {
     return this.systemsService.getSystem(systemId, this.requireUserId(req));
-  }
-
-  @Patch('systems/:systemId')
-  updateSystem(
-    @Req() req: Request,
-    @Param('systemId') systemId: string,
-    @Body() body: UpdateSystemDto,
-  ) {
-    return this.systemsService.updateSystem(
-      systemId,
-      this.requireUserId(req),
-      body,
-    );
-  }
-
-  @Post('systems/:systemId/archive')
-  archiveSystem(@Req() req: Request, @Param('systemId') systemId: string) {
-    return this.systemsService.archiveSystem(systemId, this.requireUserId(req));
   }
 
   @Post('systems/:systemId/delivery-projects')

@@ -135,11 +135,6 @@ export interface TeamProjectChoice {
   name: string;
 }
 
-export interface UpdateSystemRequest {
-  name?: string;
-  description?: string;
-}
-
 export type DeliveryProject = HierarchyDeliveryProject;
 
 export interface CreateDeliveryProjectRequest {

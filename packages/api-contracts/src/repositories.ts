@@ -9,10 +9,6 @@ export interface GitHubRepo {
   updatedAt: string;
 }
 
-export interface GitHubReposResponse {
-  repos: GitHubRepo[];
-}
-
 export type ExistingRepoWarningCode =
   | 'branch_protected'
   | 'sonar_already_configured'
@@ -80,19 +76,6 @@ export interface ImportedRepository {
 export interface ImportRepositoriesResponse {
   deliveryProjectId: string | null;
   items: ImportedRepository[];
-}
-
-export interface CreateGithubRepoResponse {
-  repoUrl: string;
-  cloneUrl: string;
-  defaultBranch: string;
-  branchesCreated: string[];
-}
-
-export interface CreateGithubRepoRequest {
-  repoName: string;
-  description?: string;
-  private: boolean;
 }
 
 export interface DiscoverExistingRepoRequest {

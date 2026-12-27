@@ -573,12 +573,6 @@ export class GithubService
     return this.repositories.repoExists(...args);
   }
 
-  listRepos(
-    ...args: Parameters<GithubRepositoriesClient['listRepos']>
-  ): ReturnType<GithubRepositoriesClient['listRepos']> {
-    return this.repositories.listRepos(...args);
-  }
-
   getRepo(
     ...args: Parameters<GithubRepositoriesClient['getRepo']>
   ): ReturnType<GithubRepositoriesClient['getRepo']> {

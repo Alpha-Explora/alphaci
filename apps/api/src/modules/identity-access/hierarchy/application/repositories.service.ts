@@ -1,5 +1,5 @@
 import type { RepositoryMoveOutcome } from '@alphaci/api-contracts';
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { badRequest, conflict } from '#kernel/http/coded-errors';
 import {
   deliveryProjectNotFound,
@@ -7,15 +7,6 @@ import {
 } from './hierarchy.errors';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
-import {
-  DELIVERY_PROJECT_REPOSITORY_PROVISIONING,
-  type DeliveryProjectRepositoryProvisioningPort,
-} from '#kernel/ports/delivery-project-repository-provisioning.port';
-import {
-  PROJECT_REQUIREMENTS_READINESS,
-  type ProjectRequirementsReadinessPort,
-} from '#kernel/ports/project-requirements-readiness.port';
-import { assertProjectHasFeatureForRepositoryCreate } from '#kernel/rules/project-features.gate';
 import { DeliveryProjectsRepository } from '../infrastructure/delivery-projects.repository';
 import { DeliveryProjectMembersService } from './delivery-project-members.service';
 import { HierarchyAccessService } from './hierarchy-access.service';
@@ -24,35 +15,9 @@ import {
   RepositoriesRepository,
   type RepositoryRecord,
 } from '../infrastructure/repositories.repository';
-import {
-  summarizeHosting,
-  type CreateDeliveryProjectRepositoryDto,
-  type RepositoryHostingSummary,
-} from '../api/dto/create-delivery-project-repository.dto';
 
 export interface MoveRepositoryResult extends RepositoryMoveOutcome {
   repository: RepositoryRecord;
-}
-
-export type CreatedRepositoryResult = RepositoryRecord & {
-  provisioning: {
-    projectId: string;
-    repoFullName: string;
-    repoUrl: string;
-    workflowPath: string;
-    branchesCreated: string[];
-    hosting: RepositoryHostingSummary;
-    deploymentProvisioning: Awaited<
-      ReturnType<
-        DeliveryProjectRepositoryProvisioningPort['provisionRepository']
-      >
-    >['deploymentProvisioning'];
-  };
-};
-
-export interface RepositoryCreateSession {
-  githubAccessToken: string | null;
-  login: string | undefined;
 }
 
 @Injectable()
@@ -62,112 +27,8 @@ export class RepositoriesService {
     private readonly deliveryProjectsRepository: DeliveryProjectsRepository,
     private readonly accessService: HierarchyAccessService,
     private readonly auditEventsService: AuditEventPublisher,
-    @Inject(PROJECT_REQUIREMENTS_READINESS)
-    private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
-    @Inject(DELIVERY_PROJECT_REPOSITORY_PROVISIONING)
-    private readonly repositoryProvisioning: DeliveryProjectRepositoryProvisioningPort,
     private readonly membersService: DeliveryProjectMembersService,
   ) {}
-
-  async createRepository(
-    deliveryProjectId: string,
-    userId: string,
-    session: RepositoryCreateSession,
-    dto: CreateDeliveryProjectRepositoryDto,
-  ): Promise<CreatedRepositoryResult> {
-    const { groupId } =
-      await this.accessService.assertCanCreateUnderDeliveryProject(
-        deliveryProjectId,
-        userId,
-      );
-    if (!(await this.accessService.isPlatformAdmin(userId))) {
-      await assertProjectHasFeatureForRepositoryCreate(
-        this.requirementsReadiness,
-        await this.accessService.getAppRole(userId),
-        deliveryProjectId,
-      );
-    }
-    if (!session.login) {
-      throw badRequest(
-        'GITHUB_LOGIN_MISSING',
-        'GitHub login not found in session. Re-authenticate via GitHub OAuth.',
-      );
-    }
-
-    const provisioned = await this.repositoryProvisioning.provisionRepository({
-      userId,
-      userLogin: session.login,
-      githubAccessToken: session.githubAccessToken,
-      workspaceId: groupId,
-      deliveryProjectId,
-      repoName: dto.name,
-      visibility: dto.visibility ?? 'private',
-      projectTypeId: dto.projectTypeId,
-      serviceName: dto.serviceName ?? dto.name,
-      repoShape:
-        dto.repoShape === undefined || dto.repoShape === 'standalone'
-          ? 'standalone'
-          : 'mono',
-      ...(dto.workflowRecipeId !== undefined && {
-        workflowRecipeId: dto.workflowRecipeId,
-      }),
-      ...(dto.servicePath !== undefined && { servicePath: dto.servicePath }),
-      ...(dto.nodeVersion !== undefined && { nodeVersion: dto.nodeVersion }),
-      ...(dto.coverageThreshold !== undefined && {
-        coverageThreshold: dto.coverageThreshold,
-      }),
-      ...(dto.tests !== undefined && { tests: dto.tests }),
-      ...(dto.outputFileName !== undefined && {
-        outputFileName: dto.outputFileName,
-      }),
-      ...(dto.deploymentProvisioning !== undefined && {
-        deploymentProvisioning: dto.deploymentProvisioning,
-      }),
-    });
-
-    let repository =
-      await this.repositoriesRepository.findByProvisionedProjectId(
-        provisioned.provisionedProjectId,
-      );
-    if (!repository) {
-      repository = await this.repositoriesRepository.create({
-        deliveryProjectId,
-        groupId,
-        name: dto.serviceName ?? dto.name,
-        repoFullName: provisioned.repoFullName,
-        createdBy: userId,
-        provisionedProjectId: provisioned.provisionedProjectId,
-      });
-      await this.membersService.grantForNewRepositoryBestEffort({
-        repositoryId: repository.id,
-        deliveryProjectId,
-        creatorUserId: userId,
-        assignedBy: userId,
-      });
-    }
-
-    await this.auditEventsService.recordBestEffort({
-      workspaceId: groupId,
-      actorUserId: userId,
-      eventCode: HIERARCHY_EVENT_CODES.repositoryCreated,
-      message: `Repository "${repository.name}" created`,
-      projectId: provisioned.provisionedProjectId,
-      metadata: { groupId, deliveryProjectId, repositoryId: repository.id },
-    });
-
-    return {
-      ...repository,
-      provisioning: {
-        projectId: provisioned.provisionedProjectId,
-        repoFullName: provisioned.repoFullName,
-        repoUrl: provisioned.repoUrl,
-        workflowPath: provisioned.workflowPath,
-        branchesCreated: provisioned.branchesCreated,
-        hosting: summarizeHosting(provisioned.deploymentProvisioning),
-        deploymentProvisioning: provisioned.deploymentProvisioning,
-      },
-    };
-  }
 
   async listRepositories(
     deliveryProjectId: string,

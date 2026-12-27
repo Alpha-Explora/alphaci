@@ -35,21 +35,20 @@ export class ReadyForQaNotifier {
     private readonly notifications: Pick<NotificationEventPublisher, 'record'>,
   ) {}
 
-  async announce(ready: ReadyStory): Promise<boolean> {
+  async announce(ready: ReadyStory): Promise<void> {
     const { delivery_project_id: projectId, iteration_id: iterationId } =
       ready.requirement;
-    if (!projectId || !iterationId) return false;
+    if (!projectId || !iterationId) return;
     const previousVerifiers = await this.requestRetests(iterationId, ready);
     const project = await this.projectContext.findProject(projectId);
-    if (!project) return false;
+    if (!project) return;
     const recipients = await this.recipients(
       project,
       previousVerifiers,
       ready.actor.userId,
     );
-    if (recipients.length === 0) return false;
+    if (recipients.length === 0) return;
     await this.notify(project, recipients, ready);
-    return true;
   }
 
   private async requestRetests(

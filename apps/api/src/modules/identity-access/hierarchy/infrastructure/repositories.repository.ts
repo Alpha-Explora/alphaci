@@ -27,37 +27,6 @@ interface RepositoryRow {
 export class RepositoriesRepository {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  async create(input: {
-    deliveryProjectId: string;
-    groupId: string;
-    name: string;
-    repoFullName: string;
-    createdBy: string;
-    provisionedProjectId?: string | null;
-  }): Promise<RepositoryRecord> {
-    const result = await this.databaseService.query<RepositoryRow>(
-      `
-        INSERT INTO hierarchy.repositories (
-          delivery_project_id, group_id, name, repo_full_name, created_by, status, provisioned_project_id, origin
-        )
-        VALUES ($1, $2, $3, $4, $5, 'active', $6, 'created')
-        RETURNING id, delivery_project_id, group_id, name, repo_full_name, github_repo_id, visibility,
-          created_by, status, archived_at, provisioned_project_id, created_at, updated_at;
-      `,
-      [
-        input.deliveryProjectId,
-        input.groupId,
-        input.name,
-        input.repoFullName,
-        input.createdBy,
-        input.provisionedProjectId ?? null,
-      ],
-    );
-    const row = result.rows[0];
-    if (!row) throw new Error('Repository insert did not return a row');
-    return this.toRecord(row, 0);
-  }
-
   async listByDeliveryProjectForManager(
     deliveryProjectId: string,
   ): Promise<RepositoryRecord[]> {
@@ -152,25 +121,6 @@ export class RepositoriesRepository {
       [repositoryId],
     );
     return (result.rowCount ?? 0) > 0;
-  }
-
-  async findByProvisionedProjectId(
-    provisionedProjectId: string,
-  ): Promise<RepositoryRecord | null> {
-    const result = await this.databaseService.query<RepositoryRow>(
-      `
-        SELECT id, delivery_project_id, group_id, name, repo_full_name, github_repo_id, visibility,
-          created_by, status, archived_at, provisioned_project_id, created_at, updated_at
-        FROM hierarchy.repositories
-        WHERE provisioned_project_id = $1
-        LIMIT 1;
-      `,
-      [provisionedProjectId],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    const counts = await this.getAssignmentCounts([row.id]);
-    return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
   private async getAssignmentCounts(

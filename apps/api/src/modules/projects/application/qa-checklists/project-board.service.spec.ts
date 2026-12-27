@@ -9,7 +9,6 @@ import { ProjectBoardService } from './project-board.service';
 import type { ProjectIterationsService } from './project-iterations.service';
 import type { QaAccessService } from './qa-access.service';
 import type { QaProjectContextService } from './qa-project-context.service';
-import type { StoryUpdateService } from './story-update.service';
 
 const DP = 'dp-1';
 const PEOPLE = [
@@ -69,7 +68,6 @@ function setup(
       if (options.delivered) throw new Error('delivered');
     }),
   };
-  const stories = { update: jest.fn().mockResolvedValue({}) };
   const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const service = new ProjectBoardService(
     board as unknown as ProjectBoardRepository,
@@ -95,13 +93,10 @@ function setup(
       listWorkspaceMembers: jest.fn().mockResolvedValue(PEOPLE),
     } as unknown as QaAccessService,
     iterations as unknown as ProjectIterationsService,
-    stories as unknown as StoryUpdateService,
     audit,
   );
-  return { service, board, stories, audit };
+  return { service, board, audit };
 }
-
-const actor = { userId: 'dev-1', userLogin: 'dev' };
 
 describe('ProjectBoardService', () => {
   it('shows the four default columns until a Project has its own', async () => {
@@ -134,28 +129,6 @@ describe('ProjectBoardService', () => {
     });
     const [card] = (await service.get(DP, 'dev-1')).cards;
     expect(card).toMatchObject({ columnId: 'c-build', qaResult: 'failed' });
-  });
-
-  it('hands a card change to the story update, with the version on the board', async () => {
-    const { service, stories } = setup({ columns: OWN_COLUMNS });
-    const board = await service.updateCard(DP, 'story-1', actor, {
-      columnId: 'c-qa',
-      assigneeId: 'qa-1',
-    });
-    expect(stories.update).toHaveBeenCalledWith('req-1', 'story-1', actor, {
-      columnId: 'c-qa',
-      assigneeId: 'qa-1',
-      expectedRowVersion: 3,
-    });
-    expect(board.cards).toHaveLength(1);
-  });
-
-  it('answers 404 for a story that left the board', async () => {
-    const { service, stories } = setup();
-    await expect(
-      service.updateCard(DP, 'gone', actor, { assigneeId: null }),
-    ).rejects.toMatchObject({ response: { code: 'BOARD_CARD_NOT_FOUND' } });
-    expect(stories.update).not.toHaveBeenCalled();
   });
 
   it('offers no moves in a delivered version', async () => {

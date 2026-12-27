@@ -225,36 +225,6 @@ export class ProjectsController {
     return this.projectCiRunsService.listRuns(id, userId);
   }
 
-  @Get(':id/ci-runs/:runId')
-  @UseGuards(SessionAuthGuard)
-  async getCiRun(
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Param('runId') runId: string,
-  ) {
-    const userId = req.session.user?.id ?? req.session.userId;
-    if (!userId) {
-      throw new UnauthorizedException('Authentication required');
-    }
-
-    return this.projectCiRunsService.getRun(id, runId, userId);
-  }
-
-  @Post(':id/ci-runs/:runId/rerun')
-  @UseGuards(SessionAuthGuard)
-  async rerunCiRun(
-    @Req() req: Request,
-    @Param('id') id: string,
-    @Param('runId') runId: string,
-  ) {
-    const userId = req.session.user?.id ?? req.session.userId;
-    if (!userId) {
-      throw new UnauthorizedException('Authentication required');
-    }
-
-    return this.projectCiRunsService.rerun(id, runId, userId);
-  }
-
   @Get(':id/deployments')
   @UseGuards(SessionAuthGuard)
   async listDeployments(@Req() req: Request, @Param('id') id: string) {

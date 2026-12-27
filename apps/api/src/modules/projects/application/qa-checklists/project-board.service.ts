@@ -2,12 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { BoardCard, ProjectBoard } from '@alphaci/api-contracts';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
-import {
-  badRequest,
-  conflict,
-  forbidden,
-  notFound,
-} from '#kernel/http/coded-errors';
+import { badRequest, conflict, forbidden } from '#kernel/http/coded-errors';
 import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
 import { toDateOnly } from '../../domain/backlog-schedule.rules';
 import {
@@ -29,22 +24,17 @@ import {
   type BoardStoryRow,
 } from '../../infrastructure/project-board.repository';
 import type { ProjectIterationRow } from '../../infrastructure/project-iterations.repository';
-import type {
-  SaveBoardColumnsDto,
-  UpdateBoardCardDto,
-} from './dto/project-board.dto';
+import type { SaveBoardColumnsDto } from './dto/project-board.dto';
 import { ProjectIterationsService } from './project-iterations.service';
 import { QaAccessService } from './qa-access.service';
 import {
   QaProjectContextService,
   type QaProjectContext,
 } from './qa-project-context.service';
-import type { RequirementActorContext } from './qa-requirements.contracts';
 import {
   BOARD_COLUMN_UNKNOWN_MESSAGE,
   BOARD_TEAM_ROLES,
 } from './story-card.planner';
-import { StoryUpdateService } from './story-update.service';
 
 const COLUMNS_CHANGED_EVENT = 'project.board.columns_changed';
 
@@ -83,36 +73,12 @@ export class ProjectBoardService {
     private readonly context: QaProjectContextService,
     private readonly access: QaAccessService,
     private readonly iterations: ProjectIterationsService,
-    private readonly stories: StoryUpdateService,
     @Inject(AuditEventPublisher)
     private readonly audit: Pick<AuditEventPublisher, 'recordBestEffort'>,
   ) {}
 
   async get(deliveryProjectId: string, userId: string): Promise<ProjectBoard> {
     return this.toBoard(await this.read(deliveryProjectId, userId), userId);
-  }
-
-  async updateCard(
-    deliveryProjectId: string,
-    itemId: string,
-    actor: RequirementActorContext,
-    dto: UpdateBoardCardDto,
-  ): Promise<ProjectBoard> {
-    const state = await this.read(deliveryProjectId, actor.userId);
-    const story = state.stories.find(({ id }) => id === itemId);
-    if (!story) {
-      throw notFound(
-        'BOARD_CARD_NOT_FOUND',
-        'This story is no longer on the board.',
-      );
-    }
-    await this.stories.update(story.requirement_id, story.id, actor, {
-      ...dto,
-      ...(dto.columnId && dto.expectedRowVersion === undefined
-        ? { expectedRowVersion: story.row_version }
-        : {}),
-    });
-    return this.get(deliveryProjectId, actor.userId);
   }
 
   async saveColumns(

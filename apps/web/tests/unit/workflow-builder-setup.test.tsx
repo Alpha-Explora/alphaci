@@ -5,7 +5,6 @@ import { WorkflowBuilder } from '../../src/features/workflows/studio/views/workf
 import { WorkspaceProvider } from '../../src/features/workspace/selection/views/workspace-selection-context';
 import {
   createProject,
-  createGithubRepo,
   getCapabilities,
   getCategories,
   getGithubInstallationAccounts,
@@ -102,7 +101,6 @@ jest.mock('../../src/features/workflows/studio/data/catalog-api', () => ({
   getTemplates: jest.fn(),
 }));
 jest.mock('../../src/features/workflows/studio/data/github-api', () => ({
-  createGithubRepo: jest.fn(),
   getGithubInstallationAccounts: jest.fn(),
   getGithubAppInstallUrl: jest.fn(),
   getLinkedGithubRepos: jest.fn(),
@@ -225,9 +223,6 @@ const mockedSetupProject = (
 ).setupProject;
 const mockedCreateProject = createProject as jest.MockedFunction<
   typeof createProject
->;
-const mockedCreateGithubRepo = createGithubRepo as jest.MockedFunction<
-  typeof createGithubRepo
 >;
 const mockedGetCapabilities = getCapabilities as jest.MockedFunction<
   typeof getCapabilities
@@ -523,12 +518,6 @@ describe('WorkflowBuilder project setup', () => {
     mockedGetProjectOptions.mockResolvedValue(
       projectOptions as unknown as ProjectOptionsResponse,
     );
-    mockedCreateGithubRepo.mockResolvedValue({
-      repoUrl: 'https://github.com/tone/demo-next-app',
-      cloneUrl: 'https://github.com/tone/demo-next-app.git',
-      defaultBranch: 'main',
-      branchesCreated: ['main', 'uat', 'develop'],
-    });
     mockedCreateProject.mockResolvedValue({
       id: 'project-1',
       repoFullName: 'tone/demo-next-app',
@@ -726,7 +715,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(mockedCreateProject.mock.calls[0]![0]).not.toHaveProperty(
       'environments',
     );
-    expect(mockedCreateGithubRepo).not.toHaveBeenCalled();
     expect(container.textContent).toContain('tone/demo-next-app');
     expect(container.textContent).toContain('00-alphaci-access.yml');
     expect(container.textContent).toContain('ALPHACI Access Gate');
@@ -891,7 +879,6 @@ describe('WorkflowBuilder project setup', () => {
       'A repository with this name already exists on this GitHub account. Choose another repository name and try again.',
     );
     expect(container.textContent).not.toContain('documentation_url');
-    expect(mockedCreateGithubRepo).not.toHaveBeenCalled();
   });
 
   it('sends the Vercel / Render target by default, named after the repository', async () => {
@@ -1101,7 +1088,6 @@ describe('WorkflowBuilder project setup', () => {
     expect(
       container.querySelector("[data-testid='setup-project-button']"),
     ).toBeNull();
-    expect(mockedCreateGithubRepo).not.toHaveBeenCalled();
     expect(mockedCreateProject).not.toHaveBeenCalled();
   });
 

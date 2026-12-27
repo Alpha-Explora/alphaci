@@ -191,21 +191,6 @@ export class HierarchyAccessService {
     return { groupId };
   }
 
-  async assertSystemManager(
-    systemId: string,
-    userId: string,
-  ): Promise<{ groupId: string; viaPlatformAdmin: boolean }> {
-    const groupId = await this.systemsRepository.findGroupIdForSystem(systemId);
-    if (!groupId) {
-      throw systemNotFound();
-    }
-    const { viaPlatformAdmin } = await this.assertGroupManagerOrPlatformAdmin(
-      groupId,
-      userId,
-    );
-    return { groupId, viaPlatformAdmin };
-  }
-
   async assertDeliveryProjectMembership(
     deliveryProjectId: string,
     userId: string,

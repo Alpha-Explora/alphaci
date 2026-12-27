@@ -49,11 +49,9 @@ const target: DeliveryProjectRecord = {
   repositoryCount: 1,
 };
 
-function setup({ featureCount = 1, ruleEnabled = true } = {}) {
+function setup() {
   const repositoriesRepository = {
     findById: jest.fn().mockResolvedValue(repository),
-    findByProvisionedProjectId: jest.fn().mockResolvedValue(repository),
-    create: jest.fn().mockResolvedValue(repository),
     moveToDeliveryProject: jest
       .fn()
       .mockResolvedValue({ ...repository, deliveryProjectId: target.id }),
@@ -66,54 +64,27 @@ function setup({ featureCount = 1, ruleEnabled = true } = {}) {
     assertRepositoryManagerOrPlatformAdmin: jest
       .fn()
       .mockResolvedValue({ groupId: 'group-1', viaPlatformAdmin: false }),
-    assertCanCreateUnderDeliveryProject: jest
-      .fn()
-      .mockResolvedValue({ groupId: 'group-1' }),
-    isPlatformAdmin: jest.fn().mockResolvedValue(false),
-    getAppRole: jest.fn().mockResolvedValue('member'),
   };
   const auditEventsService = { recordBestEffort: jest.fn() };
-  const provisioning = {
-    provisionRepository: jest.fn().mockResolvedValue({
-      provisionedProjectId: 'p-new',
-      repoFullName: 'org/new',
-      repoUrl: 'https://github.com/org/new',
-      workflowPath: '.github/workflows/ci.yml',
-      branchesCreated: ['dev', 'uat'],
-      deploymentProvisioning: { status: 'completed', targets: [] },
-    }),
-  };
   const membersService = {
     grantForNewRepositoryBestEffort: jest.fn().mockResolvedValue(undefined),
     listAccessLostOnMove: jest.fn().mockResolvedValue([]),
     moveRepositoryRevokingAccess: jest.fn().mockResolvedValue(true),
-  };
-  const readiness = {
-    isFeatureRuleEnabled: jest.fn().mockReturnValue(ruleEnabled),
-    countActiveFeatures: jest
-      .fn()
-      .mockImplementation((ids: string[]) =>
-        Promise.resolve(new Map(ids.map((id) => [id, featureCount]))),
-      ),
   };
   const service = new RepositoriesService(
     repositoriesRepository as unknown as RepositoriesRepository,
     deliveryProjectsRepository as unknown as DeliveryProjectsRepository,
     accessService as unknown as HierarchyAccessService,
     auditEventsService as unknown as AuditEventPublisher,
-    readiness,
-    provisioning,
     membersService as never,
   );
   return {
-    provisioning,
     membersService,
     service,
     repositoriesRepository,
     deliveryProjectsRepository,
     accessService,
     auditEventsService,
-    readiness,
   };
 }
 
@@ -277,278 +248,6 @@ describe('RepositoriesService.moveRepository', () => {
       service.moveRepository('repo-be', 'lead-1', 'dp-target'),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(auditEventsService.recordBestEffort).not.toHaveBeenCalled();
-  });
-});
-
-const session = { githubAccessToken: 'token', login: 'dev-login' };
-const dto = {
-  name: 'new-repo',
-  visibility: 'private',
-  projectTypeId: 'nextjs-web',
-} as never;
-
-describe('RepositoriesService.createRepository Feature gate', () => {
-  it('a member into a Project with no Feature gets 409 before any provisioning', async () => {
-    const { service, provisioning } = setup({ featureCount: 0 });
-    await expect(
-      service.createRepository('dp-1', 'dev-1', session, dto),
-    ).rejects.toMatchObject({
-      response: {
-        code: 'PROJECT_FEATURES_REQUIRED',
-        deliveryProjectId: 'dp-1',
-      },
-    });
-    expect(provisioning.provisionRepository).not.toHaveBeenCalled();
-  });
-
-  it.each([0, 2])(
-    'a member naming a Project they cannot access gets the access error whatever its Feature count (%s)',
-    async (featureCount) => {
-      const { service, accessService, provisioning, readiness } = setup({
-        featureCount,
-      });
-      accessService.assertCanCreateUnderDeliveryProject.mockRejectedValue(
-        new NotFoundException('Group not found'),
-      );
-      await expect(
-        service.createRepository('dp-other', 'dev-1', session, dto),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(readiness.countActiveFeatures).not.toHaveBeenCalled();
-      expect(provisioning.provisionRepository).not.toHaveBeenCalled();
-    },
-  );
-
-  it('a member into a Project with a Feature creates the repository', async () => {
-    const { service, provisioning, readiness } = setup({ featureCount: 2 });
-    await service.createRepository('dp-1', 'dev-1', session, dto);
-    expect(readiness.countActiveFeatures).toHaveBeenCalledWith(['dp-1']);
-    expect(provisioning.provisionRepository).toHaveBeenCalledTimes(1);
-  });
-
-  it('a platform admin is exempt', async () => {
-    const { service, accessService, provisioning, readiness } = setup({
-      featureCount: 0,
-    });
-    accessService.isPlatformAdmin.mockResolvedValue(true);
-    await service.createRepository('dp-1', 'admin-1', session, dto);
-    expect(readiness.countActiveFeatures).not.toHaveBeenCalled();
-    expect(provisioning.provisionRepository).toHaveBeenCalledTimes(1);
-  });
-
-  it('a global admin app_role is exempt', async () => {
-    const { service, accessService, provisioning } = setup({
-      featureCount: 0,
-    });
-    accessService.getAppRole.mockResolvedValue('admin');
-    await service.createRepository('dp-1', 'admin-2', session, dto);
-    expect(provisioning.provisionRepository).toHaveBeenCalledTimes(1);
-  });
-
-  it('is skipped when the QA capability is off', async () => {
-    const { service, provisioning } = setup({
-      featureCount: 0,
-      ruleEnabled: false,
-    });
-    await service.createRepository('dp-1', 'dev-1', session, dto);
-    expect(provisioning.provisionRepository).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('RepositoriesService.createRepository (full setup)', () => {
-  it('delegates to the wizard provisioning with the Project and team, defaulting the service name', async () => {
-    const { service, provisioning } = setup();
-    await service.createRepository('dp-1', 'dev-1', session, {
-      ...(dto as object),
-      deploymentProvisioning: { enabled: true, targets: [] },
-    } as never);
-
-    expect(provisioning.provisionRepository).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'dev-1',
-        userLogin: 'dev-login',
-        githubAccessToken: 'token',
-        workspaceId: 'group-1',
-        deliveryProjectId: 'dp-1',
-        repoName: 'new-repo',
-        serviceName: 'new-repo',
-        visibility: 'private',
-        projectTypeId: 'nextjs-web',
-        repoShape: 'standalone',
-        deploymentProvisioning: { enabled: true, targets: [] },
-      }),
-    );
-  });
-
-  it('omits deploymentProvisioning when none is sent so the managed defaults apply', async () => {
-    const { service, provisioning } = setup();
-    await service.createRepository('dp-1', 'dev-1', session, dto);
-    const input = provisioning.provisionRepository.mock.calls[0]?.[0] as object;
-    expect(input).not.toHaveProperty('deploymentProvisioning');
-  });
-
-  it('returns the hierarchy row with the workflow and hosting outcome', async () => {
-    const { service, provisioning } = setup();
-    provisioning.provisionRepository.mockResolvedValue({
-      provisionedProjectId: 'project-be',
-      repoFullName: 'org/new',
-      repoUrl: 'https://github.com/org/new',
-      workflowPath: '.github/workflows/ci.yml',
-      branchesCreated: ['dev', 'uat'],
-      deploymentProvisioning: { status: 'completed', targets: [] },
-    });
-    const result = await service.createRepository(
-      'dp-1',
-      'dev-1',
-      session,
-      dto,
-    );
-
-    expect(result).toMatchObject({
-      id: 'repo-be',
-      provisioning: {
-        projectId: 'project-be',
-        workflowPath: '.github/workflows/ci.yml',
-        branchesCreated: ['dev', 'uat'],
-        hosting: { outcome: 'provisioned', failures: [] },
-      },
-    });
-  });
-
-  it('reports a failed hosting target with its reason instead of failing the create', async () => {
-    const { service, provisioning } = setup();
-    provisioning.provisionRepository.mockResolvedValue({
-      provisionedProjectId: 'project-be',
-      repoFullName: 'org/new',
-      repoUrl: 'https://github.com/org/new',
-      workflowPath: '.github/workflows/ci.yml',
-      branchesCreated: ['dev', 'uat'],
-      deploymentProvisioning: {
-        status: 'partial',
-        targets: [
-          {
-            slot: 'frontend',
-            provider: 'vercel',
-            status: 'failed',
-            errorSummary: 'Vercel team quota reached',
-            env: [],
-          },
-          {
-            slot: 'backend',
-            provider: 'render',
-            status: 'created',
-            errorSummary: null,
-            env: [
-              {
-                lane: 'production',
-                gitBranch: null,
-                provisioned: [],
-                failed: [
-                  {
-                    key: 'API_KEY',
-                    status: 'failed',
-                    errorSummary: 'rejected',
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const result = await service.createRepository(
-      'dp-1',
-      'dev-1',
-      session,
-      dto,
-    );
-
-    expect(result.provisioning.hosting).toEqual({
-      outcome: 'partial',
-      failures: [
-        {
-          slot: 'frontend',
-          provider: 'vercel',
-          reason: 'Vercel team quota reached',
-        },
-        { slot: 'backend', provider: 'render', reason: 'API_KEY: rejected' },
-      ],
-    });
-  });
-
-  it('reports skipped hosting as skipped', async () => {
-    const { service, provisioning } = setup();
-    provisioning.provisionRepository.mockResolvedValue({
-      provisionedProjectId: 'project-be',
-      repoFullName: 'org/new',
-      repoUrl: 'u',
-      workflowPath: 'w',
-      branchesCreated: [],
-      deploymentProvisioning: { status: 'skipped', targets: [] },
-    });
-    const result = await service.createRepository(
-      'dp-1',
-      'dev-1',
-      session,
-      dto,
-    );
-    expect(result.provisioning.hosting).toEqual({
-      outcome: 'skipped',
-      failures: [],
-    });
-  });
-
-  it('does not write or grant again when the provisioning link already created the row', async () => {
-    const { service, repositoriesRepository, membersService } = setup();
-    await service.createRepository('dp-1', 'dev-1', session, dto);
-    expect(repositoriesRepository.create).not.toHaveBeenCalled();
-    expect(
-      membersService.grantForNewRepositoryBestEffort,
-    ).not.toHaveBeenCalled();
-  });
-
-  it('writes the hierarchy row and queues access itself when the best-effort link did not land', async () => {
-    const { service, repositoriesRepository, membersService } = setup();
-    repositoriesRepository.findByProvisionedProjectId.mockResolvedValue(null);
-    await service.createRepository('dp-1', 'dev-1', session, dto);
-
-    expect(repositoriesRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        deliveryProjectId: 'dp-1',
-        groupId: 'group-1',
-        repoFullName: 'org/new',
-        createdBy: 'dev-1',
-        provisionedProjectId: 'p-new',
-      }),
-    );
-    expect(membersService.grantForNewRepositoryBestEffort).toHaveBeenCalledWith(
-      expect.objectContaining({
-        repositoryId: 'repo-be',
-        deliveryProjectId: 'dp-1',
-        creatorUserId: 'dev-1',
-      }),
-    );
-  });
-
-  it('needs a GitHub login on the session', async () => {
-    const { service, provisioning } = setup();
-    await expect(
-      service.createRepository(
-        'dp-1',
-        'dev-1',
-        { githubAccessToken: 'token', login: undefined },
-        dto,
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(provisioning.provisionRepository).not.toHaveBeenCalled();
-  });
-
-  it('propagates a provisioning failure without writing a hierarchy row', async () => {
-    const { service, provisioning, repositoriesRepository } = setup();
-    provisioning.provisionRepository.mockRejectedValue(new Error('boom'));
-    await expect(
-      service.createRepository('dp-1', 'dev-1', session, dto),
-    ).rejects.toThrow('boom');
-    expect(repositoriesRepository.create).not.toHaveBeenCalled();
   });
 });
 

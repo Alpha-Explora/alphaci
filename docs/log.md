@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- **Update**: 11 routes no screen used are retired, with the reason for each in the route inventory. [Project requirements](design/project-requirements.md), the [persona workflow](design/persona-workflow.md) and the [backlog runbook](runbooks/runbook-backlog-todos-and-versions.md) name the routes that remain.
 - **Update**: [Project requirements](design/project-requirements.md) section 2.2 describes the one route that changes any part of a story, and its refusals.
 - **Update**: The [persona workflow](design/persona-workflow.md) lists the codes a repository import answers with. The API documentation page lists the fields of every request.
 - **Update**: The [persona workflow](design/persona-workflow.md) describes how a repository keeps its name and archived state in step with GitHub, and who renames, archives and restores repositories and Projects.

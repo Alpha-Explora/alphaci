@@ -6,7 +6,6 @@ import {
   getGithubInstallationAccounts,
   getGithubAppInstallUrl,
   getMyWorkspaces,
-  getWorkspaceMembers,
   getLinkedGithubRepos,
   getMyUsage,
   getProjectAuditEvents,
@@ -24,11 +23,9 @@ import {
   reinstallDeploymentSecrets,
   getProjectDeployments,
   getProjectDrift,
-  getProjectCiRun,
   getProjectCiRuns,
   setupProject,
   syncDeploymentTarget,
-  rerunProjectCiRun,
   repairProjectDriftFinding,
   runProjectDriftDetection,
   listDeploymentTargets,
@@ -39,7 +36,6 @@ import {
   updateDeploymentTarget,
   validateProjectEnvVars,
   disconnectProject,
-  syncProjects,
 } from '../support/api-client';
 import { notificationsRepository } from '../../src/features/notifications/data/notifications-repository';
 import { setNodeEnv } from '../support/node-env';
@@ -462,57 +458,6 @@ describe('API client project setup helpers', () => {
     );
   });
 
-  it('loads project CI run detail', async () => {
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        id: 'local-project-1-quality',
-        stage: 'quality',
-        workflowName: 'ALPHACI Quality',
-      }),
-    });
-
-    await expect(
-      getProjectCiRun('project-1', 'local-project-1-quality'),
-    ).resolves.toMatchObject({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:4000/api/v1/projects/project-1/ci-runs/local-project-1-quality',
-      expect.objectContaining({ credentials: 'include' }),
-    );
-  });
-
-  it('requests a CI run rerun and receives disabled local state', async () => {
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      status: 201,
-      json: async () => ({
-        enabled: false,
-        runId: 'local-project-1-quality',
-        reason: 'Live GitHub run sync is not enabled',
-      }),
-    });
-
-    await expect(
-      rerunProjectCiRun('project-1', 'local-project-1-quality'),
-    ).resolves.toMatchObject({
-      enabled: false,
-      reason: 'Live GitHub run sync is not enabled',
-    });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      'http://localhost:4000/api/v1/projects/project-1/ci-runs/local-project-1-quality/rerun',
-      expect.objectContaining({
-        credentials: 'include',
-        method: 'POST',
-      }),
-    );
-  });
-
   it('loads project deployment history', async () => {
     fetchMock.mockResolvedValueOnce({
       ok: true,
@@ -685,11 +630,6 @@ describe('API client project setup helpers', () => {
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        json: async () => [{ id: 'member-1', role: 'admin', login: 'tone' }],
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
         json: async () => ({
           userId: 'user-1',
           inAppEnabled: true,
@@ -719,9 +659,6 @@ describe('API client project setup helpers', () => {
     await expect(getProjectAuditEvents('project-1')).resolves.toMatchObject({
       items: [],
     });
-    await expect(getWorkspaceMembers('workspace-1')).resolves.toEqual([
-      { id: 'member-1', role: 'admin', login: 'tone' },
-    ]);
     await expect(getNotificationPreferences()).resolves.toMatchObject({
       inAppEnabled: true,
     });
@@ -751,27 +688,14 @@ describe('API client project setup helpers', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       5,
-      'http://localhost:4000/api/v1/workspaces/workspace-1/members',
+      'http://localhost:4000/api/v1/notifications/preferences',
       expect.objectContaining({ credentials: 'include' }),
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       6,
       'http://localhost:4000/api/v1/notifications/preferences',
-      expect.objectContaining({ credentials: 'include' }),
-    );
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      7,
-      'http://localhost:4000/api/v1/notifications/preferences',
       expect.objectContaining({ method: 'PATCH' }),
     );
-    expect(
-      fetchMock.mock.calls.filter(
-        ([url, init]) =>
-          String(url).includes('/workspaces/workspace-1/members') &&
-          (init as RequestInit | undefined)?.method !== undefined &&
-          (init as RequestInit).method !== 'GET',
-      ),
-    ).toEqual([]);
   });
 
   it('runs a local project sync snapshot', async () => {
@@ -1131,37 +1055,21 @@ describe('API client project setup helpers', () => {
     );
   });
 
-  it('disconnects projects and syncs reachable project state', async () => {
-    fetchMock
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        json: async () => ({ ok: true }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 201,
-        json: async () => ({ orphaned: 1, reachable: 3, total: 4 }),
-      });
+  it('disconnects a project by its encoded id', async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    });
 
     await expect(disconnectProject('project/1')).resolves.toEqual({
       ok: true,
-    });
-    await expect(syncProjects()).resolves.toEqual({
-      orphaned: 1,
-      reachable: 3,
-      total: 4,
     });
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
       'http://localhost:4000/api/v1/projects/project%2F1',
       expect.objectContaining({ method: 'DELETE' }),
-    );
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      'http://localhost:4000/api/v1/projects/sync',
-      expect.objectContaining({ method: 'POST' }),
     );
   });
 

@@ -1,13 +1,7 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import type {
-  ProjectCiRunRerunResponse,
   ProjectCiRunsResponse,
   WorkflowStage,
 } from '@alphaci/api-contracts';
@@ -22,17 +16,13 @@ import { LocalCiRunsProvider } from './local-ci-runs.provider';
 import type {
   CiRunsProjectContext,
   CiRunsWorkflowFile,
-  ProjectCiRun,
 } from './project-ci-runs.types';
 import {
   ProjectsRepository,
   type ProvisionedProjectRow,
 } from '../../infrastructure/projects.repository';
 
-export type {
-  ProjectCiRunRerunResponse,
-  ProjectCiRunsResponse,
-} from '@alphaci/api-contracts';
+export type { ProjectCiRunsResponse } from '@alphaci/api-contracts';
 
 const WORKFLOW_STAGES: Record<WorkflowStage, true> = {
   access: true,
@@ -78,38 +68,6 @@ export class ProjectCiRunsService {
       liveGithubEnabled: this.liveGithubEnabled(),
       githubActionsUrl: this.githubActionsUrl(context.repoFullName),
       runs: await this.provider.listRuns(context),
-    };
-  }
-
-  async getRun(
-    projectId: string,
-    runId: string,
-    userId: string,
-  ): Promise<ProjectCiRun> {
-    if (!this.enabled()) {
-      throw new BadRequestException('CI run tracking is disabled');
-    }
-
-    const context = await this.getProjectContext(projectId, userId);
-    const run = await this.provider.getRun(context, runId);
-    if (!run) {
-      throw new NotFoundException('CI run not found');
-    }
-
-    return run;
-  }
-
-  async rerun(
-    projectId: string,
-    runId: string,
-    userId: string,
-  ): Promise<ProjectCiRunRerunResponse> {
-    await this.getProjectContext(projectId, userId);
-    return {
-      enabled: false,
-      runId,
-      reason:
-        'Manual rerun requires a live GitHub Actions integration, which is not implemented yet.',
     };
   }
 

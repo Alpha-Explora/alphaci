@@ -1,6 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 
-import type { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import type {
   AppRole,
   PlatformAdminAccessService,
@@ -81,9 +80,6 @@ function buildSystemsService(accessService: HierarchyAccessService) {
       }),
     ),
   } as unknown as jest.Mocked<SystemsRepository>;
-  const auditEventsService = {
-    recordBestEffort: jest.fn(() => Promise.resolve()),
-  } as unknown as jest.Mocked<AuditEventPublisher>;
   const deliveryProject = {
     id: 'dp-1',
     systemId: 'system-1',
@@ -106,14 +102,12 @@ function buildSystemsService(accessService: HierarchyAccessService) {
   const service = new SystemsService(
     systemsRepository,
     accessService,
-    auditEventsService,
     deliveryProjectsService,
   );
 
   return {
     service,
     systemsRepository,
-    auditEventsService,
     deliveryProjectsService,
     deliveryProject,
   };

@@ -149,48 +149,12 @@ describe('ProjectCiRunsService', () => {
     });
   });
 
-  it('returns run detail from the local provider', async () => {
-    provider.getRun.mockResolvedValueOnce({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-      workflowName: 'ALPHACI Quality',
-      branch: 'test',
-      commitSha: 'abc123',
-      actor: 'alphaci-local',
-      status: 'completed',
-      conclusion: 'failure',
-      createdAt: '2026-06-12T00:00:00.000Z',
-      updatedAt: '2026-06-12T00:05:00.000Z',
-      htmlUrl:
-        'https://github.com/tone/orders-api/actions/workflows/10-alphaci-quality.yml',
-      canRerun: false,
-    });
-
-    await expect(
-      createService().getRun('project-1', 'local-project-1-quality', 'user-1'),
-    ).resolves.toMatchObject({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-    });
-  });
-
-  it('rejects run detail for another user project', async () => {
+  it('rejects the runs of a project the caller cannot open', async () => {
     projectsRepository.findByIdAndUser.mockResolvedValueOnce(null);
 
     await expect(
-      createService().getRun('project-1', 'run-1', 'user-2'),
+      createService().listRuns('project-1', 'user-2'),
     ).rejects.toThrow(NotFoundException);
-  });
-
-  it('returns disabled rerun with an accurate reason regardless of live-sync flags', async () => {
-    await expect(
-      createService().rerun('project-1', 'run-1', 'user-1'),
-    ).resolves.toEqual({
-      enabled: false,
-      runId: 'run-1',
-      reason:
-        'Manual rerun requires a live GitHub Actions integration, which is not implemented yet.',
-    });
   });
 
   it('reports liveGithubEnabled true when explicitly configured', async () => {

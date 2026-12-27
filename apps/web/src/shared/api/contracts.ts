@@ -96,7 +96,6 @@ export type CapabilitiesResponse = ApiCapabilitiesResponse<
 >;
 
 export type {
-  CreateGithubRepoResponse,
   GenerateWorkflowResponse,
   GithubAppInstallUrlResponse,
   GithubInstallationAccount,
@@ -161,7 +160,6 @@ export interface CreateDeploymentTargetRequest extends Omit<
 
 export type {
   AddProjectEnvironmentRequest,
-  CreateGithubRepoRequest,
   CreateProjectEnvironmentRequest,
   DetachDeploymentTargetRequest,
   DiscoverExistingRepoRequest,
@@ -212,7 +210,6 @@ export type {
   UsageLimitItem,
   UsageMeResponse,
   WorkspaceKind,
-  WorkspaceMemberSummary,
   WorkspaceRole,
   WorkspaceSummary,
   WorkspacesMeResponse,
@@ -301,7 +298,6 @@ export type {
   MessageSeverity,
   ProjectCiRun,
   ProjectCiRunConclusion,
-  ProjectCiRunRerunResponse,
   ProjectCiRunStage,
   ProjectCiRunStatus,
   ProjectCiRunsResponse,
@@ -345,7 +341,6 @@ export type {
   ConfigurationEnvironmentScope,
   ConfigurationItemMetadata,
   ConfigurationWriteResponse,
-  CreatedRepositoryResponse,
   DeliveryProject as HierarchyDeliveryProject,
   DeliveryProjectMember,
   DeliveryProjectMemberKind,
@@ -375,8 +370,6 @@ export type {
   RepositoryAccessStatusResponse,
   RepositoryAssignment,
   RepositoryConfigurationResponse,
-  RepositoryHostingFailure,
-  RepositoryHostingSummary,
 } from '@alphaci/api-contracts';
 
 export type {
@@ -384,11 +377,9 @@ export type {
   BrowserTestsOwnTests,
   BrowserTestsStatusResponse,
   BrowserTestsVisual,
-  AdminAccessLogResponse,
   AdminUserActivity,
   AdminUserDetail,
   AdminUserError,
-  AdminUserErrorsResponse,
   AdminUserListItem,
   AdminUserProject,
   AdminUsersPage,
@@ -396,7 +387,6 @@ export type {
   FeedbackCategory,
   FeedbackRecord,
   FeedbackStatus,
-  PlatformAdminRecord,
   ImportSheet,
   ProjectSemanticCoverage,
   NotificationItem,
@@ -444,7 +434,6 @@ export type {
   ExistingRepoWarning,
   ExistingRepoWarningCode,
   GitHubRepo,
-  GitHubReposResponse,
   ImportableRepositoriesResponse,
   ImportableRepository,
   ImportedRepository,

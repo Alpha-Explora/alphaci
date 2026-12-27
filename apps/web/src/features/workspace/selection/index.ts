@@ -12,7 +12,6 @@ export {
   type AppNavViewModel,
 } from './view-models/use-app-nav-view-model';
 export { AppFrame } from './views/app-frame';
-export type { WorkspaceMemberSummary } from '@/shared/api/contracts';
 export type {
   WorkspaceAppRole,
   WorkspaceList,

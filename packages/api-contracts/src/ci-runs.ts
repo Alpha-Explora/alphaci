@@ -175,9 +175,3 @@ export interface ProjectCiRunsResponse {
   githubActionsUrl: string;
   runs: ProjectCiRun[];
 }
-
-export interface ProjectCiRunRerunResponse {
-  enabled: false;
-  runId: string;
-  reason: string;
-}

@@ -195,7 +195,7 @@ const code = (value: string) => ({ response: { code: value } });
 describe('StoryUpdateService', () => {
   it('saves text, dates, column and assignee together, in one write', async () => {
     const story = setup();
-    const { item } = await story.update({
+    const item = await story.update({
       expectedRowVersion: 3,
       title: '  Pay with a saved card ',
       dueDate: '2027-01-08',
@@ -354,12 +354,11 @@ describe('StoryUpdateService', () => {
       '%s may set it',
       async (role) => {
         const story = setup({ role });
-        const result = await story.update({
+        const item = await story.update({
           progress: 'in_progress',
           expectedRowVersion: 3,
         });
-        expect(result.item.progress).toBe('in_progress');
-        expect(result.readyForQaNotified).toBe(false);
+        expect(item.progress).toBe('in_progress');
         expect(story.notifications.record).not.toHaveBeenCalled();
       },
     );
@@ -369,7 +368,7 @@ describe('StoryUpdateService', () => {
       story.projectRuns.findReturnedOpenRunItems.mockResolvedValue([
         { id: 'ri-1', run_id: 'run-1', verified_by: 'qa-9' },
       ]);
-      const result = await story.update({
+      await story.update({
         progress: 'done',
         expectedRowVersion: 3,
         note: 'fixed it',
@@ -380,7 +379,6 @@ describe('StoryUpdateService', () => {
         { id: 'dev-1', login: 'dev' },
         'fixed it',
       );
-      expect(result.readyForQaNotified).toBe(true);
       expect(
         story.notifications.record.mock.calls
           .map(([event]: [{ userId: string }]) => event.userId)
@@ -411,13 +409,13 @@ describe('StoryUpdateService', () => {
   describe('column and assignee', () => {
     it('a move to In QA sets the progress and tells QA', async () => {
       const story = setup({ role: 'member' });
-      const result = await story.update({ columnId: 'c-qa' });
+      await story.update({ columnId: 'c-qa' });
       expect(story.requirements.updateStory.mock.calls[0]?.[2]).toBe(3);
       expect(story.written()).toMatchObject({
         progress: 'done',
         card: { columnId: 'c-qa' },
       });
-      expect(result.readyForQaNotified).toBe(true);
+      expect(story.notifications.record).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the progress alone between two columns of one stage', async () => {

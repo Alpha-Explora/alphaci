@@ -8,8 +8,6 @@ import type {
   DetachDeploymentTargetResponse,
   DisconnectProjectRequest,
   DisconnectProjectResponse,
-  ProjectCiRun,
-  ProjectCiRunRerunResponse,
   ProjectFolderWire,
   ProjectCiRunsResponse,
   AddCustomDomainRequest,
@@ -136,27 +134,6 @@ export async function getProjectCiRuns(
 ): Promise<ProjectCiRunsResponse> {
   return request<ProjectCiRunsResponse>(
     `/projects/${encodeURIComponent(projectId)}/ci-runs`,
-  );
-}
-
-export async function getProjectCiRun(
-  projectId: string,
-  runId: string,
-): Promise<ProjectCiRun> {
-  return request<ProjectCiRun>(
-    `/projects/${encodeURIComponent(projectId)}/ci-runs/${encodeURIComponent(runId)}`,
-  );
-}
-
-export async function rerunProjectCiRun(
-  projectId: string,
-  runId: string,
-): Promise<ProjectCiRunRerunResponse> {
-  return request<ProjectCiRunRerunResponse>(
-    `/projects/${encodeURIComponent(projectId)}/ci-runs/${encodeURIComponent(runId)}/rerun`,
-    {
-      method: 'POST',
-    },
   );
 }
 
@@ -388,19 +365,6 @@ export async function disconnectProject(
     {
       method: 'DELETE',
       ...(options ? { body: JSON.stringify(options) } : {}),
-    },
-  );
-}
-
-export async function syncProjects(): Promise<{
-  orphaned: number;
-  reachable: number;
-  total: number;
-}> {
-  return request<{ orphaned: number; reachable: number; total: number }>(
-    '/projects/sync',
-    {
-      method: 'POST',
     },
   );
 }

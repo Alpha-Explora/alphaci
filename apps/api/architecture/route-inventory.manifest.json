@@ -1,11 +1,11 @@
 {
-  "routeCount": 273,
+  "routeCount": 262,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "fdd7da8e3c52b2cc3c0c82b3cffcc763c6a65570b7bb232ad2d752c8da600d7e",
+  "referenceSha256": "6b4d89cb089616e09a452d6e8f28ad418a5c0c50c09ffd51bf9586068962c88f",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "fdd7da8e3c52b2cc3c0c82b3cffcc763c6a65570b7bb232ad2d752c8da600d7e",
+  "baselineSha256": "6b4d89cb089616e09a452d6e8f28ad418a5c0c50c09ffd51bf9586068962c88f",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -96,33 +96,6 @@
         "POST /api/v1/workspaces/{workspaceId}/members",
         "PATCH /api/v1/workspaces/{workspaceId}/members/{memberId}",
         "DELETE /api/v1/workspaces/{workspaceId}/members/{memberId}"
-      ]
-    },
-    {
-      "reason": "Project requirements: Product owners define functional (Feature -> User stories) and system requirements inside a Project, developers report Progress, QA verifies once per Project through Project-scope runs (design: docs/design/project-requirements.md, ADR-0014). The repository-scope run routes stay as read-only history.",
-      "routes": [
-        "DELETE /api/v1/requirements/{id}/items/{itemId}",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/current",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/report",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa/my-items",
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/requirements",
-        "GET /api/v1/requirements/{id}",
-        "GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview",
-        "PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}",
-        "PATCH /api/v1/requirements/{id}",
-        "PATCH /api/v1/requirements/{id}/items/{itemId}",
-        "PATCH /api/v1/requirements/{id}/items/{itemId}/progress",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/automation/dispatch",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/reopen",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/signoff",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements",
-        "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/batch",
-        "POST /api/v1/requirements/{id}/archive",
-        "POST /api/v1/requirements/{id}/items",
-        "PUT /api/v1/requirements/{id}/items/order"
       ]
     },
     {
@@ -321,10 +294,6 @@
       ]
     },
     {
-      "reason": "Story schedule: a story's due date and priority.",
-      "routes": ["PATCH /api/v1/requirements/{id}/items/{itemId}/schedule"]
-    },
-    {
       "reason": "Semantic coverage: which requirements the Project's test cases cover, by matching their words.",
       "routes": [
         "GET /api/v1/delivery-projects/{deliveryProjectId}/semantic-coverage"
@@ -378,14 +347,6 @@
       ]
     },
     {
-      "reason": "Project board: a Project's stories in the columns its Product owner chose, moved by their Progress and QA result, each with an assignee.",
-      "routes": [
-        "GET /api/v1/delivery-projects/{deliveryProjectId}/board",
-        "PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}",
-        "PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns"
-      ]
-    },
-    {
       "reason": "Story import: Features and their stories from an Excel, CSV or TSV file, added to Features that already exist and skipping stories that are already there.",
       "routes": [
         "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import"
@@ -401,6 +362,75 @@
     {
       "reason": "Restoring a repository that was archived, here and on GitHub.",
       "routes": ["POST /api/v1/repositories/{repositoryId}/restore"]
+    },
+    {
+      "reason": "Project requirements: Product owners define functional (Feature -> User stories) and system requirements inside a Project, developers report Progress, QA verifies once per Project through Project-scope runs (design: docs/design/project-requirements.md, ADR-0014). The repository-scope run routes stay as read-only history.",
+      "routes": [
+        "DELETE /api/v1/requirements/{id}/items/{itemId}",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/current",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/report",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/qa/my-items",
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/requirements",
+        "GET /api/v1/requirements/{id}",
+        "GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview",
+        "PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}",
+        "PATCH /api/v1/requirements/{id}",
+        "PATCH /api/v1/requirements/{id}/items/{itemId}",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/automation/dispatch",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/reopen",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/signoff",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements",
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/batch",
+        "POST /api/v1/requirements/{id}/archive",
+        "POST /api/v1/requirements/{id}/items",
+        "PUT /api/v1/requirements/{id}/items/order"
+      ]
+    },
+    {
+      "reason": "Project board: a Project's stories in the columns its Product owner chose, moved by their Progress and QA result, each with an assignee.",
+      "routes": [
+        "GET /api/v1/delivery-projects/{deliveryProjectId}/board",
+        "PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns"
+      ]
+    },
+    {
+      "reason": "Retired the separate story progress, story schedule and board card routes: PATCH /requirements/{id}/items/{itemId} changes any part of a story in one write.",
+      "removedRoutes": [
+        "PATCH /api/v1/delivery-projects/{deliveryProjectId}/board/cards/{itemId}",
+        "PATCH /api/v1/requirements/{id}/items/{itemId}/progress",
+        "PATCH /api/v1/requirements/{id}/items/{itemId}/schedule"
+      ]
+    },
+    {
+      "reason": "Retired the second way to create a repository in a Project: the wizard sends the Project with POST /projects or POST /projects/setup.",
+      "removedRoutes": [
+        "POST /api/v1/delivery-projects/{deliveryProjectId}/repositories"
+      ]
+    },
+    {
+      "reason": "Retired the GitHub repository list, create and token check routes: repositories are created inside a Project, the import lists existing ones, and no screen used the token check.",
+      "removedRoutes": [
+        "GET /api/v1/github/repos",
+        "GET /api/v1/github/token-scopes",
+        "POST /api/v1/github/repos"
+      ]
+    },
+    {
+      "reason": "Retired the single CI run and rerun routes: the rerun only ever answered that it was not built, and the Pipeline tab reads runs from GitHub.",
+      "removedRoutes": [
+        "GET /api/v1/projects/{id}/ci-runs/{runId}",
+        "POST /api/v1/projects/{id}/ci-runs/{runId}/rerun"
+      ]
+    },
+    {
+      "reason": "Retired the edit and archive routes of systems: a Project is what people rename and archive.",
+      "removedRoutes": [
+        "PATCH /api/v1/systems/{systemId}",
+        "POST /api/v1/systems/{systemId}/archive"
+      ]
     }
   ]
 }
