@@ -21,7 +21,6 @@ import type {
   TransferGroupRequest,
   UpdateDeliveryProjectRequest,
   UpdateGroupRequest,
-  UpdateSystemRequest,
   ConfigurationType,
   ConfigurationDeleteResponse,
   GroupDeleteResponse,
@@ -140,22 +139,6 @@ export function getGroupSystems(groupId: string): Promise<HierarchySystem[]> {
 
 export function getSystem(systemId: string): Promise<HierarchySystem> {
   return request<HierarchySystem>(`/systems/${enc(systemId)}`);
-}
-
-export function updateSystem(
-  systemId: string,
-  payload: UpdateSystemRequest,
-): Promise<HierarchySystem> {
-  return request<HierarchySystem>(`/systems/${enc(systemId)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
-}
-
-export function archiveSystem(systemId: string): Promise<HierarchySystem> {
-  return request<HierarchySystem>(`/systems/${enc(systemId)}/archive`, {
-    method: 'POST',
-  });
 }
 
 export function createDeliveryProject(

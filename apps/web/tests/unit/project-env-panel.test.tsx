@@ -77,8 +77,6 @@ jest.mock('../../src/features/projects/detail/data/projects-api', () => ({
   getProjectAuditEvents: jest.fn(),
   runProjectDriftDetection: jest.fn(),
   repairProjectDriftFinding: jest.fn(),
-  getProjectCiRun: jest.fn(),
-  rerunProjectCiRun: jest.fn(),
   updateDeploymentTarget: jest.fn(),
   syncDeploymentTarget: jest.fn(),
   detachDeploymentTarget: jest.fn(),
@@ -146,8 +144,6 @@ const mockedProjectApi = jest.requireMock(
   getProjectAuditEvents: jest.Mock;
   runProjectDriftDetection: jest.Mock;
   repairProjectDriftFinding: jest.Mock;
-  getProjectCiRun: jest.Mock;
-  rerunProjectCiRun: jest.Mock;
   updateDeploymentTarget: jest.Mock;
   syncDeploymentTarget: jest.Mock;
   detachDeploymentTarget: jest.Mock;
@@ -573,16 +569,6 @@ describe('Project env provisioning UI', () => {
       status: 'completed',
       message: 'CI token rotated in AlphaCI',
       result: { tokenPrefix: 'aci_prefix' },
-    });
-    mockedProjectApi.getProjectCiRun.mockResolvedValue({
-      id: 'local-project-1-quality',
-      stage: 'quality',
-      workflowName: 'AlphaCI Quality',
-    });
-    mockedProjectApi.rerunProjectCiRun.mockResolvedValue({
-      enabled: false,
-      runId: 'local-project-1-quality',
-      reason: 'Live GitHub run sync is not enabled',
     });
     mockedProjectApi.updateDeploymentTarget.mockImplementation(
       async (

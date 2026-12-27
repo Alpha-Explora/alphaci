@@ -1,13 +1,10 @@
 import type {
-  AdminAccessLogResponse,
   AdminUserDetail,
-  AdminUserErrorsResponse,
   AdminUsersPage,
   AppRole,
   AppRoleSource,
   FeedbackRecord,
   FeedbackStatus,
-  PlatformAdminRecord,
   SpecialAccessResponse,
 } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
@@ -25,7 +22,6 @@ export type {
   FeedbackCategory,
   FeedbackRecord,
   FeedbackStatus,
-  PlatformAdminRecord,
 } from '@/shared/api/contracts';
 
 export const APP_ROLE_LABELS: Record<AppRole, string> = {
@@ -50,16 +46,6 @@ export async function getAdminUsers(params?: {
 
 export async function getAdminUser(id: string): Promise<AdminUserDetail> {
   return request<AdminUserDetail>(`/admin/users/${id}`);
-}
-
-export async function getAdminUserErrors(
-  id: string,
-): Promise<AdminUserErrorsResponse> {
-  return request<AdminUserErrorsResponse>(`/admin/users/${id}/errors`);
-}
-
-export async function getPlatformAdmins(): Promise<PlatformAdminRecord[]> {
-  return request<PlatformAdminRecord[]>(`/admin/admins`);
 }
 
 export async function setUserAppRole(id: string, role: AppRole): Promise<void> {
@@ -98,8 +84,4 @@ export async function triageAdminFeedback(
     method: 'PATCH',
     body: JSON.stringify(body),
   });
-}
-
-export async function getAdminAccessLog(): Promise<AdminAccessLogResponse> {
-  return request<AdminAccessLogResponse>(`/admin/access-log`);
 }

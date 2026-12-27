@@ -1,5 +1,4 @@
 import type {
-  GitHubReposResponse,
   GithubAppInstallUrlResponse,
   GithubInstallationAccountsResponse,
   LinkedGitHubReposResponse,
@@ -27,21 +26,5 @@ export async function getLinkedGithubRepos(): Promise<LinkedGitHubReposResponse>
 export async function getGithubInstallationAccounts(): Promise<GithubInstallationAccountsResponse> {
   return request<GithubInstallationAccountsResponse>(
     '/github/installations/accounts',
-  );
-}
-
-export async function getGithubRepos(): Promise<GitHubReposResponse> {
-  return request<GitHubReposResponse>('/github/repos');
-}
-
-export async function createGithubRepo(
-  payload: import('@/shared/api/contracts').CreateGithubRepoRequest,
-): Promise<import('@/shared/api/contracts').CreateGithubRepoResponse> {
-  return request<import('@/shared/api/contracts').CreateGithubRepoResponse>(
-    '/github/repos',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
   );
 }
