@@ -299,6 +299,9 @@ describe('moving a story', () => {
     expect(document.querySelector('.board-ghost')).toBeNull();
     expect(cardIn('To do')?.dataset.dragging).toBeUndefined();
     expect(repo.updateCard).not.toHaveBeenCalled();
+
+    drag(cardIn('To do')!, 'dragstart');
+    expect(host.querySelector('.board-slot')).toBeNull();
   });
 
   it('waits for a write before it reads the board again', async () => {
@@ -356,6 +359,28 @@ describe('the story panel', () => {
     expect(requirements.setSchedule).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'story-1', rowVersion: 4 }),
       { priority: 'high' },
+    );
+  });
+
+  it('shows a picked due date at once and saves it without leaving the field', async () => {
+    await mount(projectBoard({ permissions: MANAGER }));
+    await settle(() => cardIn('To do')!.click());
+    act(() => field('Due date').focus());
+    const pause = () =>
+      act(() => new Promise<void>((resolve) => setTimeout(resolve, 900)));
+    await fill('Due date', '0202-01-31');
+    await pause();
+    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    await fill('Due date', '2099-01-31');
+    expect(document.querySelector('.story-panel')?.textContent).toContain(
+      '2099',
+    );
+    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    await pause();
+    expect(requirements.setSchedule).toHaveBeenCalledTimes(1);
+    expect(requirements.setSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'story-1' }),
+      { dueDate: '2099-01-31' },
     );
   });
 

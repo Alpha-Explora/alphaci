@@ -46,7 +46,7 @@ function LaneCell({
   const cards = lane.cards.filter((card) => card.columnId === column.id);
   const card = drag.held?.card ?? null;
   const { accepts, closed } = laneMove(lane, column, card);
-  const drop = useDropTarget(accepts, () => {
+  const drop = useDropTarget(accepts, drag.held, () => {
     if (card) vm.move(card.id, column.id);
     drag.land();
   });

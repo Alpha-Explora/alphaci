@@ -131,7 +131,7 @@ function BoardColumnView({
   const card = drag.held?.card ?? null;
   const accepts = canDrop(card, column);
   const closed = card !== null && !accepts;
-  const drop = useDropTarget(accepts, () => {
+  const drop = useDropTarget(accepts, drag.held, () => {
     if (card) vm.move(card.id, column.id);
     drag.land();
   });

@@ -84,16 +84,28 @@ describe('what a card shows', () => {
 
   it('writes one line of details, with trouble apart', () => {
     const today = '2026-12-24';
-    const failed = { dueDate: '2026-12-22', qaResult: 'failed' } as const;
+    const failed = {
+      dueDate: '2026-12-22',
+      priority: null,
+      qaResult: 'failed',
+    } as const;
     expect(cardNote(failed, 'in_progress', today)).toEqual({
       plain: [],
       alert: { failed: true, texts: ['QA failed', '2 days late'] },
     });
     expect(
-      cardNote({ dueDate: '2026-12-25', qaResult: null }, 'todo', today).plain,
-    ).toEqual(['Due tomorrow']);
+      cardNote(
+        { dueDate: '2026-12-25', priority: 'high', qaResult: null },
+        'todo',
+        today,
+      ).plain,
+    ).toEqual(['High', 'Due tomorrow']);
     expect(
-      cardNote({ dueDate: null, qaResult: 'accepted' }, 'done', today).plain,
+      cardNote(
+        { dueDate: null, priority: null, qaResult: 'accepted' },
+        'done',
+        today,
+      ).plain,
     ).toEqual(['Accepted']);
   });
 

@@ -41,6 +41,12 @@ export function todayDateOnly(now: Date = new Date()): string {
   return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+export const DUE_DATE_SAVE_DELAY_MS = 700;
+
+export function isCompleteDueDate(value: string): boolean {
+  return value === '' || Number(value.slice(0, 4)) >= 2000;
+}
+
 function dayNumber(date: string): number {
   const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
   return Date.UTC(year, month - 1, day) / 86_400_000;

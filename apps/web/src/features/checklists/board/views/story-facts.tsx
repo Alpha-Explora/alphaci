@@ -1,9 +1,11 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   BACKLOG_PRIORITIES,
+  DUE_DATE_SAVE_DELAY_MS,
+  isCompleteDueDate,
   priorityLabel,
   todayDateOnly,
 } from '../../model/backlog-schedule-rules';
@@ -211,6 +213,36 @@ function PriorityFact({
   );
 }
 
+function useDueDate(vm: ProjectBoardViewModel, card: BoardCard) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function save(value: string) {
+    window.clearTimeout(timer.current);
+    if (!isCompleteDueDate(value)) return;
+    setDraft(null);
+    if ((value || null) !== card.dueDate)
+      vm.schedule(card.id, { dueDate: value || null });
+  }
+
+  function change(value: string) {
+    window.clearTimeout(timer.current);
+    if (!isCompleteDueDate(value)) return;
+    setDraft(value);
+    timer.current = window.setTimeout(
+      () => save(value),
+      DUE_DATE_SAVE_DELAY_MS,
+    );
+  }
+
+  return {
+    dueDate: draft === null ? card.dueDate : draft || null,
+    change,
+    save,
+  };
+}
+
 function DueFact({
   vm,
   board,
@@ -220,7 +252,8 @@ function DueFact({
 }: Shown & Readonly<{ canEdit: boolean }>) {
   const stage =
     board.columns.find(({ id }) => id === card.columnId)?.stage ?? 'todo';
-  const due = dueText(card, stage, todayDateOnly());
+  const { dueDate, change, save } = useDueDate(vm, card);
+  const due = dueText({ dueDate }, stage, todayDateOnly());
   return (
     <Fact
       label="Due date"
@@ -235,10 +268,8 @@ function DueFact({
           defaultValue={card.dueDate ?? ''}
           disabled={busy}
           onClick={(event) => event.currentTarget.showPicker?.()}
-          onBlur={(event) => {
-            const dueDate = event.target.value || null;
-            if (dueDate !== card.dueDate) vm.schedule(card.id, { dueDate });
-          }}
+          onChange={(event) => change(event.target.value)}
+          onBlur={(event) => save(event.target.value)}
         />
       ) : null}
     </Fact>

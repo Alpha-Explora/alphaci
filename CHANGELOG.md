@@ -16,6 +16,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Projects:** New NestJS services ship a Bruno API suite (`tests/api`) that checks `/health` answers as that service, and their verify stage runs it on uat and its smoke folder on main. Existing repositories keep their current pipeline.
 - **Projects:** Overview starts at the environments, with Clone beside them. The repository, status and version line above the tabs is gone. A setup problem or an external repository still shows a badge.
 - **Hosting:** A service suspended on Render reads Suspended, with the reason, in place of Live. Its logs open on the last 30 days, the most Render returns, in place of an error.
+- **Board:** A picked due date shows and saves at once. A High story says so on its card. Letting go of a story no longer leaves a gap in the column.
 - **Guide:** Guide sits in the left panel, with short steps for each role and answers by topic. The old tours, the Settings tab and their outdated branch names are gone.
 - **Pages:** Repeated and long text is shorter across the app, and the name is AlphaCI everywhere. Inbox shows a repeated message once, with a count.
 - **Projects:** Import adds existing GitHub repositories to a Project, several at once, without changing them. The Board, code and commits work straight away. Apply `20261227000000_connected_repositories.sql` before deploying.

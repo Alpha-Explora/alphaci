@@ -124,13 +124,14 @@ export interface CardNote {
 }
 
 export function cardNote(
-  card: Pick<BoardCard, 'dueDate' | 'qaResult'>,
+  card: Pick<BoardCard, 'dueDate' | 'priority' | 'qaResult'>,
   stage: BoardStage,
   today: string,
 ): CardNote {
   const due = cardDue(card, stage, today);
   const failed = card.qaResult === 'failed';
   const plain = card.qaResult === 'accepted' ? ['Accepted'] : [];
+  if (card.priority === 'high' && stage !== 'done') plain.unshift('High');
   const texts = failed ? ['QA failed'] : [];
   if (due) (due.late ? texts : plain).push(due.text);
   return { plain, alert: { failed, texts } };
