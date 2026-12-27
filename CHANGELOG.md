@@ -18,6 +18,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 - **Hosting:** A service suspended on Render reads Suspended, with the reason, in place of Live. Its logs open on the last 30 days, the most Render returns, in place of an error.
 - **Board:** A picked due date shows and saves at once. A High story says so on its card. Letting go of a story no longer leaves a gap in the column.
 - **Projects:** Creating a repository takes three steps: Repository, Hosting and Review. Shared defaults and Generate YAML only are gone from the wizard.
+- **Hosting:** The wizard takes the uat and the Production value of each variable together. Production values for a Vercel app are now saved. They were dropped without a message.
 - **Hosting:** Adding a service is a short form, with build settings folded away. The provider follows the repository's stack, and setup errors show in red.
 - **Guide:** Guide sits in the left panel, with short steps for each role and answers by topic. The old tours, the Settings tab and their outdated branch names are gone.
 - **Pages:** Repeated and long text is shorter across the app, and the name is AlphaCI everywhere. Inbox shows a repeated message once, with a count.

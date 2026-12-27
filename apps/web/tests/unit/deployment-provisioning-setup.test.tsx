@@ -134,7 +134,7 @@ describe('DeploymentProvisioningSetup', () => {
     );
     expect(
       rendered.container.querySelector<HTMLInputElement>(
-        "input[aria-label='Variable value 1']",
+        "input[aria-label='uat value 1']",
       ),
     ).toHaveAttribute('type', 'password');
     expect(rendered.container.textContent).toContain(
@@ -181,17 +181,21 @@ describe('DeploymentProvisioningSetup', () => {
       }),
     );
 
-    const lane = rendered.container.querySelector<HTMLSelectElement>(
-      "select[aria-label='Provisioning environment']",
-    )!;
-    expect(
-      Array.from(lane.options).map((option) => option.textContent),
-    ).toEqual(['uat branch', 'Production']);
-    changeValue(lane, 'production');
+    changeValue(
+      rendered.container.querySelector<HTMLInputElement>(
+        "input[aria-label='Production value 1']",
+      )!,
+      'secret',
+    );
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         targets: [
-          expect.objectContaining({ env: [{ lane: 'production', vars: [] }] }),
+          expect.objectContaining({
+            env: [
+              { lane: 'preview', vars: [{ key: '', value: '' }] },
+              { lane: 'production', vars: [{ key: '', value: 'secret' }] },
+            ],
+          }),
         ],
       }),
     );

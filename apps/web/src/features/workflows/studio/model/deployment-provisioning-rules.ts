@@ -10,8 +10,6 @@ import type {
   RenderRuntime,
 } from '@/shared/api/contracts';
 
-export const lanes: EnvLane[] = ['preview', 'production'];
-
 export const renderRuntimeOptions: Array<{
   value: RenderRuntime;
   label: string;
@@ -92,31 +90,76 @@ export function updateTargetAt(
   };
 }
 
-export function updateEnvSet(
+export interface VariableRow {
+  key: string;
+  values: Record<EnvLane, string>;
+}
+
+export function blankVariableRow(): VariableRow {
+  return { key: '', values: { preview: '', production: '' } };
+}
+
+export function isBlankRow(row: VariableRow): boolean {
+  return !row.key && !row.values.preview && !row.values.production;
+}
+
+export function variableLanes(
   target: DeploymentProvisioningTargetRequest,
-  envSet: DeploymentProvisioningEnvSet,
+): EnvLane[] {
+  if (target.provider === 'render' && target.ownershipMode === 'byo') {
+    return [
+      activeBranch(target.branchName) === 'main' ? 'production' : 'preview',
+    ];
+  }
+  return ['preview', 'production'];
+}
+
+function laneVars(
+  target: DeploymentProvisioningTargetRequest,
+  lane: EnvLane,
+): DeploymentProvisioningEnvSet['vars'] {
+  return target.env?.find((envSet) => envSet.lane === lane)?.vars ?? [];
+}
+
+export function variableRows(
+  target: DeploymentProvisioningTargetRequest,
+): VariableRow[] {
+  const preview = laneVars(target, 'preview');
+  const production = laneVars(target, 'production');
+  const count = Math.max(1, preview.length, production.length);
+  return Array.from({ length: count }, (_, index) => ({
+    key: preview[index]?.key ?? production[index]?.key ?? '',
+    values: {
+      preview: preview[index]?.value ?? '',
+      production: production[index]?.value ?? '',
+    },
+  }));
+}
+
+export function withVariableRows(
+  target: DeploymentProvisioningTargetRequest,
+  rows: readonly VariableRow[],
 ): DeploymentProvisioningTargetRequest {
   return {
     ...target,
-    env: [envSet],
+    env: variableLanes(target).map((lane) => ({
+      lane,
+      vars: rows.map((row) => ({ key: row.key, value: row.values[lane] })),
+    })),
   };
 }
 
-export function updateEnvVar(
-  envSet: DeploymentProvisioningEnvSet,
-  index: number,
-  patch: Partial<{ key: string; value: string }>,
-): DeploymentProvisioningEnvSet {
-  const vars = [...envSet.vars];
-  const current = vars[index] ?? { key: '', value: '' };
-  vars[index] = { ...current, ...patch };
-  return { ...envSet, vars };
-}
-
-export function envVarsForDisplay(
-  envSet: DeploymentProvisioningEnvSet,
-): Array<{ key: string; value: string }> {
-  return envSet.vars.length > 0 ? envSet.vars : [{ key: '', value: '' }];
+export function variableReviewLines(
+  targets: readonly DeploymentProvisioningTargetRequest[],
+): string[] {
+  return targets.map((target) => {
+    const counts = variableLanes(target).map(
+      (lane) =>
+        `${variableLaneLabel(lane, target)} ${laneVars(target, lane).length || 'none'}`,
+    );
+    const prefix = targets.length > 1 ? `${targetKindLabel(target)} · ` : '';
+    return prefix + counts.join(' · ');
+  });
 }
 
 export function providerLabel(provider: CreatableEnvProvider): string {
@@ -268,9 +311,7 @@ export function variableLaneLabel(
   lane: EnvLane,
   target: DeploymentProvisioningTargetRequest,
 ): string {
-  return lane === 'production'
-    ? 'Production'
-    : `${activeBranch(target.branchName)} branch`;
+  return lane === 'production' ? 'Production' : activeBranch(target.branchName);
 }
 
 export function targetNameLabel(

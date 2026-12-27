@@ -1,16 +1,15 @@
 'use client';
 
 import type {
-  DeploymentProvisioningEnvSet,
   DeploymentProvisioningRequest,
   DeploymentProvisioningTargetRequest,
   EnvLane,
   ProviderConnection,
 } from '@/shared/api/contracts';
 import {
+  blankVariableRow,
   defaultProjectPlaceholder,
-  envVarsForDisplay,
-  lanes,
+  isBlankRow,
   providerLabel,
   targetFieldAriaLabel,
   targetKindLabel,
@@ -18,10 +17,12 @@ import {
   targetNameLabel,
   targetSummary,
   targetVarAriaLabel,
-  updateEnvSet,
-  updateEnvVar,
   updateTargetAt,
   variableLaneLabel,
+  variableLanes,
+  variableRows,
+  withVariableRows,
+  type VariableRow,
 } from '../model/deployment-provisioning-rules';
 
 interface DeploymentTargetCardProps {
@@ -192,62 +193,46 @@ function TargetVariables({
   targetIndex,
   value,
 }: Readonly<TargetEditProps>) {
-  const envSet: DeploymentProvisioningEnvSet = target.env?.[0] ?? {
-    lane: 'preview',
-    vars: [],
-  };
-  const vars = envVarsForDisplay(envSet);
-  const setEnv = (next: DeploymentProvisioningEnvSet) =>
-    onChange(updateTargetAt(value, targetIndex, updateEnvSet(target, next)));
+  const rows = variableRows(target);
+  const lanes = variableLanes(target);
+  const setRows = (next: VariableRow[]) =>
+    onChange(
+      updateTargetAt(value, targetIndex, withVariableRows(target, next)),
+    );
   return (
     <div className="wizard-target__variables">
-      <div className="wizard-target__variables-head">
-        <div className="wizard-target__variables-title">
-          <strong>Variables</strong>
-          <p className="wizard-field__hint">
-            Sent to {providerLabel(target.provider)} once. AlphaCI never stores
-            the values.
-          </p>
-        </div>
-        <label className="wizard-target__lane">
-          <span className="wizard-field__label">Applies to</span>
-          <select
-            aria-label={targetFieldAriaLabel(
-              'Provisioning environment',
-              targetIndex,
-            )}
-            value={envSet.lane}
-            onChange={(event) =>
-              setEnv({ ...envSet, lane: event.target.value as EnvLane })
-            }
-          >
-            {lanes.map((lane) => (
-              <option key={lane} value={lane}>
-                {variableLaneLabel(lane, target)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="wizard-target__variables-title">
+        <strong>Variables</strong>
+        <p className="wizard-field__hint">
+          Sent to {providerLabel(target.provider)} once. AlphaCI never stores
+          the values. Leave a value empty to add it later in Hosting.
+        </p>
       </div>
-
-      {vars.map((variable, variableIndex) => (
+      {rows.map((row, rowIndex) => (
         <TargetVarRow
-          key={`${target.slot}-${targetIndex}-${variableIndex}`}
-          envSet={envSet}
-          setEnv={setEnv}
+          key={`${target.slot}-${targetIndex}-${rowIndex}`}
+          lanes={lanes}
+          onChange={(next) =>
+            setRows(
+              rows.map((item, index) => (index === rowIndex ? next : item)),
+            )
+          }
+          onRemove={
+            rows.length === 1 && isBlankRow(row)
+              ? null
+              : () => setRows(rows.filter((_, index) => index !== rowIndex))
+          }
+          row={row}
+          rowIndex={rowIndex}
+          target={target}
           targetIndex={targetIndex}
-          variable={variable}
-          variableIndex={variableIndex}
-          vars={vars}
         />
       ))}
       <div>
         <button
           type="button"
           className="ghost-button wizard-target__add"
-          onClick={() =>
-            setEnv({ ...envSet, vars: [...vars, { key: '', value: '' }] })
-          }
+          onClick={() => setRows([...rows, blankVariableRow()])}
         >
           Add variable
         </button>
@@ -257,81 +242,61 @@ function TargetVariables({
 }
 
 function TargetVarRow({
-  envSet,
-  setEnv,
+  lanes,
+  onChange,
+  onRemove,
+  row,
+  rowIndex,
+  target,
   targetIndex,
-  variable,
-  variableIndex,
-  vars,
 }: Readonly<{
-  envSet: DeploymentProvisioningEnvSet;
-  setEnv: (next: DeploymentProvisioningEnvSet) => void;
+  lanes: readonly EnvLane[];
+  onChange: (next: VariableRow) => void;
+  onRemove: (() => void) | null;
+  row: VariableRow;
+  rowIndex: number;
+  target: DeploymentProvisioningTargetRequest;
   targetIndex: number;
-  variable: { key: string; value: string };
-  variableIndex: number;
-  vars: Array<{ key: string; value: string }>;
 }>) {
+  const label = (base: string) =>
+    targetVarAriaLabel(base, targetIndex, rowIndex);
   return (
-    <div className="env-var-row wizard-target__var">
+    <div className="env-var-row wizard-target__var" data-lanes={lanes.length}>
       <label>
         <span>Key</span>
         <input
-          aria-label={targetVarAriaLabel(
-            'Variable key',
-            targetIndex,
-            variableIndex,
-          )}
-          value={variable.key}
+          aria-label={label('Variable key')}
+          value={row.key}
           onChange={(event) =>
-            setEnv(
-              updateEnvVar(envSet, variableIndex, {
-                key: event.target.value.toUpperCase(),
-              }),
-            )
+            onChange({ ...row, key: event.target.value.toUpperCase() })
           }
           placeholder="DATABASE_URL"
           autoComplete="off"
         />
       </label>
-      <label>
-        <span>Value</span>
-        <input
-          aria-label={targetVarAriaLabel(
-            'Variable value',
-            targetIndex,
-            variableIndex,
-          )}
-          type="password"
-          autoComplete="off"
-          value={variable.value}
-          onChange={(event) =>
-            setEnv(
-              updateEnvVar(envSet, variableIndex, {
-                value: event.target.value,
-              }),
-            )
-          }
-          placeholder="value"
-        />
-      </label>
+      {lanes.map((lane) => (
+        <label key={lane}>
+          <span>{variableLaneLabel(lane, target)} value</span>
+          <input
+            aria-label={label(`${variableLaneLabel(lane, target)} value`)}
+            type="password"
+            autoComplete="off"
+            value={row.values[lane]}
+            onChange={(event) =>
+              onChange({
+                ...row,
+                values: { ...row.values, [lane]: event.target.value },
+              })
+            }
+          />
+        </label>
+      ))}
       <button
         type="button"
         className="env-var-row__remove env-var-remove"
-        aria-label={targetVarAriaLabel(
-          'Remove variable',
-          targetIndex,
-          variableIndex,
-        )}
-        disabled={vars.length === 1 && !variable.key && !variable.value}
-        onClick={() => {
-          const nextVars = vars.filter(
-            (_, currentIndex) => currentIndex !== variableIndex,
-          );
-          setEnv({
-            ...envSet,
-            vars: nextVars.length ? nextVars : [{ key: '', value: '' }],
-          });
-        }}
+        aria-label={label('Remove variable')}
+        disabled={onRemove === null}
+        onClick={() => onRemove?.()}
       >
         <svg
           width="11"

@@ -996,7 +996,7 @@ describe('WorkflowBuilder project setup', () => {
     );
     changeValue(
       container.querySelector<HTMLInputElement>(
-        "input[aria-label='Variable value 1']",
+        "input[aria-label='uat value 1']",
       )!,
       'postgres://db',
     );
@@ -1044,7 +1044,7 @@ describe('WorkflowBuilder project setup', () => {
     );
     changeValue(
       container.querySelector<HTMLInputElement>(
-        "input[aria-label='Variable value 1']",
+        "input[aria-label='uat value 1']",
       )!,
       'secret',
     );

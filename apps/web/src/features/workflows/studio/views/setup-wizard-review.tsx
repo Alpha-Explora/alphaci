@@ -6,6 +6,7 @@ import {
   environmentPathLine,
   hostingReviewLines,
 } from '../model/hosting-choice-rules';
+import { variableReviewLines } from '../model/deployment-provisioning-rules';
 import { reviewProjectLabel } from '../model/project-name-rules';
 import {
   pipelineSummary,
@@ -48,12 +49,15 @@ export function SetupWizardReview({
 }: Readonly<WizardStepProps>) {
   const owner = githubOrgLogin(github.allRepositoriesAccount?.accountLogin);
   const stack = reviewStackLines(projectCatalog, form);
+  const hostedTargets = envProvisioningEnabled
+    ? deploymentProvisioning.hostedPayload.targets
+    : [];
+  const variables =
+    hosting.choice === 'hosted' ? variableReviewLines(hostedTargets) : [];
   const hostingLines = hostingReviewLines({
     choice: hosting.choice,
     environments: form.environments,
-    hostedTargets: envProvisioningEnabled
-      ? deploymentProvisioning.hostedPayload.targets
-      : [],
+    hostedTargets,
     layout: hosting.layout,
     repoName: form.repoName,
   });
@@ -93,6 +97,11 @@ export function SetupWizardReview({
         <ReviewRow label="Hosting" details={hostingLines.details}>
           {hostingLines.heading}
         </ReviewRow>
+        {variables.length ? (
+          <ReviewRow label="Variables" details={variables.slice(1)}>
+            {variables[0]}
+          </ReviewRow>
+        ) : null}
       </dl>
     </section>
   );

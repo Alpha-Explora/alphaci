@@ -26,7 +26,8 @@ function WizardProgressStep({
   ready: readonly boolean[];
 }>) {
   const active = index === activeStep;
-  const complete = index < activeStep || (index < furthestStep && ready[index]);
+  const complete =
+    !active && (index < activeStep || (index < furthestStep && ready[index]));
   const activeClass = active ? ' is-active' : '';
   const completeClass = complete ? ' is-complete' : '';
 
