@@ -32,7 +32,7 @@ const mockedJobLog = getProjectJobLog as jest.MockedFunction<
 >;
 
 const NO_ACCESS =
-  "ALPHACI can't read this log: its GitHub connection has no access to Actions logs for this repository. Ask an admin to check the GitHub App's Actions permission.";
+  "AlphaCI can't read this log: its GitHub connection has no access to Actions logs for this repository. Ask an admin to check the GitHub App's Actions permission.";
 const EXPIRED = 'This log has expired (GitHub keeps logs for 90 days).';
 
 function report(

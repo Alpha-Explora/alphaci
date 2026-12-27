@@ -135,7 +135,6 @@ function RepoShapeFieldset({
   const shapes = projectCatalog.allRepoShapes.filter(isOfferedRepoShape);
   return (
     <fieldset
-      data-tour="repo-shape"
       style={{
         border: 'none',
         margin: '0 0 1.5rem',

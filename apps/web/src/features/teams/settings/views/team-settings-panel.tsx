@@ -129,9 +129,7 @@ function TeamLeadSettings({ vm }: Readonly<{ vm: TeamSettingsViewModel }>) {
     <section className="team-settings__block">
       <h4>Lead</h4>
       <p className="team-settings__lede">
-        A team keeps exactly one Lead. Transferring hands it to another member
-        and makes you a Delegated lead — the only way to change who owns a team
-        without deleting it.
+        A team has one Lead. You become a Delegated lead.
       </p>
       {body}
     </section>
@@ -144,8 +142,8 @@ function TeamArchiveSettings({ vm }: Readonly<{ vm: TeamSettingsViewModel }>) {
       <h4>{vm.archived ? 'Reopen' : 'Archive'}</h4>
       <p className="team-settings__lede">
         {vm.archived
-          ? 'This team is archived. Reopening restores it everywhere.'
-          : 'Archiving hides the team without deleting anything. Its repositories stay on GitHub and it can be reopened.'}
+          ? 'This team is archived.'
+          : 'Hides the team. You can reopen it.'}
       </p>
       <div className="team-settings__actions">
         <button
@@ -179,9 +177,8 @@ function TeamDangerZone({
       <div>
         <strong>Delete this team</strong>
         <p>
-          Removes the team and its membership. Its repositories stay on GitHub,
-          but the projects end up belonging to no team and stop being listed —
-          move them to another team first.
+          Move its projects to another team first, or they stop being listed.
+          Repositories stay on GitHub.
         </p>
       </div>
       <button type="button" className="hier-btn-danger" onClick={vm.openDelete}>

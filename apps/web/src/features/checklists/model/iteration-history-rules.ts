@@ -65,5 +65,4 @@ export function historySignoffLabel(
 export const HISTORY_EMPTY_TEXT =
   'No versions yet. Version 1 appears here once the Project has requirements.';
 
-export const HISTORY_INTRO =
-  'Every version of this Project. A delivered one is read-only: its checklist and QA results exactly as QA signed them off.';
+export const HISTORY_INTRO = 'Delivered versions are read-only.';

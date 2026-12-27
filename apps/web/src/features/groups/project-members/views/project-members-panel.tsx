@@ -299,7 +299,7 @@ function removalEffect(
   if (member.memberKind === 'qa')
     return "They leave this Project's QA. Nothing changes on GitHub.";
   return syncLive
-    ? 'ALPHACI removes their GitHub Write on the repositories created in this Project.'
+    ? 'AlphaCI removes their GitHub Write on the repositories created in this Project.'
     : 'Live GitHub sync is off, so no GitHub access was granted and nothing changes on GitHub.';
 }
 

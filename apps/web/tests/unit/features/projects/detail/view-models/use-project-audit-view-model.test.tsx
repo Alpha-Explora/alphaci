@@ -182,7 +182,7 @@ describe('useProjectAuditViewModel: GitHub activity', () => {
       await vm().syncNow();
     });
     expect(vm().syncError).toBe(
-      "GitHub needs you to sign in again before ALPHACI can sync this repository's GitHub activity.",
+      "GitHub needs you to sign in again before AlphaCI can sync this repository's GitHub activity.",
     );
     expect(vm().syncSignInHref).toBe('/login?next=/projects/p1');
     expect(repo.audit).toHaveBeenCalledTimes(1);

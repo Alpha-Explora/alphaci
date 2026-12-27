@@ -1,5 +1,6 @@
 'use client';
 
+import { WORKING_BRANCH } from '@/shared/api/pipeline-branches';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -139,7 +140,7 @@ function deploymentRouteLabel(
     default:
       return target.ownershipMode === 'byo'
         ? 'Customer managed'
-        : 'Archived ALPHACI-managed';
+        : 'Archived AlphaCI-managed';
   }
 }
 
@@ -492,8 +493,8 @@ function ExistingRepoResultView({
         }}
       >
         Workflow committed to <code>{existingRepoResult.workflowPath}</code> on
-        the repository&apos;s default branch. Push to <code>test</code> to
-        trigger your first CI run.
+        the repository&apos;s default branch. Push to{' '}
+        <code>{WORKING_BRANCH}</code> to start the first run.
       </p>
     </motion.div>
   );
@@ -586,8 +587,8 @@ function CreatedProjectResultView({
         }}
       >
         Workflow committed to <code>{setupResult.workflowPath}</code> on{' '}
-        <code>main</code>. Push to <code>test</code> to trigger your first CI
-        run.
+        <code>main</code>. Push to <code>{WORKING_BRANCH}</code> to start the
+        first run.
       </p>
     </motion.div>
   );

@@ -54,7 +54,7 @@ it('lists legacy hosts with where they deploy and how to move them', async () =>
   expect(item).toContain('rack-a');
   expect(item).toContain('acme/api · uat');
   expect(item).toContain('aoh_');
-  expect(container.textContent).toContain('assign it to the same environment');
+  expect(container.textContent).toContain('add it as a host above');
   expect(listLegacyHosts).toHaveBeenCalledWith(
     'workspace-1',
     expect.any(AbortSignal),

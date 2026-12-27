@@ -2,8 +2,6 @@
 
 import type { ReactNode } from 'react';
 
-import type { useAuthSession } from '@/features/auth/session';
-
 import {
   SECTION_LABELS,
   type SettingsSection as SectionId,
@@ -11,14 +9,10 @@ import {
 import {
   AlertTriangleIcon,
   AppearanceIcon,
-  BookOpenIcon,
   GithubIcon,
   UserIcon,
 } from './settings-chrome';
 import { settingsSidebarStyle } from './settings-layout';
-import { SettingsUserAvatar } from './settings-user-avatar';
-
-type SettingsSession = ReturnType<typeof useAuthSession>['session'];
 
 function TeamIcon({ size = 14 }: Readonly<{ size?: number }>) {
   return (
@@ -53,7 +47,6 @@ function sectionIcon(sec: SectionId): ReactNode {
   if (sec === 'team') return <TeamIcon size={14} />;
   if (sec === 'appearance') return <AppearanceIcon size={14} />;
   if (sec === 'connections') return <GithubIcon size={14} />;
-  if (sec === 'guide') return <BookOpenIcon size={14} />;
   return <AlertTriangleIcon size={14} />;
 }
 
@@ -82,13 +75,11 @@ function SettingsNavButton({
 }
 
 export function SettingsSidebar({
-  session,
   isCompactLayout,
   sections,
   activeSection,
   onSelectSection,
 }: Readonly<{
-  session: SettingsSession;
   isCompactLayout: boolean;
   sections: readonly SectionId[];
   activeSection: SectionId;
@@ -100,44 +91,6 @@ export function SettingsSidebar({
       aria-label="Settings sections"
       style={settingsSidebarStyle(isCompactLayout)}
     >
-      <div
-        className="settings-sidebar-profile"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          paddingBottom: '0.85rem',
-          marginBottom: '0.5rem',
-        }}
-      >
-        <div
-          style={{
-            position: 'relative',
-            borderRadius: '50%',
-            padding: '1.5px',
-            background:
-              'linear-gradient(135deg, var(--brand), var(--accent-violet))',
-            flexShrink: 0,
-          }}
-        >
-          <SettingsUserAvatar session={session} size={36} fontSize="0.9rem" />
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {session?.user.name ?? session?.user.login ?? 'Account'}
-          </p>
-        </div>
-      </div>
-
       {sections.map((sec) => (
         <SettingsNavButton
           key={sec}

@@ -202,7 +202,7 @@ function WorkflowSettingsFields({
       <label>
         <dt>
           Service path
-          <HelpTip text="The folder inside the repository where this service's code lives. Used to scope which files trigger this workflow and where build commands run." />
+          <HelpTip text="The folder this service's code is in. Changes there start the pipeline." />
         </dt>
         <input
           aria-label="Service path"
@@ -238,7 +238,7 @@ function CoverageThresholdField({
     <label>
       <dt>
         Coverage threshold
-        <HelpTip text="The minimum percentage of code that unit tests must exercise. Pipeline runs fail the Quality stage if coverage drops below this number." />
+        <HelpTip text="Quality fails when unit tests cover less code than this." />
       </dt>
       <select
         aria-label="Coverage threshold"
@@ -276,7 +276,7 @@ function CentralWorkflowRefField({
     <label>
       <dt>
         Central workflow ref
-        <HelpTip text="The tag of Alpha-Explora/alphaci-workflow that this project's pipeline is pinned to. It supplies the reusable gated-stage logic — Access, Quality, Package — that every generated workflow calls into. Options are the real tags published on that repo." />
+        <HelpTip text="The AlphaCI workflow version this repository uses." />
       </dt>
       <select
         aria-label="Central workflow ref"

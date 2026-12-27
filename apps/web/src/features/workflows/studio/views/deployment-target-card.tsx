@@ -96,7 +96,7 @@ function DeploymentTargetHeader({
 }>) {
   const ownership =
     ownershipMode === 'flowci_managed'
-      ? 'Centralized on ALPHACI'
+      ? 'Centralized on AlphaCI'
       : `Your ${providerLabel(target.provider)} account`;
   return (
     <div className="wizard-target__header">
@@ -243,7 +243,7 @@ function TargetVariables({
         <div className="wizard-target__variables-title">
           <strong>Target variables</strong>
           <p className="wizard-field__hint">
-            Values are sent during setup and are not stored by ALPHACI. They
+            Values are sent during setup and are not stored by AlphaCI. They
             override shared defaults with the same key.
           </p>
         </div>

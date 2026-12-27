@@ -97,7 +97,7 @@ describe('WorkspaceChecklistsSection', () => {
     );
     expect(container.textContent).toContain('No QA checklists yet');
     expect(container.textContent).toContain(
-      'Your Product owner writes them on each Project.',
+      'Your Product owner writes requirements on each Project.',
     );
     expect(linkNamed(container, 'Open Projects')).toBeUndefined();
   });

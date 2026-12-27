@@ -13,6 +13,7 @@ import {
   AdminIcon,
   ChecklistsIcon,
   DashboardIcon,
+  GuideNavIcon,
   HostsIcon,
   InboxIcon,
   PanelToggleIcon,
@@ -69,6 +70,13 @@ const MAIN_ITEMS: Record<SidebarMainItem, NavItem> = {
     icon: InboxIcon,
     isActive: (p) => p === '/inbox',
   },
+};
+
+const GUIDE_ITEM: NavItem = {
+  href: '/guide',
+  label: 'Guide',
+  icon: GuideNavIcon,
+  isActive: (p) => p === '/guide',
 };
 
 const SETTINGS_ITEM: NavItem = {
@@ -188,6 +196,7 @@ export function AppSidebar({
         {guest ? null : (
           <>
             <span className="sidebar-divider" aria-hidden="true" />
+            <SidebarLink item={GUIDE_ITEM} {...link} />
             <SidebarLink item={SETTINGS_ITEM} {...link} />
           </>
         )}

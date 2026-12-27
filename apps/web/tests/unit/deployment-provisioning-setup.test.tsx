@@ -102,7 +102,7 @@ describe('DeploymentProvisioningSetup', () => {
       ),
     ).toBeNull();
     expect(rendered.container.textContent).toContain('Render backend');
-    expect(rendered.container.textContent).toContain('Centralized on ALPHACI');
+    expect(rendered.container.textContent).toContain('Centralized on AlphaCI');
     expect(
       rendered.container.querySelector<HTMLInputElement>(
         "input[aria-label='Provider project name']",
@@ -136,7 +136,7 @@ describe('DeploymentProvisioningSetup', () => {
       ),
     ).toHaveAttribute('type', 'password');
     expect(rendered.container.textContent).toContain(
-      'Values are sent during setup and are not stored by ALPHACI.',
+      'Values are sent during setup and are not stored by AlphaCI.',
     );
 
     rendered.unmount();
@@ -363,7 +363,7 @@ describe('DeploymentProvisioningSetup', () => {
     expect(rendered.container.textContent).toContain('Backend service');
     expect(rendered.container.textContent).toContain('Frontend app');
     expect(rendered.container.textContent).toContain(
-      "ALPHACI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
+      "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
     );
     expect(rendered.container.textContent).toContain(
       'Vercel deployment secrets are installed automatically after the project is created.',

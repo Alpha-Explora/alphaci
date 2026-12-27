@@ -77,7 +77,7 @@ export function memberDisplayName(
 }
 
 export const QA_ACCESS_NOTE =
-  'QA Team get no GitHub write access. They run Playwright in QA Studio through ALPHACI.';
+  'QA Team get no GitHub write access. They run Playwright in QA Studio through AlphaCI.';
 
 export const STUB_SYNC_NOTE =
   'GitHub access is granted once live GitHub sync is switched on.';

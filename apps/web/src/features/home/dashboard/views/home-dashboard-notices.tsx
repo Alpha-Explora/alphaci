@@ -40,7 +40,7 @@ export function GuestPreviewBanner() {
           fontSize: '0.88rem',
         }}
       >
-        You are viewing ALPHACI in preview mode. Sign up to unlock all features.
+        You are viewing AlphaCI in preview mode. Sign up to unlock all features.
       </p>
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <Link

@@ -96,7 +96,7 @@ interface FlowExplainerProps {
 
 export function FlowExplainer({
   variant = 'full',
-  heading = 'How ALPHACI works',
+  heading = 'How AlphaCI works',
   className,
 }: FlowExplainerProps) {
   const reduced = useReducedMotion();

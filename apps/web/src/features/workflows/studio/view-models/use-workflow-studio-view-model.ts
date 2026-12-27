@@ -26,8 +26,6 @@ import { useProjectOptionsCatalog } from './use-project-options-catalog';
 import { useProvisionedProjects } from './use-provisioned-projects';
 import { useWorkflowCatalog } from './use-workflow-catalog';
 import { useWorkflowHistory } from './use-workflow-history';
-import { useOnboardingTour } from './use-onboarding-tour';
-import { useCurrentProjectsTour } from './use-current-projects-tour';
 import { useCreateTarget } from './use-create-target';
 import { useTeamProjectOptions } from './use-team-project-options';
 import { useWizardHosting } from './use-wizard-hosting';
@@ -59,9 +57,8 @@ import {
 export function useWorkflowStudioViewModel(options: {
   guest: boolean;
   session: import('@/features/auth/session').AuthSession | null | undefined;
-  onboardingCompleted?: boolean;
 }) {
-  const { guest, session, onboardingCompleted } = options;
+  const { guest, session } = options;
 
   const router = useRouter();
   const pathname = usePathname();
@@ -140,20 +137,6 @@ export function useWorkflowStudioViewModel(options: {
   });
   const { deploymentProvisioning, hosting, renderVariablesMissing } =
     wizardHosting;
-
-  const { startTour } = useOnboardingTour({
-    session: session ?? null,
-    guest,
-    isSetupTabActive: activeView === 'setup',
-    onboardingCompleted,
-  });
-
-  const { startTour: startCurrentProjectsTour } = useCurrentProjectsTour({
-    session: session ?? null,
-    guest,
-    isCurrentTabActive: activeView === 'current',
-    onboardingCompleted,
-  });
 
   useEffect(() => {
     if (guest) return;
@@ -506,8 +489,6 @@ export function useWorkflowStudioViewModel(options: {
     onpremHosting,
     hosting,
     github,
-    startTour,
-    startCurrentProjectsTour,
   };
 }
 

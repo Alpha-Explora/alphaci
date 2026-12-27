@@ -282,7 +282,7 @@ export function mergeAllConfirmText(
   pending: ReadonlyArray<Pick<CoveredRepository, 'repoFullName'>>,
 ): string {
   const names = pending.map((repository) => repository.repoFullName).join(', ');
-  return `Merge uat into main in every repository of ${projectName} that is not in main yet (${names}), one after another, with your GitHub account. ALPHACI keeps going if one fails, and the version is delivered when the last one lands.`;
+  return `Merge uat into main in every repository of ${projectName} that is not in main yet (${names}), one after another, with your GitHub account. AlphaCI keeps going if one fails, and the version is delivered when the last one lands.`;
 }
 
 const CODE_KINDS: Record<string, MergeAllErrorKind> = {
@@ -324,7 +324,7 @@ function copyFor(kind: MergeAllErrorKind, cause: unknown): string {
   if (kind === 'reauth') {
     return errorStatus(cause) === 401
       ? 'Your session has ended. Sign in again to merge.'
-      : 'GitHub needs you to sign in again before ALPHACI can merge for you.';
+      : 'GitHub needs you to sign in again before AlphaCI can merge for you.';
   }
   return (
     FIXED_COPY[kind] ??

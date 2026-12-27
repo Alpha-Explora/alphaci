@@ -167,7 +167,7 @@ export function DeleteProjectDialog({
       open={folder !== null}
       onClose={vm.close}
       title={folder ? `Delete ${folder.name}?` : 'Delete Project'}
-      description="This cannot be undone. Every repository inside this Project is removed from ALPHACI."
+      description="This cannot be undone. Every repository inside this Project is removed from AlphaCI."
     >
       {folder ? (
         <form onSubmit={handleSubmit} noValidate>

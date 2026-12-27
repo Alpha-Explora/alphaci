@@ -87,7 +87,7 @@ function HostingChoiceField({
   const noteId = useId();
   const unavailable = hosting.options.find((option) => option.reason);
   return (
-    <fieldset className="wizard-hosting" data-tour="hosting">
+    <fieldset className="wizard-hosting">
       <legend className="wizard-field__label">Hosting</legend>
       <div className="wizard-segmented">
         {hosting.options.map((option) => (
@@ -120,7 +120,7 @@ function HostingChoiceField({
 function DefaultHostingNote() {
   return (
     <p className="wizard-notice" role="status">
-      ALPHACI sets up its default Render or Vercel target for this stack.
+      AlphaCI sets up its default Render or Vercel target for this stack.
     </p>
   );
 }

@@ -28,7 +28,7 @@ const dashDisplayFont = Outfit({
   weight: ['400', '500', '600', '700', '800'],
 });
 
-const siteTitle = instanceLabel() ?? 'ALPHACI CI/CD Platform';
+const siteTitle = instanceLabel() ?? 'AlphaCI CI/CD Platform';
 
 export const metadata: Metadata = {
   title: {

@@ -1203,7 +1203,7 @@
   margin: 16mm 14mm 18mm;
 
   @bottom-left {
-    content: 'ALPHACI · QA Report';
+    content: 'AlphaCI · QA Report';
     font-size: 8pt;
     color: var(--print-ink-muted);
   }

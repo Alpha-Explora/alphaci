@@ -17,7 +17,7 @@ export function browserTestsLead(
   if (own > 0) {
     const files =
       own === 1 ? '1 browser test file' : `${String(own)} browser test files`;
-    return `Your ${files} on ${branch} run in the Verify stage. ALPHACI's standard checks are not added yet:`;
+    return `Your ${files} on ${branch} run in the Verify stage. AlphaCI's standard checks are not added yet:`;
   }
   return `The Verify stage runs these against the deployed site. Missing on ${branch}:`;
 }
@@ -174,7 +174,7 @@ const MESSAGES: Readonly<
   >
 > = {
   reauth:
-    'GitHub needs you to sign in again before ALPHACI can open this pull request.',
+    'GitHub needs you to sign in again before AlphaCI can open this pull request.',
   forbidden:
     'Only Developers, Product owners and admins can add browser tests.',
   'write-forbidden':

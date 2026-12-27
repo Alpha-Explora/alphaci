@@ -124,7 +124,7 @@ describe('the Project view: no repositories for Product owners and the QA Team',
       ]),
     ).toEqual([
       "The Project's code on uat changed since QA signed it off.",
-      "ALPHACI could not read the Project's uat build. Try again in a moment.",
+      "AlphaCI could not read the Project's uat build. Try again in a moment.",
       'Latest sign-off is Rejected',
     ]);
   });

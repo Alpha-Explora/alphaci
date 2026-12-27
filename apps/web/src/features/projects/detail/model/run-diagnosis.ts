@@ -40,7 +40,7 @@ export function diagnoseRunWithoutJobs(run: RunDiagnosisInput): RunDiagnosis {
     return {
       title: 'The workflow was rejected before it ran',
       message:
-        'This run finished without starting a single job, which means GitHub refused the workflow file itself. The usual causes are a referenced workflow it cannot resolve, a secret the called workflow does not declare, or invalid YAML. Nothing ran, so there are no logs to show here; a team lead should check the workflow file.',
+        'GitHub refused the workflow file, so nothing ran and there is no log. Ask an admin to check the file.',
       isFailure: true,
     };
   }

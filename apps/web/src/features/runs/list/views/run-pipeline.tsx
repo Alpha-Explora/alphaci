@@ -71,25 +71,25 @@ function fallbackStageMessage(stage: StageReport): FriendlyMessage {
       access: {
         title: 'Access check failed before details were reported',
         detail:
-          'ALPHACI received the failed result but GitHub did not provide the failed job output for this commit.',
+          'AlphaCI received the failed result but GitHub did not provide the failed job output for this commit.',
         hint: 'Open the GitHub workflow, fix the first failed access step, then re-run. Check the ALPHACI_TOKEN secret and GitHub App repository access first.',
       },
       quality: {
         title: 'Quality check failed before details were reported',
         detail:
-          'ALPHACI received the failed result but GitHub did not provide test, lint, typecheck, or scan details for this commit.',
-        hint: 'Open the GitHub workflow, fix the first failed quality step, then re-run. New ALPHACI workflows report the failed job name here automatically.',
+          'AlphaCI received the failed result but GitHub did not provide test, lint, typecheck, or scan details for this commit.',
+        hint: 'Open the GitHub workflow, fix the first failed quality step, then re-run. New AlphaCI workflows report the failed job name here automatically.',
       },
       package: {
         title: 'Build or package check failed before details were reported',
         detail:
-          'ALPHACI received the failed result but GitHub did not provide the failed build step for this commit.',
+          'AlphaCI received the failed result but GitHub did not provide the failed build step for this commit.',
         hint: 'Open the GitHub workflow, fix the first failed build or package step, then re-run the workflow.',
       },
       verify: {
         title: 'The deployed service failed its API checks',
         detail:
-          'ALPHACI received the failed result but GitHub did not provide the failing request or assertion for this commit.',
+          'AlphaCI received the failed result but GitHub did not provide the failing request or assertion for this commit.',
         hint: 'Check the deployment answered at all before reading the code: an environment that never started fails every request the same way.',
       },
     };

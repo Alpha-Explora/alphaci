@@ -1,197 +1,163 @@
-/**
- * The /guide walkthrough surface: step rail, panels and callouts.
- * 
- * Extracted from globals.css one surface at a time; see src/features/README.md.
- */
+/** The signed-in guide: role switch, numbered steps, topics. */
 
-/* ── Guide / Manual page ─────────────────────────────────────────────────────── */
+.guide-roles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  margin-bottom: 1.5rem;
+  padding: 0.25rem;
+  border-radius: 0.65rem;
+  background: var(--layer-1);
+}
 
-.guide-layout {
+.guide-roles button {
+  min-height: 2.25rem;
+  padding: 0.35rem 1rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.guide-roles button[aria-pressed='true'] {
+  background: var(--layer-0);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.guide-columns {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 2rem;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0.5rem var(--layout-gutter) 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  gap: 3rem;
   align-items: start;
 }
 
-.guide-toc {
-  position: sticky;
-  top: 1rem;
-  display: flex;
-  flex-direction: column;
+.guide h2 {
+  margin: 0 0 0.75rem;
+  color: var(--text-primary);
+  font-size: 1.1rem;
 }
 
-.guide-toc-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.55));
-  margin-bottom: 0.6rem;
-}
-
-.guide-toc ul {
-  list-style: none;
+.guide-steps {
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.12rem;
-  border-left: 1px solid var(--border-strong, rgba(255, 255, 255, 0.1));
-}
-
-.guide-toc a:not(.primary-button) {
-  display: block;
-  padding: 0.38rem 0.7rem;
-  font-size: 0.84rem;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.62));
-  text-decoration: none;
-  border-left: 2px solid transparent;
-  margin-left: -1px;
-  transition:
-    color 0.18s ease,
-    border-color 0.18s ease,
-    background 0.18s ease;
-  border-radius: 0 0.3rem 0.3rem 0;
-}
-
-.guide-toc a:not(.primary-button):hover,
-.guide-toc a:not(.primary-button):focus-visible {
-  color: var(--text-primary);
-  border-left-color: var(--brand);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.guide-prose {
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.78));
-}
-
-.guide-prose p {
-  margin: 0 0 0.7rem;
-}
-
-.guide-prose p:last-child {
-  margin-bottom: 0;
-}
-
-.guide-prose ul,
-.guide-prose ol {
-  margin: 0.2rem 0 0.7rem;
-  padding-left: 1.2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.32rem;
-}
-
-.guide-prose li {
-  padding-left: 0.15rem;
-}
-
-.guide-prose strong {
-  color: var(--text-primary);
-  font-weight: 650;
-}
-
-.guide-prose code {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.82em;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.08));
-  border-radius: 0.3rem;
-  padding: 0.06rem 0.36rem;
-  color: var(--text-primary);
-}
-
-.guide-code {
-  margin: 0.2rem 0 0;
-  padding: 0.9rem 1rem;
-  background: color-mix(in srgb, var(--tint-shade-deep) 55%, transparent);
-  border: 1px solid var(--border-strong, rgba(255, 255, 255, 0.1));
-  border-radius: 0.55rem;
-  overflow-x: auto;
-}
-
-.guide-code code {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 0.82rem;
-  line-height: 1.6;
-  color: var(--text-primary);
-  white-space: pre;
-}
-
-.guide-callout {
-  margin-top: 1rem;
-  padding: 0.8rem 1rem;
-  border-radius: 0.55rem;
-  font-size: 0.88rem;
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--brand) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent);
-}
-
-.guide-faq-item {
-  border-bottom: 1px solid var(--border-strong, rgba(255, 255, 255, 0.08));
-  padding: 0.6rem 0;
-}
-
-.guide-faq-item:last-child {
-  border-bottom: none;
-}
-
-.guide-faq-item summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
   list-style: none;
+}
+
+.guide-step {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 1rem;
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.guide-faq-item summary::before {
-  content: '+';
-  display: inline-flex;
-  width: 1rem;
-  justify-content: center;
+.guide-step__number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  border-radius: 50%;
   color: var(--brand);
+  font-size: 0.8rem;
   font-weight: 700;
-  transition: transform 0.2s ease;
 }
 
-.guide-faq-item[open] summary::before {
-  content: '\2212';
+.guide-step__text {
+  display: grid;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
 }
 
-.guide-faq-item summary::-webkit-details-marker {
+.guide-step__text strong {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.guide-step__place {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+a.guide-step__place {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.guide-step__place:hover {
+  text-decoration: underline;
+}
+
+.guide-topics {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.guide-topics details {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.guide-topics summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.guide-topics summary::-webkit-details-marker {
   display: none;
 }
 
-@media (max-width: 860px) {
-  .guide-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
+.guide-topics summary::after {
+  color: var(--text-muted);
+  content: '+';
+}
 
-  .guide-toc {
-    position: static;
-    top: auto;
+.guide-topics details[open] summary::after {
+  content: '−';
+}
+
+.guide-topics ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0 0 1rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .guide-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
   }
 }
 
-/* ── Moved from globals.css ───────────────────────────────────────────────
-   Assigned by which components use these classes rather than by name prefix.
-   Appended, so they keep their original order relative to one another. */
+@media (max-width: 560px) {
+  .guide-step {
+    flex-wrap: wrap;
+  }
 
-/* ── Section cards ─────────────────────────────────────────────────────── */
-.section-card {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
+  .guide-step__text {
+    flex: 1;
+  }
+
+  .guide-step__place {
+    width: 100%;
+    margin-left: 2.65rem;
+  }
 }

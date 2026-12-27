@@ -105,7 +105,7 @@ function DeleteProjectIdle({ onStart }: Readonly<{ onStart: () => void }>) {
             color: 'var(--text-secondary)',
           }}
         >
-          Disconnect this project from ALPHACI. You can optionally delete the
+          Disconnect this project from AlphaCI. You can optionally delete the
           GitHub repository, its Render/Vercel deployments and its SonarCloud
           project.
         </p>
@@ -226,7 +226,7 @@ function DeleteProjectConfirm({
             color: 'var(--text-muted)',
           }}
         >
-          The project will be disconnected from ALPHACI. The GitHub repository,
+          The project will be disconnected from AlphaCI. The GitHub repository,
           deployments and SonarCloud project are kept unless you opt in below.
         </p>
       </div>

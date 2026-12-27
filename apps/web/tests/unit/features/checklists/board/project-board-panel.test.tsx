@@ -224,7 +224,7 @@ describe('reading the board', () => {
     await mount(
       projectBoard({ cards: [], features: [], permissions: MANAGER }),
     );
-    await settle(() => button('import stories from a file').click());
+    await settle(() => button('import stories').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       'Download the template',
     );

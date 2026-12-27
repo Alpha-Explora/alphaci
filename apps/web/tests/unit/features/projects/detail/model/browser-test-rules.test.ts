@@ -171,7 +171,7 @@ describe('an add that failed', () => {
       expect(browserTestsError(cause, 'p 1')).toEqual({
         kind: 'reauth',
         message:
-          'GitHub needs you to sign in again before ALPHACI can open this pull request.',
+          'GitHub needs you to sign in again before AlphaCI can open this pull request.',
         pullRequestNumber: null,
         signInHref: '/login?next=/projects/p%201',
       });

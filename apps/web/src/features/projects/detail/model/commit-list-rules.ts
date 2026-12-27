@@ -125,7 +125,7 @@ export function branchOptions(
     : promotion;
 }
 
-export const ALPHACI_SETUP_LABEL = 'ALPHACI setup';
+export const ALPHACI_SETUP_LABEL = 'AlphaCI setup';
 
 export function commitsEmptyMessage(branch: string | null): string {
   return branch ? `No commits on ${branch} yet.` : 'No commits yet.';

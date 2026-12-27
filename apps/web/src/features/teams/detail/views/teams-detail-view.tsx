@@ -6,7 +6,7 @@ import { legacyTeamsRedirect } from '../../model/teams-rules';
 import { TeamMembersPanel } from './team-members-panel';
 
 const HEADING: TeamPageHeading = {
-  title: (team) => (team ? `Members · ${team.name}` : 'Teams'),
+  title: (team) => (team ? 'Members' : 'Teams'),
 };
 
 export function TeamsDetailView() {

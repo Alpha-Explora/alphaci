@@ -310,7 +310,7 @@ function HostingEmptyState({ project, vm }: TabProps) {
         Host this repository
       </h3>
       <p className="hosting-quiet">
-        Connect one hosting service and ALPHACI deploys this repository from
+        Connect one hosting service and AlphaCI deploys this repository from
         Git:
       </p>
       <ul className="hosting-empty__points">

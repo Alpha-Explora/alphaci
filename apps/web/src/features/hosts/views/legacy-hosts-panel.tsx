@@ -25,11 +25,8 @@ export function LegacyHostsPanel({ workspaceId }: { workspaceId: string }) {
         <div>
           <h2 className="hosts__title">Legacy hosts</h2>
           <p className="hosts-muted">
-            These machines were registered with a project token. They still
-            receive releases, but new ones can no longer be registered this way.
-            To move one, add the machine as a host above, then assign it to the
-            same environment in the project’s Hosting tab. The assignment
-            replaces the token registration.
+            Still receiving releases. To move one, add it as a host above and
+            assign it in the project’s Hosting tab.
           </p>
         </div>
       </header>

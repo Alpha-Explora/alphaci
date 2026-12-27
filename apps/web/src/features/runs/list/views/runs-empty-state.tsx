@@ -23,11 +23,7 @@ export function RunsEmptyState() {
 
       <div>
         <h2>No pipeline runs yet</h2>
-        <p>
-          Push a commit to a connected repository to see your pipeline results
-          here. Each run shows exactly what passed, what failed, and how to fix
-          it.
-        </p>
+        <p>Push a commit to see results here.</p>
       </div>
 
       <Link

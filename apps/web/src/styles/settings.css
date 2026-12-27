@@ -574,3 +574,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.settings-sign-out {
+  min-height: 2.25rem;
+  padding: 0.35rem 1rem;
+  font-size: 0.85rem;
+}

@@ -14,7 +14,6 @@ import { SettingsAccountSection } from './settings-account-section';
 import { SettingsAppearanceSection } from './settings-appearance-section';
 import { SettingsConnectionsSection } from './settings-connections-section';
 import { SettingsDangerSection } from './settings-danger-section';
-import { SettingsGuideSection } from './settings-guide-section';
 import { SettingsTeamSection } from './settings-team-section';
 import { settingsContentStyle, settingsLayoutStyle } from './settings-layout';
 import { SettingsSidebar } from './settings-sidebar';
@@ -45,10 +44,8 @@ export function SettingsContent({
   onDeleted: () => void;
   initialSection?: SectionId;
 }>) {
-  const { capabilities, clientCompositionEnabled, workspacesEnabled } =
-    useCapabilities();
+  const { capabilities, clientCompositionEnabled } = useCapabilities();
   const vm = useSettingsViewModel({
-    workspacesEnabled,
     initialSection,
     appRole: session?.appRole,
   });
@@ -76,7 +73,6 @@ export function SettingsContent({
       >
         <PageTitle>Settings</PageTitle>
         <SettingsSidebar
-          session={session}
           isCompactLayout={isCompactLayout}
           sections={vm.sections}
           activeSection={activeSection}
@@ -105,9 +101,6 @@ export function SettingsContent({
                 teamName={vm.teamName}
                 session={session}
                 prefersReducedMotion={prefersReducedMotion}
-                workspacesEnabled={workspacesEnabled}
-                workspaces={vm.workspaces}
-                workspacesError={vm.workspacesError}
                 clientComposition={
                   clientCompositionEnabled
                     ? (capabilities?.clientComposition ?? null)
@@ -147,9 +140,6 @@ function SettingsSectionSwitch(
     teamName: string | null;
     session: ReturnType<typeof useAuthSession>['session'];
     prefersReducedMotion: boolean | null;
-    workspacesEnabled: boolean;
-    workspaces: ReturnType<typeof useSettingsViewModel>['workspaces'];
-    workspacesError: string | null;
     clientComposition:
       import('@/shared/api/contracts').ClientCompositionInfo | null;
     onLogout: () => void;
@@ -170,9 +160,9 @@ function SettingsSectionSwitch(
       <SettingsAccountSection
         session={props.session}
         prefersReducedMotion={props.prefersReducedMotion}
-        workspacesEnabled={props.workspacesEnabled}
-        workspaces={props.workspaces}
-        workspacesError={props.workspacesError}
+        onLogout={props.onLogout}
+        isLoggingOut={props.isLoggingOut}
+        logoutMessage={props.logoutMessage}
         clientComposition={props.clientComposition}
       />
     );
@@ -186,16 +176,10 @@ function SettingsSectionSwitch(
   if (props.activeSection === 'connections') {
     return <SettingsConnectionsSection />;
   }
-  if (props.activeSection === 'guide') {
-    return <SettingsGuideSection />;
-  }
   if (props.activeSection === 'danger') {
     return (
       <SettingsDangerSection
         session={props.session}
-        onLogout={props.onLogout}
-        isLoggingOut={props.isLoggingOut}
-        logoutMessage={props.logoutMessage}
         isDeleting={props.isDeleting}
         deleteMessage={props.deleteMessage}
         showDeleteConfirm={props.showDeleteConfirm}

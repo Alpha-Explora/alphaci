@@ -106,12 +106,10 @@ describe('TeamPageShell', () => {
 
     const h1s = container.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
-    expect(h1s[0].textContent).toBe('Members · Team Go');
+    expect(h1s[0].textContent).toBe('Members');
 
-    const visible = [...main.children].filter(
-      (child) => child.tagName !== 'H1',
-    );
-    expect(visible[0].querySelector('h2')?.textContent).toContain('Members');
+    expect(main.querySelector('section[aria-label="Members"]')).not.toBeNull();
+    expect(main.querySelector('h2')).toBeNull();
   });
 
   it('gives /activity a card heading of its own, labelling the card', () => {

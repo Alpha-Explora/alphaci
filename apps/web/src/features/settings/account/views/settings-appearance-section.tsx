@@ -10,12 +10,7 @@ export function SettingsAppearanceSection() {
       <div className="settings-preference-stack">
         <div className="settings-preference-card settings-preference-card--accent">
           <div className="settings-preference-copy">
-            <span className="settings-preference-kicker">Interface theme</span>
             <strong>Light mode</strong>
-            <span>
-              Switch the workspace shell, workflow studio, and settings panels
-              between dark and light mode.
-            </span>
           </div>
           <ThemeToggle size="md" />
         </div>

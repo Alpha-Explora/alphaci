@@ -204,7 +204,7 @@ export function projectReasons(reasons: ReadonlyArray<string>): string[] {
     if (/^Project run is stale: ".+"/.test(reason))
       return "The Project's code on uat changed since QA signed it off.";
     if (reason.startsWith('Could not read the uat head of'))
-      return "ALPHACI could not read the Project's uat build. Try again in a moment.";
+      return "AlphaCI could not read the Project's uat build. Try again in a moment.";
     return reason;
   });
   return [...new Set(words)];
@@ -372,7 +372,7 @@ function copyFor(kind: QaPromotionMergeErrorKind, cause: unknown): string {
   if (kind === 'reauth') {
     return errorStatus(cause) === 401
       ? 'Your session has ended. Sign in again to merge.'
-      : 'GitHub needs you to sign in again before ALPHACI can merge for you.';
+      : 'GitHub needs you to sign in again before AlphaCI can merge for you.';
   }
   return server ?? 'The merge could not be completed. Try again in a moment.';
 }

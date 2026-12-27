@@ -41,7 +41,7 @@ export function PublicSiteNav({
 
   return (
     <header className={className} data-active-section={active ?? undefined}>
-      <Link className="public-site-brand" href="/" aria-label="ALPHACI home">
+      <Link className="public-site-brand" href="/" aria-label="AlphaCI home">
         <BrandMark height={40} className="public-site-brand-image" />
       </Link>
 

@@ -36,7 +36,7 @@ function ReportedResults({
     <div className="ws-reported">
       <h3 className="ws-reported__head">Reported results</h3>
       <p className="ws-hint">
-        What the workflow sent back to ALPHACI. If a run above is green but
+        What the workflow sent back to AlphaCI. If a run above is green but
         missing here, the report never arrived.
       </p>
       <ReportedResultsBody error={vm.ciRunsError} response={vm.ciRuns} />

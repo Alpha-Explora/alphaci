@@ -111,7 +111,9 @@ function MemberRow({
         </div>
       </div>
       <div className="hier-row-actions">
-        <MemberStatusBadge status={member.memberStatus} />
+        {member.memberStatus === 'active' ? null : (
+          <MemberStatusBadge status={member.memberStatus} />
+        )}
         <MemberRoleBadge member={member} />
         {canManage && !removed && (
           <RemoveMemberButton

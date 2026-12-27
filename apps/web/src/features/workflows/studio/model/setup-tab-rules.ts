@@ -380,7 +380,7 @@ export function repoPrefixedPlaceholder(
 
 export function githubOrgLogin(accountLogin?: string | null): string {
   if (!accountLogin) {
-    return 'ALPHACI';
+    return 'AlphaCI';
   }
   return accountLogin;
 }

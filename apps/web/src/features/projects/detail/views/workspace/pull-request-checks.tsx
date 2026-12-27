@@ -112,7 +112,7 @@ const TONE_WORD: Record<CheckTone, string> = {
 function StagePills({ pills }: Readonly<{ pills: readonly StagePill[] }>) {
   if (pills.length === 0) return null;
   return (
-    <ul className="ws-checks__stages" aria-label="ALPHACI stages">
+    <ul className="ws-checks__stages" aria-label="AlphaCI stages">
       {pills.map((pill) => (
         <li
           key={pill.stage}

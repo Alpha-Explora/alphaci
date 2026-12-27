@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 import type { CreateProjectResult } from '@/shared/api/contracts';
+import { WORKING_BRANCH } from '@/shared/api/pipeline-branches';
 import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { WorkflowStageList } from '@/features/projects/detail';
 import { DeploymentProvisioningSummary } from './setup-result-panel';
@@ -21,12 +22,11 @@ import {
   useCurrentProjectsViewModel,
 } from '../view-models/use-current-projects-view-model';
 import './current-projects.css';
-import { GuideIcon, PlusIcon } from './studio-icons';
+import { PlusIcon } from './studio-icons';
 
 interface HeaderActionsProps {
   canImport?: boolean;
   onGuestCreate?: () => void;
-  onStartGuide?: () => void;
 }
 
 interface WorkflowCurrentTabProps extends HeaderActionsProps {
@@ -109,8 +109,8 @@ function LatestResultBanner({
         Workflow committed to{' '}
         <code className="file-path-label">{latestResult.workflowPath}</code> on{' '}
         <code className="file-path-label">main</code>. Push to{' '}
-        <code className="file-path-label">test</code> to trigger your first CI
-        run.
+        <code className="file-path-label">{WORKING_BRANCH}</code> to start the
+        first run.
       </p>
     </div>
   );
@@ -165,12 +165,9 @@ function CurrentTabEmptyState({
           }}
         >
           {noTeamLine(canCreateProjects, guest)}
-          ALPHACI provisions the repository and commits a workflow that runs
-          through the gated stages below on every change. Open the{' '}
           <Link href="/guide" className="inline-link">
-            guide
-          </Link>{' '}
-          to see how it all fits together.
+            Open the guide
+          </Link>
         </p>
       </div>
       <div
@@ -216,12 +213,12 @@ function CurrentProjectsHeader({
   createProject?: (() => void) | null;
   importHref?: string | null;
 }>) {
-  const { onGuestCreate, onStartGuide } = actions;
+  const { onGuestCreate } = actions;
   const create = onGuestCreate ?? createProject;
   return (
     <>
       <PageTitle className="workflow-page-title">
-        <span className="current-projects-title" data-tour="projects-list">
+        <span className="current-projects-title">
           Projects
           {count === null ? null : (
             <span
@@ -235,17 +232,6 @@ function CurrentProjectsHeader({
       </PageTitle>
       <PageActions className="current-projects-actions">
         {count ? <ProjectsLayoutSwitch /> : null}
-        {onStartGuide ? (
-          <button
-            type="button"
-            className="ghost-button"
-            aria-label="Show guided tour for Current Projects"
-            onClick={onStartGuide}
-          >
-            <GuideIcon />
-            Show guide
-          </button>
-        ) : null}
         {importHref ? (
           <Link className="ghost-button" href={importHref}>
             Import
@@ -388,14 +374,12 @@ export function WorkflowCurrentTab({
   canCreateProjects = false,
   guest = false,
   onGuestCreate,
-  onStartGuide,
   canImport = false,
 }: Readonly<WorkflowCurrentTabProps>) {
   const vm = useCurrentProjectsViewModel({ loadingProjects });
   const actions: HeaderActionsProps = {
     canImport,
     onGuestCreate,
-    onStartGuide,
   };
 
   return (

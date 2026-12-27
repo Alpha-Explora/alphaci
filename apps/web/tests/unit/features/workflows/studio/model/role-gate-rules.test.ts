@@ -109,7 +109,7 @@ describe('roleGateErrorMessage', () => {
     [
       403,
       'REPO_NOT_ACCESSIBLE',
-      'ALPHACI cannot access that repository with your GitHub account. Check the name and your access, then try again.',
+      'AlphaCI cannot access that repository with your GitHub account. Check the name and your access, then try again.',
     ],
     [
       403,

@@ -102,7 +102,7 @@ export function HostingServiceHeader(props: Readonly<ServiceHeaderProps>) {
     if (!detachConfirm) {
       setDetachConfirm(true);
       setDeleteProviderResource(false);
-      vm.setMessage('Confirm detach to remove this target from ALPHACI only.');
+      vm.setMessage('Confirm detach to remove this target from AlphaCI only.');
       return;
     }
     const detached = await vm.detach(target, deleteProviderResource);
@@ -254,7 +254,7 @@ function detachItem(input: MenuInput): HostingMenuItem[] {
   return [
     {
       label: 'Detach',
-      hint: 'Removes the service from ALPHACI; you confirm first.',
+      hint: 'Removes the service from AlphaCI; you confirm first.',
       destructive: true,
       disabled: !input.managementEnabled || detaching,
       onSelect: input.onDetach,

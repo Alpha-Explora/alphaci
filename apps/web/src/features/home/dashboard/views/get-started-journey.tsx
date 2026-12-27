@@ -61,7 +61,7 @@ export function GetStartedJourney({
     },
     {
       title: 'Developers add repositories',
-      desc: 'A Developer adds each repository to the Project, and ALPHACI writes its Actions workflow.',
+      desc: 'A Developer adds each repository to the Project, and AlphaCI writes its workflow.',
       done: hasProvisioned,
       href: '/workflows?tab=setup',
       cta: 'Connect a repo',
@@ -105,10 +105,7 @@ export function GetStartedJourney({
       <div className="getstarted-intro">
         <p className="dashboard-section-kicker">GET STARTED</p>
         <h2 id="getstarted-title">Ship your first pipeline</h2>
-        <p className="getstarted-lede">
-          Your workspace is a clean slate. Follow the path below — each push you
-          make will light up live here.
-        </p>
+        <p className="getstarted-lede">Follow the steps below.</p>
         <div className="getstarted-progress" aria-hidden="true">
           <span className="getstarted-progress-bar">
             <motion.span
@@ -135,15 +132,6 @@ export function GetStartedJourney({
           />
         ))}
       </ol>
-
-      <div className="getstarted-resources">
-        <span className="ops-block-label">Resources</span>
-        <div className="getstarted-resource-links">
-          <Link href={newProjectHref()}>Create a project</Link>
-          <Link href="/runs">View runs</Link>
-          <Link href="/guide">Read the guide</Link>
-        </div>
-      </div>
     </motion.section>
   );
 }

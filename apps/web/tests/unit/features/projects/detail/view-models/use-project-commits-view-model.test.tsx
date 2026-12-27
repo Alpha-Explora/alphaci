@@ -192,7 +192,7 @@ describe('useProjectCommitsViewModel', () => {
     await render('p 1');
     await poll(() => vm().status === 'error');
     expect(vm().error).toBe(
-      "GitHub needs you to sign in again before ALPHACI can show this repository's commits.",
+      "GitHub needs you to sign in again before AlphaCI can show this repository's commits.",
     );
     expect(vm().signInHref).toBe('/login?next=/projects/p%201');
   });

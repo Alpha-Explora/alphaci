@@ -284,7 +284,7 @@ export function hostingNotice(input: HostingNoticeInput): string | null {
     return `${providerDisplayName(input.provider)} didn't answer, so deploy history may be incomplete.`;
   }
   if (input.deploymentsError || input.previewsError) {
-    return "ALPHACI couldn't load deploy history, so it may be incomplete.";
+    return "AlphaCI couldn't load deploy history, so it may be incomplete.";
   }
   return null;
 }

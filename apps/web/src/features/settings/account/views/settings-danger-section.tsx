@@ -9,68 +9,6 @@ import { AlertTriangleIcon, SettingsSection } from './settings-chrome';
 
 type SettingsSession = ReturnType<typeof useAuthSession>['session'];
 
-function SignOutRow({
-  onLogout,
-  isLoggingOut,
-}: Readonly<{
-  onLogout: () => void;
-  isLoggingOut: boolean;
-}>) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '1rem',
-        flexWrap: 'wrap',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.3rem',
-        }}
-      >
-        <span
-          style={{
-            fontSize: '0.9rem',
-            fontWeight: 600,
-            color: 'var(--text-primary)',
-          }}
-        >
-          Sign out of ALPHACI
-        </span>
-        <span
-          style={{
-            fontSize: '0.8rem',
-            color: 'var(--text-muted)',
-          }}
-        >
-          Your session will be terminated and you will be redirected to the home
-          page.
-        </span>
-      </div>
-      <button
-        type="button"
-        onClick={onLogout}
-        disabled={isLoggingOut}
-        className="confirm-btn-danger"
-        style={{
-          padding: '0.4rem 0.85rem',
-          fontSize: '0.82rem',
-          flexShrink: 0,
-          cursor: isLoggingOut ? 'not-allowed' : 'pointer',
-          opacity: isLoggingOut ? 0.6 : 1,
-        }}
-      >
-        {isLoggingOut ? 'Signing out...' : 'Sign out'}
-      </button>
-    </div>
-  );
-}
-
 function ArchiveAccountPrompt({ onBegin }: Readonly<{ onBegin: () => void }>) {
   return (
     <div
@@ -104,8 +42,7 @@ function ArchiveAccountPrompt({ onBegin }: Readonly<{ onBegin: () => void }>) {
             color: 'var(--text-muted)',
           }}
         >
-          Your account and data are archived for 30 days. You can restore
-          everything by signing in again within that window.
+          Sign in again within 30 days to restore everything.
         </span>
       </div>
       <button
@@ -307,9 +244,6 @@ function ArchiveAccountConfirm({
 
 export function SettingsDangerSection({
   session,
-  onLogout,
-  isLoggingOut,
-  logoutMessage,
   isDeleting,
   deleteMessage,
   showDeleteConfirm,
@@ -320,9 +254,6 @@ export function SettingsDangerSection({
   onCancelArchive,
 }: Readonly<{
   session: SettingsSession;
-  onLogout: () => void;
-  isLoggingOut: boolean;
-  logoutMessage: string | null;
   isDeleting: boolean;
   deleteMessage: string | null;
   showDeleteConfirm: boolean;
@@ -346,20 +277,6 @@ export function SettingsDangerSection({
           gap: '1.25rem',
         }}
       >
-        <SignOutRow onLogout={onLogout} isLoggingOut={isLoggingOut} />
-        {logoutMessage ? (
-          <p className="error-text" style={{ marginTop: '-0.5rem' }}>
-            {logoutMessage}
-          </p>
-        ) : null}
-
-        <div
-          style={{
-            borderTop:
-              '1px solid color-mix(in srgb, var(--tint-danger) 12%, transparent)',
-          }}
-        />
-
         {showDeleteConfirm ? (
           <ArchiveAccountConfirm
             session={session}

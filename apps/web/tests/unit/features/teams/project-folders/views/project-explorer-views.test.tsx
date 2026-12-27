@@ -270,9 +270,7 @@ describe('Features before repositories', () => {
     expect(cards[0].textContent).not.toContain(
       'Add a Feature so Developers can add repositories.',
     );
-    expect(cards[1].textContent).toContain(
-      'Add a Feature so Developers can add repositories.',
-    );
+    expect(cards[1].textContent).toContain('Add a Feature');
     expect(container.querySelector('.pf-card__add')).toBeNull();
 
     const nudge = container.querySelector<HTMLButtonElement>(

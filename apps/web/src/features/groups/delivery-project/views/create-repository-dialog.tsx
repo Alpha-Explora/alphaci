@@ -200,7 +200,7 @@ function HostingField({ vm }: FieldProps) {
           onChange={() => vm.setHostingEnabled(true)}
         />
         <span>
-          <strong>ALPHACI-managed hosting</strong>
+          <strong>AlphaCI-managed hosting</strong>
           <span className="hier-field-hint">
             {managedHint(vm.hostingProvider)}
           </span>

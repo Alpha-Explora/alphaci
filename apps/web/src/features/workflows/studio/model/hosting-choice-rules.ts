@@ -36,7 +36,7 @@ export const HOSTING_LABELS: Record<HostingChoice, string> = {
 
 export const HOSTING_DESCRIPTIONS: Record<HostingChoice, string> = {
   hosted:
-    'ALPHACI creates the Render service or Vercel project on its own accounts and deploys it from the pipeline.',
+    'AlphaCI creates the Render service or Vercel project on its own accounts and deploys it from the pipeline.',
   onprem: ALL_ONPREM_DELIVERY_NOTICE,
   none: 'Only the repository and its CI workflow are created. Nothing is deployed.',
 };

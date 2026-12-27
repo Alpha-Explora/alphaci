@@ -219,7 +219,7 @@ export function MergeDialog({
       </dl>
       <p className="qa-promo-confirm__note">
         GitHub&apos;s branch rules still apply: if {data.targetBranch} needs an
-        approving review, GitHub refuses the merge and ALPHACI shows its reason.
+        approving review, GitHub refuses the merge and AlphaCI shows its reason.
       </p>
     </FormDialog>
   );
