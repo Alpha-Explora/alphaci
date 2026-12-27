@@ -13,7 +13,7 @@ import {
   projectStatusVariant,
 } from '@/features/groups';
 import { ProjectMembersSection } from '@/features/groups/project-members';
-import type { AppRole } from '@/shared/api/contracts';
+import type { RenameArchiveViewModel } from '@/features/groups/rename-archive';
 
 import {
   FEATURES_REQUIRED_NOTE,
@@ -21,6 +21,7 @@ import {
   emptyRepositoriesCopy,
   folderBoardHref,
   folderFeatureGate,
+  repoDisplayName,
   repositoryCountLabel,
   studioLinkFor,
   verifyProjectId,
@@ -44,16 +45,30 @@ function scrollToMembers() {
     ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
+function RenameProjectButton({
+  show,
+  onClick,
+}: Readonly<{ show: boolean; onClick: () => void }>) {
+  if (!show) return null;
+  return (
+    <button type="button" className="ghost-button" onClick={onClick}>
+      Rename Project
+    </button>
+  );
+}
+
 function DetailActions({
   vm,
   folder,
   gate,
   noteId,
+  onRename,
 }: Readonly<{
   vm: ProjectFoldersViewModel;
   folder: ProjectFolder;
   gate: FolderFeatureGate;
   noteId: string;
+  onRename: () => void;
 }>) {
   const verifyId =
     vm.canVerifyInQaStudio && canOpenProjectQa(vm, folder)
@@ -81,6 +96,7 @@ function DetailActions({
           Members
         </button>
       ) : null}
+      <RenameProjectButton show={vm.canManage} onClick={onRename} />
       {gate.addRepository === 'enabled' ? (
         <Link
           className="ghost-button"
@@ -118,14 +134,75 @@ function FeatureGateBanner({
   );
 }
 
+function RepositoryActions({
+  repo,
+  lifecycle,
+}: Readonly<{ repo: FolderRepository; lifecycle: RenameArchiveViewModel }>) {
+  const target = {
+    kind: 'repository',
+    id: repo.repositoryId,
+    name: repoDisplayName(repo),
+  } as const;
+  if (repo.status === 'archived') {
+    return (
+      <button
+        type="button"
+        className="ghost-button"
+        disabled={lifecycle.busyId !== null}
+        aria-label={'Restore ' + target.name}
+        onClick={() => void lifecycle.restore(target)}
+      >
+        {lifecycle.busyId === target.id ? 'Restoring…' : 'Restore'}
+      </button>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="ghost-button"
+        aria-label={'Rename ' + target.name}
+        onClick={() => lifecycle.start('rename', target)}
+      >
+        Rename
+      </button>
+      <button
+        type="button"
+        className="ghost-button"
+        aria-label={'Archive ' + target.name}
+        onClick={() => lifecycle.start('archive', target)}
+      >
+        Archive
+      </button>
+    </>
+  );
+}
+
+function RepositoryBadge({ repo }: Readonly<{ repo: FolderRepository }>) {
+  if (repo.status === 'archived') {
+    return <span className="pf-pill">Archived</span>;
+  }
+  return repo.project ? (
+    <span
+      className={`project-status-badge ${projectStatusVariant(repo.project.status)}`}
+    >
+      {projectStatusLabel(repo.project.status)}
+    </span>
+  ) : (
+    <span className="pf-repo__unlinked">No AlphaCI project</span>
+  );
+}
+
 function RepositoryRow({
   repo,
-  appRole,
+  vm,
+  lifecycle,
   canMove,
   onMove,
 }: Readonly<{
   repo: FolderRepository;
-  appRole: AppRole | null;
+  vm: ProjectFoldersViewModel;
+  lifecycle: RenameArchiveViewModel;
   canMove: boolean;
   onMove: () => void;
 }>) {
@@ -137,22 +214,14 @@ function RepositoryRow({
           repoFullName={repo.repoFullName}
           role={repo.project?.role ?? null}
           projectId={repo.project?.id ?? null}
-          appRole={appRole}
+          appRole={vm.appRole}
         />
         {repo.repoFullName ? (
           <code className="pf-repo__full">{repo.repoFullName}</code>
         ) : null}
       </div>
       <div className="pf-repo__aside">
-        {repo.project ? (
-          <span
-            className={`project-status-badge ${projectStatusVariant(repo.project.status)}`}
-          >
-            {projectStatusLabel(repo.project.status)}
-          </span>
-        ) : (
-          <span className="pf-repo__unlinked">No AlphaCI project</span>
-        )}
+        <RepositoryBadge repo={repo} />
         {canMove ? (
           <button
             type="button"
@@ -162,6 +231,9 @@ function RepositoryRow({
           >
             Move
           </button>
+        ) : null}
+        {vm.canManage ? (
+          <RepositoryActions repo={repo} lifecycle={lifecycle} />
         ) : null}
       </div>
     </li>
@@ -228,8 +300,13 @@ function ProjectQaSection({
 
 function ProjectFolderDangerZone({
   folder,
+  onArchive,
   onDelete,
-}: Readonly<{ folder: ProjectFolder; onDelete: () => void }>) {
+}: Readonly<{
+  folder: ProjectFolder;
+  onArchive: () => void;
+  onDelete: () => void;
+}>) {
   return (
     <section
       className="pf-detail__block pf-danger"
@@ -238,6 +315,14 @@ function ProjectFolderDangerZone({
       <h2 className="pf-subhead" id="pf-danger-title">
         Danger zone
       </h2>
+      <div className="pf-danger__row">
+        <p className="pf-note">
+          Archive {folder.name}. It leaves this page until someone restores it.
+        </p>
+        <button type="button" className="ghost-button" onClick={onArchive}>
+          Archive Project
+        </button>
+      </div>
       <div className="pf-danger__row">
         <p className="pf-note">
           Delete {folder.name} and every repository inside it. This cannot be
@@ -254,17 +339,26 @@ function ProjectFolderDangerZone({
 export function ProjectFolderDetail({
   vm,
   folder,
+  lifecycle,
   onMove,
   onDelete,
 }: Readonly<{
   vm: ProjectFoldersViewModel;
   folder: ProjectFolder;
+  lifecycle: RenameArchiveViewModel;
   onMove: (repository: FolderRepository) => void;
   onDelete: () => void;
 }>) {
   const canMove = vm.canManage && vm.folders.length > 1;
   const gate = folderFeatureGate(folder, vm);
   const noteId = useId();
+  const repositories = [...folder.repositories, ...folder.archivedRepositories];
+  const target = {
+    kind: 'project',
+    id: folder.deliveryProjectId,
+    name: folder.name,
+    repositories: folder.repositories.length,
+  } as const;
   return (
     <div className="pf-detail">
       <div className="group-section-head pf-detail__head">
@@ -280,7 +374,13 @@ export function ProjectFolderDetail({
             {vm.groupName} · {repositoryCountLabel(folder.repositories.length)}
           </p>
         </div>
-        <DetailActions vm={vm} folder={folder} gate={gate} noteId={noteId} />
+        <DetailActions
+          vm={vm}
+          folder={folder}
+          gate={gate}
+          noteId={noteId}
+          onRename={() => lifecycle.start('rename', target)}
+        />
       </div>
       <FeatureGateBanner folder={folder} gate={gate} noteId={noteId} />
 
@@ -288,16 +388,17 @@ export function ProjectFolderDetail({
         <h2 className="pf-subhead" id="pf-repos-title">
           Repositories
         </h2>
-        {folder.repositories.length === 0 ? (
+        {repositories.length === 0 ? (
           <EmptyRepositories vm={vm} gate={gate} noteId={noteId} />
         ) : (
           <ul className="pf-repos">
-            {folder.repositories.map((repo) => (
+            {repositories.map((repo) => (
               <RepositoryRow
                 key={repo.repositoryId}
                 repo={repo}
-                appRole={vm.appRole}
-                canMove={canMove}
+                vm={vm}
+                lifecycle={lifecycle}
+                canMove={canMove && repo.status !== 'archived'}
                 onMove={() => onMove(repo)}
               />
             ))}
@@ -315,7 +416,11 @@ export function ProjectFolderDetail({
       <ProjectQaSection vm={vm} folder={folder} />
 
       {vm.canManage ? (
-        <ProjectFolderDangerZone folder={folder} onDelete={onDelete} />
+        <ProjectFolderDangerZone
+          folder={folder}
+          onArchive={() => lifecycle.start('archive', target)}
+          onDelete={onDelete}
+        />
       ) : null}
     </div>
   );

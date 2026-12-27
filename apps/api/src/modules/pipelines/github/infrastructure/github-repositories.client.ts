@@ -4,6 +4,12 @@ import {
   ForbiddenException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import {
+  conflict,
+  forbidden,
+  notFound,
+  unavailable,
+} from '#kernel/http/coded-errors';
 import type { CreateRepoDto } from '../api/dto/create-repo.dto';
 import {
   type GitHubInstallationRepositories,
@@ -138,6 +144,58 @@ export class GithubRepositoriesClient {
         archived: found.archived,
       }
     );
+  }
+
+  async updateRepository(
+    accessToken: string,
+    repoFullName: string,
+    change: { name: string } | { archived: boolean },
+  ): Promise<GitHubRepositoryState> {
+    const response = await this.http.fetchWithRetry(
+      `https://api.github.com/repos/${repoFullName}`,
+      {
+        method: 'PATCH',
+        headers: {
+          ...this.http.workspaceHeaders(accessToken),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(change),
+      },
+    );
+    if (response.status === 404) {
+      throw notFound(
+        'GITHUB_REPOSITORY_NOT_FOUND',
+        `GitHub could not find ${repoFullName}.`,
+      );
+    }
+    if (response.status === 403) {
+      throw forbidden(
+        'GITHUB_CHANGE_REFUSED',
+        `GitHub refused the change to ${repoFullName}. The AlphaCI GitHub App needs Administration: write.`,
+      );
+    }
+    if (response.status === 422) {
+      throw conflict(
+        'REPOSITORY_NAME_TAKEN',
+        'GitHub does not accept this name. Another repository may already use it.',
+      );
+    }
+    if (!response.ok) {
+      throw unavailable(
+        'GITHUB_UPDATE_FAILED',
+        `GitHub did not save the change (${String(response.status)}). Try again in a moment.`,
+      );
+    }
+    const updated = (await response.json()) as {
+      id: number;
+      full_name: string;
+      archived: boolean;
+    };
+    return {
+      id: updated.id,
+      fullName: updated.full_name,
+      archived: updated.archived,
+    };
   }
 
   async canUserReadRepo(

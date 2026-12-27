@@ -12,7 +12,12 @@ import {
   getSystem,
   getSystemDeliveryProjects,
   reopenGroup,
+  archiveDeliveryProject,
+  archiveRepository,
+  renameRepository,
   reopenDeliveryProject,
+  restoreRepository,
+  updateDeliveryProject,
   searchEligibleGroupUsers,
   updateGroup,
 } from '@/features/groups/data/hierarchy-api';
@@ -94,6 +99,12 @@ export const groupsRepository = {
   deliveryProject(deliveryProjectId: string): Promise<DeliveryProject> {
     return getDeliveryProject(deliveryProjectId);
   },
+
+  archiveDeliveryProject,
+  archiveRepository,
+  renameRepository,
+  restoreRepository,
+  updateDeliveryProject,
 
   reopenDeliveryProject(deliveryProjectId: string): Promise<DeliveryProject> {
     return reopenDeliveryProject(deliveryProjectId);

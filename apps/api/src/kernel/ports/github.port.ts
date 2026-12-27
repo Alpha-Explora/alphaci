@@ -186,6 +186,11 @@ export interface GithubRepositoriesPort {
     accessToken: string,
     repository: GitHubRepositoryRef,
   ): Promise<GitHubRepositoryState | null>;
+  updateRepository(
+    accessToken: string,
+    repoFullName: string,
+    change: { name: string } | { archived: boolean },
+  ): Promise<GitHubRepositoryState>;
   listInstallationRepositories(
     accessToken: string,
   ): Promise<GitHubInstallationRepositories>;

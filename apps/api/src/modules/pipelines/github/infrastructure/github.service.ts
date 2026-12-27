@@ -561,6 +561,12 @@ export class GithubService
     return this.repositories.getRepositoryState(...args);
   }
 
+  updateRepository(
+    ...args: Parameters<GithubRepositoriesClient['updateRepository']>
+  ): ReturnType<GithubRepositoriesClient['updateRepository']> {
+    return this.repositories.updateRepository(...args);
+  }
+
   repoExists(
     ...args: Parameters<GithubRepositoriesClient['repoExists']>
   ): ReturnType<GithubRepositoriesClient['repoExists']> {

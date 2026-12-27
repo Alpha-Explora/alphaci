@@ -160,6 +160,7 @@ export interface ProjectOverviewResponse {
     driftDetection: boolean;
   };
   hierarchyRepositoryId: string | null;
+  repositoryArchived: boolean;
 }
 
 export interface ProjectSyncSnapshotResponse {

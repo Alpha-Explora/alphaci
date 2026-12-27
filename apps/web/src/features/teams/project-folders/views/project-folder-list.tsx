@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { requirementCountLabel } from '@/features/checklists';
+import type { RenameArchiveViewModel } from '@/features/groups/rename-archive';
 import { LoadingRows } from '@/features/groups/workspace';
 import type { AppRole } from '@/shared/api/contracts';
 
@@ -251,6 +252,46 @@ function UnfiledGroup({
   );
 }
 
+function ArchivedProjects({
+  vm,
+  lifecycle,
+}: Readonly<{
+  vm: ProjectFoldersViewModel;
+  lifecycle: RenameArchiveViewModel;
+}>) {
+  if (vm.archivedProjects.length === 0) return null;
+  return (
+    <details className="pf-archived">
+      <summary>
+        Archived
+        <span className="group-section-count">
+          {vm.archivedProjects.length}
+        </span>
+      </summary>
+      <ul className="pf-repos">
+        {vm.archivedProjects.map(({ deliveryProjectId: id, name }) => (
+          <li key={id} className="pf-repo">
+            <span className="pf-archived__name">{name}</span>
+            {vm.canManage ? (
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={lifecycle.busyId !== null}
+                aria-label={'Restore ' + name}
+                onClick={() =>
+                  void lifecycle.restore({ kind: 'project', id, name })
+                }
+              >
+                {lifecycle.busyId === id ? 'Restoring…' : 'Restore'}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 export function ExplorerError({
   message,
   onRetry,
@@ -294,15 +335,25 @@ function EmptyExplorer({
 
 export function ProjectFolderList({
   vm,
+  lifecycle,
   onCreate,
-}: Readonly<{ vm: ProjectFoldersViewModel; onCreate: () => void }>) {
+}: Readonly<{
+  vm: ProjectFoldersViewModel;
+  lifecycle: RenameArchiveViewModel;
+  onCreate: () => void;
+}>) {
   const [layout] = useProjectsLayout();
   if (vm.status === 'loading') return <LoadingRows rows={3} />;
   if (vm.status === 'error') {
     return <ExplorerError message={vm.error ?? ''} onRetry={vm.reload} />;
   }
   if (vm.folders.length === 0 && vm.unfiled.length === 0) {
-    return <EmptyExplorer vm={vm} onCreate={onCreate} />;
+    return (
+      <>
+        <EmptyExplorer vm={vm} onCreate={onCreate} />
+        <ArchivedProjects vm={vm} lifecycle={lifecycle} />
+      </>
+    );
   }
   const Item = layout === 'cards' ? FolderTile : FolderRow;
   return (
@@ -332,6 +383,7 @@ export function ProjectFolderList({
         <p className="pf-note">No Projects yet. Everything below is unfiled.</p>
       )}
       <UnfiledGroup unfiled={vm.unfiled} appRole={vm.appRole} />
+      <ArchivedProjects vm={vm} lifecycle={lifecycle} />
     </div>
   );
 }

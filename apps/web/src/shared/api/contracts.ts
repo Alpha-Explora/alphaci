@@ -523,6 +523,7 @@ export type {
   DeletedProjectRepository,
   DeliveryProjectDeleteResponse,
   RepositoryMoveOutcome,
+  TeamArchivedProject,
   TeamFolderProject,
   TeamFolderRepository,
   TeamProjectFolder,

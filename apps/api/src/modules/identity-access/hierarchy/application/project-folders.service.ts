@@ -50,8 +50,9 @@ export class ProjectFoldersService {
     const role = await this.resolvePersona(userId);
     await this.repositorySync.refreshAll();
 
-    const [rows, linkedProjectIds, projects] = await Promise.all([
+    const [rows, archived, linkedProjectIds, projects] = await Promise.all([
       this.projectFoldersRepository.listFolderRows(groupId),
+      this.projectFoldersRepository.listArchivedProjects(groupId),
       this.projectFoldersRepository.listLinkedProjectIds(groupId),
       this.projectLookup.listWorkspaceProjects(groupId),
     ]);
@@ -70,6 +71,10 @@ export class ProjectFoldersService {
       canCreateProject: canCreateProjectFolder(role),
       canCreateRepository: canCreateRepository(role),
       folders,
+      archivedProjects: archived.map(({ id, name }) => ({
+        deliveryProjectId: id,
+        name,
+      })),
       unfiled: projects
         .filter((project) => !linkedProjectIds.has(project.id))
         .map((project) => ({
@@ -118,6 +123,7 @@ export function groupFolders(
         createdAt: row.created_at,
         featureCount: 0,
         repositories: [],
+        archivedRepositories: [],
       };
       folders.set(row.delivery_project_id, folder);
     }
@@ -126,7 +132,11 @@ export function groupFolders(
     const project = row.provisioned_project_id
       ? projectsById.get(row.provisioned_project_id)
       : undefined;
-    folder.repositories.push({
+    const list =
+      row.repository_status === 'archived'
+        ? folder.archivedRepositories
+        : folder.repositories;
+    list.push({
       repositoryId: row.repository_id,
       name: row.repository_name ?? row.repo_full_name ?? row.repository_id,
       repoFullName: row.repo_full_name,

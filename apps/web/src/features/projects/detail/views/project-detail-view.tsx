@@ -28,6 +28,7 @@ import {
   useProjectFolderViewModel,
   type ProjectFolderViewModel,
 } from '../view-models/use-project-folder-view-model';
+import { RepositorySettings } from '@/features/groups/rename-archive';
 import { ProjectDangerZone } from './project-danger-zone';
 
 function ProjectSessionError({
@@ -227,6 +228,35 @@ function viewerFacts(session: ReturnType<typeof useAuthSession>['session']) {
   };
 }
 
+function ProjectManagement({
+  vm,
+  repoFullName,
+  onDelete,
+}: Readonly<{
+  vm: ReturnType<typeof useProjectDetailViewModel>;
+  repoFullName: string | null;
+  onDelete: () => void;
+}>) {
+  const repositoryId = vm.overview?.hierarchyRepositoryId;
+  return (
+    <>
+      {repositoryId && repoFullName ? (
+        <RepositorySettings
+          repositoryId={repositoryId}
+          name={repoFullName.split('/').at(-1) ?? repoFullName}
+          archived={vm.overview?.repositoryArchived === true}
+          onChanged={() => void vm.reload()}
+        />
+      ) : null}
+      <ProjectDangerZone
+        vm={vm}
+        repoFullName={repoFullName ?? undefined}
+        onDelete={onDelete}
+      />
+    </>
+  );
+}
+
 export function ProjectDetailView() {
   const router = useRouter();
   const params = useParams<{ projectId: string }>();
@@ -293,9 +323,9 @@ export function ProjectDetailView() {
   if (status === 'signed-out') return null;
 
   const dangerZone = canManageProjectLifecycle(session?.appRole) ? (
-    <ProjectDangerZone
+    <ProjectManagement
       vm={vm}
-      repoFullName={repoFullName ?? undefined}
+      repoFullName={repoFullName}
       onDelete={() => void handleDeleteProject()}
     />
   ) : undefined;

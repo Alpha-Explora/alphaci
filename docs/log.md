@@ -2,7 +2,7 @@
 
 ## 2026-12-27
 
-- **Update**: The [persona workflow](design/persona-workflow.md) describes how a repository keeps its name and archived state in step with GitHub.
+- **Update**: The [persona workflow](design/persona-workflow.md) describes how a repository keeps its name and archived state in step with GitHub, and who renames, archives and restores repositories and Projects.
 - **Update**: [Visual identity](design/visual-identity.md) describes the Create repository wizard and the form that adds hosting to a repository.
 - **Update**: The signed-in Guide has steps for each role and short topics. The product tours and the Guide tab in Settings are removed, so the feature map changes.
 

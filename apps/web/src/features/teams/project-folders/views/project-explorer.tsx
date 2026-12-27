@@ -4,6 +4,12 @@ import './project-folders.css';
 
 import type { ReactNode } from 'react';
 
+import {
+  RenameArchiveDialogs,
+  RenameArchiveNotice,
+  useRenameArchiveViewModel,
+} from '@/features/groups/rename-archive';
+
 import { moveTargets } from '../model/project-folder-rules';
 import {
   useCreateProjectFolderViewModel,
@@ -99,21 +105,33 @@ export function ProjectExplorer({
     onDeleted: vm.closeFolder,
     onChanged: vm.reload,
   });
+  const lifecycle = useRenameArchiveViewModel({
+    onChanged: (action, target) => {
+      if (action === 'archive' && target.kind === 'project') vm.closeFolder();
+      vm.reload();
+    },
+  });
   const folder = vm.selected;
 
   return (
     <div className="pf-section">
       <MoveNoticeBanner move={move} canManage={vm.canManage} />
       <DeleteNoticeBanner del={del} />
+      <RenameArchiveNotice vm={lifecycle} />
       {folder ? (
         <ProjectFolderDetail
           vm={vm}
           folder={folder}
+          lifecycle={lifecycle}
           onMove={(repo) => move.openFor(repo, folder)}
           onDelete={() => del.openFor(folder)}
         />
       ) : (
-        <ProjectFolderList vm={vm} onCreate={create.openDialog} />
+        <ProjectFolderList
+          vm={vm}
+          lifecycle={lifecycle}
+          onCreate={create.openDialog}
+        />
       )}
       {vm.status === 'ready' && vm.error ? (
         <p className="error-text pf-inline-error" role="alert">
@@ -130,6 +148,7 @@ export function ProjectExplorer({
         }
       />
       <DeleteProjectDialog vm={del} />
+      <RenameArchiveDialogs vm={lifecycle} />
     </div>
   );
 }

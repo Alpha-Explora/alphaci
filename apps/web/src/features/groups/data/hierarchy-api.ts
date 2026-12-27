@@ -23,7 +23,6 @@ import type {
   TransferGroupRequest,
   UpdateDeliveryProjectRequest,
   UpdateGroupRequest,
-  UpdateRepositoryRequest,
   UpdateSystemRequest,
   ConfigurationType,
   ConfigurationDeleteResponse,
@@ -199,10 +198,11 @@ export function updateDeliveryProject(
 
 export function archiveDeliveryProject(
   deliveryProjectId: string,
+  payload: { archiveRepositories?: boolean } = {},
 ): Promise<DeliveryProject> {
   return request<DeliveryProject>(
     `/delivery-projects/${enc(deliveryProjectId)}/archive`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify(payload) },
   );
 }
 
@@ -239,13 +239,13 @@ export function getRepository(
   return request<HierarchyRepository>(`/repositories/${enc(repositoryId)}`);
 }
 
-export function updateRepository(
+export function renameRepository(
   repositoryId: string,
-  payload: UpdateRepositoryRequest,
+  name: string,
 ): Promise<HierarchyRepository> {
   return request<HierarchyRepository>(`/repositories/${enc(repositoryId)}`, {
     method: 'PATCH',
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ name }),
   });
 }
 
@@ -254,6 +254,15 @@ export function archiveRepository(
 ): Promise<HierarchyRepository> {
   return request<HierarchyRepository>(
     `/repositories/${enc(repositoryId)}/archive`,
+    { method: 'POST' },
+  );
+}
+
+export function restoreRepository(
+  repositoryId: string,
+): Promise<HierarchyRepository> {
+  return request<HierarchyRepository>(
+    `/repositories/${enc(repositoryId)}/restore`,
     { method: 'POST' },
   );
 }

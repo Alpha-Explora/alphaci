@@ -77,6 +77,9 @@ function setup({
 } = {}) {
   const repository = {
     listFolderRows: jest.fn().mockResolvedValue(rows),
+    listArchivedProjects: jest
+      .fn()
+      .mockResolvedValue([{ id: 'dp-old', name: 'Old shop' }]),
     listLinkedProjectIds: jest.fn().mockResolvedValue(new Set(linked)),
   };
   const access = {
@@ -150,6 +153,7 @@ describe('ProjectFoldersService.listProjectFolders', () => {
         name: 'testfinals',
         createdAt: '2026-09-01T00:00:00Z',
         featureCount: 0,
+        archivedRepositories: [],
         repositories: [
           {
             repositoryId: 'repo-fe',

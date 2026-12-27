@@ -24,6 +24,12 @@ export interface TeamProjectFolder {
   createdAt: string;
   featureCount: number;
   repositories: TeamFolderRepository[];
+  archivedRepositories: TeamFolderRepository[];
+}
+
+export interface TeamArchivedProject {
+  deliveryProjectId: string;
+  name: string;
 }
 
 export interface TeamUnfiledProject {
@@ -41,6 +47,7 @@ export interface TeamProjectFoldersResponse {
   canCreateProject: boolean;
   canCreateRepository: boolean;
   folders: TeamProjectFolder[];
+  archivedProjects: TeamArchivedProject[];
   unfiled: TeamUnfiledProject[];
 }
 

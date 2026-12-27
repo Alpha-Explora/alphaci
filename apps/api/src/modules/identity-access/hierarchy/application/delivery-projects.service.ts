@@ -23,6 +23,7 @@ import {
   type ProjectLifecyclePort,
 } from '#kernel/ports/project-lifecycle.port';
 import { HierarchyAccessService } from './hierarchy-access.service';
+import { RepositoryLifecycleService } from './repository-lifecycle.service';
 import { HIERARCHY_EVENT_CODES } from '../domain/hierarchy.types';
 import {
   DeliveryProjectsRepository,
@@ -84,6 +85,7 @@ export class DeliveryProjectsService {
     private readonly projectLifecyclePort: ProjectLifecyclePort,
     @Inject(DELIVERY_PROJECT_DATA_CLEANUP)
     private readonly deliveryProjectDataCleanup: DeliveryProjectDataCleanupPort,
+    private readonly repositoryLifecycle: RepositoryLifecycleService,
   ) {}
 
   async createDeliveryProject(
@@ -246,11 +248,15 @@ export class DeliveryProjectsService {
   async archiveDeliveryProject(
     deliveryProjectId: string,
     userId: string,
+    archiveRepositories = false,
   ): Promise<DeliveryProjectRecord> {
     const { groupId } = await this.accessService.assertDeliveryProjectManager(
       deliveryProjectId,
       userId,
     );
+    if (archiveRepositories) {
+      await this.repositoryLifecycle.archiveAll(deliveryProjectId, userId);
+    }
     const deliveryProject =
       await this.deliveryProjectsRepository.archive(deliveryProjectId);
     if (!deliveryProject) {

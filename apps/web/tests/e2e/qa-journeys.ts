@@ -1898,6 +1898,11 @@ class QaMockBackend {
       ],
       [
         'GET',
+        new RegExp(`^/projects/${P}/drift$`),
+        () => ({ body: { enabled: false, findings: [] } }),
+      ],
+      [
+        'GET',
         new RegExp(`^/projects/${P}/previews$`),
         (m) => ({ body: this.previews(m[1]) }),
       ],
@@ -2050,7 +2055,38 @@ class QaMockBackend {
       [
         'POST',
         new RegExp(`^/delivery-projects/${P}/archive$`),
-        (m) => ({ body: this.archiveFolder(m[1]) }),
+        (m, req) => ({ body: this.archiveFolder(m[1], true, req.body) }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/delivery-projects/${P}/reopen$`),
+        (m) => ({ body: this.archiveFolder(m[1], false) }),
+      ],
+      [
+        'PATCH',
+        new RegExp(`^/delivery-projects/${P}$`),
+        (m, req) => {
+          const folder = this.requireFolder(m[1]);
+          folder.name = String(req.body.name);
+          return { body: this.deliveryProject(folder) };
+        },
+      ],
+      [
+        'PATCH',
+        new RegExp(`^/repositories/${P}$`),
+        (m, req) =>
+          this.changeRepository(m[1], (repo) => {
+            repo.name = String(req.body.name);
+            repo.repoFullName = `tone/${repo.name}`;
+          }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/repositories/${P}/(archive|restore)$`),
+        (m) =>
+          this.changeRepository(m[1], (repo) => {
+            repo.archived = m[2] === 'archive';
+          }),
       ],
       ['GET', /^\/catalog\/categories$/, () => ({ body: { categories: [] } })],
       ['GET', /^\/catalog\/templates$/, () => ({ body: { templates: [] } })],
@@ -2337,7 +2373,11 @@ class QaMockBackend {
         deploymentHistory: false,
         driftDetection: false,
       },
-      hierarchyRepositoryId: null,
+      hierarchyRepositoryId:
+        this.folders
+          .flatMap((folder) => folder.repositories)
+          .find((repo) => repo.projectId === projectId)?.id ?? null,
+      repositoryArchived: false,
     };
   }
 
@@ -2617,23 +2657,12 @@ class QaMockBackend {
         createdAt: folder.createdAt,
         featureCount:
           this.qaCapability === 'enabled' ? this.featureCount(folder.id) : 0,
-        repositories: folder.repositories
-          .filter((repo) => !repo.archived)
-          .map((repo) => ({
-            repositoryId: repo.id,
-            name: repo.name,
-            repoFullName: repo.repoFullName,
-            status: 'active' as const,
-            project: repo.projectId
-              ? {
-                  id: repo.projectId,
-                  role: repo.role,
-                  status: 'provisioned',
-                  repoShape: 'multi',
-                }
-              : null,
-          })),
+        repositories: this.folderRepositories(folder, false),
+        archivedRepositories: this.folderRepositories(folder, true),
       })),
+      archivedProjects: this.folders
+        .filter((folder) => folder.archived)
+        .map(({ id, name }) => ({ deliveryProjectId: id, name })),
       unfiled: PROJECTS.filter((project) => !filed.has(project.id)).map(
         (project) => ({
           id: project.id,
@@ -2645,6 +2674,38 @@ class QaMockBackend {
         }),
       ),
     };
+  }
+
+  private folderRepositories(folder: FolderRow, archived: boolean) {
+    return folder.repositories
+      .filter((repo) => repo.archived === archived)
+      .map((repo) => ({
+        repositoryId: repo.id,
+        name: repo.name,
+        repoFullName: repo.repoFullName,
+        status: archived ? ('archived' as const) : ('active' as const),
+        project: repo.projectId
+          ? {
+              id: repo.projectId,
+              role: repo.role,
+              status: 'provisioned',
+              repoShape: 'multi',
+            }
+          : null,
+      }));
+  }
+
+  private changeRepository(
+    repositoryId: string,
+    change: (repo: FolderRow['repositories'][number]) => void,
+  ): ApiReply {
+    if (!this.isLead()) throw nestError(403, 'Not allowed');
+    const repo = this.folders
+      .flatMap((folder) => folder.repositories)
+      .find(({ id }) => id === repositoryId);
+    if (!repo) throw nestError(404, 'Repository not found');
+    change(repo);
+    return { body: { id: repo.id, name: repo.name } };
   }
 
   private projectFolder(projectId: string): ProjectFolderWire {
@@ -2767,11 +2828,21 @@ class QaMockBackend {
     return { body: reply };
   }
 
-  private archiveFolder(folderId: string): DeliveryProject {
+  private archiveFolder(
+    folderId: string,
+    archived: boolean,
+    body: Record<string, unknown> = {},
+  ): DeliveryProject {
     if (!this.isLead())
       throw nestError(403, 'Only a team lead can archive projects');
-    const folder = this.requireFolder(folderId);
-    folder.archived = true;
+    const folder = this.folders.find(({ id }) => id === folderId);
+    if (!folder) throw nestError(404, 'Project not found');
+    folder.archived = archived;
+    if (body.archiveRepositories === true) {
+      folder.repositories.forEach((repo) => {
+        repo.archived = true;
+      });
+    }
     return this.deliveryProject(folder);
   }
 
@@ -4917,6 +4988,93 @@ async function developerMovesOnBoard({
   );
 }
 
+async function leadRenamesAndArchives({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await page.goto(
+    `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
+    {
+      waitUntil: 'domcontentloaded',
+    },
+  );
+  const title = page.locator('.app-strip-title');
+  await expectText(title, 'storefront', 'the Project detail');
+  await shot(page, 'project');
+
+  await page.getByRole('button', { name: 'Rename orders-api' }).click();
+  const rename = page.getByRole('dialog', { name: 'Rename orders-api' });
+  const save = rename.getByRole('button', { name: 'Rename' });
+  assert.equal(await save.isDisabled(), true, 'the same name is not saved');
+  await rename.getByLabel('Name').fill('orders api');
+  await expectText(rename, 'Use letters, numbers', 'the name rule');
+  await rename.getByLabel('Name').fill('orders-service');
+  await shot(page, 'rename');
+  await save.click();
+  await absent(rename, 'the rename dialog');
+  const renamed = onlyCall(
+    backend.callsTo('PATCH', /^\/repositories\/repo-api$/),
+    'repository rename',
+  );
+  assert.deepEqual(renamed.body, { name: 'orders-service' });
+  await expectText(
+    page.locator('.pf-repos'),
+    'tone/orders-service',
+    'the new name in the list',
+  );
+
+  await page.getByRole('button', { name: 'Archive orders-service' }).click();
+  const archive = page.getByRole('dialog', { name: 'Archive orders-service?' });
+  await expectText(archive, 'read-only', 'what archiving does');
+  await archive.getByRole('button', { name: 'Archive' }).click();
+  await absent(archive, 'the archive dialog');
+  const restore = page.getByRole('button', { name: 'Restore orders-service' });
+  await visible(restore, 'Restore on the archived repository');
+  await shot(page, 'archived-repository');
+  await restore.click();
+  await absent(restore, 'Restore once it is back');
+
+  await page.getByRole('button', { name: 'Rename Project' }).click();
+  const project = page.getByRole('dialog', { name: 'Rename storefront' });
+  await project.getByLabel('Name').fill('Shop front');
+  await project.getByRole('button', { name: 'Rename' }).click();
+  await expectText(title, 'Shop front', 'the renamed Project');
+
+  await page.getByRole('button', { name: 'Archive Project' }).click();
+  const whole = page.getByRole('dialog', { name: 'Archive Shop front?' });
+  const also = whole.getByRole('checkbox', { name: /Also archive its 2/ });
+  assert.equal(
+    await also.isChecked(),
+    false,
+    'GitHub is left alone by default',
+  );
+  await also.check();
+  await shot(page, 'archive-project');
+  await whole.getByRole('button', { name: 'Archive' }).click();
+  await absent(whole, 'the archive dialog');
+  const sent = onlyCall(
+    backend.callsTo('POST', /^\/delivery-projects\/[^/]+\/archive$/),
+    'Project archive',
+  );
+  assert.deepEqual(sent.body, { archiveRepositories: true });
+  await page.locator('.pf-archived > summary').click();
+  await shot(page, 'archived-projects');
+  await page.getByRole('button', { name: 'Restore Shop front' }).click();
+  await eventually('the Project to be back in the list', async () =>
+    (await page.locator('.pf-card__name').allTextContents()).includes(
+      'Shop front',
+    ),
+  );
+
+  await openProjectTab(page, baseUrl, 'Settings');
+  await visible(
+    page.getByRole('region', { name: 'Repository name and archive' }),
+    'rename and archive in Settings',
+  );
+  await shot(page, 'settings');
+}
+
 async function leadEditsBoardColumns({
   page,
   backend,
@@ -5223,6 +5381,13 @@ export const JOURNEYS: Journey[] = [
     title: 'QA Team: reads the Board; no column editing, no moving a To do',
     backend: () => seedBoard('qa'),
     run: qaReadsBoard,
+  },
+  {
+    id: 't',
+    title:
+      'Product owner: renames and archives a repository and a Project, then restores them',
+    backend: () => seedBoard('lead'),
+    run: leadRenamesAndArchives,
   },
 ];
 

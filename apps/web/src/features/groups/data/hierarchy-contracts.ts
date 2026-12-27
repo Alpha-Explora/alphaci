@@ -170,10 +170,6 @@ export interface CreateRepositoryRequest {
   deploymentProvisioning?: DeploymentProvisioningRequest;
 }
 
-export interface UpdateRepositoryRequest {
-  name?: string;
-}
-
 export interface CreateAssignmentRequest {
   userId: string;
   accessLevel?: 'write';

@@ -200,26 +200,6 @@ export class RepositoriesRepository {
     return result.rows[0]?.group_id ?? null;
   }
 
-  async update(
-    repositoryId: string,
-    input: { name?: string },
-  ): Promise<RepositoryRecord | null> {
-    const result = await this.databaseService.query<RepositoryRow>(
-      `
-        UPDATE hierarchy.repositories
-        SET name = COALESCE($2, name), updated_at = NOW()
-        WHERE id = $1
-        RETURNING id, delivery_project_id, group_id, name, repo_full_name, github_repo_id, visibility,
-          created_by, status, archived_at, provisioned_project_id, created_at, updated_at;
-      `,
-      [repositoryId, input.name ?? null],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    const counts = await this.getAssignmentCounts([row.id]);
-    return this.toRecord(row, counts.get(row.id) ?? 0);
-  }
-
   async moveToDeliveryProject(
     repositoryId: string,
     fromDeliveryProjectId: string,
@@ -296,23 +276,6 @@ export class RepositoriesRepository {
       [repositoryId],
     );
     return (result.rowCount ?? 0) > 0;
-  }
-
-  async archive(repositoryId: string): Promise<RepositoryRecord | null> {
-    const result = await this.databaseService.query<RepositoryRow>(
-      `
-        UPDATE hierarchy.repositories
-        SET status = 'archived', archived_at = NOW(), updated_at = NOW()
-        WHERE id = $1
-        RETURNING id, delivery_project_id, group_id, name, repo_full_name, github_repo_id, visibility,
-          created_by, status, archived_at, provisioned_project_id, created_at, updated_at;
-      `,
-      [repositoryId],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    const counts = await this.getAssignmentCounts([row.id]);
-    return this.toRecord(row, counts.get(row.id) ?? 0);
   }
 
   private toRecord(

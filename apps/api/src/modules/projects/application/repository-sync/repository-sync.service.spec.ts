@@ -68,6 +68,16 @@ function setup(options: {
       },
     ),
   };
+  const updateRepository = jest.fn(
+    (
+      _token: string,
+      fullName: string,
+      change: { name?: string; archived?: boolean },
+    ) =>
+      Promise.resolve(
+        onGithub(1, change.name ?? fullName, change.archived ?? false),
+      ),
+  );
   const rename = jest.fn(({ from, to }: { from: string; to: string }) => {
     for (const row of rows)
       if (row.repoFullName === from) row.repoFullName = to;
@@ -76,7 +86,7 @@ function setup(options: {
   const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
   const service = new RepositorySyncService(
     linked as unknown as LinkedRepositoriesPort,
-    github as never,
+    { ...github, updateRepository } as never,
     {
       installationToken: jest.fn().mockResolvedValue('t'),
     } as unknown as ProjectGithubTokenResolver,
@@ -84,7 +94,7 @@ function setup(options: {
     { isEnabled: () => true } as unknown as DatabaseService,
     audit as never,
   );
-  return { service, linked, github, rename, audit };
+  return { service, linked, github, rename, audit, updateRepository };
 }
 
 describe('RepositorySyncService', () => {
@@ -211,7 +221,66 @@ describe('RepositorySyncService', () => {
   it('keeps working when GitHub does not answer', async () => {
     const { service, github } = setup({});
     github.getRepositoryState.mockRejectedValue(new Error('down'));
-    await expect(service.refreshProject('p-1')).resolves.toBeUndefined();
+    await expect(service.refreshProject('p-1')).resolves.toMatchObject({
+      repoFullName: 'acme/api',
+    });
     await expect(service.confirmName('p-1', 'acme/new')).resolves.toBe(false);
+  });
+
+  it('renames on GitHub first, then here, in the name of the person who asked', async () => {
+    const { service, rename, audit, updateRepository } = setup({});
+    await service.renameRepository('r-1', 'payments', 'lead-1');
+    expect(updateRepository).toHaveBeenCalledWith('t', 'acme/api', {
+      name: 'payments',
+    });
+    expect(rename).toHaveBeenCalledWith({
+      from: 'acme/api',
+      to: 'acme/payments',
+    });
+    expect(audit.recordBestEffort).toHaveBeenCalledWith(
+      expect.objectContaining({ actorUserId: 'lead-1' }),
+    );
+  });
+
+  it('changes nothing here when GitHub refuses', async () => {
+    const { service, rename, linked, updateRepository } = setup({});
+    updateRepository.mockRejectedValue(new Error('refused'));
+    await expect(
+      service.renameRepository('r-1', 'payments', 'lead-1'),
+    ).rejects.toThrow('refused');
+    await expect(service.setArchived('r-1', true, 'lead-1')).rejects.toThrow(
+      'refused',
+    );
+    expect(rename).not.toHaveBeenCalled();
+    expect(linked.setArchived).not.toHaveBeenCalled();
+  });
+
+  it('refuses a name another repository holds, and an archived repository', async () => {
+    const taken = setup({
+      linked: [
+        repository(),
+        repository({
+          repositoryId: 'r-2',
+          repoFullName: 'acme/web',
+          githubRepoId: null,
+        }),
+      ],
+    });
+    await expect(
+      taken.service.renameRepository('r-1', 'web', 'lead-1'),
+    ).rejects.toMatchObject({ response: { code: 'REPOSITORY_NAME_TAKEN' } });
+    const archived = setup({ linked: [repository({ archived: true })] });
+    await expect(
+      archived.service.renameRepository('r-1', 'web', 'lead-1'),
+    ).rejects.toMatchObject({ response: { code: 'REPOSITORY_ARCHIVED' } });
+    expect(taken.updateRepository).not.toHaveBeenCalled();
+    expect(archived.updateRepository).not.toHaveBeenCalled();
+  });
+
+  it('does not undo its own rename when the GitHub list is still old', async () => {
+    const { service, rename } = setup({ github: [onGithub(1, 'api')] });
+    await service.renameRepository('r-1', 'payments', 'lead-1');
+    await service.refreshAll();
+    expect(rename).toHaveBeenCalledTimes(1);
   });
 });

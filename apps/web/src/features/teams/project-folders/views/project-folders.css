@@ -963,6 +963,32 @@ a.pf-chip:focus-visible {
   white-space: nowrap;
 }
 
+/* ── Archived ───────────────────────────────────────────────────────────── */
+.pf-archived > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pf-archived[open] > summary {
+  margin-bottom: 0.4rem;
+}
+
+.pf-archived__name {
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.pf-danger__row + .pf-danger__row {
+  margin-top: 0.75rem;
+}
+
 /* ── Danger zone ───────────────────────────────────────────────────────── */
 .pf-danger {
   padding-top: 0.9rem;

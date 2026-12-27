@@ -29,7 +29,6 @@ import {
   type CreateDeliveryProjectRepositoryDto,
   type RepositoryHostingSummary,
 } from '../api/dto/create-delivery-project-repository.dto';
-import type { UpdateRepositoryDto } from '../api/dto/update-repository.dto';
 
 export interface MoveRepositoryResult extends RepositoryMoveOutcome {
   repository: RepositoryRecord;
@@ -214,36 +213,6 @@ export class RepositoriesService {
     return repository;
   }
 
-  async updateRepository(
-    repositoryId: string,
-    userId: string,
-    dto: UpdateRepositoryDto,
-  ): Promise<RepositoryRecord> {
-    const { groupId } =
-      await this.accessService.assertRepositoryManagerOrPlatformAdmin(
-        repositoryId,
-        userId,
-      );
-    const repository = await this.repositoriesRepository.update(
-      repositoryId,
-      dto,
-    );
-    if (!repository) {
-      throw repositoryNotFound();
-    }
-    if (typeof dto.name === 'string') {
-      await this.auditEventsService.recordBestEffort({
-        workspaceId: groupId,
-        actorUserId: userId,
-        eventCode: HIERARCHY_EVENT_CODES.repositoryRenamed,
-        message: `Repository renamed to "${repository.name}"`,
-        projectId: repository.provisionedProjectId,
-        metadata: { groupId, repositoryId },
-      });
-    }
-    return repository;
-  }
-
   async moveRepository(
     repositoryId: string,
     userId: string,
@@ -368,30 +337,5 @@ export class RepositoriesService {
       sourceDeliveryProjectId,
       sourceDeliveryProjectEmpty: remaining === 0,
     };
-  }
-
-  async archiveRepository(
-    repositoryId: string,
-    userId: string,
-  ): Promise<RepositoryRecord> {
-    const { groupId } =
-      await this.accessService.assertRepositoryManagerOrPlatformAdmin(
-        repositoryId,
-        userId,
-      );
-    const repository = await this.repositoriesRepository.archive(repositoryId);
-    if (!repository) {
-      throw repositoryNotFound();
-    }
-
-    await this.auditEventsService.recordBestEffort({
-      workspaceId: groupId,
-      actorUserId: userId,
-      eventCode: HIERARCHY_EVENT_CODES.repositoryArchived,
-      message: `Repository "${repository.name}" archived`,
-      metadata: { groupId, repositoryId },
-    });
-
-    return repository;
   }
 }

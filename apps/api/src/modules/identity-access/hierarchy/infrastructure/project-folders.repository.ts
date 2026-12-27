@@ -36,11 +36,27 @@ export class ProjectFoldersRepository {
         JOIN hierarchy.systems s ON s.id = dp.system_id
         LEFT JOIN hierarchy.repositories r
           ON r.delivery_project_id = dp.id
-         AND r.status <> 'archived'
         WHERE dp.group_id = $1
           AND dp.status <> 'archived'
           AND s.status <> 'archived'
         ORDER BY lower(dp.name), dp.created_at, r.created_at;
+      `,
+      [groupId],
+    );
+    return result.rows;
+  }
+
+  async listArchivedProjects(
+    groupId: string,
+  ): Promise<Array<{ id: string; name: string }>> {
+    const result = await this.databaseService.query<{
+      id: string;
+      name: string;
+    }>(
+      `
+        SELECT id, name FROM hierarchy.delivery_projects
+        WHERE group_id = $1 AND status = 'archived'
+        ORDER BY archived_at DESC NULLS LAST, lower(name);
       `,
       [groupId],
     );

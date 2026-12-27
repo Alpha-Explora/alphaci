@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
+import { conflict, notFound } from '#kernel/http/coded-errors';
 import {
   GITHUB_PROJECT_PORT,
   type GithubAccessPort,
@@ -20,6 +21,7 @@ import { RepositoryRenamer } from './repository-renamer';
 export const REFRESH_INTERVAL_MS = 60_000;
 export const NAME_CHECK_INTERVAL_MS = 10_000;
 export const REFRESH_BUDGET_MS = 2_500;
+const GITHUB_SETTLE_MS = 15_000;
 
 const ownerOf = (repoFullName: string) =>
   repoFullName.split('/')[0]?.toLowerCase();
@@ -29,6 +31,7 @@ export class RepositorySyncService implements RepositorySyncPort {
   private readonly logger = new Logger(RepositorySyncService.name);
   private readonly running = new Map<string, Promise<void>>();
   private readonly checkedAt = new Map<string, number>();
+  private readonly changedAt = new Map<string, number>();
 
   constructor(
     @Inject(LINKED_REPOSITORIES)
@@ -48,11 +51,75 @@ export class RepositorySyncService implements RepositorySyncPort {
     );
   }
 
-  async refreshProject(projectId: string): Promise<void> {
+  async refreshProject(projectId: string): Promise<LinkedRepository | null> {
     await this.withinBudget(
       this.once(`project:${projectId}`, REFRESH_INTERVAL_MS, () =>
         this.checkProject(projectId),
       ),
+    );
+    return this.linked.findByProject(projectId);
+  }
+
+  async renameRepository(
+    repositoryId: string,
+    name: string,
+    actorUserId: string,
+  ): Promise<void> {
+    const repository = await this.requireRepository(repositoryId);
+    const from = repository.repoFullName;
+    const wanted = `${from.split('/')[0] ?? ''}/${name}`;
+    if (wanted === from) return;
+    if (repository.archived) {
+      throw conflict(
+        'REPOSITORY_ARCHIVED',
+        'Restore this repository before you rename it.',
+      );
+    }
+    if (!(await this.freeName(repository, wanted, new Set()))) {
+      throw conflict(
+        'REPOSITORY_NAME_TAKEN',
+        `Another repository in AlphaCI is called ${wanted}.`,
+      );
+    }
+    const state = await this.github.updateRepository(
+      await this.requireToken(repository),
+      from,
+      { name },
+    );
+    this.changedAt.set(repositoryId, Date.now());
+    await this.renamer.rename({ from, to: state.fullName });
+    await this.linked.saveGithubId(repositoryId, String(state.id));
+    await this.record(
+      repository,
+      'renamed',
+      `Repository "${from}" renamed to "${state.fullName}"`,
+      { from, to: state.fullName },
+      actorUserId,
+    );
+  }
+
+  async setArchived(
+    repositoryId: string,
+    archived: boolean,
+    actorUserId: string,
+  ): Promise<void> {
+    const repository = await this.requireRepository(repositoryId);
+    if (repository.archived === archived) return;
+    const state = await this.github.updateRepository(
+      await this.requireToken(repository),
+      repository.repoFullName,
+      { archived },
+    );
+    this.changedAt.set(repositoryId, Date.now());
+    await this.linked.setArchived(repositoryId, state.archived);
+    await this.linked.saveGithubId(repositoryId, String(state.id));
+    const change = archived ? 'archived' : 'restored';
+    await this.record(
+      repository,
+      change,
+      `Repository "${repository.repoFullName}" ${change}`,
+      {},
+      actorUserId,
     );
   }
 
@@ -64,12 +131,37 @@ export class RepositorySyncService implements RepositorySyncPort {
     return repository?.repoFullName === reportedName;
   }
 
+  private async requireRepository(
+    repositoryId: string,
+  ): Promise<LinkedRepository> {
+    const repository = await this.linked.findById(repositoryId);
+    if (!repository) {
+      throw notFound('REPOSITORY_NOT_FOUND', 'Repository not found');
+    }
+    return repository;
+  }
+
+  private async requireToken(repository: LinkedRepository): Promise<string> {
+    const token = await this.tokens.installationToken(
+      repository.repoFullName,
+      repository.createdBy ?? '',
+    );
+    if (!token) {
+      throw conflict(
+        'GITHUB_APP_REQUIRED',
+        `The AlphaCI GitHub App cannot reach ${repository.repoFullName}.`,
+      );
+    }
+    return token;
+  }
+
   private async checkProject(projectId: string): Promise<void> {
     const repository = await this.linked.findByProject(projectId);
     if (repository) await this.check(repository, new Set());
   }
 
   private async checkOrganization(): Promise<void> {
+    const settledBefore = Date.now() - GITHUB_SETTLE_MS;
     const { accessToken, ownerLogin } =
       await this.github.getOrganizationProvisioningContextByLogin(
         this.github.getEnforcedOrg(),
@@ -86,6 +178,7 @@ export class RepositorySyncService implements RepositorySyncPort {
     );
     for (const { repositoryId, repoFullName } of linked) {
       if (ownerOf(repoFullName) !== ownerLogin.toLowerCase()) continue;
+      if ((this.changedAt.get(repositoryId) ?? 0) > settledBefore) continue;
       const repository = await this.linked.findById(repositoryId);
       if (!repository) continue;
       const state = repository.githubRepoId
@@ -178,10 +271,11 @@ export class RepositorySyncService implements RepositorySyncPort {
     change: 'renamed' | 'archived' | 'restored',
     message: string,
     metadata: Record<string, unknown>,
+    actorUserId: string | null = null,
   ): Promise<void> {
     await this.audit.recordBestEffort({
       workspaceId: repository.groupId,
-      actorUserId: null,
+      actorUserId,
       projectId: repository.projectId,
       eventCode: `hierarchy.repository.${change}`,
       message,
@@ -189,7 +283,7 @@ export class RepositorySyncService implements RepositorySyncPort {
         ...metadata,
         groupId: repository.groupId,
         repositoryId: repository.repositoryId,
-        source: 'github',
+        source: actorUserId ? 'alphaci' : 'github',
       },
     });
   }

@@ -17,6 +17,7 @@ import type {
   RepositoryRecord,
 } from '../infrastructure/repositories.repository';
 import type { SystemsRepository } from '../infrastructure/systems.repository';
+import type { RepositoryLifecycleService } from './repository-lifecycle.service';
 import { DeliveryProjectsService } from './delivery-projects.service';
 
 const GROUP_ID = 'group-1';
@@ -81,6 +82,7 @@ function setup({
 } = {}) {
   const deliveryProjectsRepository = {
     findById: jest.fn().mockResolvedValue(deliveryProjectRow),
+    archive: jest.fn().mockResolvedValue(deliveryProjectRow),
     deleteById: jest.fn().mockResolvedValue(true),
     countBySystem: jest.fn().mockResolvedValue(remainingDeliveryProjects),
   };
@@ -109,6 +111,10 @@ function setup({
     purgeDeliveryProject: jest.fn().mockResolvedValue({ removed: 0 }),
   };
 
+  const repositoryLifecycle = {
+    archiveAll: jest.fn().mockResolvedValue(undefined),
+  };
+
   const service = new DeliveryProjectsService(
     deliveryProjectsRepository as unknown as DeliveryProjectsRepository,
     repositoriesRepository as unknown as RepositoriesRepository,
@@ -117,6 +123,7 @@ function setup({
     auditEventsService as unknown as AuditEventPublisher,
     projectLifecyclePort,
     deliveryProjectDataCleanup,
+    repositoryLifecycle as unknown as RepositoryLifecycleService,
   );
 
   return {
@@ -128,8 +135,32 @@ function setup({
     auditEventsService,
     projectLifecyclePort,
     deliveryProjectDataCleanup,
+    repositoryLifecycle,
   };
 }
+
+describe('DeliveryProjectsService.archiveDeliveryProject', () => {
+  it('leaves GitHub alone unless it is asked to archive the repositories too', async () => {
+    const { service, repositoryLifecycle } = setup();
+    await service.archiveDeliveryProject(DELIVERY_PROJECT_ID, USER_ID);
+    expect(repositoryLifecycle.archiveAll).not.toHaveBeenCalled();
+    await service.archiveDeliveryProject(DELIVERY_PROJECT_ID, USER_ID, true);
+    expect(repositoryLifecycle.archiveAll).toHaveBeenCalledWith(
+      DELIVERY_PROJECT_ID,
+      USER_ID,
+    );
+  });
+
+  it('keeps the Project open when GitHub refused a repository', async () => {
+    const { service, repositoryLifecycle, deliveryProjectsRepository } =
+      setup();
+    repositoryLifecycle.archiveAll.mockRejectedValue(new Error('refused'));
+    await expect(
+      service.archiveDeliveryProject(DELIVERY_PROJECT_ID, USER_ID, true),
+    ).rejects.toThrow('refused');
+    expect(deliveryProjectsRepository.archive).not.toHaveBeenCalled();
+  });
+});
 
 describe('DeliveryProjectsService.deleteDeliveryProject', () => {
   it('rejects a caller who is not a delivery-project manager, before reading anything else', async () => {

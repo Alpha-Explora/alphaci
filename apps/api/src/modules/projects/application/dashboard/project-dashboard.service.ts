@@ -101,7 +101,7 @@ export class ProjectDashboardService {
     if (!visible) {
       throw new NotFoundException('Project not found');
     }
-    await this.repositorySync.refreshProject(projectId);
+    const repository = await this.repositorySync.refreshProject(projectId);
     const row =
       (await this.projectsRepository.findByIdAndUser(projectId, userId)) ??
       visible;
@@ -180,6 +180,7 @@ export class ProjectDashboardService {
         driftDetection: capabilities.has('runtime.drift-detection'),
       },
       hierarchyRepositoryId,
+      repositoryArchived: repository?.archived ?? false,
     };
   }
 
