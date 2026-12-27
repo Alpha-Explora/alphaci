@@ -6,12 +6,18 @@ import type {
   AppRole,
   AuthMeResponse,
   CapabilitiesResponse,
+  DeliveryProjectMember,
   ProjectAuditEventsResponse,
   ProjectCommitsResponse,
   ProjectOptionsResponse,
   ProjectOverviewResponse,
   ProjectPreviewsResponse,
   ProvisionedProject,
+  PullRequestDetailResponse,
+  PullRequestReview,
+  PullRequestReviewInput,
+  PullRequestSummary,
+  WaitingPullRequestsResponse,
   WorkflowFileMetadata,
 } from '../../src/shared/api/contracts';
 import type {
@@ -130,6 +136,23 @@ const UAT_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 const PREVIEW_ORIGIN = 'https://storefront-web-git-uat.vercel.app';
 const MAIN_PREVIEW_ORIGIN = 'https://storefront-web.vercel.app';
 const QA_BRANCH = 'uat';
+const FEATURE_PR: PullRequestSummary = {
+  number: 12,
+  title: 'Keep the cart after sign-in',
+  state: 'open',
+  draft: false,
+  merged: false,
+  htmlUrl: 'https://github.com/tone/storefront-web/pull/12',
+  headRef: 'feature/keep-cart',
+  baseRef: 'dev',
+  author: 'sam-dev',
+  authorAvatarUrl: null,
+  createdAt: '2026-12-27T08:00:00Z',
+  updatedAt: '2026-12-27T09:00:00Z',
+  additions: 24,
+  deletions: 6,
+  changedFiles: 3,
+};
 const PROMOTION_PR = {
   number: 42,
   url: 'https://github.com/tone/storefront-web/pull/42',
@@ -1108,8 +1131,21 @@ class QaMockBackend {
               id: row.id,
               kind: row.kind,
               name: row.name,
+              itemCount: 0,
+              progressCounts: { todo: 0, in_progress: 0, done: 0 },
+              verification: null,
+              latestRunStatus: null,
               archivedAt: null,
             })),
+            latestRun: null,
+            counts: {
+              readyForQa: 0,
+              openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
+              members: { developer: 1, qa: 1 },
+            },
+            promotion: null,
+            iteration: null,
+            viewerMembership: this.role === 'member' ? 'developer' : null,
           })),
         unassigned: [],
         permissions: { canManage: this.canManageRequirements() },
@@ -2050,6 +2086,42 @@ class QaMockBackend {
         (m) => this.projectMembers(m[1]),
       ],
       [
+        'PUT',
+        new RegExp(`^/delivery-projects/${P}/dev-lead$`),
+        (m, req) => this.setDevLead(m[1], req.body),
+      ],
+      [
+        'GET',
+        /^\/pull-request-reviews\/waiting$/,
+        () => ({ body: this.waitingReviews() }),
+      ],
+      [
+        'GET',
+        new RegExp(`^/projects/${P}/workspace/pull-requests$`),
+        () => ({
+          body: {
+            repoFullName: 'tone/storefront-web',
+            pullsUrl: 'https://github.com/tone/storefront-web/pulls',
+            pullRequests: [FEATURE_PR],
+          },
+        }),
+      ],
+      [
+        'GET',
+        new RegExp(`^/projects/${P}/workspace/pull-requests/12$`),
+        () => ({ body: this.featurePullRequest() }),
+      ],
+      [
+        'GET',
+        new RegExp(`^/projects/${P}/workspace/pull-requests/12/files$`),
+        () => ({ body: [] }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/projects/${P}/workspace/pull-requests/12/review$`),
+        (_m, req) => this.reviewFeature(req.body),
+      ],
+      [
         'POST',
         new RegExp(`^/delivery-projects/${P}/archive$`),
         (m, req) => ({ body: this.archiveFolder(m[1], true, req.body) }),
@@ -2612,7 +2684,95 @@ class QaMockBackend {
     this.requireFolder(folderId);
     if (this.role !== 'lead' && this.role !== 'admin')
       throw nestError(403, 'Only a Product owner or admin manages members');
-    return { body: { items: [] } };
+    return { body: { items: this.members(folderId) } };
+  }
+
+  devLeadId: string | null = null;
+  private featureReview: PullRequestReview['state'] = 'waiting';
+  private featureNote: string | null = null;
+
+  private members(folderId: string): DeliveryProjectMember[] {
+    return (['member', 'qa'] as const).map((role) => ({
+      id: `dpm-${PEOPLE[role].id}`,
+      deliveryProjectId: folderId,
+      userId: PEOPLE[role].id,
+      memberKind: role === 'qa' ? 'qa' : 'developer',
+      isDevLead: PEOPLE[role].id === this.devLeadId,
+      status: 'active',
+      addedBy: PEOPLE.lead.id,
+      createdAt: ago(60 * MINUTE),
+      updatedAt: ago(60 * MINUTE),
+      login: PEOPLE[role].login,
+      name: PEOPLE[role].name,
+      avatarUrl: null,
+    }));
+  }
+
+  private setDevLead(folderId: string, body: unknown): ApiReply {
+    this.devLeadId = (body as { userId: string | null }).userId;
+    return { body: { items: this.members(folderId) } };
+  }
+
+  private featurePullRequest(): PullRequestDetailResponse {
+    const viewerIsDevLead = PEOPLE[this.role].id === this.devLeadId;
+    const canMerge = viewerIsDevLead || this.featureReview === 'approved';
+    return {
+      repoFullName: 'tone/storefront-web',
+      pullRequest: {
+        ...FEATURE_PR,
+        mergeable: true,
+        mergeableState: 'clean',
+        headSha: UAT_SHA,
+        body: null,
+      },
+      checks: [],
+      viewerIsAuthor: false,
+      conflicts: null,
+      review: this.devLeadId
+        ? {
+            devLead: PEOPLE.member,
+            state: this.featureReview,
+            note: this.featureNote,
+            viewerIsDevLead,
+            canReview: viewerIsDevLead,
+            canMerge,
+            canOverride: this.role === 'admin' && !canMerge,
+          }
+        : null,
+    };
+  }
+
+  private reviewFeature(body: unknown): ApiReply {
+    const input = body as PullRequestReviewInput;
+    this.featureReview =
+      input.decision === 'approve' ? 'approved' : 'changes_requested';
+    this.featureNote = input.note ?? null;
+    return { body: this.featurePullRequest().review };
+  }
+
+  private waitingReviews(): WaitingPullRequestsResponse {
+    const waits =
+      PEOPLE[this.role].id === this.devLeadId &&
+      this.featureReview === 'waiting';
+    return {
+      items: waits
+        ? [
+            {
+              projectId: PROJECT_ID,
+              projectName: 'storefront',
+              repository: 'storefront-web',
+              number: FEATURE_PR.number,
+              title: FEATURE_PR.title,
+              headRef: FEATURE_PR.headRef,
+              baseRef: FEATURE_PR.baseRef,
+              author: FEATURE_PR.author,
+              updatedAt: FEATURE_PR.updatedAt,
+              state: 'waiting',
+            },
+          ]
+        : [],
+      incomplete: false,
+    };
   }
 
   private deliveryProject(folder: FolderRow): DeliveryProject {
@@ -4989,6 +5149,100 @@ async function developerMovesOnBoard({
   );
 }
 
+async function leadNamesDevLead({ page, backend, baseUrl }: JourneyContext) {
+  await page.goto(
+    `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
+    { waitUntil: 'domcontentloaded' },
+  );
+  const dev = PEOPLE.member.name;
+  await page.getByRole('button', { name: `Make ${dev} the dev lead` }).click();
+  await expectText(
+    page.locator('.project-members__notice'),
+    'is now the dev lead',
+    'what changed',
+  );
+  await visible(
+    page.locator('.project-members__kind--dev-lead'),
+    'the Dev lead badge',
+  );
+  const named = onlyCall(
+    backend.callsTo('PUT', /^\/delivery-projects\/[^/]+\/dev-lead$/),
+    'naming the dev lead',
+  );
+  assert.deepEqual(named.body, { userId: PEOPLE.member.id });
+  await absent(
+    page.getByRole('button', { name: `Make ${PEOPLE.qa.name} the dev lead` }),
+    'the role for QA',
+  );
+  await shot(page, 'dev-lead-members');
+
+  await page.getByRole('button', { name: 'Delete Project' }).click();
+  const remove = page.getByRole('dialog', { name: /^Delete storefront/ });
+  const box = remove.getByRole('checkbox', { name: /GitHub repositories/ });
+  const label = remove.getByText('Also delete the GitHub repositories');
+  await visible(label, 'the delete options');
+  const [boxAt, dialogAt] = [
+    await box.boundingBox(),
+    await remove.boundingBox(),
+  ];
+  assert.ok(boxAt && dialogAt && boxAt.width < 24, 'the box is a small square');
+  assert.ok(
+    boxAt.x - dialogAt.x < 60,
+    'the box sits at the left, by its label',
+  );
+  await shot(page, 'delete-project');
+}
+
+async function devLeadReviews({ page, backend, baseUrl }: JourneyContext) {
+  await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded' });
+  const waiting = page.getByRole('region', { name: 'Waiting for your review' });
+  await expectText(waiting, FEATURE_PR.title, 'the pull request on Home');
+  await shot(page, 'dev-lead-home');
+  await waiting.getByRole('link').click();
+
+  await page
+    .getByRole('button', { name: new RegExp(FEATURE_PR.title) })
+    .click();
+  const review = page.getByRole('region', { name: 'Review' });
+  await expectText(review, 'Waiting for your review', 'whose turn it is');
+  const sendBack = review.getByRole('button', { name: 'Request changes' });
+  assert.equal(await sendBack.isDisabled(), true, 'changes need a note');
+  await shot(page, 'dev-lead-review');
+  await review.getByRole('textbox').fill('Cover the empty cart too.');
+  await sendBack.click();
+  await expectText(review, 'You asked for changes', 'the request for changes');
+
+  await review.getByRole('button', { name: 'Approve' }).click();
+  await expectText(review, 'You approved this', 'the approval');
+  const calls = backend.callsTo('POST', /\/pull-requests\/12\/review$/);
+  assert.deepEqual(
+    calls.map((call) => (call.body as PullRequestReviewInput).headSha),
+    [UAT_SHA, UAT_SHA],
+  );
+}
+
+async function adminWaitsForDevLead({ page, baseUrl }: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Pull requests');
+  await page
+    .getByRole('button', { name: new RegExp(FEATURE_PR.title) })
+    .click();
+  const merge = page.getByRole('region', { name: 'Merge', exact: true });
+  await expectText(
+    merge,
+    `You can merge once ${PEOPLE.member.name} approves`,
+    'what the merge waits for',
+  );
+  await absent(merge.getByText('Ready to merge'), 'Ready to merge');
+  await absent(
+    merge.getByRole('button', { name: 'Merge', exact: true }),
+    'the Merge button',
+  );
+  await merge.getByText('Merge without approval').first().click();
+  const past = merge.getByRole('button', { name: 'Merge without approval' });
+  assert.equal(await past.isDisabled(), true, 'a reason is needed');
+  await shot(page, 'dev-lead-hold');
+}
+
 async function leadRenamesAndArchives({
   page,
   backend,
@@ -5143,6 +5397,12 @@ async function qaReadsBoard({ page, backend, baseUrl }: JourneyContext) {
     page.getByRole('button', { name: 'Edit columns' }),
     'Edit columns for QA',
   );
+}
+
+function seedDevLead(role: AppRole): QaMockBackend {
+  const backend = seedBoard(role);
+  backend.devLeadId = PEOPLE.member.id;
+  return backend;
 }
 
 function seedBoard(role: AppRole): QaMockBackend {
@@ -5389,6 +5649,24 @@ export const JOURNEYS: Journey[] = [
       'Product owner: renames and archives a repository and a Project, then restores them',
     backend: () => seedBoard('lead'),
     run: leadRenamesAndArchives,
+  },
+  {
+    id: 'u',
+    title: 'Product owner: names the dev lead of a Project',
+    backend: () => seedBoard('lead'),
+    run: leadNamesDevLead,
+  },
+  {
+    id: 'v',
+    title: 'Dev lead: finds, sends back and approves a pull request',
+    backend: () => seedDevLead('member'),
+    run: devLeadReviews,
+  },
+  {
+    id: 'w',
+    title: 'Admin: cannot merge before the dev lead without a reason',
+    backend: () => seedDevLead('admin'),
+    run: adminWaitsForDevLead,
   },
 ];
 

@@ -9,6 +9,8 @@ import type {
   PullRequestDetailResponse,
   PullRequestFile,
   PullRequestMergeResponse,
+  PullRequestReview,
+  PullRequestReviewInput,
   RepoContentListing,
   RepoFileCommits,
   RunFailureLogResponse,
@@ -35,6 +37,8 @@ export type {
   PullRequestDetailResponse,
   PullRequestFile,
   PullRequestMergeResponse,
+  PullRequestReview,
+  PullRequestReviewInput,
   PullRequestSummary,
   RepoBranch,
   RepoContentEntry,
@@ -141,10 +145,22 @@ export function mergeProjectPullRequest(
   projectId: string,
   pullNumber: number,
   method: 'merge' | 'squash' | 'rebase' = 'merge',
+  overrideReason?: string,
 ) {
   return request<PullRequestMergeResponse>(
     `${base(projectId)}/pull-requests/${pullNumber}/merge`,
-    { method: 'POST', body: JSON.stringify({ method }) },
+    { method: 'POST', body: JSON.stringify({ method, overrideReason }) },
+  );
+}
+
+export function reviewProjectPullRequest(
+  projectId: string,
+  pullNumber: number,
+  input: PullRequestReviewInput,
+) {
+  return request<PullRequestReview>(
+    `${base(projectId)}/pull-requests/${pullNumber}/review`,
+    { method: 'POST', body: JSON.stringify(input) },
   );
 }
 

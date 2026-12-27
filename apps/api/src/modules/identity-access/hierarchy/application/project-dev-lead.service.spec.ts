@@ -7,7 +7,10 @@ const DEV = { userId: 'dev-1', login: 'dana', memberKind: 'developer' };
 
 function setup({
   status = 'active',
-  change = { previous: null as string | null, current: DEV as unknown },
+  change = { previous: null, current: DEV },
+}: {
+  status?: string;
+  change?: { previous: string | null; current: typeof DEV | null };
 } = {}) {
   const members = {
     setDevLeadWithClient: jest.fn().mockResolvedValue(change),

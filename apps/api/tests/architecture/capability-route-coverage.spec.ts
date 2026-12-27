@@ -311,11 +311,16 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'getPullRequestFiles', method: 'GET' },
         { handler: 'getPullRequestDetail', method: 'GET' },
         { handler: 'mergePullRequest', method: 'POST' },
+        { handler: 'reviewPullRequest', method: 'POST' },
         { handler: 'compareBranches', method: 'GET' },
         { handler: 'createPullRequest', method: 'POST' },
         { handler: 'getBrowserTestsStatus', method: 'GET' },
         { handler: 'addBrowserTests', method: 'POST' },
       ],
+    },
+    'src/modules/projects/api/pull-request-reviews.controller.ts': {
+      reason: 'project workspace surface (pull requests waiting for a review)',
+      routes: [{ handler: 'listWaiting', method: 'GET' }],
     },
     'src/modules/projects/api/project-playwright-live.controller.ts': {
       reason: 'project workspace surface (live Playwright progress)',

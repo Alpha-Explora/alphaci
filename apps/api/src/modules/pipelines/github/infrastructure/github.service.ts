@@ -705,6 +705,18 @@ export class GithubService
     return this.pullRequests.getPullRequestChecks(...args);
   }
 
+  listPullRequestReviews(
+    ...args: Parameters<GithubPullRequestsClient['listPullRequestReviews']>
+  ): ReturnType<GithubPullRequestsClient['listPullRequestReviews']> {
+    return this.pullRequests.listPullRequestReviews(...args);
+  }
+
+  submitPullRequestReview(
+    ...args: Parameters<GithubPullRequestsClient['submitPullRequestReview']>
+  ): ReturnType<GithubPullRequestsClient['submitPullRequestReview']> {
+    return this.pullRequests.submitPullRequestReview(...args);
+  }
+
   mergePullRequest(
     ...args: Parameters<GithubPullRequestsClient['mergePullRequest']>
   ): ReturnType<GithubPullRequestsClient['mergePullRequest']> {

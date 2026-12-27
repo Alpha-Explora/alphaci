@@ -5,9 +5,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   getProjectPullRequestDetail,
   mergeProjectPullRequest,
+  reviewProjectPullRequest,
   type PullRequestCheck,
   type PullRequestDetail,
   type PullRequestDetailResponse,
+  type PullRequestReviewInput,
 } from '../data/project-workspace-api';
 
 import { apiErrorReason } from '../model/api-error-reason';
@@ -26,7 +28,13 @@ export interface PullRequestReviewViewModel {
   mergeFailed: boolean;
   mergeMethod: MergeMethod;
   setMergeMethod: (method: MergeMethod) => void;
-  merge: () => Promise<void>;
+  merge: (overrideReason?: string) => Promise<void>;
+  reviewing: boolean;
+  reviewError: string | null;
+  review: (
+    decision: PullRequestReviewInput['decision'],
+    note: string,
+  ) => Promise<void>;
   reload: () => void;
 }
 
@@ -45,6 +53,9 @@ export function usePullRequestReviewViewModel(options: {
   const [mergeMessage, setMergeMessage] = useState<string | null>(null);
   const [mergeFailed, setMergeFailed] = useState(false);
   const [mergeMethod, setMergeMethod] = useState<MergeMethod>('merge');
+
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     return getProjectPullRequestDetail(projectId, pullNumber)
@@ -69,32 +80,59 @@ export function usePullRequestReviewViewModel(options: {
     void load();
   }, [load]);
 
-  const merge = useCallback(async () => {
-    setMerging(true);
-    setMergeMessage(null);
-    setMergeFailed(false);
-    try {
-      const result = await mergeProjectPullRequest(
-        projectId,
-        pullNumber,
-        mergeMethod,
-      );
-      setMergeMessage(result.message);
-      setMergeFailed(!result.merged);
+  const headSha = detail?.pullRequest.headSha;
+  const review = useCallback(
+    async (decision: PullRequestReviewInput['decision'], note: string) => {
+      if (!headSha) return;
+      setReviewing(true);
+      setReviewError(null);
+      try {
+        await reviewProjectPullRequest(projectId, pullNumber, {
+          decision,
+          headSha,
+          ...(note.trim() && { note: note.trim() }),
+        });
+      } catch (cause: unknown) {
+        setReviewError(
+          apiErrorReason(cause, 'The review could not be sent. Try again.'),
+        );
+      }
       await load();
-      if (result.merged) onMerged?.(pullNumber);
-    } catch (cause: unknown) {
-      setMergeMessage(
-        workspacePermissionErrorMessage(
-          cause,
-          'The merge request could not be sent.',
-        ),
-      );
-      setMergeFailed(true);
-    } finally {
-      setMerging(false);
-    }
-  }, [projectId, pullNumber, mergeMethod, load, onMerged]);
+      setReviewing(false);
+    },
+    [projectId, pullNumber, headSha, load],
+  );
+
+  const merge = useCallback(
+    async (overrideReason?: string) => {
+      setMerging(true);
+      setMergeMessage(null);
+      setMergeFailed(false);
+      try {
+        const result = await mergeProjectPullRequest(
+          projectId,
+          pullNumber,
+          mergeMethod,
+          ...(overrideReason === undefined ? [] : [overrideReason]),
+        );
+        setMergeMessage(result.message);
+        setMergeFailed(!result.merged);
+        await load();
+        if (result.merged) onMerged?.(pullNumber);
+      } catch (cause: unknown) {
+        setMergeMessage(
+          workspacePermissionErrorMessage(
+            cause,
+            'The merge request could not be sent.',
+          ),
+        );
+        setMergeFailed(true);
+      } finally {
+        setMerging(false);
+      }
+    },
+    [projectId, pullNumber, mergeMethod, load, onMerged],
+  );
 
   return {
     status,
@@ -106,6 +144,9 @@ export function usePullRequestReviewViewModel(options: {
     mergeMethod,
     setMergeMethod,
     merge,
+    reviewing,
+    reviewError,
+    review,
     reload,
   };
 }

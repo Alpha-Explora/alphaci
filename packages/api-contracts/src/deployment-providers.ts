@@ -26,8 +26,7 @@ export interface DeploymentProviderFormSchema {
 }
 
 export type DeploymentProviderAvailability =
-  | { enabled: true }
-  | { enabled: false; reason: string };
+  { enabled: true } | { enabled: false; reason: string };
 
 export type DeploymentProviderSummary = {
   id: string;

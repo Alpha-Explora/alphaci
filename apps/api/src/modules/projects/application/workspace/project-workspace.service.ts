@@ -35,9 +35,10 @@ import {
   conflictCandidates,
   type ConflictCandidate,
 } from '../../domain/merge-conflict.rules';
+import { DevLeadReviewService } from './dev-lead-review.service';
 import { classifyFailureHint } from './classify-failure-hint';
 import { extractFailureExcerpt } from './extract-failure-excerpt';
-import { forbidden } from '#kernel/http/coded-errors';
+import { forbidden, notFound } from '#kernel/http/coded-errors';
 import type {
   ProjectBranchComparisonResponse,
   ProjectBranchesResponse,
@@ -48,6 +49,8 @@ import type {
   ProjectPullRequestCreateResponse,
   ProjectPullRequestDetailResponse,
   ProjectPullRequestMergeResponse,
+  ProjectPullRequestReview,
+  ProjectPullRequestReviewInput,
   ProjectPullRequestsResponse,
   ProjectRunFailureEntry,
   ProjectRunFailureLogResponse,
@@ -104,6 +107,7 @@ export class ProjectWorkspaceService {
     @Inject(GITHUB_PROJECT_PORT)
     private readonly githubService: GithubProjectPort,
     private readonly auditEventPublisher: AuditEventPublisher,
+    private readonly devLeadReviews: DevLeadReviewService,
   ) {}
 
   async listBranches(
@@ -455,6 +459,13 @@ export class ProjectWorkspaceService {
         pullRequest.mergeableState === 'dirty'
           ? await this.readConflicts(token, repoFullName, pullRequest)
           : null,
+      review: await this.devLeadReviews.describe({
+        projectId,
+        userId,
+        token,
+        repoFullName,
+        pullRequest,
+      }),
     };
   }
 
@@ -494,6 +505,7 @@ export class ProjectWorkspaceService {
     oauthToken: string | null,
     pullNumber: number,
     method: 'merge' | 'squash' | 'rebase',
+    overrideReason?: string,
   ): Promise<ProjectPullRequestMergeResponse> {
     const { repoFullName, token } = await this.writeContext(
       projectId,
@@ -530,11 +542,16 @@ export class ProjectWorkspaceService {
           );
     }
 
+    const clearance = await this.devLeadReviews.clearForMerge(
+      { projectId, userId, token, repoFullName, pullRequest },
+      overrideReason,
+    );
+
     const result = await this.githubService.mergePullRequest(
       token,
       repoFullName,
       pullNumber,
-      { method },
+      { method, ...(clearance && { sha: pullRequest.headSha }) },
     );
 
     if (result.merged) {
@@ -545,9 +562,51 @@ export class ProjectWorkspaceService {
         message: `Pull request #${String(pullNumber)} merged (${method})`,
         metadata: { pullRequestNumber: pullNumber, method, sha: result.sha },
       });
+      if (clearance?.overrideReason) {
+        await this.auditEventPublisher.recordBestEffort({
+          actorUserId: userId,
+          projectId,
+          eventCode: 'pull_request_approval_overridden',
+          message: `Pull request #${String(pullNumber)} merged without the dev lead's approval: ${clearance.overrideReason}`,
+          metadata: {
+            pullRequestNumber: pullNumber,
+            overrideReason: clearance.overrideReason,
+          },
+        });
+      }
     }
 
     return result;
+  }
+
+  async reviewPullRequest(
+    projectId: string,
+    userId: string,
+    oauthToken: string | null,
+    pullNumber: number,
+    input: ProjectPullRequestReviewInput,
+  ): Promise<ProjectPullRequestReview> {
+    const { repoFullName, token } = await this.writeContext(
+      projectId,
+      userId,
+      oauthToken,
+      'review pull requests',
+    );
+    const pullRequest = await this.githubService.getPullRequest(
+      token,
+      repoFullName,
+      pullNumber,
+    );
+    if (!pullRequest) {
+      throw notFound(
+        'PULL_REQUEST_NOT_FOUND',
+        `Pull request #${String(pullNumber)} was not found in ${repoFullName}.`,
+      );
+    }
+    return this.devLeadReviews.submit(
+      { projectId, userId, token, repoFullName, pullRequest },
+      input,
+    );
   }
 
   async compareBranches(
@@ -638,6 +697,11 @@ export class ProjectWorkspaceService {
           head: input.head,
           draft: input.draft === true,
         },
+      });
+      await this.devLeadReviews.requestReview({
+        projectId,
+        userId,
+        pullRequest: result.pullRequest,
       });
     }
 

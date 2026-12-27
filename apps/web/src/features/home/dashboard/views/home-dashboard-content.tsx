@@ -1,6 +1,9 @@
 'use client';
 
-import { AppFrame } from '@/features/workspace/selection';
+import {
+  AppFrame,
+  useWorkspaceSelection,
+} from '@/features/workspace/selection';
 import { PageActions, PageTitle } from '@/shared/layout/page-strip';
 import { WelcomeModal } from './welcome-modal';
 import type { useAuthSession } from '@/features/auth/session';
@@ -24,6 +27,7 @@ import {
   GuestPreviewBanner,
 } from './home-dashboard-notices';
 import { RefreshButton } from './refresh-button';
+import { WaitingReviews } from './waiting-reviews';
 
 export function HomeDashboardContent({
   session,
@@ -44,6 +48,7 @@ export function HomeDashboardContent({
 }>) {
   const appRole = session?.appRole;
   const vm = useHomeDashboardViewModel({ enabled, appRole });
+  const { selectedWorkspaceId } = useWorkspaceSelection();
 
   const guest = isGuest(session);
   const layout = vm.layout;
@@ -120,7 +125,11 @@ export function HomeDashboardContent({
             reduced={prefersReducedMotion}
           />
         ) : (
-          <RoleHomeOverview vm={vm} reduced={prefersReducedMotion} />
+          <RoleHomeOverview
+            vm={vm}
+            workspaceId={selectedWorkspaceId}
+            reduced={prefersReducedMotion}
+          />
         )}
       </div>
     </AppFrame>
@@ -129,8 +138,13 @@ export function HomeDashboardContent({
 
 function RoleHomeOverview({
   vm,
+  workspaceId,
   reduced,
-}: Readonly<{ vm: HomeDashboardViewModel; reduced: boolean | null }>) {
+}: Readonly<{
+  vm: HomeDashboardViewModel;
+  workspaceId: string | null;
+  reduced: boolean | null;
+}>) {
   return (
     <PersonaOverview
       layout={vm.layout}
@@ -140,6 +154,15 @@ function RoleHomeOverview({
       runs={vm.teamRuns}
       historyCount={vm.history.data.length}
       reduced={reduced}
+      reviews={
+        vm.layout.persona === 'developer' ? (
+          <WaitingReviews
+            workspaceId={workspaceId}
+            refreshKey={vm.refreshKey}
+            reduced={reduced}
+          />
+        ) : null
+      }
     />
   );
 }

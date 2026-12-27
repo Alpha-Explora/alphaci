@@ -4,17 +4,17 @@
 context owner. Bounded contexts may depend on the kernel; **kernel code must
 never import from `src/modules/`.**
 
-| Folder | Responsibility |
-|---|---|
-| `auth/` | session lookup contracts and application-wide authentication and subscription guards |
-| `composition/` | capability catalog, edition manifests, build profiles, client-policy seam, resolver, and capability guard |
-| `config/` | environment validation, deployment mode, release signing, and application/security configuration |
-| `db/` | database services, PostgreSQL configuration, and Supabase access |
-| `events/` | outbox persistence, topic registration, and event dispatching |
-| `http/` | exception filters and HTTP middleware shared by the application |
-| `ports/` | small dependency-inversion ports used to break genuine context cycles |
-| `rules/` | pure authorization policy shared by two or more bounded contexts, agreed on by neither owner alone |
-| `text/` | pure text helpers two or more contexts need identically, such as escaping a Markdown table cell, and `parseJson` / `jsonColumn`, which check JSON text or a json column against a Zod schema where it enters |
+| Folder         | Responsibility                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth/`        | session lookup contracts and application-wide authentication and subscription guards                                                                                                                         |
+| `composition/` | capability catalog, edition manifests, build profiles, client-policy seam, resolver, and capability guard                                                                                                    |
+| `config/`      | environment validation, deployment mode, release signing, and application/security configuration                                                                                                             |
+| `db/`          | database services, PostgreSQL configuration, and Supabase access                                                                                                                                             |
+| `events/`      | outbox persistence, topic registration, and event dispatching                                                                                                                                                |
+| `http/`        | exception filters and HTTP middleware shared by the application                                                                                                                                              |
+| `ports/`       | small dependency-inversion ports used to break genuine context cycles                                                                                                                                        |
+| `rules/`       | pure authorization policy shared by two or more bounded contexts, agreed on by neither owner alone                                                                                                           |
+| `text/`        | pure text helpers two or more contexts need identically, such as escaping a Markdown table cell, and `parseJson` / `jsonColumn`, which check JSON text or a json column against a Zod schema where it enters |
 
 ## Admission rule
 

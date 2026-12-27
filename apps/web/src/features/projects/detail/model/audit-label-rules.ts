@@ -51,6 +51,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   browser_tests_pull_request_created: 'Browser tests pull request opened',
   pull_request_created: 'Pull request opened',
   pull_request_merged: 'Pull request merged',
+  pull_request_approval_overridden: 'Merged without dev lead approval',
   workflow_pr_created: 'Workflow update pull request opened',
   'qa.run.created': 'QA testing started',
   'qa.run.signed_off': 'QA testing signed off',

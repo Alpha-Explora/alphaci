@@ -10,6 +10,7 @@ import {
 
 import { canOpenPoStudio } from '../../model/project-detail-tab-rules';
 import { CreatePullRequestView } from './create-pull-request-view';
+import { ApprovalHold, DevLeadReview } from './dev-lead-review';
 import { DiffView } from './diff-view';
 import { PullRequestChecks } from './pull-request-checks';
 import {
@@ -277,6 +278,7 @@ function PullRequestReview({
   return (
     <div className="ws-prreview">
       <PullRequestChecks projectId={projectId} checks={detail.checks} />
+      <DevLeadReview detail={detail} vm={review} />
       <section className="ws-merge" aria-label="Merge">
         <h5 className="ws-merge__title">Merge</h5>
         <MergeState detail={detail} />
@@ -306,6 +308,7 @@ function MergeState({
     detail.pullRequest.draft ? 'draft' : detail.pullRequest.mergeableState,
     detail.viewerIsAuthor,
   );
+  if (tone === 'ok' && detail.review?.canMerge === false) return null;
 
   return <p className={`ws-mergestate ws-mergestate--${tone}`}>{message}</p>;
 }
@@ -371,7 +374,7 @@ function MergeControl({
   if (pr.merged || pr.state === 'closed') return null;
 
   const gate = workspaceMergeGate(appRole, pr.baseRef, pr.headRef);
-  if (gate.allowed) return <MergeButton pr={pr} review={review} />;
+  if (gate.allowed) return <AllowedMerge pr={pr} review={review} />;
   if (gate.reason === 'qa-role') return null;
   if (gate.reason === 'route-restricted') {
     return (
@@ -394,6 +397,21 @@ function MergeControl({
         </>
       ) : null}
     </p>
+  );
+}
+
+function AllowedMerge({
+  pr,
+  review,
+}: Readonly<{
+  pr: PullRequestDetail;
+  review: PullRequestReviewViewModel;
+}>) {
+  const approval = review.detail?.review;
+  return approval && !approval.canMerge ? (
+    <ApprovalHold review={approval} vm={review} />
+  ) : (
+    <MergeButton pr={pr} review={review} />
   );
 }
 

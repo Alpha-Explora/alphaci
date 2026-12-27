@@ -10,6 +10,7 @@ import {
   getProjectPullRequestFiles,
   getProjectPullRequestDetail,
   mergeProjectPullRequest,
+  reviewProjectPullRequest,
 } from '../../../../../../src/features/projects/detail/data/project-workspace-api';
 
 jest.mock(
@@ -22,6 +23,7 @@ jest.mock(
     getProjectPullRequestFiles: jest.fn(),
     getProjectPullRequestDetail: jest.fn(),
     mergeProjectPullRequest: jest.fn(),
+    reviewProjectPullRequest: jest.fn(),
     getProjectJobLog: jest.fn(),
   }),
 );
@@ -145,6 +147,7 @@ describe('PullRequestsTab review panel', () => {
         },
       ],
       viewerIsAuthor: true,
+      review: null,
       conflicts: null,
     });
     mockedMerge.mockResolvedValue({
@@ -270,6 +273,7 @@ describe('PullRequestsTab review panel', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      review: null,
       conflicts: null,
     });
 
@@ -346,6 +350,7 @@ describe('PullRequestsTab, Phase 1 security gates', () => {
       },
       checks: [],
       viewerIsAuthor: false,
+      review: null,
       conflicts: null,
     };
   }

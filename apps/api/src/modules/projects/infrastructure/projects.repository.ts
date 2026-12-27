@@ -499,6 +499,11 @@ export class ProjectsRepository
     return user?.login ?? null;
   }
 
+  async findUserIdByLogin(login: string): Promise<string | null> {
+    const found = await this.accessDirectory.findUserIdsByLogin([login]);
+    return found.get(login.toLowerCase()) ?? null;
+  }
+
   async listWorkspaceProjectSummaries(workspaceId: string): Promise<
     Array<{
       id: string;

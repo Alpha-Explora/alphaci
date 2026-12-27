@@ -1,11 +1,11 @@
 {
-  "routeCount": 263,
+  "routeCount": 265,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "af94ec4647fd5984d0846b471f15466c7bef0441e102fcd83316390fed1491de",
+  "referenceSha256": "27d98297e43bf5ad9fcfbe8c11ee0996bf00d1138022c1f85a0eba1587b222d6",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "af94ec4647fd5984d0846b471f15466c7bef0441e102fcd83316390fed1491de",
+  "baselineSha256": "27d98297e43bf5ad9fcfbe8c11ee0996bf00d1138022c1f85a0eba1587b222d6",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -435,6 +435,13 @@
     {
       "reason": "Dev lead: the Developer who approves pull requests into dev and uat in one Project.",
       "routes": ["PUT /api/v1/delivery-projects/{deliveryProjectId}/dev-lead"]
+    },
+    {
+      "reason": "Dev lead review: approve a pull request or ask for changes, and list the ones waiting.",
+      "routes": [
+        "POST /api/v1/projects/{projectId}/workspace/pull-requests/{number}/review",
+        "GET /api/v1/pull-request-reviews/waiting"
+      ]
     }
   ]
 }
