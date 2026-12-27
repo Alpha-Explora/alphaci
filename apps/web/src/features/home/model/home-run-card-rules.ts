@@ -4,37 +4,6 @@ import { projectPageHref } from './home-persona-rules';
 import type { RunGroup, StageStatus } from './home-types';
 import type { FriendlyMessage, StageReport } from '@/shared/api/contracts';
 
-const DOT_TONES: ReadonlySet<StageStatus> = new Set<StageStatus>([
-  'success',
-  'failure',
-  'running',
-  'cancelled',
-  'pending',
-  'blocked',
-  'stalled',
-]);
-
-export function stageDotTone(
-  status: StageStatus | string | null | undefined,
-): StageStatus {
-  return DOT_TONES.has(status as StageStatus)
-    ? (status as StageStatus)
-    : 'pending';
-}
-
-export interface RunCardStage {
-  id: StageReport['stage'];
-  status: StageStatus;
-}
-
-export function runCardStages(run: Pick<RunGroup, 'stages'>): RunCardStage[] {
-  const byId = new Map(run.stages.map((stage) => [stage.stage, stage]));
-  return RUN_STAGE_ORDER.map((id) => ({
-    id,
-    status: stageDotTone(byId.get(id)?.status),
-  }));
-}
-
 const FAILING: ReadonlySet<StageStatus> = new Set<StageStatus>([
   'failure',
   'stalled',

@@ -1,6 +1,5 @@
 import {
   computeRunStats,
-  connectorTone,
   isEmptyWorkspace,
   projectBadgeLabel,
   projectTone,
@@ -72,26 +71,6 @@ describe('projectTone / projectBadgeLabel', () => {
     expect(projectBadgeLabel('provisioning')).toBe('Provisioning');
     expect(projectBadgeLabel('failed')).toBe('Failed');
     expect(projectBadgeLabel('orphaned')).toBe('Idle');
-  });
-});
-
-describe('connectorTone', () => {
-  it('goes danger into any failing stage, whatever preceded it', () => {
-    expect(connectorTone('success', 'failure')).toBe('danger');
-    expect(connectorTone('pending', 'failure')).toBe('danger');
-  });
-
-  it('stays success only while progress holds', () => {
-    expect(connectorTone('success', 'success')).toBe('success');
-  });
-
-  it('flows into a running stage from a completed one', () => {
-    expect(connectorTone('success', 'running')).toBe('flowing');
-  });
-
-  it('is pending when the previous stage has not succeeded', () => {
-    expect(connectorTone('pending', 'running')).toBe('pending');
-    expect(connectorTone('running', 'pending')).toBe('pending');
   });
 });
 

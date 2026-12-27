@@ -173,9 +173,11 @@ describe('useHomeDashboardViewModel reads only what the layout shows', () => {
     );
     expect(repo.workflowHistory).toHaveBeenCalled();
     expect(repo.workspaceOverview).not.toHaveBeenCalled();
-    expect(latest?.persona.production.ready.map((row) => row.name)).toEqual([
-      'Payments',
-    ]);
+    expect(
+      latest?.persona.nextSteps
+        .filter((step) => step.kind === 'ship')
+        .map((step) => step.title),
+    ).toEqual(['Payments']);
   });
 
   it('does not read the QA overview with the QA capability off', async () => {

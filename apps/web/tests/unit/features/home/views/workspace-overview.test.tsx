@@ -46,7 +46,6 @@ function render(projects: ProvisionedProject[] = [PROJECT]): HTMLElement {
         workflowHistoryCount={0}
         loading={false}
         reduced
-        shortcuts={['create-project', 'projects', 'runs']}
       />,
     ),
   );

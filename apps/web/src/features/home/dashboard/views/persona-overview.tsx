@@ -19,7 +19,6 @@ import type {
   PersonaDashboard,
 } from '../../model/home-persona-types';
 import type { ProvisionedProject, RunGroup } from '../../model/home-types';
-import { KeyboardShortcuts } from './dashboard-chrome';
 import {
   myWorkBlock,
   returnedByQaBlock,
@@ -28,39 +27,29 @@ import {
 import { GetStartedJourney } from './get-started-journey';
 import { sectionVariants } from './motion';
 import {
+  boardBlock,
   BranchHealthBlock,
   PersonaMetricsRail,
-  RunsBlock,
   type BlockContext,
 } from './persona-blocks';
-import {
-  needsAttentionBlock,
-  readyForProductionBlock,
-} from './product-owner-blocks';
+import { nextStepsBlock, projectStatusBlock } from './product-owner-blocks';
 import {
   defectsBlock,
   retestBlock,
   uatAutomationBlock,
   verificationBlock,
 } from './qa-blocks';
-import { QualityCard, TeamProjectsList } from './workspace-overview';
+import { latestRunsBlock } from './pipeline-runs';
 
 const BLOCKS: Readonly<Record<HomeBlockId, (ctx: BlockContext) => ReactNode>> =
   {
     'returned-by-qa': returnedByQaBlock,
     'scoped-runs': scopedRunsBlock,
     'my-work': myWorkBlock,
-    quality: (ctx) => (
-      <QualityCard
-        runStats={ctx.data.runStats}
-        loading={homeBlockState('quality', ctx.states).loading}
-      />
-    ),
     'projects-in-verification': verificationBlock,
     'uat-automation': uatAutomationBlock,
     'ready-for-retest': retestBlock,
     defects: defectsBlock,
-    'ready-for-production': readyForProductionBlock,
     'branch-health': (ctx) => (
       <BranchHealthBlock
         data={ctx.data}
@@ -69,31 +58,11 @@ const BLOCKS: Readonly<Record<HomeBlockId, (ctx: BlockContext) => ReactNode>> =
         order={ctx.order}
       />
     ),
-    'needs-attention': needsAttentionBlock,
-    'team-runs': (ctx) => (
-      <RunsBlock
-        id="team-runs"
-        kicker="PIPELINE ACTIVITY"
-        title="Latest runs"
-        runs={ctx.data.runs}
-        running={ctx.data.runStats.running}
-        emptyText="No runs yet."
-        state={homeBlockState('team-runs', ctx.states)}
-        reduced={ctx.reduced}
-        order={ctx.order}
-        projectIds={ctx.data.runProjectIds}
-      />
-    ),
-    'team-projects': (ctx) => (
-      <TeamProjectsList
-        group={null}
-        projects={ctx.projects}
-        loading={homeBlockState('team-projects', ctx.states).loading}
-      />
-    ),
+    board: boardBlock,
+    'next-steps': nextStepsBlock,
+    'project-status': projectStatusBlock,
+    'latest-runs': latestRunsBlock,
   };
-
-const SIDE_SLOT_CLASSES = ['side-rail-block--grow', 'side-rail-block--divided'];
 
 function WaitingForFirstProject({
   reduced,
@@ -185,7 +154,7 @@ export function PersonaOverview({
     );
   }
 
-  const base = { data, states, reduced, projects };
+  const base = { data, states, reduced };
   return (
     <div className="dashboard-flow">
       <PersonaMetricsRail
@@ -197,29 +166,18 @@ export function PersonaOverview({
         <div className="home-main-col">
           {layout.main.map((id, index) => (
             <Fragment key={id}>
-              {BLOCKS[id]({ ...base, order: 2 + index, slotClass: '' })}
+              {BLOCKS[id]({ ...base, order: 2 + index })}
             </Fragment>
           ))}
         </div>
-        <motion.aside
-          className="dashboard-side-col"
-          custom={4}
-          variants={sectionVariants}
-          initial={reduced ? false : 'hidden'}
-          animate="visible"
-        >
+        <aside className="dashboard-side-col" aria-label="Summary">
           {layout.side.map((id, index) => (
             <Fragment key={id}>
-              {BLOCKS[id]({
-                ...base,
-                order: 4,
-                slotClass: SIDE_SLOT_CLASSES[index] ?? '',
-              })}
+              {BLOCKS[id]({ ...base, order: 3 + index })}
             </Fragment>
           ))}
-        </motion.aside>
+        </aside>
       </div>
-      <KeyboardShortcuts reduced={reduced} shortcuts={layout.shortcuts} />
     </div>
   );
 }

@@ -635,11 +635,11 @@
 }
 
 .ops-spark-bar--running {
-  background: color-mix(in srgb, var(--accent-amber) 80%, transparent);
+  background: color-mix(in srgb, var(--accent-steel) 80%, transparent);
 }
 
 .ops-spark-bar--partial {
-  background: color-mix(in srgb, var(--accent-violet) 75%, transparent);
+  background: color-mix(in srgb, var(--accent-amber) 80%, transparent);
 }
 
 .ops-spark-bar--cancelled {

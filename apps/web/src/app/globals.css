@@ -403,12 +403,6 @@ html[data-theme='light'] {
   background: color-mix(in srgb, var(--tint-danger-vivid) 8%, transparent);
 }
 
-.pipeline-dot.active {
-  background: var(--brand-accent);
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
-}
-
 /* Status colour comes from the semantic tokens so a node's state is
    unmistakable at a glance. Clean drop shadows, no neon halos. */
 
@@ -1074,13 +1068,6 @@ html[data-theme='light'] {
   }
 }
 
-.pipeline-dot.active {
-  animation: hud-pulse 1.6s ease-in-out infinite;
-  background: var(--brand-accent);
-  border-color: var(--brand);
-  box-shadow: none; /* replaced by drop-shadow filter */
-}
-
 /* ── Badge hover micro-interaction ─────────────── */
 .branch-chip,
 .template-tag,
@@ -1353,24 +1340,8 @@ html[data-theme='light'] {
   font-size: 0.76rem;
 }
 
-.dashboard-run-row .pipeline-dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  margin: 0;
-}
-.runs-empty:hover .dashboard-row-arrow {
-  opacity: 1;
-  transform: translateX(0);
-}
-.runs-empty .dashboard-row-arrow {
-  color: var(--brand);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .run-card,
-  .run-card-cta,
-  .run-card-cta svg,
-  .runs-empty,
   .getstarted-step,
   .getstarted-cta,
   .getstarted-cta span,
@@ -1381,17 +1352,7 @@ html[data-theme='light'] {
 
 /* Reduced motion: kill the runs-hero ambient loops and hover transforms. */
 @media (prefers-reduced-motion: reduce) {
-  .runs-live-dot,
-  .run-status-live,
-  .run-track-seg--flowing::after {
-    animation: none;
-  }
   .run-card,
-  .run-card-cta,
-  .run-card-cta svg,
-  .runs-empty,
-  .metric-cell--link,
-  .runs-hero-chip,
   .ops-spark-bar {
     transition: none;
   }

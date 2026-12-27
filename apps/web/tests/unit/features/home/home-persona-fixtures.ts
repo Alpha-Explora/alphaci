@@ -71,12 +71,23 @@ export function snapshot(
     canCreateRepository: true,
     folders,
     archivedProjects: [],
-    unfiled: [],
+    unfiled: [
+      {
+        id: 'p-other',
+        name: 'other-api',
+        repoFullName: 'acme/other-api',
+        role: 'backend',
+        status: 'provisioned',
+        repoShape: null,
+      },
+    ],
     ...flags,
   };
 }
 
+const NO_STORIES = { todo: 0, in_progress: 0, in_qa: 0, done: 0 };
 const EMPTY_COUNTS = {
+  board: NO_STORIES,
   readyForQa: 0,
   openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
   members: { developer: 1, qa: 1 },
@@ -148,6 +159,7 @@ export const SHOP = qaProject('dp-shop', 'Storefront', {
     signedOffBy: null,
   },
   counts: {
+    board: { todo: 1, in_progress: 1, in_qa: 2, done: 1 },
     readyForQa: 2,
     openDefects: { blocker: 1, major: 0, minor: 2, unrated: 0 },
     members: { developer: 1, qa: 1 },
@@ -176,6 +188,7 @@ export const PAY = qaProject('dp-pay', 'Payments', {
     signedOffBy: 'ana-qa',
   },
   counts: {
+    board: { ...NO_STORIES, done: 5 },
     readyForQa: 0,
     openDefects: { blocker: 0, major: 1, minor: 0, unrated: 1 },
     members: { developer: 0, qa: 1 },
@@ -190,6 +203,7 @@ export const PAY = qaProject('dp-pay', 'Payments', {
 
 export const LOYALTY = qaProject('dp-new', 'Loyalty', {
   counts: {
+    board: NO_STORIES,
     readyForQa: 0,
     openDefects: { blocker: 0, major: 0, minor: 0, unrated: 0 },
     members: { developer: 2, qa: 0 },

@@ -45,10 +45,9 @@ describe('buildPersonaDashboard: Developer', () => {
     expect(home.scope).toEqual({ mode: 'mine', projectIds: ['dp-shop'] });
     expect(home.fallbackLine).toBeNull();
     expect(values(home.metrics)).toEqual([
-      ['My Projects', 1, ''],
       ['Returned by QA', 3, ''],
       ['In progress', 1, ''],
-      ['Failing runs', 2, ''],
+      ['Failed runs', 2, ''],
       ['Success rate', 50, '%'],
     ]);
     expect(home.returned.map((row) => row.name)).toEqual(['Storefront']);
@@ -79,7 +78,7 @@ describe('buildPersonaDashboard: Developer', () => {
     expect(home.fallbackLine).toBe(
       "Your Product owner hasn't added you to a Project yet.",
     );
-    expect(home.metrics[0]).toMatchObject({ label: 'Team Projects', value: 3 });
+    expect(home.scope.projectIds).toHaveLength(3);
     expect(home.runs).toHaveLength(RUNS.length);
     expect(home.addRepositoryHref).toBe('/workflows?tab=setup&group=ws-1');
   });
@@ -89,10 +88,9 @@ describe('buildPersonaDashboard: Developer', () => {
     expect(home.scope.mode).toBe('team');
     expect(home.fallbackLine).toBeNull();
     expect(values(home.metrics)).toEqual([
-      ['Team Projects', 3, ''],
       ['Repositories', 3, ''],
-      ['Running', 1, ''],
-      ['Failing runs', 3, ''],
+      ['Running now', 1, ''],
+      ['Failed runs', 3, ''],
       ['Success rate', 50, '%'],
     ]);
     expect(home.branchHealth).toHaveLength(4);
@@ -149,19 +147,58 @@ describe('buildPersonaDashboard: QA Team', () => {
 });
 
 describe('buildPersonaDashboard: Product owner', () => {
-  it('covers the whole team: what can ship, what is stuck, branch health', () => {
+  it('covers the whole team: what to act on, and where each Project stands', () => {
     const home = build('lead', true);
     expect(home.scope.mode).toBe('team');
     expect(values(home.metrics)).toEqual([
-      ['Projects', 3, ''],
-      ['Awaiting promotion', 1, ''],
-      ['Need attention', 1, ''],
+      ['Need attention', 4, ''],
+      ['Ready to ship', 1, ''],
       ['Failing branches', 2, ''],
       ['Success rate', 50, '%'],
     ]);
-    expect(home.production.ready.map((row) => row.name)).toEqual(['Payments']);
-    expect(home.needsAttention.map((row) => row.name)).toEqual(['Payments']);
+    expect(home.metrics[0].hint).toBe('2 failing · 1 to ship · 1 to set up');
+    expect(home.nextSteps.map((step) => [step.kind, step.title])).toEqual([
+      ['failing', 'shop-fe'],
+      ['failing', 'pay-be'],
+      ['ship', 'Payments'],
+      ['setup', 'Payments'],
+    ]);
+    expect(home.projectStatus.map((row) => row.name)).toEqual([
+      'Storefront',
+      'Payments',
+      'Loyalty',
+      'Not in a Project',
+    ]);
     expect(home.createProjectHref).toBe('/workflows?group=ws-1&new=project');
+  });
+});
+
+describe('buildPersonaDashboard: archived repositories', () => {
+  it('leaves out the runs of a repository that was archived', () => {
+    const [shop, ...others] = snapshot().folders;
+    const archived = shop.repositories.filter(({ name }) => name === 'shop-fe');
+    const home = buildPersonaDashboard({
+      layout: homeLayoutFor({ appRole: 'lead', qaChecklistsEnabled: true }),
+      groupId: 'ws-1',
+      folders: snapshot([
+        {
+          ...shop,
+          repositories: shop.repositories.filter(
+            (repository) => !archived.includes(repository),
+          ),
+          archivedRepositories: archived,
+        },
+        ...others,
+      ]),
+      overview: overview(),
+      teamRuns: RUNS,
+      projects: PROVISIONED,
+    });
+    expect(home.runs.map((entry) => entry.repoFullName)).not.toContain(
+      'acme/shop-fe',
+    );
+    expect(home.nextSteps.map((step) => step.title)).not.toContain('shop-fe');
+    expect(home.projectStatus.at(-1)?.detail).toBe('1 repository');
   });
 });
 

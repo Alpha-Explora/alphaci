@@ -1,6 +1,3 @@
-import { createRepositoryHref } from '@/features/groups';
-
-import { newProjectHref } from './home-rules';
 import { homePersonaFor } from './home-persona-rules';
 import type {
   HomeBlockId,
@@ -9,8 +6,6 @@ import type {
   HomeLayout,
   HomeSectionKey,
   HomeSectionStates,
-  HomeShortcut,
-  HomeShortcutId,
 } from './home-persona-types';
 import type { AppRole } from './home-types';
 
@@ -37,7 +32,6 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
     metrics: [],
     main: [],
     side: [],
-    shortcuts: ['create-project', 'projects', 'runs'],
     needs: {
       history: true,
       workspace: true,
@@ -48,31 +42,17 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
   developer: {
     persona: 'developer',
     qa: true,
-    metrics: [
-      'scope-projects',
-      'returned',
-      'in-progress',
-      'failing-runs',
-      'success-rate',
-    ],
-    main: ['returned-by-qa', 'scoped-runs'],
-    side: ['my-work', 'quality'],
-    shortcuts: ['add-repository', 'projects', 'runs'],
+    metrics: ['returned', 'in-progress', 'failing-runs', 'success-rate'],
+    main: ['returned-by-qa', 'board', 'scoped-runs'],
+    side: ['my-work'],
     needs: ROLE_HOME_NEEDS,
   },
   'developer-no-qa': {
     persona: 'developer',
     qa: false,
-    metrics: [
-      'scope-projects',
-      'repositories',
-      'running',
-      'failing-runs',
-      'success-rate',
-    ],
+    metrics: ['repositories', 'running', 'failing-runs', 'success-rate'],
     main: ['scoped-runs', 'branch-health'],
-    side: ['my-work', 'quality'],
-    shortcuts: ['add-repository', 'projects', 'runs'],
+    side: ['my-work'],
     needs: { ...ROLE_HOME_NEEDS, ...NO_QA },
   },
   qa: {
@@ -85,39 +65,29 @@ const LAYOUTS: Readonly<Record<LayoutKey, HomeLayout>> = {
       'ready-for-retest',
       'uat-pass-rate',
     ],
-    main: ['projects-in-verification', 'uat-automation'],
+    main: ['projects-in-verification', 'board', 'uat-automation'],
     side: ['ready-for-retest', 'defects'],
-    shortcuts: ['projects', 'runs'],
     needs: ROLE_HOME_NEEDS,
   },
   'product-owner': {
     persona: 'product-owner',
     qa: true,
     metrics: [
-      'projects',
-      'awaiting-promotion',
       'need-attention',
+      'awaiting-promotion',
       'failing-branches',
       'success-rate',
     ],
-    main: ['ready-for-production', 'branch-health'],
-    side: ['needs-attention', 'quality'],
-    shortcuts: ['create-project', 'projects', 'runs'],
+    main: ['next-steps', 'project-status'],
+    side: ['latest-runs'],
     needs: { ...ROLE_HOME_NEEDS, history: true },
   },
   'product-owner-no-qa': {
     persona: 'product-owner',
     qa: false,
-    metrics: [
-      'projects',
-      'repositories',
-      'running',
-      'failing-branches',
-      'success-rate',
-    ],
-    main: ['team-runs', 'branch-health'],
-    side: ['team-projects', 'quality'],
-    shortcuts: ['create-project', 'projects', 'runs'],
+    metrics: ['need-attention', 'running', 'failing-branches', 'success-rate'],
+    main: ['next-steps', 'project-status'],
+    side: ['latest-runs'],
     needs: { ...ROLE_HOME_NEEDS, history: true, ...NO_QA },
   },
 };
@@ -138,53 +108,20 @@ export function homeLayoutFor(input: {
   return LAYOUTS[layoutKey(homePersonaFor(input), input.qaChecklistsEnabled)];
 }
 
-export const HOME_SHORTCUTS: Readonly<Record<HomeShortcutId, HomeShortcut>> = {
-  'add-repository': { id: 'add-repository', key: 'n', label: 'Add repository' },
-  'create-project': { id: 'create-project', key: 'n', label: 'Create Project' },
-  projects: { id: 'projects', key: 'w', label: 'View Projects' },
-  runs: { id: 'runs', key: 'r', label: 'View Runs' },
-};
-
-export function homeShortcutHref(
-  id: HomeShortcutId,
-  groupId: string | null,
-): string {
-  switch (id) {
-    case 'add-repository':
-      return groupId ? createRepositoryHref(groupId) : '/workflows?tab=setup';
-    case 'create-project':
-      return newProjectHref(groupId);
-    case 'projects':
-      return '/workflows?tab=current';
-    default:
-      return '/runs';
-  }
-}
-
-export function dashboardShortcutHref(
-  key: string,
-  shortcuts: ReadonlyArray<HomeShortcutId>,
-  groupId: string | null,
-): string | null {
-  const match = shortcuts.find((id) => HOME_SHORTCUTS[id].key === key);
-  return match ? homeShortcutHref(match, groupId) : null;
-}
-
 const BLOCK_SOURCES: Readonly<Record<HomeBlockId, readonly HomeSectionKey[]>> =
   {
     'returned-by-qa': ['qaOverview', 'folders'],
     'scoped-runs': ['runs', 'qaOverview', 'folders'],
     'my-work': ['folders', 'qaOverview', 'runs'],
-    quality: ['runs', 'qaOverview', 'folders'],
     'projects-in-verification': ['qaOverview', 'folders'],
     'uat-automation': ['runs', 'folders'],
     'ready-for-retest': ['qaOverview', 'folders'],
     defects: ['qaOverview', 'folders'],
-    'ready-for-production': ['qaOverview', 'folders'],
     'branch-health': ['runs', 'folders'],
-    'needs-attention': ['folders', 'qaOverview'],
-    'team-runs': ['runs'],
-    'team-projects': ['projects'],
+    board: ['folders', 'qaOverview'],
+    'next-steps': ['folders', 'qaOverview', 'runs'],
+    'project-status': ['folders', 'qaOverview', 'runs'],
+    'latest-runs': ['runs'],
   };
 
 export function homeBlockState(

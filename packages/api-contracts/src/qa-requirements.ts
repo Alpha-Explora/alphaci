@@ -1,3 +1,4 @@
+import type { BoardStage } from './project-board.js';
 import type { BacklogPriority } from './project-todos.js';
 import type { QaVerdict } from './qa-promotion.js';
 
@@ -146,7 +147,10 @@ export interface QaOverviewLatestRun {
   signedOffBy: string | null;
 }
 
+export type QaOverviewBoardCounts = Record<BoardStage, number>;
+
 export interface QaOverviewProjectCounts {
+  board: QaOverviewBoardCounts;
   readyForQa: number;
   openDefects: QaOverviewDefectCounts;
   members: { developer: number; qa: number };

@@ -1,4 +1,5 @@
 import type { DeliveryProjectOverviewFacts } from '#kernel/ports/delivery-project-overview.port';
+import { storyStage } from '../../domain/project-board.rules';
 import { bucketMyQaItem } from '../../domain/qa-my-items.rules';
 import type {
   QaProjectRunHeadline,
@@ -64,16 +65,34 @@ export function countOpenDefects(
   return counts;
 }
 
+function statusByStory(
+  runItems: readonly QaRunItemFact[],
+): Map<string, QaRunItemFact['status']> {
+  const statuses = new Map<string, QaRunItemFact['status']>();
+  for (const { sourceItemId, status } of runItems) {
+    if (sourceItemId) statuses.set(sourceItemId, status);
+  }
+  return statuses;
+}
+
+export function countBoardStages(
+  items: readonly OverviewRequirementItem[],
+  runItems: readonly QaRunItemFact[],
+): OverviewProjectCounts['board'] {
+  const statuses = statusByStory(runItems);
+  const counts = { todo: 0, in_progress: 0, in_qa: 0, done: 0 };
+  for (const { id, progress } of items) {
+    const verification = statuses.get(id) ?? null;
+    counts[storyStage({ progress, verification, accepted: false })] += 1;
+  }
+  return counts;
+}
+
 export function countReadyForQa(
   items: readonly OverviewRequirementItem[],
   runItems: readonly QaRunItemFact[],
 ): number {
-  const statusBySource = new Map<string, QaRunItemFact['status']>();
-  for (const runItem of runItems) {
-    if (runItem.sourceItemId) {
-      statusBySource.set(runItem.sourceItemId, runItem.status);
-    }
-  }
+  const statusBySource = statusByStory(runItems);
   let ready = 0;
   for (const item of items) {
     if (
@@ -133,6 +152,7 @@ export function buildProjectOverview(
   'latestRun' | 'counts' | 'promotion' | 'iteration' | 'viewerMembership'
 > {
   const counts: OverviewProjectCounts = {
+    board: countBoardStages(input.items, input.runItems),
     readyForQa: countReadyForQa(input.items, input.runItems),
     openDefects: countOpenDefects(input.runItems),
     members: {

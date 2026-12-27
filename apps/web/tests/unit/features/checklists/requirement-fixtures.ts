@@ -326,6 +326,7 @@ export function overviewGroupWire(
       signedOffBy: 'ana-qa',
     },
     counts: {
+      board: { todo: 1, in_progress: 2, in_qa: 3, done: 4 },
       readyForQa: 3,
       openDefects: { blocker: 1, major: 2, minor: 0, unrated: 4 },
       members: { developer: 2, qa: 1 },

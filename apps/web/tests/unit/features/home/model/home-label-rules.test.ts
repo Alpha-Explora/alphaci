@@ -1,14 +1,14 @@
 import {
   countLabel,
-  defectSegments,
+  defectParts,
   mergedLabel,
   runStatusBadge,
-  segmentSummary,
-  segmentTotal,
+  partsSummary,
+  partsTotal,
   signedOffLine,
   testsLabel,
-  verdictBadge,
-  verificationSegments,
+  shortTime,
+  verificationParts,
   verifyStatusLabel,
   verifyTone,
 } from '../../../../../src/features/home/model/home-label-rules';
@@ -36,36 +36,35 @@ describe('Home role labels', () => {
       label: 'Signed off',
       tone: 'muted',
     });
-    expect(verdictBadge('CONDITIONAL')).toEqual({
+    expect(runStatusBadge('signed_off', 'CONDITIONAL')).toEqual({
       label: 'Conditional',
       tone: 'warn',
     });
   });
 
   it('summarises verification and defects, leaving out zeros', () => {
-    const verification = verificationSegments({
+    const verification = verificationParts({
       pending: 2,
       passed: 5,
       failed: 1,
       blocked: 0,
     });
-    expect(segmentSummary(verification, 'none')).toBe(
-      '5 passed · 1 failed · 2 pending',
-    );
-    expect(segmentTotal(verification)).toBe(8);
-    const defects = defectSegments({
-      blocker: 0,
-      major: 0,
-      minor: 0,
-      unrated: 0,
-    });
-    expect(segmentSummary(defects, 'No open defects')).toBe('No open defects');
-    expect(defects.map((segment) => segment.key)).toEqual([
-      'blocker',
-      'major',
-      'minor',
-      'unrated',
+    expect(partsSummary(verification)).toBe('Passed 5, Failed 1, Pending 2');
+    expect(partsTotal(verification)).toBe(8);
+    const defects = defectParts({ blocker: 0, major: 0, minor: 0, unrated: 0 });
+    expect(partsSummary(defects)).toBe('');
+    expect(defects.map(({ label }) => label)).toEqual([
+      'Blocker',
+      'Major',
+      'Minor',
+      'Unrated',
     ]);
+  });
+
+  it('shortens how long ago something was', () => {
+    const now = Date.parse('2026-12-27T12:00:00Z');
+    expect(shortTime('2026-12-27T12:00:00Z', now)).toBe('now');
+    expect(shortTime('2026-12-27T09:00:00Z', now)).toBe('3h');
   });
 
   it('names the verify stage of a uat run', () => {
@@ -74,7 +73,7 @@ describe('Home role labels', () => {
     expect(verifyStatusLabel('blocked')).toBe('Verify not run');
     expect(verifyTone('success')).toBe('ok');
     expect(verifyTone('failure')).toBe('danger');
-    expect(verifyTone('running')).toBe('warn');
+    expect(verifyTone('running')).toBe('running');
     expect(verifyTone('pending')).toBe('muted');
   });
 

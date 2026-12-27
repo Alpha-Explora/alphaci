@@ -23,7 +23,7 @@ Feature domains are UI ownership boundaries. They consume backend bounded contex
 | `groups` | `identity-access` | hierarchy groups, systems, repositories, members, activity, and delivery projects | 71 |
 | `guide` | `platform-ops` | in-product guide | 6 |
 | `hosts` | `runtime` | on-prem machine enrollment, inventory, and environment host assignment | 31 |
-| `home` | `platform-ops` | authenticated home dashboard | 33 |
+| `home` | `platform-ops` | authenticated home dashboard | 34 |
 | `notifications` | `platform-ops` | inbox, live notifications, and notification preferences | 22 |
 | `projects` | `projects` | project detail: code, commits, pull requests, pipeline, environments, hosting, promotion, rollback, drift, previews, and settings | 173 |
 | `public-site` | `platform-ops` | SaaS marketing landing at / | 17 |

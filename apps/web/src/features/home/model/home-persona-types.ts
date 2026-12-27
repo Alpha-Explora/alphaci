@@ -6,12 +6,11 @@ import type {
   TeamQaVerificationCounts,
 } from '@/features/checklists';
 
-import type { RunStats, SectionStatus } from './home-types';
+import type { RunStats, SectionStatus, TeamQaProject } from './home-types';
 
 export type HomePersona = 'team' | 'developer' | 'qa' | 'product-owner';
 
 export type HomeMetricId =
-  | 'scope-projects'
   | 'repositories'
   | 'returned'
   | 'in-progress'
@@ -23,7 +22,6 @@ export type HomeMetricId =
   | 'failed-or-blocked'
   | 'ready-for-retest'
   | 'uat-pass-rate'
-  | 'projects'
   | 'awaiting-promotion'
   | 'need-attention'
   | 'failing-branches';
@@ -32,19 +30,15 @@ export type HomeBlockId =
   | 'returned-by-qa'
   | 'scoped-runs'
   | 'my-work'
-  | 'quality'
   | 'projects-in-verification'
   | 'uat-automation'
   | 'ready-for-retest'
   | 'defects'
-  | 'ready-for-production'
   | 'branch-health'
-  | 'needs-attention'
-  | 'team-runs'
-  | 'team-projects';
-
-export type HomeShortcutId =
-  'add-repository' | 'create-project' | 'projects' | 'runs';
+  | 'board'
+  | 'next-steps'
+  | 'project-status'
+  | 'latest-runs';
 
 export interface HomeDataNeeds {
   history: boolean;
@@ -59,14 +53,7 @@ export interface HomeLayout {
   metrics: readonly HomeMetricId[];
   main: readonly HomeBlockId[];
   side: readonly HomeBlockId[];
-  shortcuts: readonly HomeShortcutId[];
   needs: HomeDataNeeds;
-}
-
-export interface HomeShortcut {
-  id: HomeShortcutId;
-  key: string;
-  label: string;
 }
 
 export type HomeSectionKey = 'projects' | 'runs' | 'folders' | 'qaOverview';
@@ -94,6 +81,7 @@ export interface HomeMetric {
   value: number | null;
   suffix: string;
   href: string | null;
+  hint: string;
 }
 
 export type RepoRunTone =
@@ -188,6 +176,44 @@ export interface AttentionRow {
   href: string;
 }
 
+export interface NextStep {
+  key: string;
+  kind: 'failing' | 'ship' | 'setup';
+  title: string;
+  summary: string;
+  detail: string;
+  action: string;
+  href: string;
+}
+
+export interface HomeStage {
+  label: string;
+  tone: 'ok' | 'warn' | 'danger' | 'running' | 'muted';
+}
+
+export interface StoryProgress {
+  done: number;
+  total: number;
+}
+
+export type BoardCounts = TeamQaProject['counts']['board'];
+
+export interface ProjectStatusRow {
+  key: string;
+  name: string;
+  href: string | null;
+  boardHref: string | null;
+  detail: string;
+  board: BoardCounts | null;
+  cells: BranchHealthRow['cells'] | null;
+}
+
+export interface BarPart {
+  label: string;
+  value: number;
+  tone: HomeStage['tone'];
+}
+
 export interface PersonaDashboard {
   scope: HomeScope;
   fallbackLine: string | null;
@@ -201,9 +227,9 @@ export interface PersonaDashboard {
   uatAutomation: UatAutomationRow[];
   retest: RetestRow[] | null;
   defects: TeamQaDefectCounts;
-  production: ProductionView;
   branchHealth: BranchHealthRow[];
-  needsAttention: AttentionRow[];
+  nextSteps: NextStep[];
+  projectStatus: ProjectStatusRow[];
   createProjectHref: string | null;
   runProjectIds: ReadonlyMap<string, string>;
 }
