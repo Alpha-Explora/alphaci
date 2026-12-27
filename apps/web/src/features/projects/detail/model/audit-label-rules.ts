@@ -92,6 +92,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'hierarchy.repository.created': 'Repository added to the team',
   'hierarchy.repository.renamed': 'Repository renamed',
   'hierarchy.repository.archived': 'Repository archived',
+  'hierarchy.repository.restored': 'Repository restored',
   'hierarchy.repository.moved': 'Repository moved to another Project',
   'hierarchy.configuration.variable_written': 'Repository variable saved',
   'hierarchy.configuration.variable_deleted': 'Repository variable deleted',

@@ -65,6 +65,7 @@ import { RepositoryImportService } from './application/repository-import/reposit
 import { RepositoryDeletedListener } from './application/lifecycle/repository-deleted.listener';
 import { SonarCloudSetupService } from './application/lifecycle/sonar-cloud-setup.service';
 import { ProjectReferenceModule } from './project-reference.module';
+import { RepositorySyncModule } from './repository-sync.module';
 import { ProjectVisibilityModule } from './project-visibility.module';
 
 @Module({
@@ -85,6 +86,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     HierarchyProjectLinkModule,
     ProjectReferenceModule,
     ProjectVisibilityModule,
+    RepositorySyncModule,
     QaChecklistsModule,
     QaRunsModule,
   ],

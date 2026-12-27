@@ -9,6 +9,8 @@ import {
   type GitHubInstallationRepositories,
   type GitHubRepo,
   type GitHubRepoPermissionsResult,
+  type GitHubRepositoryRef,
+  type GitHubRepositoryState,
   GithubRepoDeleteError,
 } from '#kernel/ports/github.port';
 import type { GithubHttp } from './github-http';
@@ -26,6 +28,7 @@ interface GitHubRepoResponse {
 }
 
 interface InstallationRepositoryResponse {
+  id: number;
   full_name: string;
   name: string;
   private: boolean;
@@ -100,6 +103,7 @@ export class GithubRepositoriesClient {
       truncated: total > found.length,
       repositories: found
         .map((repository) => ({
+          id: repository.id,
           fullName: repository.full_name,
           name: repository.name,
           private: repository.private,
@@ -112,6 +116,28 @@ export class GithubRepositoriesClient {
         }))
         .sort((a, b) => (b.pushedAt ?? '').localeCompare(a.pushedAt ?? '')),
     };
+  }
+
+  async getRepositoryState(
+    accessToken: string,
+    repository: GitHubRepositoryRef,
+  ): Promise<GitHubRepositoryState | null> {
+    const path =
+      'id' in repository
+        ? `repositories/${repository.id}`
+        : `repos/${repository.fullName}`;
+    const found = await this.http.workspaceGet<{
+      id: number;
+      full_name: string;
+      archived: boolean;
+    }>(`https://api.github.com/${path}`, accessToken, 'repository lookup');
+    return (
+      found && {
+        id: found.id,
+        fullName: found.full_name,
+        archived: found.archived,
+      }
+    );
   }
 
   async canUserReadRepo(

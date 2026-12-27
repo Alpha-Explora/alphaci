@@ -9,6 +9,7 @@ import {
   GROUP_ACTIVITY_LOG,
   USER_ACTIVITY_LOG,
 } from '#kernel/ports/audit.port';
+import { AUDIT_REPOSITORY_NAMES } from '#kernel/ports/repository-name.port';
 import { ActivityLogRepository } from './infrastructure/activity-log.repository';
 import { AuditEventsRepository } from './infrastructure/audit-events.repository';
 import { AuditEventsService } from './application/audit-events.service';
@@ -17,6 +18,7 @@ import { AuditEventsService } from './application/audit-events.service';
   imports: [DatabaseModule],
   providers: [
     AuditEventsRepository,
+    { provide: AUDIT_REPOSITORY_NAMES, useExisting: AuditEventsRepository },
     AuditEventsService,
     { provide: AUDIT_QUERY_PORT, useExisting: AuditEventsService },
     {
@@ -30,6 +32,7 @@ import { AuditEventsService } from './application/audit-events.service';
     { provide: GROUP_ACTIVITY_LOG, useExisting: ActivityLogRepository },
   ],
   exports: [
+    AUDIT_REPOSITORY_NAMES,
     AuditEventsService,
     AUDIT_QUERY_PORT,
     AUDIT_LATEST_EVENT_QUERY_PORT,

@@ -535,6 +535,7 @@ const makeProjectsService = (...args: unknown[]) => {
     audit,
     notifications,
     capabilityResolver,
+    { refreshProject: jest.fn().mockResolvedValue(undefined) },
   );
   const workflows = new ProjectWorkflowsService(
     projectsRepository,

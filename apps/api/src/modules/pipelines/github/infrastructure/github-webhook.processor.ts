@@ -6,6 +6,13 @@ import type { GithubRepositoryDeletedEvent } from '#kernel/ports/github.port';
 import type { GithubInstallationsRepository } from './github-installations.repository';
 
 export const REPOSITORY_DELETED_EVENT = 'repository.deleted';
+export const REPOSITORY_CHANGED_EVENT = 'repository.changed';
+
+const CHANGE_ACTIONS: ReadonlySet<unknown> = new Set([
+  'renamed',
+  'archived',
+  'unarchived',
+]);
 
 export type RepositoryDeletedEvent = GithubRepositoryDeletedEvent;
 
@@ -108,6 +115,9 @@ export class GithubWebhookProcessor {
   }
 
   private handleRepositoryEvent(body: Record<string, unknown>): void {
+    if (CHANGE_ACTIONS.has(body['action'])) {
+      this.deps.emit(REPOSITORY_CHANGED_EVENT, undefined);
+    }
     if (body['action'] !== 'deleted') return;
 
     const repository = body['repository'];

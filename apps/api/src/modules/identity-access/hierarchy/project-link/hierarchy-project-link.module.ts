@@ -5,12 +5,16 @@ import { HierarchyModule } from '../hierarchy.module';
 import { HierarchyProjectLinkRepository } from './infrastructure/hierarchy-project-link.repository';
 import { HierarchyProjectLinkService } from './application/hierarchy-project-link.service';
 import { DELIVERY_PROJECT_OVERVIEW_QUERY } from '#kernel/ports/delivery-project-overview.port';
+import { LINKED_REPOSITORIES } from '#kernel/ports/linked-repositories.port';
+import { LinkedRepositoriesRepository } from './infrastructure/linked-repositories.repository';
 import { PROJECT_LINK_PORT } from '#kernel/ports/project-link.port';
 
 @Module({
   imports: [DatabaseModule, HierarchyModule],
   providers: [
     HierarchyProjectLinkRepository,
+    LinkedRepositoriesRepository,
+    { provide: LINKED_REPOSITORIES, useExisting: LinkedRepositoriesRepository },
     HierarchyProjectLinkService,
     { provide: PROJECT_LINK_PORT, useExisting: HierarchyProjectLinkService },
     {
@@ -21,6 +25,7 @@ import { PROJECT_LINK_PORT } from '#kernel/ports/project-link.port';
   exports: [
     HierarchyProjectLinkService,
     PROJECT_LINK_PORT,
+    LINKED_REPOSITORIES,
     DELIVERY_PROJECT_OVERVIEW_QUERY,
   ],
 })

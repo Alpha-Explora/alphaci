@@ -14,6 +14,10 @@ import {
   type ProjectRequirementsReadinessPort,
 } from '#kernel/ports/project-requirements-readiness.port';
 import {
+  REPOSITORY_SYNC,
+  type RepositorySyncPort,
+} from '#kernel/ports/repository-sync.port';
+import {
   canCreateProjectFolder,
   canCreateRepository,
 } from '#kernel/rules/persona-access.rules';
@@ -34,6 +38,8 @@ export class ProjectFoldersService {
     private readonly projectLookup: ProjectLookupPort,
     @Inject(PROJECT_REQUIREMENTS_READINESS)
     private readonly requirementsReadiness: ProjectRequirementsReadinessPort,
+    @Inject(REPOSITORY_SYNC)
+    private readonly repositorySync: Pick<RepositorySyncPort, 'refreshAll'>,
   ) {}
 
   async listProjectFolders(
@@ -42,6 +48,7 @@ export class ProjectFoldersService {
   ): Promise<TeamProjectFoldersResponse> {
     const canManage = await this.resolveCanManage(groupId, userId);
     const role = await this.resolvePersona(userId);
+    await this.repositorySync.refreshAll();
 
     const [rows, linkedProjectIds, projects] = await Promise.all([
       this.projectFoldersRepository.listFolderRows(groupId),

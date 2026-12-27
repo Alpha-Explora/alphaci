@@ -6,6 +6,7 @@ import {
   GITHUB_PROJECT_PORT,
 } from '#kernel/ports/github.port';
 import { GITHUB_TEAM_ROLE_PORT } from '#kernel/ports/github-team-role.port';
+import { GITHUB_APP_REPOSITORY_NAMES } from '#kernel/ports/repository-name.port';
 import { AuditModule } from '#modules/platform-ops/audit/audit.module.js';
 import { DatabaseModule } from '#kernel/db/database.module';
 import { EventsModule } from '#kernel/events/events.module';
@@ -27,6 +28,10 @@ import { GithubService } from './infrastructure/github.service';
     { provide: GITHUB_TEAM_ROLE_PORT, useExisting: GithubTeamRoleService },
     GithubTeamRoleReconcileWorker,
     GithubInstallationsRepository,
+    {
+      provide: GITHUB_APP_REPOSITORY_NAMES,
+      useExisting: GithubInstallationsRepository,
+    },
     SessionAuthGuard,
   ],
   exports: [
@@ -35,6 +40,7 @@ import { GithubService } from './infrastructure/github.service';
     GITHUB_PROJECT_PORT,
     GITHUB_ORGANIZATION_PORT,
     GITHUB_TEAM_ROLE_PORT,
+    GITHUB_APP_REPOSITORY_NAMES,
   ],
 })
 export class GithubModule {}

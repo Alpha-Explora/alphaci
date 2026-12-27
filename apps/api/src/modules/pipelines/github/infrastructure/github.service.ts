@@ -49,6 +49,7 @@ import {
 } from './github-installations.repository';
 import {
   GithubWebhookProcessor,
+  REPOSITORY_CHANGED_EVENT,
   REPOSITORY_DELETED_EVENT,
   TEAM_MEMBERSHIP_CHANGED_EVENT,
 } from './github-webhook.processor';
@@ -201,6 +202,10 @@ export class GithubService
     listener: (event: GithubRepositoryDeletedEvent) => void,
   ): void {
     this.on(REPOSITORY_DELETED_EVENT, listener);
+  }
+
+  onRepositoryChanged(listener: () => void): void {
+    this.on(REPOSITORY_CHANGED_EVENT, listener);
   }
 
   onTeamMembershipChanged(
@@ -548,6 +553,12 @@ export class GithubService
     ...args: Parameters<GithubRepositoriesClient['canUserReadRepo']>
   ): ReturnType<GithubRepositoriesClient['canUserReadRepo']> {
     return this.repositories.canUserReadRepo(...args);
+  }
+
+  getRepositoryState(
+    ...args: Parameters<GithubRepositoriesClient['getRepositoryState']>
+  ): ReturnType<GithubRepositoriesClient['getRepositoryState']> {
+    return this.repositories.getRepositoryState(...args);
   }
 
   repoExists(

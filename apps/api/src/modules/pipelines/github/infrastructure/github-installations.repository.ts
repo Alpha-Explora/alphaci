@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
+import {
+  isCaseOnlyRename,
+  type RepositoryNameChange,
+  type RepositoryNameHolder,
+} from '#kernel/ports/repository-name.port';
 
 interface GithubInstallationRow {
   installation_id: number;
@@ -33,7 +38,7 @@ import type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-co
 export type { LinkedGitHubRepo as GithubInstallationRepo } from '@alphaci/api-contracts';
 
 @Injectable()
-export class GithubInstallationsRepository {
+export class GithubInstallationsRepository implements RepositoryNameHolder {
   private readonly logger = new Logger(GithubInstallationsRepository.name);
 
   constructor(private readonly databaseService: DatabaseService) {}
@@ -168,6 +173,23 @@ export class GithubInstallationsRepository {
       installationId: row.installation_id,
       repoFullName: row.repo_full_name,
     }));
+  }
+
+  async renameRepository(
+    change: RepositoryNameChange,
+    db: SqlExecutor,
+  ): Promise<void> {
+    const { from, to } = change;
+    if (!isCaseOnlyRename(change)) {
+      await db.query(
+        `DELETE FROM github_app.github_installations WHERE lower(repo_full_name) = lower($1);`,
+        [to],
+      );
+    }
+    await db.query(
+      `UPDATE github_app.github_installations SET repo_full_name = $2 WHERE lower(repo_full_name) = lower($1);`,
+      [from, to],
+    );
   }
 
   async replaceRepos(

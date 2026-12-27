@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import { DatabaseService } from '#kernel/db/database.service';
+import { DatabaseService, type SqlExecutor } from '#kernel/db/database.service';
+import type {
+  RepositoryNameChange,
+  RepositoryNameHolder,
+} from '#kernel/ports/repository-name.port';
 import { ProjectManageAccess } from '../project-manage-access';
 import type {
   DeploymentTargetStatus,
@@ -77,11 +81,25 @@ function toInsertParams(input: CreateDeploymentTargetInput): unknown[] {
 }
 
 @Injectable()
-export class DeploymentTargetsRepository {
+export class DeploymentTargetsRepository implements RepositoryNameHolder {
   constructor(
     private readonly databaseService: DatabaseService,
     private readonly projectAccess: ProjectManageAccess,
   ) {}
+
+  async renameRepository(
+    { from, to }: RepositoryNameChange,
+    db: SqlExecutor,
+  ): Promise<void> {
+    await db.query(
+      `
+        UPDATE env_provisioning.project_deployment_targets
+        SET repo_full_name = $2, updated_at = NOW()
+        WHERE lower(repo_full_name) = lower($1);
+      `,
+      [from, to],
+    );
+  }
 
   async createDeploymentTarget(
     input: CreateDeploymentTargetInput,

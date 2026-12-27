@@ -45,6 +45,7 @@ const GITHUB_SYNC_MEMBERS = {
   silent: {
     getEnforcedOrg: () => 'e2e-org',
     onRepositoryDeleted: () => undefined,
+    onRepositoryChanged: () => undefined,
     onTeamMembershipChanged: () => undefined,
   },
 };

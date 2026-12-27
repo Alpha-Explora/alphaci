@@ -125,6 +125,7 @@ import {
   type GithubActionsSecretsPort,
 } from './application/ports/github-actions-secrets.port';
 import { ProjectManageAccess } from './infrastructure/project-manage-access';
+import { DEPLOYMENT_REPOSITORY_NAMES } from '#kernel/ports/repository-name.port';
 
 @Module({
   imports: [
@@ -170,6 +171,10 @@ import { ProjectManageAccess } from './infrastructure/project-manage-access';
     ProviderConnectionsRepository,
     ProjectManageAccess,
     DeploymentTargetsRepository,
+    {
+      provide: DEPLOYMENT_REPOSITORY_NAMES,
+      useExisting: DeploymentTargetsRepository,
+    },
     EnvVarsRepository,
     CustomDomainsRepository,
     CustomDomainsService,
@@ -411,6 +416,7 @@ import { ProjectManageAccess } from './infrastructure/project-manage-access';
     SubscriptionGuard,
   ],
   exports: [
+    DEPLOYMENT_REPOSITORY_NAMES,
     ONPREM_ASSIGNMENT,
     DEPLOYMENT_PROVISIONING_FACADE,
     DEPLOYMENT_PROVISIONING_DEFAULTS,

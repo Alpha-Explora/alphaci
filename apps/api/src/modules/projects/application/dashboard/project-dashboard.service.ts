@@ -28,6 +28,10 @@ import {
   type DeploymentTargetsQuery,
 } from '#kernel/ports/deployment-runtime.port';
 import {
+  REPOSITORY_SYNC,
+  type RepositorySyncPort,
+} from '#kernel/ports/repository-sync.port';
+import {
   PROJECT_LINK_PORT,
   type ProjectLinkPort,
 } from '#kernel/ports/project-link.port';
@@ -70,6 +74,8 @@ export class ProjectDashboardService {
     private readonly notificationEventPublisher: NotificationEventPublisher,
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilityResolver: CapabilityResolverPort,
+    @Inject(REPOSITORY_SYNC)
+    private readonly repositorySync: Pick<RepositorySyncPort, 'refreshProject'>,
   ) {}
 
   listProjects(
@@ -88,13 +94,17 @@ export class ProjectDashboardService {
     projectId: string,
     userId: string,
   ): Promise<ProjectOverviewResponse> {
-    const row = await this.projectsRepository.findByIdAndUser(
+    const visible = await this.projectsRepository.findByIdAndUser(
       projectId,
       userId,
     );
-    if (!row) {
+    if (!visible) {
       throw new NotFoundException('Project not found');
     }
+    await this.repositorySync.refreshProject(projectId);
+    const row =
+      (await this.projectsRepository.findByIdAndUser(projectId, userId)) ??
+      visible;
 
     const [
       ciToken,

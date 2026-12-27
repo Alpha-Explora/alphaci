@@ -39,11 +39,17 @@ export interface GithubCreateRepoInput {
   private: boolean;
 }
 
-export interface GitHubInstallationRepository {
+export interface GitHubRepositoryState {
+  id: number;
   fullName: string;
+  archived: boolean;
+}
+
+export type GitHubRepositoryRef = { id: string } | { fullName: string };
+
+export interface GitHubInstallationRepository extends GitHubRepositoryState {
   name: string;
   private: boolean;
-  archived: boolean;
   empty: boolean;
   language: string | null;
   defaultBranch: string;
@@ -174,7 +180,12 @@ export interface GithubRepositoriesPort {
     owner: string,
     repo: string,
   ): Promise<void>;
+  onRepositoryChanged(listener: () => void): void;
   repoExists(accessToken: string, repoFullName: string): Promise<boolean>;
+  getRepositoryState(
+    accessToken: string,
+    repository: GitHubRepositoryRef,
+  ): Promise<GitHubRepositoryState | null>;
   listInstallationRepositories(
     accessToken: string,
   ): Promise<GitHubInstallationRepositories>;
