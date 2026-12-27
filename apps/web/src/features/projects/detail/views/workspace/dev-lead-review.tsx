@@ -5,12 +5,16 @@ import { useState } from 'react';
 
 import type { PullRequestReview } from '@/shared/api/contracts';
 
-import './dev-lead-review.css';
-import { devLeadName, explainReview } from '../../model/dev-lead-review-rules';
+import {
+  devLeadName,
+  explainReview,
+  waitsForViewer,
+} from '../../model/dev-lead-review-rules';
 import type {
   PullRequestDetailResponse,
   PullRequestReviewViewModel,
 } from '../../view-models/use-pull-request-review-view-model';
+import { DecisionLine } from './pull-request-glyphs';
 
 export function DevLeadReview({
   detail,
@@ -23,60 +27,100 @@ export function DevLeadReview({
   if (!review) return null;
   const { tone, message } = explainReview(review, pullRequest);
   return (
-    <section className="ws-merge" aria-label="Review">
-      <h5 className="ws-merge__title">Review</h5>
-      <p className={`ws-mergestate ws-mergestate--${tone}`} role="status">
-        {message}
-      </p>
-      {review.note ? (
-        <blockquote className="ws-review__note">{review.note}</blockquote>
+    <section className="pull-group" aria-label="Review">
+      <h4 className="pull-title">Review</h4>
+      <DecisionLine tone={tone} message={message} />
+      {review.note ? <p className="pull-note">{review.note}</p> : null}
+      {review.canReview && !pullRequest.draft ? (
+        <ReviewActions review={review} vm={vm} />
       ) : null}
-      {review.canReview && !pullRequest.draft ? <ReviewForm vm={vm} /> : null}
     </section>
   );
 }
 
-function ReviewForm({ vm }: Readonly<{ vm: PullRequestReviewViewModel }>) {
+function ReviewActions({
+  review,
+  vm,
+}: Readonly<{ review: PullRequestReview; vm: PullRequestReviewViewModel }>) {
+  const [writing, setWriting] = useState(false);
+  return (
+    <>
+      {writing ? (
+        <ChangesForm vm={vm} onClose={() => setWriting(false)} />
+      ) : (
+        <div className="pull-actions">
+          {waitsForViewer(review) ? (
+            <button
+              type="button"
+              className="primary-button pull-button"
+              disabled={vm.reviewing}
+              onClick={() => void vm.review('approve', '')}
+            >
+              Approve
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="ghost-button pull-button"
+            disabled={vm.reviewing}
+            onClick={() => setWriting(true)}
+          >
+            Request changes
+          </button>
+        </div>
+      )}
+      {vm.reviewError ? (
+        <p className="pull-outcome pull-outcome--failed" role="alert">
+          {vm.reviewError}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ChangesForm({
+  vm,
+  onClose,
+}: Readonly<{ vm: PullRequestReviewViewModel; onClose: () => void }>) {
   const [note, setNote] = useState('');
   return (
-    <div className="ws-review__form">
+    <form
+      className="pull-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void vm.review('request_changes', note).then((sent) => {
+          if (sent) onClose();
+        });
+      }}
+    >
       <label>
-        <span className="ws-hint">Note, needed when you ask for changes</span>
+        <span>What should change?</span>
         <textarea
-          className="ws-review__input"
-          rows={2}
+          autoFocus
+          rows={4}
           value={note}
           disabled={vm.reviewing}
           onChange={(event) => setNote(event.target.value)}
         />
       </label>
-      <div className="ws-merge__actions">
+      <div className="pull-actions">
         <button
-          type="button"
-          className="primary-button"
-          disabled={vm.reviewing}
-          onClick={() => void vm.review('approve', note)}
+          type="submit"
+          className="primary-button pull-button"
+          disabled={vm.reviewing || note.trim() === ''}
         >
-          Approve
+          Send
         </button>
         <button
           type="button"
-          className="ghost-button"
-          disabled={vm.reviewing || note.trim() === ''}
-          onClick={() => void vm.review('request_changes', note)}
+          className="ghost-button pull-button"
+          disabled={vm.reviewing}
+          onClick={onClose}
         >
-          Request changes
+          Cancel
         </button>
       </div>
-      {vm.reviewError ? (
-        <p
-          className="ws-prreview__outcome ws-prreview__outcome--failed"
-          role="alert"
-        >
-          {vm.reviewError}
-        </p>
-      ) : null}
-    </div>
+    </form>
   );
 }
 
@@ -87,40 +131,72 @@ export function ApprovalHold({
   review: PullRequestReview;
   vm: PullRequestReviewViewModel;
 }>) {
-  const [reason, setReason] = useState('');
+  const [writing, setWriting] = useState(false);
   return (
-    <div className="ws-review__hold">
-      <p className="ws-hint" role="status">
+    <>
+      <p className="ws-hint">
         You can merge once {devLeadName(review)} approves.
       </p>
-      {review.canOverride ? (
-        <details>
-          <summary className="ws-link">Merge without approval</summary>
-          <label>
-            <span className="ws-hint">
-              Say why, in at least {OVERRIDE_REASON_MIN_LENGTH} characters. It
-              goes in the Audit tab.
-            </span>
-            <textarea
-              className="ws-review__input"
-              rows={2}
-              value={reason}
-              disabled={vm.merging}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={
-              vm.merging || reason.trim().length < OVERRIDE_REASON_MIN_LENGTH
-            }
-            onClick={() => void vm.merge(reason.trim())}
-          >
-            {vm.merging ? 'Merging…' : 'Merge without approval'}
-          </button>
-        </details>
-      ) : null}
-    </div>
+      {!review.canOverride ? null : writing ? (
+        <OverrideForm vm={vm} onClose={() => setWriting(false)} />
+      ) : (
+        <button
+          type="button"
+          className="ghost-button pull-button"
+          onClick={() => setWriting(true)}
+        >
+          Merge without approval
+        </button>
+      )}
+    </>
+  );
+}
+
+function OverrideForm({
+  vm,
+  onClose,
+}: Readonly<{ vm: PullRequestReviewViewModel; onClose: () => void }>) {
+  const [reason, setReason] = useState('');
+  const ready = reason.trim().length >= OVERRIDE_REASON_MIN_LENGTH;
+  return (
+    <form
+      className="pull-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void vm.merge(reason.trim());
+      }}
+    >
+      <label>
+        <span>Why can this not wait?</span>
+        <textarea
+          autoFocus
+          rows={3}
+          value={reason}
+          disabled={vm.merging}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </label>
+      <p className="ws-hint">
+        At least {OVERRIDE_REASON_MIN_LENGTH} characters. It is kept in the
+        Audit tab.
+      </p>
+      <div className="pull-actions">
+        <button
+          type="submit"
+          className="primary-button pull-button"
+          disabled={vm.merging || !ready}
+        >
+          {vm.merging ? 'Merging…' : 'Merge anyway'}
+        </button>
+        <button
+          type="button"
+          className="ghost-button pull-button"
+          disabled={vm.merging}
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

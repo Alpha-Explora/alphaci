@@ -13,7 +13,9 @@ import type {
   ProjectOverviewResponse,
   ProjectPreviewsResponse,
   ProvisionedProject,
+  PullRequestCheck,
   PullRequestDetailResponse,
+  PullRequestFile,
   PullRequestReview,
   PullRequestReviewInput,
   PullRequestSummary,
@@ -136,6 +138,73 @@ const UAT_SHA = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 const PREVIEW_ORIGIN = 'https://storefront-web-git-uat.vercel.app';
 const MAIN_PREVIEW_ORIGIN = 'https://storefront-web.vercel.app';
 const QA_BRANCH = 'uat';
+const FEATURE_CHECKS: PullRequestCheck[] = (
+  ['Access', 'Quality', 'Package', 'Verify'] as const
+).map((stage, index) => ({
+  name: `alphaci/${stage.toLowerCase()}`,
+  status: 'completed',
+  conclusion: 'success',
+  detailsUrl: null,
+  startedAt: null,
+  completedAt: null,
+  id: index + 1,
+  workflowName: null,
+  event: null,
+  jobId: null,
+  title: null,
+  summary: null,
+  description: null,
+  kind: 'status',
+}));
+const FEATURE_FILES: PullRequestFile[] = [
+  {
+    filename: 'src/features/cart/restore-cart.ts',
+    status: 'added',
+    additions: 14,
+    deletions: 0,
+    changes: 14,
+    patch: [
+      '@@ -0,0 +1,14 @@',
+      "+import { readCart, writeCart } from './cart-storage';",
+      '+',
+      '+export async function restoreCart(userId: string) {',
+      '+  const guest = await readCart(null);',
+      '+  if (guest.items.length === 0) return;',
+      '+',
+      '+  const saved = await readCart(userId);',
+      '+  await writeCart(userId, {',
+      '+    items: [...saved.items, ...guest.items],',
+      '+  });',
+      '+',
+      '+  await writeCart(null, { items: [] });',
+      '+}',
+      '+',
+    ].join('\n'),
+  },
+  {
+    filename: 'src/features/auth/use-sign-in.ts',
+    status: 'modified',
+    additions: 6,
+    deletions: 2,
+    changes: 8,
+    patch: [
+      '@@ -8,9 +8,13 @@ export function useSignIn() {',
+      '   const router = useRouter();',
+      ' ',
+      '   return async function signIn(form: SignInForm) {',
+      '-    await authenticate(form);',
+      "-    router.push('/');",
+      '+    const user = await authenticate(form);',
+      '+    await restoreCart(user.id);',
+      '+',
+      "+    const next = form.returnTo ?? '/';",
+      '+    router.push(next);',
+      '+    router.refresh();',
+      '   };',
+      ' }',
+    ].join('\n'),
+  },
+];
 const FEATURE_PR: PullRequestSummary = {
   number: 12,
   title: 'Keep the cart after sign-in',
@@ -149,9 +218,9 @@ const FEATURE_PR: PullRequestSummary = {
   authorAvatarUrl: null,
   createdAt: '2026-12-27T08:00:00Z',
   updatedAt: '2026-12-27T09:00:00Z',
-  additions: 24,
-  deletions: 6,
-  changedFiles: 3,
+  additions: 20,
+  deletions: 2,
+  changedFiles: 2,
 };
 const PROMOTION_PR = {
   number: 42,
@@ -2114,7 +2183,7 @@ class QaMockBackend {
       [
         'GET',
         new RegExp(`^/projects/${P}/workspace/pull-requests/12/files$`),
-        () => ({ body: [] }),
+        () => ({ body: FEATURE_FILES }),
       ],
       [
         'POST',
@@ -2725,7 +2794,7 @@ class QaMockBackend {
         headSha: UAT_SHA,
         body: null,
       },
-      checks: [],
+      checks: FEATURE_CHECKS,
       viewerIsAuthor: false,
       conflicts: null,
       review: this.devLeadId
@@ -5205,15 +5274,23 @@ async function devLeadReviews({ page, backend, baseUrl }: JourneyContext) {
     .click();
   const review = page.getByRole('region', { name: 'Review' });
   await expectText(review, 'Waiting for your review', 'whose turn it is');
-  const sendBack = review.getByRole('button', { name: 'Request changes' });
-  assert.equal(await sendBack.isDisabled(), true, 'changes need a note');
+  await absent(review.getByRole('textbox'), 'a note nobody asked for yet');
+  await visible(
+    page.getByRole('heading', { name: /2 files changed/ }),
+    'the changes beside the decision',
+  );
   await shot(page, 'dev-lead-review');
+  await review.getByRole('button', { name: 'Request changes' }).click();
+  const send = review.getByRole('button', { name: 'Send' });
+  assert.equal(await send.isDisabled(), true, 'changes need a note');
   await review.getByRole('textbox').fill('Cover the empty cart too.');
-  await sendBack.click();
+  await shot(page, 'dev-lead-changes');
+  await send.click();
   await expectText(review, 'You asked for changes', 'the request for changes');
 
   await review.getByRole('button', { name: 'Approve' }).click();
   await expectText(review, 'You approved this', 'the approval');
+  await shot(page, 'dev-lead-approved');
   const calls = backend.callsTo('POST', /\/pull-requests\/12\/review$/);
   assert.deepEqual(
     calls.map((call) => (call.body as PullRequestReviewInput).headSha),
@@ -5223,6 +5300,11 @@ async function devLeadReviews({ page, backend, baseUrl }: JourneyContext) {
 
 async function adminWaitsForDevLead({ page, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Pull requests');
+  await visible(
+    page.getByRole('button', { name: new RegExp(FEATURE_PR.title) }),
+    'the pull request in the list',
+  );
+  await shot(page, 'pull-list');
   await page
     .getByRole('button', { name: new RegExp(FEATURE_PR.title) })
     .click();
@@ -5237,8 +5319,8 @@ async function adminWaitsForDevLead({ page, baseUrl }: JourneyContext) {
     merge.getByRole('button', { name: 'Merge', exact: true }),
     'the Merge button',
   );
-  await merge.getByText('Merge without approval').first().click();
-  const past = merge.getByRole('button', { name: 'Merge without approval' });
+  await merge.getByRole('button', { name: 'Merge without approval' }).click();
+  const past = merge.getByRole('button', { name: 'Merge anyway' });
   assert.equal(await past.isDisabled(), true, 'a reason is needed');
   await shot(page, 'dev-lead-hold');
 }

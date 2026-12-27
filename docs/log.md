@@ -2,6 +2,7 @@
 
 ## 2026-12-28
 
+- **Update**: [Visual identity](design/visual-identity.md) describes the pull request list and the page of one pull request.
 - **Update**: The [persona workflow](design/persona-workflow.md) describes the dev lead of a Project: who holds the role, who gives it, and what waits for their approval.
 
 ## 2026-12-27

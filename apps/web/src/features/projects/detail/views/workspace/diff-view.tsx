@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import {
   pairSplitRows,
@@ -33,7 +33,12 @@ const SPOKEN: Record<DiffLine['kind'], string> = {
 export function DiffView({
   files,
   truncated = false,
-}: Readonly<{ files: DiffFile[]; truncated?: boolean }>) {
+  heading,
+}: Readonly<{
+  files: DiffFile[];
+  truncated?: boolean;
+  heading?: ReactNode;
+}>) {
   const [mode, setMode] = useDiffMode();
   if (files.length === 0) {
     return <p className="ws-hint">No files changed.</p>;
@@ -43,18 +48,21 @@ export function DiffView({
 
   return (
     <div className="ws-diffview">
-      <div className="ws-diffmode" role="group" aria-label="Diff layout">
-        {(['unified', 'split'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            className="ws-diffmode__option"
-            aria-pressed={mode === option}
-            onClick={() => setMode(option)}
-          >
-            {option === 'unified' ? 'Unified' : 'Side by side'}
-          </button>
-        ))}
+      <div className="ws-diffview__head">
+        {heading}
+        <div className="ws-diffmode" role="group" aria-label="Diff layout">
+          {(['unified', 'split'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              className="ws-diffmode__option"
+              aria-pressed={mode === option}
+              onClick={() => setMode(option)}
+            >
+              {option === 'unified' ? 'Unified' : 'Side by side'}
+            </button>
+          ))}
+        </div>
       </div>
       {truncated && (
         <p className="ws-hint">
@@ -93,10 +101,12 @@ function DiffFileBlock({
     <li className="ws-file-row">
       <details className="ws-difffile" open={open}>
         <summary className="ws-file-row__head">
-          <span className={`ws-pill ws-pill--${file.status}`}>
-            {file.status}
+          <span className="ws-file-row__name">
+            {file.filename}
+            {file.status === 'modified' ? null : (
+              <span className="ws-file-row__status"> {file.status}</span>
+            )}
           </span>
-          <span className="ws-file-row__name">{file.filename}</span>
           <span className="ws-file-row__counts">
             <span className="ws-add">+{file.additions}</span>{' '}
             <span className="ws-del">−{file.deletions}</span>

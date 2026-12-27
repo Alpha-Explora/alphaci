@@ -15,7 +15,6 @@ import {
   summarizePullRequestChecks,
   type CheckGroup,
   type CheckRow,
-  type ChecksSummary,
   type CheckTone,
   type StagePill,
 } from '../../model/pull-request-check-rules';
@@ -43,26 +42,28 @@ export function PullRequestChecks({
   const expanded = chosen ?? checksStartExpanded(summary);
 
   if (checks.length === 0) {
-    return <p className="ws-hint">No checks have reported for this commit.</p>;
+    return <p className="ws-hint">No checks have run on this commit.</p>;
   }
 
   return (
     <section className="ws-checks" aria-label="Checks">
-      <ChecksHeader summary={summary} />
+      <div className="ws-checks__head">
+        <p className="ws-checks__summary">{summary.label}</p>
+        {groups.length > 0 && (
+          <button
+            type="button"
+            className="ws-checks__toggle"
+            aria-expanded={expanded}
+            aria-controls={expanded ? listId : undefined}
+            onClick={() => setChosen(!expanded)}
+          >
+            {expanded
+              ? 'Hide checks'
+              : `Show all ${String(summary.total)} checks`}
+          </button>
+        )}
+      </div>
       <StagePills pills={stagePills(checks)} />
-      {groups.length > 0 && (
-        <button
-          type="button"
-          className="ws-checks__toggle"
-          aria-expanded={expanded}
-          aria-controls={expanded ? listId : undefined}
-          onClick={() => setChosen(!expanded)}
-        >
-          {expanded
-            ? 'Hide checks'
-            : `Show all ${String(summary.total)} checks`}
-        </button>
-      )}
       {expanded && groups.length > 0 && (
         <div id={listId} className="ws-checks__groups">
           {groups.map((group) => (
@@ -75,30 +76,6 @@ export function PullRequestChecks({
         </div>
       )}
     </section>
-  );
-}
-
-function ChecksHeader({ summary }: Readonly<{ summary: ChecksSummary }>) {
-  const share = (count: number) =>
-    `${String((count / Math.max(1, summary.total)) * 100)}%`;
-  return (
-    <div className="ws-checks__head">
-      <p className="ws-checks__summary">{summary.label}</p>
-      <span className="ws-checks__bar" aria-hidden="true">
-        <span
-          className="ws-checks__seg ws-checks__seg--success"
-          style={{ width: share(summary.passed) }}
-        />
-        <span
-          className="ws-checks__seg ws-checks__seg--failure"
-          style={{ width: share(summary.failed) }}
-        />
-        <span
-          className="ws-checks__seg ws-checks__seg--running"
-          style={{ width: share(summary.running) }}
-        />
-      </span>
-    </div>
   );
 }
 

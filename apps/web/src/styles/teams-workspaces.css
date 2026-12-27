@@ -392,73 +392,6 @@
   max-height: 26rem;
 }
 
-.ws-prs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-
-.ws-pr {
-  border: 1px solid var(--border-subtle);
-  border-radius: 0.75rem;
-  overflow: hidden;
-}
-
-.ws-pr__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  width: 100%;
-  padding: 0.7rem 0.9rem;
-  border: 0;
-  background: none;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.ws-pr__head:hover {
-  background: var(--surface-hover);
-}
-
-.ws-pr__caret {
-  color: var(--text-secondary);
-  width: 0.9rem;
-}
-
-.ws-pr__title {
-  flex: 1;
-  min-width: 12rem;
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-
-.ws-pr__meta {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-}
-
-.ws-pr__body {
-  padding: 0 0.9rem 0.9rem;
-  display: grid;
-  gap: 0.75rem;
-}
-
-.ws-pr-toolbar {
-  align-items: end;
-}
-
-.ws-pr-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-}
-
 .ws-files {
   list-style: none;
   margin: 0;
@@ -489,13 +422,19 @@
   overflow-wrap: anywhere;
 }
 
+.ws-file-row__status {
+  margin-inline-start: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .ws-file-row__counts {
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
 }
 
 .ws-add {
-  color: #3fb950;
+  color: var(--success);
 }
 
 .ws-del {
@@ -905,24 +844,4 @@
 
 .ws-console__line--warning {
   color: var(--warning);
-}
-
-/* Reviewing a pull request without leaving the product: the Checks panel,
- * then one Merge block (both in pull-request-checks.css). No card around the
- * two — the pull request row around them is already an object. */
-.ws-prreview {
-  display: grid;
-  gap: 0.85rem;
-}
-
-/* GitHub's own sentence about the last merge attempt. A refusal is an answer,
- * so it is styled as information with weight, not as a crash. */
-.ws-prreview__outcome {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.ws-prreview__outcome--failed {
-  color: var(--danger);
 }

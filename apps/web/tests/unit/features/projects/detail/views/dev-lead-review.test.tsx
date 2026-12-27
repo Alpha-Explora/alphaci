@@ -21,7 +21,7 @@ describe('dev lead review on a pull request', () => {
   let host: HTMLDivElement;
   let root: Root;
   const vm = {
-    review: jest.fn(),
+    review: jest.fn(() => Promise.resolve(true)),
     merge: jest.fn(),
     reviewing: false,
     merging: false,
@@ -80,20 +80,45 @@ describe('dev lead review on a pull request', () => {
     expect(host.querySelector('button')).toBeNull();
   });
 
-  it('lets the dev lead approve, and asks for a note before sending it back', () => {
+  it('lets the dev lead approve, and asks what should change before sending it back', async () => {
     show({ ...REVIEW, viewerIsDevLead: true, canReview: true });
+    expect(host.querySelector('textarea')).toBeNull();
     act(() => button('Approve')!.click());
     expect(vm.review).toHaveBeenCalledWith('approve', '');
-    expect(button('Request changes')).toBeDisabled();
-    type('Add a test');
+
     act(() => button('Request changes')!.click());
+    expect(button('Send')).toBeDisabled();
+    type('Add a test');
+    await act(async () => button('Send')!.click());
     expect(vm.review).toHaveBeenLastCalledWith('request_changes', 'Add a test');
+    expect(host.querySelector('textarea')).toBeNull();
+  });
+
+  it('keeps what was written when the review could not be sent', async () => {
+    vm.review.mockResolvedValueOnce(false);
+    show({ ...REVIEW, viewerIsDevLead: true, canReview: true });
+    act(() => button('Request changes')!.click());
+    type('Add a test');
+    await act(async () => button('Send')!.click());
+    expect(host.querySelector('textarea')).toHaveValue('Add a test');
+  });
+
+  it('stops offering Approve once it is approved', () => {
+    show({
+      ...REVIEW,
+      state: 'approved',
+      viewerIsDevLead: true,
+      canReview: true,
+      canMerge: true,
+    });
+    expect(button('Approve')).toBeUndefined();
+    expect(button('Request changes')).toBeDefined();
   });
 
   it('gives only an admin a way past, with a reason', () => {
     act(() => root.render(<ApprovalHold review={REVIEW} vm={vm as never} />));
     expect(host).toHaveTextContent('You can merge once Dana Dev approves.');
-    expect(host.querySelector('details')).toBeNull();
+    expect(button('Merge without approval')).toBeUndefined();
 
     act(() =>
       root.render(
@@ -103,9 +128,10 @@ describe('dev lead review on a pull request', () => {
         />,
       ),
     );
-    expect(button('Merge without approval')).toBeDisabled();
-    type('Production is down right now');
     act(() => button('Merge without approval')!.click());
+    expect(button('Merge anyway')).toBeDisabled();
+    type('Production is down right now');
+    act(() => button('Merge anyway')!.click());
     expect(vm.merge).toHaveBeenCalledWith('Production is down right now');
   });
 });

@@ -34,7 +34,7 @@ export interface PullRequestReviewViewModel {
   review: (
     decision: PullRequestReviewInput['decision'],
     note: string,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   reload: () => void;
 }
 
@@ -83,15 +83,17 @@ export function usePullRequestReviewViewModel(options: {
   const headSha = detail?.pullRequest.headSha;
   const review = useCallback(
     async (decision: PullRequestReviewInput['decision'], note: string) => {
-      if (!headSha) return;
+      if (!headSha) return false;
       setReviewing(true);
       setReviewError(null);
+      let sent = false;
       try {
         await reviewProjectPullRequest(projectId, pullNumber, {
           decision,
           headSha,
           ...(note.trim() && { note: note.trim() }),
         });
+        sent = true;
       } catch (cause: unknown) {
         setReviewError(
           apiErrorReason(cause, 'The review could not be sent. Try again.'),
@@ -99,6 +101,7 @@ export function usePullRequestReviewViewModel(options: {
       }
       await load();
       setReviewing(false);
+      return sent;
     },
     [projectId, pullNumber, headSha, load],
   );

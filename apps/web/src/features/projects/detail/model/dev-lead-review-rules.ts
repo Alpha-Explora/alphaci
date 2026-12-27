@@ -9,6 +9,10 @@ export function devLeadName(review: PullRequestReview): string {
   return review.devLead.name || review.devLead.login || 'The dev lead';
 }
 
+export function waitsForViewer(review: PullRequestReview): boolean {
+  return review.canReview && review.state !== 'approved';
+}
+
 function openedByDevLead(
   review: PullRequestReview,
   pullRequest: Pick<PullRequestDetail, 'author'>,
@@ -47,6 +51,9 @@ export function explainReview(
         message: `New commits arrived after ${name === 'You' ? 'you' : name} approved. It needs another look.`,
       };
     case 'waiting':
-      return { tone: 'pending', message: waitingMessage(review, pullRequest) };
+      return {
+        tone: review.canReview ? 'caution' : 'pending',
+        message: waitingMessage(review, pullRequest),
+      };
   }
 }
