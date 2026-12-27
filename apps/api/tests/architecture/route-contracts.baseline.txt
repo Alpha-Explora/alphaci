@@ -224,6 +224,7 @@ POST /api/v1/workspaces/{workspaceId}/onprem-certificates
 POST /api/v1/workspaces/{workspaceId}/onprem-host-enrollments
 POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke
 PUT /api/v1/ci/releases/{releaseId}/manifest
+PUT /api/v1/delivery-projects/{deliveryProjectId}/dev-lead
 PUT /api/v1/projects/{projectId}/deployment-targets/{targetId}/environment
 PUT /api/v1/repositories/{repositoryId}/configuration/secrets/{secretName}
 PUT /api/v1/repositories/{repositoryId}/configuration/variables/{variableName}

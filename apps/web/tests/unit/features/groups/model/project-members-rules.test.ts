@@ -45,6 +45,7 @@ function projectMember(
     deliveryProjectId: 'dp1',
     userId: 'u1',
     memberKind: 'developer',
+    isDevLead: false,
     status: 'active',
     addedBy: 'lead',
     createdAt: '2026-10-01T00:00:00Z',

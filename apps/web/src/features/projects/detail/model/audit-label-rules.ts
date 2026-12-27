@@ -86,6 +86,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'hierarchy.delivery_project.archived': 'Project archived',
   'hierarchy.delivery_project.reopened': 'Project reopened',
   'hierarchy.delivery_project.deleted': 'Project deleted',
+  'hierarchy.delivery_project.dev_lead_changed': 'Dev lead changed',
   'hierarchy.delivery_project.member_added': 'Person added to the Project',
   'hierarchy.delivery_project.member_removed':
     'Person removed from the Project',

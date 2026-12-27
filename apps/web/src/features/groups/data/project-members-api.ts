@@ -37,6 +37,16 @@ export function removeProjectMember(
   );
 }
 
+export function setProjectDevLead(
+  deliveryProjectId: string,
+  userId: string | null,
+): Promise<ProjectMembersResponse> {
+  return request<ProjectMembersResponse>(
+    `/delivery-projects/${enc(deliveryProjectId)}/dev-lead`,
+    { method: 'PUT', body: JSON.stringify({ userId }) },
+  );
+}
+
 export function syncProjectMembers(
   deliveryProjectId: string,
 ): Promise<ProjectMembersSyncResponse> {

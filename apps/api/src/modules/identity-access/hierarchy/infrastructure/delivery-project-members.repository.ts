@@ -16,6 +16,7 @@ interface MemberRow {
   user_id: string;
   member_kind: DeliveryProjectMemberKind;
   status: DeliveryProjectMemberStatus;
+  is_dev_lead: boolean;
   added_by: string | null;
   created_at: string;
   updated_at: string;
@@ -26,7 +27,7 @@ interface MemberRow {
 
 const MEMBER_COLUMNS = `
   m.id, m.delivery_project_id, m.user_id, m.member_kind, m.status,
-  m.added_by, m.created_at, m.updated_at,
+  m.is_dev_lead, m.added_by, m.created_at, m.updated_at,
   u.login, u.display_name, u.avatar_url`;
 
 @Injectable()
@@ -43,7 +44,7 @@ export class DeliveryProjectMembersRepository {
         LEFT JOIN identity.app_users AS u ON u.id = m.user_id
         WHERE m.delivery_project_id = $1 AND m.status = 'active'
           AND u.archived_at IS NULL
-        ORDER BY CASE m.member_kind WHEN 'developer' THEN 1 ELSE 2 END,
+        ORDER BY m.is_dev_lead DESC, CASE m.member_kind WHEN 'developer' THEN 1 ELSE 2 END,
           lower(u.login) ASC;
       `,
       [deliveryProjectId],
@@ -106,6 +107,9 @@ export class DeliveryProjectMembersRepository {
           ON CONFLICT (delivery_project_id, user_id)
           DO UPDATE SET
             member_kind = EXCLUDED.member_kind,
+            is_dev_lead = existing.is_dev_lead
+              AND existing.status = 'active'
+              AND EXCLUDED.member_kind = 'developer',
             status = 'active',
             added_by = EXCLUDED.added_by,
             updated_at = NOW()
@@ -129,6 +133,49 @@ export class DeliveryProjectMembersRepository {
     return { member, changed: false };
   }
 
+  async setDevLeadWithClient(
+    client: Pick<PoolClient, 'query'>,
+    deliveryProjectId: string,
+    userId: string | null,
+  ): Promise<{
+    previous: string | null;
+    current: DeliveryProjectMemberRecord | null;
+  }> {
+    await client.query(
+      'SELECT id FROM hierarchy.delivery_projects WHERE id = $1 FOR UPDATE;',
+      [deliveryProjectId],
+    );
+    const cleared = await client.query<{ user_id: string }>(
+      `
+        UPDATE hierarchy.delivery_project_members
+        SET is_dev_lead = FALSE, updated_at = NOW()
+        WHERE delivery_project_id = $1 AND is_dev_lead
+        RETURNING user_id;
+      `,
+      [deliveryProjectId],
+    );
+    const previous = cleared.rows[0]?.user_id ?? null;
+    if (userId === null) return { previous, current: null };
+    const named = await client.query<MemberRow>(
+      `
+        WITH named AS (
+          UPDATE hierarchy.delivery_project_members
+          SET is_dev_lead = TRUE, updated_at = NOW()
+          WHERE delivery_project_id = $1 AND user_id = $2
+            AND status = 'active' AND member_kind = 'developer'
+          RETURNING *
+        )
+        SELECT ${MEMBER_COLUMNS}
+        FROM named AS m
+        JOIN identity.app_users AS u ON u.id = m.user_id
+        WHERE u.app_role = 'member' AND u.archived_at IS NULL;
+      `,
+      [deliveryProjectId, userId],
+    );
+    const row = named.rows[0];
+    return { previous, current: row ? this.toRecord(row) : null };
+  }
+
   async markRemovedWithClient(
     client: Pick<PoolClient, 'query'>,
     deliveryProjectId: string,
@@ -138,7 +185,7 @@ export class DeliveryProjectMembersRepository {
       `
         WITH removed AS (
           UPDATE hierarchy.delivery_project_members
-          SET status = 'removed', updated_at = NOW()
+          SET status = 'removed', is_dev_lead = FALSE, updated_at = NOW()
           WHERE delivery_project_id = $1 AND user_id = $2 AND status = 'active'
           RETURNING *
         )
@@ -160,7 +207,7 @@ export class DeliveryProjectMembersRepository {
     const result = await client.query(
       `
         UPDATE hierarchy.delivery_project_members AS m
-        SET status = 'removed', updated_at = NOW()
+        SET status = 'removed', is_dev_lead = FALSE, updated_at = NOW()
         FROM hierarchy.delivery_projects AS dp
         WHERE dp.id = m.delivery_project_id
           AND dp.group_id = $1
@@ -178,6 +225,7 @@ export class DeliveryProjectMembersRepository {
       deliveryProjectId: row.delivery_project_id,
       userId: row.user_id,
       memberKind: row.member_kind,
+      isDevLead: row.is_dev_lead,
       status: row.status,
       addedBy: row.added_by,
       createdAt: row.created_at,

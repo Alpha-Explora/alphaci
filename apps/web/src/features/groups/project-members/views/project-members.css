@@ -35,6 +35,12 @@
   border-color: var(--brand-light);
 }
 
+.project-members__kind--dev-lead {
+  color: var(--accent-violet);
+  background: var(--accent-violet-light);
+  border-color: var(--accent-violet-light);
+}
+
 .project-members__kind--qa {
   color: var(--accent-emerald);
   background: var(--accent-emerald-light);

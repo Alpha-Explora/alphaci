@@ -9,6 +9,7 @@ import {
   addProjectMember,
   getProjectMembers,
   removeProjectMember,
+  setProjectDevLead,
   syncProjectMembers,
 } from '../../../../../../src/features/groups/data/project-members-api';
 import { groupsRepository } from '../../../../../../src/features/groups/data/groups-repository';
@@ -21,6 +22,7 @@ jest.mock(
     addProjectMember: jest.fn(),
     getProjectMembers: jest.fn(),
     removeProjectMember: jest.fn(),
+    setProjectDevLead: jest.fn(),
     syncProjectMembers: jest.fn(),
   }),
 );
@@ -50,6 +52,7 @@ const developer = {
   deliveryProjectId: 'dp1',
   userId: 'u-dev',
   memberKind: 'developer' as const,
+  isDevLead: false,
   status: 'active' as const,
   addedBy: 'u-lead',
   createdAt: '2026-10-08T00:00:00Z',
@@ -307,6 +310,25 @@ describe('useProjectMembersViewModel', () => {
       'That person is no longer a member of this Project.',
     );
     expect(cur().members).toHaveLength(1);
+  });
+
+  it('names a dev lead, then takes the role back', async () => {
+    const lead = { ...developer, isDevLead: true };
+    jest
+      .mocked(setProjectDevLead)
+      .mockResolvedValueOnce({ items: [lead] })
+      .mockResolvedValueOnce({ items: [developer] });
+    render('lead');
+    await poll(() => cur().status === 'ready');
+    await act(async () => cur().changeDevLead(developer));
+    expect(cur().members).toEqual([lead]);
+    expect(cur().notice).toContain('Dana Dev is now the dev lead');
+    await act(async () => cur().changeDevLead(lead));
+    expect(cur().members).toEqual([developer]);
+    expect(jest.mocked(setProjectDevLead).mock.calls).toEqual([
+      ['dp1', 'u-dev'],
+      ['dp1', null],
+    ]);
   });
 
   it('re-syncs only in live mode and reports the queued grants', async () => {

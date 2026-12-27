@@ -125,7 +125,20 @@ export function resyncedMessage(repositoriesQueued: number): string {
     : "Every Developer already has Write on this Project's repositories.";
 }
 
-export type MemberAction = 'load' | 'add' | 'remove' | 'sync';
+export const DEV_LEAD_NOTE =
+  'Pull requests into dev and uat need their approval.';
+
+export function devLeadMessage(
+  member: DeliveryProjectMember,
+  isDevLead: boolean,
+): string {
+  const name = memberDisplayName(member);
+  return isDevLead
+    ? `${name} is now the dev lead. ${DEV_LEAD_NOTE}`
+    : `${name} is no longer the dev lead. Pull requests no longer need approval.`;
+}
+
+export type MemberAction = 'load' | 'add' | 'remove' | 'sync' | 'dev-lead';
 
 const CODE_MESSAGES: Readonly<Record<string, string>> = {
   PROJECT_MEMBER_ROLE_NOT_ALLOWED:
@@ -134,6 +147,8 @@ const CODE_MESSAGES: Readonly<Record<string, string>> = {
     "That person isn't an active member of this Project's team. Add them to the team first.",
   PROJECT_ARCHIVED:
     'This Project is archived. Reopen it before changing its members.',
+  DEV_LEAD_NOT_A_PROJECT_DEVELOPER:
+    'Only a Developer in this Project can be its dev lead.',
   PROJECT_MEMBER_NOT_FOUND:
     'That person is no longer a member of this Project.',
 };
@@ -143,6 +158,7 @@ const FALLBACKS: Readonly<Record<MemberAction, string>> = {
   add: 'The member could not be added. Please try again.',
   remove: 'The member could not be removed. Please try again.',
   sync: 'GitHub access could not be re-synced. Please try again.',
+  'dev-lead': 'The dev lead could not be changed. Please try again.',
 };
 
 export function apiErrorCode(cause: unknown): string {

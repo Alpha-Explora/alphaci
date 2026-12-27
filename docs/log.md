@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-28
+
+- **Update**: The [persona workflow](design/persona-workflow.md) describes the dev lead of a Project: who holds the role, who gives it, and what waits for their approval.
+
 ## 2026-12-27
 
 - **Update**: [Visual identity](design/visual-identity.md) describes Home: no cards, icons and Board bars in place of text, and how the page fits the window.

@@ -149,6 +149,7 @@ export interface DeliveryProjectMember {
   deliveryProjectId: string;
   userId: string;
   memberKind: DeliveryProjectMemberKind;
+  isDevLead: boolean;
   status: DeliveryProjectMemberStatus;
   addedBy: string | null;
   createdAt: string;

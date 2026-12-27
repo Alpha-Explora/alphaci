@@ -144,6 +144,7 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
           { handler: 'addMember', method: 'POST' },
           { handler: 'resyncMembers', method: 'POST' },
           { handler: 'removeMember', method: 'DELETE' },
+          { handler: 'setDevLead', method: 'PUT' },
         ],
       },
     'src/modules/identity-access/hierarchy/api/groups.controller.ts': {

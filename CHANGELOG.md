@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** A Project can have a dev lead: the Product owner or an admin gives the role to one of its Developers, who stays a Developer everywhere else. Apply `20261228000000_project_dev_lead.sql` before deploying.
 - **Projects:** Product owners and admins rename, archive and restore repositories and Projects. A repository changes on GitHub too. Archiving a Project archives its repositories on GitHub only when you tick the box.
 - **Projects:** Renaming or archiving a repository on GitHub now shows in AlphaCI, and its pipeline keeps working under the new name. Before, AlphaCI refused the pipeline of a renamed repository.
 - **Projects:** Import stories from the Board or its list. A file can add to Features that already exist, carries priority and due date, and skips stories that are already there.

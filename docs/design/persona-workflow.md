@@ -35,6 +35,10 @@ Authorization uses the global `identity.app_users.app_role` column, synced from 
 | **QA Team** | `qa` | `QA Team` | `qa-team` | Writes test cases under User stories, tests the `uat` build in QA Studio, records test case results, marks items Pending, Passed or Failed with a severity, runs Playwright, and signs runs off. |
 | **Developer** | `member` | `Developer` | `developers` | Creates repositories in a Project that has a Feature, creates branches from `dev`, opens pull requests into `dev` and from `dev` into `uat`, sets Progress on stories, fixes failed stories from "My QA items", and manages hosting and environment variables. |
 
+### Dev lead
+
+The dev lead is a role inside one Project, held by one of its Developers (`hierarchy.delivery_project_members.is_dev_lead`, at most one per Project). The person keeps the global role `member`, stays in the `developers` team on GitHub, and is an ordinary Developer in every other Project. A Product owner or admin gives and takes the role with `PUT /delivery-projects/:id/dev-lead` (`{ userId }`, `null` for nobody). Anyone who is not an active Developer in the Project answers `400 DEV_LEAD_NOT_A_PROJECT_DEVELOPER`. Leaving the Project gives the role up.
+
 ---
 
 ## 3. Feature Separation Matrix

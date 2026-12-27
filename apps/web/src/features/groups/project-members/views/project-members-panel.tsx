@@ -19,6 +19,7 @@ import type {
 } from '../../model/groups-types';
 import {
   candidateKind,
+  DEV_LEAD_NOTE,
   MEMBER_KIND_LABELS,
   memberDisplayName,
   opensOnProjectMembers,
@@ -138,6 +139,39 @@ export function KindBadge({
   );
 }
 
+function MemberBadge({ member }: Readonly<{ member: DeliveryProjectMember }>) {
+  if (!member.isDevLead) return <KindBadge kind={member.memberKind} />;
+  return (
+    <span className="hier-badge project-members__kind project-members__kind--dev-lead">
+      Dev lead
+    </span>
+  );
+}
+
+function DevLeadButton({
+  member,
+  vm,
+}: Readonly<{ member: DeliveryProjectMember; vm: ProjectMembersViewModel }>) {
+  if (member.memberKind !== 'developer') return null;
+  const name = memberDisplayName(member);
+  return (
+    <button
+      type="button"
+      className="hier-btn-sm"
+      onClick={() => void vm.changeDevLead(member)}
+      disabled={vm.busy !== null}
+      title={DEV_LEAD_NOTE}
+      aria-label={
+        member.isDevLead
+          ? `Remove ${name} as dev lead`
+          : `Make ${name} the dev lead`
+      }
+    >
+      {member.isDevLead ? 'Remove as dev lead' : 'Make dev lead'}
+    </button>
+  );
+}
+
 function Feedback({
   notice,
   error,
@@ -205,7 +239,8 @@ function MemberRow({
         </div>
       </div>
       <div className="hier-row-actions">
-        <KindBadge kind={member.memberKind} />
+        <MemberBadge member={member} />
+        <DevLeadButton member={member} vm={vm} />
         <button
           type="button"
           className="hier-btn-danger"
