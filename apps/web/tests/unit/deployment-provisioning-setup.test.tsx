@@ -102,13 +102,15 @@ describe('DeploymentProvisioningSetup', () => {
       ),
     ).toBeNull();
     expect(rendered.container.textContent).toContain('Render backend');
-    expect(rendered.container.textContent).toContain('Centralized on AlphaCI');
+    expect(rendered.container.textContent).toContain(
+      "Your organization's account · free web service",
+    );
     expect(
       rendered.container.querySelector<HTMLInputElement>(
         "input[aria-label='Provider project name']",
       ),
     ).toHaveValue('orders-api-test');
-    expect(rendered.container.textContent).toContain('Service name');
+    expect(rendered.container.textContent).toContain('Render service name');
     expect(
       rendered.container.querySelector<HTMLInputElement>(
         "input[aria-label='Render region']",
@@ -136,7 +138,7 @@ describe('DeploymentProvisioningSetup', () => {
       ),
     ).toHaveAttribute('type', 'password');
     expect(rendered.container.textContent).toContain(
-      'Values are sent during setup and are not stored by AlphaCI.',
+      'AlphaCI never stores the values.',
     );
 
     rendered.unmount();
@@ -197,127 +199,6 @@ describe('DeploymentProvisioningSetup', () => {
     rendered.unmount();
   });
 
-  it('keeps shared defaults collapsed until opened', () => {
-    const rendered = render(
-      <DeploymentProvisioningSetup
-        repoShape="single-app"
-        selectedProjectKind="backend"
-        value={{ enabled: true, targets: [] }}
-        onChange={jest.fn()}
-      />,
-    );
-    const details = rendered.container.querySelector<HTMLDetailsElement>(
-      'details.wizard-shared-defaults',
-    );
-    expect(details).not.toBeNull();
-    expect(details!.open).toBe(false);
-    expect(details!.querySelector('summary')?.textContent).toContain(
-      'Shared defaults',
-    );
-    expect(details!.querySelector('summary')?.textContent).toContain(
-      'Optional',
-    );
-
-    rendered.unmount();
-  });
-
-  it('updates reusable variable groups separately from branch-specific variables', () => {
-    const onChange = jest.fn();
-    const value: DeploymentProvisioningRequest = {
-      enabled: true,
-      variableGroups: [
-        {
-          name: 'Shared API',
-          provider: 'vercel',
-          appliesTo: 'selected',
-          targetBranches: ['frontend:vercel:test'],
-          env: [
-            {
-              lane: 'preview' as const,
-              vars: [{ key: 'API_URL', value: '' }],
-            },
-          ],
-        },
-      ],
-      targets: [
-        {
-          slot: 'backend',
-          provider: 'render',
-          ownershipMode: 'flowci_managed',
-          projectName: 'orders-api-test',
-          branchName: 'test',
-          rootDirectory: '.',
-          buildCommand: 'npm ci && npm run build',
-          env: [{ lane: 'preview' as const, vars: [] }],
-        },
-        {
-          slot: 'frontend',
-          provider: 'vercel',
-          ownershipMode: 'flowci_managed',
-          projectName: 'orders-web-test',
-          branchName: 'test',
-          rootDirectory: '.',
-          buildCommand: 'npm run build',
-          env: [{ lane: 'preview' as const, vars: [] }],
-        },
-      ],
-    };
-
-    const rendered = render(
-      <DeploymentProvisioningSetup
-        repoShape="single-app"
-        selectedProjectKind="backend"
-        value={value}
-        onChange={onChange}
-      />,
-    );
-
-    expect(rendered.container.textContent).toContain('Shared defaults');
-    expect(rendered.container.textContent).toContain('Frontend - Vercel - uat');
-    expect(
-      rendered.container.querySelector<HTMLInputElement>(
-        "input[aria-label='Group variable key 1-1']",
-      ),
-    ).toHaveValue('API_URL');
-
-    changeValue(
-      rendered.container.querySelector<HTMLInputElement>(
-        "input[aria-label='Group variable value 1-1']",
-      )!,
-      'https://api.example.com',
-    );
-
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sharedEnv: undefined,
-        variableGroups: [
-          expect.objectContaining({
-            name: 'Shared API',
-            provider: 'vercel',
-            appliesTo: 'selected',
-            targetBranches: ['frontend:vercel:uat'],
-            env: [
-              {
-                lane: 'preview' as const,
-                vars: [{ key: 'API_URL', value: 'https://api.example.com' }],
-              },
-            ],
-          }),
-        ],
-        targets: [
-          expect.objectContaining({
-            env: [{ lane: 'preview' as const, vars: [] }],
-          }),
-          expect.objectContaining({
-            provider: 'vercel',
-          }),
-        ],
-      }),
-    );
-
-    rendered.unmount();
-  });
-
   it('keeps backend and frontend targets editable in multi-repo setup', () => {
     const onChange = jest.fn();
     const value: DeploymentProvisioningRequest = {
@@ -360,14 +241,9 @@ describe('DeploymentProvisioningSetup', () => {
       />,
     );
 
-    expect(rendered.container.textContent).toContain('Backend service');
-    expect(rendered.container.textContent).toContain('Frontend app');
-    expect(rendered.container.textContent).toContain(
-      "AlphaCI creates the Vercel project on the organization's Vercel account and deploys it through GitHub Actions from the generated workflow.",
-    );
-    expect(rendered.container.textContent).toContain(
-      'Vercel deployment secrets are installed automatically after the project is created.',
-    );
+    expect(rendered.container.textContent).toContain('Render backend');
+    expect(rendered.container.textContent).toContain('Vercel frontend');
+    expect(rendered.container.textContent).toContain('Sent to Vercel once.');
 
     const frontendProjectName =
       rendered.container.querySelector<HTMLInputElement>(
@@ -492,7 +368,7 @@ describe('DeploymentProvisioningSetup', () => {
     );
 
     expect(rendered.container.textContent).toContain('Vercel frontend');
-    expect(rendered.container.textContent).toContain('Project name');
+    expect(rendered.container.textContent).toContain('Vercel project name');
     expect(
       rendered.container.querySelector<HTMLInputElement>(
         "input[aria-label='Render region']",

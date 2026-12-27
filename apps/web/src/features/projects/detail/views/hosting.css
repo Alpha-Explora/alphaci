@@ -72,8 +72,6 @@
    unreadable in light. Inside Hosting they follow the theme. */
 .hosting-card .env-target-grid input,
 .hosting-card .env-target-grid select,
-.hosting-card .deployment-variable-panel input,
-.hosting-card .deployment-variable-panel select,
 .hosting-card .env-provisioning-section > select,
 .hosting-card .env-var-row input {
   background: var(--bg-base);
@@ -89,9 +87,7 @@
    in both themes. 36px tall at least, so every target is touchable. */
 .hosting-btn,
 .hosting-tab .hosting-card .ghost-button,
-.hosting-tab .hosting-card .primary-button,
-.hosting-card.hosting-empty .ghost-button,
-.hosting-card.hosting-empty .primary-button {
+.hosting-tab .hosting-card .primary-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,8 +111,7 @@
 }
 
 .hosting-btn:hover,
-.hosting-tab .hosting-card .ghost-button:hover,
-.hosting-card.hosting-empty .ghost-button:hover {
+.hosting-tab .hosting-card .ghost-button:hover {
   border-color: var(--border-brand);
   background: var(--layer-2-hover);
   color: var(--text-primary);
@@ -126,24 +121,20 @@
 
 .hosting-btn:focus-visible,
 .hosting-tab .hosting-card .ghost-button:focus-visible,
-.hosting-tab .hosting-card .primary-button:focus-visible,
-.hosting-card.hosting-empty .ghost-button:focus-visible,
-.hosting-card.hosting-empty .primary-button:focus-visible {
+.hosting-tab .hosting-card .primary-button:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
 .hosting-btn--primary,
-.hosting-tab .hosting-card .primary-button,
-.hosting-card.hosting-empty .primary-button {
+.hosting-tab .hosting-card .primary-button {
   border-color: var(--brand-strong);
   background: var(--brand-strong);
   color: var(--on-brand);
 }
 
 .hosting-btn--primary:hover,
-.hosting-tab .hosting-card .primary-button:hover,
-.hosting-card.hosting-empty .primary-button:hover {
+.hosting-tab .hosting-card .primary-button:hover {
   border-color: var(--brand-strong-hover);
   background: var(--brand-strong-hover);
   color: var(--on-brand);
@@ -160,9 +151,7 @@
 .hosting-btn:disabled,
 .hosting-btn[aria-disabled='true'],
 .hosting-tab .hosting-card .ghost-button:disabled,
-.hosting-tab .hosting-card .primary-button:disabled,
-.hosting-card.hosting-empty .ghost-button:disabled,
-.hosting-card.hosting-empty .primary-button:disabled {
+.hosting-tab .hosting-card .primary-button:disabled {
   opacity: 0.45;
   box-shadow: none;
   cursor: not-allowed;
@@ -739,68 +728,109 @@
   color: var(--text-primary);
 }
 
-.hosting-empty__points {
+.hosting-empty {
+  max-width: 44rem;
+}
+
+.hosting-setup {
   display: grid;
-  gap: 0.3rem;
+  gap: 1rem;
+}
+
+.hosting-setup__provider {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.hosting-setup__provider > div {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.hosting-setup__provider strong {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.hosting-setup__source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   margin: 0;
-  padding-left: 1.1rem;
+  padding: 0;
+  border: 0;
+}
+
+.hosting-setup__source label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.hosting-setup__source input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--brand-strong);
+}
+
+.hosting-setup__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.hosting-setup__field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.hosting-setup__field > span {
+  color: var(--text-secondary);
   font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-/* The create / register flow, inside the card rather than a card of its own:
-   every control under its label, two columns, one on narrow screens, and the
-   primary action at the end. */
-.hosting-empty__setup .env-provisioning-panel {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.hosting-empty__setup .env-provisioning-section {
-  border-color: var(--border-soft);
-  background: var(--layer-2);
-}
-
-.hosting-empty__setup .env-provisioning-section .env-target-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  align-items: end;
-}
-
-.hosting-empty__setup .env-target-grid__field > span:first-child {
-  color: var(--text-secondary);
-  font-size: 0.76rem;
   font-weight: 600;
 }
 
-.hosting-empty__setup .env-target-grid > :not(.env-target-grid__submit) {
-  min-width: 0;
+.hosting-setup__field input,
+.hosting-setup__field select {
   width: 100%;
   max-width: none;
-  grid-column: auto;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.72rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.45rem;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 0.875rem;
 }
 
-.hosting-empty__setup .env-target-grid input,
-.hosting-empty__setup .env-target-grid select {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  min-height: 2.25rem;
+.hosting-setup__more > summary {
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.hosting-empty__setup .env-target-grid__submit {
-  grid-column: 1 / -1;
+.hosting-setup__more > summary > span {
+  margin-left: 0.6rem;
+  font-weight: 400;
+}
+
+.hosting-setup__more[open] > summary {
+  margin-bottom: 0.9rem;
+}
+
+.hosting-setup__submit {
   justify-self: end;
 }
 
-@media (max-width: 640px) {
-  .hosting-empty__setup .env-provisioning-section .env-target-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hosting-empty__setup .env-target-grid__submit {
-    justify-self: stretch;
-  }
+.hosting-setup__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
 }
 
 /* Custom domains: the list first, the add form behind "+ Add domain". */

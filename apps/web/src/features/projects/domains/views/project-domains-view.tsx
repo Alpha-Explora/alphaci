@@ -195,15 +195,16 @@ export function ProjectDomainsView({
       targets={targets}
     />
   );
-  const list = (
-    <DomainList
-      canManage={canManage}
-      domains={domains}
-      busyDomainId={busyDomainId}
-      onRemove={onRemove}
-      onVerify={onVerify}
-    />
-  );
+  const list =
+    error && domains.length === 0 ? null : (
+      <DomainList
+        canManage={canManage}
+        domains={domains}
+        busyDomainId={busyDomainId}
+        onRemove={onRemove}
+        onVerify={onVerify}
+      />
+    );
 
   return (
     <div className="project-domains">

@@ -72,22 +72,20 @@ function WorkflowStatusBanners({
 
 function SetupViewHeader({ onBack }: Readonly<{ onBack: () => void }>) {
   return (
-    <div className="project-detail-header current-projects-header">
-      <div className="current-projects-heading">
-        <PageTitle
-          className="workflow-page-title"
-          path={[{ label: 'Projects', href: '/workflows' }]}
-        >
-          Create project
-        </PageTitle>
-      </div>
+    <>
+      <PageTitle
+        className="workflow-page-title"
+        path={[{ label: 'Projects', href: '/workflows' }]}
+      >
+        Create repository
+      </PageTitle>
       <PageActions className="current-projects-actions">
         <button type="button" className="ghost-button" onClick={onBack}>
           <BackIcon />
           Back to projects
         </button>
       </PageActions>
-    </div>
+    </>
   );
 }
 
@@ -133,7 +131,6 @@ export function WorkflowBuilder({
     handleCreateProject,
     handleDiscoverExistingRepo,
     handleSetupExistingRepo,
-    handleGenerateWorkflow,
     catalog,
     projectCatalog,
     projects,
@@ -150,7 +147,6 @@ export function WorkflowBuilder({
     sendGuestToSignup,
     handleCreateProject,
     handleDiscoverExistingRepo,
-    handleGenerateWorkflow,
     handleSetupExistingRepo,
     createWorkspaceId,
   });
@@ -189,7 +185,6 @@ export function WorkflowBuilder({
                 onChangeSetupMode={setSetupMode}
                 onCreateProject={actions.onCreateProject}
                 onDiscoverExistingRepo={actions.onDiscoverExistingRepo}
-                onGenerateWorkflow={actions.onGenerateWorkflow}
                 onSetupExistingRepo={actions.onSetupExistingRepo}
                 creationScope="choose-team"
                 workspaces={workspaces}
@@ -231,20 +226,17 @@ function studioGuestActions(input: {
   sendGuestToSignup: () => void;
   handleCreateProject: (workspaceId?: string) => unknown;
   handleDiscoverExistingRepo: () => void;
-  handleGenerateWorkflow: () => void;
   handleSetupExistingRepo: () => void;
   createWorkspaceId: string | null;
 }): {
   onCreateProject: () => void;
   onDiscoverExistingRepo: () => void;
-  onGenerateWorkflow: () => void;
   onSetupExistingRepo: () => void;
 } {
   if (input.guest) {
     return {
       onCreateProject: input.sendGuestToSignup,
       onDiscoverExistingRepo: input.sendGuestToSignup,
-      onGenerateWorkflow: input.sendGuestToSignup,
       onSetupExistingRepo: input.sendGuestToSignup,
     };
   }
@@ -252,7 +244,6 @@ function studioGuestActions(input: {
     onCreateProject: () =>
       void input.handleCreateProject(input.createWorkspaceId ?? undefined),
     onDiscoverExistingRepo: input.handleDiscoverExistingRepo,
-    onGenerateWorkflow: input.handleGenerateWorkflow,
     onSetupExistingRepo: input.handleSetupExistingRepo,
   };
 }

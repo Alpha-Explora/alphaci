@@ -1,31 +1,15 @@
 'use client';
 
+import { repositoryAddressHint } from '../model/setup-review-rules';
 import { githubOrgLogin, repoNamePlaceholder } from '../model/setup-tab-rules';
-import type { GithubInstallationsState } from '../view-models/use-github-installations';
 import {
   ProjectBlockerNote,
   ProjectChoiceField,
 } from './setup-project-choice-field';
 import { ProjectNameField } from './setup-project-name-field';
+import { PipelineSettings } from './setup-wizard-pipeline';
 import type { WizardStepProps } from './setup-wizard-props';
-
-function RepositoryOwnerField({
-  github,
-}: Readonly<{ github: GithubInstallationsState }>) {
-  const owner = githubOrgLogin(github.allRepositoriesAccount?.accountLogin);
-  return (
-    <div className="wizard-field wizard-field--full">
-      <span className="wizard-field__label">Repository owner</span>
-      <span className="wizard-field__static">{owner} organization</span>
-      <p className="wizard-field__hint">
-        All repositories are created in the <strong>{owner}</strong>{' '}
-        organization, from the <strong>cicd-workflow</strong> source. This needs
-        this environment&apos;s GitHub App installed there with all-repositories
-        access.
-      </p>
-    </div>
-  );
-}
+import { RepoShapeField, StackFields } from './setup-wizard-stack';
 
 function ProjectRow({
   form,
@@ -72,10 +56,8 @@ export function SetupWizardRepository({
         projectChoice={projectChoice}
         projectBlocker={projectBlocker}
       />
-
-      <RepositoryOwnerField github={github} />
-
-      <div className="wizard-field">
+      <RepoShapeField projectCatalog={projectCatalog} />
+      <div className="wizard-field wizard-field--full">
         <label className="wizard-field__label" htmlFor="repo-name">
           Repository name
         </label>
@@ -91,11 +73,14 @@ export function SetupWizardRepository({
           autoComplete="off"
         />
         <p id="repo-name-hint" className="wizard-field__hint">
-          Lowercase letters, numbers, and <code>-</code> <code>_</code>{' '}
-          <code>.</code>; spaces become hyphens. The service takes the same
-          name.
+          {repositoryAddressHint({
+            owner: githubOrgLogin(github.allRepositoriesAccount?.accountLogin),
+            repoName: form.repoName,
+            isMultiRepoShape: projectCatalog.isMultiRepoShape,
+          })}
         </p>
       </div>
+      <StackFields form={form} projectCatalog={projectCatalog} />
       <div className="wizard-field">
         <label className="wizard-field__label" htmlFor="repo-visibility">
           Visibility
@@ -112,6 +97,7 @@ export function SetupWizardRepository({
           <option value="public">Public</option>
         </select>
       </div>
+      <PipelineSettings form={form} projectCatalog={projectCatalog} />
     </div>
   );
 }

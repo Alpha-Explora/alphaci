@@ -96,7 +96,7 @@ describe('card labels', () => {
     const vercel = defaultProvisioningTarget('frontend', 'x');
     expect(variableLaneLabel('preview', render)).toBe('uat branch');
     expect(variableLaneLabel('production', render)).toBe('Production');
-    expect(targetNameLabel(render)).toBe('Service name');
-    expect(targetNameLabel(vercel)).toBe('Project name');
+    expect(targetNameLabel(render)).toBe('Render service name');
+    expect(targetNameLabel(vercel)).toBe('Vercel project name');
   });
 });

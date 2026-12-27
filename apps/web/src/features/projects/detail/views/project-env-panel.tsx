@@ -9,12 +9,13 @@ import type {
   DeploymentTarget,
   EnvVarMetadata,
   ProvisionedProject,
-  RenderRuntime,
 } from '@/features/projects';
 import { formatApiError } from '@/features/workflows';
 import {
   filterEnvMetadata,
   hostingForProject,
+  hostingTargetPayload,
+  newHostingDraft,
   presentScopeOptions,
 } from '../model/env-panel-rules';
 import { EnvHostingSection } from './env-hosting-section';
@@ -47,24 +48,13 @@ export function ProjectEnvPanel({
     usageItems,
   } = env;
   const editor = useEnvVariablesEditor(env);
-  const [targetAction, setTargetAction] = useState<
-    'create' | 'register_existing'
-  >('create');
   const { deploymentOwnershipMode: ownershipMode } = useCapabilities();
   const hosting = useMemo(() => hostingForProject(project), [project]);
   const provider = hosting.provider;
-  const slot = hosting.slot;
-  const [projectName, setProjectName] = useState(`${project.serviceName}-uat`);
-  const [providerProjectId, setProviderProjectId] = useState('');
-  const [providerProjectName, setProviderProjectName] = useState(
-    project.serviceName,
+  const [draft, setDraft] = useState(() =>
+    newHostingDraft(project.serviceName),
   );
-  const [providerConnectionId, setProviderConnectionId] = useState('');
-  const [branchName, setBranchName] = useState('uat');
-  const [rootDirectory, setRootDirectory] = useState('.');
-  const [buildCommand, setBuildCommand] = useState('npm ci && npm run build');
-  const [startCommand, setStartCommand] = useState('npm run start:prod');
-  const [renderRuntime, setRenderRuntime] = useState<RenderRuntime>('docker');
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [filterTargetId, setFilterTargetId] = useState('all');
   const [filterEnvironment, setFilterEnvironment] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<
@@ -79,7 +69,7 @@ export function ProjectEnvPanel({
     (connection) => connection.provider === provider,
   );
   const activeProviderConnectionId =
-    providerConnectionId || matchingConnections[0]?.id || '';
+    draft.providerConnectionId || matchingConnections[0]?.id || '';
   const resourceUsageItems = useMemo(
     () => usageItems.filter((item) => item.limit > 0),
     [usageItems],
@@ -98,47 +88,26 @@ export function ProjectEnvPanel({
 
   async function handleSaveTarget() {
     editor.setMessage(null);
-    const targetPayload = {
-      action: targetAction,
-      slot,
-      ownershipMode,
-      provider,
-      branchName,
-      ...(ownershipMode === 'byo'
-        ? { providerConnectionId: activeProviderConnectionId }
-        : {}),
-      ...(targetAction === 'create'
-        ? {
-            projectName,
-            rootDirectory,
-            buildCommand,
-            ...(provider === 'render' && startCommand ? { startCommand } : {}),
-            ...(provider === 'render'
-              ? {
-                  renderRuntime,
-                  renderServiceType: 'web_service' as const,
-                  renderInstanceType: 'free',
-                }
-              : {}),
-          }
-        : {
-            providerProjectId,
-            providerProjectName,
-          }),
-    } as const;
+    setTargetError(null);
     try {
-      const target = await addTarget(targetPayload);
+      const target = await addTarget(
+        hostingTargetPayload({
+          draft,
+          ownershipMode,
+          provider,
+          providerConnectionId: activeProviderConnectionId,
+          slot: hosting.slot,
+        }),
+      );
       editor.setTargetId(target.id);
       onTargetCreated?.(target);
       editor.setMessage(
-        targetAction === 'create'
-          ? 'Deployment target created.'
-          : 'Deployment target registered.',
+        draft.action === 'create'
+          ? 'Hosting service created.'
+          : 'Hosting service connected.',
       );
     } catch (error) {
-      editor.setMessage(
-        formatApiError(error, 'Deployment target setup failed'),
-      );
+      setTargetError(formatApiError(error, 'Hosting setup failed'));
     }
   }
 
@@ -147,33 +116,18 @@ export function ProjectEnvPanel({
       {showHosting ? (
         <EnvHostingSection
           activeProviderConnectionId={activeProviderConnectionId}
-          branchName={branchName}
-          buildCommand={buildCommand}
+          draft={draft}
+          error={targetError}
           hosting={hosting}
           matchingConnections={matchingConnections}
           message={editor.message}
+          onChange={(patch) =>
+            setDraft((current) => ({ ...current, ...patch }))
+          }
           onSaveTarget={() => void handleSaveTarget()}
           ownershipMode={ownershipMode}
-          projectName={projectName}
-          provider={provider}
-          providerProjectId={providerProjectId}
-          providerProjectName={providerProjectName}
-          renderRuntime={renderRuntime}
           resourceUsageItems={resourceUsageItems}
-          rootDirectory={rootDirectory}
           saving={saving}
-          setBranchName={setBranchName}
-          setBuildCommand={setBuildCommand}
-          setProjectName={setProjectName}
-          setProviderConnectionId={setProviderConnectionId}
-          setProviderProjectId={setProviderProjectId}
-          setProviderProjectName={setProviderProjectName}
-          setRenderRuntime={setRenderRuntime}
-          setRootDirectory={setRootDirectory}
-          setStartCommand={setStartCommand}
-          setTargetAction={setTargetAction}
-          startCommand={startCommand}
-          targetAction={targetAction}
           targets={targets}
         />
       ) : null}

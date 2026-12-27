@@ -32,6 +32,12 @@ The Pipeline tab lists the commits at the left and shows the chosen one at the r
 
 The page asks one question first: which branch to merge. The top row holds the type (Feature to dev, dev to uat, Custom), Cancel and Create pull request. The row below reads as a sentence, Merge one branch into another, and a branch the type fixes is shown as plain text. Until a branch is chosen, the page lists the branches with a search, and pipeline branches come last. After that, the title, description and changed files are at the left, and the counts, commits and draft option at the right. A narrow screen puts the counts, commits and draft option above the files.
 
+## Create repository
+
+The wizard has three steps. Repository asks for the Project, the name, the stack and the visibility, and keeps the workflow recipe, runtime and coverage under Pipeline settings, closed. Hosting picks the host and its variables. Review lists the choices. Back and the main button sit together at the bottom right on every step.
+
+An empty Hosting tab holds one form: the provider, which follows the repository's stack, a new or existing service, and its name. Branch, root directory and commands stay under Build settings, closed. A setup error is red.
+
 ## Page frame
 
 `AppFrame` in `apps/web/src/features/workspace/selection/` draws every signed-in page. Its rules are in `apps/web/src/styles/app-shell.css`.

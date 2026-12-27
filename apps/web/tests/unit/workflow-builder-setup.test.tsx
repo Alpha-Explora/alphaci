@@ -6,7 +6,6 @@ import { WorkspaceProvider } from '../../src/features/workspace/selection/views/
 import {
   createProject,
   createGithubRepo,
-  generateWorkflow,
   getCapabilities,
   getCategories,
   getGithubInstallationAccounts,
@@ -95,7 +94,6 @@ jest.mock(
   }),
 );
 jest.mock('../../src/features/workflows/studio/data/workflows-api', () => ({
-  generateWorkflow: jest.fn(),
   getWorkflowHistory: jest.fn(),
 }));
 jest.mock('../../src/features/workflows/studio/data/catalog-api', () => ({
@@ -228,9 +226,6 @@ const mockedCreateProject = createProject as jest.MockedFunction<
 >;
 const mockedCreateGithubRepo = createGithubRepo as jest.MockedFunction<
   typeof createGithubRepo
->;
-const mockedGenerateWorkflow = generateWorkflow as jest.MockedFunction<
-  typeof generateWorkflow
 >;
 const mockedGetCapabilities = getCapabilities as jest.MockedFunction<
   typeof getCapabilities
@@ -547,26 +542,6 @@ describe('WorkflowBuilder project setup', () => {
       branchesCreated: ['main', 'uat', 'develop'],
       deploymentProvisioning: { status: 'skipped', targets: [] },
     });
-    mockedGenerateWorkflow.mockResolvedValue({
-      yaml: 'name: CI\non: push',
-      metadata: {
-        templateId: 'frontend-react',
-        templateName: 'React CI',
-        stack: 'react',
-        generatedAt: '2026-06-02T00:00:00.000Z',
-        sha256: 'abc123',
-        byteSize: 512,
-        lineCount: 40,
-        substitutionsApplied: [],
-        enhancementsApplied: [],
-        sourcePropertiesFile:
-          'workflow-templates/frontend-react.properties.yml',
-        sourceWorkflowFile: 'workflow-templates/frontend-react.yml',
-        outputFileName: 'ci.yml',
-        workflowFiles: [],
-      },
-      workflowFiles: [],
-    });
 
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -674,9 +649,6 @@ describe('WorkflowBuilder project setup', () => {
       );
       if (select) changeValue(select, values.projectTypeId);
     }
-    if (stopAt === 0) return;
-    await clickContinue();
-
     const projectNameInput =
       container.querySelector<HTMLInputElement>('#project-name');
     if (projectNameInput && values.projectName !== null) {
@@ -686,7 +658,7 @@ describe('WorkflowBuilder project setup', () => {
       const input = container.querySelector<HTMLInputElement>('#repo-name');
       if (input) changeValue(input, values.repoName);
     }
-    for (let step = 1; step < stopAt; step += 1) {
+    for (let step = 0; step < stopAt; step += 1) {
       await clickContinue();
     }
   }
@@ -698,7 +670,7 @@ describe('WorkflowBuilder project setup', () => {
       projectName?: string | null;
     } = {},
   ) {
-    await advanceToStep(4, values);
+    await advanceToStep(2, values);
     await waitForCondition(
       () =>
         container.querySelector<HTMLButtonElement>(
@@ -753,7 +725,6 @@ describe('WorkflowBuilder project setup', () => {
       'environments',
     );
     expect(mockedCreateGithubRepo).not.toHaveBeenCalled();
-    expect(mockedGenerateWorkflow).not.toHaveBeenCalled();
     expect(container.textContent).toContain('tone/demo-next-app');
     expect(container.textContent).toContain('00-alphaci-access.yml');
     expect(container.textContent).toContain('ALPHACI Access Gate');
@@ -843,7 +814,7 @@ describe('WorkflowBuilder project setup', () => {
 
     await renderBuilder();
 
-    await advanceToStep(3, {
+    await advanceToStep(1, {
       projectTypeId: 'nextjs-app',
       repoName: 'demo-next-app',
     });
@@ -867,7 +838,7 @@ describe('WorkflowBuilder project setup', () => {
     });
 
     await renderBuilder();
-    await advanceToStep(3, {
+    await advanceToStep(1, {
       projectTypeId: 'nextjs-app',
       repoName: 'demo-next-app',
     });
@@ -877,12 +848,13 @@ describe('WorkflowBuilder project setup', () => {
       "[data-testid='setup-project-button']",
     );
     expect(button?.disabled).toBe(true);
-    const blocker = button?.previousElementSibling;
+    const blocker = document.getElementById(
+      button?.getAttribute('aria-describedby') ?? '',
+    );
     expect(blocker?.getAttribute('role')).toBe('alert');
     expect(blocker?.textContent).toBe(
       'Project quota: Limit reached. Upgrade to continue.',
     );
-    expect(button?.getAttribute('aria-describedby')).toBe(blocker?.id);
   });
 
   it('shows a create project error when createProject rejects', async () => {
@@ -938,7 +910,7 @@ describe('WorkflowBuilder project setup', () => {
 
     await renderBuilder();
 
-    await advanceToStep(3, {
+    await advanceToStep(1, {
       projectTypeId: 'nextjs-app',
       repoName: 'orders-api',
     });
@@ -1011,7 +983,7 @@ describe('WorkflowBuilder project setup', () => {
 
   it('holds Vercel / Render on a Render variable, and not None', async () => {
     await renderBuilder();
-    await advanceToStep(3, { projectTypeId: 'nestjs-api', repoName: 'ledger' });
+    await advanceToStep(1, { projectTypeId: 'nestjs-api', repoName: 'ledger' });
 
     expect(container.textContent).toContain(RENDER_NOTICE);
     expect(findButton('Continue')).toBeDisabled();
@@ -1063,7 +1035,7 @@ describe('WorkflowBuilder project setup', () => {
 
   it('keeps the Vercel / Render variables when switching hosting and back', async () => {
     await renderBuilder();
-    await advanceToStep(3, { projectTypeId: 'nestjs-api', repoName: 'ledger' });
+    await advanceToStep(1, { projectTypeId: 'nestjs-api', repoName: 'ledger' });
     changeValue(
       container.querySelector<HTMLInputElement>(
         "input[aria-label='Variable key 1']",
@@ -1086,9 +1058,9 @@ describe('WorkflowBuilder project setup', () => {
     expect(findButton('Continue')).not.toBeDisabled();
   });
 
-  it('offers no workflow checks or workflow file name on Automation', async () => {
+  it('offers coverage and the Node version, and no workflow checks or file name', async () => {
     await renderBuilder();
-    await advanceToStep(2, {
+    await advanceToStep(0, {
       projectTypeId: 'nextjs-app',
       repoName: 'demo-next-app',
     });
@@ -1101,7 +1073,7 @@ describe('WorkflowBuilder project setup', () => {
 
   it('names the service after the repository, asking for neither name nor path', async () => {
     await renderBuilder();
-    await advanceToStep(1, {
+    await advanceToStep(0, {
       projectTypeId: 'nextjs-app',
       repoName: 'Demo App',
     });
@@ -1117,7 +1089,6 @@ describe('WorkflowBuilder project setup', () => {
       '#project-type-select',
     );
     if (select) changeValue(select, 'nextjs-app');
-    await clickContinue();
 
     expect(container.querySelector('#repo-name')).not.toBeNull();
     expect(findButton('Continue')).toBeDisabled();
@@ -1202,7 +1173,6 @@ describe('WorkflowBuilder project setup', () => {
         '#project-type-select',
       );
       if (select) changeValue(select, 'nextjs-app');
-      await clickContinue();
       await waitForCondition(() => (choice()?.options.length ?? 0) > 1);
     }
 
@@ -1240,7 +1210,7 @@ describe('WorkflowBuilder project setup', () => {
       expect(choice()!.value).toBe('dp-2');
       expect(findButton('Continue')).not.toBeDisabled();
 
-      for (let step = 1; step < 4; step += 1) await clickContinue();
+      for (let step = 0; step < 2; step += 1) await clickContinue();
       await waitForCondition(
         () =>
           container.querySelector("[data-testid='setup-project-button']") !==
@@ -1304,7 +1274,6 @@ describe('WorkflowBuilder project setup', () => {
         '#project-type-select',
       );
       if (select) changeValue(select, 'nextjs-app');
-      await clickContinue();
       await waitForCondition(
         () =>
           container.querySelector(
@@ -1330,7 +1299,6 @@ describe('WorkflowBuilder project setup', () => {
         '#project-type-select',
       );
       if (select) changeValue(select, 'nextjs-app');
-      await clickContinue();
       await waitForCondition(
         () =>
           container.querySelector(
@@ -1424,7 +1392,9 @@ describe('WorkflowBuilder project setup', () => {
     await waitForCondition(
       () => container.textContent?.includes('Next.js App') ?? false,
     );
-    expect(container.querySelector('h1')?.textContent).toBe('Create project');
+    expect(container.querySelector('h1')?.textContent).toBe(
+      'Create repository',
+    );
     expect(createProjectButton()).toBeNull();
 
     await advanceToReview({
@@ -1577,7 +1547,6 @@ describe('WorkflowBuilder project setup', () => {
         '#project-type-select',
       );
       if (select) changeValue(select, 'nextjs-app');
-      await clickContinue();
     }
 
     async function clickCreate() {
@@ -1615,7 +1584,7 @@ describe('WorkflowBuilder project setup', () => {
       expect(projectNameInput()).not.toBeNull();
       expect(projectNameInput().required).toBe(true);
       expect(container.textContent).toContain(
-        'The name your team sees on Teams → Projects. It can differ from the repository names.',
+        'The name your team sees in Projects.',
       );
       expect(
         projectNameInput().compareDocumentPosition(repoNameInput()) &
@@ -1817,7 +1786,6 @@ describe('WorkflowBuilder project setup', () => {
 
       it('replaces the field with a read-only line and sends no projectName', async () => {
         await openLinkedWizard();
-        await clickContinue();
 
         expect(container.querySelector('#project-name')).toBeNull();
         expect(
@@ -1833,7 +1801,7 @@ describe('WorkflowBuilder project setup', () => {
 
         changeValue(repoNameInput(), 'demo-next-app');
         expect(findButton('Continue')).not.toBeDisabled();
-        for (let step = 1; step < 4; step += 1) await clickContinue();
+        for (let step = 0; step < 2; step += 1) await clickContinue();
         await waitForCondition(
           () =>
             container.querySelector("[data-testid='setup-project-button']") !==
@@ -1851,7 +1819,6 @@ describe('WorkflowBuilder project setup', () => {
         await enableQaChecklists();
         mockedListFolders.mockResolvedValue(folders([[DP, 'loyalty', 0]]));
         await openLinkedWizard();
-        await clickContinue();
         await waitForCondition(
           () =>
             container.querySelector("[data-testid='setup-project-blocker']") !==
@@ -1873,7 +1840,7 @@ describe('WorkflowBuilder project setup', () => {
 
     async function openDeliveryStep(projectTypeId: string) {
       await renderBuilder('admin', 'workspace-1');
-      await advanceToStep(3, { projectTypeId, repoName: 'ledger' });
+      await advanceToStep(1, { projectTypeId, repoName: 'ledger' });
       await waitForCondition(() => hostingRadio('hosted') !== null);
     }
 
@@ -2239,7 +2206,6 @@ describe('WorkflowBuilder project setup', () => {
         '#project-type-select',
       );
       if (select) changeValue(select, 'nextjs-app');
-      await clickContinue();
       const choice = () =>
         container.querySelector<HTMLSelectElement>(
           "[data-testid='setup-project-choice']",

@@ -9,7 +9,6 @@ import {
   getProjectOptions,
   getProjects,
   getTemplates,
-  getWorkflowHistory,
   linkGithubInstallation,
 } from '../support/api-client';
 import { navigateToExternalUrl } from '../../src/features/workflows/studio/view-models/navigation';
@@ -22,7 +21,6 @@ import { useGithubInstallations } from '../../src/features/workflows/studio/view
 import { useProjectOptionsCatalog } from '../../src/features/workflows/studio/view-models/use-project-options-catalog';
 import { useProvisionedProjects } from '../../src/features/workflows/studio/view-models/use-provisioned-projects';
 import { useWorkflowCatalog } from '../../src/features/workflows/studio/view-models/use-workflow-catalog';
-import { useWorkflowHistory } from '../../src/features/workflows/studio/view-models/use-workflow-history';
 
 jest.mock('../../src/features/workflows/studio/data/catalog-api', () => ({
   getCategories: jest.fn(),
@@ -38,9 +36,7 @@ jest.mock('../../src/features/workflows/studio/data/github-api', () => ({
 jest.mock('../../src/features/projects/detail/data/projects-api', () => ({
   getProjects: jest.fn(),
 }));
-jest.mock('../../src/features/workflows/studio/data/workflows-api', () => ({
-  getWorkflowHistory: jest.fn(),
-}));
+jest.mock('../../src/features/workflows/studio/data/workflows-api', () => ({}));
 
 jest.mock('../../src/features/workflows/studio/view-models/navigation', () => ({
   navigateToExternalUrl: jest.fn(),
@@ -66,9 +62,6 @@ const mockedGetProjects = getProjects as jest.MockedFunction<
 >;
 const mockedGetTemplates = getTemplates as jest.MockedFunction<
   typeof getTemplates
->;
-const mockedGetWorkflowHistory = getWorkflowHistory as jest.MockedFunction<
-  typeof getWorkflowHistory
 >;
 const mockedLinkGithubInstallation =
   linkGithubInstallation as jest.MockedFunction<typeof linkGithubInstallation>;
@@ -252,7 +245,6 @@ describe('workflow hooks', () => {
       categories: [{ name: 'frontend', count: 1 }],
     });
     mockedGetTemplates.mockResolvedValue({ templates: [template] });
-    mockedGetWorkflowHistory.mockResolvedValue({ items: [] });
     mockedGetProjects.mockResolvedValue({ items: [] });
     mockedGetGithubAppInstallUrl.mockResolvedValue({
       installUrl: 'https://github.com/apps/cicd-example/installations/new',
@@ -1173,11 +1165,10 @@ describe('workflow hooks', () => {
     );
   });
 
-  it('loads project and workflow history data', async () => {
+  it('loads the provisioned projects', async () => {
     const statusMessages: string[] = [];
     const pushStatus = (message: string) => statusMessages.push(message);
     let projects = null as ReturnType<typeof useProvisionedProjects> | null;
-    let history = null as ReturnType<typeof useWorkflowHistory> | null;
 
     mockedGetProjects.mockResolvedValue({
       items: [
@@ -1200,32 +1191,12 @@ describe('workflow hooks', () => {
         },
       ],
     });
-    mockedGetWorkflowHistory.mockResolvedValue({
-      items: [
-        {
-          id: 'history-1',
-          createdAt: '2026-04-30T00:00:00.000Z',
-          templateId: 'frontend-react',
-          templateName: 'React CI',
-          stack: 'react',
-          serviceName: 'example-app',
-          outputFileName: 'example.yml',
-          sourceWorkflowFile: 'workflow-templates/frontend-react.yml',
-          sourcePropertiesFile:
-            'workflow-templates/frontend-react.properties.json',
-          lineCount: 10,
-          yaml: 'name: CI\n',
-        },
-      ],
-    });
 
     function Probe() {
       const projectState = useProvisionedProjects(pushStatus);
-      const historyState = useWorkflowHistory(pushStatus);
       useEffect(() => {
         projects = projectState;
-        history = historyState;
-      }, [historyState, projectState]);
+      }, [projectState]);
       return null;
     }
 
@@ -1233,9 +1204,7 @@ describe('workflow hooks', () => {
       hookRoot.root.render(<Probe />);
     });
 
-    await waitForCondition(
-      () => projects?.projects.length === 1 && history?.history.length === 1,
-    );
+    await waitForCondition(() => projects?.projects.length === 1);
     expect(statusMessages).toEqual([]);
 
     act(() => {
@@ -1314,18 +1283,14 @@ describe('workflow hooks', () => {
     });
   });
 
-  it('reports project and workflow history load failures', async () => {
+  it('reports a project load failure', async () => {
     const statusMessages: string[] = [];
     const pushStatus = (message: string) => statusMessages.push(message);
 
     mockedGetProjects.mockRejectedValueOnce(new Error('projects unavailable'));
-    mockedGetWorkflowHistory.mockRejectedValueOnce(
-      new Error('history unavailable'),
-    );
 
     function Probe() {
       useProvisionedProjects(pushStatus);
-      useWorkflowHistory(pushStatus);
       return null;
     }
 
@@ -1333,31 +1298,26 @@ describe('workflow hooks', () => {
       hookRoot.root.render(<Probe />);
     });
 
-    await waitForCondition(() => statusMessages.length === 2);
+    await waitForCondition(() => statusMessages.length === 1);
     expect(statusMessages).toEqual(
       expect.arrayContaining([
         'Provisioned project history is temporarily unavailable.',
-        'Workflow history is temporarily unavailable.',
       ]),
     );
   });
 
-  it('keeps silent project and workflow reload failures quiet', async () => {
+  it('keeps a silent project reload failure quiet', async () => {
     const statusMessages: string[] = [];
     const pushStatus = (message: string) => statusMessages.push(message);
     let projects = null as ReturnType<typeof useProvisionedProjects> | null;
-    let history = null as ReturnType<typeof useWorkflowHistory> | null;
 
     mockedGetProjects.mockResolvedValueOnce({ items: [] });
-    mockedGetWorkflowHistory.mockResolvedValueOnce({ items: [] });
 
     function Probe() {
       const projectState = useProvisionedProjects(pushStatus);
-      const historyState = useWorkflowHistory(pushStatus);
       useEffect(() => {
         projects = projectState;
-        history = historyState;
-      }, [historyState, projectState]);
+      }, [projectState]);
       return null;
     }
 
@@ -1365,19 +1325,14 @@ describe('workflow hooks', () => {
       hookRoot.root.render(<Probe />);
     });
 
-    await waitForCondition(() => projects !== null && history !== null);
+    await waitForCondition(() => projects !== null);
     mockedGetProjects.mockRejectedValueOnce(new Error('projects unavailable'));
-    mockedGetWorkflowHistory.mockRejectedValueOnce(
-      new Error('history unavailable'),
-    );
 
     await act(async () => {
       await projects?.loadProjects(true);
-      await history?.loadHistory(true);
     });
 
     expect(statusMessages).toEqual([]);
     expect(projects?.loadingProjects).toBe(false);
-    expect(history?.loadingHistory).toBe(false);
   });
 });

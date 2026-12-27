@@ -468,9 +468,9 @@ describe('the read-only environments and the Review lines', () => {
       'Each runs on your on-prem host.',
     );
     expect(environmentsCaption('hosted')).toBe(
-      'dev runs the checks on every push; uat and main are deployed when changes are promoted.',
+      'dev runs the checks. uat and main deploy when changes are promoted.',
     );
-    expect(environmentsCaption('none')).toContain('Nothing is deployed.');
+    expect(environmentsCaption('none')).toBe('The checks run on every branch.');
   });
 
   it('says both repositories deploy to the host for two repositories on-prem', () => {

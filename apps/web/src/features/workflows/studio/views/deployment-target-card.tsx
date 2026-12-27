@@ -5,21 +5,18 @@ import type {
   DeploymentProvisioningRequest,
   DeploymentProvisioningTargetRequest,
   EnvLane,
-  EnvOwnershipMode,
   ProviderConnection,
 } from '@/shared/api/contracts';
 import {
   defaultProjectPlaceholder,
   envVarsForDisplay,
   lanes,
-  ownershipDescription,
   providerLabel,
-  readonlyValueLabel,
   targetFieldAriaLabel,
   targetKindLabel,
+  targetAccessNote,
   targetNameLabel,
-  targetProviderSummary,
-  targetTitle,
+  targetSummary,
   targetVarAriaLabel,
   updateEnvSet,
   updateEnvVar,
@@ -29,7 +26,6 @@ import {
 
 interface DeploymentTargetCardProps {
   onChange: (value: DeploymentProvisioningRequest) => void;
-  ownershipMode: EnvOwnershipMode;
   providerConnections: ProviderConnection[];
   providerConnectionsLoading: boolean;
   repoShape: string;
@@ -47,7 +43,6 @@ interface TargetEditProps {
 
 export function DeploymentTargetCard({
   onChange,
-  ownershipMode,
   providerConnections,
   providerConnectionsLoading,
   repoShape,
@@ -57,16 +52,8 @@ export function DeploymentTargetCard({
 }: Readonly<DeploymentTargetCardProps>) {
   const edit = { onChange, target, targetIndex, value };
   return (
-    <section
-      className={[
-        'env-provisioning-section',
-        'deployment-target-section',
-        'wizard-target',
-        `deployment-target-section--${target.provider}`,
-      ].join(' ')}
-      aria-label={`${targetTitle(target)} on ${providerLabel(target.provider)}`}
-    >
-      <DeploymentTargetHeader ownershipMode={ownershipMode} target={target} />
+    <section className="wizard-target" aria-label={targetKindLabel(target)}>
+      <DeploymentTargetHeader target={target} />
       <div className="wizard-target__grid">
         {target.ownershipMode === 'byo' ? (
           <ProviderConnectionField
@@ -88,37 +75,21 @@ export function DeploymentTargetCard({
 }
 
 function DeploymentTargetHeader({
-  ownershipMode,
   target,
-}: Readonly<{
-  ownershipMode: EnvOwnershipMode;
-  target: DeploymentProvisioningTargetRequest;
-}>) {
-  const ownership =
-    ownershipMode === 'flowci_managed'
-      ? 'Centralized on AlphaCI'
-      : `Your ${providerLabel(target.provider)} account`;
+}: Readonly<{ target: DeploymentProvisioningTargetRequest }>) {
+  const note = targetAccessNote(target);
   return (
     <div className="wizard-target__header">
-      <span
-        className={[
-          'deployment-target-icon',
-          `deployment-target-icon--${target.provider}`,
-        ].join(' ')}
-        aria-hidden="true"
-      >
-        {target.provider === 'vercel' ? 'V' : 'R'}
+      <span className="wizard-target__mark" aria-hidden="true">
+        {target.provider === 'vercel' ? '▲' : 'R'}
       </span>
       <div className="wizard-target__heading">
-        <h4>{targetTitle(target)}</h4>
+        <h4>{targetKindLabel(target)}</h4>
         <p className="wizard-field__hint">
-          {targetProviderSummary(target)} · {ownership}
+          {targetSummary(target)}
+          {note ? `. ${note}` : null}
         </p>
       </div>
-      <span className="deployment-target-role">{targetKindLabel(target)}</span>
-      <p className="wizard-field__hint wizard-target__about">
-        {ownershipDescription(target)}
-      </p>
     </div>
   );
 }
@@ -186,7 +157,6 @@ function NameField({
         placeholder={defaultProjectPlaceholder(repoShape, target)}
         autoComplete="off"
       />
-      <span className="wizard-field__hint">Starts as the repository name.</span>
     </label>
   );
 }
@@ -198,29 +168,21 @@ function RenderPlacementFields({
   value,
 }: Readonly<TargetEditProps>) {
   return (
-    <>
-      <label className="wizard-field">
-        <span className="wizard-field__label">Region</span>
-        <input
-          aria-label={targetFieldAriaLabel('Render region', targetIndex)}
-          value={target.renderRegion ?? 'singapore'}
-          onChange={(event) =>
-            onChange(
-              updateTargetAt(value, targetIndex, {
-                renderRegion: event.target.value,
-              }),
-            )
-          }
-          autoComplete="off"
-        />
-      </label>
-      <div className="wizard-field">
-        <span className="wizard-field__label">Instance</span>
-        <span className="wizard-field__static">
-          {readonlyValueLabel(target.renderInstanceType ?? 'free')} web service
-        </span>
-      </div>
-    </>
+    <label className="wizard-field">
+      <span className="wizard-field__label">Region</span>
+      <input
+        aria-label={targetFieldAriaLabel('Render region', targetIndex)}
+        value={target.renderRegion ?? 'singapore'}
+        onChange={(event) =>
+          onChange(
+            updateTargetAt(value, targetIndex, {
+              renderRegion: event.target.value,
+            }),
+          )
+        }
+        autoComplete="off"
+      />
+    </label>
   );
 }
 
@@ -241,10 +203,10 @@ function TargetVariables({
     <div className="wizard-target__variables">
       <div className="wizard-target__variables-head">
         <div className="wizard-target__variables-title">
-          <strong>Target variables</strong>
+          <strong>Variables</strong>
           <p className="wizard-field__hint">
-            Values are sent during setup and are not stored by AlphaCI. They
-            override shared defaults with the same key.
+            Sent to {providerLabel(target.provider)} once. AlphaCI never stores
+            the values.
           </p>
         </div>
         <label className="wizard-target__lane">
@@ -267,13 +229,6 @@ function TargetVariables({
           </select>
         </label>
       </div>
-
-      {target.provider === 'vercel' ? (
-        <p className="wizard-field__hint">
-          Vercel deployment secrets are installed automatically after the
-          project is created.
-        </p>
-      ) : null}
 
       {vars.map((variable, variableIndex) => (
         <TargetVarRow

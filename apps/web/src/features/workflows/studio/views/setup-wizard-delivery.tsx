@@ -9,6 +9,7 @@ import {
   type HostingOption,
 } from '../model/hosting-choice-rules';
 import type { HostingChoiceState } from '../view-models/use-hosting-choice';
+import { RENDER_VARIABLES_MISSING_MESSAGE } from '../model/create-target-rules';
 import { firstHostProblem } from '../model/setup-delivery-rules';
 import { DeploymentProvisioningSetup } from './deployment-provisioning-setup';
 import { EnvironmentsPath } from './setup-wizard-environments';
@@ -34,8 +35,7 @@ function RenderVariablesNotice({ missing }: Readonly<{ missing: boolean }>) {
   }
   return (
     <p className="wizard-notice wizard-notice--alert" role="alert">
-      Add at least one Render environment variable before creating the
-      repository.
+      {RENDER_VARIABLES_MISSING_MESSAGE}
     </p>
   );
 }

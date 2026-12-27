@@ -35,8 +35,7 @@ export const HOSTING_LABELS: Record<HostingChoice, string> = {
 };
 
 export const HOSTING_DESCRIPTIONS: Record<HostingChoice, string> = {
-  hosted:
-    'AlphaCI creates the Render service or Vercel project on its own accounts and deploys it from the pipeline.',
+  hosted: 'AlphaCI creates the service and deploys it from the pipeline.',
   onprem: ALL_ONPREM_DELIVERY_NOTICE,
   none: 'Only the repository and its CI workflow are created. Nothing is deployed.',
 };
@@ -266,9 +265,9 @@ export function environmentsCaption(
     return 'Each runs on your on-prem host. ' + ONPREM_PROMOTION_SENTENCE;
   }
   if (choice === 'none') {
-    return 'The branches are created and the CI workflow runs on them. Nothing is deployed.';
+    return 'The checks run on every branch.';
   }
-  return 'dev runs the checks on every push; uat and main are deployed when changes are promoted.';
+  return 'dev runs the checks. uat and main deploy when changes are promoted.';
 }
 
 function onpremRepositoryLines(repoName: string): string[] {

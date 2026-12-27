@@ -283,15 +283,19 @@ function ServiceMetaLine({ target }: Readonly<{ target: DeploymentTarget }>) {
     return <p className="hosting-service__meta">{meta.summary}</p>;
   return (
     <p className="hosting-service__meta">
-      {meta.summary} ·{' '}
+      {meta.summary}
       {meta.buildCommand ? (
         <>
-          <code className="hosting-mono">{meta.buildCommand}</code> in{' '}
+          {' · '}
+          <code className="hosting-mono">{meta.buildCommand}</code>
         </>
-      ) : (
-        'default build in '
+      ) : null}
+      {meta.rootDirectory === '.' ? null : (
+        <>
+          {' in '}
+          <code className="hosting-mono">{meta.rootDirectory}</code>
+        </>
       )}
-      <code className="hosting-mono">{meta.rootDirectory}</code>
     </p>
   );
 }

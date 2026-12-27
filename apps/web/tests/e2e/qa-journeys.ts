@@ -4491,7 +4491,6 @@ async function developerAddsRepositoryToProject({
     waitUntil: 'domcontentloaded',
   });
   await page.locator('#project-type-select').selectOption('nextjs-app');
-  await page.getByRole('button', { name: /^Continue/ }).click();
   const choice = page.getByTestId('setup-project-choice');
   await visible(choice, 'the Project select');
   await visible(
@@ -4597,7 +4596,6 @@ async function developerWaitsForFirstFeature({
     waitUntil: 'domcontentloaded',
   });
   await page.locator('#project-type-select').selectOption('nextjs-app');
-  await page.getByRole('button', { name: /^Continue/ }).click();
   const choice = page.getByTestId('setup-project-choice');
   await eventually(
     'the team Projects in the select',
@@ -4618,7 +4616,6 @@ async function developerWaitsForFirstFeature({
     { waitUntil: 'domcontentloaded' },
   );
   await page.locator('#project-type-select').selectOption('nextjs-app');
-  await page.getByRole('button', { name: /^Continue/ }).click();
   await expectText(
     page.getByTestId('setup-project-blocker'),
     note,
@@ -4649,7 +4646,6 @@ async function developerWaitsForFirstFeature({
     () => new URL(page.url()).searchParams.get('project') === LOYALTY_FOLDER,
   );
   await page.locator('#project-type-select').selectOption('nextjs-app');
-  await page.getByRole('button', { name: /^Continue/ }).click();
   await page.locator('#repo-name').fill('loyalty-web');
   assert.equal(
     await page.getByTestId('setup-project-blocker').count(),
@@ -4830,7 +4826,7 @@ async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
     'the hosting setup',
   );
   await visible(
-    page.getByRole('button', { name: 'Create target' }).first(),
+    page.getByRole('button', { name: 'Create service' }).first(),
     'a hosting target to create',
   );
 

@@ -289,6 +289,13 @@ function changeValue(
   });
 }
 
+function hostingField(container: ParentNode, label: string) {
+  const field = Array.from(
+    container.querySelectorAll('.hosting-setup__field'),
+  ).find((item) => item.querySelector('span')?.textContent === label);
+  return field!.querySelector('input')!;
+}
+
 function clickButton(container: ParentNode, label: string) {
   const button = Array.from(container.querySelectorAll('button')).find(
     (item) => item.textContent === label,
@@ -2115,19 +2122,16 @@ describe('Project env provisioning UI', () => {
     const rendered = render(<ProjectEnvPanel project={provisionedProject} />);
     root = rendered.root;
 
-    const modeSelect = rendered.container.querySelector<HTMLSelectElement>(
-      '[aria-label="Target action"]',
-    )!;
-
-    changeValue(modeSelect, 'register_existing');
-    const providerProjectId =
-      rendered.container.querySelector<HTMLInputElement>(
-        'input[placeholder="Provider project ID"]',
-      )!;
-    const providerProjectName =
-      rendered.container.querySelector<HTMLInputElement>(
-        'input[placeholder="Provider project name"]',
-      )!;
+    act(() => {
+      rendered.container
+        .querySelector<HTMLInputElement>('input[value="register_existing"]')!
+        .click();
+    });
+    const providerProjectId = hostingField(rendered.container, 'Service ID');
+    const providerProjectName = hostingField(
+      rendered.container,
+      'Service name',
+    );
     changeValue(providerProjectId, 'srv-123');
     changeValue(providerProjectName, 'orders-api-render');
     await act(async () => {
@@ -2171,11 +2175,9 @@ describe('Project env provisioning UI', () => {
     root = rendered.root;
 
     expect(rendered.container.textContent).toContain(
-      'Managed by the organization',
+      "Your organization's account",
     );
-    expect(rendered.container.textContent).not.toContain(
-      'Bring your own provider',
-    );
+    expect(rendered.container.textContent).not.toContain('Your own account');
     expect(
       rendered.container.querySelector('[aria-label="Provider connection"]'),
     ).toBeNull();
@@ -2224,9 +2226,7 @@ describe('Project env provisioning UI', () => {
     const rendered = render(<ProjectEnvPanel project={provisionedProject} />);
     root = rendered.root;
 
-    const projectName = rendered.container.querySelector<HTMLInputElement>(
-      'input[placeholder="Provider project name"]',
-    )!;
+    const projectName = hostingField(rendered.container, 'Service name');
     changeValue(projectName, 'orders-api-render');
 
     await act(async () => {
@@ -2237,7 +2237,7 @@ describe('Project env provisioning UI', () => {
     });
 
     expect(rendered.container.textContent).toContain(
-      'Deployment target setup failed: The root directory must be a relative path, for example "frontend". Do not use "./" or "../".',
+      'Hosting setup failed: The root directory must be a relative path, for example "frontend". Do not use "./" or "../".',
     );
     expect(rendered.container.textContent).not.toContain(
       'invalid_root_directory',
@@ -2319,7 +2319,7 @@ describe('Project env provisioning UI', () => {
     const rendered = render(<ProjectEnvPanel project={provisionedProject} />);
     root = rendered.root;
 
-    expect(rendered.container.textContent).toContain('Render backend service');
+    expect(rendered.container.textContent).toContain('Render backend');
     expect(rendered.container.textContent).toContain('All environments');
     expect(rendered.container.textContent).toContain('Provisioned variables');
   });

@@ -2,8 +2,7 @@ import { ApiError } from '@/shared/api/request';
 
 export const PROJECT_NAME_MAX = 80;
 
-export const PROJECT_NAME_HELP =
-  'The name your team sees on Teams → Projects. It can differ from the repository names.';
+export const PROJECT_NAME_HELP = 'The name your team sees in Projects.';
 
 export const PROJECT_NAME_TAKEN_MESSAGE =
   'A Project with this name already exists in this team. Choose another name.';

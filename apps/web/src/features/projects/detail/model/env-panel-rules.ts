@@ -10,7 +10,10 @@ import type {
   UsageLimitItem,
   ValidateEnvVarsResponse,
 } from '@/features/projects';
-import type { EnvOwnershipMode } from '@/shared/api/contracts';
+import type {
+  CreateDeploymentTargetRequest,
+  EnvOwnershipMode,
+} from '@/shared/api/contracts';
 import { providerDisplayName } from './provider-urls';
 
 export const ENV_KEY_PATTERN = /^[A-Z_][A-Z0-9_]{1,127}$/;
@@ -42,21 +45,102 @@ export interface EnvRow {
   value: string;
 }
 
+const FRONTEND_HINT =
+  /next|react|vue|angular|svelte|frontend|[-_]fe\b|\bfe[-_]/;
+
+export interface HostingDraft {
+  action: 'create' | 'register_existing';
+  branchName: string;
+  buildCommand: string;
+  projectName: string;
+  providerConnectionId: string;
+  providerProjectId: string;
+  providerProjectName: string;
+  renderRuntime: RenderRuntime;
+  rootDirectory: string;
+  startCommand: string;
+}
+
+export function newHostingDraft(serviceName: string): HostingDraft {
+  return {
+    action: 'create',
+    branchName: 'uat',
+    buildCommand: 'npm ci && npm run build',
+    projectName: `${serviceName}-uat`,
+    providerConnectionId: '',
+    providerProjectId: '',
+    providerProjectName: serviceName,
+    renderRuntime: 'docker',
+    rootDirectory: '.',
+    startCommand: 'npm run start:prod',
+  };
+}
+
+export function buildSettingsSummary(
+  draft: HostingDraft,
+  provider: CreatableEnvProvider,
+): string {
+  const root = draft.rootDirectory.trim();
+  return [
+    `${draft.branchName} branch`,
+    root && root !== '.' ? root : null,
+    provider === 'render' ? formatRenderRuntime(draft.renderRuntime) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export function hostingTargetPayload(input: {
+  draft: HostingDraft;
+  ownershipMode: EnvOwnershipMode;
+  provider: CreatableEnvProvider;
+  providerConnectionId: string;
+  slot: EnvTargetSlot;
+}): CreateDeploymentTargetRequest {
+  const { draft, ownershipMode, provider, slot } = input;
+  const base = {
+    action: draft.action,
+    slot,
+    ownershipMode,
+    provider,
+    branchName: draft.branchName,
+    ...(ownershipMode === 'byo'
+      ? { providerConnectionId: input.providerConnectionId }
+      : {}),
+  };
+  if (draft.action === 'register_existing') {
+    return {
+      ...base,
+      providerProjectId: draft.providerProjectId,
+      providerProjectName: draft.providerProjectName,
+    };
+  }
+  return {
+    ...base,
+    projectName: draft.projectName,
+    rootDirectory: draft.rootDirectory,
+    buildCommand: draft.buildCommand,
+    ...(provider === 'render' ? renderServiceFields(draft) : {}),
+  };
+}
+
+function renderServiceFields(draft: HostingDraft) {
+  return {
+    ...(draft.startCommand ? { startCommand: draft.startCommand } : {}),
+    renderRuntime: draft.renderRuntime,
+    renderServiceType: 'web_service' as const,
+    renderInstanceType: 'free',
+  };
+}
+
 export function hostingForProject(project: ProvisionedProject): {
   provider: CreatableEnvProvider;
   slot: EnvTargetSlot;
   label: string;
 } {
-  const identity = [
-    project.projectTypeId,
-    project.serviceName,
-    project.repoFullName,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-  const isFrontend = /next|react|vue|angular|svelte|frontend|[-_]fe\b/.test(
-    identity,
+  const stack = project.projectTypeId || project.templateId;
+  const isFrontend = FRONTEND_HINT.test(
+    (stack || `${project.serviceName} ${project.repoFullName}`).toLowerCase(),
   );
 
   return isFrontend
