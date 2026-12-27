@@ -1,6 +1,5 @@
 'use client';
 
-import { pipelineSummary, runtimeLabel } from '../model/setup-review-rules';
 import { stackRuntimeLabel } from '../model/setup-tab-rules';
 import type { WizardStepProps } from './setup-wizard-props';
 
@@ -113,31 +112,13 @@ function CoverageField({ form }: Readonly<Pick<PipelineProps, 'form'>>) {
 }
 
 export function PipelineSettings({ form, projectCatalog }: PipelineProps) {
-  const single = !(
-    projectCatalog.isMicroservicesShape || projectCatalog.isMultiRepoShape
-  );
+  const paired =
+    projectCatalog.isMicroservicesShape || projectCatalog.isMultiRepoShape;
   return (
-    <details className="wizard-more wizard-field--full">
-      <summary>
-        <span className="wizard-more__title">Pipeline settings</span>
-        <span className="wizard-more__meta">
-          {pipelineSummary({
-            recipe: single
-              ? projectCatalog.selectedWorkflowRecipe?.label
-              : undefined,
-            runtime: runtimeLabel(
-              projectCatalog.selectedProjectType,
-              form.nodeVersion,
-            ),
-            coverage: form.coverageThreshold,
-          })}
-        </span>
-      </summary>
-      <div className="wizard-more__body wizard-grid">
-        {single ? <RecipeField projectCatalog={projectCatalog} /> : null}
-        <RuntimeField form={form} projectCatalog={projectCatalog} />
-        <CoverageField form={form} />
-      </div>
-    </details>
+    <>
+      {paired ? null : <RecipeField projectCatalog={projectCatalog} />}
+      <RuntimeField form={form} projectCatalog={projectCatalog} />
+      <CoverageField form={form} />
+    </>
   );
 }

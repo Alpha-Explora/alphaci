@@ -76,20 +76,6 @@ export function newHostingDraft(serviceName: string): HostingDraft {
   };
 }
 
-export function buildSettingsSummary(
-  draft: HostingDraft,
-  provider: CreatableEnvProvider,
-): string {
-  const root = draft.rootDirectory.trim();
-  return [
-    `${draft.branchName} branch`,
-    root && root !== '.' ? root : null,
-    provider === 'render' ? formatRenderRuntime(draft.renderRuntime) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 export function hostingTargetPayload(input: {
   draft: HostingDraft;
   ownershipMode: EnvOwnershipMode;

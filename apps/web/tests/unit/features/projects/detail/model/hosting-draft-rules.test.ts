@@ -1,6 +1,5 @@
 import type { ProvisionedProject } from '../../../../../../src/features/projects';
 import {
-  buildSettingsSummary,
   hostingForProject,
   hostingTargetPayload,
   newHostingDraft,
@@ -64,14 +63,5 @@ describe('the hosting form', () => {
     expect(
       hostingTargetPayload({ ...base, provider: 'vercel' }),
     ).not.toHaveProperty('renderRuntime');
-  });
-
-  it('sums up the closed build settings', () => {
-    expect(buildSettingsSummary(base.draft, 'render')).toBe(
-      'uat branch · Dockerfile',
-    );
-    expect(
-      buildSettingsSummary({ ...base.draft, rootDirectory: 'web' }, 'vercel'),
-    ).toBe('uat branch · web');
   });
 });

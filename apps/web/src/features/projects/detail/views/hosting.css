@@ -728,10 +728,6 @@
   color: var(--text-primary);
 }
 
-.hosting-empty {
-  max-width: 44rem;
-}
-
 .hosting-setup {
   display: grid;
   gap: 1rem;
@@ -753,10 +749,21 @@
   font-size: 0.9rem;
 }
 
+.hosting-setup__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1.5rem 2.5rem;
+}
+
+.hosting-setup__about {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
 .hosting-setup__source {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  display: grid;
+  gap: 0.7rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -808,22 +815,8 @@
   font-size: 0.875rem;
 }
 
-.hosting-setup__more > summary {
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.hosting-setup__more > summary > span {
-  margin-left: 0.6rem;
-  font-weight: 400;
-}
-
-.hosting-setup__more[open] > summary {
-  margin-bottom: 0.9rem;
-}
-
 .hosting-setup__submit {
+  grid-column: 1 / -1;
   justify-self: end;
 }
 
@@ -831,6 +824,12 @@
   margin: 0;
   color: var(--danger);
   font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .hosting-setup__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Custom domains: the list first, the add form behind "+ Add domain". */

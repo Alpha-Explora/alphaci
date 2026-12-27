@@ -13,7 +13,6 @@ import type {
   ProviderConnection,
 } from '@/shared/api/contracts';
 import {
-  buildSettingsSummary,
   canSaveEnvTarget,
   RENDER_RUNTIME_OPTIONS,
   USAGE_LABELS,
@@ -84,19 +83,21 @@ function EnvHostingForm(props: Readonly<HostingFormProps>) {
     activeProviderConnectionId: props.activeProviderConnectionId,
   });
   return (
-    <>
-      <div className="hosting-setup__provider">
-        <ProviderMark provider={hosting.provider} />
-        <div>
-          <strong>{hosting.label}</strong>
-          <span className="hosting-quiet">
-            {ownershipMode === 'byo'
-              ? 'Your own account'
-              : "Your organization's account"}
-          </span>
+    <div className="hosting-setup__columns">
+      <div className="hosting-setup__about">
+        <div className="hosting-setup__provider">
+          <ProviderMark provider={hosting.provider} />
+          <div>
+            <strong>{hosting.label}</strong>
+            <span className="hosting-quiet">
+              {ownershipMode === 'byo'
+                ? 'Your own account'
+                : "Your organization's account"}
+            </span>
+          </div>
         </div>
+        <ServiceSourceChoice draft={draft} onChange={onChange} />
       </div>
-      <ServiceSourceChoice draft={draft} onChange={onChange} />
       <div className="hosting-setup__fields">
         {ownershipMode === 'byo' ? <EnvConnectionSelect {...props} /> : null}
         {creating ? (
@@ -112,24 +113,24 @@ function EnvHostingForm(props: Readonly<HostingFormProps>) {
         ) : (
           <ExistingServiceFields draft={draft} onChange={onChange} />
         )}
+        {creating ? (
+          <BuildSettings
+            draft={draft}
+            onChange={onChange}
+            provider={hosting.provider}
+          />
+        ) : null}
+        <button
+          className="hosting-btn hosting-btn--primary hosting-setup__submit"
+          data-testid="save-target"
+          disabled={!canSave}
+          type="button"
+          onClick={props.onSaveTarget}
+        >
+          {saveLabel(creating, saving)}
+        </button>
       </div>
-      {creating ? (
-        <BuildSettings
-          draft={draft}
-          onChange={onChange}
-          provider={hosting.provider}
-        />
-      ) : null}
-      <button
-        className="hosting-btn hosting-btn--primary hosting-setup__submit"
-        data-testid="save-target"
-        disabled={!canSave}
-        type="button"
-        onClick={props.onSaveTarget}
-      >
-        {saveLabel(creating, saving)}
-      </button>
-    </>
+    </div>
   );
 }
 
@@ -211,34 +212,24 @@ function BuildSettings({
   provider,
 }: DraftProps & Readonly<{ provider: CreatableEnvProvider }>) {
   return (
-    <details className="hosting-setup__more">
-      <summary>
-        Build settings
-        <span className="hosting-quiet">
-          {buildSettingsSummary(draft, provider)}
-        </span>
-      </summary>
-      <div className="hosting-setup__fields">
-        <BranchField draft={draft} onChange={onChange} />
-        <FieldLabel label="Root directory">
-          <input
-            value={draft.rootDirectory}
-            onChange={(event) =>
-              onChange({ rootDirectory: event.target.value })
-            }
-          />
-        </FieldLabel>
-        <FieldLabel label="Build command">
-          <input
-            value={draft.buildCommand}
-            onChange={(event) => onChange({ buildCommand: event.target.value })}
-          />
-        </FieldLabel>
-        {provider === 'render' ? (
-          <RenderFields draft={draft} onChange={onChange} />
-        ) : null}
-      </div>
-    </details>
+    <>
+      <BranchField draft={draft} onChange={onChange} />
+      <FieldLabel label="Root directory">
+        <input
+          value={draft.rootDirectory}
+          onChange={(event) => onChange({ rootDirectory: event.target.value })}
+        />
+      </FieldLabel>
+      <FieldLabel label="Build command">
+        <input
+          value={draft.buildCommand}
+          onChange={(event) => onChange({ buildCommand: event.target.value })}
+        />
+      </FieldLabel>
+      {provider === 'render' ? (
+        <RenderFields draft={draft} onChange={onChange} />
+      ) : null}
+    </>
   );
 }
 

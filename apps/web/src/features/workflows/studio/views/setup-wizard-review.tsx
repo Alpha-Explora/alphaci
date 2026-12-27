@@ -15,6 +15,7 @@ import {
 } from '../model/setup-review-rules';
 import { githubOrgLogin } from '../model/setup-tab-rules';
 import type { WizardStepProps } from './setup-wizard-props';
+import { WizardCard } from './wizard-card';
 
 function ReviewRow({
   details = [],
@@ -63,46 +64,53 @@ export function SetupWizardReview({
   });
 
   return (
-    <section className="repo-wizard-review" aria-label="Review your repository">
-      <dl className="repo-wizard-review__grid">
-        <ReviewRow label="Project">
-          {reviewProjectLabel(
-            joinedProjectName !== null,
-            joinedProjectName,
-            form.projectName,
-          )}
-        </ReviewRow>
-        <ReviewRow
-          label="Repository"
-          details={[form.visibility === 'public' ? 'Public' : 'Private']}
-        >
-          {owner}/{form.repoName || 'repository-name'}
-        </ReviewRow>
-        <ReviewRow label="Stack" details={stack.slice(1)}>
-          {stack[0]}
-        </ReviewRow>
-        <ReviewRow label="Pipeline">
-          {pipelineSummary({
-            recipe: projectCatalog.selectedWorkflowRecipe?.label ?? 'Standard',
-            runtime: runtimeLabel(
-              projectCatalog.selectedProjectType,
-              form.nodeVersion,
-            ),
-            coverage: form.coverageThreshold,
-          })}
-        </ReviewRow>
-        <ReviewRow label="Environments">
-          {environmentPathLine(form.environments)}
-        </ReviewRow>
-        <ReviewRow label="Hosting" details={hostingLines.details}>
-          {hostingLines.heading}
-        </ReviewRow>
-        {variables.length ? (
-          <ReviewRow label="Variables" details={variables.slice(1)}>
-            {variables[0]}
+    <div className="wizard-columns repo-wizard-review">
+      <WizardCard title="Repository">
+        <dl className="repo-wizard-review__grid">
+          <ReviewRow label="Project">
+            {reviewProjectLabel(
+              joinedProjectName !== null,
+              joinedProjectName,
+              form.projectName,
+            )}
           </ReviewRow>
-        ) : null}
-      </dl>
-    </section>
+          <ReviewRow
+            label="Repository"
+            details={[form.visibility === 'public' ? 'Public' : 'Private']}
+          >
+            {owner}/{form.repoName || 'repository-name'}
+          </ReviewRow>
+          <ReviewRow label="Stack" details={stack.slice(1)}>
+            {stack[0]}
+          </ReviewRow>
+          <ReviewRow label="Pipeline">
+            {pipelineSummary({
+              recipe:
+                projectCatalog.selectedWorkflowRecipe?.label ?? 'Standard',
+              runtime: runtimeLabel(
+                projectCatalog.selectedProjectType,
+                form.nodeVersion,
+              ),
+              coverage: form.coverageThreshold,
+            })}
+          </ReviewRow>
+        </dl>
+      </WizardCard>
+      <WizardCard title="Hosting">
+        <dl className="repo-wizard-review__grid">
+          <ReviewRow label="Environments">
+            {environmentPathLine(form.environments)}
+          </ReviewRow>
+          <ReviewRow label="Hosting" details={hostingLines.details}>
+            {hostingLines.heading}
+          </ReviewRow>
+          {variables.length ? (
+            <ReviewRow label="Variables" details={variables.slice(1)}>
+              {variables[0]}
+            </ReviewRow>
+          ) : null}
+        </dl>
+      </WizardCard>
+    </div>
   );
 }

@@ -34,9 +34,9 @@ The page asks one question first: which branch to merge. The top row holds the t
 
 ## Create repository
 
-The wizard has three steps. Repository asks for the Project, the name, the stack and the visibility, and keeps the workflow recipe, runtime and coverage under Pipeline settings, closed. Hosting picks the host and its variables, with a uat and a Production value beside each key. Review lists the choices and says how many variables each environment has. Back and the main button sit together at the bottom right on every step.
+The wizard fills the page panel. Its three steps run across the top, each step has two cards side by side, and the buttons stay in a bar at the bottom. Repository asks for the Project, the name and the visibility at the left, and the stack, workflow recipe, runtime and coverage at the right. Hosting picks the host and its variables, with a uat and a Production value beside each key. Review lists the choices and says how many variables each environment has.
 
-An empty Hosting tab holds one form: the provider, which follows the repository's stack, a new or existing service, and its name. Branch, root directory and commands stay under Build settings, closed. A setup error is red.
+An empty Hosting tab holds one form across the page: the provider, which follows the repository's stack, and a new or existing service at the left, and the service's name, branch, root directory and commands at the right. A setup error is red.
 
 ## Page frame
 

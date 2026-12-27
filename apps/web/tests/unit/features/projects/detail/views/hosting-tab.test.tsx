@@ -693,7 +693,7 @@ describe('Hosting tab: empty state', () => {
   it('labels every field of the create flow and ends it with the primary button', () => {
     mockEnvHook([], []);
     render(vmFor('member', { deploymentTargets: [] }));
-    const grid = container.querySelector('.hosting-setup')!;
+    const grid = container.querySelector('.hosting-setup__fields')!;
     const labels = Array.from(
       grid.querySelectorAll('.hosting-setup__field > span:first-child'),
     ).map((span) => span.textContent);

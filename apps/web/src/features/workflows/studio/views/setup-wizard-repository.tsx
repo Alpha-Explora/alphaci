@@ -10,6 +10,7 @@ import { ProjectNameField } from './setup-project-name-field';
 import { PipelineSettings } from './setup-wizard-pipeline';
 import type { WizardStepProps } from './setup-wizard-props';
 import { RepoShapeField, StackFields } from './setup-wizard-stack';
+import { WizardCard } from './wizard-card';
 
 function ProjectRow({
   form,
@@ -49,55 +50,83 @@ export function SetupWizardRepository({
   projectCatalog,
 }: Readonly<WizardStepProps>) {
   return (
-    <div className="wizard-grid">
-      <ProjectRow
-        form={form}
-        joinedProjectName={joinedProjectName}
-        projectChoice={projectChoice}
-        projectBlocker={projectBlocker}
+    <div className="wizard-columns">
+      <WizardCard title="Repository">
+        <div className="wizard-grid">
+          <ProjectRow
+            form={form}
+            joinedProjectName={joinedProjectName}
+            projectChoice={projectChoice}
+            projectBlocker={projectBlocker}
+          />
+          <RepositoryNameField
+            form={form}
+            github={github}
+            projectCatalog={projectCatalog}
+          />
+          <VisibilityField form={form} />
+        </div>
+      </WizardCard>
+      <WizardCard title="Stack and pipeline">
+        <div className="wizard-grid">
+          <RepoShapeField projectCatalog={projectCatalog} />
+          <StackFields form={form} projectCatalog={projectCatalog} />
+          <PipelineSettings form={form} projectCatalog={projectCatalog} />
+        </div>
+      </WizardCard>
+    </div>
+  );
+}
+
+function RepositoryNameField({
+  form,
+  github,
+  projectCatalog,
+}: Readonly<Pick<WizardStepProps, 'form' | 'github' | 'projectCatalog'>>) {
+  return (
+    <div className="wizard-field wizard-field--full">
+      <label className="wizard-field__label" htmlFor="repo-name">
+        Repository name
+      </label>
+      <input
+        id="repo-name"
+        value={form.repoName}
+        onChange={(event) => form.setRepoName(event.target.value)}
+        placeholder={repoNamePlaceholder(
+          projectCatalog.selectedProjectType?.runtime,
+        )}
+        className="premium-input"
+        aria-describedby="repo-name-hint"
+        autoComplete="off"
       />
-      <RepoShapeField projectCatalog={projectCatalog} />
-      <div className="wizard-field wizard-field--full">
-        <label className="wizard-field__label" htmlFor="repo-name">
-          Repository name
-        </label>
-        <input
-          id="repo-name"
-          value={form.repoName}
-          onChange={(event) => form.setRepoName(event.target.value)}
-          placeholder={repoNamePlaceholder(
-            projectCatalog.selectedProjectType?.runtime,
-          )}
-          className="premium-input"
-          aria-describedby="repo-name-hint"
-          autoComplete="off"
-        />
-        <p id="repo-name-hint" className="wizard-field__hint">
-          {repositoryAddressHint({
-            owner: githubOrgLogin(github.allRepositoriesAccount?.accountLogin),
-            repoName: form.repoName,
-            isMultiRepoShape: projectCatalog.isMultiRepoShape,
-          })}
-        </p>
-      </div>
-      <StackFields form={form} projectCatalog={projectCatalog} />
-      <div className="wizard-field">
-        <label className="wizard-field__label" htmlFor="repo-visibility">
-          Visibility
-        </label>
-        <select
-          id="repo-visibility"
-          value={form.visibility}
-          onChange={(event) =>
-            form.setVisibility(event.target.value as 'private' | 'public')
-          }
-          className="premium-input"
-        >
-          <option value="private">Private</option>
-          <option value="public">Public</option>
-        </select>
-      </div>
-      <PipelineSettings form={form} projectCatalog={projectCatalog} />
+      <p id="repo-name-hint" className="wizard-field__hint">
+        {repositoryAddressHint({
+          owner: githubOrgLogin(github.allRepositoriesAccount?.accountLogin),
+          repoName: form.repoName,
+          isMultiRepoShape: projectCatalog.isMultiRepoShape,
+        })}
+      </p>
+    </div>
+  );
+}
+
+function VisibilityField({ form }: Readonly<Pick<WizardStepProps, 'form'>>) {
+  return (
+    <div className="wizard-field wizard-field--full">
+      <label className="wizard-field__label" htmlFor="repo-visibility">
+        Visibility
+      </label>
+      <select
+        id="repo-visibility"
+        value={form.visibility}
+        onChange={(event) =>
+          form.setVisibility(event.target.value as 'private' | 'public')
+        }
+        className="premium-input"
+      >
+        <option value="private">Private</option>
+        <option value="public">Public</option>
+      </select>
     </div>
   );
 }

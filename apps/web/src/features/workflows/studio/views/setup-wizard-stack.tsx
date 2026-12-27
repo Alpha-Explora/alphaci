@@ -55,6 +55,7 @@ function StackSelect({
   onChange,
   types,
   value,
+  wide = false,
 }: Readonly<{
   emptyOption?: { id: string; label: string };
   id: string;
@@ -63,9 +64,10 @@ function StackSelect({
   onChange: (value: string) => void;
   types: readonly ProjectTypeOption[];
   value: string;
+  wide?: boolean;
 }>) {
   return (
-    <div className="wizard-field">
+    <div className={wide ? 'wizard-field wizard-field--full' : 'wizard-field'}>
       <label className="wizard-field__label" htmlFor={id}>
         {label}
       </label>
@@ -208,6 +210,7 @@ export function StackFields({ form, projectCatalog }: StackProps) {
   }
   return (
     <StackSelect
+      wide
       id="project-type-select"
       label="Stack"
       value={projectCatalog.selectedProjectTypeId}

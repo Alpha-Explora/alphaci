@@ -1,7 +1,49 @@
-/* Create repository wizard: three steps on one field grid. */
+/* Create repository wizard: three steps across the whole page panel. */
+.app-page-panel:has(.setup-view),
+.workflow-view-body:has(.setup-view) {
+  padding-bottom: 0;
+}
+
 .setup-view .create-project-main {
-  max-width: 56rem;
+  min-height: calc(100dvh - var(--strip-height) - 1.4rem);
   padding: 0;
+}
+
+.repo-wizard-step {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.wizard-columns {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.wizard-columns--hosting {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.wizard-columns--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wizard-card,
+.wizard-target {
+  min-width: 0;
+  padding: 1.35rem 1.5rem 1.5rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 0.85rem;
+  background: var(--layer-1);
+}
+
+.wizard-card__title {
+  margin: 0 0 1.1rem;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 650;
 }
 
 .setup-team {
@@ -22,20 +64,19 @@
 }
 
 .repo-wizard-progress {
-  display: flex;
-  gap: 1.75rem;
-  margin: 0 0 1.75rem;
-  border-bottom: 1px solid var(--border-soft);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
 }
 
 .repo-wizard-progress__step {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0 0 -1px;
   padding: 0.25rem 0 0.8rem;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 2px solid var(--border-layer);
   background: none;
   color: var(--text-muted);
   font: inherit;
@@ -53,6 +94,10 @@
   color: var(--text-secondary);
 }
 
+.repo-wizard-progress__step.is-complete {
+  border-bottom-color: var(--border-brand);
+}
+
 .repo-wizard-progress__step.is-active {
   border-bottom-color: var(--brand);
   color: var(--text-primary);
@@ -65,6 +110,7 @@
 
 .repo-wizard-progress__number {
   display: inline-grid;
+  flex: none;
   width: 1.4rem;
   height: 1.4rem;
   place-items: center;
@@ -86,19 +132,26 @@
 
 .repo-wizard-actions {
   display: flex;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 1.75rem;
+  margin-top: auto;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border-soft);
+  background: var(--layer-0);
+}
+
+.repo-wizard-step > :not(.repo-wizard-actions) {
+  margin-bottom: 1.25rem;
 }
 
 .repo-wizard-actions button {
+  min-width: 7rem;
   min-height: 2.5rem;
   padding: 0 1.15rem;
   font-size: 0.9rem;
-}
-
-.repo-wizard-blocker {
-  margin-top: 1.25rem;
 }
 
 /* ── Field grid ── */
@@ -110,7 +163,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem 1rem;
   align-items: start;
-  margin-top: 0.25rem;
 }
 
 .wizard-field {
@@ -197,68 +249,21 @@
   font-weight: 650;
 }
 
-/* Settings most repositories leave alone, closed until asked for. */
-.wizard-more {
-  border-top: 1px solid var(--border-soft);
-}
-
-.wizard-more > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.75rem;
-  padding: 0.95rem 0;
-  list-style: none;
-  cursor: pointer;
-}
-
-.wizard-more > summary::-webkit-details-marker {
-  display: none;
-}
-
-.wizard-more > summary::before {
-  content: '';
-  width: 0.4rem;
-  height: 0.4rem;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: rotate(-45deg);
-  transition: transform 160ms ease-out;
-}
-
-.wizard-more[open] > summary::before {
-  transform: rotate(45deg);
-}
-
-.wizard-more > summary:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.wizard-more__title {
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.wizard-more__meta {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.wizard-more__body {
-  padding-bottom: 0.5rem;
-}
-
 /* ── Hosting step ── */
 
 .wizard-delivery {
   --input-measure: none;
 
   display: grid;
-  gap: 1.25rem;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(min-content, 1fr);
+  grid-auto-rows: auto;
+  gap: 1rem;
   min-width: 0;
-  margin-top: 0.25rem;
+}
+
+.wizard-card .wizard-hosting + .wizard-environments {
+  margin-top: 1.4rem;
 }
 
 .wizard-notice {
@@ -512,14 +517,13 @@
 
 .wizard-targets {
   display: grid;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 .wizard-target {
   display: grid;
+  align-content: start;
   gap: 1rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border-soft);
 }
 
 .wizard-target__header {
@@ -608,12 +612,6 @@
 
 /* ── Review ── */
 
-.repo-wizard-review {
-  border: 1px solid var(--border-soft);
-  border-radius: 0.75rem;
-  background: var(--layer-1);
-}
-
 .repo-wizard-review__grid {
   display: grid;
   margin: 0;
@@ -623,7 +621,7 @@
   display: grid;
   grid-template-columns: 9rem minmax(0, 1fr);
   gap: 0.2rem 1rem;
-  padding: 0.85rem 1.15rem;
+  padding: 0.85rem 0;
 }
 
 .repo-wizard-review__grid > div + div {
@@ -648,6 +646,13 @@
   color: var(--text-secondary);
   font-size: 0.82rem;
   font-weight: 400;
+}
+
+@media (max-width: 1100px) {
+  .wizard-columns,
+  .wizard-columns--hosting {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
@@ -696,8 +701,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wizard-segmented__option,
-  .wizard-more > summary::before {
+  .wizard-segmented__option {
     transition: none;
   }
 }
