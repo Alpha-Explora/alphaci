@@ -2,6 +2,7 @@
 
 ## 2026-12-27
 
+- **Update**: [Project requirements](design/project-requirements.md) section 2.2 describes the one route that changes any part of a story, and its refusals.
 - **Update**: The [persona workflow](design/persona-workflow.md) lists the codes a repository import answers with. The API documentation page lists the fields of every request.
 - **Update**: The [persona workflow](design/persona-workflow.md) describes how a repository keeps its name and archived state in step with GitHub, and who renames, archives and restores repositories and Projects.
 - **Update**: [Visual identity](design/visual-identity.md) describes the Create repository wizard and the form that adds hosting to a repository.

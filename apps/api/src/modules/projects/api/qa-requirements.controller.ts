@@ -28,15 +28,22 @@ import { ReorderRequirementItemsDto } from '../application/qa-checklists/dto/reo
 import { RequirementItemDto } from '../application/qa-checklists/dto/requirement-item.dto';
 import { SetProgressDto } from '../application/qa-checklists/dto/set-progress.dto';
 import { SetItemScheduleDto } from '../application/qa-checklists/dto/set-item-schedule.dto';
-import { UpdateRequirementItemDto } from '../application/qa-checklists/dto/update-requirement-item.dto';
 import { UpdateRequirementDto } from '../application/qa-checklists/dto/update-requirement.dto';
+import { UpdateStoryDto } from '../application/qa-checklists/dto/update-story.dto';
 import { UpdateTestCaseDto } from '../application/qa-checklists/dto/update-test-case.dto';
 import { UpdateTestCategoryDto } from '../application/qa-checklists/dto/update-test-category.dto';
+import type { RequirementActorContext } from '../application/qa-checklists/qa-requirements.contracts';
 import { QaRequirementsService } from '../application/qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
 import { StoryImportService } from '../application/qa-checklists/story-import.service';
+import { StoryUpdateService } from '../application/qa-checklists/story-update.service';
 import { actorContext, requireUserId } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
+
+function storyActor(req: Request): RequirementActorContext {
+  const { userId, userLogin } = actorContext(req);
+  return { userId, userLogin };
+}
 
 @Controller('delivery-projects/:deliveryProjectId/requirements')
 @UseGuards(SessionAuthGuard, CapabilityGuard)
@@ -108,6 +115,7 @@ export class RequirementsController {
   constructor(
     private readonly requirementsService: QaRequirementsService,
     private readonly testCasesService: QaTestCasesService,
+    private readonly stories: StoryUpdateService,
   ) {}
 
   @Post(':id/items/:itemId/test-cases/import')
@@ -165,18 +173,19 @@ export class RequirementsController {
   }
 
   @Patch(':id/items/:itemId')
-  updateItem(
+  async updateItem(
     @Req() req: Request,
     @Param('id') id: string,
     @Param('itemId') itemId: string,
-    @Body() body: UpdateRequirementItemDto,
+    @Body() body: UpdateStoryDto,
   ) {
-    return this.requirementsService.updateItem(
+    const updated = await this.stories.update(
       id,
       itemId,
-      requireUserId(req),
+      storyActor(req),
       body,
     );
+    return updated.item;
   }
 
   @Delete(':id/items/:itemId')
@@ -196,28 +205,23 @@ export class RequirementsController {
     @Param('itemId') itemId: string,
     @Body() body: SetProgressDto,
   ) {
-    const actor = actorContext(req);
-    return this.requirementsService.setProgress(
-      id,
-      itemId,
-      { userId: actor.userId, userLogin: actor.userLogin },
-      body,
-    );
+    return this.stories.update(id, itemId, storyActor(req), body);
   }
 
   @Patch(':id/items/:itemId/schedule')
-  setItemSchedule(
+  async setItemSchedule(
     @Req() req: Request,
     @Param('id') id: string,
     @Param('itemId') itemId: string,
     @Body() body: SetItemScheduleDto,
   ) {
-    return this.requirementsService.setItemSchedule(
+    const updated = await this.stories.update(
       id,
       itemId,
-      requireUserId(req),
+      storyActor(req),
       body,
     );
+    return updated.item;
   }
 
   @Post(':id/items/:itemId/test-categories')

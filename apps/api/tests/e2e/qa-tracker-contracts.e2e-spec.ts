@@ -250,6 +250,43 @@ describe('QA release-tracker response contracts', () => {
     });
 
     const [todo, building, inQa, done] = initial.columns;
+    const storyPath = `/api/v1/requirements/${story.requirementId}/items/${story.id}`;
+    const onBoard = cardOf(await read());
+    await agent
+      .patch(storyPath)
+      .send({ title: 'Pay by card' })
+      .expect(expectStatus(400));
+    await agent
+      .patch(storyPath)
+      .send({
+        expectedRowVersion: onBoard.rowVersion,
+        acceptanceCriteria: 'A receipt is shown',
+        dueDate: '2027-01-08',
+        priority: 'high',
+        columnId: 'todo',
+        assigneeId: null,
+      })
+      .expect(expectStatus(200));
+    expect(cardOf(await read())).toMatchObject({
+      acceptanceCriteria: 'A receipt is shown',
+      dueDate: '2027-01-08',
+      priority: 'high',
+      columnId: 'todo',
+      assignee: null,
+      rowVersion: onBoard.rowVersion + 1,
+    });
+    await agent
+      .patch(storyPath)
+      .send({
+        expectedRowVersion: onBoard.rowVersion + 1,
+        acceptanceCriteria: story.acceptanceCriteria,
+        dueDate: null,
+        priority: null,
+        columnId: 'in_progress',
+        assigneeId: userId,
+      })
+      .expect(expectStatus(200));
+
     const saved = conforms(
       'PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns',
       (

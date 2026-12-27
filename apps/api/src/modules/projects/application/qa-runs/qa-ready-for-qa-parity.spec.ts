@@ -268,7 +268,6 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
       ]),
     } as unknown as QaRequirementsRepository,
     overviewProjectRuns,
-    {} as unknown as QaRunsRepository,
     access,
     projectContext,
     iterations,
@@ -276,7 +275,6 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
       listByItemIds: jest.fn().mockResolvedValue(new Map()),
     } as unknown as QaTestCasesRepository,
     { recordBestEffort: jest.fn() },
-    { record: jest.fn() },
     {} as never,
     capabilityOptionsFrom({
       'projects.qa-checklists': { testCaseAuthors: 'qa-team' },

@@ -48,7 +48,6 @@ jest.mock(
       updateItem: jest.fn(),
       deleteItem: jest.fn(),
       reorderItems: jest.fn(),
-      setProgress: jest.fn(),
     },
   }),
 );

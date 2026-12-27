@@ -65,6 +65,9 @@ const { NotificationEventPublisher } =
 const { QaProjectRunsService } =
   require('../../src/modules/projects/application/qa-runs/qa-project-runs.service.js') as typeof import('../../src/modules/projects/application/qa-runs/qa-project-runs.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
+const { StoryUpdateService } =
+  require('../../src/modules/projects/application/qa-checklists/story-update.service.js') as typeof import('../../src/modules/projects/application/qa-checklists/story-update.service.js');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const { QaRequirementsService } =
   require('../../src/modules/projects/application/qa-checklists/qa-requirements.service.js') as typeof import('../../src/modules/projects/application/qa-checklists/qa-requirements.service.js');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -388,7 +391,7 @@ describe('HTTP application boot', () => {
   }, 60_000);
   it.each([
     ['QaProjectRunsService', () => QaProjectRunsService, true],
-    ['QaRequirementsService', () => QaRequirementsService, true],
+    ['QaRequirementsService', () => QaRequirementsService, false],
     ['ProjectWorkflowsService', () => ProjectWorkflowsService, true],
     ['QaPromotionService', () => QaPromotionService, true],
   ] as const)(
@@ -417,6 +420,29 @@ describe('HTTP application boot', () => {
     },
     60_000,
   );
+
+  it('gives the story update its real audit and notification publishers', async () => {
+    const app = await createHttpApplication();
+    await app.init();
+
+    try {
+      const service: unknown = app.get(StoryUpdateService, { strict: false });
+      const stories = service as Record<
+        string,
+        Record<string, unknown> | undefined
+      >;
+      const audit = app.get(AuditEventPublisher, { strict: false });
+      const notifications = app.get(NotificationEventPublisher, {
+        strict: false,
+      });
+      expect(stories['audit']).toBe(audit);
+      expect(stories['cardEvents']?.['audit']).toBe(audit);
+      expect(stories['cardEvents']?.['notifications']).toBe(notifications);
+      expect(stories['readyForQa']?.['notifications']).toBe(notifications);
+    } finally {
+      await app.close();
+    }
+  }, 60_000);
 
   it('wires the Project requirements readiness port to its real implementation', async () => {
     const app = await createHttpApplication();

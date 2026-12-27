@@ -5,7 +5,7 @@ import type {
   RequirementItemWire,
   RequirementsOverviewWire,
   RequirementWire,
-  SetProgressResponseWire,
+  UpdateStoryRequest,
 } from '@/shared/api/contracts';
 
 import { scheduleFrom } from './backlog-schedule-rules';
@@ -22,9 +22,7 @@ import type {
   RequirementItemInput,
   RequirementKind,
   RequirementProgress,
-  SetProgressResult,
   UpdateRequirementInput,
-  UpdateRequirementItemInput,
 } from './requirement-types';
 import { normalizeTestCategories } from './test-case-rules';
 import { errorStatus } from './wire-readers';
@@ -235,16 +233,6 @@ export function normalizeProjectRequirements(
       canManage: wire.permissions.canManage,
       canSetProgress: wire.permissions.canSetProgress,
     },
-  };
-}
-
-export function normalizeProgressResult(
-  wire: SetProgressResponseWire,
-  previous: RequirementItem,
-): SetProgressResult {
-  return {
-    item: normalizeRequirementItem(wire.item, previous.requirementId),
-    readyForQaNotified: wire.readyForQaNotified,
   };
 }
 
@@ -522,9 +510,9 @@ export function createItemPayload(
 export function updateItemPayload(
   item: RequirementItem,
   draft: RequirementItemDraft,
-): UpdateRequirementItemInput | null {
+): UpdateStoryRequest | null {
   const next = createItemPayload(draft);
-  const body: UpdateRequirementItemInput = {
+  const body: UpdateStoryRequest = {
     expectedRowVersion: item.rowVersion,
   };
   if (next.title !== item.title) body.title = next.title;

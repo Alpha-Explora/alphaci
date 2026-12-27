@@ -18,7 +18,6 @@ export type {
   RequirementKind,
   RequirementProgress,
   RequirementWire,
-  SetProgressResponseWire,
 } from '@/shared/api/contracts';
 
 export interface RequirementItem {
@@ -66,11 +65,6 @@ export interface ProjectRequirements {
   permissions: RequirementPermissionFlags;
 }
 
-export interface SetProgressResult {
-  item: RequirementItem;
-  readyForQaNotified: boolean;
-}
-
 export interface RequirementItemInput {
   title: string;
   acceptanceCriteria?: string | null;
@@ -96,20 +90,6 @@ export interface UpdateRequirementInput {
   expectedVersion: number;
   name?: string;
   description?: string | null;
-}
-
-export interface UpdateRequirementItemInput {
-  expectedRowVersion: number;
-  title?: string;
-  acceptanceCriteria?: string | null;
-  verificationType?: ChecklistVerificationType;
-  testIdentifier?: string | null;
-}
-
-export interface SetProgressInput {
-  progress: RequirementProgress;
-  expectedRowVersion: number;
-  note?: string;
 }
 
 export interface RequirementDraft {

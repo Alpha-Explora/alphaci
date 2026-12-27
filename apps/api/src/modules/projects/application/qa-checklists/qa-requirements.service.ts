@@ -6,16 +6,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { badRequest, notFound } from '#kernel/http/coded-errors';
 
 import {
   CAPABILITY_OPTIONS,
   type CapabilityOptionsPort,
 } from '#kernel/composition/capability-options.port.js';
-import {
-  AuditEventPublisher,
-  NotificationEventPublisher,
-} from '#kernel/events/platform-event-publisher.js';
+import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import type { DeliveryProjectDataCleanupPort } from '#kernel/ports/delivery-project-data-cleanup.port';
 import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
 import {
@@ -36,7 +32,6 @@ import {
 import { QaRequirementsRepository } from '../../infrastructure/qa-requirements.repository';
 import { ProjectBoardRepository } from '../../infrastructure/project-board.repository';
 import { ProjectTodosRepository } from '../../infrastructure/project-todos.repository';
-import { QaRunsRepository } from '../../infrastructure/qa-runs.repository';
 import {
   QaTestCasesRepository,
   toTestCategories,
@@ -46,22 +41,18 @@ import { ProjectIterationsService } from './project-iterations.service';
 import { QaAccessService } from './qa-access.service';
 import { QaProjectContextService } from './qa-project-context.service';
 import { buildProjectOverview } from './qa-overview.assembly';
+import { REQUIREMENT_EVENTS, requirementEvent } from './requirement-events';
+import { toRequirementItem } from './requirement-item.assembly';
 import { testCaseAuthorsOf } from './test-case-authors';
 import type { CreateRequirementDto } from './dto/create-requirement.dto';
 import type { CreateRequirementsBatchDto } from './dto/create-requirements-batch.dto';
 import type { ReorderRequirementItemsDto } from './dto/reorder-requirement-items.dto';
 import type { RequirementItemDto } from './dto/requirement-item.dto';
-import type { SetProgressDto } from './dto/set-progress.dto';
 import type { UpdateRequirementDto } from './dto/update-requirement.dto';
-import type { UpdateRequirementItemDto } from './dto/update-requirement-item.dto';
-import type { SetItemScheduleDto } from './dto/set-item-schedule.dto';
-import { isDateOnly, toDateOnly } from '../../domain/backlog-schedule.rules';
 import {
-  progressForbidden,
   requirementBatchDuplicateName,
   requirementBatchInvalid,
   requirementArchived,
-  requirementItemStale,
   requirementKindInvalid,
   requirementManageForbidden,
   requirementNameTaken,
@@ -78,29 +69,12 @@ import {
   type Requirement,
   type RequirementItem,
   type RequirementListResult,
-  type RequirementProgressResult,
   type RequirementSummary,
   type RequirementsOverview,
   type TestCaseCategory,
 } from './qa-requirements.contracts';
 
 type AuditEventSink = Pick<AuditEventPublisher, 'recordBestEffort'>;
-type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
-
-const REQUIREMENT_EVENTS = {
-  created: 'qa.requirement.created',
-  updated: 'qa.requirement.updated',
-  archived: 'qa.requirement.archived',
-  progressChanged: 'qa.requirement.progress_changed',
-} as const;
-
-const READY_FOR_QA_EVENT = 'qa.item.retest_requested';
-const NOTE_TRUNCATE_LENGTH = 300;
-
-export interface RequirementActorContext {
-  userId: string;
-  userLogin: string;
-}
 
 @Injectable()
 export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
@@ -110,15 +84,12 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     private readonly checklists: QaChecklistsRepository,
     private readonly requirements: QaRequirementsRepository,
     private readonly projectRuns: QaProjectRunsRepository,
-    private readonly runs: QaRunsRepository,
     private readonly access: QaAccessService,
     private readonly projectContext: QaProjectContextService,
     private readonly iterations: ProjectIterationsService,
     private readonly testCases: QaTestCasesRepository,
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
-    @Inject(NotificationEventPublisher)
-    private readonly notificationEventsService: NotificationEventSink,
     private readonly todos: ProjectTodosRepository,
     @Inject(CAPABILITY_OPTIONS)
     private readonly capabilityOptions: CapabilityOptionsPort,
@@ -572,99 +543,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     }
   }
 
-  async updateItem(
-    id: string,
-    itemId: string,
-    userId: string,
-    dto: UpdateRequirementItemDto,
-  ): Promise<RequirementItem> {
-    const row = await this.requireRequirement(id, userId);
-    await this.assertManage(userId);
-    await this.iterations.assertRowWritable(row);
-    this.assertNotArchived(row);
-    await this.requireItem(id, itemId);
-
-    const updated = await this.requirements.updateItemDefinition(
-      id,
-      itemId,
-      dto.expectedRowVersion,
-      {
-        ...(dto.title !== undefined
-          ? { title: this.requireNonBlank(dto.title, 'title') }
-          : {}),
-        ...(dto.acceptanceCriteria !== undefined
-          ? { acceptanceCriteria: dto.acceptanceCriteria }
-          : {}),
-        ...(dto.verificationType !== undefined
-          ? { verificationType: dto.verificationType }
-          : {}),
-        ...(dto.testIdentifier !== undefined
-          ? { testIdentifier: dto.testIdentifier }
-          : {}),
-      },
-    );
-    if (!updated) {
-      throw requirementItemStale(dto.expectedRowVersion);
-    }
-    await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
-      fields: ['items'],
-      itemId,
-      itemTitle: updated.title,
-      change: 'edited',
-    });
-    return this.toItem(
-      updated,
-      await this.access.findAppRole(userId),
-      row,
-      (await this.testCategoriesFor([itemId])).get(itemId),
-    );
-  }
-
-  async setItemSchedule(
-    id: string,
-    itemId: string,
-    userId: string,
-    dto: SetItemScheduleDto,
-  ): Promise<RequirementItem> {
-    if (dto.dueDate === undefined && dto.priority === undefined) {
-      throw badRequest('ITEM_SCHEDULE_EMPTY', 'Send dueDate, priority or both');
-    }
-    if (typeof dto.dueDate === 'string' && !isDateOnly(dto.dueDate)) {
-      throw badRequest(
-        'ITEM_SCHEDULE_DATE_INVALID',
-        'dueDate must be a real calendar date',
-      );
-    }
-    const row = await this.requireRequirement(id, userId);
-    await this.assertManage(userId);
-    await this.iterations.assertRowWritable(row);
-    this.assertNotArchived(row);
-    await this.requireItem(id, itemId);
-    const updated = await this.requirements.setItemSchedule(id, itemId, {
-      ...(dto.dueDate !== undefined ? { dueDate: dto.dueDate } : {}),
-      ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
-    });
-    if (!updated)
-      throw notFound(
-        'REQUIREMENT_ITEM_NOT_FOUND',
-        'Requirement item not found',
-      );
-    await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
-      fields: ['items'],
-      itemId,
-      itemTitle: updated.title,
-      change: 'scheduled',
-      ...(dto.dueDate !== undefined ? { dueDate: dto.dueDate } : {}),
-      ...(dto.priority !== undefined ? { priority: dto.priority } : {}),
-    });
-    return this.toItem(
-      updated,
-      await this.access.findAppRole(userId),
-      row,
-      (await this.testCategoriesFor([itemId])).get(itemId),
-    );
-  }
-
   async deleteItem(id: string, itemId: string, userId: string): Promise<void> {
     const row = await this.requireRequirement(id, userId);
     await this.assertManage(userId);
@@ -708,138 +586,6 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     });
     const refreshed = (await this.checklists.findById(id)) ?? row;
     return this.assembleOne(refreshed, await this.access.findAppRole(userId));
-  }
-
-  async setProgress(
-    id: string,
-    itemId: string,
-    actor: RequirementActorContext,
-    dto: SetProgressDto,
-  ): Promise<RequirementProgressResult> {
-    const row = await this.requireRequirement(id, actor.userId);
-    const role = await this.access.findAppRole(actor.userId);
-    if (!canSetProgress(role)) {
-      throw progressForbidden();
-    }
-    await this.iterations.assertRowWritable(row);
-    this.assertNotArchived(row);
-    const before = await this.requireItem(id, itemId);
-
-    const updated = await this.requirements.setProgress(
-      id,
-      itemId,
-      dto.expectedRowVersion,
-      dto.progress,
-      { id: actor.userId, login: actor.userLogin },
-    );
-    if (!updated) {
-      throw requirementItemStale(dto.expectedRowVersion);
-    }
-
-    let readyForQaNotified = false;
-    if (before.progress !== updated.progress) {
-      await this.recordEvent(
-        REQUIREMENT_EVENTS.progressChanged,
-        row,
-        actor.userId,
-        {
-          itemId,
-          itemTitle: updated.title,
-          from: before.progress,
-          to: updated.progress,
-        },
-      );
-    }
-    if (dto.progress === 'done') {
-      readyForQaNotified = await this.onMarkedDone(row, updated, actor, dto);
-    }
-
-    return {
-      item: this.toItem(
-        updated,
-        role,
-        row,
-        (await this.testCategoriesFor([itemId])).get(itemId),
-      ),
-      readyForQaNotified,
-    };
-  }
-
-  private async onMarkedDone(
-    row: QaChecklistRow,
-    item: QaChecklistItemRow,
-    actor: RequirementActorContext,
-    dto: SetProgressDto,
-  ): Promise<boolean> {
-    if (!row.delivery_project_id || !row.iteration_id) {
-      return false;
-    }
-    const note = dto.note ?? null;
-    const returned = await this.projectRuns.findReturnedOpenRunItems(
-      row.iteration_id,
-      item.id,
-    );
-    const previousVerifiers: Array<string | null> = [];
-    for (const runItem of returned) {
-      const reset = await this.runs.requestRetest(
-        runItem.run_id,
-        runItem.id,
-        { id: actor.userId, login: actor.userLogin },
-        note,
-      );
-      if (reset) {
-        previousVerifiers.push(runItem.verified_by);
-      }
-    }
-
-    const notifications = this.notificationEventsService;
-    if (!notifications) {
-      return false;
-    }
-    const project = await this.projectContext.findProject(
-      row.delivery_project_id,
-    );
-    if (!project) {
-      return false;
-    }
-    const anchor = await this.projectContext.anchorProjectId(project);
-    const [qaIds, eligiblePreviousVerifiers] = await Promise.all([
-      this.access.listWorkspaceQaIds(
-        project.groupId,
-        project.deliveryProjectId,
-      ),
-      this.access.filterProjectRecipients(
-        project.groupId,
-        project.deliveryProjectId,
-        previousVerifiers,
-      ),
-    ]);
-    const recipients = this.dedupeExcludingActor(
-      [...eligiblePreviousVerifiers, ...qaIds],
-      actor.userId,
-    );
-    if (recipients.length === 0) {
-      return false;
-    }
-    const body = [
-      `${row.name} in ${project.name}.`,
-      note ? this.truncate(note, NOTE_TRUNCATE_LENGTH) : null,
-    ]
-      .filter((part): part is string => Boolean(part))
-      .join(' ');
-    await Promise.all(
-      recipients.map((userId) =>
-        notifications.record({
-          userId,
-          projectId: anchor,
-          workspaceId: project.groupId,
-          eventCode: READY_FOR_QA_EVENT,
-          title: `Ready for QA: "${item.title}"`,
-          body,
-        }),
-      ),
-    );
-    return true;
   }
 
   private async requireRequirement(
@@ -999,45 +745,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     requirement: Pick<QaChecklistRow, 'archived_at'>,
     testCategories: TestCaseCategory[] = [],
   ): RequirementItem {
-    return {
-      id: item.id,
-      position: item.position,
-      title: item.title,
-      acceptanceCriteria: item.acceptance_criteria,
-      verificationType: item.verification_type,
-      testIdentifier: item.test_identifier,
-      progress: item.progress,
-      progressBy: item.progress_by
-        ? { id: item.progress_by, login: item.progress_by_login ?? '' }
-        : null,
-      progressAt: item.progress_at,
-      rowVersion: item.row_version,
-      canSetProgress: canSetProgress(role) && !requirement.archived_at,
-      testCategories,
-      ...(item.due_date !== undefined || item.priority !== undefined
-        ? {
-            dueDate: toDateOnly(item.due_date),
-            priority: item.priority ?? null,
-          }
-        : {}),
-    };
-  }
-
-  private dedupeExcludingActor(
-    ids: Array<string | null | undefined>,
-    excludeUserId: string,
-  ): string[] {
-    const set = new Set<string>();
-    for (const id of ids) {
-      if (id && id !== excludeUserId) {
-        set.add(id);
-      }
-    }
-    return [...set];
-  }
-
-  private truncate(value: string, max: number): string {
-    return value.length > max ? `${value.slice(0, max)}…` : value;
+    return toRequirementItem(item, role, requirement, testCategories);
   }
 
   private async recordEvent(
@@ -1046,17 +754,9 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     actorUserId: string,
     metadata: Record<string, unknown>,
   ): Promise<void> {
-    await this.auditEventsService.recordBestEffort({
-      workspaceId: row.workspace_id,
-      actorUserId,
-      eventCode,
-      message: `QA requirement "${row.name}" ${eventCode.split('.').pop()}`,
-      metadata: {
-        requirementId: row.id,
-        deliveryProjectId: row.delivery_project_id,
-        ...metadata,
-      },
-    });
+    await this.auditEventsService.recordBestEffort(
+      requirementEvent(eventCode, row, actorUserId, metadata),
+    );
   }
 }
 

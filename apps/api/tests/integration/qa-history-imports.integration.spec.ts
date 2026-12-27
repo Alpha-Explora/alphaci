@@ -271,12 +271,17 @@ describeDatabase('QA import and history transactions', () => {
         [storyId],
       )
     ).rows[0];
-    await new QaRequirementsRepository(asDatabaseService()).setProgress(
+    await new QaRequirementsRepository(asDatabaseService()).updateStory(
       await requirementId(),
       storyId,
       Number(source.row_version),
-      'done',
-      actor,
+      {
+        text: null,
+        schedule: null,
+        progress: 'done',
+        progressBy: actor,
+        card: null,
+      },
     );
     await repository.requestRetest(
       runId,

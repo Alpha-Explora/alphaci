@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { UpdateStoryRequest } from '@/shared/api/contracts';
 import { useLatestRequestSequence } from '@shared/async/latest-request-sequence';
 
 import { boardRepository } from '../../data/board-repository';
@@ -105,15 +106,26 @@ export function useProjectBoardViewModel(
     }
   }
 
-  async function changeCard(
-    cardId: string,
-    patch: Partial<BoardCard>,
-    action: () => Promise<ProjectBoard>,
+  async function changeStory(
+    card: BoardCard,
+    shown: Partial<BoardCard>,
+    change: UpdateStoryRequest,
   ) {
+    const cardId = card.id;
     if (!board || busyIds.includes(cardId)) return;
     setBusyIds((ids) => [...ids, cardId]);
     setError(null);
-    const problem = await send(action, withCard(board, cardId, patch));
+    const problem = await send(
+      async () => {
+        await requirementsRepository.updateItem(
+          card.requirementId,
+          cardId,
+          change,
+        );
+        return boardRepository.get(deliveryProjectId);
+      },
+      withCard(board, cardId, shown),
+    );
     setBusyIds((ids) => ids.filter((id) => id !== cardId));
     if (problem) setError(problem);
   }
@@ -126,30 +138,23 @@ export function useProjectBoardViewModel(
     const card = findCard(cardId);
     const column = board?.columns.find(({ id }) => id === columnId);
     if (!card || !column || !canDrop(card, column)) return;
-    void changeCard(cardId, { columnId }, () =>
-      boardRepository.updateCard(deliveryProjectId, cardId, {
-        columnId,
-        expectedRowVersion: card.rowVersion,
-      }),
+    void changeStory(
+      card,
+      { columnId },
+      { columnId, expectedRowVersion: card.rowVersion },
     );
   }
 
   function assign(cardId: string, assigneeId: string) {
+    const card = findCard(cardId);
+    if (!card) return;
     const assignee = board?.people.find(({ id }) => id === assigneeId) ?? null;
-    void changeCard(cardId, { assignee }, () =>
-      boardRepository.updateCard(deliveryProjectId, cardId, {
-        assigneeId: assigneeId || null,
-      }),
-    );
+    void changeStory(card, { assignee }, { assigneeId: assigneeId || null });
   }
 
   function schedule(cardId: string, input: SetScheduleInput) {
     const card = findCard(cardId);
-    if (!card) return;
-    void changeCard(cardId, input, async () => {
-      await requirementsRepository.setSchedule(card, input);
-      return boardRepository.get(deliveryProjectId);
-    });
+    if (card) void changeStory(card, input, input);
   }
 
   return {

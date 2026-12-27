@@ -105,6 +105,20 @@ export interface QaRequirementBatch {
   requirements: QaRequirement[];
 }
 
+export interface UpdateStoryRequest {
+  expectedRowVersion?: number;
+  title?: string;
+  acceptanceCriteria?: string | null;
+  verificationType?: QaChecklistVerificationType;
+  testIdentifier?: string | null;
+  dueDate?: string | null;
+  priority?: BacklogPriority | null;
+  progress?: QaProgress;
+  note?: string | null;
+  columnId?: string;
+  assigneeId?: string | null;
+}
+
 export interface QaRequirementProgressResult {
   item: QaRequirementItem;
   readyForQaNotified: boolean;

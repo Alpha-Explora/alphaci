@@ -129,7 +129,7 @@ Requirement routes read and write the Project's current Iteration. Descriptions 
 | `PATCH /requirements/:id` | lead, admin | `{ name?, description?, expectedVersion }` -> `Requirement` (bumps `version`) |
 | `POST /requirements/:id/archive` | lead, admin | `Requirement` |
 | `POST /requirements/:id/items` | lead, admin | `{ title, acceptanceCriteria?, verificationType?, testIdentifier? }` -> 201 `RequirementItem`, appended |
-| `PATCH /requirements/:id/items/:itemId` | lead, admin | `{ title?, acceptanceCriteria?: string\|null, verificationType?, testIdentifier?, expectedRowVersion }` -> `RequirementItem` |
+| `PATCH /requirements/:id/items/:itemId` | by field, below | The one route that changes a story: `{ title?, acceptanceCriteria?, verificationType?, testIdentifier?, dueDate?, priority?, progress?, note?, columnId?, assigneeId?, expectedRowVersion? }` -> `RequirementItem`. Text, dates and priority are for lead and admin; `progress` follows section 2.3; `columnId` and `assigneeId` follow section 2.8. Every part is checked first and saved in one transaction, so a refused part changes nothing. Text and `progress` need `expectedRowVersion` (`400 STORY_VERSION_REQUIRED`); `progress` with `columnId` answers `400 STORY_PROGRESS_AND_COLUMN`, and no field `400 STORY_UPDATE_EMPTY` |
 | `DELETE /requirements/:id/items/:itemId` | lead, admin | 204; open run items keep their snapshot (`source_item_id` set null) |
 | `PUT /requirements/:id/items/order` | lead, admin | `{ itemIds: string[] }`, exactly the current set; positions rewritten in one transaction (the unique `position` constraint is deferrable) |
 
@@ -139,7 +139,7 @@ Errors: 400 `REQUIREMENT_KIND_INVALID`, 400 `REQUIREMENT_ORDER_MISMATCH`, 400 `R
 
 ### 2.3 Progress
 
-`PATCH /requirements/:id/items/:itemId/progress` (member, lead, admin)
+`PATCH /requirements/:id/items/:itemId` with `progress` (member, lead, admin). The older `PATCH /requirements/:id/items/:itemId/progress` runs the same update and also says whether QA was told
 
 ```json
 { "progress": "done", "expectedRowVersion": 3, "note": "optional, max 1000" }

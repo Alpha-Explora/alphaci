@@ -61,6 +61,11 @@ export const QA_TEST_CASES_PER_CATEGORY_MAX = 100;
 
 export type StoryTestCases = QaStoryTestCases;
 
+export interface RequirementActorContext {
+  userId: string;
+  userLogin: string;
+}
+
 export interface RequirementItemInput {
   title: string;
   acceptanceCriteria?: string | null;
