@@ -30,7 +30,11 @@ const MARK: Record<CheckTone, string> = {
 
 export function ChecksOverview({
   vm,
-}: Readonly<{ vm: PullRequestChecksViewModel }>) {
+  unavailable = false,
+}: Readonly<{ vm: PullRequestChecksViewModel; unavailable?: boolean }>) {
+  if (unavailable) {
+    return <p className="ws-hint">The checks could not be read.</p>;
+  }
   if (vm.summary.total === 0) {
     return <p className="ws-hint">No checks have run on this commit.</p>;
   }

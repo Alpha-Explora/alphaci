@@ -1245,6 +1245,34 @@ describe('ProjectWorkspaceService', () => {
     });
   });
 
+  describe('pull request checks', () => {
+    const CHECK = { name: 'Quality / lint' };
+    const refused = () => Promise.reject(new Error('GitHub 403'));
+    const read = (getPullRequestChecks: jest.Mock) =>
+      build({
+        github: { getPullRequestChecks } as unknown as Partial<GithubService>,
+      }).service.getPullRequestDetail('p1', 'u1', 'gho_user', 7, null);
+
+    it("reads them with the person's own account when the app may not", async () => {
+      const checks = jest.fn((token: string) =>
+        token === 'gho_user' ? Promise.resolve([CHECK]) : refused(),
+      );
+      await expect(read(checks)).resolves.toMatchObject({
+        checks: [CHECK],
+        checksUnavailable: false,
+      });
+      expect(checks).toHaveBeenCalledTimes(2);
+    });
+
+    it('still opens the pull request when nobody may read them', async () => {
+      await expect(read(jest.fn(refused))).resolves.toMatchObject({
+        pullRequest: { number: 7 },
+        checks: [],
+        checksUnavailable: true,
+      });
+    });
+  });
+
   describe('dev lead approval', () => {
     const MERGED = { merged: true, message: 'ok', sha: 'merged-sha' };
 

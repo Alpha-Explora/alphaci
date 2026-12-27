@@ -32,6 +32,7 @@ const mockMerge = mergeProjectPullRequest as jest.MockedFunction<
 const DETAIL: PullRequestDetailResponse = {
   repoFullName: 'org/repo',
   checks: [],
+  checksUnavailable: false,
   viewerIsAuthor: true,
   conflicts: null,
   review: null,

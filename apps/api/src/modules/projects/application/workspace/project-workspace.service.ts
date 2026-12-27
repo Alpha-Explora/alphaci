@@ -17,6 +17,7 @@ import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js'
 import type {
   GitHubBranchSummary,
   GitHubContentListing,
+  GitHubPullRequestCheck,
   GitHubPullRequestFile,
   GitHubRunJob,
 } from '#kernel/ports/github.port';
@@ -439,18 +440,17 @@ export class ProjectWorkspaceService {
       );
     }
 
-    const checks = pullRequest.headSha
-      ? await this.githubService.getPullRequestChecks(
-          token,
-          repoFullName,
-          pullRequest.headSha,
-        )
-      : [];
+    const checks = await this.readChecks(
+      [token, oauthToken],
+      repoFullName,
+      pullRequest.headSha,
+    );
 
     return {
       repoFullName,
       pullRequest,
-      checks,
+      checks: checks ?? [],
+      checksUnavailable: checks === null,
       viewerIsAuthor:
         viewerLogin != null &&
         pullRequest.author != null &&
@@ -467,6 +467,29 @@ export class ProjectWorkspaceService {
         pullRequest,
       }),
     };
+  }
+
+  private async readChecks(
+    tokens: ReadonlyArray<string | null>,
+    repoFullName: string,
+    headSha: string,
+  ): Promise<GitHubPullRequestCheck[] | null> {
+    if (!headSha) return [];
+    for (const token of new Set(tokens)) {
+      if (!token) continue;
+      try {
+        return await this.githubService.getPullRequestChecks(
+          token,
+          repoFullName,
+          headSha,
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Could not read the checks of ${repoFullName}: ${String(error)}`,
+        );
+      }
+    }
+    return null;
   }
 
   private async readConflicts(
