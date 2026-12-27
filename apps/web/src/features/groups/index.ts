@@ -27,6 +27,7 @@ export {
   isAccessNotGranted,
   isGroupManagerRole,
   memberRoleLabel,
+  projectStatusLabel,
   projectStatusVariant,
   repoShortName,
   shouldShowAssignmentReconcile,
@@ -76,3 +77,4 @@ export {
   useGroupSystemRouteViewModel,
 } from './view-models/use-group-route-view-model';
 export { useGroupViewModel } from './view-models/use-group-view-model';
+export { importRepositoriesHref } from './model/add-repository-rules';

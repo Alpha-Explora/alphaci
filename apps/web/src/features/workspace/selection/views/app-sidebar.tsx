@@ -40,7 +40,10 @@ const MAIN_ITEMS: Record<SidebarMainItem, NavItem> = {
     href: '/workflows',
     label: 'Projects',
     icon: ProjectsIcon,
-    isActive: (p) => p === '/workflows' || p.startsWith('/projects/'),
+    isActive: (p) =>
+      p === '/workflows' ||
+      p.startsWith('/workflows/') ||
+      p.startsWith('/projects/'),
   },
   teams: {
     href: '/teams',

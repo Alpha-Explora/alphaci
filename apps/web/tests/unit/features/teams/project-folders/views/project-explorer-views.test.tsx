@@ -422,12 +422,18 @@ describe('ProjectExplorer', () => {
     );
 
     await act(async () => manage(container, 'testfinals')!.click());
-    expect(container.querySelector('.pf-detail__actions a')?.textContent).toBe(
-      'Add repository',
+    expect(
+      container.querySelector('.pf-detail__actions a.primary-button')
+        ?.textContent,
+    ).toBe('Add repository');
+    expect(link(container, 'Import existing')?.getAttribute('href')).toBe(
+      '/workflows/import?group=ws-1&project=dp-1',
     );
     expect(
       container
-        .querySelector<HTMLAnchorElement>('.pf-detail__actions a')
+        .querySelector<HTMLAnchorElement>(
+          '.pf-detail__actions a.primary-button',
+        )
         ?.getAttribute('href'),
     ).toBe('/workflows?tab=setup&group=ws-1&project=dp-1');
 

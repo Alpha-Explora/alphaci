@@ -187,6 +187,7 @@ export function projectBadgeLabel(
   if (status === 'provisioned') return 'Active';
   if (status === 'provisioning') return 'Provisioning';
   if (status === 'failed') return 'Failed';
+  if (status === 'connected') return 'Pipeline not set up';
   return 'Idle';
 }
 

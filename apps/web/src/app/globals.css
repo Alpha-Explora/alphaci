@@ -680,6 +680,13 @@ html[data-theme='light'] {
     color-mix(in srgb, var(--tint-danger-vivid) 25%, transparent);
 }
 
+/* In a Project, with no pipeline yet: a next step, not a fault. */
+.project-status-badge.connected {
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-muted) 25%, transparent);
+}
+
 /* Repo attached outside the enforced org — informational, not a status. */
 .project-status-badge.external {
   color: var(--text-muted);

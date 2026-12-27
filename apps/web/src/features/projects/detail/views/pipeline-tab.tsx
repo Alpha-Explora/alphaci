@@ -7,6 +7,23 @@ import type { ProjectDetailTabsViewModel } from '../view-models/use-project-deta
 import { RunsTab } from './runs-tab';
 import { WorkflowTab } from './workflow-tab';
 
+function PipelineNotSetUp() {
+  return (
+    <div
+      role="tabpanel"
+      id="project-detail-panel-pipeline"
+      aria-labelledby="project-detail-tab-pipeline"
+      className="pipeline-tab"
+    >
+      <h2 className="pipeline-tab__name">Pipeline not set up</h2>
+      <p className="pipeline-tab__empty">
+        AlphaCI has not added its workflows to this repository yet. The Board,
+        code and commits work without them.
+      </p>
+    </div>
+  );
+}
+
 export function PipelineTab({
   project,
   vm,
@@ -16,6 +33,7 @@ export function PipelineTab({
   vm: ProjectDetailTabsViewModel;
   dangerZone?: React.ReactNode;
 }>) {
+  if (project.status === 'connected') return <PipelineNotSetUp />;
   return (
     <div
       role="tabpanel"

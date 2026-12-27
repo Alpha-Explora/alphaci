@@ -14,6 +14,7 @@ import {
   ProjectExplorerHost,
   ProjectsLayoutSwitch,
 } from '@/features/teams/project-folders';
+import { importRepositoriesHref } from '@/features/groups';
 import { useCapabilities } from '@/features/capabilities/current';
 import {
   GROUPS_LOAD_ERROR,
@@ -23,6 +24,7 @@ import './current-projects.css';
 import { GuideIcon, PlusIcon } from './studio-icons';
 
 interface HeaderActionsProps {
+  canImport?: boolean;
   onGuestCreate?: () => void;
   onStartGuide?: () => void;
 }
@@ -207,10 +209,12 @@ function CurrentProjectsHeader({
   count,
   actions,
   createProject = null,
+  importHref = null,
 }: Readonly<{
   count: number | null;
   actions: HeaderActionsProps;
   createProject?: (() => void) | null;
+  importHref?: string | null;
 }>) {
   const { onGuestCreate, onStartGuide } = actions;
   const create = onGuestCreate ?? createProject;
@@ -241,6 +245,11 @@ function CurrentProjectsHeader({
             <GuideIcon />
             Show guide
           </button>
+        ) : null}
+        {importHref ? (
+          <Link className="ghost-button" href={importHref}>
+            Import
+          </Link>
         ) : null}
         {create ? (
           <button
@@ -299,6 +308,9 @@ function TeamProjects({
               count={explorer.count}
               actions={actions}
               createProject={explorer.createProject}
+              importHref={
+                actions.canImport ? importRepositoriesHref(team.id) : null
+              }
             />
           )}
           <motion.div variants={pageVariants} initial="hidden" animate="show">
@@ -377,9 +389,14 @@ export function WorkflowCurrentTab({
   guest = false,
   onGuestCreate,
   onStartGuide,
+  canImport = false,
 }: Readonly<WorkflowCurrentTabProps>) {
   const vm = useCurrentProjectsViewModel({ loadingProjects });
-  const actions: HeaderActionsProps = { onGuestCreate, onStartGuide };
+  const actions: HeaderActionsProps = {
+    canImport,
+    onGuestCreate,
+    onStartGuide,
+  };
 
   return (
     <motion.section

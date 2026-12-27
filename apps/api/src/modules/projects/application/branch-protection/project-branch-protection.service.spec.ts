@@ -118,6 +118,19 @@ describe('ProjectBranchProtectionService', () => {
       );
     });
 
+    it('leaves a repository without a pipeline alone', async () => {
+      projectsRepository.findByIdAndUser.mockResolvedValue({
+        id: 'project-1',
+        repo_full_name: 'Acme/Orders',
+        status: 'connected',
+      });
+
+      await expect(
+        service.applyToProject('project-1', 'user-1', null),
+      ).rejects.toMatchObject({ response: { code: 'PIPELINE_NOT_SET_UP' } });
+      expect(github.ensurePullRequestProtection).not.toHaveBeenCalled();
+    });
+
     it('is 404 for an invisible project and 403 for a non-admin (allow-list)', async () => {
       projectsRepository.findByIdAndUser.mockResolvedValueOnce(null);
       await expect(

@@ -39,6 +39,23 @@ export interface GithubCreateRepoInput {
   private: boolean;
 }
 
+export interface GitHubInstallationRepository {
+  fullName: string;
+  name: string;
+  private: boolean;
+  archived: boolean;
+  empty: boolean;
+  language: string | null;
+  defaultBranch: string;
+  htmlUrl: string;
+  pushedAt: string | null;
+}
+
+export interface GitHubInstallationRepositories {
+  repositories: GitHubInstallationRepository[];
+  truncated: boolean;
+}
+
 export type GithubRepoDeleteErrorCode =
   | 'missing_scope'
   | 'org_restricted'
@@ -158,6 +175,14 @@ export interface GithubRepositoriesPort {
     repo: string,
   ): Promise<void>;
   repoExists(accessToken: string, repoFullName: string): Promise<boolean>;
+  listInstallationRepositories(
+    accessToken: string,
+  ): Promise<GitHubInstallationRepositories>;
+  canUserReadRepo(
+    accessToken: string,
+    repoFullName: string,
+    login: string,
+  ): Promise<boolean>;
   getRepo(
     accessToken: string,
     owner: string,

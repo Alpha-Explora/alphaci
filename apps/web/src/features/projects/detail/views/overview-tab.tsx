@@ -7,7 +7,10 @@ import { MyQaItemsSummary } from '@/features/checklists/returned';
 import { ProductionReadinessCard } from '@/features/checklists/studio';
 import { ProductionDeploymentPanel } from '@/features/projects/previews';
 import type { ProvisionedProject } from '@/features/projects';
-import { projectStatusVariant } from '../../model/projects-rules';
+import {
+  projectStatusLabel,
+  projectStatusVariant,
+} from '../../model/projects-rules';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { showOverviewProductionReadiness } from '../model/project-detail-tab-rules';
 import { CloneCard } from './clone-card';
@@ -99,7 +102,7 @@ function ProjectBadges({
         <span
           className={`project-status-badge ${projectStatusVariant(status)}`}
         >
-          {status}
+          {projectStatusLabel(status)}
         </span>
       )}
       {external ? (

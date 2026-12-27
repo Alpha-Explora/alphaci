@@ -48,6 +48,7 @@ import {
   canManageProjectLifecycle,
 } from '#kernel/rules/persona-access.rules';
 import { canRepairBranchProtection } from '../../domain/drift-repair-access.rules';
+import { assertPipelineSetUp } from '../../domain/pipeline-setup.rules';
 import { ProjectsRepository } from '../../infrastructure/projects.repository';
 import { ProjectWorkflowsService } from '../workflows/project-workflows.service';
 import { forbidden } from '#kernel/http/coded-errors';
@@ -107,6 +108,7 @@ export class ProjectDriftRepairService {
     if (!project) {
       throw new NotFoundException('Project not found');
     }
+    assertPipelineSetUp(project);
 
     if (!this.enabled()) {
       return this.disabled(findingId, action, 'Drift repair is disabled');

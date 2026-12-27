@@ -6,7 +6,12 @@ import type {
   ProjectPreviewsResponse,
 } from './projects-types';
 
+export function projectStatusLabel(status: string): string {
+  return status === 'connected' ? 'Pipeline not set up' : status;
+}
+
 export function projectStatusVariant(status: string): string {
+  if (status === 'connected') return 'connected';
   if (status === 'provisioned') return 'provisioned';
   if (status === 'provisioning' || status === 'pending') return 'provisioning';
   return 'failed';

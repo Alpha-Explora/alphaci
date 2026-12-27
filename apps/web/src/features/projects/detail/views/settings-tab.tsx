@@ -50,13 +50,15 @@ export function SettingsTab({
           <dd>{configuredOrNot(project.repoShape)}</dd>
         </div>
       </dl>
-      <div style={{ marginTop: '1.25rem' }}>
-        <ProjectDriftPanel
-          projectId={project.id}
-          appRole={vm?.appRole}
-          onOpenPullRequest={openPullRequest}
-        />
-      </div>
+      {project.status === 'connected' ? null : (
+        <div style={{ marginTop: '1.25rem' }}>
+          <ProjectDriftPanel
+            projectId={project.id}
+            appRole={vm?.appRole}
+            onOpenPullRequest={openPullRequest}
+          />
+        </div>
+      )}
       <SettingsDangerZone dangerZone={dangerZone} />
     </>
   );

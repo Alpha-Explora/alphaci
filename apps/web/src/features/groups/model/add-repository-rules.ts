@@ -201,13 +201,13 @@ export function addRepositoryErrorMessage(cause: unknown): string {
   return 'The repository could not be created. Please try again.';
 }
 
-export function attachExistingRepositoryHref(
-  deliveryProjectId: string,
+export function importRepositoriesHref(
+  groupId?: string | null,
+  deliveryProjectId?: string | null,
 ): string {
-  const params = new URLSearchParams({
-    tab: 'setup',
-    mode: 'existing',
-    project: deliveryProjectId,
-  });
-  return `/workflows?${params.toString()}`;
+  const params = new URLSearchParams();
+  if (groupId) params.set('group', groupId);
+  if (deliveryProjectId) params.set('project', deliveryProjectId);
+  const query = params.toString();
+  return query ? `/workflows/import?${query}` : '/workflows/import';
 }

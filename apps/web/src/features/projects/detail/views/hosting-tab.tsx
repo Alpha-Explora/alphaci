@@ -359,5 +359,5 @@ const EMPTY_NOTES: Record<Exclude<HostingEmptyBody, 'create'>, string> = {
   role_forbidden: HOSTING_ROLE_NOTE,
   disabled: 'Hosting service provisioning is not enabled.',
   not_provisioned:
-    'A hosting service can be added once the repository is provisioned.',
+    "A hosting service can be added once this repository's pipeline is set up.",
 };

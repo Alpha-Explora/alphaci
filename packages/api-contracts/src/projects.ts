@@ -13,7 +13,7 @@ import type {
 } from './workflows.js';
 
 export type ProvisionedProjectStatus =
-  'provisioning' | 'provisioned' | 'failed' | 'orphaned';
+  'connected' | 'provisioning' | 'provisioned' | 'failed' | 'orphaned';
 
 export interface ProvisionedProject {
   id: string;

@@ -26,6 +26,7 @@ import {
   selfServicePullRequestBase,
 } from '#kernel/rules/persona-access.rules';
 import { CatalogService } from '../catalog/catalog.service';
+import { assertPipelineSetUp } from '../../domain/pipeline-setup.rules';
 import { isWorkflowSourceBranch } from '../../domain/project-environment.policy';
 import { NotificationEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import {
@@ -364,6 +365,7 @@ export class ProjectWorkflowsService {
     if (!row) {
       throw new NotFoundException('Project not found');
     }
+    assertPipelineSetUp(row);
     return row;
   }
 

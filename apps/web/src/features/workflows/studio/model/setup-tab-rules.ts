@@ -173,6 +173,13 @@ export function isProjectChoiceMissing(
   return choice !== null && !choice.selectedId;
 }
 
+export function offersExistingMode(
+  allowed: boolean,
+  enforcedOrg: string | null | undefined,
+): boolean {
+  return allowed && !enforcedOrg;
+}
+
 export function isExistingSetupMode(
   setupMode: 'new' | 'existing',
   allowed: boolean,

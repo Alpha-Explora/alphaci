@@ -7,7 +7,9 @@ import { PageTitle } from '@/shared/layout/page-strip';
 import { ProjectStories } from '@/features/checklists/board';
 import {
   canManageProjectMembers,
+  importRepositoriesHref,
   PROJECT_MEMBERS_ANCHOR,
+  projectStatusLabel,
   projectStatusVariant,
 } from '@/features/groups';
 import { ProjectMembersSection } from '@/features/groups/project-members';
@@ -79,6 +81,14 @@ function DetailActions({
           Members
         </button>
       ) : null}
+      {gate.addRepository === 'enabled' ? (
+        <Link
+          className="ghost-button"
+          href={importRepositoriesHref(vm.groupId, folder.deliveryProjectId)}
+        >
+          Import existing
+        </Link>
+      ) : null}
       <AddRepositoryAction
         state={gate.addRepository}
         href={createRepositoryHref(vm.groupId, folder.deliveryProjectId)}
@@ -138,7 +148,7 @@ function RepositoryRow({
           <span
             className={`project-status-badge ${projectStatusVariant(repo.project.status)}`}
           >
-            {repo.project.status}
+            {projectStatusLabel(repo.project.status)}
           </span>
         ) : (
           <span className="pf-repo__unlinked">No AlphaCI project</span>

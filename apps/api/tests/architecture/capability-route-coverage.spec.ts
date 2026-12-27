@@ -280,6 +280,13 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'setupPullRequest', method: 'POST' },
       ],
     },
+    'src/modules/projects/api/repository-import.controller.ts': {
+      reason: 'existing repositories joining a Project',
+      routes: [
+        { handler: 'listRepositories', method: 'GET' },
+        { handler: 'importRepositories', method: 'POST' },
+      ],
+    },
     'src/modules/projects/api/project-activity.controller.ts': {
       reason: 'repository GitHub activity and branch protection surface',
       routes: [
