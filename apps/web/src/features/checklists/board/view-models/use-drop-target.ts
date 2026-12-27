@@ -11,23 +11,24 @@ export interface DropTargetProps {
 
 export function useDropTarget(
   accepts: boolean,
+  dragged: object | null,
   onDropped: () => void,
 ): DropTargetProps {
-  const [over, setOver] = useState(false);
+  const [over, setOver] = useState<object | null>(null);
   return {
-    'data-over': (accepts && over) || undefined,
+    'data-over': (accepts && over !== null && over === dragged) || undefined,
     onDragOver: (event) => {
       if (!accepts) return;
       event.preventDefault();
-      setOver(true);
+      setOver(dragged);
     },
     onDragLeave: (event) => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-        setOver(false);
+        setOver(null);
     },
     onDrop: (event) => {
       event.preventDefault();
-      setOver(false);
+      setOver(null);
       if (accepts) onDropped();
     },
   };
