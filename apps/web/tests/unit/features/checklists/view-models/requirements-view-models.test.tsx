@@ -11,7 +11,6 @@ import { normalizeProjectRequirements } from '../../../../../src/features/checkl
 import { useProjectRequirementsViewModel } from '../../../../../src/features/checklists/requirements/view-models/use-project-requirements-view-model';
 import { useRequirementDialogViewModel } from '../../../../../src/features/checklists/requirements/view-models/use-requirement-dialog-view-model';
 import { useRequirementItemsViewModel } from '../../../../../src/features/checklists/requirements/view-models/use-requirement-items-view-model';
-import { useItemProgressViewModel } from '../../../../../src/features/checklists/returned/view-models/use-item-progress-view-model';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
 import { apiErrorWith } from '../qa-promotion-fixtures';
 import {
@@ -33,7 +32,6 @@ jest.mock(
       updateItem: jest.fn(),
       deleteItem: jest.fn(),
       reorderItems: jest.fn(),
-      setProgress: jest.fn(),
       countsByProject: jest.fn(),
     },
   }),
@@ -559,59 +557,6 @@ describe('useRequirementItemsViewModel', () => {
     await act(async () => vm.current().move(value.items[0], 1));
     expect(vm.current().error).toMatchObject({ itemId: 'item-1', stale: true });
     expect(vm.current().status).toBe('idle');
-    act(() => vm.current().dismissError());
-    expect(vm.current().error).toBeNull();
-  });
-});
-
-describe('useItemProgressViewModel', () => {
-  it('moves Progress with the row version and says when QA was told', async () => {
-    const item = normalizeRequirementItem(itemWire(), 'req-1')!;
-    const saved = { ...item, progress: 'done' as const, rowVersion: 2 };
-    repo.setProgress.mockResolvedValue({
-      item: saved,
-      readyForQaNotified: true,
-    });
-    const onSaved = jest.fn();
-    const vm = renderHook(
-      () => useItemProgressViewModel({ onSaved }),
-      undefined,
-    );
-    await act(async () => vm.current().setProgress(item, 'done'));
-    expect(repo.setProgress).toHaveBeenCalledWith(item, {
-      progress: 'done',
-      expectedRowVersion: 1,
-    });
-    expect(onSaved).toHaveBeenCalledWith(saved);
-    expect(vm.current().notifiedItemId).toBe('item-1');
-    expect(vm.current().status).toBe('idle');
-  });
-
-  it('sends nothing for the same value', async () => {
-    const item = normalizeRequirementItem(itemWire(), 'req-1')!;
-    const vm = renderHook(
-      () => useItemProgressViewModel({ onSaved: jest.fn() }),
-      undefined,
-    );
-    await act(async () => vm.current().setProgress(item, 'todo'));
-    expect(repo.setProgress).not.toHaveBeenCalled();
-  });
-
-  it('explains a refusal on the item, never as an API object', async () => {
-    const item = normalizeRequirementItem(itemWire(), 'req-1')!;
-    repo.setProgress.mockRejectedValue(
-      apiErrorWith(403, { code: 'PROGRESS_FORBIDDEN' }),
-    );
-    const vm = renderHook(
-      () => useItemProgressViewModel({ onSaved: jest.fn() }),
-      undefined,
-    );
-    await act(async () => vm.current().setProgress(item, 'done'));
-    expect(vm.current().error).toMatchObject({
-      itemId: 'item-1',
-      stale: false,
-    });
-    expect(vm.current().error?.message).toMatch(/QA Team records Verification/);
     act(() => vm.current().dismissError());
     expect(vm.current().error).toBeNull();
   });

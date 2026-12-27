@@ -130,29 +130,6 @@ describe('requirementsRepository', () => {
     ).toBe(false);
   });
 
-  it('moves Progress with the row version read', async () => {
-    const previous = normalizeRequirementItem(itemWire(), 'req-1')!;
-    mockedRequest.mockResolvedValue({
-      item: itemWire({ progress: 'done', rowVersion: 2 }),
-      readyForQaNotified: true,
-    });
-    const result = await requirementsRepository.setProgress(previous, {
-      progress: 'done',
-      expectedRowVersion: 1,
-    });
-    expect(mockedRequest).toHaveBeenCalledWith(
-      '/requirements/req-1/items/item-1/progress',
-      {
-        method: 'PATCH',
-        body: JSON.stringify({ progress: 'done', expectedRowVersion: 1 }),
-      },
-    );
-    expect(result).toEqual({
-      item: { ...previous, progress: 'done', rowVersion: 2 },
-      readyForQaNotified: true,
-    });
-  });
-
   it('reduces the team overview to counts per Project', async () => {
     mockedRequest.mockResolvedValue({
       groups: [overviewGroupWire()],

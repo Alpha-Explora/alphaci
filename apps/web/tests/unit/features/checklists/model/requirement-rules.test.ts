@@ -12,7 +12,6 @@ import {
   itemDraftFromRequirementItem,
   itemProgressEditable,
   kindCopy,
-  normalizeProgressResult,
   normalizeProjectRequirements,
   normalizeRequirement,
   normalizeRequirementItem,
@@ -164,22 +163,6 @@ describe('reading the wire', () => {
     });
     expect(data.requirements).toHaveLength(2);
     expect(data.permissions).toEqual({ canManage: true, canSetProgress: true });
-  });
-
-  it('reads a Progress reply', () => {
-    const previous = normalizeRequirementItem(itemWire(), 'req-1')!;
-    expect(
-      normalizeProgressResult(
-        {
-          item: itemWire({ progress: 'done', rowVersion: 2 }),
-          readyForQaNotified: true,
-        },
-        previous,
-      ),
-    ).toEqual({
-      item: { ...previous, progress: 'done', rowVersion: 2 },
-      readyForQaNotified: true,
-    });
   });
 
   it('counts live requirements per Project from the team overview', () => {

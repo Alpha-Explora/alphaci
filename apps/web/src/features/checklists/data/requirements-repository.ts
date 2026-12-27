@@ -4,13 +4,11 @@ import type {
   RequirementItemWire,
   RequirementsOverviewWire,
   RequirementWire,
-  SetProgressResponseWire,
+  UpdateStoryRequest,
 } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
 
-import type { SetScheduleInput } from '../model/backlog-schedule-rules';
 import {
-  normalizeProgressResult,
   normalizeProjectRequirements,
   normalizeRequirement,
   normalizeRequirementItem,
@@ -25,10 +23,7 @@ import type {
   Requirement,
   RequirementItem,
   RequirementItemInput,
-  SetProgressInput,
-  SetProgressResult,
   UpdateRequirementInput,
-  UpdateRequirementItemInput,
 } from '../model/requirement-types';
 
 const enc = encodeURIComponent;
@@ -104,7 +99,7 @@ export const requirementsRepository = {
   async updateItem(
     requirementId: string,
     itemId: string,
-    input: UpdateRequirementItemInput,
+    input: UpdateStoryRequest,
   ): Promise<RequirementItem> {
     const raw = await request<RequirementItemWire>(
       `/requirements/${enc(requirementId)}/items/${enc(itemId)}`,
@@ -125,28 +120,6 @@ export const requirementsRepository = {
       `/requirements/${enc(requirementId)}/items/order`,
       send('PUT', { itemIds }),
     );
-  },
-
-  async setProgress(
-    previous: RequirementItem,
-    input: SetProgressInput,
-  ): Promise<SetProgressResult> {
-    const raw = await request<SetProgressResponseWire>(
-      `/requirements/${enc(previous.requirementId)}/items/${enc(previous.id)}/progress`,
-      send('PATCH', input),
-    );
-    return normalizeProgressResult(raw, previous);
-  },
-
-  async setSchedule(
-    item: Pick<RequirementItem, 'id' | 'requirementId'>,
-    input: SetScheduleInput,
-  ): Promise<RequirementItem> {
-    const raw = await request<RequirementItemWire>(
-      `/requirements/${enc(item.requirementId)}/items/${enc(item.id)}/schedule`,
-      send('PATCH', input),
-    );
-    return normalizeRequirementItem(raw, item.requirementId);
   },
 
   async countsByProject(workspaceId: string): Promise<Record<string, number>> {

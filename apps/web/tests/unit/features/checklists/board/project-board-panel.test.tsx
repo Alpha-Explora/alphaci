@@ -7,13 +7,13 @@ import { projectQaRunsRepository } from '@/features/checklists/data/project-qa-r
 import { qaHistoryRepository } from '@/features/checklists/data/qa-history-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
+import type { RequirementItem } from '@/features/checklists/model/requirement-types';
 
 import { ANA, boardCard, projectBoard, requirementFor } from './board-fixtures';
 
 jest.mock('@/features/checklists/data/board-repository', () => ({
   boardRepository: {
     get: jest.fn(),
-    updateCard: jest.fn(),
     saveColumns: jest.fn(),
   },
 }));
@@ -23,7 +23,6 @@ jest.mock('@/features/checklists/data/requirements-repository', () => ({
     archive: jest.fn(),
     deleteItem: jest.fn(),
     listForProject: jest.fn(),
-    setSchedule: jest.fn(),
     updateItem: jest.fn(),
   },
 }));
@@ -251,10 +250,10 @@ describe('reading the board', () => {
 describe('moving a story', () => {
   it('lands at once and is saved with its row version', async () => {
     await mount();
-    let answer: (board: ProjectBoard) => void = () => undefined;
-    repo.updateCard.mockReturnValue(
+    let answer: () => void = () => undefined;
+    requirements.updateItem.mockReturnValue(
       new Promise((resolve) => {
-        answer = resolve;
+        answer = () => resolve({} as RequirementItem);
       }),
     );
     drag(cardIn('To do')!, 'dragstart');
@@ -263,19 +262,24 @@ describe('moving a story', () => {
     expect(drag(column('In QA'), 'dragover').defaultPrevented).toBe(true);
     await settle(() => drag(column('In QA'), 'drop'));
     expect(cardIn('In QA')?.dataset.busy).toBe('true');
-    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
-      columnId: 'in_qa',
-      expectedRowVersion: 4,
-    });
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        columnId: 'in_qa',
+        expectedRowVersion: 4,
+      },
+    );
     const saved = projectBoard();
     saved.cards[0].columnId = 'in_qa';
-    await settle(() => answer(saved));
+    repo.get.mockResolvedValue(saved);
+    await settle(() => answer());
     expect(cardIn('In QA')?.dataset.busy).toBeUndefined();
   });
 
   it('goes back when someone else changed the story', async () => {
     await mount();
-    repo.updateCard.mockRejectedValue(stale);
+    requirements.updateItem.mockRejectedValue(stale);
     drag(cardIn('To do')!, 'dragstart');
     await settle(() => drag(column('In QA'), 'drop'));
     expect(cardIn('To do')).not.toBeNull();
@@ -298,7 +302,7 @@ describe('moving a story', () => {
     drag(cardIn('To do')!, 'dragend');
     expect(document.querySelector('.board-ghost')).toBeNull();
     expect(cardIn('To do')?.dataset.dragging).toBeUndefined();
-    expect(repo.updateCard).not.toHaveBeenCalled();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
 
     drag(cardIn('To do')!, 'dragstart');
     expect(host.querySelector('.board-slot')).toBeNull();
@@ -306,10 +310,10 @@ describe('moving a story', () => {
 
   it('waits for a write before it reads the board again', async () => {
     await mount();
-    let answer: (board: ProjectBoard) => void = () => undefined;
-    repo.updateCard.mockReturnValue(
+    let answer: () => void = () => undefined;
+    requirements.updateItem.mockReturnValue(
       new Promise((resolve) => {
-        answer = resolve;
+        answer = () => resolve({} as RequirementItem);
       }),
     );
     drag(cardIn('To do')!, 'dragstart');
@@ -319,8 +323,8 @@ describe('moving a story', () => {
     const saved = projectBoard();
     saved.cards[0].columnId = 'in_qa';
     repo.get.mockResolvedValue(saved);
-    await settle(() => answer(saved));
-    expect(repo.get).toHaveBeenCalledTimes(2);
+    await settle(() => answer());
+    expect(repo.get).toHaveBeenCalledTimes(3);
     expect(cardIn('In QA')).not.toBeNull();
   });
 });
@@ -338,16 +342,24 @@ describe('the story panel', () => {
     expect(() => button('More for this story')).toThrow();
     expect(panel?.textContent).toContain('None written yet.');
 
-    repo.updateCard.mockResolvedValue(projectBoard());
+    repo.get.mockResolvedValue(projectBoard());
     await fill('Assigned to', ANA.id);
-    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
-      assigneeId: ANA.id,
-    });
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        assigneeId: ANA.id,
+      },
+    );
     await fill('Status', 'in_progress');
-    expect(repo.updateCard).toHaveBeenLastCalledWith('dp-1', 'story-1', {
-      columnId: 'in_progress',
-      expectedRowVersion: 4,
-    });
+    expect(requirements.updateItem).toHaveBeenLastCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        columnId: 'in_progress',
+        expectedRowVersion: 4,
+      },
+    );
     await settle(() => button('Close').click());
     expect(document.querySelector('.story-panel')).toBeNull();
   });
@@ -356,8 +368,9 @@ describe('the story panel', () => {
     await mount(projectBoard({ permissions: MANAGER }));
     await settle(() => cardIn('To do')!.click());
     await fill('Priority', 'high');
-    expect(requirements.setSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'story-1', rowVersion: 4 }),
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
       { priority: 'high' },
     );
   });
@@ -370,16 +383,17 @@ describe('the story panel', () => {
       act(() => new Promise<void>((resolve) => setTimeout(resolve, 900)));
     await fill('Due date', '0202-01-31');
     await pause();
-    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
     await fill('Due date', '2099-01-31');
     expect(document.querySelector('.story-panel')?.textContent).toContain(
       '2099',
     );
-    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
     await pause();
-    expect(requirements.setSchedule).toHaveBeenCalledTimes(1);
-    expect(requirements.setSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'story-1' }),
+    expect(requirements.updateItem).toHaveBeenCalledTimes(1);
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
       { dueDate: '2099-01-31' },
     );
   });
@@ -389,12 +403,13 @@ describe('the story panel', () => {
     await settle(() => cardIn('To do')!.click());
     act(() => field('Due date').focus());
     await fill('Due date', '2027-01-31');
-    expect(requirements.setSchedule).not.toHaveBeenCalled();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
     await settle(() => {
       document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     });
-    expect(requirements.setSchedule).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'story-1' }),
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
       { dueDate: '2027-01-31' },
     );
     expect(document.querySelector('.story-panel')).toBeNull();
@@ -797,14 +812,18 @@ describe('rows and folded columns', () => {
       false,
     );
     await settle(() => drag(cell('Nobody yet, In QA'), 'drop'));
-    expect(repo.updateCard).not.toHaveBeenCalled();
+    expect(requirements.updateItem).not.toHaveBeenCalled();
 
-    repo.updateCard.mockResolvedValue(people());
+    repo.get.mockResolvedValue(people());
     await settle(() => drag(cell('@ana-qa, In QA'), 'drop'));
-    expect(repo.updateCard).toHaveBeenCalledWith('dp-1', 'story-1', {
-      columnId: 'in_qa',
-      expectedRowVersion: 4,
-    });
+    expect(requirements.updateItem).toHaveBeenCalledWith(
+      'feature-1',
+      'story-1',
+      {
+        columnId: 'in_qa',
+        expectedRowVersion: 4,
+      },
+    );
   });
 
   it('folds a row away', async () => {
@@ -823,10 +842,10 @@ describe('rows and folded columns', () => {
     expect(window.localStorage.getItem('alphaci.board.folded')).toBe(
       'dp-1:in_qa',
     );
-    repo.updateCard.mockResolvedValue(projectBoard());
+    repo.get.mockResolvedValue(projectBoard());
     drag(cardIn('To do')!, 'dragstart');
     await settle(() => drag(column('In QA'), 'drop'));
-    expect(repo.updateCard).toHaveBeenCalled();
+    expect(requirements.updateItem).toHaveBeenCalled();
     await settle(() => button('Unfold In QA, 0 stories').click());
     expect(button('Fold In QA')).toBeDefined();
   });

@@ -1049,23 +1049,25 @@ class QaMockBackend {
     };
   }
 
-  private updateBoardCard(
-    folderId: string,
+  private updateStory(
+    requirementId: string,
     itemId: string,
     body: Record<string, unknown>,
   ): ApiReply {
-    const card = this.projectBoard(folderId).cards.find(
-      ({ id }) => id === itemId,
-    );
-    if (!card) throw this.coded(404, 'BOARD_CARD_NOT_FOUND', 'No such story');
+    if (this.qaCapability === 'absent') return this.absent();
+    const row = this.requireRequirement(requirementId);
+    const item = row.items.find(({ id }) => id === itemId);
+    if (!item) throw nestError(404, 'Requirement item not found');
     const column = this.boardColumns.find(({ id }) => id === body.columnId);
     if (column) {
-      if (!canDrop(card, column))
+      if (!canDrop(this.boardCard(row, item), column))
         throw this.coded(403, 'BOARD_MOVE_FORBIDDEN', 'Not allowed');
-      this.setProgress(card.requirementId, itemId, {
+      this.setProgress(requirementId, itemId, {
         progress: column.stage === 'in_qa' ? 'done' : column.stage,
         expectedRowVersion: body.expectedRowVersion,
       });
+    } else if (body.progress) {
+      this.setProgress(requirementId, itemId, body);
     }
     this.boardPlaces.set(itemId, {
       ...this.boardPlaces.get(itemId),
@@ -1078,7 +1080,7 @@ class QaMockBackend {
           }
         : {}),
     });
-    return { body: this.projectBoard(folderId) };
+    return { body: this.requirementItemWire(item) };
   }
 
   private saveBoardColumns(
@@ -1801,11 +1803,6 @@ class QaMockBackend {
         (m) => ({ body: this.projectBoard(m[1]) }),
       ],
       [
-        'PATCH',
-        new RegExp(`^/delivery-projects/${P}/board/cards/${P}$`),
-        (m, req) => this.updateBoardCard(m[1], m[2], req.body),
-      ],
-      [
         'PUT',
         new RegExp(`^/delivery-projects/${P}/board/columns$`),
         (m, req) => this.saveBoardColumns(m[1], req.body),
@@ -1948,8 +1945,8 @@ class QaMockBackend {
       ],
       [
         'PATCH',
-        new RegExp(`^/requirements/${P}/items/${P}/progress$`),
-        (m, req) => this.setProgress(m[1], m[2], req.body),
+        new RegExp(`^/requirements/${P}/items/${P}$`),
+        (m, req) => this.updateStory(m[1], m[2], req.body),
       ],
       [
         'GET',
@@ -3646,8 +3643,10 @@ async function developerMovesProgress({
     'the story in the list',
   );
   assert.deepEqual(
-    onlyCall(backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/), 'story move')
-      .body,
+    onlyCall(
+      backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+      'story move',
+    ).body,
     { columnId: 'in_qa', expectedRowVersion: 1 },
   );
 }
@@ -3918,8 +3917,10 @@ async function developerRequestsRetest({
     'the story back with QA',
   );
   assert.deepEqual(
-    onlyCall(backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/), 'story move')
-      .body,
+    onlyCall(
+      backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+      'story move',
+    ).body,
     { columnId: 'in_qa', expectedRowVersion: 2 },
   );
   assert.equal(
@@ -4941,7 +4942,7 @@ async function developerMovesOnBoard({
   await card.dragTo(boardColumn(page, 'In QA'));
   await expectText(boardColumn(page, 'In QA'), story, 'the story in In QA');
   const move = onlyCall(
-    backend.callsTo('PATCH', /\/board\/cards\/[^/]+$/),
+    backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
     'board move',
   );
   assert.deepEqual(move.body, { columnId: 'in_qa', expectedRowVersion: 1 });
