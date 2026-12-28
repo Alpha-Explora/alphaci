@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 265 current API routes."
+description: "Generated inventory of the 267 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **265 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **267 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -43,6 +43,7 @@ The current compiled API exposes **265 routes** under the global `/api/v1` prefi
 - `GET /api/v1/admin/access-log`
 - `GET /api/v1/admin/admins`
 - `GET /api/v1/admin/feedback`
+- `GET /api/v1/admin/notification-switch`
 - `GET /api/v1/admin/users`
 - `GET /api/v1/admin/users/{id}`
 - `GET /api/v1/admin/users/{id}/errors`
@@ -277,6 +278,7 @@ The current compiled API exposes **265 routes** under the global `/api/v1` prefi
 - `POST /api/v1/workspaces/{workspaceId}/onprem-certificates`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-host-enrollments`
 - `POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke`
+- `PUT /api/v1/admin/notification-switch`
 - `PUT /api/v1/ci/releases/{releaseId}/manifest`
 - `PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns`
 - `PUT /api/v1/delivery-projects/{deliveryProjectId}/dev-lead`

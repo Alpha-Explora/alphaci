@@ -9,17 +9,23 @@ import {
 } from '@nestjs/common';
 import {
   defer,
-  distinctUntilChanged,
   exhaustMap,
+  filter,
   finalize,
   map,
   shareReplay,
+  tap,
   timer,
   Subject,
   takeUntil,
   type Observable,
 } from 'rxjs';
-import { NotificationsService } from './notifications.service';
+import {
+  NotificationsService,
+  type NotificationsChange,
+} from './notifications.service';
+
+export const NOTIFICATION_CHECK_MS = 5_000;
 
 interface Reader {
   stream: Observable<MessageEvent>;
@@ -41,24 +47,7 @@ export class NotificationStreamService implements OnModuleDestroy {
           throw new ServiceUnavailableException(
             'Notification streams are busy',
           );
-        reader = {
-          subscribers: 0,
-          stream: timer(0, 1000).pipe(
-            exhaustMap(() => this.notifications.listForUser(userId)),
-            distinctUntilChanged(
-              (previous, next) =>
-                JSON.stringify(previous) === JSON.stringify(next),
-            ),
-            map((notifications) => ({
-              data: {
-                kind: 'snapshot',
-                userId,
-                notifications,
-              } satisfies NotificationStreamSnapshot,
-            })),
-            shareReplay({ bufferSize: 1, refCount: true }),
-          ),
-        };
+        reader = { subscribers: 0, stream: this.changes(userId) };
         this.readers.set(userId, reader);
       }
       if (reader.subscribers >= 5)
@@ -81,5 +70,24 @@ export class NotificationStreamService implements OnModuleDestroy {
   onModuleDestroy(): void {
     this.shutdown.next();
     this.shutdown.complete();
+  }
+
+  private changes(userId: string): Observable<MessageEvent> {
+    let seen: string | null = null;
+    return timer(0, NOTIFICATION_CHECK_MS).pipe(
+      exhaustMap(() => this.notifications.changeSince(userId, seen)),
+      filter((change): change is NotificationsChange => change !== null),
+      tap(({ marker }) => {
+        seen = marker;
+      }),
+      map(({ notifications }) => ({
+        data: {
+          kind: 'snapshot',
+          userId,
+          notifications,
+        } satisfies NotificationStreamSnapshot,
+      })),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
   }
 }

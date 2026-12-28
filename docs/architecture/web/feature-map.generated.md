@@ -16,7 +16,7 @@ Feature domains are UI ownership boundaries. They consume backend bounded contex
 
 | Feature domain | Backend context | Current responsibility | Source files |
 |---|---|---|---:|
-| `admin` | `identity-access` | platform administration, user review, and feedback | 16 |
+| `admin` | `identity-access` | platform administration, user review, and feedback | 19 |
 | `auth` | `identity-access` | sign-in, callback, and session presentation | 19 |
 | `capabilities` | `identity-access` | compatibility capability consumption from /api/v1/capabilities | 6 |
 | `checklists` | `projects` | team QA checklists and test suites, the project Checklists tab, QA Studio verification runs and evidence, PO Studio acceptance, iterations, QA reports, and the Overview "Returned by QA" card | 211 |

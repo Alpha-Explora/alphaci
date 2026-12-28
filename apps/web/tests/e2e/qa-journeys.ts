@@ -34,6 +34,7 @@ import type {
 } from '../../src/features/teams/project-folders/model/project-folder-types';
 import type { ProjectFolderWire } from '../../src/features/projects/detail/model/project-folder-types';
 import type { NotificationsListResponse } from '../../src/features/notifications/model/notifications-types';
+import type { NotificationSwitch } from '../../src/features/admin/model/admin-types';
 import type { WorkspacesMeResponse } from '../../src/features/workspace/selection/model/workspace-types';
 import type {
   ChecklistTargetPersona,
@@ -1867,6 +1868,19 @@ class QaMockBackend {
       ],
       [
         'GET',
+        /^\/admin\/notification-switch$/,
+        () => ({ body: this.notificationSwitch() }),
+      ],
+      [
+        'PUT',
+        /^\/admin\/notification-switch$/,
+        (_m, req) => {
+          this.notificationsOn = (req.body as { enabled: boolean }).enabled;
+          return { body: this.notificationSwitch() };
+        },
+      ],
+      [
+        'GET',
         /^\/deployment-providers$/,
         () => ({
           body: {
@@ -2789,6 +2803,16 @@ class QaMockBackend {
 
   devLeadId: string | null = null;
   stalePipelineId: string | null = null;
+  notificationsOn = false;
+
+  private notificationSwitch(): NotificationSwitch {
+    return {
+      available: true,
+      enabled: this.notificationsOn,
+      changedAt: ago(60 * MINUTE),
+      changedBy: PEOPLE.admin.login,
+    };
+  }
   private featureReview: PullRequestReview['state'] = 'waiting';
   private featureNote: string | null = null;
 
@@ -4437,6 +4461,27 @@ async function leadFindsBrokenPipeline({ page, baseUrl }: JourneyContext) {
   await shot(page, 'health-settings');
 }
 
+async function adminSwitchesNotifications({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await page.goto(`${baseUrl}/admin/system`, {
+    waitUntil: 'domcontentloaded',
+  });
+  const control = page.getByRole('switch', { name: 'Notifications' });
+  await visible(control, 'the Notifications switch');
+  assert.equal(await control.getAttribute('aria-checked'), 'false');
+  await shot(page, 'system-off');
+  await control.click();
+  await eventually(
+    'the switch to be on',
+    async () => (await control.getAttribute('aria-checked')) === 'true',
+  );
+  assert.equal(backend.notificationsOn, true);
+  await shot(page, 'system-on');
+}
+
 async function leadSwitchesRepositories({
   page,
   backend,
@@ -5813,6 +5858,12 @@ export const JOURNEYS: Journey[] = [
       return backend;
     },
     run: leadFindsBrokenPipeline,
+  },
+  {
+    id: 'y',
+    title: 'Admin: turns notifications on for everyone from the System page',
+    backend: () => new QaMockBackend('admin'),
+    run: adminSwitchesNotifications,
   },
 ];
 

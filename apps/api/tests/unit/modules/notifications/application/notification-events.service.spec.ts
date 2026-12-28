@@ -6,13 +6,11 @@ describe('NotificationEventsService', () => {
     getPreferences: jest.fn(),
     createForUser: jest.fn(),
   } as unknown as jest.Mocked<NotificationsRepository>;
-  const capabilityResolver = { deployment: jest.fn() };
+  const notificationSwitch = { isOn: jest.fn() };
 
   beforeEach(() => {
     jest.resetAllMocks();
-    capabilityResolver.deployment.mockReturnValue(
-      new Set(['platform.notifications']),
-    );
+    notificationSwitch.isOn.mockResolvedValue(true);
     repository.getPreferences.mockResolvedValue({
       userId: 'user-1',
       inAppEnabled: true,
@@ -22,10 +20,10 @@ describe('NotificationEventsService', () => {
   });
 
   it('does not create notifications when disabled', async () => {
-    capabilityResolver.deployment.mockReturnValueOnce(new Set());
+    notificationSwitch.isOn.mockResolvedValueOnce(false);
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver,
+      notificationSwitch as never,
     );
 
     await service.record({
@@ -48,7 +46,7 @@ describe('NotificationEventsService', () => {
     });
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver,
+      notificationSwitch as never,
     );
 
     await service.record({
@@ -64,7 +62,7 @@ describe('NotificationEventsService', () => {
   it('creates notifications when enabled', async () => {
     const service = new NotificationEventsService(
       repository,
-      capabilityResolver,
+      notificationSwitch as never,
     );
 
     await service.record({

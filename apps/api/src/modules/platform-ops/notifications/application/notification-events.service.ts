@@ -1,10 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
-import {
-  DEPLOYMENT_CAPABILITY_RESOLVER,
-  type CapabilityResolverPort,
-} from '#kernel/composition/capability-resolver.port.js';
 import { NotificationsRepository } from '../infrastructure/notifications.repository';
+import { NotificationSwitchService } from './notification-switch.service';
 
 export interface NotificationEventInput {
   userId: string;
@@ -20,12 +17,11 @@ export interface NotificationEventInput {
 export class NotificationEventsService {
   constructor(
     private readonly repository: NotificationsRepository,
-    @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
-    private readonly capabilityResolver: CapabilityResolverPort,
+    private readonly notificationSwitch: NotificationSwitchService,
   ) {}
 
   async record(input: NotificationEventInput): Promise<void> {
-    if (!this.capabilityResolver.deployment().has('platform.notifications')) {
+    if (!(await this.notificationSwitch.isOn())) {
       return;
     }
 

@@ -91,6 +91,8 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'listFeedback', method: 'GET' },
         { handler: 'triageFeedback', method: 'PATCH' },
         { handler: 'getAccessLog', method: 'GET' },
+        { handler: 'getNotificationSwitch', method: 'GET' },
+        { handler: 'setNotificationSwitch', method: 'PUT' },
       ],
     },
     'src/modules/identity-access/auth/api/auth.controller.ts': {
