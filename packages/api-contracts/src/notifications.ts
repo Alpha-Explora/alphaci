@@ -32,3 +32,10 @@ export interface NotificationStreamSnapshot {
   userId: string;
   notifications: NotificationsResponse;
 }
+
+export interface NotificationSwitch {
+  available: boolean;
+  enabled: boolean;
+  changedAt: string | null;
+  changedBy: string | null;
+}

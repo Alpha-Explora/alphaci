@@ -49,6 +49,23 @@ export class NotificationsRepository {
     return result.rows[0]?.enabled !== false;
   }
 
+  async changeMarker(userId: string): Promise<string | null> {
+    const result = await this.databaseService.query<{ marker: string | null }>(
+      `
+        SELECT CASE
+          WHEN COALESCE((SELECT in_app_enabled FROM notifications.notification_preferences WHERE user_id = $1), TRUE)
+          THEN (
+            SELECT concat_ws('|', count(*), count(read_at), max(created_at))
+            FROM notifications.notifications
+            WHERE user_id = $1
+          )
+        END AS marker;
+      `,
+      [userId],
+    );
+    return result.rows[0]?.marker ?? null;
+  }
+
   async listForUser(userId: string): Promise<NotificationsResponse> {
     const result = await this.databaseService.query<NotificationRow>(
       `

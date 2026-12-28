@@ -2,7 +2,9 @@ import {
   getAdminFeedback,
   getAdminUser,
   getAdminUsers,
+  getNotificationSwitch,
   resetUserAppRoleToGithub,
+  setNotificationSwitch,
   setUserAppRole,
   setUserSpecialAccess,
   triageAdminFeedback,
@@ -15,6 +17,7 @@ import type {
   AppRole,
   FeedbackRecord,
   FeedbackStatus,
+  NotificationSwitch,
 } from '../model/admin-types';
 
 const USERS_LIMIT = 50;
@@ -46,5 +49,13 @@ export const adminRepository = {
 
   triageFeedback(id: string, status: FeedbackStatus): Promise<FeedbackRecord> {
     return triageAdminFeedback(id, { status });
+  },
+
+  notificationSwitch(): Promise<NotificationSwitch> {
+    return getNotificationSwitch();
+  },
+
+  setNotifications(enabled: boolean): Promise<NotificationSwitch> {
+    return setNotificationSwitch(enabled);
   },
 };

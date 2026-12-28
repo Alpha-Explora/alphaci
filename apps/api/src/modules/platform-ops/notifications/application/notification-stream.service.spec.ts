@@ -11,7 +11,7 @@ describe('recipient notification streams', () => {
 
   it('completes active streams and releases polling timers during shutdown', () => {
     const hub = new NotificationStreamService({
-      listForUser: jest.fn(),
+      changeSince: jest.fn().mockResolvedValue(null),
     } as unknown as NotificationsService);
     const complete = jest.fn();
     hub.open('recipient').subscribe({ complete });
@@ -20,12 +20,14 @@ describe('recipient notification streams', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
-  it('shares reads for two tabs and emits a changed read state immediately on the next tick', async () => {
-    const listForUser = jest
-      .fn()
-      .mockResolvedValue({ enabled: true, items: [], unreadCount: 1 });
+  it('shares checks for two tabs, every 5 seconds, and sends only what changed', async () => {
+    const changed = (marker: string, unreadCount: number) => ({
+      marker,
+      notifications: { enabled: true, items: [], unreadCount },
+    });
+    const changeSince = jest.fn().mockResolvedValue(changed('one', 1));
     const hub = new NotificationStreamService({
-      listForUser,
+      changeSince,
     } as unknown as NotificationsService);
     const first = jest.fn();
     const second = jest.fn();
@@ -33,32 +35,39 @@ describe('recipient notification streams', () => {
     const b = hub.open('recipient').subscribe(second);
     jest.advanceTimersByTime(0);
     await flush();
-    expect(listForUser).toHaveBeenCalledTimes(1);
+    expect(changeSince.mock.calls).toEqual([['recipient', null]]);
     expect(first.mock.calls[0]?.[0].data.userId).toBe('recipient');
     expect(second).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(1000);
+    changeSince.mockResolvedValue(null);
+    jest.advanceTimersByTime(4999);
+    expect(changeSince).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
     await flush();
+    expect(changeSince).toHaveBeenLastCalledWith('recipient', 'one');
     expect(first).toHaveBeenCalledTimes(1);
-    listForUser.mockResolvedValue({ enabled: true, items: [], unreadCount: 0 });
-    jest.advanceTimersByTime(1000);
+    changeSince.mockResolvedValue(changed('two', 0));
+    jest.advanceTimersByTime(5000);
     await flush();
     expect(first).toHaveBeenCalledTimes(2);
     a.unsubscribe();
     b.unsubscribe();
-    const calls = listForUser.mock.calls.length;
-    jest.advanceTimersByTime(10000);
+    const calls = changeSince.mock.calls.length;
+    jest.advanceTimersByTime(20000);
     await flush();
-    expect(listForUser).toHaveBeenCalledTimes(calls);
+    expect(changeSince).toHaveBeenCalledTimes(calls);
   });
 
   it('keeps independent recipient readers and bounds connections', async () => {
-    const listForUser = jest.fn().mockImplementation(async (id: string) => ({
-      enabled: true,
-      unreadCount: id === 'a' ? 1 : 9,
-      items: [],
+    const changeSince = jest.fn().mockImplementation(async (id: string) => ({
+      marker: id,
+      notifications: {
+        enabled: true,
+        unreadCount: id === 'a' ? 1 : 9,
+        items: [],
+      },
     }));
     const hub = new NotificationStreamService({
-      listForUser,
+      changeSince,
     } as unknown as NotificationsService);
     const receiveA = jest.fn();
     const receiveB = jest.fn();

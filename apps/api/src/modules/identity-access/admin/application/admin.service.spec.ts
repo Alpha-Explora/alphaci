@@ -38,7 +38,9 @@ function build(options: {
   } as unknown as PlatformAdminsRepository;
 
   const adminRepository = {
-    findUserById: jest.fn(() => Promise.resolve({ id: TARGET })),
+    findUserById: jest.fn(() =>
+      Promise.resolve({ id: TARGET, login: 'target' }),
+    ),
     listUsers: jest.fn(() =>
       Promise.resolve([{ id: TARGET, login: 'target', special_access: [] }]),
     ),
@@ -69,18 +71,29 @@ function build(options: {
     listActorEvents: jest.fn(() => Promise.resolve([])),
     listEventsByCodePrefix: jest.fn(() => Promise.resolve([])),
   };
+  const recordAlwaysOn = jest.fn(() => Promise.resolve());
+  const notificationSwitch = {
+    read: jest.fn(),
+    set: jest.fn((enabled: boolean) =>
+      Promise.resolve({
+        available: true,
+        enabled,
+        changedAt: null,
+        changedBy: null,
+      }),
+    ),
+  };
 
   const service = new AdminService(
     adminRepository,
     platformAdminsRepository,
-    {
-      recordAlwaysOn: jest.fn(() => Promise.resolve()),
-    },
+    { recordAlwaysOn },
     {} as unknown as FeedbackService,
     projectFootprint as never,
     pipelineFootprint,
     subscriptions,
     activityLog,
+    notificationSwitch,
   );
 
   return {
@@ -91,8 +104,39 @@ function build(options: {
     projectFootprint,
     pipelineFootprint,
     activityLog,
+    recordAlwaysOn,
+    notificationSwitch,
   };
 }
+
+describe('AdminService notification switch', () => {
+  it('turns notifications off under the name of the admin, and records it', async () => {
+    const { service, notificationSwitch, recordAlwaysOn } = build({});
+
+    await expect(
+      service.setNotificationSwitch(SUPER, false),
+    ).resolves.toMatchObject({ enabled: false });
+    expect(notificationSwitch.set).toHaveBeenCalledWith(false, {
+      id: SUPER,
+      login: 'target',
+    });
+    expect(recordAlwaysOn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: SUPER,
+        eventCode: 'admin.notifications.switched',
+        metadata: { enabled: false },
+      }),
+    );
+  });
+
+  it('records nothing when the server refuses the change', async () => {
+    const { service, notificationSwitch, recordAlwaysOn } = build({});
+    notificationSwitch.set.mockRejectedValueOnce(new Error('off on server'));
+
+    await expect(service.setNotificationSwitch(SUPER, true)).rejects.toThrow();
+    expect(recordAlwaysOn).not.toHaveBeenCalled();
+  });
+});
 
 describe('AdminService user footprint', () => {
   it('counts projects and failed runs through the owning contexts', async () => {

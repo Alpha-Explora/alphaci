@@ -40,6 +40,12 @@ export function AdminHeader() {
           >
             Feedback
           </Link>
+          <Link
+            href="/admin/system"
+            style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
+          >
+            System
+          </Link>
         </nav>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

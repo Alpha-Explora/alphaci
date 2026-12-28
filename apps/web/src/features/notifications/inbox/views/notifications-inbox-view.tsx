@@ -260,9 +260,7 @@ function InboxState({
     return (
       <div className="settings-card">
         <div className="settings-section-body">
-          <p className="inbox-state-copy">
-            Notifications are not enabled for this deployment.
-          </p>
+          <p className="inbox-state-copy">Notifications are turned off.</p>
         </div>
       </div>
     );

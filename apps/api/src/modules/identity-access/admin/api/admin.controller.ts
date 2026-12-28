@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UnauthorizedException,
@@ -24,6 +25,7 @@ import { AdminService } from '../application/admin.service';
 import { GrantRoleDto } from './dto/grant-role.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { SetAppRoleDto } from './dto/set-app-role.dto';
+import { SetNotificationSwitchDto } from './dto/set-notification-switch.dto';
 import { SetSpecialAccessDto } from './dto/set-special-access.dto';
 import { PlatformAdminGuard } from './guards/platform-admin.guard';
 import { SuperAdminGuard } from './guards/super-admin.guard';
@@ -133,6 +135,22 @@ export class AdminController {
   @Get('access-log')
   getAccessLog(@Req() req: Request) {
     return this.adminService.getAccessLog(this.actorId(req));
+  }
+
+  @Get('notification-switch')
+  getNotificationSwitch() {
+    return this.adminService.getNotificationSwitch();
+  }
+
+  @Put('notification-switch')
+  setNotificationSwitch(
+    @Req() req: Request,
+    @Body() dto: SetNotificationSwitchDto,
+  ) {
+    return this.adminService.setNotificationSwitch(
+      this.actorId(req),
+      dto.enabled,
+    );
   }
 
   private actorId(req: Request): string {

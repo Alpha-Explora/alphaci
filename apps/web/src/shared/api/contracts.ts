@@ -394,6 +394,7 @@ export type {
   NotificationsListResponse,
   NotificationsResponse,
   NotificationStreamSnapshot,
+  NotificationSwitch,
   BoardCard,
   BoardColor,
   BoardColumn,

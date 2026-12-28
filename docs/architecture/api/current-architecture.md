@@ -137,14 +137,14 @@ Both runners discover all owner directories and sort timestamp-prefixed migratio
 Three consumers claim rows with short leases and `FOR UPDATE SKIP LOCKED`, so they never deliver one row twice at the same time:
 
 - `OutboxRelayWorker` runs inside the API every `OUTBOX_RELAY_INTERVAL_MS` (default 15 seconds; `0` turns it off). It delivers audit and notification topics, and hierarchy topics only when `HIERARCHY_GITHUB_SYNC_MODE=live`.
-- `NotificationRelayWorker` runs inside the API every `NOTIFICATION_RELAY_INTERVAL_MS` (default 1 second, bounded 250 ms to 60 seconds) and delivers notification topics only. It is off when `OUTBOX_RELAY_INTERVAL_MS=0`.
+- `NotificationRelayWorker` runs inside the API every `NOTIFICATION_RELAY_INTERVAL_MS` (default 5 seconds, bounded 250 ms to 60 seconds) and delivers notification topics only. It is off when `OUTBOX_RELAY_INTERVAL_MS=0`, and waits while an admin has notifications turned off.
 - The compiled `scripts/process-outbox.cjs` entrypoint drains every registered topic. The managed deployment schedules it as a Render cron in `render.yaml`. It refuses to start unless `HIERARCHY_GITHUB_SYNC_MODE` is `live` or `stub`.
 
 The relay rejects a lease that is not longer than its handler timeout. Users receive their notifications through a server-sent event stream that reads the notification table, so delivery does not depend on which instance relayed the event. See the [event map](/architecture/api/events-map.generated.md).
 
 ## API surface
 
-The current compiled API route inventory contains 265 routes under `/api/v1`. The [route map](/architecture/api/route-map.generated.md) is generated from the checked-in route reference and is protected by the route inventory test.
+The current compiled API route inventory contains 267 routes under `/api/v1`. The [route map](/architecture/api/route-map.generated.md) is generated from the checked-in route reference and is protected by the route inventory test.
 
 ## Verification
 

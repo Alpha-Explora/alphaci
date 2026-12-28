@@ -21,10 +21,18 @@ Adding a member grants access immediately and queues `hierarchy.group.member_add
 
 1. The schema comes from `supabase/migrations/platform-ops/20261019110735_workspace_member_live_notifications.sql`, applied with the rest of the tree ([database migrations](../runbooks/runbook-database-migrations.md)).
 2. Set `NOTIFICATIONS_ENABLED=true` on the backend. The backend defaults it to false. The self-hosted appliance's `alphaci.env` sets it, with `WORKSPACES_ENABLED=true`, from `alphaci-ctl init` and `alphaci.env.example`; an install from before those lines needs both added, then `docker compose up -d`. Confirm `/api/v1/capabilities` reports notifications enabled.
-3. Leave the relay timers on. `NOTIFICATION_RELAY_INTERVAL_MS` (default 1000, clamped to 250–60000) runs a pass that claims only notification events; `0` turns that pass off. `OUTBOX_RELAY_INTERVAL_MS=0` turns off both automatic workers. See the [outbox relay runbook](../runbooks/runbook-outbox-relay.md).
+3. Leave the relay timers on. `NOTIFICATION_RELAY_INTERVAL_MS` (default 5000, clamped to 250–60000) runs a pass that claims only notification events; `0` turns that pass off. `OUTBOX_RELAY_INTERVAL_MS=0` turns off both automatic workers. See the [outbox relay runbook](../runbooks/runbook-outbox-relay.md).
 4. The ingress must pass `text/event-stream` responses through without buffering. The appliance's Caddy does. Use the same allowed origins and credentialed cookies as the deployment-log streams.
 
-Delivery targets three seconds with a healthy database and no backlog. The `platform.notifications` capability and the recipient's `inAppEnabled` preference apply. Data is scoped to the signed-in user. Each backend instance allows five streams per recipient, shares one one-second reader per recipient, checks the session and sends a keep-alive every 15 seconds, and ends a stream after five minutes so it reconnects through the authentication guards.
+Delivery targets ten seconds with a healthy database and no backlog. The `platform.notifications` capability and the recipient's `inAppEnabled` preference apply. Data is scoped to the signed-in user. Each backend instance allows five streams per recipient, shares one reader per recipient, checks the session and sends a keep-alive every 15 seconds, and ends a stream after five minutes so it reconnects through the authentication guards.
+
+Every five seconds the reader asks one row for the count, the read count and the newest time of the recipient's notifications. It loads the list only when that row changed. The web app closes its stream while its tab is hidden and opens it again when the tab is shown.
+
+## Turn off for everyone
+
+An admin turns notifications on or off on the System page of the Admin console (`GET` and `PUT /api/v1/admin/notification-switch`). The choice is one row in `notifications.notification_switch`, created by `supabase/migrations/platform-ops/20261228010000_notification_switch.sql`. Apply it before the backend that reads it. No row means on. The instance that takes the change applies it at once, and the others within 30 seconds. Every change is in the admin access log as `admin.notifications.switched`.
+
+While it is off, streams and the Inbox say that notifications are turned off, and requested notifications are dropped. `NOTIFICATIONS_ENABLED` stays the master setting: unless it is `true`, the page cannot turn notifications on.
 
 ## Verification
 

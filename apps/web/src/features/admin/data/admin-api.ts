@@ -5,6 +5,7 @@ import type {
   AppRoleSource,
   FeedbackRecord,
   FeedbackStatus,
+  NotificationSwitch,
   SpecialAccessResponse,
 } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
@@ -22,6 +23,7 @@ export type {
   FeedbackCategory,
   FeedbackRecord,
   FeedbackStatus,
+  NotificationSwitch,
 } from '@/shared/api/contracts';
 
 export const APP_ROLE_LABELS: Record<AppRole, string> = {
@@ -83,5 +85,18 @@ export async function triageAdminFeedback(
   return request<FeedbackRecord>(`/admin/feedback/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
+  });
+}
+
+export function getNotificationSwitch(): Promise<NotificationSwitch> {
+  return request<NotificationSwitch>('/admin/notification-switch');
+}
+
+export function setNotificationSwitch(
+  enabled: boolean,
+): Promise<NotificationSwitch> {
+  return request<NotificationSwitch>('/admin/notification-switch', {
+    method: 'PUT',
+    body: JSON.stringify({ enabled }),
   });
 }
