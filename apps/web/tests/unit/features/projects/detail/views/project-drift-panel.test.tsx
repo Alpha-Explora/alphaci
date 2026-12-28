@@ -118,6 +118,18 @@ describe('ProjectDriftPanel', () => {
     expect(text()).toContain(CI_FINDING.message);
   });
 
+  it('says a check is incomplete, in place of a clean result', async () => {
+    repo.drift.mockResolvedValue(found([]));
+    repo.runDrift.mockResolvedValue({ ...found([]), incomplete: true });
+
+    await render('lead');
+    expect(text()).toContain('No problems found.');
+    await click(button('Run check') as HTMLButtonElement);
+
+    expect(text()).toContain('This check is incomplete.');
+    expect(text()).not.toContain('No problems found.');
+  });
+
   it('names the base branch the finding was raised on in the confirmation', async () => {
     repo.drift.mockResolvedValue(
       found([
@@ -170,7 +182,7 @@ describe('ProjectDriftPanel', () => {
     expect(links()).toEqual([]);
     await click(button('Open pull request #42') as HTMLButtonElement);
     expect(onOpenPullRequest).toHaveBeenCalledWith(42);
-    expect(text()).toContain('No active findings.');
+    expect(text()).toContain('No problems found.');
   });
 
   it('shows no pull request link when the repair found nothing to change', async () => {

@@ -6,6 +6,7 @@ export type { ProjectStatus } from './model/projects-types';
 export type * from './detail/data/projects-api';
 export type * from './detail/data/project-workspace-api';
 export type * from './detail/data/usage-api';
+export { driftFindingTitle } from './detail/model/drift-finding-rules';
 
 export type {
   DeploymentTarget,

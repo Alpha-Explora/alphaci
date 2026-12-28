@@ -17,6 +17,7 @@ import {
   FOLDERS,
   LOYALTY,
   PAY,
+  PROVISIONED,
   RUNS,
   SHOP,
   requirementSummary,
@@ -24,6 +25,7 @@ import {
 } from '../home-persona-fixtures';
 
 const NO_PRODUCTION = { mode: 'full' as const, ready: [], open: [] };
+const NO_REPOSITORIES = { folders: [], projects: [] };
 
 describe('nextSteps', () => {
   const attention = (reasons: string[]) => ({
@@ -34,6 +36,7 @@ describe('nextSteps', () => {
   });
   const steps = (reasons: string[]) =>
     nextSteps({
+      ...NO_REPOSITORIES,
       branchHealth: [],
       production: NO_PRODUCTION,
       needsAttention: [attention(reasons)],
@@ -54,6 +57,7 @@ describe('nextSteps', () => {
 
   it('names every failing branch of a repository once', () => {
     const [step, ...rest] = nextSteps({
+      ...NO_REPOSITORIES,
       branchHealth: [
         {
           repoFullName: 'acme/api',
@@ -72,6 +76,30 @@ describe('nextSteps', () => {
       summary: 'dev and uat failed',
       detail: 'The latest run on dev and uat failed · Last 3 runs failed',
       href: '/runs',
+    });
+  });
+
+  it('sends a repository with a health problem to its findings, and leaves out healthy and unfiled ones', () => {
+    const [healthy, broken, unfiled] = PROVISIONED;
+    const problem = { healthProblems: ['ci_api_url_stale'] };
+    const [step, ...rest] = nextSteps({
+      branchHealth: [],
+      production: NO_PRODUCTION,
+      needsAttention: [],
+      groupId: 'ws-1',
+      folders: FOLDERS,
+      projects: [
+        { ...healthy!, id: 'p-shop-be' },
+        { ...broken!, id: 'p-shop-fe', ...problem },
+        { ...unfiled!, id: 'p-elsewhere', ...problem },
+      ],
+    });
+    expect(rest).toEqual([]);
+    expect(step).toMatchObject({
+      kind: 'health',
+      title: 'shop-fe',
+      summary: 'CI points at an old AlphaCI address',
+      href: '/projects/p-shop-fe#settings',
     });
   });
 });

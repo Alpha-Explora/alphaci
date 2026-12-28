@@ -23,6 +23,7 @@ import {
 
 const STEP_KINDS: Readonly<Record<NextStep['kind'], HomeStage>> = {
   failing: { label: 'Failing', tone: 'danger' },
+  health: { label: 'Needs repair', tone: 'danger' },
   ship: { label: 'Ready to ship', tone: 'ok' },
   setup: { label: 'Setup', tone: 'warn' },
 };

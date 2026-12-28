@@ -1,11 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import './project-drift-panel.css';
+
+import { useState, type ReactNode } from 'react';
 
 import type {
   AppRole,
   ProjectDriftFinding,
   ProjectDriftRepairAction,
+  ProjectDriftResponse,
 } from '@/shared/api/contracts';
 import { apiErrorReason } from '../model/api-error-reason';
 import {
@@ -17,6 +20,7 @@ import {
   driftRepairBaseBranch,
   driftRepairMessage,
   driftRepairActionFor,
+  driftSeverityLabel,
 } from '../model/drift-finding-rules';
 import { useProjectDriftViewModel } from '../view-models/use-project-drift-view-model';
 
@@ -73,59 +77,44 @@ export function ProjectDriftPanel({
   }
 
   return (
-    <section
-      className="glass-panel"
-      aria-label="Health findings"
-      style={{
-        padding: '1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '0.85rem',
-      }}
-    >
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div>
-          <h4 style={{ margin: 0, fontSize: '0.95rem' }}>Health findings</h4>
-          <p className="env-empty-state" style={{ margin: '0.25rem 0 0' }}>
-            Checked against the repository&apos;s CI workflows on each pipeline
-            branch.
-          </p>
-        </div>
+    <section className="health-findings" aria-label="Health findings">
+      <header className="health-findings__row">
+        <p className="health-findings__text">
+          <strong>Health findings</strong>
+          <span>Checked automatically every 6 hours.</span>
+        </p>
         <button
           className="ghost-button"
           type="button"
           disabled={vm.status !== 'idle'}
           onClick={() => void vm.check()}
-          style={{
-            minHeight: '2rem',
-            padding: '0.35rem 0.85rem',
-            fontSize: '0.78rem',
-          }}
         >
           {vm.status === 'checking' ? 'Checking...' : 'Run check'}
         </button>
       </header>
       {notice ? (
-        <p className="env-empty-state" role="status" style={{ margin: 0 }}>
-          {notice.text}
-          <RepairPullRequest
-            number={notice.pullRequest}
-            onOpen={onOpenPullRequest}
-          />
-        </p>
+        <div className="health-findings__row">
+          <p className="health-findings__note" role="status">
+            {notice.text}
+            <RepairPullRequest
+              number={notice.pullRequest}
+              onOpen={onOpenPullRequest}
+            />
+          </p>
+        </div>
       ) : null}
       {vm.error ? (
-        <p className="error-text" style={{ margin: 0 }}>
-          {vm.error}
-        </p>
+        <div className="health-findings__row">
+          <p className="error-text health-findings__note">{vm.error}</p>
+        </div>
+      ) : null}
+      {vm.response?.incomplete ? (
+        <div className="health-findings__row">
+          <p className="health-findings__note" role="status">
+            This check is incomplete. AlphaCI could not read the pipeline on
+            every branch.
+          </p>
+        </div>
       ) : null}
       <FindingsBody
         appRole={appRole}
@@ -151,7 +140,7 @@ function FindingsBody({
   error: string | null;
   pending: PendingRepair;
   repairingId: string | null;
-  response: { enabled: boolean; findings: ProjectDriftFinding[] } | null;
+  response: ProjectDriftResponse | null;
   onRepair: (
     finding: ProjectDriftFinding,
     action: ProjectDriftRepairAction,
@@ -159,21 +148,23 @@ function FindingsBody({
 }>) {
   if (!response) {
     return error ? null : (
-      <p className="env-empty-state">Loading health findings...</p>
+      <FindingsNote>Loading health findings...</FindingsNote>
     );
   }
   if (!response.enabled) {
     return (
-      <p className="env-empty-state">
+      <FindingsNote>
         Health checks are not enabled on this deployment.
-      </p>
+      </FindingsNote>
     );
   }
   if (response.findings.length === 0) {
-    return <p className="env-empty-state">No active findings.</p>;
+    return response.incomplete ? null : (
+      <FindingsNote>No problems found.</FindingsNote>
+    );
   }
   return (
-    <div className="env-metadata-list">
+    <>
       {response.findings.map((finding) => (
         <FindingRow
           key={finding.id}
@@ -184,6 +175,14 @@ function FindingsBody({
           onRepair={onRepair}
         />
       ))}
+    </>
+  );
+}
+
+function FindingsNote({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div className="health-findings__row">
+      <p className="health-findings__note">{children}</p>
     </div>
   );
 }
@@ -206,26 +205,20 @@ function FindingRow({
 }>) {
   const files = driftAffectedFiles(finding);
   return (
-    <div className="env-metadata-row" style={{ alignItems: 'flex-start' }}>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+    <div className="health-findings__row">
+      <div className="health-findings__text">
         <strong>{driftFindingTitle(finding)}</strong>
-        <small>
-          {finding.severity} - {finding.source}
-        </small>
-        <small>{finding.message}</small>
-        {files.length > 0 ? (
-          <ul
-            className="env-empty-state"
-            style={{ margin: '0.2rem 0 0', paddingLeft: '1.1rem' }}
-          >
-            {files.map((file) => (
-              <li key={file}>
-                <small>{file}</small>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </span>
+        <span
+          className="health-findings__severity"
+          data-severity={finding.severity}
+        >
+          {driftSeverityLabel(finding)}
+        </span>
+        <span>{finding.message}</span>
+        {files.map((file) => (
+          <span key={file}>{file}</span>
+        ))}
+      </div>
       <RepairControl
         appRole={appRole}
         finding={finding}
@@ -271,11 +264,6 @@ function RepairControl({
       type="button"
       disabled={repairingId !== null}
       onClick={() => onRepair(finding, action)}
-      style={{
-        minHeight: '2rem',
-        padding: '0.35rem 0.7rem',
-        fontSize: '0.76rem',
-      }}
     >
       {busy ? 'Repairing...' : confirming ? 'Confirm repair' : 'Repair'}
     </button>

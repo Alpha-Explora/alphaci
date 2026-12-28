@@ -51,7 +51,7 @@ Home has no cards and few words. Figures, short rows and bars sit on the page, w
 - An icon with its own shape shows a result: a tick, a cross, a ring for running, an exclamation mark or a dash. Its name shows on hover and is read by screen readers. Longer details of a row are in its tooltip.
 - A row of figures comes first. The lists are below, in two columns.
 - A Project's Board is one bar, split into To do, In progress, In QA and Done, with the story count in each part. The bar opens the Board. The four stages are those of the Board, so a Board with its own columns is counted by stage.
-- A Product owner and an admin see Needs attention, Projects and Latest runs. Needs attention holds failing branches, then work ready to ship, then unfinished setup. Projects has one row per Project, failing ones first, with its Board and one result each for dev, uat and main, the worst among its repositories.
+- A Product owner and an admin see Needs attention, Projects and Latest runs. Needs attention holds failing branches, then repositories with a health problem, then work ready to ship, then unfinished setup. A health problem opens Health findings in the Settings tab of that repository. Projects has one row per Project, failing ones first, with its Board and one result each for dev, uat and main, the worst among its repositories.
 - A Developer and the QA Team see the Board of their own Projects.
 - From 1024px wide and 650px tall, Home is laid out to fit the window. The window's height sets how many rows a list shows, and arrows turn its pages. Narrower screens scroll.
 - Home has no keyboard shortcuts.

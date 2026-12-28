@@ -8,12 +8,36 @@ import { canManageProjectLifecycle } from './project-detail-tab-rules';
 
 const TITLES = new Map<string, string>([
   ['ci_api_url_stale', 'CI points at an old AlphaCI address'],
+  ['ci_token_missing', 'No pipeline token'],
+  ['ci_token_revoked', 'Pipeline token was revoked'],
+  ['branch_protection_missing', 'A branch accepts direct changes'],
+  ['branch_force_push_allowed', 'A branch allows force pushes'],
+  ['branch_deletion_allowed', 'A branch can be deleted'],
+  ['deployment_target_metadata_missing', 'Hosting details are incomplete'],
+  ['branch_metadata_missing', 'Hosting has no branch'],
+  ['provider_connection_metadata_unavailable', 'Hosting is not connected'],
+  ['provider_env_key_failed', 'A variable did not reach the host'],
+  ['env_metadata_empty', 'No environment variables recorded'],
+  ['workflow_files_missing', 'No pipeline files recorded'],
+  ['project_repo_metadata_missing', 'Repository details are incomplete'],
 ]);
 
 export function driftFindingTitle(
   finding: Pick<ProjectDriftFinding, 'code'>,
 ): string {
   return TITLES.get(finding.code) ?? finding.code;
+}
+
+const SEVERITIES: Readonly<Record<ProjectDriftFinding['severity'], string>> = {
+  error: 'Problem',
+  warning: 'Warning',
+  info: 'Note',
+};
+
+export function driftSeverityLabel(
+  finding: Pick<ProjectDriftFinding, 'severity'>,
+): string {
+  return SEVERITIES[finding.severity];
 }
 
 const REPAIRS = new Map<string, ProjectDriftRepairAction>([

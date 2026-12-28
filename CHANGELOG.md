@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Home:** Needs attention lists repositories whose pipeline or hosting is broken. AlphaCI checks each one every 6 hours when `DRIFT_DETECTION_ENABLED` is `true`. The check uses AlphaCI's own GitHub access and says when it is incomplete.
 - **Projects:** A Project can have a dev lead: the Product owner or an admin gives the role to one of its Developers, who stays a Developer everywhere else. Apply `20261228000000_project_dev_lead.sql` before deploying.
 - **Pull requests:** The tab is a plain list, and a pull request opens on its own page: checks beside the title, changed files at the left, the review and merge at the right, with one main button at a time.
 - **Pull requests:** In a Project with a dev lead, pull requests into dev or uat merge only after they approve the latest commit. Home and Inbox show what waits. Admins can merge without approval by recording a reason.
