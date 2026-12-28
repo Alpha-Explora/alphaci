@@ -21,6 +21,8 @@ describe('ProjectDriftService', () => {
   const findingsRepository = {
     findActiveByProject: jest.fn(),
     replaceActiveFindings: jest.fn(),
+    listActiveErrorCodes: jest.fn(),
+    listCheckableProjects: jest.fn(),
   };
   const deploymentTargetsRepository = {
     listDeploymentTargets: jest.fn(),
@@ -144,6 +146,7 @@ describe('ProjectDriftService', () => {
     const github = {
       getBranchProtectionSummary: jest.fn(),
       listRepoContents: jest.fn().mockResolvedValue({ entries: [] }),
+      getRepoInstallationAccessToken: jest.fn(() => Promise.resolve(null)),
     };
 
     function serviceWithGithub() {
@@ -315,6 +318,7 @@ describe('ProjectDriftService', () => {
       getBranchProtectionSummary: jest.fn(),
       listRepoContents: jest.fn(),
       getFileContent: jest.fn(),
+      getRepoInstallationAccessToken: jest.fn(),
     };
     const projects = { listProjectEnvironments: jest.fn() };
     function repoFiles(byBranch: Record<string, Record<string, string>>) {
@@ -347,6 +351,7 @@ describe('ProjectDriftService', () => {
       previousBase = process.env['PLATFORM_PUBLIC_URL'];
       process.env['PLATFORM_PUBLIC_URL'] = CURRENT;
       github.getBranchProtectionSummary.mockResolvedValue(compliant);
+      github.getRepoInstallationAccessToken.mockResolvedValue(null);
       projects.listProjectEnvironments.mockResolvedValue([
         { sourceBranch: 'dev' },
       ]);
@@ -384,6 +389,61 @@ describe('ProjectDriftService', () => {
         findingsRepository.replaceActiveFindings.mock.calls.at(-1) as
           unknown[] | undefined
       )?.[2];
+
+    it("reads with AlphaCI's own access before the person's", async () => {
+      github.getRepoInstallationAccessToken.mockResolvedValue('app-token');
+      repoFiles({ dev: { 'ci.yml': localhost }, uat: {}, main: {} });
+
+      await expect(ciFindings('expired-token')).resolves.toHaveLength(1);
+      expect(
+        github.listRepoContents.mock.calls.map(([token]) => String(token)),
+      ).toEqual(['app-token', 'app-token', 'app-token']);
+    });
+
+    it('says the check is incomplete when a branch could not be read, and falls back when its own access fails', async () => {
+      github.getRepoInstallationAccessToken.mockRejectedValue(
+        new Error('GitHub is down'),
+      );
+      repoFiles({ dev: { 'ci.yml': current } });
+
+      await expect(detect()).resolves.toMatchObject({
+        incomplete: true,
+        findings: [],
+      });
+      repoFiles({ dev: {}, uat: {}, main: {} });
+      expect(await detect()).not.toHaveProperty('incomplete');
+    });
+
+    it('checks every repository, and one failure does not stop the rest', async () => {
+      repoFiles({ dev: {}, uat: {}, main: {} });
+      findingsRepository.listCheckableProjects.mockResolvedValue([
+        projectReference,
+        { ...projectReference, projectId: 'project-2' },
+      ]);
+      deploymentTargetsRepository.listDeploymentTargets.mockRejectedValueOnce(
+        new Error('db blip'),
+      );
+
+      await serviceWithGithub().checkAll();
+
+      expect(
+        findingsRepository.replaceActiveFindings.mock.calls.map(([id]) =>
+          String(id),
+        ),
+      ).toEqual(['project-2']);
+    });
+
+    it('lists no problems and checks nothing while the feature is off', async () => {
+      capabilityResolver.deployment.mockReturnValue(new Set());
+
+      await serviceWithGithub().checkAll();
+
+      await expect(
+        serviceWithGithub().listProblems(['project-1']),
+      ).resolves.toEqual(new Map());
+      expect(findingsRepository.listCheckableProjects).not.toHaveBeenCalled();
+      expect(findingsRepository.listActiveErrorCodes).not.toHaveBeenCalled();
+    });
 
     it('raises one finding when a pipeline branch names an old base', async () => {
       repoFiles({

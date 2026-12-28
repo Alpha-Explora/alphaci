@@ -48,6 +48,20 @@ describe('ProjectSyncFindingsRepository', () => {
     );
   });
 
+  it('groups the active error codes by project, and asks nothing for an empty list', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{ project_id: 'project-1', codes: ['ci_api_url_stale'] }],
+    });
+
+    await expect(
+      repository.listActiveErrorCodes(['project-1', 'project-2']),
+    ).resolves.toEqual(new Map([['project-1', ['ci_api_url_stale']]]));
+    await expect(repository.listActiveErrorCodes([])).resolves.toEqual(
+      new Map(),
+    );
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
   it('resolves missing active findings and inserts new stable-code findings', async () => {
     query
       .mockResolvedValueOnce({

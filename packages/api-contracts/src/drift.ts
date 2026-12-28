@@ -20,6 +20,7 @@ export interface DeploymentDriftResponse {
   enabled: boolean;
   mode: 'local_snapshot';
   findings: DeploymentDriftFinding[];
+  incomplete?: boolean;
 }
 
 export type ProjectDriftRepairAction =

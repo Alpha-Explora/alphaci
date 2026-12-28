@@ -181,6 +181,9 @@ export interface DeploymentDriftQuery {
     project: DeploymentProjectReference,
     options?: { githubAccessToken?: string | null },
   ): Promise<DeploymentDriftResponse>;
+  listProblems(
+    projectIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string[]>>;
 }
 
 export const DEPLOYMENT_DRIFT_QUERY = Symbol('DEPLOYMENT_DRIFT_QUERY');
@@ -197,6 +200,10 @@ export interface DeploymentDriftFindingsStore {
     findings: DeploymentDriftFindingInput[],
     unchecked?: readonly string[],
   ): Promise<DeploymentDriftFinding[]>;
+  listActiveErrorCodes(
+    projectIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string[]>>;
+  listCheckableProjects(): Promise<DeploymentProjectReference[]>;
 }
 
 export const DEPLOYMENT_DRIFT_FINDINGS_STORE = Symbol(

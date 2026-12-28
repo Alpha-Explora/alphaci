@@ -22,8 +22,10 @@ import {
 } from '#kernel/ports/ci-project.port';
 import type { DeploymentProjectReference } from '#kernel/ports/deployment-runtime.port';
 import {
+  DEPLOYMENT_DRIFT_QUERY,
   DEPLOYMENT_ENV_METADATA_QUERY,
   DEPLOYMENT_TARGETS_QUERY,
+  type DeploymentDriftQuery,
   type DeploymentEnvMetadataQuery,
   type DeploymentTargetsQuery,
 } from '#kernel/ports/deployment-runtime.port';
@@ -76,18 +78,30 @@ export class ProjectDashboardService {
     private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(REPOSITORY_SYNC)
     private readonly repositorySync: Pick<RepositorySyncPort, 'refreshProject'>,
+    @Inject(DEPLOYMENT_DRIFT_QUERY)
+    private readonly drift: Pick<DeploymentDriftQuery, 'listProblems'>,
   ) {}
 
-  listProjects(
+  async listProjects(
     userId: string,
     limit = 25,
     workspaceId?: string | null,
   ): Promise<ProvisionedProjectsResponse> {
-    return this.projectsRepository
-      .listByUser(userId, limit, workspaceId)
-      .then((rows) => ({
-        items: rows.map((row) => toProvisionedProject(row)),
-      }));
+    const rows = await this.projectsRepository.listByUser(
+      userId,
+      limit,
+      workspaceId,
+    );
+    const problems = await this.drift.listProblems(rows.map(({ id }) => id));
+    return {
+      items: rows.map((row) => {
+        const healthProblems = problems.get(row.id);
+        return {
+          ...toProvisionedProject(row),
+          ...(healthProblems ? { healthProblems } : {}),
+        };
+      }),
+    };
   }
 
   async getProjectOverview(

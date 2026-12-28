@@ -32,9 +32,9 @@ This snapshot is generated from the current source tree. It is descriptive evide
 | `pipelines` | 99 | 35 | 1 | 1 | 0 | 0 |
 | `platform-ops` | 40 | 11 | 0 | 0 | 0 | 0 |
 | `projects` | 423 | 151 | 25 | 5 | 0 | 0 |
-| `runtime` | 240 | 86 | 11 | 4 | 0 | 0 |
+| `runtime` | 242 | 87 | 11 | 4 | 0 | 0 |
 
-| Total | 982 | 324 | 46 | 15 | 0 | 0 |
+| Total | 984 | 325 | 46 | 15 | 0 | 0 |
 
 Dead in-process adapters measured by the source report: **0**.
 

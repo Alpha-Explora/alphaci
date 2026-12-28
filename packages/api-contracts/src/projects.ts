@@ -34,6 +34,7 @@ export interface ProvisionedProject {
   projectOptions?: Record<string, unknown> | null;
   workspaceId?: string | null;
   isOwner?: boolean | undefined;
+  healthProblems?: string[];
 }
 
 export interface ProvisionedProjectsResponse {
