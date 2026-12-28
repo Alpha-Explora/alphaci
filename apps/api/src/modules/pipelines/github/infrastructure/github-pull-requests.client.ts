@@ -54,8 +54,8 @@ interface GitHubReviewRow {
   submitted_at?: string | null;
 }
 
-const REVIEW_PAGE_SIZE = 100;
-const MAX_REVIEW_PAGES = 10;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 10;
 
 function toReview(row: GitHubReviewRow): GitHubPullRequestReview {
   return {
@@ -99,15 +99,32 @@ export class GithubPullRequestsClient {
     accessToken: string,
     repoFullName: string,
     pullNumber: number,
-    limit = 100,
   ): Promise<GitHubPullRequestFile[]> {
-    const payload = await this.http.workspaceGet<GitHubPullRequestFileRow[]>(
-      `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/files?per_page=${String(Math.min(limit, 100))}`,
+    const rows = await this.everyPage<GitHubPullRequestFileRow>(
+      `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/files`,
       accessToken,
       'pull request file list',
     );
+    return rows.map((file) => toPullRequestFile(file));
+  }
 
-    return (payload ?? []).map((file) => toPullRequestFile(file));
+  private async everyPage<T>(
+    url: string,
+    accessToken: string,
+    what: string,
+  ): Promise<T[]> {
+    const rows: T[] = [];
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const batch =
+        (await this.http.workspaceGet<T[]>(
+          `${url}?per_page=${String(PAGE_SIZE)}&page=${String(page)}`,
+          accessToken,
+          what,
+        )) ?? [];
+      rows.push(...batch);
+      if (batch.length < PAGE_SIZE) break;
+    }
+    return rows;
   }
 
   async createPullRequest(
@@ -256,17 +273,11 @@ export class GithubPullRequestsClient {
     repoFullName: string,
     pullNumber: number,
   ): Promise<GitHubPullRequestReview[]> {
-    const rows: GitHubReviewRow[] = [];
-    for (let page = 1; page <= MAX_REVIEW_PAGES; page += 1) {
-      const batch =
-        (await this.http.workspaceGet<GitHubReviewRow[]>(
-          `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/reviews?per_page=${String(REVIEW_PAGE_SIZE)}&page=${String(page)}`,
-          accessToken,
-          'pull request reviews',
-        )) ?? [];
-      rows.push(...batch);
-      if (batch.length < REVIEW_PAGE_SIZE) break;
-    }
+    const rows = await this.everyPage<GitHubReviewRow>(
+      `https://api.github.com/repos/${repoFullName}/pulls/${String(pullNumber)}/reviews`,
+      accessToken,
+      'pull request reviews',
+    );
     return rows.map((row) => toReview(row));
   }
 

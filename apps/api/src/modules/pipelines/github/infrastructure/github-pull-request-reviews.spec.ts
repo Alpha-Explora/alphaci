@@ -47,6 +47,22 @@ describe('pull request reviews on GitHub', () => {
     });
   });
 
+  it('lists the changed files past the first hundred', async () => {
+    const { client, http } = setup();
+    const file = { filename: 'a.ts', status: 'modified' };
+    http.workspaceGet
+      .mockResolvedValueOnce(Array.from({ length: 100 }, () => file))
+      .mockResolvedValueOnce([file, file, file]);
+    await expect(
+      client.getPullRequestFiles('gho', 'o/r', 7),
+    ).resolves.toHaveLength(103);
+    expect(http.workspaceGet).toHaveBeenLastCalledWith(
+      'https://api.github.com/repos/o/r/pulls/7/files?per_page=100&page=2',
+      'gho',
+      'pull request file list',
+    );
+  });
+
   it.each([
     [true, 'APPROVE'],
     [false, 'REQUEST_CHANGES'],

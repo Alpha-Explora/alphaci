@@ -367,7 +367,6 @@ export interface GithubPullRequestsPort {
     accessToken: string,
     repoFullName: string,
     pullNumber: number,
-    limit?: number,
   ): Promise<GitHubPullRequestFile[]>;
   getPullRequestChecks(
     accessToken: string,

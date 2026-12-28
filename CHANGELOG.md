@@ -139,6 +139,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Pull requests:** A large pull request lists up to 1,000 changed files, where it stopped at 100, and its heading counts all of them.
 - **Pull requests:** A pull request in a private repository opens again. AlphaCI reads its checks with your own GitHub account when its GitHub App may not, and shows the rest when nobody can.
 - **Projects:** Deleting a Project with a linked repository finishes the first time, and the options in the delete dialog fit beside their boxes.
 - **Hosting:** Editing or syncing a hosting target keeps its site link instead of falling back to the provider's default address.
