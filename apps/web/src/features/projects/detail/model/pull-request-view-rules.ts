@@ -21,14 +21,29 @@ export function filesLabel(count: number): string {
   return count === 1 ? '1 file changed' : `${String(count)} files changed`;
 }
 
+interface ChangeTotals {
+  count: number;
+  additions: number;
+  deletions: number;
+}
+
 export function changeTotals(
   files: ReadonlyArray<{ additions: number; deletions: number }>,
-): { additions: number; deletions: number } {
-  return files.reduce(
+  reported?: Pick<
+    PullRequestSummary,
+    'changedFiles' | 'additions' | 'deletions'
+  >,
+): ChangeTotals {
+  const listed = files.reduce(
     (sum, file) => ({
       additions: sum.additions + file.additions,
       deletions: sum.deletions + file.deletions,
     }),
     { additions: 0, deletions: 0 },
   );
+  return {
+    count: reported?.changedFiles ?? files.length,
+    additions: reported?.additions ?? listed.additions,
+    deletions: reported?.deletions ?? listed.deletions,
+  };
 }

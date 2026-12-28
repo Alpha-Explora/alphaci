@@ -110,6 +110,7 @@ function LoadedPullRequest({
           <PullRequestFiles
             projectId={projectId}
             pullNumber={detail.pullRequest.number}
+            totals={detail.pullRequest}
           />
         </div>
       </div>
@@ -139,7 +140,12 @@ function PullRequestTitle({ pr }: Readonly<{ pr: PullRequestDetail }>) {
 function PullRequestFiles({
   projectId,
   pullNumber,
-}: Readonly<{ projectId: string; pullNumber: number }>) {
+  totals,
+}: Readonly<{
+  projectId: string;
+  pullNumber: number;
+  totals?: PullRequestDetail;
+}>) {
   const { files, error, retry } = usePullRequestFilesViewModel({
     projectId,
     pullNumber,
@@ -147,14 +153,15 @@ function PullRequestFiles({
   if (error) return <WorkspaceError message={error} onRetry={retry} />;
   if (!files) return <WorkspaceLoading rows={3} />;
   if (files.length === 0) return <p className="pull-none">No files changed.</p>;
-  const { additions, deletions } = changeTotals(files);
+  const { count, additions, deletions } = changeTotals(files, totals);
   return (
     <section aria-label="Files changed">
       <DiffView
         files={files}
+        truncated={count > files.length}
         heading={
           <h4 className="pull-title">
-            {filesLabel(files.length)}{' '}
+            {filesLabel(count)}{' '}
             <span className="pull-counts">
               <span className="ws-add">+{additions}</span>{' '}
               <span className="ws-del">−{deletions}</span>
