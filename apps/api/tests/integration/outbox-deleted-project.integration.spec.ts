@@ -52,7 +52,7 @@ describeDatabase('outbox relay for a Project deleted before delivery', () => {
         database,
         new AccessDirectoryService(new AccessDirectoryRepository(database)),
       ),
-      capabilities,
+      { isOn: () => Promise.resolve(true) } as never,
     ),
   );
 

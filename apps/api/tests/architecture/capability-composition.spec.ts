@@ -51,7 +51,7 @@ describe('capability composition architecture', () => {
     const applicationServices = [
       'src/modules/billing/usage/application/usage-quota.service.ts',
       'src/modules/platform-ops/audit/application/audit-events.service.ts',
-      'src/modules/platform-ops/notifications/application/notification-events.service.ts',
+      'src/modules/platform-ops/notifications/application/notification-switch.service.ts',
       'src/modules/projects/application/ci-runs/project-ci-runs.service.ts',
       'src/modules/projects/application/dashboard/project-dashboard.service.ts',
       'src/modules/projects/application/dashboard/project-previews.query-service.ts',

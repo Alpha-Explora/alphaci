@@ -27,6 +27,11 @@ import {
   type FeedbackStatus,
 } from '#kernel/ports/feedback.port';
 import {
+  NOTIFICATION_SWITCH,
+  type NotificationSwitch,
+  type NotificationSwitchPort,
+} from '#kernel/ports/notification-switch.port';
+import {
   parseSpecialAccess,
   type SpecialAccess,
 } from '#kernel/rules/special-access.rules';
@@ -79,6 +84,8 @@ export class AdminService {
     private readonly subscriptions: UserSubscriptionLookup,
     @Inject(USER_ACTIVITY_LOG)
     private readonly activityLog: UserActivityLogPort,
+    @Inject(NOTIFICATION_SWITCH)
+    private readonly notificationSwitch: NotificationSwitchPort,
   ) {}
 
   async listUsers(
@@ -397,6 +404,28 @@ export class AdminService {
         },
       ]),
     );
+  }
+
+  getNotificationSwitch(): Promise<NotificationSwitch> {
+    return this.notificationSwitch.read();
+  }
+
+  async setNotificationSwitch(
+    actorId: string,
+    enabled: boolean,
+  ): Promise<NotificationSwitch> {
+    const actor = await this.adminRepository.findUserById(actorId);
+    const saved = await this.notificationSwitch.set(enabled, {
+      id: actorId,
+      login: actor?.login ?? null,
+    });
+    await this.audit(
+      actorId,
+      'admin.notifications.switched',
+      `Admin turned notifications ${enabled ? 'on' : 'off'} for everyone`,
+      { enabled },
+    );
+    return saved;
   }
 
   private async audit(

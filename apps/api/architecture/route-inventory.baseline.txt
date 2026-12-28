@@ -22,6 +22,7 @@ GET /api/v1
 GET /api/v1/admin/access-log
 GET /api/v1/admin/admins
 GET /api/v1/admin/feedback
+GET /api/v1/admin/notification-switch
 GET /api/v1/admin/users
 GET /api/v1/admin/users/{id}
 GET /api/v1/admin/users/{id}/errors
@@ -256,6 +257,7 @@ POST /api/v1/workflows/generate
 POST /api/v1/workspaces/{workspaceId}/onprem-certificates
 POST /api/v1/workspaces/{workspaceId}/onprem-host-enrollments
 POST /api/v1/workspaces/{workspaceId}/onprem-hosts/{machineId}/revoke
+PUT /api/v1/admin/notification-switch
 PUT /api/v1/ci/releases/{releaseId}/manifest
 PUT /api/v1/delivery-projects/{deliveryProjectId}/board/columns
 PUT /api/v1/delivery-projects/{deliveryProjectId}/dev-lead
