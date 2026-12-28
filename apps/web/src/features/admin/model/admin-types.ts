@@ -4,6 +4,7 @@ export type {
   AppRole,
   FeedbackRecord,
   FeedbackStatus,
+  NotificationSwitch,
 } from '@/features/admin/data/admin-api';
 export { APP_ROLE_LABELS } from '@/features/admin/data/admin-api';
 

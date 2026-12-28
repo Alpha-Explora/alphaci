@@ -123,6 +123,34 @@ it('keeps the existing badge on a transient failure and retries when focus retur
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(62);
 });
 
+it('stops asking while the tab is hidden and catches up when it is shown', async () => {
+  let visibility: DocumentVisibilityState = 'visible';
+  const state = jest
+    .spyOn(document, 'visibilityState', 'get')
+    .mockImplementation(() => visibility);
+  const show = (next: DocumentVisibilityState) => {
+    visibility = next;
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  connect();
+  await flush();
+  handlers.onOpen();
+
+  show('hidden');
+  expect(close).toHaveBeenCalledTimes(1);
+  jest.advanceTimersByTime(120_000);
+  expect(list).toHaveBeenCalledTimes(1);
+
+  show('visible');
+  expect(open).toHaveBeenCalledTimes(2);
+  handlers.onOpen();
+  handlers.onSnapshot(response([member('one')]));
+  expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(1);
+  window.dispatchEvent(new Event('focus'));
+  expect(list).toHaveBeenCalledTimes(1);
+  state.mockRestore();
+});
+
 it('does not let a slow initial fetch overwrite a newer live snapshot', async () => {
   let resolve!: (value: NotificationsListResponse) => void;
   list.mockImplementation(

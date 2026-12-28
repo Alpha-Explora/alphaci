@@ -153,11 +153,16 @@ class NotificationFeed {
     });
   }
   private readonly focus = () => {
-    if (document.visibilityState !== 'hidden') void this.refresh();
-  };
-  start(): void {
-    this.running = true;
+    if (document.visibilityState === 'hidden' || this.connected) return;
     void this.refresh();
+  };
+  private readonly visibility = () => {
+    this.disconnect();
+    if (document.visibilityState === 'hidden') return;
+    this.connect();
+    if (!this.stream) void this.refresh();
+  };
+  private connect(): void {
     this.stream = openNotificationsStream(this.userId, {
       onSnapshot: (next) => {
         if (this.running) this.apply(next);
@@ -170,22 +175,30 @@ class NotificationFeed {
         void this.refresh();
       },
     });
+  }
+  private disconnect(): void {
+    this.stream?.close();
+    this.stream = null;
+    this.connected = false;
+  }
+  start(): void {
+    this.running = true;
+    void this.refresh();
+    if (document.visibilityState !== 'hidden') this.connect();
     this.timer = setInterval(() => {
       if (!this.connected && document.visibilityState === 'visible')
         void this.refresh();
     }, NOTIFICATIONS_POLL_MS);
     window.addEventListener('focus', this.focus);
-    document.addEventListener('visibilitychange', this.focus);
+    document.addEventListener('visibilitychange', this.visibility);
   }
   stop(): void {
     this.running = false;
     this.version += 1;
-    this.stream?.close();
-    this.stream = null;
-    this.connected = false;
+    this.disconnect();
     clearInterval(this.timer);
     window.removeEventListener('focus', this.focus);
-    document.removeEventListener('visibilitychange', this.focus);
+    document.removeEventListener('visibilitychange', this.visibility);
   }
   reset(): void {
     this.stop();
