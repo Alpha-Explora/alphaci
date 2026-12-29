@@ -90,7 +90,7 @@ test.describe('workspace projects', () => {
     ],
   });
 
-  test('creates a Project and lists it before a repository is added', async ({
+  test('creates a Project, and its first Feature before a repository is added', async ({
     page,
   }) => {
     await quickLogin(page);
@@ -129,9 +129,33 @@ test.describe('workspace projects', () => {
         name: 'Features and stories',
       });
       await expect(storiesHeading).toBeVisible();
-      await expect(
-        page.getByRole('region', { name: 'To do', exact: true }),
-      ).toBeVisible();
+      await page.getByRole('button', { name: 'New Feature' }).click();
+      const feature = page.getByRole('dialog', { name: 'New Feature' });
+      await feature.getByLabel('Name', { exact: true }).fill('Saved cards');
+      await feature
+        .getByRole('textbox', { name: 'User story 1' })
+        .fill('Save a card');
+      await feature.getByLabel('Priority of user story 1').selectOption('high');
+      await feature
+        .getByRole('button', { name: 'More for user story 1' })
+        .click();
+      await feature
+        .getByLabel('Assigned to')
+        .selectOption({ label: `@${QUICK_LOGIN_ACCOUNT.login}` });
+      await feature.getByLabel('Due date').fill('2030-01-08');
+      await feature.getByRole('button', { name: 'Create feature' }).click();
+      await expect(feature).toBeHidden();
+
+      await page.reload();
+      const card = page
+        .getByRole('region', { name: 'To do', exact: true })
+        .getByRole('listitem')
+        .filter({ hasText: 'Save a card' });
+      await expect(card).toContainText('High');
+      await card.click();
+      const story = page.getByRole('dialog', { name: 'Save a card' });
+      await expect(story).toContainText(`@${QUICK_LOGIN_ACCOUNT.login}`);
+      await expect(story).toContainText('Jan 8, 2030');
       await page.waitForLoadState('networkidle');
 
       setQuickLoginRole('member');
