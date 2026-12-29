@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
@@ -29,6 +30,7 @@ import {
   RequiresCapability,
 } from '#kernel/composition/index.js';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
+import { QueryString } from '#kernel/http/query-string.decorator';
 import { NotificationsService } from '../application/notifications.service';
 import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
 
@@ -42,7 +44,11 @@ export class NotificationsController {
   ) {}
 
   @Sse('stream')
-  stream(@Req() req: Request) {
+  stream(
+    @Req() req: Request,
+    @Headers('last-event-id') lastEventId?: string,
+    @QueryString('since') since?: string,
+  ) {
     const userId = this.requireUserId(req);
     const heartbeat = interval(15000).pipe(
       mergeMap(
@@ -63,7 +69,7 @@ export class NotificationsController {
     );
     const left = req.res ? fromEvent(req.res, 'close') : EMPTY;
     return this.streams
-      .open(userId, heartbeat)
+      .open(userId, heartbeat, lastEventId || since || null)
       .pipe(takeUntil(merge(timer(300000), left)));
   }
 

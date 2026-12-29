@@ -12,6 +12,7 @@ import { notificationsRepository } from './notifications-repository';
 import { openNotificationsStream } from './notifications-stream';
 
 export const NOTIFICATIONS_POLL_MS = 30_000;
+export const FIRST_LIST_WAIT_MS = 3_000;
 export interface NotificationFeedState {
   response: NotificationsResponse | null;
   status: NotificationsStatus;
@@ -49,6 +50,8 @@ class NotificationFeed {
   readonly listeners = new Set<() => void>();
   private stream: { close: () => void } | null = null;
   private timer?: ReturnType<typeof setInterval>;
+  private firstList?: ReturnType<typeof setTimeout>;
+  private marker: string | null = null;
   private connected = false;
   private running = false;
   private version = 0;
@@ -163,16 +166,20 @@ class NotificationFeed {
     if (!this.stream) void this.refresh();
   };
   private connect(): void {
-    this.stream = openNotificationsStream(this.userId, {
-      onSnapshot: (next) => {
-        if (this.running) this.apply(next);
+    this.stream = openNotificationsStream(this.userId, this.marker, {
+      onSnapshot: (next, marker) => {
+        if (!this.running) return;
+        this.marker = marker;
+        this.apply(next);
       },
       onOpen: () => {
         this.connected = true;
+        if (this.state.error && this.state.response)
+          this.emit({ ...this.state, error: null });
       },
-      onError: () => {
+      onError: (reconnecting) => {
         this.connected = false;
-        void this.refresh();
+        if (!reconnecting) void this.refresh();
       },
     });
   }
@@ -183,8 +190,12 @@ class NotificationFeed {
   }
   start(): void {
     this.running = true;
-    void this.refresh();
     if (document.visibilityState !== 'hidden') this.connect();
+    if (!this.stream) void this.refresh();
+    else
+      this.firstList = setTimeout(() => {
+        if (!this.initialized) void this.refresh();
+      }, FIRST_LIST_WAIT_MS);
     this.timer = setInterval(() => {
       if (!this.connected && document.visibilityState === 'visible')
         void this.refresh();
@@ -196,7 +207,9 @@ class NotificationFeed {
     this.running = false;
     this.version += 1;
     this.disconnect();
+    this.marker = null;
     clearInterval(this.timer);
+    clearTimeout(this.firstList);
     window.removeEventListener('focus', this.focus);
     document.removeEventListener('visibilitychange', this.visibility);
   }

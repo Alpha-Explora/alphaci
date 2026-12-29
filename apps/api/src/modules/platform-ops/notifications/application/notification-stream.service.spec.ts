@@ -1,5 +1,7 @@
-import { NEVER } from 'rxjs';
+import type { MessageEvent } from '@nestjs/common';
+import { NEVER, Subject } from 'rxjs';
 import {
+  NOTHING_HELD,
   NotificationStreamService,
   REPLACED_STREAM_RETRY_MS,
 } from './notification-stream.service';
@@ -12,6 +14,82 @@ describe('recipient notification streams', () => {
     await Promise.resolve();
     await Promise.resolve();
   };
+
+  const listAt = (marker: string) =>
+    jest.fn(async (_userId: string, seen: string | null) =>
+      seen === marker
+        ? null
+        : {
+            marker,
+            notifications: { enabled: true, items: [], unreadCount: 1 },
+          },
+    );
+  const hubWith = (changeSince: jest.Mock) =>
+    new NotificationStreamService({
+      changeSince,
+    } as unknown as NotificationsService);
+
+  it('sends nothing to a page that reconnects with the current list', async () => {
+    const changeSince = listAt('3|1|noon');
+    const receive = jest.fn();
+    const beat = new Subject<MessageEvent>();
+    const page = hubWith(changeSince)
+      .open('recipient', beat, '3|1|noon')
+      .subscribe(receive);
+    jest.advanceTimersByTime(0);
+    await flush();
+    expect(changeSince.mock.calls).toEqual([['recipient', '3|1|noon']]);
+    expect(receive).not.toHaveBeenCalled();
+    beat.next({ type: 'heartbeat', data: {} });
+    expect(receive).toHaveBeenLastCalledWith({
+      type: 'heartbeat',
+      data: {},
+      id: '3|1|noon',
+    });
+    page.unsubscribe();
+  });
+
+  it('sends the list to a page that reconnects with an older one', async () => {
+    const beat = new Subject<MessageEvent>();
+    const receive = jest.fn();
+    const page = hubWith(listAt('4|1|one'))
+      .open('recipient', beat)
+      .subscribe(receive);
+    beat.next({ type: 'heartbeat', data: {} });
+    expect(receive.mock.calls[0]?.[0].id).toBe(NOTHING_HELD);
+    page.unsubscribe();
+    receive.mockClear();
+    const older = hubWith(listAt('4|1|one'))
+      .open('recipient', NEVER, '3|1|noon')
+      .subscribe(receive);
+    jest.advanceTimersByTime(0);
+    await flush();
+    expect(receive).toHaveBeenCalledTimes(1);
+    expect(receive.mock.calls[0]?.[0]).toMatchObject({
+      id: '4|1|one',
+      data: { kind: 'snapshot' },
+    });
+    older.unsubscribe();
+  });
+
+  it('gives a new tab the list at once, and not the tab that holds it', async () => {
+    const hub = hubWith(listAt('3|1|noon'));
+    const reconnected = jest.fn();
+    const opened = jest.fn();
+    const later = jest.fn();
+    const pages = [
+      hub.open('recipient', NEVER, '3|1|noon').subscribe(reconnected),
+    ];
+    jest.advanceTimersByTime(0);
+    await flush();
+    pages.push(hub.open('recipient').subscribe(opened));
+    await flush();
+    pages.push(hub.open('recipient', NEVER, '3|1|noon').subscribe(later));
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(reconnected).not.toHaveBeenCalled();
+    expect(later).not.toHaveBeenCalled();
+    pages.forEach((page) => page.unsubscribe());
+  });
 
   it('completes active streams and releases polling timers during shutdown', () => {
     const hub = new NotificationStreamService({
@@ -90,6 +168,7 @@ describe('recipient notification streams', () => {
     expect(receiveA).toHaveBeenLastCalledWith({
       type: 'replaced',
       data: {},
+      id: 'a',
       retry: REPLACED_STREAM_RETRY_MS,
     });
     expect(sixth.mock.calls[0]?.[0].data.notifications.unreadCount).toBe(1);
