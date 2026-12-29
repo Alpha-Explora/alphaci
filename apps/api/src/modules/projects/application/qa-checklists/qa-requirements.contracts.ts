@@ -1,5 +1,4 @@
 import type {
-  QaChecklistVerificationType,
   QaOverviewDefectCounts,
   QaOverviewIteration,
   QaOverviewLatestRun,
@@ -62,11 +61,4 @@ export type StoryTestCases = QaStoryTestCases;
 export interface RequirementActorContext {
   userId: string;
   userLogin: string;
-}
-
-export interface RequirementItemInput {
-  title: string;
-  acceptanceCriteria?: string | null;
-  verificationType?: QaChecklistVerificationType;
-  testIdentifier?: string | null;
 }

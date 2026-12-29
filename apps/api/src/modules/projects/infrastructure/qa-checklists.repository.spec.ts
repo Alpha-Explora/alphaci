@@ -62,7 +62,8 @@ describe('QaChecklistsRepository', () => {
             test_identifier: null,
           },
         ],
-      });
+      })
+      .mockResolvedValueOnce({ rows: [] });
 
     const result = await repository.createWithItems({
       workspaceId: 'workspace-1',
@@ -77,6 +78,9 @@ describe('QaChecklistsRepository', () => {
           title: 'Smoke test the login flow',
           targetPersona: 'qa',
           verificationType: 'manual',
+          dueDate: '2027-01-08',
+          priority: 'high',
+          assignee: { id: 'dev-1', login: 'dev' },
         },
       ],
     });
@@ -106,7 +110,14 @@ describe('QaChecklistsRepository', () => {
         'manual',
         null,
         null,
+        '2027-01-08',
+        'high',
       ],
+    );
+    expect(query).toHaveBeenNthCalledWith(
+      3,
+      expect.stringContaining('INSERT INTO projects.project_board_cards'),
+      ['item-1', null, 'dev-1', 'dev', false, true],
     );
     expect(result.checklist.id).toBe('checklist-1');
     expect(result.items).toHaveLength(1);

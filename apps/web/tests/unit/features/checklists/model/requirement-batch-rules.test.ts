@@ -29,8 +29,12 @@ import {
   untitledLabel,
   updateCard,
 } from '../../../../../src/features/checklists/model/requirement-batch-rules';
+import { blankStoryRow } from '../../../../../src/features/checklists/model/new-story-rules';
 import type { RequirementCardDraft } from '../../../../../src/features/checklists/model/requirement-types';
 import { apiErrorWith } from '../qa-promotion-fixtures';
+
+const rows = (...titles: string[]) =>
+  titles.map((title) => blankStoryRow(title));
 
 function card(
   key: string,
@@ -43,7 +47,7 @@ describe('requirement cards', () => {
   it('starts with one blank card and adds under fresh keys', () => {
     const cards = firstCards();
     expect(cards).toEqual([
-      { key: 'card-1', name: '', description: '', stories: [''] },
+      { key: 'card-1', name: '', description: '', stories: rows('') },
     ]);
     expect(nextCardKey(cards)).toBe('card-2');
     expect(nextCardKey([card('card-1'), card('card-4')])).toBe('card-5');
@@ -84,9 +88,11 @@ describe('requirement cards', () => {
   });
 
   it('treats a card with nothing typed (blank story rows included) as blank', () => {
-    expect(isBlankCard(card('card-1', { stories: ['', '  '] }))).toBe(true);
+    expect(isBlankCard(card('card-1', { stories: rows('', '  ') }))).toBe(true);
     expect(isBlankCard(card('card-1', { description: 'why' }))).toBe(false);
-    expect(isBlankCard(card('card-1', { stories: ['', 'Pay'] }))).toBe(false);
+    expect(isBlankCard(card('card-1', { stories: rows('', 'Pay') }))).toBe(
+      false,
+    );
   });
 
   it('sends every card with something in it, ignoring fully empty extras', () => {
@@ -116,9 +122,9 @@ describe('cardErrors', () => {
   it("flags each card's own problems: a missing name with stories, a long name, a long story", () => {
     const errors = cardErrors(
       [
-        card('card-1', { stories: ['Pay'] }),
+        card('card-1', { stories: rows('Pay') }),
         card('card-2', { name: 'x'.repeat(201) }),
-        card('card-3', { name: 'Fine', stories: ['y'.repeat(301)] }),
+        card('card-3', { name: 'Fine', stories: rows('y'.repeat(301)) }),
         card('card-4', { name: 'Also fine' }),
       ],
       'functional',
@@ -159,7 +165,7 @@ describe('batchPayload', () => {
       card('card-1', {
         name: ' Wallet ',
         description: ' Why ',
-        stories: ['Save a card', '', ' Pay '],
+        stories: rows('Save a card', '', ' Pay '),
       }),
       card('card-2'),
       card('card-3', { name: 'Refunds' }),
@@ -232,8 +238,10 @@ describe('the side list', () => {
   });
 
   it("counts the stories that will be sent, in the kind's words", () => {
-    expect(cardStoryCount({ stories: ['', ' Pay ', '  ', 'Refund'] })).toBe(2);
-    expect(cardStoryCount({ stories: [''] })).toBe(0);
+    expect(cardStoryCount({ stories: rows('', ' Pay ', '  ', 'Refund') })).toBe(
+      2,
+    );
+    expect(cardStoryCount({ stories: rows('') })).toBe(0);
     expect(storyCountLabel('functional', 0)).toBe('No stories');
     expect(storyCountLabel('functional', 1)).toBe('1 story');
     expect(storyCountLabel('functional', 3)).toBe('3 stories');
@@ -285,16 +293,21 @@ describe('the side list', () => {
   });
 
   it("points a card's error at its Name, or at the story that is too long", () => {
-    expect(cardErrorField({ name: '', stories: ['Pay'] })).toEqual({
-      field: 'name',
-    });
-    expect(cardErrorField({ name: 'x'.repeat(201), stories: [''] })).toEqual({
+    expect(cardErrorField({ name: '', stories: rows('Pay') })).toEqual({
       field: 'name',
     });
     expect(
-      cardErrorField({ name: 'Fine', stories: ['ok', '', 'y'.repeat(301)] }),
+      cardErrorField({ name: 'x'.repeat(201), stories: rows('') }),
+    ).toEqual({
+      field: 'name',
+    });
+    expect(
+      cardErrorField({
+        name: 'Fine',
+        stories: rows('ok', '', 'y'.repeat(301)),
+      }),
     ).toEqual({ field: 'story', row: 2 });
-    expect(cardErrorField({ name: 'Wallet', stories: ['Pay'] })).toEqual({
+    expect(cardErrorField({ name: 'Wallet', stories: rows('Pay') })).toEqual({
       field: 'name',
     });
   });

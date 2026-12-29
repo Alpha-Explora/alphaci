@@ -206,7 +206,9 @@ describe('reading the board', () => {
     await mount(
       projectBoard({ cards: [], features: [], permissions: MANAGER }),
     );
-    await settle(() => button('Add the first Feature').click());
+    expect(host.textContent).toContain('Start with a Feature');
+    expect(host.querySelector('.board-columns')).toBeNull();
+    await settle(() => button('New Feature').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       'New Feature',
     );
@@ -223,7 +225,7 @@ describe('reading the board', () => {
     await mount(
       projectBoard({ cards: [], features: [], permissions: MANAGER }),
     );
-    await settle(() => button('import stories').click());
+    await settle(() => button('Import stories').click());
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       'Download the template',
     );
@@ -518,6 +520,39 @@ describe('for a Product owner', () => {
     ]);
   });
 
+  it('creates another Feature from the board once one exists', async () => {
+    await mount(projectBoard({ cards: [], permissions: MANAGER }));
+    expect(host.querySelector('.board-columns')).not.toBeNull();
+    await settle(() => button('New Feature').click());
+    expect(
+      document.querySelector('[role="dialog"] h2, [role="dialog"] h3')
+        ?.textContent,
+    ).toBe('New Feature');
+  });
+
+  it('adds a story with its priority, person, due date and check', async () => {
+    const board = projectBoard({ permissions: MANAGER });
+    const [person] = board.people;
+    await mount(board);
+    await settle(() => button('Add story').click());
+    await fill('Story', 'Refund an order');
+    await fill('Priority', 'high');
+    await fill('Assigned to', person.id);
+    await fill('Due date', '2027-01-08');
+    await fill('QA check', 'playwright');
+    await fill('Test', 'refund.spec.ts');
+    const form = document.querySelector<HTMLFormElement>('.hier-dialog form')!;
+    await settle(() => form.requestSubmit());
+    expect(requirements.addItem).toHaveBeenCalledWith(board.features[0].id, {
+      title: 'Refund an order',
+      priority: 'high',
+      assigneeId: person.id,
+      dueDate: '2027-01-08',
+      verificationType: 'playwright',
+      testIdentifier: 'refund.spec.ts',
+    });
+  });
+
   it('adds a story to a Feature', async () => {
     await mount(projectBoard({ permissions: MANAGER }));
     await settle(() => button('Add story').click());
@@ -527,7 +562,6 @@ describe('for a Product owner', () => {
     await settle(() => form.requestSubmit());
     expect(requirements.addItem).toHaveBeenCalledWith('feature-2', {
       title: 'Refund an order',
-      acceptanceCriteria: null,
     });
   });
 

@@ -1,6 +1,8 @@
 import type {
+  BacklogPriority,
   QaChecklistTargetPersona,
   QaChecklistVerificationType,
+  TodoPerson,
 } from '@alphaci/api-contracts';
 
 export type {
@@ -27,6 +29,9 @@ export interface QaChecklistItemInput {
   verificationType: QaChecklistVerificationType;
   testIdentifier?: string | null;
   acceptanceCriteria?: string | null;
+  dueDate?: string | null;
+  priority?: BacklogPriority | null;
+  assignee?: TodoPerson | null;
 }
 
 export interface QaChecklist {

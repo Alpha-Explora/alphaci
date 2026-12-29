@@ -10,6 +10,12 @@ import type {
 
 import { scheduleFrom } from './backlog-schedule-rules';
 import { needsTestIdentifier } from './checklist-rules';
+import {
+  blankStoryRow,
+  isBlankStory,
+  isUntitledStory,
+  newStoryPayload,
+} from './new-story-rules';
 import { isStaleCode, qaCodeMessage } from './qa-error-messages';
 import type {
   CreateRequirementInput,
@@ -22,6 +28,7 @@ import type {
   RequirementItemInput,
   RequirementKind,
   RequirementProgress,
+  StoryRowDraft,
   UpdateRequirementInput,
 } from './requirement-types';
 import { normalizeTestCategories } from './test-case-rules';
@@ -42,6 +49,7 @@ export const PROGRESS_VALUES: ReadonlyArray<RequirementProgress> = [
 export const REQUIREMENT_NAME_MAX = 200;
 export const REQUIREMENT_ITEM_TITLE_MAX = 300;
 export const ACCEPTANCE_CRITERIA_MAX = 4000;
+export const TEST_IDENTIFIER_MAX = 500;
 
 const PROGRESS_SETTERS: ReadonlyArray<AppRole> = ['member', 'lead', 'admin'];
 const VERIFIERS: ReadonlyArray<AppRole> = ['qa', 'lead', 'admin'];
@@ -352,7 +360,7 @@ function trimmedOrNull(value: string): string | null {
 }
 
 export function blankRequirementDraft(): RequirementDraft {
-  return { name: '', description: '', stories: [''] };
+  return { name: '', description: '', stories: [blankStoryRow()] };
 }
 
 export function requirementDraftFrom(
@@ -361,56 +369,57 @@ export function requirementDraftFrom(
   return {
     name: requirement.name,
     description: requirement.description ?? '',
-    stories: [''],
+    stories: [blankStoryRow()],
   };
 }
 
 export function storiesFromRows(
-  rows: ReadonlyArray<string>,
+  rows: ReadonlyArray<StoryRowDraft>,
 ): RequirementItemInput[] {
-  return rows
-    .map((row) => row.trim())
-    .filter(Boolean)
-    .map((title) => ({ title }));
+  return rows.filter((row) => !isBlankStory(row)).map(newStoryPayload);
 }
 
 export function editStoryRow(
-  rows: ReadonlyArray<string>,
+  rows: ReadonlyArray<StoryRowDraft>,
   index: number,
-  value: string,
-): string[] {
-  return rows.map((row, at) => (at === index ? value : row));
+  patch: Partial<StoryRowDraft>,
+): StoryRowDraft[] {
+  return rows.map((row, at) => (at === index ? { ...row, ...patch } : row));
 }
 
 export function addStoryRow(
-  rows: ReadonlyArray<string>,
+  rows: ReadonlyArray<StoryRowDraft>,
   afterIndex = rows.length - 1,
-): string[] {
+): StoryRowDraft[] {
   const at = Math.min(Math.max(afterIndex + 1, 0), rows.length);
-  return [...rows.slice(0, at), '', ...rows.slice(at)];
+  return [...rows.slice(0, at), blankStoryRow(), ...rows.slice(at)];
 }
 
 export function removeStoryRow(
-  rows: ReadonlyArray<string>,
+  rows: ReadonlyArray<StoryRowDraft>,
   index: number,
-): string[] {
+): StoryRowDraft[] {
   const rest = rows.filter((_, at) => at !== index);
-  return rest.length > 0 ? rest : [''];
+  return rest.length > 0 ? rest : [blankStoryRow()];
 }
 
 export function pasteIntoStoryRows(
-  rows: ReadonlyArray<string>,
+  rows: ReadonlyArray<StoryRowDraft>,
   index: number,
   pasted: string,
-): string[] | null {
+): StoryRowDraft[] | null {
   const lines = pasted
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
   if (lines.length < 2) return null;
-  const replace = (rows[index] ?? '').trim() === '';
-  const at = replace ? index : index + 1;
-  return [...rows.slice(0, at), ...lines, ...rows.slice(index + 1)];
+  const target = rows[index];
+  const [first = '', ...rest] = lines;
+  const filled =
+    target && !target.title.trim()
+      ? [{ ...target, title: first }, ...rest.map(blankStoryRow)]
+      : [...(target ? [target] : []), ...lines.map(blankStoryRow)];
+  return [...rows.slice(0, index), ...filled, ...rows.slice(index + 1)];
 }
 
 export function requirementDraftError(
@@ -425,6 +434,8 @@ export function requirementDraftError(
   const long = storiesFromRows(draft.stories).find(
     (story) => story.title.length > REQUIREMENT_ITEM_TITLE_MAX,
   );
+  if (draft.stories.some(isUntitledStory))
+    return `Give each ${kindCopy(kind).item.toLowerCase()} a title.`;
   if (long)
     return `Keep each ${kindCopy(kind).item.toLowerCase()} under ${REQUIREMENT_ITEM_TITLE_MAX} characters.`;
   return null;

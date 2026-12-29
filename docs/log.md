@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-29
+
+- **Update**: [Project requirements](design/project-requirements.md) describes creating Features from both Board views, and the details a new story takes.
+
 ## 2026-12-28
 
 - **Update**: The [persona workflow](design/persona-workflow.md) and [ADR-0025](architecture/decisions/adr-0025-pipeline-owners.md) describe what AlphaCI records when GitHub's plan does not include branch protection or rulesets.

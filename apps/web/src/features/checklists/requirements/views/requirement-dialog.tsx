@@ -2,13 +2,7 @@
 
 import './requirements.css';
 
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ClipboardEvent,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 
 import { FormDialog } from '@/features/groups/workspace';
 
@@ -26,12 +20,20 @@ import { kindCopy, REQUIREMENT_NAME_MAX } from '../../model/requirement-rules';
 import type {
   RequirementCardDraft,
   RequirementKind,
+  StoryPerson,
 } from '../../model/requirement-types';
 import type {
   RequirementDialogMode,
   RequirementDialogViewModel,
 } from '../view-models/use-requirement-dialog-view-model';
 import { PlusIcon, RemoveIcon } from './requirement-icons';
+import {
+  isAddCardShortcut,
+  StoryRowsField,
+  type StoryRowsHandlers,
+} from './story-rows';
+
+const NOBODY: readonly StoryPerson[] = [];
 
 const PLACEHOLDERS: Record<
   RequirementKind,
@@ -52,124 +54,12 @@ const PLACEHOLDERS: Record<
   },
 };
 
-function isAddCardShortcut(event: KeyboardEvent<HTMLElement>): boolean {
-  return event.key === 'Enter' && (event.ctrlKey || event.metaKey);
-}
-
-interface StoryRowsHandlers {
-  edit: (index: number, value: string) => void;
-  add: (afterIndex: number) => void;
-  remove: (index: number) => void;
-  paste: (index: number, pasted: string) => boolean;
-}
-
-function StoryRowsField({
-  kind,
-  rows,
-  handlers,
-  invalidRow,
-  errorId,
-}: Readonly<{
-  kind: RequirementKind;
-  rows: string[];
-  handlers: StoryRowsHandlers;
-  invalidRow: number | null;
-  errorId: string;
-}>) {
-  const copy = kindCopy(kind);
-  const inputs = useRef<Array<HTMLInputElement | null>>([]);
-  const pendingFocus = useRef<number | null>(null);
-
-  useEffect(() => {
-    const at = pendingFocus.current;
-    if (at === null) return;
-    pendingFocus.current = null;
-    inputs.current[at]?.focus();
-  });
-
-  function addAfter(index: number) {
-    pendingFocus.current = index + 1;
-    handlers.add(index);
-  }
-
-  function remove(index: number) {
-    pendingFocus.current = Math.max(0, Math.min(index, rows.length - 2));
-    handlers.remove(index);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number) {
-    if (isAddCardShortcut(event)) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      addAfter(index);
-    } else if (
-      event.key === 'Backspace' &&
-      rows[index] === '' &&
-      rows.length > 1
-    ) {
-      event.preventDefault();
-      pendingFocus.current = Math.max(0, index - 1);
-      handlers.remove(index);
-    }
-  }
-
-  function onPaste(event: ClipboardEvent<HTMLInputElement>, index: number) {
-    if (handlers.paste(index, event.clipboardData.getData('text')))
-      event.preventDefault();
-  }
-
-  return (
-    <fieldset className="hier-field rq-story-rows" data-kind={kind}>
-      <legend className="hier-field-label">{copy.items} (optional)</legend>
-      <ol className="rq-story-rows__list">
-        {rows.map((row, index) => (
-          <li className="rq-story-row" key={index}>
-            <span className="rq-story-row__number" aria-hidden="true">
-              {index + 1}
-            </span>
-            <input
-              ref={(element) => {
-                inputs.current[index] = element;
-              }}
-              className="hier-input rq-story-row__input"
-              aria-label={`${copy.item} ${index + 1}`}
-              aria-invalid={invalidRow === index ? true : undefined}
-              aria-describedby={invalidRow === index ? errorId : undefined}
-              value={row}
-              placeholder={PLACEHOLDERS[kind].items[index] ?? ''}
-              onChange={(event) => handlers.edit(index, event.target.value)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-              onPaste={(event) => onPaste(event, index)}
-            />
-            <button
-              type="button"
-              className="rq-story-row__remove"
-              aria-label={`Remove ${copy.item.toLowerCase()} ${index + 1}`}
-              disabled={rows.length === 1 && row === ''}
-              onClick={() => remove(index)}
-            >
-              <RemoveIcon />
-            </button>
-          </li>
-        ))}
-      </ol>
-      <button
-        type="button"
-        className="rq-add"
-        onClick={() => addAfter(rows.length - 1)}
-      >
-        <PlusIcon /> {copy.addItem}
-      </button>
-    </fieldset>
-  );
-}
-
 function storyHandlers(
   vm: RequirementDialogViewModel,
   key: string,
 ): StoryRowsHandlers {
   return {
-    edit: (index, value) => vm.editCardStory(key, index, value),
+    edit: (index, patch) => vm.editCardStory(key, index, patch),
     add: (afterIndex) => vm.addCardStory(key, afterIndex),
     remove: (index) => vm.removeCardStory(key, index),
     paste: (index, pasted) => vm.pasteCardStories(key, index, pasted),
@@ -309,6 +199,7 @@ function AddRequirementButton({
 function RequirementPane({
   vm,
   kind,
+  people,
   card,
   index,
   errorId,
@@ -316,6 +207,7 @@ function RequirementPane({
 }: Readonly<{
   vm: RequirementDialogViewModel;
   kind: RequirementKind;
+  people: readonly StoryPerson[];
   card: RequirementCardDraft;
   index: number;
   errorId: string;
@@ -360,6 +252,8 @@ function RequirementPane({
       <StoryRowsField
         kind={kind}
         rows={card.stories}
+        people={people}
+        placeholders={PLACEHOLDERS[kind].items}
         handlers={storyHandlers(vm, card.key)}
         invalidRow={field?.field === 'story' ? field.row : null}
         errorId={errorId}
@@ -370,8 +264,7 @@ function RequirementPane({
         </p>
       ) : null}
       <p className="rq-field-hint rq-pane__hint">
-        In a story, Enter adds the next one and pasting a list adds a row per
-        line. Acceptance criteria can be added to each one afterwards.
+        Enter adds the next one. Pasting a list adds a row per line.
       </p>
     </div>
   );
@@ -382,7 +275,12 @@ type PendingFocus = 'name' | 'tab' | null;
 function CreateRequirementsBody({
   vm,
   kind,
-}: Readonly<{ vm: RequirementDialogViewModel; kind: RequirementKind }>) {
+  people,
+}: Readonly<{
+  vm: RequirementDialogViewModel;
+  kind: RequirementKind;
+  people: readonly StoryPerson[];
+}>) {
   const baseId = useId();
   const paneId = `${baseId}-pane`;
   const errorId = `${baseId}-error`;
@@ -502,6 +400,7 @@ function CreateRequirementsBody({
           key={selected.key}
           vm={vm}
           kind={kind}
+          people={people}
           card={selected}
           index={selectedIndex}
           errorId={errorId}
@@ -517,7 +416,12 @@ function CreateRequirementsBody({
 function CreateRequirementsDialog({
   vm,
   kind,
-}: Readonly<{ vm: RequirementDialogViewModel; kind: RequirementKind }>) {
+  people,
+}: Readonly<{
+  vm: RequirementDialogViewModel;
+  kind: RequirementKind;
+  people: readonly StoryPerson[];
+}>) {
   const copy = kindCopy(kind);
   const saving = vm.status === 'saving';
   return (
@@ -533,7 +437,7 @@ function CreateRequirementsDialog({
       onSubmit={() => void vm.submit()}
     >
       <fieldset className="rq-batch__fieldset" disabled={saving}>
-        <CreateRequirementsBody vm={vm} kind={kind} />
+        <CreateRequirementsBody vm={vm} kind={kind} people={people} />
       </fieldset>
     </FormDialog>
   );
@@ -593,12 +497,22 @@ function EditRequirementDialog({
 
 export function RequirementDialog({
   vm,
-}: Readonly<{ vm: RequirementDialogViewModel }>) {
+  people = NOBODY,
+}: Readonly<{
+  vm: RequirementDialogViewModel;
+  people?: readonly StoryPerson[];
+}>) {
   const mode = vm.mode;
   if (!mode || vm.status === 'confirm-archive' || vm.status === 'archiving')
     return null;
   if (mode.kind === 'create')
-    return <CreateRequirementsDialog vm={vm} kind={mode.requirementKind} />;
+    return (
+      <CreateRequirementsDialog
+        vm={vm}
+        kind={mode.requirementKind}
+        people={people}
+      />
+    );
   return <EditRequirementDialog vm={vm} mode={mode} />;
 }
 

@@ -1,3 +1,8 @@
+import {
+  blankStoryRow,
+  isBlankStory,
+  isUntitledStory,
+} from './new-story-rules';
 import { qaCodeMessage, isStaleCode } from './qa-error-messages';
 import {
   createRequirementPayload,
@@ -21,7 +26,7 @@ export const REQUIREMENT_BATCH_MAX = 20;
 const KEY_PREFIX = 'card-';
 
 export function blankCard(key: string): RequirementCardDraft {
-  return { key, name: '', description: '', stories: [''] };
+  return { key, name: '', description: '', stories: [blankStoryRow()] };
 }
 
 export function firstCards(): RequirementCardDraft[] {
@@ -71,7 +76,7 @@ export function isBlankCard(card: RequirementDraft): boolean {
   return (
     !card.name.trim() &&
     !card.description.trim() &&
-    card.stories.every((row) => !row.trim())
+    card.stories.every(isBlankStory)
   );
 }
 
@@ -169,7 +174,7 @@ export function cardTabLabel(
 export function cardStoryCount(
   card: Pick<RequirementDraft, 'stories'>,
 ): number {
-  return card.stories.filter((row) => row.trim()).length;
+  return card.stories.filter((row) => row.title.trim()).length;
 }
 
 export function storyCountLabel(kind: RequirementKind, count: number): string {
@@ -241,7 +246,9 @@ export function cardErrorField(
   const name = card.name.trim();
   if (!name || name.length > REQUIREMENT_NAME_MAX) return { field: 'name' };
   const row = card.stories.findIndex(
-    (story) => story.trim().length > REQUIREMENT_ITEM_TITLE_MAX,
+    (story) =>
+      isUntitledStory(story) ||
+      story.title.trim().length > REQUIREMENT_ITEM_TITLE_MAX,
   );
   return row >= 0 ? { field: 'story', row } : { field: 'name' };
 }

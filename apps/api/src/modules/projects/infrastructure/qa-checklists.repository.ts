@@ -13,6 +13,7 @@ import type {
   QaProgress,
   QaRequirementKind,
 } from '../application/qa-checklists/qa-requirements.contracts';
+import { saveBoardCard } from './project-board.repository';
 
 export const QA_UNIQUE_VIOLATION = '23505';
 
@@ -362,8 +363,10 @@ export class QaChecklistsRepository {
           item.verificationType,
           item.testIdentifier ?? null,
           item.acceptanceCriteria ?? null,
+          item.dueDate ?? null,
+          item.priority ?? null,
         );
-        return `($1, $${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7})`;
+        return `($1, $${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}::date, $${base + 9})`;
       })
       .join(',\n');
 
@@ -371,13 +374,18 @@ export class QaChecklistsRepository {
       `
         INSERT INTO projects.qa_checklist_items (
           checklist_id, "position", title, description, target_persona, verification_type, test_identifier,
-          acceptance_criteria
+          acceptance_criteria, due_date, priority
         )
         VALUES ${rowsSql}
         RETURNING *;
       `,
       values,
     );
-    return result.rows.sort((a, b) => a.position - b.position);
+    const rows = result.rows.sort((a, b) => a.position - b.position);
+    for (const row of rows) {
+      const assignee = items[row.position]?.assignee;
+      if (assignee) await saveBoardCard(client, row.id, { assignee });
+    }
+    return rows;
   }
 }

@@ -40,6 +40,7 @@ import {
   upsertRequirementItem,
   withItemOrder,
 } from '../../../../../src/features/checklists/model/requirement-rules';
+import { blankStoryRow } from '../../../../../src/features/checklists/model/new-story-rules';
 import type { Requirement } from '../../../../../src/features/checklists/model/requirement-types';
 import type { AppRole } from '../../../../../src/shared/api/contracts';
 import { apiErrorWith } from '../qa-promotion-fixtures';
@@ -64,6 +65,9 @@ const ROLES: Array<AppRole | null | undefined> = [
   null,
   undefined,
 ];
+
+const rows = (...titles: string[]) =>
+  titles.map((title) => blankStoryRow(title));
 
 describe('who may do what (allow-lists, section 4.1)', () => {
   it.each(ROLES)('matches the backend rules for %p', (role) => {
@@ -307,30 +311,43 @@ describe('requirement drafts', () => {
     ).toMatch(/under 200/);
     expect(
       requirementDraftError(
-        { name: 'Pay', description: '', stories: ['x'.repeat(301)] },
+        { name: 'Pay', description: '', stories: rows('x'.repeat(301)) },
         'functional',
       ),
     ).toBe('Keep each user story under 300 characters.');
     expect(
       requirementDraftError(
-        { name: 'Sec', description: '', stories: ['x'.repeat(301)] },
+        { name: 'Sec', description: '', stories: rows('x'.repeat(301)) },
         'system',
       ),
     ).toBe('Keep each item under 300 characters.');
     expect(
       requirementDraftError(
-        { name: 'Pay', description: '', stories: ['One', '', 'Two'] },
+        { name: 'Pay', description: '', stories: rows('One', '', 'Two') },
         'functional',
       ),
     ).toBeNull();
   });
 
+  it('asks for the title of a story that has only details', () => {
+    expect(
+      requirementDraftError(
+        {
+          name: 'Pay',
+          description: '',
+          stories: [{ ...blankStoryRow(), priority: 'high' }],
+        },
+        'functional',
+      ),
+    ).toBe('Give each user story a title.');
+  });
+
   it('starts with one blank row to type into', () => {
-    expect(blankRequirementDraft().stories).toEqual(['']);
+    expect(blankRequirementDraft().stories).toEqual(rows(''));
   });
 
   it('turns rows into stories and builds the create body', () => {
-    expect(storiesFromRows([' One ', '', '  ', ' Two '])).toEqual([
+    expect(storiesFromRows(rows(' One ', '', '  ', ' Two '))).toEqual([
       { title: 'One' },
       { title: 'Two' },
     ]);
@@ -338,7 +355,7 @@ describe('requirement drafts', () => {
       createRequirementPayload('functional', {
         name: ' Pay ',
         description: ' ',
-        stories: [''],
+        stories: rows(''),
       }),
     ).toEqual({
       kind: 'functional',
@@ -348,7 +365,7 @@ describe('requirement drafts', () => {
       createRequirementPayload('system', {
         name: 'Sec',
         description: ' Why ',
-        stories: ['A', 'B'],
+        stories: rows('A', 'B'),
       }),
     ).toEqual({
       kind: 'system',
@@ -498,36 +515,32 @@ describe('requirementError', () => {
 
 describe('story rows', () => {
   it('edits one row', () => {
-    expect(editStoryRow(['a', 'b'], 1, 'B')).toEqual(['a', 'B']);
+    expect(editStoryRow(rows('a', 'b'), 1, { title: 'B' })).toEqual(
+      rows('a', 'B'),
+    );
   });
 
   it('adds a blank row after a row, or at the end', () => {
-    expect(addStoryRow(['a', 'b'], 0)).toEqual(['a', '', 'b']);
-    expect(addStoryRow(['a', 'b'])).toEqual(['a', 'b', '']);
+    expect(addStoryRow(rows('a', 'b'), 0)).toEqual(rows('a', '', 'b'));
+    expect(addStoryRow(rows('a', 'b'))).toEqual(rows('a', 'b', ''));
   });
 
   it('removes a row but never the last one', () => {
-    expect(removeStoryRow(['a', 'b', 'c'], 1)).toEqual(['a', 'c']);
-    expect(removeStoryRow(['only'], 0)).toEqual(['']);
+    expect(removeStoryRow(rows('a', 'b', 'c'), 1)).toEqual(rows('a', 'c'));
+    expect(removeStoryRow(rows('only'), 0)).toEqual(rows(''));
   });
 
   it('splits a multi-line paste into rows', () => {
-    expect(pasteIntoStoryRows(['a', '', 'c'], 1, 'One\r\n\n Two \n')).toEqual([
-      'a',
-      'One',
-      'Two',
-      'c',
-    ]);
-    expect(pasteIntoStoryRows(['a', 'c'], 0, 'One\nTwo')).toEqual([
-      'a',
-      'One',
-      'Two',
-      'c',
-    ]);
+    expect(
+      pasteIntoStoryRows(rows('a', '', 'c'), 1, 'One\r\n\n Two \n'),
+    ).toEqual(rows('a', 'One', 'Two', 'c'));
+    expect(pasteIntoStoryRows(rows('a', 'c'), 0, 'One\nTwo')).toEqual(
+      rows('a', 'One', 'Two', 'c'),
+    );
   });
 
   it('leaves a single-line paste to the input', () => {
-    expect(pasteIntoStoryRows([''], 0, 'Just one')).toBeNull();
-    expect(pasteIntoStoryRows([''], 0, 'Just one\n\n')).toBeNull();
+    expect(pasteIntoStoryRows(rows(''), 0, 'Just one')).toBeNull();
+    expect(pasteIntoStoryRows(rows(''), 0, 'Just one\n\n')).toBeNull();
   });
 });

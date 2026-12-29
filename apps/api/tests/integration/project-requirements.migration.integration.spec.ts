@@ -836,8 +836,18 @@ describeDatabase('project_requirements migration', () => {
     it('appends, reorders (exact set only) and deletes items', async () => {
       const appended = await requirements.appendItem(featureId, {
         title: 'Refund',
+        targetPersona: 'all',
+        verificationType: 'manual',
+        dueDate: '2027-01-08',
+        priority: 'high',
+        assignee: dev,
       });
-      expect(appended.position).toBe(2);
+      expect(appended).toMatchObject({ position: 2, priority: 'high' });
+      const card = await client.query<{ assignee_login: string | null }>(
+        'SELECT assignee_login FROM projects.project_board_cards WHERE item_id = $1',
+        [appended.id],
+      );
+      expect(card.rows).toEqual([{ assignee_login: 'dev' }]);
 
       expect(await requirements.reorderItems(featureId, [storyB, storyA])).toBe(
         false,

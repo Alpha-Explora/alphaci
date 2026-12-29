@@ -74,7 +74,7 @@ export class DeliveryProjectRequirementsController {
   ) {
     return this.requirementsService.create(
       deliveryProjectId,
-      requireUserId(req),
+      storyActor(req),
       body,
     );
   }
@@ -87,7 +87,7 @@ export class DeliveryProjectRequirementsController {
   ) {
     return this.requirementsService.createBatch(
       deliveryProjectId,
-      requireUserId(req),
+      storyActor(req),
       body,
     );
   }
@@ -158,7 +158,7 @@ export class RequirementsController {
     @Param('id') id: string,
     @Body() body: RequirementItemDto,
   ) {
-    return this.requirementsService.addItem(id, requireUserId(req), body);
+    return this.requirementsService.addItem(id, storyActor(req), body);
   }
 
   @Put(':id/items/order')
