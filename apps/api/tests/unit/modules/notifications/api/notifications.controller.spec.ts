@@ -1,5 +1,7 @@
-import { UnauthorizedException } from '@nestjs/common';
-import { NEVER } from 'rxjs';
+import { EventEmitter } from 'node:events';
+
+import { UnauthorizedException, type MessageEvent } from '@nestjs/common';
+import { NEVER, Observable } from 'rxjs';
 
 import { NotificationsController } from '#modules/platform-ops/notifications/api/notifications.controller';
 import { NotificationsService } from '#modules/platform-ops/notifications/application/notifications.service';
@@ -87,7 +89,11 @@ describe('NotificationsController', () => {
   it('uses the session recipient for streaming and stops after the session is revoked', async () => {
     jest.useFakeTimers();
     try {
-      const streams = { open: jest.fn(() => NEVER), closed$: NEVER };
+      const streams = {
+        open: jest.fn(
+          (_userId: string, heartbeat: Observable<MessageEvent>) => heartbeat,
+        ),
+      };
       const controller = new NotificationsController(
         makeService(),
         streams as unknown as NotificationStreamService,
@@ -108,7 +114,10 @@ describe('NotificationsController', () => {
           sessionStore: { get },
         } as never)
         .subscribe({ error });
-      expect(streams.open).toHaveBeenCalledWith('member');
+      expect(streams.open).toHaveBeenCalledWith(
+        'member',
+        expect.any(Observable),
+      );
       jest.advanceTimersByTime(15000);
       await Promise.resolve();
       await Promise.resolve();
@@ -118,6 +127,19 @@ describe('NotificationsController', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('ends the stream when its response closes', () => {
+    const response = new EventEmitter();
+    const complete = jest.fn();
+    new NotificationsController(makeService(), {
+      open: () => NEVER,
+    } as unknown as NotificationStreamService)
+      .stream({ session: { userId: 'member' }, res: response } as never)
+      .subscribe({ complete });
+    expect(complete).not.toHaveBeenCalled();
+    response.emit('close');
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 
   it('returns notification preferences for the current user', async () => {

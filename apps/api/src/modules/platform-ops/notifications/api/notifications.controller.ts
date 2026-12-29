@@ -12,7 +12,16 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { interval, map, merge, mergeMap, takeUntil, timer } from 'rxjs';
+import {
+  EMPTY,
+  fromEvent,
+  interval,
+  map,
+  merge,
+  mergeMap,
+  takeUntil,
+  timer,
+} from 'rxjs';
 import { NotificationStreamService } from '../application/notification-stream.service';
 
 import {
@@ -52,9 +61,10 @@ export class NotificationsController {
       ),
       map(() => ({ type: 'heartbeat', data: {} })),
     );
-    return merge(this.streams.open(userId), heartbeat).pipe(
-      takeUntil(merge(timer(300000), this.streams.closed$)),
-    );
+    const left = req.res ? fromEvent(req.res, 'close') : EMPTY;
+    return this.streams
+      .open(userId, heartbeat)
+      .pipe(takeUntil(merge(timer(300000), left)));
   }
 
   @Get()

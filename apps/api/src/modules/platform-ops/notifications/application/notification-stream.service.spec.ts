@@ -1,4 +1,8 @@
-import { NotificationStreamService } from './notification-stream.service';
+import { NEVER } from 'rxjs';
+import {
+  NotificationStreamService,
+  REPLACED_STREAM_RETRY_MS,
+} from './notification-stream.service';
 import type { NotificationsService } from './notifications.service';
 
 describe('recipient notification streams', () => {
@@ -57,7 +61,7 @@ describe('recipient notification streams', () => {
     expect(changeSince).toHaveBeenCalledTimes(calls);
   });
 
-  it('keeps independent recipient readers and bounds connections', async () => {
+  it('keeps independent recipient readers, and a sixth stream closes the oldest', async () => {
     const changeSince = jest.fn().mockImplementation(async (id: string) => ({
       marker: id,
       notifications: {
@@ -71,16 +75,24 @@ describe('recipient notification streams', () => {
     } as unknown as NotificationsService);
     const receiveA = jest.fn();
     const receiveB = jest.fn();
+    const closeOldest = jest.fn();
     const subscriptions = [
-      hub.open('a').subscribe(receiveA),
+      hub.open('a', NEVER).subscribe({ next: receiveA, complete: closeOldest }),
       hub.open('b').subscribe(receiveB),
     ];
     for (let i = 0; i < 4; i++) subscriptions.push(hub.open('a').subscribe());
-    const error = jest.fn();
-    hub.open('a').subscribe({ error });
-    expect(error).toHaveBeenCalled();
     jest.advanceTimersByTime(0);
     await flush();
+    expect(closeOldest).not.toHaveBeenCalled();
+    const sixth = jest.fn();
+    subscriptions.push(hub.open('a').subscribe(sixth));
+    expect(closeOldest).toHaveBeenCalledTimes(1);
+    expect(receiveA).toHaveBeenLastCalledWith({
+      type: 'replaced',
+      data: {},
+      retry: REPLACED_STREAM_RETRY_MS,
+    });
+    expect(sixth.mock.calls[0]?.[0].data.notifications.unreadCount).toBe(1);
     expect(receiveA.mock.calls[0]?.[0].data.notifications.unreadCount).toBe(1);
     expect(receiveB.mock.calls[0]?.[0].data.notifications.unreadCount).toBe(9);
     subscriptions.forEach((subscription) => subscription.unsubscribe());
