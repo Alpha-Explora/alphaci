@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  Query,
   Req,
   Sse,
   UnauthorizedException,
@@ -31,6 +30,7 @@ import {
   RequiresCapability,
 } from '#kernel/composition/index.js';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
+import { QueryString } from '#kernel/http/query-string.decorator';
 import { NotificationsService } from '../application/notifications.service';
 import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
 
@@ -47,7 +47,7 @@ export class NotificationsController {
   stream(
     @Req() req: Request,
     @Headers('last-event-id') lastEventId?: string,
-    @Query('since') since?: string,
+    @QueryString('since') since?: string,
   ) {
     const userId = this.requireUserId(req);
     const heartbeat = interval(15000).pipe(
