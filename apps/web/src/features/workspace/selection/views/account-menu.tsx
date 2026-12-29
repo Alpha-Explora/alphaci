@@ -47,7 +47,7 @@ export function AccountMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   const signOut = useRef<HTMLButtonElement>(null);
   const menuId = useId();
-  const login = session?.user.login ?? 'user';
+  const name = session?.user.name ?? session?.user.login ?? 'user';
 
   useEffect(() => {
     if (open) signOut.current?.focus();
@@ -71,17 +71,17 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         className="account-menu-trigger"
-        aria-label={`Account: ${login}`}
+        aria-label={`Account: ${name}`}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        title={login}
+        title={name}
         onClick={() => setOpen(!open)}
       >
         <Avatar session={session} />
       </button>
       {open ? (
         <div className="account-menu-panel" id={menuId}>
-          <p className="account-menu-name">{session?.user.name ?? login}</p>
+          <p className="account-menu-name">{name}</p>
           <p className="account-menu-role">
             {APP_ROLE_BADGE_LABELS[sessionAppRole(session)]}
           </p>

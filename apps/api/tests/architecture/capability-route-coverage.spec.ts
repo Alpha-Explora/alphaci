@@ -103,6 +103,7 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'devQuickLogin', method: 'POST' },
         { handler: 'configCheck', method: 'GET' },
         { handler: 'me', method: 'GET' },
+        { handler: 'updateProfile', method: 'PATCH' },
         { handler: 'completeOnboarding', method: 'POST' },
         { handler: 'logout', method: 'POST' },
         { handler: 'deleteAccount', method: 'DELETE' },
@@ -119,6 +120,7 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       reason: 'identity member directory surface',
       routes: [
         { handler: 'describe', method: 'GET' },
+        { handler: 'listNames', method: 'GET' },
         { handler: 'listMembers', method: 'GET' },
       ],
     },

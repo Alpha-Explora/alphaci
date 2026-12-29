@@ -23,6 +23,7 @@ const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const TodoPersonSchema = z.strictObject({
   id: z.uuid(),
   login: z.string().nullable(),
+  name: z.string().nullable().exactOptional(),
 });
 
 export const ProjectTodoSchema = z.strictObject({

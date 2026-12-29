@@ -27,6 +27,12 @@ import {
   SUBSCRIPTION_BOOTSTRAP,
   type SubscriptionBootstrapPort,
 } from '#kernel/ports/subscription-bootstrap.port';
+import { badRequest, unauthorized } from '#kernel/http/coded-errors';
+import {
+  CHOSEN_NAME_MAX,
+  cleanChosenName,
+  isUsableName,
+} from '../domain/chosen-name.rules';
 import { UsersRepository } from '../infrastructure/users.repository';
 import { DEV_QUICK_LOGIN_FIXTURE } from './dev-quick-login.fixture';
 
@@ -224,6 +230,27 @@ export class AuthService {
       request.session.user.onboardingCompleted = true;
     }
     await this.saveSession(request);
+  }
+
+  async updateName(
+    request: Request,
+    typed: string | null,
+  ): Promise<SessionUser> {
+    const user = await this.getSessionUser(request);
+    if (!user)
+      throw unauthorized('AUTHENTICATION_REQUIRED', 'Authentication required');
+    const name = cleanChosenName(typed);
+    if (name && !isUsableName(name))
+      throw badRequest(
+        'PROFILE_NAME_INVALID',
+        `A name has at least one letter and at most ${String(CHOSEN_NAME_MAX)} characters.`,
+      );
+    const saved = await this.usersRepository.setChosenName(user.id, name);
+    if (!saved)
+      throw unauthorized('AUTHENTICATION_REQUIRED', 'Authentication required');
+    request.session.user = saved;
+    await this.saveSession(request);
+    return saved;
   }
 
   async getPendingArchivedAccount(

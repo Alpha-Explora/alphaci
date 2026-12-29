@@ -4,7 +4,7 @@ import {
   BACKLOG_PRIORITIES,
   priorityLabel,
 } from '../../model/backlog-schedule-rules';
-import { personName } from '../../model/board-rules';
+import { personLabel } from '../../model/board-rules';
 import {
   needsTestIdentifier,
   testIdentifierPlaceholder,
@@ -73,7 +73,7 @@ export function StoryFields({
             <option value="">Nobody</option>
             {people.map((person) => (
               <option key={person.id} value={person.id}>
-                {personName(person)}
+                {personLabel(person, people)}
               </option>
             ))}
           </select>

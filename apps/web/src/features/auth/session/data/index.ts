@@ -10,5 +10,6 @@ export {
   restoreAccount,
   signOut,
   startFreshAccount,
+  updateName,
   warmupBackend,
 } from './auth-repository';

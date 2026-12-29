@@ -54,6 +54,7 @@ function directoryUser(overrides: Partial<DirectoryUser>): DirectoryUser {
   return {
     id: 'user-1',
     login: 'tone',
+    name: 'Tone',
     appRole: 'member',
     effectiveRole: 'member',
     archived: false,
@@ -460,7 +461,7 @@ describe('ProjectsRepository', () => {
       ]);
 
       await expect(repo.listWorkspaceMembers('workspace-1')).resolves.toEqual([
-        { id: 'a', login: 'ann', role: 'admin' },
+        { id: 'a', login: 'ann', name: 'Tone', role: 'admin' },
       ]);
     });
 

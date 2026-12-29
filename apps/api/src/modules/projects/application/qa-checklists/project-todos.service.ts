@@ -32,6 +32,7 @@ type NotificationEventSink = Pick<NotificationEventPublisher, 'record'>;
 export interface TodoActor {
   userId: string;
   userLogin: string | null;
+  userName?: string | undefined;
 }
 
 const TEAM_ROLES: ReadonlySet<PlatformAppRole> = new Set([
@@ -286,7 +287,7 @@ export class ProjectTodosService {
         projectId: anchor,
         eventCode: PROJECT_TODO_ASSIGNED_EVENT,
         title: `To-do for you in ${project.name}`,
-        body: `${row.title}${due ? ` (due ${due})` : ''}${actor.userLogin ? `, from @${actor.userLogin}` : ''}.`,
+        body: `${row.title}${due ? ` (due ${due})` : ''}${actor.userLogin ? `, from ${actor.userName ?? actor.userLogin}` : ''}.`,
       });
     } catch (error) {
       this.logger.warn(

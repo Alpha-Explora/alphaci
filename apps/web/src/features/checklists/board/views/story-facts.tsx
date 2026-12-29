@@ -13,6 +13,7 @@ import {
   assigneeChoices,
   columnChoices,
   personInitials,
+  personLabel,
   personName,
   type BoardCard,
   type ProjectBoard,
@@ -160,10 +161,12 @@ function PersonFact({ vm, board, card, busy }: Shown) {
           value={assignee?.id ?? ''}
           choices={[
             { value: '', label: 'Nobody' },
-            ...assigneeChoices(board.people, assignee).map((person) => ({
-              value: person.id,
-              label: personName(person),
-            })),
+            ...assigneeChoices(board.people, assignee).map(
+              (person, _, people) => ({
+                value: person.id,
+                label: personLabel(person, people),
+              }),
+            ),
           ]}
           busy={busy}
           onChoose={(id) => vm.assign(card.id, id)}

@@ -5,6 +5,7 @@ import { setQuickLoginRole } from './stack';
 
 const QUICK_LOGIN_ACCOUNT = {
   login: 'alphaci-local-dev',
+  name: 'AlphaCI Local Development User',
   email: 'alphaci-local-dev@example.invalid',
 } as const;
 
@@ -141,7 +142,7 @@ test.describe('workspace projects', () => {
         .click();
       await feature
         .getByLabel('Assigned to')
-        .selectOption({ label: `@${QUICK_LOGIN_ACCOUNT.login}` });
+        .selectOption({ label: QUICK_LOGIN_ACCOUNT.name });
       await feature.getByLabel('Due date').fill('2030-01-08');
       await feature.getByRole('button', { name: 'Create feature' }).click();
       await expect(feature).toBeHidden();
@@ -154,7 +155,7 @@ test.describe('workspace projects', () => {
       await expect(card).toContainText('High');
       await card.click();
       const story = page.getByRole('dialog', { name: 'Save a card' });
-      await expect(story).toContainText(`@${QUICK_LOGIN_ACCOUNT.login}`);
+      await expect(story).toContainText(QUICK_LOGIN_ACCOUNT.name);
       await expect(story).toContainText('Jan 8, 2030');
       await page.waitForLoadState('networkidle');
 
@@ -211,7 +212,7 @@ test.describe('sign-in', () => {
     await page.waitForURL('**/home', { timeout: 15_000 });
     await expectVisibleText(
       page,
-      `Welcome to AlphaCI, @${QUICK_LOGIN_ACCOUNT.login}`,
+      `Welcome to AlphaCI, ${QUICK_LOGIN_ACCOUNT.name}`,
     );
   });
 
@@ -220,6 +221,22 @@ test.describe('sign-in', () => {
     await page.goto('/settings');
     await expectVisibleText(page, `@${QUICK_LOGIN_ACCOUNT.login}`);
     await expectVisibleText(page, QUICK_LOGIN_ACCOUNT.email);
+
+    const heading = (name: string) =>
+      page.getByRole('heading', { name, exact: true });
+    const saveName = async (name: string) => {
+      await page.getByRole('button', { name: 'Edit name' }).click();
+      await page.getByLabel('Name', { exact: true }).fill(name);
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+    };
+    await saveName('Lloyd Lim');
+    await expect(heading('Lloyd Lim')).toBeVisible();
+    const again = await page.request.post('/api/v1/auth/dev/quick-login');
+    expect(again.status()).toBe(201);
+    await page.goto('/settings');
+    await expect(heading('Lloyd Lim')).toBeVisible();
+    await saveName('');
+    await expect(heading(QUICK_LOGIN_ACCOUNT.name)).toBeVisible();
   });
 
   test('a signed-out admin visit preserves its destination at sign-in', async ({

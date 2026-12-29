@@ -126,7 +126,7 @@ describe('the sentences', () => {
         deliveredByLogin: 'ana',
         goal: 'Loyalty points',
       }),
-    ).toBe('Version 4 · Loyalty points delivered by @ana');
+    ).toBe('Version 4 · Loyalty points delivered by ana');
   });
 });
 

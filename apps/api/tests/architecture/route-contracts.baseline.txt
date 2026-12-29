@@ -55,6 +55,7 @@ GET /api/v1/delivery-projects/{deliveryProjectId}/repositories
 GET /api/v1/delivery-projects/{deliveryProjectId}/requirements
 GET /api/v1/directory
 GET /api/v1/directory/members
+GET /api/v1/directory/names
 GET /api/v1/feedback/me
 GET /api/v1/github/app/install-url
 GET /api/v1/github/installations/accounts
@@ -129,6 +130,7 @@ GET /api/v1/workspaces/{workspaceId}/qa-checklists
 GET /api/v1/workspaces/{workspaceId}/qa-requirements/overview
 PATCH /api/v1/admin/feedback/{id}
 PATCH /api/v1/admin/users/{id}/app-role
+PATCH /api/v1/auth/profile
 PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}
 PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/acceptance
 PATCH /api/v1/delivery-projects/{deliveryProjectId}/qa-runs/{runId}/items/{itemId}/test-cases/{testCaseId}

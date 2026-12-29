@@ -436,7 +436,7 @@ describe('PO Studio', () => {
     const container = await studio('lead', PROJECT_SCOPE, {});
     const item = container.querySelector('.po-check__item');
     expect(item?.querySelector('.qa-severity')).not.toBeNull();
-    expect(item?.textContent).toContain('Failed by @ana-qa');
+    expect(item?.textContent).toContain('Failed by ana-qa');
     expect(item?.textContent).toContain('Card declined');
   });
 
@@ -497,7 +497,7 @@ describe('PO Studio', () => {
     );
     const first = container.querySelectorAll('.po-check__item')[0]!;
     expect(first.getAttribute('data-accepted')).toBe('passed');
-    expect(first.textContent).toContain('Passed by @pia-po');
+    expect(first.textContent).toContain('Passed by pia-po');
     expect(buttonNamed(first, 'Pass')).toBeUndefined();
     expect(container.querySelector('.po-check__count')?.textContent).toBe(
       '1 of 2 passed by you',

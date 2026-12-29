@@ -96,6 +96,46 @@ describe('UsersRepository', () => {
     });
   });
 
+  describe('a chosen name', () => {
+    it('survives a sign-in, which only updates the name of the account', async () => {
+      await repo.upsertGitHubUser({
+        githubUserId: 'gh-123',
+        login: 'testuser',
+        name: 'Test User',
+        isInternal: false,
+      });
+
+      const [sql] = (db.query as jest.Mock).mock.calls[0] as [string];
+      expect(sql).toContain('provider_name = EXCLUDED.provider_name');
+      expect(sql).toContain(
+        'display_name = COALESCE(app_users.chosen_name, EXCLUDED.display_name)',
+      );
+    });
+
+    it('is saved, and shows as the name', async () => {
+      (db.query as jest.Mock).mockResolvedValueOnce({
+        rows: [
+          { ...fakeRow, display_name: 'Lloyd Lim', chosen_name: 'Lloyd Lim' },
+        ],
+      });
+
+      await expect(
+        repo.setChosenName('user-uuid-1', 'Lloyd Lim'),
+      ).resolves.toMatchObject({ name: 'Lloyd Lim', chosenName: 'Lloyd Lim' });
+      expect((db.query as jest.Mock).mock.calls[0]?.[1]).toEqual([
+        'user-uuid-1',
+        'Lloyd Lim',
+      ]);
+    });
+
+    it('gives way to the account name when it is cleared', async () => {
+      const user = await repo.setChosenName('user-uuid-1', null);
+
+      expect(user).toMatchObject({ name: 'Test User' });
+      expect(user).not.toHaveProperty('chosenName');
+    });
+  });
+
   describe('upsertGoogleUser', () => {
     it('returns a mapped SessionUser', async () => {
       const result = await repo.upsertGoogleUser({

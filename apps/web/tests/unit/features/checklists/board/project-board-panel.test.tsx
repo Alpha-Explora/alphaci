@@ -474,7 +474,7 @@ describe('the story panel', () => {
     expect(text).toContain('What QA found');
     expect(text).toContain('0 of 1 passed');
     expect(text).toContain('Expected: The order is saved');
-    expect(text).toContain('@ana-qa QA failed');
+    expect(text).toContain('ana-qa QA failed');
   });
 });
 
@@ -838,10 +838,10 @@ describe('rows and folded columns', () => {
     await mount(people());
     await settle(() => button('View').click());
     await settle(() => button('Person').click());
-    expect(cell('@ana-qa, To do').textContent).toContain('saved card');
+    expect(cell('ana-qa, To do').textContent).toContain('saved card');
     expect(cell('Nobody yet, To do').textContent).toContain('Refund an order');
 
-    drag(cell('@ana-qa, To do').querySelector('.board-card')!, 'dragstart');
+    drag(cell('ana-qa, To do').querySelector('.board-card')!, 'dragstart');
     expect(drag(cell('Nobody yet, In QA'), 'dragover').defaultPrevented).toBe(
       false,
     );
@@ -849,7 +849,7 @@ describe('rows and folded columns', () => {
     expect(requirements.updateItem).not.toHaveBeenCalled();
 
     repo.get.mockResolvedValue(people());
-    await settle(() => drag(cell('@ana-qa, In QA'), 'drop'));
+    await settle(() => drag(cell('ana-qa, In QA'), 'drop'));
     expect(requirements.updateItem).toHaveBeenCalledWith(
       'feature-1',
       'story-1',
@@ -866,7 +866,7 @@ describe('rows and folded columns', () => {
     await settle(() => button('Person').click());
     const head = [...host.querySelectorAll('.board-lane__head')][0];
     await settle(() => (head as HTMLButtonElement).click());
-    expect(host.querySelector('[aria-label="@ana-qa, To do"]')).toBeNull();
+    expect(host.querySelector('[aria-label="ana-qa, To do"]')).toBeNull();
   });
 
   it('folds a column to its count, remembers it, and still takes a story', async () => {

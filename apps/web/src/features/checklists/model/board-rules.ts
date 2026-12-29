@@ -104,11 +104,24 @@ export function needsFirstFeature(
 }
 
 export function personName(person: TodoPerson): string {
-  return person.login ? `@${person.login}` : 'Someone';
+  return person.name ?? person.login ?? 'Someone';
+}
+
+export function personLabel(
+  person: TodoPerson,
+  among: readonly TodoPerson[],
+): string {
+  const name = personName(person);
+  const shared = among.some(
+    (other) => other.id !== person.id && personName(other) === name,
+  );
+  return shared && person.login ? `${name} (@${person.login})` : name;
 }
 
 export function personInitials(person: TodoPerson): string {
-  const parts = (person.login ?? '?').split(/[-_.]+/).filter(Boolean);
+  const parts = personName(person)
+    .split(/[-_.\s]+/)
+    .filter(Boolean);
   const letters =
     parts.length > 1
       ? parts.slice(0, 2).map((part) => part.charAt(0))

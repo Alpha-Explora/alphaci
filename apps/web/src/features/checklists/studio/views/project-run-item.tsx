@@ -1,4 +1,5 @@
 'use client';
+import { PersonName } from '@/features/people/names';
 import { QaItemHistory } from '../../history';
 
 import type { FormEvent } from 'react';
@@ -49,7 +50,10 @@ function VerifiedLine({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   const verb = itemStatusLabel(item.status);
   return (
     <p className="qa-run-item__by">
-      {verb} by <strong>@{item.verifiedBy.login}</strong>
+      {verb} by{' '}
+      <strong>
+        <PersonName login={item.verifiedBy.login} />
+      </strong>
       {ago ? ` · ${ago}` : ''}
     </p>
   );
@@ -97,7 +101,9 @@ function FixRequestNote({ item }: Readonly<{ item: ProjectQaRunItem }>) {
     <div className="qa-fix-note">
       <p className="qa-fix-note__head">
         Marked Done again by{' '}
-        <strong>@{item.fixRequest.requestedBy.login}</strong>
+        <strong>
+          <PersonName login={item.fixRequest.requestedBy.login} />
+        </strong>
         {ago ? ` · ${ago}` : ''} — ready for QA
       </p>
       {item.fixRequest.note ? (

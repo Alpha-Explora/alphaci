@@ -4,7 +4,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 import { AppFrame } from '@/features/workspace/selection';
 import { PageTitle } from '@/shared/layout/page-strip';
-import type { useAuthSession } from '@/features/auth/session';
+import type {
+  AuthSessionViewModel,
+  useAuthSession,
+} from '@/features/auth/session';
 import { useCapabilities } from '@/features/capabilities/current';
 import { isGuest } from '@/features/auth/session';
 
@@ -33,6 +36,7 @@ export function SettingsContent({
   prefersReducedMotion,
   isCompactLayout,
   onDeleted,
+  onSaveName,
   initialSection,
 }: Readonly<{
   session: ReturnType<typeof useAuthSession>['session'];
@@ -42,6 +46,7 @@ export function SettingsContent({
   prefersReducedMotion: boolean | null;
   isCompactLayout: boolean;
   onDeleted: () => void;
+  onSaveName: AuthSessionViewModel['updateName'];
   initialSection?: SectionId;
 }>) {
   const { capabilities, clientCompositionEnabled } = useCapabilities();
@@ -109,6 +114,7 @@ export function SettingsContent({
                 onLogout={onLogout}
                 isLoggingOut={isLoggingOut}
                 logoutMessage={logoutMessage}
+                onSaveName={onSaveName}
                 isDeleting={vm.isDeleting}
                 deleteMessage={vm.deleteMessage}
                 showDeleteConfirm={vm.showDeleteConfirm}
@@ -145,6 +151,7 @@ function SettingsSectionSwitch(
     onLogout: () => void;
     isLoggingOut: boolean;
     logoutMessage: string | null;
+    onSaveName: AuthSessionViewModel['updateName'];
     isDeleting: boolean;
     deleteMessage: string | null;
     showDeleteConfirm: boolean;
@@ -164,6 +171,7 @@ function SettingsSectionSwitch(
         isLoggingOut={props.isLoggingOut}
         logoutMessage={props.logoutMessage}
         clientComposition={props.clientComposition}
+        onSaveName={props.onSaveName}
       />
     );
   }

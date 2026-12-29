@@ -12,7 +12,7 @@ import { repositoryHeadLabel } from '../../model/project-report-rules';
 import type { QaProjectReport } from '../../model/project-report-types';
 import type { ProjectQaRunItem } from '../../model/project-run-types';
 import type { QaRunAutomationResult } from '../../model/qa-automation-types';
-import { actorLabel } from '../../model/qa-report-rules';
+import { ReportPerson } from './report-person';
 import { kindCopy } from '../../model/requirement-rules';
 import { AutomationTable } from './qa-report-automation';
 
@@ -74,7 +74,7 @@ function ItemRow({
         <StatusPill status={item.status} />
         {item.verifiedBy ? (
           <span className="qa-report-table__sub">
-            {actorLabel(item.verifiedBy)}
+            <ReportPerson actor={item.verifiedBy} />
           </span>
         ) : null}
         <AutomatedCell automated={item.automated} />

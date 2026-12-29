@@ -1,9 +1,9 @@
 'use client';
 
+import { ReportPerson } from './report-person';
 import { SeverityBadge, StatusPill, VerdictPill } from '../../items';
 import { targetPersonaLabel } from '../../model/checklist-rules';
 import {
-  actorLabel,
   formatReportDate,
   previousSignoffs,
   reportSeverityLabel,
@@ -41,7 +41,7 @@ function FixRequest({ fix }: Readonly<{ fix: QaFixRequest | null }>) {
   if (!fix) return <span className="qa-report-muted">Not requested yet</span>;
   return (
     <>
-      Re-test requested by {actorLabel(fix.requestedBy)} ·{' '}
+      Re-test requested by <ReportPerson actor={fix.requestedBy} /> ·{' '}
       {formatReportDate(fix.requestedAt)}
       {fix.note ? (
         <Prose text={fix.note} className="qa-report-prose--quote" />
@@ -149,12 +149,17 @@ function PreviousSignoff({ entry }: Readonly<{ entry: QaReportSignoffEntry }>) {
       <div className="qa-report-history__line">
         <VerdictPill verdict={entry.verdict} />
         <span>
-          Signed by {actorLabel(entry.signedBy)} ·{' '}
+          Signed by <ReportPerson actor={entry.signedBy} /> ·{' '}
           {formatReportDate(entry.signedAt)}
         </span>
         <span className="qa-report-muted">
           Superseded {formatReportDate(entry.supersededAt)}
-          {entry.supersededBy ? ` by ${actorLabel(entry.supersededBy)}` : ''}
+          {entry.supersededBy ? (
+            <>
+              {' '}
+              by <ReportPerson actor={entry.supersededBy} />
+            </>
+          ) : null}
         </span>
       </div>
       <SignoffText entry={entry} />
@@ -185,8 +190,11 @@ function CurrentSignoff({ report }: Readonly<{ report: SignoffSource }>) {
       <div className="qa-report-signoff__line">
         <VerdictPill verdict={signoff.verdict} />
         <span>
-          Signed by <strong>{actorLabel(signoff.signedBy)}</strong> ·{' '}
-          {formatReportDate(signoff.signedAt)}
+          Signed by{' '}
+          <strong>
+            <ReportPerson actor={signoff.signedBy} />
+          </strong>{' '}
+          · {formatReportDate(signoff.signedAt)}
         </span>
       </div>
       <SignoffText entry={signoff} />

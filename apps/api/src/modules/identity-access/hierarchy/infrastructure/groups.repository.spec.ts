@@ -133,7 +133,7 @@ describe('GroupsRepository addMemberDirect', () => {
       rows: sql.includes('RETURNING id')
         ? [{ id: 'new-member' }]
         : sql.includes('SELECT w.name')
-          ? [{ name: 'Team A', login: 'lead' }]
+          ? [{ name: 'Team A', actor: 'Lea Lead' }]
           : [],
     }));
     const notify = jest.fn().mockRejectedValue(new Error('outbox offline'));
@@ -142,7 +142,7 @@ describe('GroupsRepository addMemberDirect', () => {
     ).rejects.toThrow('outbox offline');
     expect(notify).toHaveBeenCalledWith(db._clientMock, {
       groupName: 'Team A',
-      actorLogin: 'lead',
+      actorName: 'Lea Lead',
     });
     expect(db._clientMock.query).toHaveBeenLastCalledWith('ROLLBACK');
     expect(db._clientMock.query).not.toHaveBeenCalledWith('COMMIT');

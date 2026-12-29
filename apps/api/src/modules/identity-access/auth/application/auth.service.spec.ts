@@ -74,6 +74,9 @@ const makeUsersRepo = (overrides?: Partial<UsersRepository>) =>
     findByGithubUserIdIncludingArchived: jest.fn().mockResolvedValue(null),
     restoreByGithubUserId: jest.fn().mockResolvedValue(fakeUser),
     markOnboardingComplete: jest.fn().mockResolvedValue(undefined),
+    setChosenName: jest.fn((_id: string, name: string | null) =>
+      Promise.resolve({ ...fakeUser, name: name ?? fakeUser.login }),
+    ),
     ...overrides,
   }) as unknown as UsersRepository;
 
@@ -880,6 +883,46 @@ describe('AuthService', () => {
         );
 
       await expect(service.logout(req)).rejects.toThrow('session error');
+    });
+  });
+
+  describe('updateName', () => {
+    it('saves the cleaned name and keeps it in the session', async () => {
+      const { service, usersRepo } = await createService();
+      const req = makeRequest({ user: fakeUser, userId: fakeUser.id });
+
+      const user = await service.updateName(req, '  Lloyd   Lim ');
+
+      expect(usersRepo.setChosenName).toHaveBeenCalledWith(
+        'user-1',
+        'Lloyd Lim',
+      );
+      expect(user.name).toBe('Lloyd Lim');
+      expect(req.session.user?.name).toBe('Lloyd Lim');
+      expect(req.session.save).toHaveBeenCalled();
+    });
+
+    it('clears the name when nothing is typed', async () => {
+      const { service, usersRepo } = await createService();
+      const req = makeRequest({ user: fakeUser, userId: fakeUser.id });
+
+      await service.updateName(req, '   ');
+
+      expect(usersRepo.setChosenName).toHaveBeenCalledWith('user-1', null);
+    });
+
+    it('refuses a name without a letter, and one without a session', async () => {
+      const { service, usersRepo } = await createService();
+
+      await expect(
+        service.updateName(makeRequest({ user: fakeUser }), '123'),
+      ).rejects.toMatchObject({ response: { code: 'PROFILE_NAME_INVALID' } });
+      await expect(
+        service.updateName(makeRequest(), 'Lloyd'),
+      ).rejects.toMatchObject({
+        response: { code: 'AUTHENTICATION_REQUIRED' },
+      });
+      expect(usersRepo.setChosenName).not.toHaveBeenCalled();
     });
   });
 

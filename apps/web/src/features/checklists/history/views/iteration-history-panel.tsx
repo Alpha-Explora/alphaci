@@ -1,4 +1,5 @@
 'use client';
+import { useNameOf } from '@/features/people/names';
 import {
   QaHistoryScope,
   QaItemHistory,
@@ -112,13 +113,14 @@ function FrozenReport({
   showRepositories,
 }: Readonly<{ run: ProjectQaRun; showRepositories: boolean }>) {
   const signoff = run.signoff;
+  const nameOf = useNameOf();
   return (
     <div className="ihist-report">
       {signoff ? (
         <div className="ihist-signoff">
           <VerdictPill verdict={signoff.verdict} />
           <span className="ihist-signoff__by">
-            {historySignoffLabel(signoff)}
+            {historySignoffLabel(signoff, undefined, nameOf)}
           </span>
           {signoff.summary ? (
             <p className="ihist-signoff__summary">{signoff.summary}</p>
@@ -181,6 +183,7 @@ function HistoryCard({
   vm: IterationHistoryViewModel;
   showRepositories: boolean;
 }>) {
+  const nameOf = useNameOf();
   const open = vm.open[iteration.id] === true;
   const bodyId = `history-${iteration.id}`;
   const note = historyNoReportText(iteration);
@@ -205,7 +208,9 @@ function HistoryCard({
         </h4>
         <StateTag status={iteration.status} />
       </div>
-      <p className="ihist-card__meta">{historyMetaLabel(iteration)}</p>
+      <p className="ihist-card__meta">
+        {historyMetaLabel(iteration, undefined, nameOf)}
+      </p>
       <div id={bodyId} className="ihist-card__body" hidden={!open}>
         {open ? (
           note ? (

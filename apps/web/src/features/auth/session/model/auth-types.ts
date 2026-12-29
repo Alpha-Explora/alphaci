@@ -11,6 +11,7 @@ export interface AuthSessionUser {
   id: string;
   login: string;
   name?: string;
+  chosenName?: string;
   avatarUrl?: string;
   email?: string;
   onboardingCompleted: boolean;

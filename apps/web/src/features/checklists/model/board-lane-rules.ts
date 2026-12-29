@@ -5,7 +5,7 @@ import type {
 } from '@/shared/api/contracts';
 
 import { priorityLabel } from './backlog-schedule-rules';
-import { personName } from './board-rules';
+import { personLabel } from './board-rules';
 
 export type BoardGrouping = 'none' | 'priority' | 'person' | 'feature';
 
@@ -48,10 +48,11 @@ function priorityLanes(): Array<Omit<BoardLane, 'cards'>> {
 }
 
 function personLanes(board: Grouped): Array<Omit<BoardLane, 'cards'>> {
+  const assignees = board.cards.flatMap(({ assignee }) =>
+    assignee ? [assignee] : [],
+  );
   const people = new Map(
-    board.cards.flatMap(({ assignee }) =>
-      assignee ? [[assignee.id, personName(assignee)] as const] : [],
-    ),
+    assignees.map((person) => [person.id, personLabel(person, assignees)]),
   );
   const viewerFirst = (id: string) => (id === board.viewerId ? 0 : 1);
   const lanes = [...people]

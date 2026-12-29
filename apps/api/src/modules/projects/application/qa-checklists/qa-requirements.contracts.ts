@@ -61,4 +61,5 @@ export type StoryTestCases = QaStoryTestCases;
 export interface RequirementActorContext {
   userId: string;
   userLogin: string;
+  userName?: string | undefined;
 }

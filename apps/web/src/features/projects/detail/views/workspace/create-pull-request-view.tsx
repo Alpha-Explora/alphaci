@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import { useId, useRef, type RefObject } from 'react';
 
 import type { AppRole } from '@/shared/api/contracts';
@@ -453,7 +454,7 @@ function ComparisonSummary({
                   {commit.author && (
                     <span className="ws-compose__author">
                       {' '}
-                      · {commit.author}
+                      · <PersonName login={commit.author} />
                     </span>
                   )}
                 </span>

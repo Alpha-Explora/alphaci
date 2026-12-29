@@ -39,8 +39,8 @@ import { actorContext, requireUserId } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
 function storyActor(req: Request): RequirementActorContext {
-  const { userId, userLogin } = actorContext(req);
-  return { userId, userLogin };
+  const { userId, userLogin, userName } = actorContext(req);
+  return { userId, userLogin, userName };
 }
 
 @Controller('delivery-projects/:deliveryProjectId/requirements')

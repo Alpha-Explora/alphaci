@@ -1,5 +1,6 @@
 'use client';
 
+import { useNameOf } from '@/features/people/names';
 import {
   DownloadIcon,
   FilterIcon,
@@ -65,6 +66,7 @@ function Choice({
 }
 
 function FilterTool({ audit }: Audit) {
+  const nameOf = useNameOf();
   const { filters, setFilters } = audit;
   const count = activeAuditFilters(filters);
   return (
@@ -84,7 +86,13 @@ function FilterTool({ audit }: Audit) {
             value={filters.actorId}
             options={[
               { id: '', label: 'Everyone' },
-              ...audit.people.map(({ id, login }) => ({ id, label: login })),
+              ...audit.people.map(({ id, login }) => ({
+                id,
+                label:
+                  nameOf(login) === login
+                    ? login
+                    : `${nameOf(login)} (@${login})`,
+              })),
             ]}
             onChange={(actorId) => setFilters({ actorId })}
           />

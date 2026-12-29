@@ -128,7 +128,7 @@ function FrameNavigation({
         panel={panel}
         pathname={nav.pathname}
         guest={guest}
-        login={session?.user.login ?? 'user'}
+        name={session?.user.name ?? session?.user.login ?? 'user'}
         appRole={appRole}
         mainItems={nav.mainItems}
         isPlatformAdmin={isPlatformAdmin}

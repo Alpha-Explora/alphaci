@@ -75,6 +75,100 @@
   padding: 1.25rem;
 }
 
+/* The viewer's name beside the picture, edited in place. */
+.settings-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
+  margin-bottom: 0.2rem;
+}
+
+.settings-name h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.settings-name__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-name__edit:hover {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+.settings-name__edit:focus-visible {
+  outline: 2px solid var(--brand);
+}
+
+.settings-name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.settings-name-form label {
+  display: grid;
+  flex: 0 1 18rem;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.settings-name-form input {
+  width: 100%;
+  min-height: 2.3rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.55rem;
+  background: var(--bg-soft);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.settings-name-form input:focus-visible {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--brand-light);
+}
+
+.settings-name-form :is(.primary-button, .ghost-button) {
+  min-height: 2.3rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 0.55rem;
+  font-size: 0.84rem;
+}
+
+.settings-name-form p {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.settings-name-form p[role='alert'] {
+  color: var(--status-danger-text);
+}
+
 .settings-account-fields {
   display: flex;
   flex-direction: column;

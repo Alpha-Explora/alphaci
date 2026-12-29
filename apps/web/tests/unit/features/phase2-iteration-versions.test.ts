@@ -52,7 +52,7 @@ describe('iteration release versions', () => {
         deliveredByLogin: 'ana',
         version: { major: 2, minor: 0, patch: 0 },
       }),
-    ).toBe('Version 2.0.0 delivered by @ana');
+    ).toBe('Version 2.0.0 delivered by ana');
   });
 
   it('names a delivered run by the version label it carries', () => {

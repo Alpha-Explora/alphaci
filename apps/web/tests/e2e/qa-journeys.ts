@@ -125,6 +125,10 @@ const PEOPLE: Record<AppRole, Person> = {
   },
 };
 
+function personById(id: string): Person {
+  return Object.values(PEOPLE).find((person) => person.id === id)!;
+}
+
 const ROLE_BADGES: Record<AppRole, string> = {
   admin: 'Admin',
   lead: 'Product owner',
@@ -1127,7 +1131,12 @@ class QaMockBackend {
         : result?.status === 'failed'
           ? 'failed'
           : null,
-      assignee: place?.assignee ?? null,
+      assignee: place?.assignee
+        ? {
+            ...place.assignee,
+            name: this.nameOf(personById(place.assignee.id)),
+          }
+        : null,
       dueDate: item.dueDate,
       priority: item.priority,
       testCaseCount: item.testCategories.flatMap(({ testCases }) => testCases)
@@ -1146,7 +1155,11 @@ class QaMockBackend {
         row.items.map((item) => this.boardCard(row, item)),
       ),
       features: rows.map(({ id, name }) => ({ id, name })),
-      people: Object.values(PEOPLE).map(({ id, login }) => ({ id, login })),
+      people: Object.values(PEOPLE).map((person) => ({
+        id: person.id,
+        login: person.login,
+        name: this.nameOf(person),
+      })),
       permissions: {
         canManage: this.canManageRequirements(),
         canAssign: true,
@@ -1848,6 +1861,24 @@ class QaMockBackend {
     const P = '([^/]+)';
     return [
       ['GET', /^\/auth\/me$/, () => ({ body: this.authMe() })],
+      [
+        'PATCH',
+        /^\/auth\/profile$/,
+        (_m, req) => {
+          this.chosenName = (req.body as { name: string | null }).name;
+          return { body: { user: this.authMe().user } };
+        },
+      ],
+      [
+        'GET',
+        /^\/directory\/names$/,
+        () => ({
+          body: Object.values(PEOPLE).map((person) => ({
+            login: person.login,
+            name: this.nameOf(person),
+          })),
+        }),
+      ],
       ['GET', /^\/capabilities$/, () => ({ body: this.capabilities() })],
       ['GET', /^\/workspaces\/me$/, () => ({ body: this.workspacesMe() })],
       ['GET', /^\/groups$/, () => ({ body: [this.group()] })],
@@ -2297,7 +2328,8 @@ class QaMockBackend {
       user: {
         id: person.id,
         login: person.login,
-        name: person.name,
+        name: this.nameOf(person),
+        ...(this.chosenName ? { chosenName: this.chosenName } : {}),
         email: person.email,
         onboardingCompleted: true,
         isInternal: false,
@@ -2816,6 +2848,13 @@ class QaMockBackend {
   devLeadId: string | null = null;
   stalePipelineId: string | null = null;
   notificationsOn = false;
+  private chosenName: string | null = null;
+
+  private nameOf(person: Person): string {
+    return person.id === PEOPLE[this.role].id && this.chosenName
+      ? this.chosenName
+      : person.name;
+  }
 
   private notificationSwitch(): NotificationSwitch {
     return {
@@ -4390,9 +4429,15 @@ async function capabilityAbsentHidesQa({
   );
   await expectText(
     rows.nth(0).locator('.audit-trail__actor'),
-    PEOPLE.lead.login,
+    PEOPLE.lead.name,
     'who did it',
   );
+  await expectText(
+    rows.nth(0).locator('.audit-trail__who small'),
+    `@${PEOPLE.lead.login}`,
+    'the username that proves who did it',
+  );
+  await shot(page, 'name-audit');
   assert.equal(
     await rows.nth(0).locator('time').getAttribute('datetime'),
     '2026-10-01T09:00:00.000000+00:00',
@@ -4556,6 +4601,52 @@ async function adminSwitchesNotifications({
   );
   assert.equal(backend.notificationsOn, true);
   await shot(page, 'system-on');
+}
+
+async function developerChoosesName({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await page.goto(`${baseUrl}/settings`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Edit name' }).click();
+  await shot(page, 'name-edit');
+  await page.getByLabel('Name', { exact: true }).fill('Miguel Santos');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await visible(
+    page.getByRole('heading', { name: 'Miguel Santos' }),
+    'the new name in Settings',
+  );
+  await expectText(
+    page.locator('.sidebar-identity'),
+    'Miguel Santos',
+    'the new name in the left panel',
+  );
+  assert.deepEqual(
+    (
+      await onlyCall(
+        () => backend.callsTo('PATCH', /^\/auth\/profile$/),
+        'profile change',
+      )
+    ).body,
+    { name: 'Miguel Santos' },
+  );
+  await shot(page, 'name-saved');
+
+  await openProjectTab(page, baseUrl, 'Board');
+  await boardColumn(page, 'To do').getByRole('listitem').first().click();
+  const story = page.getByRole('dialog', { name: FEATURE.stories[0] });
+  await story.getByLabel('Assigned to').selectOption('Miguel Santos');
+  await onlyCall(
+    () => backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+    'story assignment',
+  );
+  await expectText(
+    story.locator('.story-fact__shown', { hasText: 'Miguel' }),
+    'Miguel Santos',
+    'the new name on the story',
+  );
+  await shot(page, 'name-board');
 }
 
 async function leadSwitchesRepositories({
@@ -5370,7 +5461,7 @@ async function developerMovesOnBoard({
   await panel.getByLabel('Assigned to').selectOption(PEOPLE.member.id);
   await visible(
     boardColumn(page, 'In QA').getByRole('img', {
-      name: `Assigned to @${PEOPLE.member.login}`,
+      name: `Assigned to ${PEOPLE.member.name}`,
     }),
     'the assignee on the card',
   );
@@ -5380,7 +5471,7 @@ async function developerMovesOnBoard({
   await groupRowsBy(page, 'Person');
   const cell = (lane: string, column: string) =>
     page.getByRole('group', { name: `${lane}, ${column}`, exact: true });
-  const mine = `@${PEOPLE.member.login}`;
+  const mine = PEOPLE.member.name;
   await expectText(cell(mine, 'In QA'), story, "the story in its person's row");
   await cell(mine, 'In QA')
     .getByRole('listitem')
@@ -5955,6 +6046,12 @@ export const JOURNEYS: Journey[] = [
     title: 'Admin: turns notifications on for everyone from the System page',
     backend: () => new QaMockBackend('admin'),
     run: adminSwitchesNotifications,
+  },
+  {
+    id: 'z',
+    title: 'Developer: chooses a name in Settings, and the Board shows it',
+    backend: () => seedBoard('member'),
+    run: developerChoosesName,
   },
 ];
 

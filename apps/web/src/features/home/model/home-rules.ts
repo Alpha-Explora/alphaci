@@ -145,7 +145,7 @@ export function dashboardWelcomeName(
     | null
     | undefined,
 ): string {
-  return session?.user.login ?? session?.user.name ?? 'there';
+  return session?.user.name ?? session?.user.login ?? 'there';
 }
 
 export function dashboardOverviewBusy(

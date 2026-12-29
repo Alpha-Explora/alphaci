@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import { useState, type FormEvent } from 'react';
 
 import { Avatar } from '@/features/groups/workspace';
@@ -378,7 +379,7 @@ function LatestCommitBar({
         avatarUrl={latest.authorAvatarUrl}
       />
       <strong className="code-commit-bar__author">
-        {commitAuthorLabel(latest)}
+        <PersonName login={commitAuthorLabel(latest)} />
       </strong>
       <span className="code-commit-bar__message" title={latest.message}>
         {latest.message}

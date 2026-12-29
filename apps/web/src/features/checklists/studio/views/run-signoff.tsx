@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import { useId, type ReactNode } from 'react';
 
 import { FormDialog } from '@/features/groups/workspace';
@@ -127,7 +128,10 @@ export function SignoffBanner({
             Signed off <VerdictPill verdict={signoff.verdict} />
           </p>
           <p className="qa-signoff-banner__meta">
-            by <strong>@{signoff.signedBy.login}</strong>
+            by{' '}
+            <strong>
+              <PersonName login={signoff.signedBy.login} withUsername />
+            </strong>
             {ago ? ` · ${ago}` : ''} · {subject}
           </p>
           {signoff.summary ? (

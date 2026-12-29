@@ -1,4 +1,5 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
+import type { PersonNameEntry } from '@alphaci/api-contracts';
 import type { Request } from 'express';
 
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
@@ -18,6 +19,11 @@ export class DirectoryController {
   @Get()
   describe(): DirectoryDescription {
     return this.directory.describe();
+  }
+
+  @Get('names')
+  listNames(@Req() req: Request): Promise<PersonNameEntry[]> {
+    return this.directory.listNames(directoryCallerFrom(req).userId);
   }
 
   @Get('members')

@@ -276,7 +276,7 @@ describe('Evidence on a Project run item', () => {
       'Pay button missing',
       'Screenshot 2 of As a shopper, I can pay with a saved card',
     ]);
-    expect(first.textContent).toContain('@ana-qa');
+    expect(first.textContent).toContain('ana-qa');
   });
 
   it("shows the run's count as placeholders while the list is read", async () => {

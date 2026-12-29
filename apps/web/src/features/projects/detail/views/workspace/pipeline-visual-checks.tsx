@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import './pipeline-visual-checks.css';
 
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
@@ -399,7 +400,17 @@ function ReferenceLine({ snapshot }: Readonly<{ snapshot: VisualSnapshot }>) {
   if (!by && !at && !snapshot.inheritedFrom) return null;
   return (
     <p className="pipe-shot__meta">
-      {(by || at) && <span>Reference approved{by ? ` by @${by}` : ''}</span>}
+      {(by || at) && (
+        <span>
+          Reference approved
+          {by ? (
+            <>
+              {' '}
+              by <PersonName login={by} />
+            </>
+          ) : null}
+        </span>
+      )}
       {at && (
         <time dateTime={at} title={new Date(at).toLocaleString()}>
           {relativeTime(at)}

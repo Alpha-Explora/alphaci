@@ -112,7 +112,7 @@ export class StoryCardEvents {
         workspaceId: project.groupId,
         eventCode: PROJECT_STORY_ASSIGNED_EVENT,
         title: `Story for you in ${project.name}`,
-        body: `${card.title}, from @${actor.userLogin}.`,
+        body: `${card.title}, from ${actor.userName ?? actor.userLogin}.`,
       });
     } catch (error) {
       this.logger.warn(

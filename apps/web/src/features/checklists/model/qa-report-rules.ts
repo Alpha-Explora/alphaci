@@ -34,12 +34,6 @@ export function runStatusLabel(status: QaRunStatus): string {
   return RUN_STATUS_LABELS[status] ?? status;
 }
 
-export function actorLabel(
-  actor: { login: string | null } | null | undefined,
-): string {
-  return actor?.login ? `@${actor.login}` : 'Unknown';
-}
-
 export function reportStateLabel(frozen: boolean): string {
   return frozen ? 'Frozen at sign-off' : 'Live — not signed off';
 }

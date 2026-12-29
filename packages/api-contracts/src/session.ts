@@ -27,10 +27,24 @@ export interface SessionUser {
   id: string;
   login: string;
   name?: string;
+  chosenName?: string;
   avatarUrl?: string;
   email?: string;
   onboardingCompleted: boolean;
   isInternal: boolean;
+}
+
+export interface PersonNameEntry {
+  login: string;
+  name: string;
+}
+
+export interface UpdateProfileRequest {
+  name: string | null;
+}
+
+export interface UpdateProfileResponse {
+  user: SessionUser;
 }
 
 export type PlatformRole = 'super_admin';

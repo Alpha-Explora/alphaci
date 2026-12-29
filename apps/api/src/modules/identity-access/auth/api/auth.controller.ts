@@ -1,8 +1,10 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
   Inject,
+  Patch,
   Post,
   Req,
   Res,
@@ -16,6 +18,7 @@ import type { Request, Response } from 'express';
 import type {
   AuthMeResponse,
   PendingAccountResponse,
+  UpdateProfileResponse,
 } from '@alphaci/api-contracts';
 
 import type { AppConfig } from '#kernel/config/app.config';
@@ -30,6 +33,7 @@ import { PlatformAdminAccessService } from '#modules/identity-access/admin/index
 import { AuthService } from '../application/auth.service';
 import { unauthorized } from '#kernel/http/coded-errors';
 import { QueryString } from '#kernel/http/query-string.decorator';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Throttle({ default: { ttl: 60_000, limit: 10 } })
 @Controller('auth')
@@ -134,6 +138,15 @@ export class AuthController {
         this.subscriptionService.getForUser(user),
       ),
     };
+  }
+
+  @UseGuards(SessionAuthGuard)
+  @Patch('profile')
+  async updateProfile(
+    @Req() req: Request,
+    @Body() body: UpdateProfileDto,
+  ): Promise<UpdateProfileResponse> {
+    return { user: await this.authService.updateName(req, body.name) };
   }
 
   @UseGuards(SessionAuthGuard)

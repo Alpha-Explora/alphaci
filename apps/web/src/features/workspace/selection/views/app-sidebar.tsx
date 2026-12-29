@@ -132,15 +132,15 @@ function SidebarLink({
 }
 
 function SidebarIdentity({
-  login,
+  name,
   appRole,
-}: Readonly<{ login: string; appRole: WorkspaceAppRole }>) {
+}: Readonly<{ name: string; appRole: WorkspaceAppRole }>) {
   return (
     <p
       className="sidebar-identity"
-      title={login + ' · ' + APP_ROLE_BADGE_LABELS[appRole]}
+      title={name + ' · ' + APP_ROLE_BADGE_LABELS[appRole]}
     >
-      <span className="sidebar-identity-login">{login}</span>
+      <span className="sidebar-identity-login">{name}</span>
       <span aria-hidden="true">·</span>
       <span className={`sidebar-role sidebar-role--${appRole}`}>
         {APP_ROLE_BADGE_LABELS[appRole]}
@@ -153,7 +153,7 @@ export function AppSidebar({
   panel,
   pathname,
   guest,
-  login,
+  name,
   appRole,
   mainItems,
   isPlatformAdmin,
@@ -163,7 +163,7 @@ export function AppSidebar({
   panel: SidebarPanel;
   pathname: string;
   guest: boolean;
-  login: string;
+  name: string;
   appRole: WorkspaceAppRole;
   mainItems: readonly SidebarMainItem[];
   isPlatformAdmin: boolean;
@@ -181,7 +181,7 @@ export function AppSidebar({
       {guest ? null : (
         <div className="sidebar-team">
           {teamName}
-          <SidebarIdentity login={login} appRole={appRole} />
+          <SidebarIdentity name={name} appRole={appRole} />
         </div>
       )}
       <nav className="sidebar-nav" aria-label="Primary">

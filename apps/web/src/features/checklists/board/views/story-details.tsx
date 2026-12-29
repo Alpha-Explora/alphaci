@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import type { ReactNode } from 'react';
 
 import { useQaHistoryViewModel } from '../../history';
@@ -114,7 +115,11 @@ function EventLine({ event }: Readonly<{ event: QaHistoryEvent }>) {
       <Line more={historyEventDetails(event)}>
         <span>
           <strong>
-            {event.actorLogin ? `@${event.actorLogin}` : 'AlphaCI'}
+            {event.actorLogin ? (
+              <PersonName login={event.actorLogin} />
+            ) : (
+              'AlphaCI'
+            )}
           </strong>{' '}
           {storyEventLabel(event)}
         </span>

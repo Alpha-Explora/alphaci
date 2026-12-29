@@ -93,7 +93,7 @@ export class GroupMembersService {
           workspaceId: groupId,
           eventCode: HIERARCHY_EVENT_CODES.memberAdded,
           title: `You were added to ${context.groupName}`,
-          body: `${context.actorLogin ? `@${context.actorLogin}` : 'A workspace lead'} added you to the team.`,
+          body: `${context.actorName ?? 'A workspace lead'} added you to the team.`,
         });
         if (memberKind) {
           joinedProjects = await this.projectMembers.joinProjectsWithClient(

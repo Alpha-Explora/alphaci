@@ -2,18 +2,15 @@
 
 import { motion } from 'framer-motion';
 
-import type { useAuthSession } from '@/features/auth/session';
+import type { AuthSessionViewModel } from '@/features/auth/session';
 import EnterpriseClientCompositionSettingsView from '@/features/settings/client-composition';
 import type { ClientCompositionInfo } from '@/shared/api/contracts';
 
 import { GithubIcon } from './settings-chrome';
+import { SettingsName } from './settings-name';
 import { SettingsUserAvatar } from './settings-user-avatar';
 
-type SettingsSession = ReturnType<typeof useAuthSession>['session'];
-
-function accountDisplayName(session: SettingsSession): string {
-  return session?.user.name ?? session?.user.login ?? 'Your account';
-}
+type SettingsSession = AuthSessionViewModel['session'];
 
 function AccountIdentityChips({
   session,
@@ -60,11 +57,13 @@ function AccountProfileHeader({
   prefersReducedMotion,
   onLogout,
   isLoggingOut,
+  onSaveName,
 }: Readonly<{
   session: SettingsSession;
   prefersReducedMotion: boolean | null;
   onLogout: () => void;
   isLoggingOut: boolean;
+  onSaveName: AuthSessionViewModel['updateName'];
 }>) {
   const motionProps = prefersReducedMotion ? undefined : { opacity: 0, y: 14 };
   return (
@@ -115,16 +114,9 @@ function AccountProfileHeader({
         </div>
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2
-            style={{
-              fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)',
-              fontWeight: 800,
-              margin: '0 0 0.2rem',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            {accountDisplayName(session)}
-          </h2>
+          {session ? (
+            <SettingsName user={session.user} onSave={onSaveName} />
+          ) : null}
           <AccountIdentityChips session={session} />
         </div>
         <button
@@ -147,6 +139,7 @@ export function SettingsAccountSection({
   isLoggingOut,
   logoutMessage,
   clientComposition,
+  onSaveName,
 }: Readonly<{
   session: SettingsSession;
   prefersReducedMotion: boolean | null;
@@ -154,6 +147,7 @@ export function SettingsAccountSection({
   isLoggingOut: boolean;
   logoutMessage: string | null;
   clientComposition: ClientCompositionInfo | null;
+  onSaveName: AuthSessionViewModel['updateName'];
 }>) {
   return (
     <>
@@ -162,6 +156,7 @@ export function SettingsAccountSection({
         prefersReducedMotion={prefersReducedMotion}
         onLogout={onLogout}
         isLoggingOut={isLoggingOut}
+        onSaveName={onSaveName}
       />
       {logoutMessage ? <p className="error-text">{logoutMessage}</p> : null}
       {clientComposition ? (

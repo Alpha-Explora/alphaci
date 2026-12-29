@@ -51,6 +51,12 @@ The hold is AlphaCI's own. Somebody with Write on the repository can still merge
 
 ---
 
+### Names
+
+Everyone can choose the name their team sees, in Settings (`PATCH /api/v1/auth/profile` with `{ name }`, where `null` clears it). It is stored in `identity.app_users.chosen_name`, and `display_name`, which every reader shows, follows it. Without a chosen name AlphaCI shows the name of the person's GitHub profile, then their username. Signing in updates only `provider_name`, so it never replaces a chosen name.
+
+A name has at least one letter, at most 60 characters and no hidden characters. Two people may share one, and a list to choose from then shows their usernames too. The audit trail and QA sign-offs show the username beside the name, because only the username proves who acted. Exported files and sentences saved before a change keep their wording. Screens that know only a username read names from `GET /api/v1/directory/names`, which lists the people of the viewer's teams, and everyone for an admin. A name gives no access. Roles, GitHub teams and invitations use the GitHub account.
+
 ## 3. Feature Separation Matrix
 
 | Feature Area | Specific Action | Product owner (Team lead) | QA Team | Developer | Enforcement Mechanism |

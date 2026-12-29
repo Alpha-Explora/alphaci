@@ -16,9 +16,18 @@ export function normalizeIterationHistory(
     .sort((a, b) => b.number - a.number);
 }
 
+export function withUsername(
+  login: string,
+  nameOf: (login: string) => string,
+): string {
+  const name = nameOf(login);
+  return name === login ? login : `${name} (@${login})`;
+}
+
 export function historyMetaLabel(
   iteration: HistoryIteration,
   locale?: string,
+  nameOf: (login: string) => string = String,
 ): string {
   const started = iterationDateLabel(iteration.startedAt, {
     withYear: true,
@@ -32,7 +41,7 @@ export function historyMetaLabel(
     locale,
   });
   const by = iteration.deliveredByLogin
-    ? ` by @${iteration.deliveredByLogin}`
+    ? ` by ${nameOf(iteration.deliveredByLogin)}`
     : '';
   return [`Delivered${delivered ? ` ${delivered}` : ''}${by}`, startedPart]
     .filter(Boolean)
@@ -56,8 +65,10 @@ export function historySignoffLabel(
     signedAt: string | null;
   },
   locale?: string,
+  nameOf: (login: string) => string = String,
 ): string {
-  const by = signoff.signedBy?.login ? ` by @${signoff.signedBy.login}` : '';
+  const login = signoff.signedBy?.login;
+  const by = login ? ` by ${withUsername(login, nameOf)}` : '';
   const date = iterationDateLabel(signoff.signedAt, { withYear: true, locale });
   return `Signed off${by}${date ? ` on ${date}` : ''}`;
 }

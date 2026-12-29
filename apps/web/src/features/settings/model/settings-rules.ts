@@ -2,6 +2,8 @@ import { canManageTeamSettings } from '@/features/teams';
 
 import type { SettingsSection } from './settings-types';
 
+export const NAME_MAX = 60;
+
 const TEAM_LEAD_APP_ROLES: ReadonlySet<string> = new Set(['lead', 'admin']);
 
 export function canSeeTeamSettingsTab(

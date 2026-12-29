@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import type { AppRole } from '@/shared/api/contracts';
 
 import {
@@ -130,7 +131,11 @@ function PullRequestTitle({ pr }: Readonly<{ pr: PullRequestDetail }>) {
         <strong>{STATE_LABELS[state]}</strong>
         <span>
           <code>{pr.headRef}</code> into <code>{pr.baseRef}</code>
-          {pr.author ? `, by ${pr.author}` : ''}
+          {pr.author ? (
+            <>
+              , by <PersonName login={pr.author} />
+            </>
+          ) : null}
         </span>
       </p>
     </div>

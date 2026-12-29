@@ -462,7 +462,7 @@ describe('StoryUpdateService', () => {
           projectId: 'p-web',
           eventCode: 'project.story.assigned',
           title: 'Story for you in Shop',
-          body: 'Pay by card, from @dev.',
+          body: 'Pay by card, from dev.',
         }),
       );
     });

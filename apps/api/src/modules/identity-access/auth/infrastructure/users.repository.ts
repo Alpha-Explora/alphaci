@@ -26,6 +26,7 @@ interface PersistedUserRow {
   id: string;
   login: string;
   display_name: string | null;
+  chosen_name?: string | null;
   email: string | null;
   avatar_url: string | null;
   onboarding_completed_at: string | null;
@@ -40,6 +41,9 @@ export interface ArchivedUserLookup {
   archivedAt: string | null;
   githubUserId: string | null;
 }
+
+const USER_COLUMNS =
+  'id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal, chosen_name';
 
 @Injectable()
 export class UsersRepository implements SessionUserLookup {
@@ -68,6 +72,7 @@ export class UsersRepository implements SessionUserLookup {
         github_user_id,
         login,
         display_name,
+        provider_name,
         email,
         avatar_url,
         provider,
@@ -76,11 +81,12 @@ export class UsersRepository implements SessionUserLookup {
         app_role,
         last_login_at
       )
-      VALUES ($1, (SELECT safe_login FROM candidate), $3, $4, $5, 'github', false, COALESCE($6, false), COALESCE($7, 'member'), NOW())
+      VALUES ($1, (SELECT safe_login FROM candidate), $3, $3, $4, $5, 'github', false, COALESCE($6, false), COALESCE($7, 'member'), NOW())
       ON CONFLICT (github_user_id)
       DO UPDATE SET
         login = EXCLUDED.login,
-        display_name = EXCLUDED.display_name,
+        provider_name = EXCLUDED.provider_name,
+        display_name = COALESCE(app_users.chosen_name, EXCLUDED.display_name),
         email = COALESCE(EXCLUDED.email, app_users.email),
         avatar_url = EXCLUDED.avatar_url,
         provider = 'github',
@@ -93,7 +99,7 @@ export class UsersRepository implements SessionUserLookup {
         -- user keeps whatever the Admin Console has since assigned.
         last_login_at = NOW(),
         updated_at = NOW()
-      RETURNING id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal;
+      RETURNING ${USER_COLUMNS};
     `;
 
     const result = await this.databaseService.query<PersistedUserRow>(query, [
@@ -122,23 +128,25 @@ export class UsersRepository implements SessionUserLookup {
       INSERT INTO app_users (
         login,
         display_name,
+        provider_name,
         email,
         avatar_url,
         provider,
         is_dummy,
         last_login_at
       )
-      VALUES ($1, $2, $3, $4, 'google', false, NOW())
+      VALUES ($1, $2, $2, $3, $4, 'google', false, NOW())
       ON CONFLICT (login)
       DO UPDATE SET
-        display_name = EXCLUDED.display_name,
+        provider_name = EXCLUDED.provider_name,
+        display_name = COALESCE(app_users.chosen_name, EXCLUDED.display_name),
         email = COALESCE(EXCLUDED.email, app_users.email),
         avatar_url = EXCLUDED.avatar_url,
         provider = 'google',
         is_dummy = false,
         last_login_at = NOW(),
         updated_at = NOW()
-      RETURNING id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal;
+      RETURNING ${USER_COLUMNS};
     `;
 
     const result = await this.databaseService.query<PersistedUserRow>(query, [
@@ -202,7 +210,7 @@ export class UsersRepository implements SessionUserLookup {
               last_login_at = NOW(),
               updated_at    = NOW()
         WHERE github_user_id = $1
-        RETURNING id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal;`,
+        RETURNING ${USER_COLUMNS};`,
       [githubUserId, isInternal],
     );
 
@@ -231,7 +239,7 @@ export class UsersRepository implements SessionUserLookup {
   async findById(userId: string): Promise<SessionUser | null> {
     const result = await this.databaseService.query<PersistedUserRow>(
       `
-        SELECT id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal
+        SELECT ${USER_COLUMNS}
         FROM app_users
         WHERE id = $1
         LIMIT 1;
@@ -250,7 +258,7 @@ export class UsersRepository implements SessionUserLookup {
   async findActiveSessionUser(userId: string): Promise<SessionUser | null> {
     const result = await this.databaseService.query<PersistedUserRow>(
       `
-        SELECT id, login, display_name, email, avatar_url, onboarding_completed_at, is_internal
+        SELECT ${USER_COLUMNS}
         FROM app_users
         WHERE id = $1
           AND archived_at IS NULL
@@ -259,6 +267,24 @@ export class UsersRepository implements SessionUserLookup {
       [userId],
     );
 
+    const row = result.rows[0];
+    return row ? this.toSessionUser(row) : null;
+  }
+
+  async setChosenName(
+    userId: string,
+    name: string | null,
+  ): Promise<SessionUser | null> {
+    const result = await this.databaseService.query<PersistedUserRow>(
+      `UPDATE app_users
+          SET chosen_name  = $2,
+              display_name = COALESCE($2, provider_name, login),
+              updated_at   = NOW()
+        WHERE id = $1
+          AND archived_at IS NULL
+        RETURNING ${USER_COLUMNS};`,
+      [userId, name],
+    );
     const row = result.rows[0];
     return row ? this.toSessionUser(row) : null;
   }
@@ -278,6 +304,7 @@ export class UsersRepository implements SessionUserLookup {
       id: row.id,
       login: row.login,
       name: row.display_name ?? row.login,
+      ...(row.chosen_name && { chosenName: row.chosen_name }),
       ...(row.email != null && { email: row.email }),
       ...(row.avatar_url != null && { avatarUrl: row.avatar_url }),
       onboardingCompleted: row.onboarding_completed_at != null,

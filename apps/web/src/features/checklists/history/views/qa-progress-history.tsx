@@ -1,4 +1,5 @@
 'use client';
+import { PersonName } from '@/features/people/names';
 import { createContext, useContext, type ReactNode } from 'react';
 import {
   historyEventDetails,
@@ -104,7 +105,12 @@ export function QaProgressHistory({
                   </p>
                 ) : null}
                 <p>
-                  {event.actorLogin ? `@${event.actorLogin}` : 'System'} ·{' '}
+                  {event.actorLogin ? (
+                    <PersonName login={event.actorLogin} />
+                  ) : (
+                    'System'
+                  )}{' '}
+                  ·{' '}
                   <time dateTime={event.createdAt}>
                     {new Date(event.createdAt).toLocaleString()}
                   </time>
