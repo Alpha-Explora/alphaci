@@ -28,6 +28,8 @@ Delivery targets ten seconds with a healthy database and no backlog. The `platfo
 
 Every five seconds the reader asks one row for the count, the read count and the newest time of the recipient's notifications. It loads the list only when that row changed. The web app closes its stream while its tab is hidden and opens it again when the tab is shown.
 
+That row is the event ID of everything the stream sends. The browser returns it in `Last-Event-ID` when it reconnects by itself, and the web app sends it as `?since=` when it opens a new stream. A page that already holds the current list gets nothing, so reconnecting costs one small query. A missing or older value gets the full list. The web app reads `GET /api/v1/notifications` when the stream is refused, when no list arrives within three seconds, and every 30 seconds while the stream is away.
+
 ## Turn off for everyone
 
 An admin turns notifications on or off on the System page of the Admin console (`GET` and `PUT /api/v1/admin/notification-switch`). The choice is one row in `notifications.notification_switch`, created by `supabase/migrations/platform-ops/20261228010000_notification_switch.sql`. Apply it before the backend that reads it. No row means on. The instance that takes the change applies it at once, and the others within 30 seconds. Every change is in the admin access log as `admin.notifications.switched`.

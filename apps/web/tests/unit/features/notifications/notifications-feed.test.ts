@@ -1,6 +1,8 @@
 import {
   notificationsFeed,
   EMPTY_NOTIFICATION_FEED,
+  FIRST_LIST_WAIT_MS,
+  NOTIFICATIONS_POLL_MS,
 } from '../../../../src/features/notifications/data/notifications-feed';
 import { notificationsRepository } from '../../../../src/features/notifications/data/notifications-repository';
 import { openNotificationsStream } from '../../../../src/features/notifications/data/notifications-stream';
@@ -41,12 +43,18 @@ const response = (
   items,
   unreadCount,
 });
-let handlers: Parameters<typeof openNotificationsStream>[1];
+let handlers: Parameters<typeof openNotificationsStream>[2];
 let close: jest.Mock;
 let disposers: Array<() => void>;
 const flush = async () => {
   await Promise.resolve();
   await Promise.resolve();
+};
+const send = (next: NotificationsResponse, marker = 'marker') =>
+  handlers.onSnapshot(next, marker);
+const waitForFirstList = async () => {
+  jest.advanceTimersByTime(FIRST_LIST_WAIT_MS);
+  await flush();
 };
 function connect(userId = 'member') {
   const listener = jest.fn();
@@ -63,7 +71,7 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ read: true });
   close = jest.fn();
-  open.mockReset().mockImplementation((_id, next) => {
+  open.mockReset().mockImplementation((_id, _since, next) => {
     handlers = next;
     return { close };
   });
@@ -76,7 +84,7 @@ afterEach(() => {
 it('shares a live subscription between the Inbox and navigation and cleans up after the last consumer', async () => {
   connect();
   connect();
-  await flush();
+  await waitForFirstList();
   expect(open).toHaveBeenCalledTimes(1);
   expect(list).toHaveBeenCalledTimes(1);
   disposers.shift()!();
@@ -88,23 +96,22 @@ it('shares a live subscription between the Inbox and navigation and cleans up af
 
 it('shows a newly added workspace once, updates the badge and ignores repeated deliveries', async () => {
   connect();
-  await flush();
-  handlers.onSnapshot(response([member('one')]));
+  send(response([]));
+  send(response([member('one')]));
   expect(notificationsFeed.snapshot('member')).toMatchObject({
     workspaceRevision: 1,
     response: { unreadCount: 1 },
     alerts: [{ id: 'one' }],
   });
   notificationsFeed.dismiss('member', 'one');
-  handlers.onSnapshot(response([member('one')]));
+  send(response([member('one')]));
   expect(notificationsFeed.snapshot('member').alerts).toHaveLength(0);
   expect(notificationsFeed.snapshot('member').workspaceRevision).toBe(1);
 });
 
 it('keeps offline membership notifications in the initial Inbox without replaying historical toasts', async () => {
-  list.mockResolvedValue(response([member('old')]));
   connect();
-  await flush();
+  send(response([member('old')]));
   expect(notificationsFeed.snapshot('member').response?.items).toHaveLength(1);
   expect(notificationsFeed.snapshot('member').alerts).toHaveLength(0);
   expect(notificationsFeed.snapshot('member').workspaceRevision).toBe(1);
@@ -113,7 +120,7 @@ it('keeps offline membership notifications in the initial Inbox without replayin
 it('keeps the existing badge on a transient failure and retries when focus returns', async () => {
   connect();
   await flush();
-  handlers.onSnapshot(response([member('one')], 61));
+  send(response([member('one')], 61));
   list.mockRejectedValue(new Error('offline'));
   await notificationsFeed.refresh('member');
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(61);
@@ -133,22 +140,59 @@ it('stops asking while the tab is hidden and catches up when it is shown', async
     document.dispatchEvent(new Event('visibilitychange'));
   };
   connect();
-  await flush();
   handlers.onOpen();
+  send(response([]), 'before');
 
   show('hidden');
   expect(close).toHaveBeenCalledTimes(1);
   jest.advanceTimersByTime(120_000);
-  expect(list).toHaveBeenCalledTimes(1);
+  expect(list).not.toHaveBeenCalled();
 
   show('visible');
   expect(open).toHaveBeenCalledTimes(2);
+  expect(open.mock.calls.map((call) => call[1])).toEqual([null, 'before']);
   handlers.onOpen();
-  handlers.onSnapshot(response([member('one')]));
+  send(response([member('one')]));
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(1);
   window.dispatchEvent(new Event('focus'));
-  expect(list).toHaveBeenCalledTimes(1);
+  expect(list).not.toHaveBeenCalled();
   state.mockRestore();
+});
+
+it('loads the list from the stream alone, and not again when the stream reconnects', async () => {
+  connect();
+  handlers.onOpen();
+  send(response([member('one')]));
+  await waitForFirstList();
+  handlers.onError(true);
+  handlers.onOpen();
+  jest.advanceTimersByTime(NOTIFICATIONS_POLL_MS * 2);
+  await flush();
+  expect(list).not.toHaveBeenCalled();
+  expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(1);
+});
+
+it('reads the list while the stream stays away, and clears the error when it returns', async () => {
+  connect();
+  send(response([member('one')]));
+  list.mockRejectedValue(new Error('offline'));
+  handlers.onError(true);
+  jest.advanceTimersByTime(NOTIFICATIONS_POLL_MS);
+  await flush();
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(notificationsFeed.snapshot('member').error).not.toBeNull();
+  handlers.onOpen();
+  expect(notificationsFeed.snapshot('member')).toMatchObject({
+    error: null,
+    response: { unreadCount: 1 },
+  });
+});
+
+it('reads the list at once when the stream is refused', async () => {
+  connect();
+  handlers.onError(false);
+  await flush();
+  expect(list).toHaveBeenCalledTimes(1);
 });
 
 it('does not let a slow initial fetch overwrite a newer live snapshot', async () => {
@@ -160,7 +204,8 @@ it('does not let a slow initial fetch overwrite a newer live snapshot', async ()
       }),
   );
   connect();
-  handlers.onSnapshot(response([member('one')]));
+  jest.advanceTimersByTime(FIRST_LIST_WAIT_MS);
+  send(response([member('one')]));
   resolve(response([]));
   await flush();
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(1);
@@ -169,19 +214,19 @@ it('does not let a slow initial fetch overwrite a newer live snapshot', async ()
 it('applies reads once to the shared badge and tolerates an older server snapshot', async () => {
   connect();
   await flush();
-  handlers.onSnapshot(response([member('one')], 61));
+  send(response([member('one')], 61));
   await notificationsFeed.markRead('member', 'one');
   await notificationsFeed.markRead('member', 'one');
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(60);
   expect(notificationsFeed.snapshot('member').alerts).toHaveLength(0);
-  handlers.onSnapshot(response([member('one')], 61));
+  send(response([member('one')], 61));
   expect(notificationsFeed.snapshot('member').response?.unreadCount).toBe(60);
 });
 
 it('closes and clears the old account when a different member signs in', async () => {
   connect('a');
   await flush();
-  handlers.onSnapshot(response([member('one')]));
+  send(response([member('one')]));
   connect('b');
   await flush();
   expect(close).toHaveBeenCalled();
@@ -195,7 +240,7 @@ it('rejects a fallback response for a different session account', async () => {
     userId: 'someone-else',
   });
   connect('member');
-  await flush();
+  await waitForFirstList();
   expect(notificationsFeed.snapshot('member')).toBe(EMPTY_NOTIFICATION_FEED);
   expect(close).toHaveBeenCalled();
 });
@@ -203,7 +248,7 @@ it('rejects a fallback response for a different session account', async () => {
 it('suppresses toasts and clears queued alerts when notifications are disabled', async () => {
   connect();
   await flush();
-  handlers.onSnapshot(response([member('one')]));
-  handlers.onSnapshot({ enabled: false, items: [], unreadCount: 0 });
+  send(response([member('one')]));
+  send({ enabled: false, items: [], unreadCount: 0 });
   expect(notificationsFeed.snapshot('member').alerts).toHaveLength(0);
 });

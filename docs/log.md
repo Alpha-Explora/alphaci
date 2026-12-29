@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- **Update**: [Workspace member notifications](operations/workspace-member-notifications.md) describes how a page that reconnects says which list it holds.
 - **Update**: The [persona workflow](design/persona-workflow.md) describes chosen names, and where the GitHub username still shows.
 - **Update**: [Project requirements](design/project-requirements.md) describes creating Features from both Board views, and the details a new story takes.
 

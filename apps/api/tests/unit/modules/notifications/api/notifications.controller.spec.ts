@@ -117,6 +117,7 @@ describe('NotificationsController', () => {
       expect(streams.open).toHaveBeenCalledWith(
         'member',
         expect.any(Observable),
+        null,
       );
       jest.advanceTimersByTime(15000);
       await Promise.resolve();
@@ -127,6 +128,20 @@ describe('NotificationsController', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('continues from what the browser last received, then from the address', () => {
+    const open = jest.fn(() => NEVER);
+    const controller = new NotificationsController(makeService(), {
+      open,
+    } as unknown as NotificationStreamService);
+    const request = { session: { userId: 'member' } } as never;
+    controller.stream(request, '4|1|one', '3|1|noon');
+    controller.stream(request, '', '3|1|noon');
+    expect(open.mock.calls.map((call: unknown[]) => call[2])).toEqual([
+      '4|1|one',
+      '3|1|noon',
+    ]);
   });
 
   it('ends the stream when its response closes', () => {

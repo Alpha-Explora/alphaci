@@ -3,9 +3,11 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   Patch,
   Post,
+  Query,
   Req,
   Sse,
   UnauthorizedException,
@@ -42,7 +44,11 @@ export class NotificationsController {
   ) {}
 
   @Sse('stream')
-  stream(@Req() req: Request) {
+  stream(
+    @Req() req: Request,
+    @Headers('last-event-id') lastEventId?: string,
+    @Query('since') since?: string,
+  ) {
     const userId = this.requireUserId(req);
     const heartbeat = interval(15000).pipe(
       mergeMap(
@@ -63,7 +69,7 @@ export class NotificationsController {
     );
     const left = req.res ? fromEvent(req.res, 'close') : EMPTY;
     return this.streams
-      .open(userId, heartbeat)
+      .open(userId, heartbeat, lastEventId || since || null)
       .pipe(takeUntil(merge(timer(300000), left)));
   }
 
