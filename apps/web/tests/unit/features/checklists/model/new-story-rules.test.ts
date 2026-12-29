@@ -60,6 +60,6 @@ describe('a new story', () => {
         PEOPLE,
         today,
       ),
-    ).toBe('@sam · Due today · Acceptance criteria');
+    ).toBe('sam · Due today · Acceptance criteria');
   });
 });

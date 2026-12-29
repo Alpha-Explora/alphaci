@@ -32,8 +32,8 @@ describe('boardLanes', () => {
 
   it('puts the viewer first and unassigned stories last', () => {
     expect(lanes('person')).toEqual([
-      ['@miguel-dev', 'c'],
-      ['@ana-qa', 'a'],
+      ['miguel-dev', 'c'],
+      ['ana-qa', 'a'],
       ['Nobody yet', 'b'],
     ]);
   });

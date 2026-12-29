@@ -10,6 +10,7 @@ import {
   logout as requestLogout,
   restoreAccount as requestRestoreAccount,
   startFreshAccount as requestStartFreshAccount,
+  updateProfile as requestUpdateProfile,
   warmupBackend as requestWarmupBackend,
 } from '@/features/auth/session/data/auth-api';
 import type {
@@ -17,7 +18,7 @@ import type {
   PendingAccountResponse,
 } from '@/shared/api/contracts';
 
-import type { AuthSession } from '../model/auth-types';
+import type { AuthSession, AuthSessionUser } from '../model/auth-types';
 import type { PendingAccount } from '../model/pending-account';
 
 function mapSession(dto: AuthMeResponse): AuthSession {
@@ -45,6 +46,12 @@ function mapPendingAccount(dto: PendingAccountResponse): PendingAccount {
 
 export async function getCurrentSession(): Promise<AuthSession> {
   return mapSession(await fetchAuthSession());
+}
+
+export async function updateName(
+  name: string | null,
+): Promise<AuthSessionUser> {
+  return (await requestUpdateProfile(name)).user;
 }
 
 export async function devQuickLogin(): Promise<void> {

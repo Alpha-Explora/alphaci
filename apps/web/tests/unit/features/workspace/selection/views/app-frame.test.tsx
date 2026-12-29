@@ -209,7 +209,9 @@ describe('left panel', () => {
 
   it('shows who is signed in, and the unread count on Inbox', async () => {
     await render();
-    expect(find('.sidebar-identity').textContent).toBe('ana·Product owner');
+    expect(find('.sidebar-identity').textContent).toBe(
+      'Ana Cruz·Product owner',
+    );
     expect(find('.sidebar-nav-count').textContent).toBe('14');
     expect(find('a[aria-current="page"]').textContent).toBe('Home');
   });
@@ -327,7 +329,7 @@ describe('team column', () => {
 });
 
 describe('account menu', () => {
-  const trigger = () => button('Account: ana')!;
+  const trigger = () => button('Account: Ana Cruz')!;
 
   it('opens on the avatar, moves focus to Sign out, and Escape returns it', async () => {
     const onLogout = jest.fn();

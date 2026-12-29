@@ -31,6 +31,7 @@ export type {
   AuthMeResponse,
   PlatformRole,
   SessionUser,
+  UpdateProfileResponse,
   SubscriptionInfo,
   SubscriptionPlan,
   SubscriptionProvider,

@@ -431,10 +431,13 @@ export class ProjectsRepository
       .map((member) => member.id);
   }
 
-  async listWorkspaceMembers(
-    workspaceId: string,
-  ): Promise<
-    Array<{ id: string; login: string | null; role: PlatformAppRole }>
+  async listWorkspaceMembers(workspaceId: string): Promise<
+    Array<{
+      id: string;
+      login: string | null;
+      name: string | null;
+      role: PlatformAppRole;
+    }>
   > {
     const members =
       await this.accessDirectory.listActiveWorkspaceMembers(workspaceId);
@@ -443,8 +446,16 @@ export class ProjectsRepository
       .map((member) => ({
         id: member.id,
         login: member.login,
+        name: member.name,
         role: member.effectiveRole,
       }));
+  }
+
+  async findPeople(
+    userIds: readonly string[],
+  ): Promise<Array<{ id: string; login: string | null; name: string | null }>> {
+    const users = await this.accessDirectory.findUsers(userIds);
+    return users.map(({ id, login, name }) => ({ id, login, name }));
   }
 
   async findOwnership(projectId: string): Promise<ProjectOwnership | null> {

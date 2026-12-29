@@ -28,7 +28,7 @@ function SettingsRoute() {
     section: settingsSectionFromSearch(searchParams.toString()),
     workspaceId: searchParams.get('workspace') || null,
   }));
-  const { status, session, error, refresh, signOut, isSigningOut } =
+  const { status, session, error, refresh, signOut, isSigningOut, updateName } =
     useAuthSession();
   const prefersReducedMotion = useReducedMotion();
   const [logoutMessage, setLogoutMessage] = useState<string | null>(null);
@@ -129,6 +129,7 @@ function SettingsRoute() {
         prefersReducedMotion={prefersReducedMotion}
         isCompactLayout={isCompactLayout}
         onDeleted={() => router.push('/')}
+        onSaveName={updateName}
       />
     </WorkspaceProvider>
   );

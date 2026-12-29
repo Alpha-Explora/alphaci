@@ -1,11 +1,11 @@
 {
-  "routeCount": 267,
+  "routeCount": 268,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "2e72df10f24433849baf39b987bea66d8575ded1438753613bdc1778a2172ad8",
+  "referenceSha256": "f83afb9a419489394cc2b31dc5ea3faca598709b039d7d41b1b750bea5b79725",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "2e72df10f24433849baf39b987bea66d8575ded1438753613bdc1778a2172ad8",
+  "baselineSha256": "f83afb9a419489394cc2b31dc5ea3faca598709b039d7d41b1b750bea5b79725",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -485,6 +485,12 @@
       "routes": [
         "GET /api/v1/admin/notification-switch",
         "PUT /api/v1/admin/notification-switch"
+      ]
+    },
+    {
+      "reason": "people choose their own name in Settings",
+      "routes": [
+        "PATCH /api/v1/auth/profile"
       ]
     }
   ]

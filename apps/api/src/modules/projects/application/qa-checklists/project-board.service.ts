@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { BoardCard, ProjectBoard } from '@alphaci/api-contracts';
+import type {
+  BoardCard,
+  ProjectBoard,
+  TodoPerson,
+} from '@alphaci/api-contracts';
 
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import { badRequest, conflict, forbidden } from '#kernel/http/coded-errors';
@@ -161,8 +165,13 @@ export class ProjectBoardService {
     state: BoardState,
     userId: string,
   ): Promise<ProjectBoard> {
-    const [people, features, canManage] = await Promise.all([
+    const [people, assignees, features, canManage] = await Promise.all([
       this.listPeople(state.project),
+      this.access.findPeople([
+        ...new Set(
+          state.stories.flatMap(({ assignee_id: id }) => (id ? [id] : [])),
+        ),
+      ]),
       this.checklists.listByIteration(state.iteration.id, {
         includeArchived: false,
       }),
@@ -178,7 +187,9 @@ export class ProjectBoardService {
         name,
         color,
       })),
-      cards: state.stories.map((story) => this.toCard(state, story, writable)),
+      cards: state.stories.map((story) =>
+        this.toCard(state, story, writable, assignees),
+      ),
       features: features.map(({ id, name }) => ({ id, name })),
       people,
       permissions: {
@@ -192,6 +203,7 @@ export class ProjectBoardService {
     state: BoardState,
     story: BoardStoryRow,
     writable: boolean,
+    people: readonly TodoPerson[],
   ): BoardCard {
     const stage = storyStage(stateOf(story));
     return {
@@ -204,7 +216,10 @@ export class ProjectBoardService {
       moveStages: moveStages(state.role, stage, writable),
       qaResult: storyQaResult(stateOf(story)),
       assignee: story.assignee_id
-        ? { id: story.assignee_id, login: story.assignee_login }
+        ? (people.find(({ id }) => id === story.assignee_id) ?? {
+            id: story.assignee_id,
+            login: story.assignee_login,
+          })
         : null,
       dueDate: toDateOnly(story.due_date),
       priority: story.priority,

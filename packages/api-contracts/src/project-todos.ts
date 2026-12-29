@@ -5,6 +5,7 @@ export type ProjectTodoStatus = 'open' | 'done';
 export interface TodoPerson {
   id: string;
   login: string | null;
+  name?: string | null;
 }
 
 export interface ProjectTodo {

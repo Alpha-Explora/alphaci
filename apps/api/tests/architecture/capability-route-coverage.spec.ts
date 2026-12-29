@@ -103,6 +103,7 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
         { handler: 'devQuickLogin', method: 'POST' },
         { handler: 'configCheck', method: 'GET' },
         { handler: 'me', method: 'GET' },
+        { handler: 'updateProfile', method: 'PATCH' },
         { handler: 'completeOnboarding', method: 'POST' },
         { handler: 'logout', method: 'POST' },
         { handler: 'deleteAccount', method: 'DELETE' },

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { TodoPerson } from '@alphaci/api-contracts';
 import {
   DELIVERY_PROJECT_OVERVIEW_QUERY,
   type DeliveryProjectOverviewQuery,
@@ -166,12 +167,16 @@ export class QaAccessService {
   async listWorkspaceMembers(
     workspaceId: string,
     deliveryProjectId: string,
-  ): Promise<Array<{ id: string; login: string | null }>> {
+  ): Promise<TodoPerson[]> {
     const members = await this.listEligibleProjectMembers(
       workspaceId,
       deliveryProjectId,
     );
-    return members.map(({ id, login }) => ({ id, login }));
+    return members.map(({ id, login, name }) => ({ id, login, name }));
+  }
+
+  findPeople(userIds: readonly string[]): Promise<TodoPerson[]> {
+    return this.projectsRepository.findPeople(userIds);
   }
 
   private async listEligibleProjectMembers(

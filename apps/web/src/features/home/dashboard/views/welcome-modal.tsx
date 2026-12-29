@@ -272,7 +272,7 @@ function WelcomeModalPanel({
             {'Welcome to '}
             <span style={{ color: 'var(--brand)' }}>AlphaCI</span>
             {', '}
-            <span style={{ color: 'var(--text-primary)' }}>@{displayName}</span>
+            <span style={{ color: 'var(--text-primary)' }}>{displayName}</span>
           </h2>
 
           <p

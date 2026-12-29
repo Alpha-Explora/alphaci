@@ -1,6 +1,7 @@
 import type {
   AuthMeResponse,
   PendingAccountResponse,
+  UpdateProfileResponse,
 } from '@/shared/api/contracts';
 import { getApiBaseUrl, request } from '@/shared/api/request';
 
@@ -10,6 +11,15 @@ export function createGitHubLoginUrl(returnTo: string): string {
 
 export async function getAuthSession(): Promise<AuthMeResponse> {
   return request<AuthMeResponse>('/auth/me');
+}
+
+export async function updateProfile(
+  name: string | null,
+): Promise<UpdateProfileResponse> {
+  return request<UpdateProfileResponse>('/auth/profile', {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  });
 }
 
 export async function devQuickLogin(): Promise<{ ok: boolean }> {

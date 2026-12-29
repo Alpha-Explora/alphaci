@@ -10,6 +10,7 @@ import {
   landingIndex,
   NO_BOARD_FILTERS,
   personInitials,
+  personLabel,
   splitTitle,
   versionTitle,
   withCard,
@@ -126,7 +127,19 @@ describe('what a card shows', () => {
   it('names people and versions', () => {
     expect(personInitials(MIGUEL)).toBe('MD');
     expect(personInitials({ id: 'x', login: 'lloydlim1' })).toBe('LL');
-    expect(personInitials({ id: 'x', login: null })).toBe('?');
+    expect(personInitials({ id: 'x', login: null })).toBe('SO');
+    expect(
+      personInitials({ id: 'x', login: 'lloydlim1', name: 'Lloyd Abe Lim' }),
+    ).toBe('LA');
+  });
+
+  it('shows the name, and the username only when two people share it', () => {
+    const lloyd = { id: 'a', login: 'lloydlim1', name: 'Lloyd' };
+    const other = { id: 'b', login: 'lloyd-dev', name: 'Lloyd' };
+    const plain = { id: 'c', login: 'ana-qa' };
+    expect(personLabel(plain, [lloyd, plain])).toBe('ana-qa');
+    expect(personLabel(lloyd, [lloyd, plain])).toBe('Lloyd');
+    expect(personLabel(lloyd, [lloyd, other])).toBe('Lloyd (@lloydlim1)');
     expect(versionTitle('v2')).toBe('Version 2');
     expect(versionTitle('2.1')).toBe('Version 2.1');
   });

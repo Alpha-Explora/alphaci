@@ -243,7 +243,7 @@ describe('RequirementDialog', () => {
     await choose(details.querySelector('select')!, 'u-1');
     await act(async () => more.click());
     expect(dialog.querySelector('.rq-story-row__note')?.textContent).toBe(
-      '@sam',
+      'sam',
     );
   });
 

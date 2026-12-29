@@ -91,6 +91,13 @@ function setup(
         .fn()
         .mockResolvedValue(role === 'lead' || role === 'admin'),
       listWorkspaceMembers: jest.fn().mockResolvedValue(PEOPLE),
+      findPeople: jest.fn((ids: readonly string[]) =>
+        Promise.resolve(
+          [...PEOPLE, { id: 'gone-1', login: 'sam', name: 'Sam Reyes' }].filter(
+            ({ id }) => ids.includes(id),
+          ),
+        ),
+      ),
     } as unknown as QaAccessService,
     iterations as unknown as ProjectIterationsService,
     audit,
@@ -116,6 +123,26 @@ describe('ProjectBoardService', () => {
       moveStages: ['todo', 'in_progress', 'in_qa'],
     });
     expect(result.permissions).toEqual({ canManage: false, canAssign: true });
+  });
+
+  it('names the person of a story, even after they left the Project', async () => {
+    const { service } = setup({
+      story: { assignee_id: 'gone-1', assignee_login: 'old-login' },
+    });
+    const [card] = (await service.get(DP, 'dev-1')).cards;
+    expect(card?.assignee).toEqual({
+      id: 'gone-1',
+      login: 'sam',
+      name: 'Sam Reyes',
+    });
+  });
+
+  it('keeps the stored login of a person whose account is gone', async () => {
+    const { service } = setup({
+      story: { assignee_id: 'deleted', assignee_login: 'old-login' },
+    });
+    const [card] = (await service.get(DP, 'dev-1')).cards;
+    expect(card?.assignee).toEqual({ id: 'deleted', login: 'old-login' });
   });
 
   it('returns a story QA failed to the first In progress column', async () => {

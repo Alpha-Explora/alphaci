@@ -16,6 +16,7 @@ import {
 interface DirectoryUserRow {
   id: string;
   login: string | null;
+  display_name: string | null;
   avatar_url: string | null;
   app_role: PlatformAppRole | null;
   platform_admin: boolean;
@@ -26,6 +27,7 @@ interface DirectoryUserRow {
 const DIRECTORY_USER_COLUMNS = `
   u.id,
   u.login,
+  u.display_name,
   u.avatar_url,
   u.app_role,
   EXISTS (SELECT 1 FROM identity.platform_admins pa WHERE pa.user_id = u.id) AS platform_admin,
@@ -37,6 +39,7 @@ function toDirectoryUser(row: DirectoryUserRow): DirectoryUser {
   return {
     id: row.id,
     login: row.login,
+    name: row.display_name,
     avatarUrl: row.avatar_url,
     appRole,
     effectiveRole: row.platform_admin ? 'admin' : appRole,

@@ -8,6 +8,7 @@ import {
   authErrorStatus,
   getCurrentSession,
   signOut as requestSignOut,
+  updateName as requestUpdateName,
 } from '../data/auth-repository';
 import type { AuthSession } from '../model/auth-types';
 
@@ -21,6 +22,7 @@ export interface AuthSessionViewModel {
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
   isSigningOut: boolean;
+  updateName: (name: string | null) => Promise<string | null>;
 }
 
 function getFriendlyAuthError(error: unknown): string {
@@ -34,6 +36,12 @@ function getFriendlyAuthError(error: unknown): string {
   }
 
   return 'Unable to verify your session right now.';
+}
+
+function nameError(error: unknown): string {
+  return authErrorStatus(error) === 400
+    ? 'Use at least one letter, without special symbols or hidden characters.'
+    : 'Your name could not be saved. Try again in a moment.';
 }
 
 export function useAuthSessionViewModel(): AuthSessionViewModel {
@@ -148,6 +156,20 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
     }
   }, [refresh]);
 
+  const updateName = useCallback(
+    async (name: string | null) => {
+      try {
+        const user = await requestUpdateName(name);
+        requests.begin();
+        setSession((current) => (current ? { ...current, user } : current));
+        return null;
+      } catch (cause) {
+        return nameError(cause);
+      }
+    },
+    [requests],
+  );
+
   return {
     status,
     session,
@@ -155,5 +177,6 @@ export function useAuthSessionViewModel(): AuthSessionViewModel {
     refresh,
     signOut,
     isSigningOut,
+    updateName,
   };
 }
