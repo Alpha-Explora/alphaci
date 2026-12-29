@@ -359,6 +359,19 @@ export class ProjectDriftService implements DeploymentDriftQuery {
       if (!summary) {
         continue;
       }
+      if (summary === 'plan_required') {
+        return [
+          {
+            projectId: project.projectId,
+            source: 'github_live',
+            severity: 'warning',
+            code: 'branch_protection_plan_required',
+            message:
+              'GitHub does not protect branches of a private repository on this plan, so anyone with write access can push straight to dev, uat and main. Upgrade the GitHub plan or make the repository public.',
+            details: { repoFullName: project.repoFullName },
+          },
+        ];
+      }
       if (!summary.pullRequestRequired) {
         findings.push(
           finding(

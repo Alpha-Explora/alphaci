@@ -221,6 +221,24 @@ describe('ProjectDriftService', () => {
       ]);
     });
 
+    it("warns once when GitHub's plan does not include protection", async () => {
+      protection({
+        dev: 'plan_required',
+        uat: 'plan_required',
+        main: 'plan_required',
+      });
+
+      const { findings } = await serviceWithGithub().runDetection(
+        projectReference,
+        { githubAccessToken: 'gh-token' },
+      );
+      expect(
+        findings.filter(({ code }) => code.startsWith('branch_')),
+      ).toMatchObject([
+        { code: 'branch_protection_plan_required', severity: 'warning' },
+      ]);
+    });
+
     it('reports nothing for a branch whose protection could not be read', async () => {
       protection({ dev: null, uat: null, main: null });
 

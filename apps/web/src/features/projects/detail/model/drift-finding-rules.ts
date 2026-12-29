@@ -11,6 +11,7 @@ const TITLES = new Map<string, string>([
   ['ci_token_missing', 'No pipeline token'],
   ['ci_token_revoked', 'Pipeline token was revoked'],
   ['branch_protection_missing', 'A branch accepts direct changes'],
+  ['branch_protection_plan_required', 'Branches cannot be protected'],
   ['branch_force_push_allowed', 'A branch allows force pushes'],
   ['branch_deletion_allowed', 'A branch can be deleted'],
   ['deployment_target_metadata_missing', 'Hosting details are incomplete'],

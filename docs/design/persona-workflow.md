@@ -234,7 +234,7 @@ Multi-repository projects pass the paired repository as the `sibling-repo` input
 Notification deep links point the viewer at their own studio (`studioTabFor`: QA Studio for QA and admins, PO Studio for Product owners); a Developer has no studio.
 
 ### 7. Branch Protection Drift
-The drift scan (`project-drift.service.ts`) reads protection on `dev`, `uat` and `main` and records `branch_protection_missing` (no pull request required), `branch_force_push_allowed` and `branch_deletion_allowed`. The `repair_branch_protection` action re-applies the rule (lead, admin).
+The drift scan (`project-drift.service.ts`) reads protection on `dev`, `uat` and `main` and records `branch_protection_missing` (no pull request required), `branch_force_push_allowed` and `branch_deletion_allowed`. When GitHub's plan does not include protection for a private repository, it records one warning, `branch_protection_plan_required`. The `repair_branch_protection` action re-applies the rule (lead, admin).
 
 ### Branch protection
 - Nobody pushes to `dev`, `uat` or `main`. Developers open pull requests from feature branches into `dev` and from `dev` into `uat`; `main` is reached only through Merge to main.

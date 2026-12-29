@@ -78,7 +78,7 @@ export class GithubBranchesClient {
     owner: string,
     repo: string,
     branch: string,
-  ): Promise<GithubBranchProtectionSummary | null> {
+  ): Promise<GithubBranchProtectionSummary | 'plan_required' | null> {
     try {
       const response = await this.http.fetchWithRetry(
         `https://api.github.com/repos/${owner}/${repo}/branches/${encodeURIComponent(branch)}/protection`,
@@ -92,6 +92,12 @@ export class GithubBranchesClient {
           allowForcePushes: true,
           allowDeletions: true,
         };
+      }
+      if (response.status === 403) {
+        const refusal = (await response.json()) as { message?: string };
+        return refusal.message?.startsWith('Upgrade to GitHub')
+          ? 'plan_required'
+          : null;
       }
       if (!response.ok) return null;
 
