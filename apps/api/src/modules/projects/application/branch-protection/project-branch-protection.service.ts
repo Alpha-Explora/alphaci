@@ -223,10 +223,7 @@ export class ProjectBranchProtectionService {
         actorUserId: userId,
         workspaceId: project.workspace_id ?? null,
         projectId: project.id,
-        eventCode: summary.failed
-          ? 'project_pipeline_owners_failed'
-          : 'project_pipeline_owners_applied',
-        message: summary.message,
+        ...summary,
         metadata: {
           repoFullName: result.repoFullName,
           ...result.pipelineOwners,

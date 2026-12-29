@@ -836,17 +836,14 @@ export class ProjectProvisioningSupport {
     result: PipelineOwnersResult,
   ): Promise<void> {
     const summary = describePipelineOwners(result);
-    if (summary.failed) {
+    if (summary.eventCode === 'project_pipeline_owners_failed') {
       this.logger.warn(`${repoFullName}: ${summary.message}`);
     }
     await this.auditEventPublisher.recordBestEffort({
       actorUserId: input.userId,
       workspaceId: input.workspaceId ?? null,
       projectId: input.projectId,
-      eventCode: summary.failed
-        ? 'project_pipeline_owners_failed'
-        : 'project_pipeline_owners_applied',
-      message: summary.message,
+      ...summary,
       metadata: { repoFullName, ...result },
     });
   }

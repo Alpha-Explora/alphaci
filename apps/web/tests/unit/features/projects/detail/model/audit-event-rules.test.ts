@@ -56,6 +56,18 @@ describe('auditEventLabel', () => {
     expect(auditEventLabel(code, 'server text')).toBe(label);
   });
 
+  it('does not call pipeline review turned on when GitHub refused it', () => {
+    expect(
+      auditEventLabel('project_pipeline_owners_unavailable', 'server text'),
+    ).toBe('Pipeline review not available');
+    expect(
+      auditEventLabel(
+        'project_pipeline_owners_applied',
+        'Workflow changes are not review-gated: Upgrade to GitHub Pro',
+      ),
+    ).toBe('Pipeline review not available');
+  });
+
   it('labels an unknown code of a known family by its family', () => {
     expect(auditEventLabel('qa.checklist.renamed', 'x')).toBe(
       'Checklist changed',

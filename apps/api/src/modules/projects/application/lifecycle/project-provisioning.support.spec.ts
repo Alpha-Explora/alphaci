@@ -479,8 +479,8 @@ describe('ProjectProvisioningSupport.protectPipelineBranches', () => {
       expect(owners.ensurePipelineOwnersRuleset).not.toHaveBeenCalled();
       expect(publisher.recordBestEffort).toHaveBeenCalledWith(
         expect.objectContaining({
-          eventCode: 'project_pipeline_owners_applied',
-          message: expect.stringContaining('not review-gated') as string,
+          eventCode: 'project_pipeline_owners_unavailable',
+          message: expect.stringContaining('do not need a review') as string,
         }),
       );
     });
