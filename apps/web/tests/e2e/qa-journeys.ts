@@ -2015,7 +2015,7 @@ class QaMockBackend {
       [
         'GET',
         new RegExp(`^/projects/${P}/drift$`),
-        () => ({ body: { enabled: false, findings: [] } }),
+        (m) => ({ body: this.drift(m[1]) }),
       ],
       [
         'GET',
@@ -2482,7 +2482,38 @@ class QaMockBackend {
   private projectsFor(workspaceId: string | null): ProvisionedProject[] {
     return PROJECTS.filter(
       (project) => !workspaceId || project.workspaceId === workspaceId,
+    ).map((project) =>
+      project.id === this.stalePipelineId
+        ? { ...project, healthProblems: ['ci_api_url_stale'] }
+        : project,
     );
+  }
+
+  private drift(projectId: string) {
+    const finding = {
+      id: 'finding-1',
+      projectId,
+      targetId: null,
+      source: 'github_live',
+      severity: 'error',
+      code: 'ci_api_url_stale',
+      message:
+        'CI workflows still point at https://old.alphaci.test instead of https://api.alphaci.test.',
+      details: {
+        baseBranch: 'dev',
+        files: [
+          { branch: 'dev', path: '.github/workflows/00-alphaci-access.yml' },
+        ],
+      },
+      status: 'active',
+      detectedAt: ago(60 * MINUTE),
+      resolvedAt: null,
+    };
+    return {
+      enabled: this.stalePipelineId !== null,
+      mode: 'local_snapshot',
+      findings: projectId === this.stalePipelineId ? [finding] : [],
+    };
   }
 
   private requireProject(projectId: string): TeamProject {
@@ -2771,6 +2802,7 @@ class QaMockBackend {
   }
 
   devLeadId: string | null = null;
+  stalePipelineId: string | null = null;
   notificationsOn = false;
 
   private notificationSwitch(): NotificationSwitch {
@@ -4409,6 +4441,26 @@ async function capabilityAbsentHidesQa({
   );
 }
 
+async function leadFindsBrokenPipeline({ page, baseUrl }: JourneyContext) {
+  await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded' });
+  const row = page.getByRole('link', {
+    name: /storefront-web.*CI points at an old AlphaCI address/,
+  });
+  await visible(row, 'the broken pipeline on Home');
+  await shot(page, 'health-home');
+  await row.click();
+  const panel = page.getByRole('region', { name: 'Health findings' });
+  await visible(
+    panel.getByText('CI points at an old AlphaCI address'),
+    'the finding in Settings',
+  );
+  await visible(
+    panel.getByRole('button', { name: 'Repair', exact: true }),
+    'the Repair button',
+  );
+  await shot(page, 'health-settings');
+}
+
 async function adminSwitchesNotifications({
   page,
   backend,
@@ -5795,6 +5847,17 @@ export const JOURNEYS: Journey[] = [
     title: 'Admin: cannot merge before the dev lead without a reason',
     backend: () => seedDevLead('admin'),
     run: adminWaitsForDevLead,
+  },
+  {
+    id: 'x',
+    title:
+      'Product owner: a broken pipeline shows on Home and opens its Health findings',
+    backend: () => {
+      const backend = seedBoard('lead');
+      backend.stalePipelineId = PROJECT_ID;
+      return backend;
+    },
+    run: leadFindsBrokenPipeline,
   },
   {
     id: 'y',

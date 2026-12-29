@@ -42,6 +42,7 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   project_branch_protection_failed: 'Branch protection failed',
   project_pipeline_owners_applied: 'Pipeline review turned on',
   project_pipeline_owners_failed: 'Pipeline review failed',
+  project_pipeline_owners_unavailable: 'Pipeline review not available',
   drift_repair_completed: 'Drift repaired',
   quota_blocked: 'Blocked by a usage limit',
   repository_branch_created: 'Branch created',
@@ -123,11 +124,23 @@ function humanizeCode(code: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+const RECORDED_AS_APPLIED = /^Workflow changes are not review-gated/;
+
+function actualCode(
+  eventCode: string,
+  message: string | null | undefined,
+): string {
+  return eventCode === 'project_pipeline_owners_applied' &&
+    RECORDED_AS_APPLIED.test(message ?? '')
+    ? 'project_pipeline_owners_unavailable'
+    : eventCode;
+}
+
 export function auditEventLabel(
   eventCode: string,
   message: string | null | undefined,
 ): string {
-  const known = EVENT_LABELS[eventCode];
+  const known = EVENT_LABELS[actualCode(eventCode, message)];
   if (known) return known;
   const family = FAMILY_LABELS.find(([prefix]) => eventCode.startsWith(prefix));
   if (family) return family[1];

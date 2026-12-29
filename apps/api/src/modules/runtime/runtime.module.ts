@@ -90,6 +90,7 @@ import { LegacyDeploymentProvidersModule } from './infrastructure/providers/lega
 import { LocalDeploymentHistoryProvider } from './application/local-deployment-history.provider';
 import { ProjectDeploymentsService } from './application/project-deployments.service';
 import { ProjectDriftService } from './application/project-drift.service';
+import { ProjectDriftWorker } from './application/project-drift.worker';
 import { PROVIDER_CLIENT_REGISTRY } from './application/ports/provider-client-registry.port';
 import { RuntimeCoreModule } from './core/runtime-core.module';
 import { DeploymentProviderRegistry } from './core/deployment-provider.registry';
@@ -380,6 +381,7 @@ import { DEPLOYMENT_REPOSITORY_NAMES } from '#kernel/ports/repository-name.port'
       useExisting: ProjectDeploymentsService,
     },
     ProjectDriftService,
+    ProjectDriftWorker,
     {
       provide: DEPLOYMENT_DRIFT_QUERY,
       useExisting: ProjectDriftService,

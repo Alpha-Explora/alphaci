@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '#kernel/db/database.service';
 import type {
   DeploymentDriftFindingsStore,
+  DeploymentProjectReference,
   ProjectDriftFinding,
   ProjectDriftFindingInput,
   ProjectDriftSeverity,
@@ -25,6 +26,15 @@ interface ProjectSyncFindingRow {
   resolved_at: string | null;
 }
 
+interface CheckableProjectRow {
+  id: string;
+  user_id: string;
+  repo_full_name: string;
+  repo_url: string | null;
+  workflow_path: string | null;
+  project_options: Record<string, unknown> | null;
+}
+
 @Injectable()
 export class ProjectSyncFindingsRepository implements DeploymentDriftFindingsStore {
   constructor(private readonly databaseService: DatabaseService) {}
@@ -42,6 +52,48 @@ export class ProjectSyncFindingsRepository implements DeploymentDriftFindingsSto
     );
 
     return result.rows.map((row) => this.toFinding(row));
+  }
+
+  async listActiveErrorCodes(
+    projectIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string[]>> {
+    if (projectIds.length === 0) return new Map();
+    const result = await this.databaseService.query<{
+      project_id: string;
+      codes: string[];
+    }>(
+      `
+        SELECT project_id, array_agg(DISTINCT code ORDER BY code) AS codes
+        FROM projects.project_sync_findings
+        WHERE project_id = ANY($1::uuid[])
+          AND status = 'active'
+          AND severity = 'error'
+        GROUP BY project_id;
+      `,
+      [projectIds],
+    );
+    return new Map(result.rows.map((row) => [row.project_id, row.codes]));
+  }
+
+  async listCheckableProjects(): Promise<DeploymentProjectReference[]> {
+    const result = await this.databaseService.query<CheckableProjectRow>(
+      `
+        SELECT id, user_id, repo_full_name, github_repository_url AS repo_url,
+               workflow_path, project_options
+        FROM projects.provisioned_projects
+        WHERE status = 'provisioned'
+          AND repo_full_name IS NOT NULL
+        ORDER BY created_at ASC;
+      `,
+    );
+    return result.rows.map((row) => ({
+      projectId: row.id,
+      userId: row.user_id,
+      repoFullName: row.repo_full_name,
+      repoUrl: row.repo_url,
+      workflowPath: row.workflow_path,
+      projectOptions: row.project_options,
+    }));
   }
 
   async findByIdForProject(

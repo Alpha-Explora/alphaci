@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Home:** Needs attention lists repositories whose pipeline or hosting is broken. AlphaCI checks each one every 6 hours when `DRIFT_DETECTION_ENABLED` is `true`. The check uses AlphaCI's own GitHub access and says when it is incomplete.
 - **Admin:** The Admin console has a System page where an admin turns notifications on or off for everyone, without a deployment. Apply `20261228010000_notification_switch.sql` before deploying.
 - **Notifications:** The list loads only when something changed, the check runs every 5 seconds, and hidden tabs stop asking. This cuts most database egress. A new notification can take about 10 seconds to show.
 - **Projects:** A Project can have a dev lead: the Product owner or an admin gives the role to one of its Developers, who stays a Developer everywhere else. Apply `20261228000000_project_dev_lead.sql` before deploying.
@@ -141,6 +142,9 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Notifications:** A person with more than five open pages gets the newest five live, where the sixth was refused before. Pages that close stop counting right away.
+- **Settings:** Health findings says when GitHub's plan leaves a private repository's branches unprotected.
+- **Audit:** Pipeline review shows as not available when GitHub refused it, where it said turned on before.
 - **Pull requests:** A large pull request lists up to 1,000 changed files, where it stopped at 100, and its heading counts all of them.
 - **Pull requests:** A pull request in a private repository opens again. AlphaCI reads its checks with your own GitHub account when its GitHub App may not, and shows the rest when nobody can.
 - **Projects:** Deleting a Project with a linked repository finishes the first time, and the options in the delete dialog fit beside their boxes.

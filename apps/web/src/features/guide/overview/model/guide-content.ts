@@ -119,7 +119,7 @@ export const GUIDE_STEPS: Readonly<Record<AppRole, readonly GuideStep[]>> = {
     },
     {
       title: 'Watch what needs attention',
-      detail: 'Failing branches and unfinished setup show first.',
+      detail: 'Failing branches and broken pipelines show first.',
       place: 'Open Home',
       href: '/home',
     },

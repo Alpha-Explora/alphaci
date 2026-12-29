@@ -2434,6 +2434,22 @@ describe('GithubService', () => {
         });
       });
 
+      it("says when the organization's plan does not include protection", async () => {
+        fetchMock.mockResolvedValueOnce({
+          ok: false,
+          status: 403,
+          json: () =>
+            Promise.resolve({
+              message:
+                'Upgrade to GitHub Pro or make this repository public to enable this feature.',
+            }),
+        });
+
+        await expect(
+          service.getBranchProtectionSummary('t', 'tone', 'orders-api', 'dev'),
+        ).resolves.toBe('plan_required');
+      });
+
       it('returns null, never a guess, when protection cannot be read', async () => {
         fetchMock.mockResolvedValueOnce({ ok: false, status: 403 });
 

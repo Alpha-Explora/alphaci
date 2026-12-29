@@ -242,6 +242,8 @@ export function buildPersonaDashboard(
     production,
     needsAttention,
     groupId: links.groupId,
+    folders,
+    projects: input.projects,
   });
   const runStats = computeRunStats(scopedRuns);
   const facts: HomeFacts = {

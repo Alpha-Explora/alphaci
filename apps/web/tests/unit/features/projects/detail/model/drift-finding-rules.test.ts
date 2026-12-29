@@ -9,12 +9,15 @@ import {
 } from '@/features/projects/detail/model/drift-finding-rules';
 
 describe('drift finding rules', () => {
-  it('titles a stale CI address in plain language and leaves other codes as they are', () => {
+  it('titles findings in plain language and leaves an unknown code as it is', () => {
     expect(driftFindingTitle({ code: 'ci_api_url_stale' })).toBe(
       'CI points at an old AlphaCI address',
     );
     expect(driftFindingTitle({ code: 'workflow_files_missing' })).toBe(
-      'workflow_files_missing',
+      'No pipeline files recorded',
+    );
+    expect(driftFindingTitle({ code: 'brand_new_code' })).toBe(
+      'brand_new_code',
     );
   });
 

@@ -147,7 +147,10 @@ export function pipelineOwnersBypassAppId(
 }
 
 export function describePipelineOwners(result: PipelineOwnersResult): {
-  failed: boolean;
+  eventCode:
+    | 'project_pipeline_owners_applied'
+    | 'project_pipeline_owners_failed'
+    | 'project_pipeline_owners_unavailable';
   message: string;
 } {
   const problems: string[] = [];
@@ -165,18 +168,18 @@ export function describePipelineOwners(result: PipelineOwnersResult): {
   }
   if (problems.length > 0) {
     return {
-      failed: true,
+      eventCode: 'project_pipeline_owners_failed',
       message: `Pipeline owners could not be fully applied (${problems.join('; ')})`,
     };
   }
   if (result.ruleset.status === 'unavailable') {
     return {
-      failed: false,
-      message: `Workflow changes are not review-gated: ${result.ruleset.error ?? 'rulesets are unavailable for this repository'}`,
+      eventCode: 'project_pipeline_owners_unavailable',
+      message: `Workflow changes do not need a review: ${result.ruleset.error ?? 'rulesets are unavailable for this repository'}`,
     };
   }
   return {
-    failed: false,
+    eventCode: 'project_pipeline_owners_applied',
     message: 'Workflow changes now need a pipeline owner review',
   };
 }

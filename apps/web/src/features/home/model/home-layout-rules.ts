@@ -119,7 +119,7 @@ const BLOCK_SOURCES: Readonly<Record<HomeBlockId, readonly HomeSectionKey[]>> =
     defects: ['qaOverview', 'folders'],
     'branch-health': ['runs', 'folders'],
     board: ['folders', 'qaOverview'],
-    'next-steps': ['folders', 'qaOverview', 'runs'],
+    'next-steps': ['folders', 'qaOverview', 'runs', 'projects'],
     'project-status': ['folders', 'qaOverview', 'runs'],
     'latest-runs': ['runs'],
   };

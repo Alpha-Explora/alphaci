@@ -178,7 +178,7 @@ export interface AttentionRow {
 
 export interface NextStep {
   key: string;
-  kind: 'failing' | 'ship' | 'setup';
+  kind: 'failing' | 'health' | 'ship' | 'setup';
   title: string;
   summary: string;
   detail: string;

@@ -11,6 +11,7 @@ import {
 } from '#kernel/ports/ci-project.port';
 import {
   GITHUB_PROJECT_PORT,
+  type GithubAccessPort,
   type GithubBranchesPort,
   type GithubGovernancePort,
 } from '#kernel/ports/github.port';
@@ -43,6 +44,7 @@ import type {
 import type { ProjectDriftFindingInput } from './project-drift.types';
 
 const CI_API_URL_STALE = 'ci_api_url_stale';
+const READ_PERMISSIONS = { contents: 'read', administration: 'read' } as const;
 
 function maybeRepoFinding(
   project: DeploymentProjectReference,
@@ -169,7 +171,9 @@ export class ProjectDriftService implements DeploymentDriftQuery {
     @Inject(DEPLOYMENT_CAPABILITY_RESOLVER)
     private readonly capabilityResolver: CapabilityResolverPort,
     @Inject(GITHUB_PROJECT_PORT)
-    private readonly githubService: GithubBranchesPort & GithubGovernancePort,
+    private readonly githubService: GithubBranchesPort &
+      GithubGovernancePort &
+      Pick<GithubAccessPort, 'getRepoInstallationAccessToken'>,
     @Inject(DEPLOYMENT_PROJECT_REFERENCE_LOOKUP)
     private readonly projects: DeploymentProjectReferenceLookup,
     private readonly providers: DeploymentProviderRegistry<DeploymentProvider>,
@@ -190,6 +194,27 @@ export class ProjectDriftService implements DeploymentDriftQuery {
     };
   }
 
+  async listProblems(
+    projectIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string[]>> {
+    return this.enabled()
+      ? this.findingsRepository.listActiveErrorCodes(projectIds)
+      : new Map();
+  }
+
+  async checkAll(): Promise<void> {
+    if (!this.enabled()) return;
+    for (const project of await this.findingsRepository.listCheckableProjects()) {
+      try {
+        await this.runDetection(project);
+      } catch (error) {
+        this.logger.warn(
+          `Could not check ${project.repoFullName}: ${(error as Error).message}`,
+        );
+      }
+    }
+  }
+
   async runDetection(
     project: DeploymentProjectReference,
     options?: { githubAccessToken?: string | null },
@@ -206,26 +231,46 @@ export class ProjectDriftService implements DeploymentDriftQuery {
       await this.ciTokensRepository.findProjectTokenStatus(projectId);
 
     const findings = this.buildFindings(project, targets, envMetadata, ciToken);
+    const githubAccessToken = await this.readToken(
+      project.repoFullName,
+      options?.githubAccessToken,
+    );
     findings.push(
-      ...(await this.buildBranchProtectionFindings(
-        project,
-        options?.githubAccessToken,
-      )),
+      ...(await this.buildBranchProtectionFindings(project, githubAccessToken)),
     );
     const ciApiUrl = await this.buildCiApiUrlFindings(
       project,
-      options?.githubAccessToken,
+      githubAccessToken,
     );
     findings.push(...ciApiUrl.findings);
     return {
       enabled: true,
       mode: 'local_snapshot',
+      ...(ciApiUrl.complete ? {} : { incomplete: true }),
       findings: await this.findingsRepository.replaceActiveFindings(
         projectId,
         findings,
         ciApiUrl.complete ? [] : [CI_API_URL_STALE],
       ),
     };
+  }
+
+  private async readToken(
+    repoFullName: string,
+    personToken: string | null | undefined,
+  ): Promise<string | null> {
+    try {
+      const token = await this.githubService.getRepoInstallationAccessToken(
+        repoFullName,
+        READ_PERMISSIONS,
+      );
+      if (token) return token;
+    } catch (error) {
+      this.logger.warn(
+        `Could not get AlphaCI's own access to ${repoFullName}: ${(error as Error).message}`,
+      );
+    }
+    return personToken ?? null;
   }
 
   private buildFindings(
@@ -313,6 +358,19 @@ export class ProjectDriftService implements DeploymentDriftQuery {
       );
       if (!summary) {
         continue;
+      }
+      if (summary === 'plan_required') {
+        return [
+          {
+            projectId: project.projectId,
+            source: 'github_live',
+            severity: 'warning',
+            code: 'branch_protection_plan_required',
+            message:
+              'GitHub does not protect branches of a private repository on this plan, so anyone with write access can push straight to dev, uat and main. Upgrade the GitHub plan or make the repository public.',
+            details: { repoFullName: project.repoFullName },
+          },
+        ];
       }
       if (!summary.pullRequestRequired) {
         findings.push(

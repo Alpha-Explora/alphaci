@@ -2,6 +2,8 @@
 
 ## 2026-12-28
 
+- **Update**: The [persona workflow](design/persona-workflow.md) and [ADR-0025](architecture/decisions/adr-0025-pipeline-owners.md) describe what AlphaCI records when GitHub's plan does not include branch protection or rulesets.
+- **Update**: [Visual identity](design/visual-identity.md) describes the repositories with a health problem in Needs attention.
 - **Update**: [Workspace member notifications](operations/workspace-member-notifications.md) describes the admin switch, the five-second check and the pause in hidden tabs.
 - **Update**: [Visual identity](design/visual-identity.md) describes the pull request list and the page of one pull request.
 - **Update**: The [persona workflow](design/persona-workflow.md) describes the dev lead of a Project: who holds the role, who gives it, and what waits for their approval.

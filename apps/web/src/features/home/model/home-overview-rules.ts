@@ -1,4 +1,5 @@
 import { projectMembersHref } from '@/features/groups';
+import { driftFindingTitle } from '@/features/projects';
 
 import { folderLandingProjectId } from '@/features/teams/project-folders';
 
@@ -27,6 +28,7 @@ import { RUN_STAGE_LABELS, shortRepoName } from './home-rules';
 import { HEALTH_BRANCHES } from './home-run-rules';
 import type {
   ProjectFolder,
+  ProvisionedProject,
   RunStats,
   TeamQaOverview,
   TeamQaProject,
@@ -68,6 +70,34 @@ function failingStep(row: BranchHealthRow): NextStep | null {
   };
 }
 
+function healthSteps(
+  folders: ReadonlyArray<ProjectFolder>,
+  projects: ReadonlyArray<ProvisionedProject>,
+): NextStep[] {
+  const problems = new Map(
+    projects.map((project) => [project.id, project.healthProblems ?? []]),
+  );
+  return folders
+    .flatMap((folder) => folder.repositories)
+    .flatMap(({ name, project }) => {
+      const titles = (project ? (problems.get(project.id) ?? []) : []).map(
+        (code) => driftFindingTitle({ code }),
+      );
+      if (!project || !titles.length) return [];
+      return [
+        {
+          key: `health:${project.id}`,
+          kind: 'health' as const,
+          title: name,
+          summary: titles.join(', '),
+          detail: titles.join(' · '),
+          action: 'Open Health findings',
+          href: `${projectPageHref(project.id)}#settings`,
+        },
+      ];
+    });
+}
+
 function shipStep(row: ReadyForProductionRow): NextStep {
   return {
     key: `ship:${row.deliveryProjectId}`,
@@ -102,11 +132,14 @@ export function nextSteps(input: {
   production: ProductionView;
   needsAttention: ReadonlyArray<AttentionRow>;
   groupId: string;
+  folders: ReadonlyArray<ProjectFolder>;
+  projects: ReadonlyArray<ProvisionedProject>;
 }): NextStep[] {
   return [
     ...input.branchHealth
       .map(failingStep)
       .filter((step): step is NextStep => step !== null),
+    ...healthSteps(input.folders, input.projects),
     ...input.production.ready.map(shipStep),
     ...input.needsAttention.map((row) => setupStep(row, input.groupId)),
   ];
@@ -114,12 +147,13 @@ export function nextSteps(input: {
 
 const STEP_COUNT_LABELS: Readonly<Record<NextStep['kind'], string>> = {
   failing: 'failing',
+  health: 'to repair',
   ship: 'to ship',
   setup: 'to set up',
 };
 
 export function nextStepsHint(steps: ReadonlyArray<NextStep>): string {
-  const parts = (['failing', 'ship', 'setup'] as const)
+  const parts = (['failing', 'health', 'ship', 'setup'] as const)
     .map((kind) => ({
       kind,
       count: steps.filter((step) => step.kind === kind).length,

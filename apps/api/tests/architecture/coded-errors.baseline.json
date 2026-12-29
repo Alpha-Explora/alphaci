@@ -46,7 +46,7 @@
   "src/modules/platform-ops/feedback/api/feedback.controller.ts": 1,
   "src/modules/platform-ops/feedback/application/feedback.service.ts": 1,
   "src/modules/platform-ops/notifications/api/notifications.controller.ts": 3,
-  "src/modules/platform-ops/notifications/application/notification-stream.service.ts": 2,
+  "src/modules/platform-ops/notifications/application/notification-stream.service.ts": 1,
   "src/modules/platform-ops/notifications/infrastructure/notifications.repository.ts": 1,
   "src/modules/projects/api/catalog.controller.ts": 1,
   "src/modules/projects/api/existing-repos.controller.ts": 2,

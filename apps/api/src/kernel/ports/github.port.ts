@@ -476,7 +476,7 @@ export interface GithubGovernancePort {
     owner: string,
     repo: string,
     branch: string,
-  ): Promise<GithubBranchProtectionSummary | null>;
+  ): Promise<GithubBranchProtectionSummary | 'plan_required' | null>;
   ensurePullRequestProtection(
     accessToken: string,
     owner: string,
