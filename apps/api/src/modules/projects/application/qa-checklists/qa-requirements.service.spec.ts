@@ -22,6 +22,7 @@ import type {
 } from '../../infrastructure/qa-project-runs.repository';
 import type { QaRequirementsRepository } from '../../infrastructure/qa-requirements.repository';
 import type { QaTestCasesRepository } from '../../infrastructure/qa-test-cases.repository';
+import { NewStories } from './new-stories';
 import type { QaAccessService } from './qa-access.service';
 import type {
   QaProjectContext,
@@ -30,6 +31,7 @@ import type {
 import { QaRequirementsService } from './qa-requirements.service';
 
 const DP = 'dp-1';
+const actor = (userId = 'lead-1') => ({ userId, userLogin: userId });
 
 const requirementRow = (
   overrides: Partial<QaChecklistRow> = {},
@@ -186,6 +188,10 @@ function setup({
       .fn()
       .mockResolvedValue(manage ?? (role === 'lead' || role === 'admin')),
     listWorkspaceQaIds: jest.fn().mockResolvedValue(['qa-1', 'dev-1']),
+    listWorkspaceMembers: jest.fn().mockResolvedValue([
+      { id: 'dev-1', login: 'dev' },
+      { id: 'lead-1', login: 'lead' },
+    ]),
     filterProjectRecipients: jest
       .fn()
       .mockImplementation(
@@ -211,6 +217,7 @@ function setup({
     listByItemIds: jest.fn().mockResolvedValue(new Map()),
   } as unknown as jest.Mocked<QaTestCasesRepository>;
   const board = { deleteByDeliveryProject: jest.fn() };
+  const cardEvents = { record: jest.fn().mockResolvedValue(undefined) };
   const service = new QaRequirementsService(
     checklists,
     requirements,
@@ -225,9 +232,11 @@ function setup({
       'projects.qa-checklists': { testCaseAuthors: authors ?? 'qa-team' },
     }),
     board as never,
+    new NewStories(access, cardEvents as never),
   );
   return {
     service,
+    cardEvents,
     board,
     iterationRepository,
     checklists,
@@ -248,7 +257,10 @@ describe('QaRequirementsService - who may define requirements', () => {
     );
 
     await expect(
-      fixture.service.create(DP, 'stranger', { kind: 'system', name: 'x' }),
+      fixture.service.create(DP, actor('stranger'), {
+        kind: 'system',
+        name: 'x',
+      }),
     ).rejects.toThrow(NotFoundException);
     expect(fixture.access.canManage).not.toHaveBeenCalled();
   });
@@ -259,7 +271,10 @@ describe('QaRequirementsService - who may define requirements', () => {
       const { service, checklists } = setup({ role });
 
       await expect(
-        service.create(DP, 'user-1', { kind: 'system', name: 'API checks' }),
+        service.create(DP, actor('user-1'), {
+          kind: 'system',
+          name: 'API checks',
+        }),
       ).rejects.toMatchObject({
         response: { code: 'REQUIREMENT_MANAGE_FORBIDDEN' },
       });
@@ -272,7 +287,7 @@ describe('QaRequirementsService - who may define requirements', () => {
     async (role) => {
       const { service, checklists, audit } = setup({ role });
 
-      const created = await service.create(DP, 'lead-1', {
+      const created = await service.create(DP, actor(), {
         kind: 'functional',
         name: '  Checkout  ',
         items: [{ title: 'Pay by card', acceptanceCriteria: 'Receipt shown' }],
@@ -313,12 +328,12 @@ describe('QaRequirementsService - who may define requirements', () => {
   it('rejects an unknown kind and a taken name with coded errors', async () => {
     const { service, checklists } = setup();
     await expect(
-      service.create(DP, 'lead-1', { kind: 'epic', name: 'x' }),
+      service.create(DP, actor(), { kind: 'epic', name: 'x' }),
     ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_KIND_INVALID' } });
 
     checklists.hasActiveNameConflict.mockResolvedValue(true);
     await expect(
-      service.create(DP, 'lead-1', { kind: 'system', name: 'Dup' }),
+      service.create(DP, actor(), { kind: 'system', name: 'Dup' }),
     ).rejects.toMatchObject({ response: { code: 'REQUIREMENT_NAME_TAKEN' } });
     expect(checklists.hasActiveNameConflict).toHaveBeenCalledWith(
       'group-1',
@@ -479,7 +494,7 @@ describe('QaRequirementsService.createBatch', () => {
   it('creates every requirement in one transaction and answers in request order', async () => {
     const { service, checklists, audit } = setup();
 
-    const result = await service.createBatch(DP, 'lead-1', {
+    const result = await service.createBatch(DP, actor(), {
       kind: 'functional',
       requirements: [draft('  Checkout '), draft('Search'), draft('Profile')],
     });
@@ -522,7 +537,7 @@ describe('QaRequirementsService.createBatch', () => {
     checklists.createManyWithItems.mockRejectedValue(new Error('boom'));
 
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'system',
         requirements: [draft('A'), draft('B')],
       }),
@@ -537,7 +552,7 @@ describe('QaRequirementsService.createBatch', () => {
     );
 
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'system',
         requirements: [draft('A'), draft('B'), draft('C')],
       }),
@@ -554,7 +569,7 @@ describe('QaRequirementsService.createBatch', () => {
     );
 
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'functional',
         requirements: [draft('A'), draft('B'), draft('C')],
       }),
@@ -574,7 +589,7 @@ describe('QaRequirementsService.createBatch', () => {
     const { service, checklists } = setup();
 
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'functional',
         requirements: [draft('Alpha'), draft('Beta'), draft('  alpha ')],
       }),
@@ -592,12 +607,12 @@ describe('QaRequirementsService.createBatch', () => {
     const { service, checklists } = setup();
 
     await expect(
-      service.createBatch(DP, 'lead-1', { kind: 'system', requirements: [] }),
+      service.createBatch(DP, actor(), { kind: 'system', requirements: [] }),
     ).rejects.toMatchObject({
       response: { statusCode: 400, code: 'REQUIREMENT_BATCH_INVALID' },
     });
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'system',
         requirements: Array.from({ length: 21 }, (_, i) => draft(`R${i}`)),
       }),
@@ -607,7 +622,7 @@ describe('QaRequirementsService.createBatch', () => {
     expect(checklists.createManyWithItems).not.toHaveBeenCalled();
 
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'system',
         requirements: Array.from({ length: 20 }, (_, i) => draft(`R${i}`)),
       }),
@@ -617,7 +632,7 @@ describe('QaRequirementsService.createBatch', () => {
   it('rejects an unknown kind', async () => {
     const { service } = setup();
     await expect(
-      service.createBatch(DP, 'lead-1', {
+      service.createBatch(DP, actor(), {
         kind: 'epic',
         requirements: [draft('A')],
       }),
@@ -629,7 +644,7 @@ describe('QaRequirementsService.createBatch', () => {
     async (role) => {
       const { service, checklists } = setup({ role });
       await expect(
-        service.createBatch(DP, 'user-1', {
+        service.createBatch(DP, actor('user-1'), {
           kind: 'system',
           requirements: [draft('A')],
         }),
@@ -642,7 +657,7 @@ describe('QaRequirementsService.createBatch', () => {
 
   it.each(['lead', 'admin'] as const)('%s may create a batch', async (role) => {
     const { service } = setup({ role });
-    const result = await service.createBatch(DP, 'user-1', {
+    const result = await service.createBatch(DP, actor('user-1'), {
       kind: 'functional',
       requirements: [draft('A')],
     });
@@ -655,7 +670,7 @@ describe('QaRequirementsService.createBatch', () => {
       new NotFoundException('Project not found'),
     );
     await expect(
-      fixture.service.createBatch(DP, 'stranger', {
+      fixture.service.createBatch(DP, actor('stranger'), {
         kind: 'system',
         requirements: [draft('A')],
       }),
@@ -1179,6 +1194,91 @@ describe('QaRequirementsService.overview - Project dashboard fields', () => {
   });
 });
 
+describe('QaRequirementsService - a new story with its details', () => {
+  const story = {
+    title: ' Pay by card ',
+    priority: 'high' as const,
+    dueDate: '2027-01-08',
+    assigneeId: 'dev-1',
+  };
+  const saved = expect.objectContaining({
+    title: 'Pay by card',
+    priority: 'high',
+    dueDate: '2027-01-08',
+    assignee: { id: 'dev-1', login: 'dev' },
+  }) as unknown;
+
+  it('saves them with one story and tells the person it is for', async () => {
+    const { service, requirements, cardEvents } = setup();
+    requirements.appendItem.mockResolvedValue(
+      itemRow({ id: 'item-9', title: 'Pay by card' }),
+    );
+
+    await service.addItem('req-1', actor(), story);
+
+    expect(requirements.appendItem).toHaveBeenCalledWith('req-1', saved);
+    expect(cardEvents.record).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'req-1' }),
+      {
+        card: {
+          id: 'item-9',
+          title: 'Pay by card',
+          assignee_id: null,
+          assignee_login: null,
+        },
+        move: null,
+        assignee: { id: 'dev-1', login: 'dev' },
+      },
+      actor(),
+    );
+  });
+
+  it('saves them with the stories of new Features', async () => {
+    const { service, checklists, cardEvents } = setup();
+
+    await service.create(DP, actor(), {
+      kind: 'functional',
+      name: 'Checkout',
+      items: [story],
+    });
+    await service.createBatch(DP, actor(), {
+      kind: 'functional',
+      requirements: [{ name: 'Search', items: [{ title: 'Find' }, story] }],
+    });
+
+    expect(checklists.createWithItems).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [saved] }),
+    );
+    expect(checklists.createManyWithItems).toHaveBeenCalledWith([
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            title: 'Find',
+            priority: null,
+            dueDate: null,
+            assignee: null,
+          }),
+          saved,
+        ],
+      }),
+    ]);
+    expect(cardEvents.record).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['BOARD_ASSIGNEE_INVALID', { assigneeId: 'stranger' }],
+    ['ITEM_SCHEDULE_DATE_INVALID', { dueDate: '2027-02-30' }],
+    ['STORY_TITLE_BLANK', { title: '  ' }],
+  ])('refuses it with %s and saves nothing', async (code, wrong) => {
+    const { service, requirements } = setup();
+
+    await expect(
+      service.addItem('req-1', actor(), { ...story, ...wrong }),
+    ).rejects.toMatchObject({ response: { code } });
+    expect(requirements.appendItem).not.toHaveBeenCalled();
+  });
+});
+
 describe('QaRequirementsService - Iterations', () => {
   const DELIVERED = deliveredIterationRow({ number: 3 });
   const CODE = 'ITERATION_DELIVERED';
@@ -1186,8 +1286,8 @@ describe('QaRequirementsService - Iterations', () => {
   it('create and createBatch store the active Iteration of the Project on every new requirement', async () => {
     const { service, checklists } = setup();
 
-    await service.create(DP, 'lead-1', { kind: 'system', name: 'API checks' });
-    await service.createBatch(DP, 'lead-1', {
+    await service.create(DP, actor(), { kind: 'system', name: 'API checks' });
+    await service.createBatch(DP, actor(), {
       kind: 'functional',
       requirements: [{ name: 'A' }, { name: 'B' }],
     });
@@ -1205,12 +1305,12 @@ describe('QaRequirementsService - Iterations', () => {
     const { service, projectRuns, requirements } = setup();
     requirements.appendItem.mockResolvedValue(itemRow({ id: 'item-9' }));
 
-    await service.create(DP, 'lead-1', { kind: 'system', name: 'API checks' });
-    await service.createBatch(DP, 'lead-1', {
+    await service.create(DP, actor(), { kind: 'system', name: 'API checks' });
+    await service.createBatch(DP, actor(), {
       kind: 'functional',
       requirements: [{ name: 'A' }],
     });
-    await service.addItem('req-1', 'lead-1', { title: 'Can pay' });
+    await service.addItem('req-1', actor(), { title: 'Can pay' });
 
     expect(projectRuns.appendMissingItemsToOpenRuns.mock.calls).toEqual([
       ['it-1'],
@@ -1226,7 +1326,7 @@ describe('QaRequirementsService - Iterations', () => {
       new Error('db down'),
     );
 
-    const item = await service.addItem('req-1', 'lead-1', { title: 'Can pay' });
+    const item = await service.addItem('req-1', actor(), { title: 'Can pay' });
 
     expect(item.id).toBe('item-9');
   });
@@ -1249,7 +1349,7 @@ describe('QaRequirementsService - Iterations', () => {
       iteration: iterationRow({ id: 'it-2', number: 2 }),
     });
 
-    await service.create(DP, 'lead-1', { kind: 'system', name: 'Checkout' });
+    await service.create(DP, actor(), { kind: 'system', name: 'Checkout' });
 
     expect(checklists.hasActiveNameConflict).toHaveBeenCalledWith(
       'group-1',
@@ -1283,12 +1383,12 @@ describe('QaRequirementsService - Iterations', () => {
     const writes: Array<[string, Call]> = [
       [
         'create',
-        (f) => f.service.create(DP, 'lead-1', { kind: 'system', name: 'x' }),
+        (f) => f.service.create(DP, actor(), { kind: 'system', name: 'x' }),
       ],
       [
         'createBatch',
         (f) =>
-          f.service.createBatch(DP, 'lead-1', {
+          f.service.createBatch(DP, actor(), {
             kind: 'system',
             requirements: [{ name: 'x' }],
           }),
@@ -1300,7 +1400,7 @@ describe('QaRequirementsService - Iterations', () => {
       ['archive', (f) => f.service.archive('req-1', 'lead-1')],
       [
         'addItem',
-        (f) => f.service.addItem('req-1', 'lead-1', { title: 'Another' }),
+        (f) => f.service.addItem('req-1', actor(), { title: 'Another' }),
       ],
       ['deleteItem', (f) => f.service.deleteItem('req-1', 'item-1', 'lead-1')],
       [

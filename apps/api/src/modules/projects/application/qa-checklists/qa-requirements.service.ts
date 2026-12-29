@@ -37,6 +37,7 @@ import {
   toTestCategories,
 } from '../../infrastructure/qa-test-cases.repository';
 import type { QaVerificationStatusCounts } from '../qa-runs/qa-runs.contracts';
+import { NewStories } from './new-stories';
 import { ProjectIterationsService } from './project-iterations.service';
 import { QaAccessService } from './qa-access.service';
 import { QaProjectContextService } from './qa-project-context.service';
@@ -44,6 +45,7 @@ import { buildProjectOverview } from './qa-overview.assembly';
 import { REQUIREMENT_EVENTS, requirementEvent } from './requirement-events';
 import { toRequirementItem } from './requirement-item.assembly';
 import { testCaseAuthorsOf } from './test-case-authors';
+import type { QaChecklistItemInput } from './qa-checklists.contracts';
 import type { CreateRequirementDto } from './dto/create-requirement.dto';
 import type { CreateRequirementsBatchDto } from './dto/create-requirements-batch.dto';
 import type { ReorderRequirementItemsDto } from './dto/reorder-requirement-items.dto';
@@ -67,6 +69,7 @@ import {
   type QaProgressCounts,
   type QaRequirementKind,
   type Requirement,
+  type RequirementActorContext,
   type RequirementItem,
   type RequirementListResult,
   type RequirementSummary,
@@ -94,6 +97,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     @Inject(CAPABILITY_OPTIONS)
     private readonly capabilityOptions: CapabilityOptionsPort,
     private readonly board: ProjectBoardRepository,
+    private readonly newStories: NewStories,
   ) {}
 
   async purgeDeliveryProject(
@@ -253,9 +257,10 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
 
   async create(
     deliveryProjectId: string,
-    userId: string,
+    actor: RequirementActorContext,
     dto: CreateRequirementDto,
   ): Promise<Requirement> {
+    const { userId } = actor;
     const project = await this.projectContext.requireProject(
       deliveryProjectId,
       userId,
@@ -282,6 +287,11 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       throw requirementNameTaken(name);
     }
 
+    const stories = await this.newStories.prepare(
+      { workspaceId: project.groupId, deliveryProjectId },
+      items,
+    );
+
     try {
       const { checklist, items: itemRows } =
         await this.checklists.createWithItems({
@@ -292,13 +302,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
           kind,
           deliveryProjectId,
           iterationId: iteration.id,
-          items: items.map((item) => ({
-            title: this.requireNonBlank(item.title, 'title'),
-            acceptanceCriteria: item.acceptanceCriteria ?? null,
-            targetPersona: 'all' as const,
-            verificationType: item.verificationType ?? 'manual',
-            testIdentifier: item.testIdentifier ?? null,
-          })),
+          items: stories,
         });
       await this.recordEvent(REQUIREMENT_EVENTS.created, checklist, userId, {
         name,
@@ -308,6 +312,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       if (itemRows.length > 0) {
         await this.addToOpenRuns(iteration.id);
       }
+      await this.newStories.announce(checklist, stories, itemRows, actor);
       const role = await this.access.findAppRole(userId);
       return this.toRequirement(checklist, itemRows, role);
     } catch (error) {
@@ -320,9 +325,10 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
 
   async createBatch(
     deliveryProjectId: string,
-    userId: string,
+    actor: RequirementActorContext,
     dto: CreateRequirementsBatchDto,
   ): Promise<{ requirements: Requirement[] }> {
+    const { userId } = actor;
     const project = await this.projectContext.requireProject(
       deliveryProjectId,
       userId,
@@ -338,21 +344,23 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
       throw requirementBatchInvalid(QA_REQUIREMENT_BATCH_MAX);
     }
 
-    const prepared = drafts.map((draft) => {
+    const prepared: Array<{
+      name: string;
+      description: string | null;
+      items: QaChecklistItemInput[];
+    }> = [];
+    for (const draft of drafts) {
       const items = draft.items ?? [];
       this.assertItemCount(items.length);
-      return {
+      prepared.push({
         name: this.requireNonBlank(draft.name, 'name'),
         description: draft.description ?? null,
-        items: items.map((item) => ({
-          title: this.requireNonBlank(item.title, 'title'),
-          acceptanceCriteria: item.acceptanceCriteria ?? null,
-          targetPersona: 'all' as const,
-          verificationType: item.verificationType ?? 'manual',
-          testIdentifier: item.testIdentifier ?? null,
-        })),
-      };
-    });
+        items: await this.newStories.prepare(
+          { workspaceId: project.groupId, deliveryProjectId },
+          items,
+        ),
+      });
+    }
 
     const seen = new Set<string>();
     for (const [index, entry] of prepared.entries()) {
@@ -413,6 +421,14 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     }
     if (created.some(({ items }) => items.length > 0)) {
       await this.addToOpenRuns(iteration.id);
+    }
+    for (const [index, { checklist, items }] of created.entries()) {
+      await this.newStories.announce(
+        checklist,
+        prepared[index]?.items ?? [],
+        items,
+        actor,
+      );
     }
     const role = await this.access.findAppRole(userId);
     return {
@@ -505,9 +521,10 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
 
   async addItem(
     id: string,
-    userId: string,
+    actor: RequirementActorContext,
     dto: RequirementItemDto,
   ): Promise<RequirementItem> {
+    const { userId } = actor;
     const row = await this.requireRequirement(id, userId);
     await this.assertManage(userId);
     await this.iterations.assertRowWritable(row);
@@ -516,12 +533,15 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     const existing = await this.checklists.listItemsByChecklistIds([id]);
     this.assertItemCount((existing.get(id)?.length ?? 0) + 1);
 
-    const item = await this.requirements.appendItem(id, {
-      title: this.requireNonBlank(dto.title, 'title'),
-      acceptanceCriteria: dto.acceptanceCriteria ?? null,
-      verificationType: dto.verificationType ?? 'manual',
-      testIdentifier: dto.testIdentifier ?? null,
-    });
+    const [story] = await this.newStories.prepare(
+      {
+        workspaceId: row.workspace_id,
+        deliveryProjectId: row.delivery_project_id ?? '',
+      },
+      [dto],
+    );
+    if (!story) throw new Error('One story in must be one story out');
+    const item = await this.requirements.appendItem(id, story);
     await this.recordEvent(REQUIREMENT_EVENTS.updated, row, userId, {
       fields: ['items'],
       itemId: item.id,
@@ -530,6 +550,7 @@ export class QaRequirementsService implements DeliveryProjectDataCleanupPort {
     if (row.iteration_id) {
       await this.addToOpenRuns(row.iteration_id);
     }
+    await this.newStories.announce(row, [story], [item], actor);
     return this.toItem(item, await this.access.findAppRole(userId), row);
   }
 

@@ -42,9 +42,23 @@ export interface PlannedMove {
 }
 
 export interface CardPlan {
-  card: BoardStoryRow;
+  card: Pick<BoardStoryRow, 'id' | 'title' | 'assignee_id' | 'assignee_login'>;
   move: PlannedMove | null;
   assignee: TodoPerson | null | undefined;
+}
+
+export function personOnTeam(
+  team: readonly TodoPerson[],
+  personId: string,
+): TodoPerson {
+  const person = team.find(({ id }) => id === personId);
+  if (!person) {
+    throw badRequest(
+      'BOARD_ASSIGNEE_INVALID',
+      'Assign the story to someone on this Project team.',
+    );
+  }
+  return person;
 }
 
 @Injectable()
@@ -131,18 +145,11 @@ export class StoryCardPlanner {
       );
     }
     if (!assigneeId) return null;
-    const people = await this.access.listWorkspaceMembers(
+    const team = await this.access.listWorkspaceMembers(
       requirement.workspace_id,
       requirement.delivery_project_id ?? '',
     );
-    const assignee = people.find(({ id }) => id === assigneeId);
-    if (!assignee) {
-      throw badRequest(
-        'BOARD_ASSIGNEE_INVALID',
-        'Assign the story to someone on this Project team.',
-      );
-    }
-    return assignee;
+    return personOnTeam(team, assigneeId);
   }
 }
 

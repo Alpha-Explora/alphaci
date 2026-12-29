@@ -2,10 +2,16 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsUUID,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
 
+import {
+  BACKLOG_PRIORITIES,
+  type BacklogPriority,
+} from '../../../domain/backlog-schedule.rules';
 import type { QaChecklistVerificationType } from '../qa-checklists.contracts';
 
 export const VERIFICATION_TYPES: QaChecklistVerificationType[] = [
@@ -34,4 +40,16 @@ export class RequirementItemDto {
   @IsString()
   @MaxLength(500)
   testIdentifier?: string | null;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'dueDate must be YYYY-MM-DD' })
+  dueDate?: string | null;
+
+  @IsOptional()
+  @IsIn(BACKLOG_PRIORITIES)
+  priority?: BacklogPriority | null;
+
+  @IsOptional()
+  @IsUUID()
+  assigneeId?: string | null;
 }

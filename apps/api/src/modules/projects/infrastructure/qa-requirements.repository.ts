@@ -4,11 +4,13 @@ import type { PoolClient } from 'pg';
 import { DatabaseService } from '#kernel/db/database.service';
 import { conflict } from '#kernel/http/coded-errors';
 import type { BacklogPriority } from '../domain/backlog-schedule.rules';
-import type { QaChecklistVerificationType } from '../application/qa-checklists/qa-checklists.contracts';
+import type {
+  QaChecklistItemInput,
+  QaChecklistVerificationType,
+} from '../application/qa-checklists/qa-checklists.contracts';
 import type {
   QaProgress,
   QaRequirementKind,
-  RequirementItemInput,
 } from '../application/qa-checklists/qa-requirements.contracts';
 import {
   saveBoardCard,
@@ -56,7 +58,7 @@ export class QaRequirementsRepository {
 
   async appendItem(
     checklistId: string,
-    input: RequirementItemInput,
+    input: QaChecklistItemInput,
   ): Promise<QaChecklistItemRow> {
     return this.databaseService.withTransaction(async (client) => {
       await this.requireAvailableStoryTitle(client, checklistId, input.title);
@@ -64,9 +66,10 @@ export class QaRequirementsRepository {
         `
           INSERT INTO projects.qa_checklist_items (
             checklist_id, "position", title, target_persona, verification_type,
-            test_identifier, acceptance_criteria
+            test_identifier, acceptance_criteria, due_date, priority
           )
-          SELECT $1, COALESCE(MAX("position") + 1, 0), $2, 'all', $3, $4, $5
+          SELECT $1, COALESCE(MAX("position") + 1, 0), $2, 'all', $3, $4, $5,
+            $6::date, $7
           FROM projects.qa_checklist_items
           WHERE checklist_id = $1
           RETURNING *;
@@ -74,15 +77,19 @@ export class QaRequirementsRepository {
         [
           checklistId,
           input.title,
-          input.verificationType ?? 'manual',
+          input.verificationType,
           input.testIdentifier ?? null,
           input.acceptanceCriteria ?? null,
+          input.dueDate ?? null,
+          input.priority ?? null,
         ],
       );
       const row = result.rows[0];
       if (!row) {
         throw new Error('projects.qa_checklist_items INSERT returned no row');
       }
+      if (input.assignee)
+        await saveBoardCard(client, row.id, { assignee: input.assignee });
       await this.touchChecklist(client, checklistId);
       return row;
     });

@@ -31,6 +31,7 @@ import { QaChecklistsModule } from '../qa-checklists/qa-checklists.module';
 import { QaRequirementsService } from '../qa-checklists/qa-requirements.service';
 import { QaTestCasesService } from '../qa-checklists/qa-test-cases.service';
 import { ReadyForQaNotifier } from '../qa-checklists/ready-for-qa.notifier';
+import { NewStories } from '../qa-checklists/new-stories';
 import { StoryCardEvents } from '../qa-checklists/story-card.events';
 import { StoryCardPlanner } from '../qa-checklists/story-card.planner';
 import { StoryImportService } from '../qa-checklists/story-import.service';
@@ -103,6 +104,7 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaSemanticCoverageService,
     QaTestCasesService,
     ReadyForQaNotifier,
+    NewStories,
     StoryCardEvents,
     StoryCardPlanner,
     StoryImportService,

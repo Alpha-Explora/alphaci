@@ -148,7 +148,7 @@ describe('requirements and Project run controllers', () => {
       .expect(201);
     expect(fixture.requirements.create).toHaveBeenCalledWith(
       ID,
-      'user-1',
+      { userId: 'user-1', userLogin: 'tone' },
       expect.objectContaining({ kind: 'functional', name: 'Checkout' }),
     );
 
@@ -216,7 +216,7 @@ describe('requirements and Project run controllers', () => {
       .expect({ requirements: [] });
     expect(fixture.requirements.createBatch).toHaveBeenCalledWith(
       ID,
-      'user-1',
+      { userId: 'user-1', userLogin: 'tone' },
       expect.objectContaining({
         kind: 'functional',
         requirements: [
