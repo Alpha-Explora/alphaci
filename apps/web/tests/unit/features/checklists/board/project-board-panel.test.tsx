@@ -474,7 +474,7 @@ describe('the story panel', () => {
     expect(text).toContain('What QA found');
     expect(text).toContain('0 of 1 passed');
     expect(text).toContain('Expected: The order is saved');
-    expect(text).toContain('@ana-qa QA failed');
+    expect(text).toContain('ana-qa QA failed');
   });
 });
 

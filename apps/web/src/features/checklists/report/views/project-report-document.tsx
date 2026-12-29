@@ -1,5 +1,6 @@
 'use client';
 
+import { ReportPerson } from './report-person';
 import type { ReactNode } from 'react';
 
 import { repositoryHeadLabel } from '../../model/project-report-rules';
@@ -8,7 +9,6 @@ import type {
   QaProjectReportRepository,
 } from '../../model/project-report-types';
 import {
-  actorLabel,
   formatReportDate,
   reportVerdictTone,
   runStatusLabel,
@@ -69,7 +69,7 @@ function MetaGrid({ report }: Readonly<{ report: QaProjectReport }>) {
       <Meta label="Run status">{runStatusLabel(report.run.status)}</Meta>
       <Meta label="Started by">
         {report.run.createdBy ? (
-          actorLabel(report.run.createdBy)
+          <ReportPerson actor={report.run.createdBy} />
         ) : (
           <span className="qa-report-muted">Unknown</span>
         )}
@@ -82,7 +82,7 @@ function MetaGrid({ report }: Readonly<{ report: QaProjectReport }>) {
       <Meta label="Signed off by">
         {signoff ? (
           <>
-            {actorLabel(signoff.signedBy)}
+            <ReportPerson actor={signoff.signedBy} />
             <span className="qa-report-meta__aside">
               {formatReportDate(signoff.signedAt)}
             </span>

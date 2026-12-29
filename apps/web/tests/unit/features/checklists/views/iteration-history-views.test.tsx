@@ -171,7 +171,7 @@ describe('IterationHistoryPanel', () => {
         (toggle) => toggle.getAttribute('aria-expanded') === 'false',
       ),
     ).toBe(true);
-    expect(container.textContent).toMatch(/Delivered .+ by @ana/);
+    expect(container.textContent).toMatch(/Delivered .+ by ana/);
     expect(
       [...container.querySelectorAll('.iteration-status__label')].map(
         (pill) => pill.textContent,
@@ -205,7 +205,7 @@ describe('IterationHistoryPanel', () => {
     )!;
     expect(body.hidden).toBe(false);
     expect(body.textContent).toContain('Approved');
-    expect(body.textContent).toMatch(/Signed off by @ana-qa on /);
+    expect(body.textContent).toMatch(/Signed off by ana-qa on /);
     expect(body.textContent).toContain('All verified on uat.');
     expect(body.textContent).toContain('2/2 passed');
     expect(

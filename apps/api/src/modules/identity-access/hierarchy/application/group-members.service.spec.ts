@@ -113,7 +113,7 @@ describe('GroupMembersService.addMember', () => {
       async (_g, _u, _a, onAdded) => {
         await onAdded!(client as never, {
           groupName: 'Team A',
-          actorLogin: 'lead',
+          actorName: 'Lea Lead',
         });
         return true;
       },
@@ -124,7 +124,7 @@ describe('GroupMembersService.addMember', () => {
       workspaceId: 'group-1',
       eventCode: 'hierarchy.group.member_added',
       title: 'You were added to Team A',
-      body: '@lead added you to the team.',
+      body: 'Lea Lead added you to the team.',
     });
   });
 
@@ -135,7 +135,7 @@ describe('GroupMembersService.addMember', () => {
         async (_g, _u, _a, onAdded) => {
           await onAdded!(client as never, {
             groupName: 'Team A',
-            actorLogin: 'lead',
+            actorName: 'Lea Lead',
           });
           return true;
         },

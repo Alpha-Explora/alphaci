@@ -40,6 +40,24 @@ const account = (
   isActiveMember: extra.isActiveMember ?? false,
 });
 
+describe('names of the people a caller works with', () => {
+  it('come from the accounts, for the caller only', async () => {
+    const accounts = {
+      listTeammateNames: jest
+        .fn()
+        .mockResolvedValue([{ login: 'lloydlim1', name: 'Lloyd Lim' }]),
+    };
+    const service = new MemberDirectoryService(
+      new FakeSource({ kind: 'ok', people: [] }),
+      accounts as unknown as DirectoryAccountsRepository,
+    );
+    await expect(service.listNames('lloyd-id')).resolves.toEqual([
+      { login: 'lloydlim1', name: 'Lloyd Lim' },
+    ]);
+    expect(accounts.listTeammateNames).toHaveBeenCalledWith('lloyd-id');
+  });
+});
+
 describe('MemberDirectoryService', () => {
   const caller = { userId: 'lloyd-id', githubToken: 'gho_lloyd' };
   let source: FakeSource;

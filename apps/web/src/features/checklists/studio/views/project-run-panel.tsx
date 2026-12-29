@@ -1,4 +1,5 @@
 'use client';
+import { PersonName } from '@/features/people/names';
 import { QaHistoryScope } from '../../history';
 import { QaImportControl } from '../../importing';
 
@@ -285,7 +286,10 @@ function RunHead({
     <p className="qa-run-card__started">
       {run.createdBy ? (
         <>
-          Started by <strong>@{run.createdBy.login}</strong>
+          Started by{' '}
+          <strong>
+            <PersonName login={run.createdBy.login} />
+          </strong>
         </>
       ) : (
         'Started'

@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import './commits-section.css';
 
 import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
@@ -253,7 +254,9 @@ function CommitItem({
           ) : null}
         </p>
         <p className="commits__meta">
-          <span className="commits__author">{row.author}</span>
+          <span className="commits__author">
+            <PersonName login={row.author} />
+          </span>
           {row.authoredAt ? (
             <time
               dateTime={row.authoredAt}

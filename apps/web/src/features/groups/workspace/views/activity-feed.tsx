@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import type {
   GroupActivityItem,
   GroupActivityQuery,
@@ -114,7 +115,11 @@ export function ActivityFeed({ items }: { items: GroupActivityItem[] }) {
           <div className="hier-activity-body">
             <p className="hier-activity-msg">{item.message}</p>
             <div className="hier-activity-meta">
-              <span>{item.actorLabel}</span>
+              <span>
+                {item.actorLabel ? (
+                  <PersonName login={item.actorLabel} />
+                ) : null}
+              </span>
               <span aria-hidden="true">·</span>
               <span>{timeAgo(item.createdAt)}</span>
               <span aria-hidden="true">·</span>

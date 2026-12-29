@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import './returned.css';
 
 import { agoLabel } from '../../model/qa-run-rules';
@@ -40,7 +41,10 @@ export function QaFindings({
       {by ? (
         <p className="qa-returned__meta">
           <span>
-            {VERDICT_VERBS[runItem.status]} by <strong>@{by.login}</strong>
+            {VERDICT_VERBS[runItem.status]} by{' '}
+            <strong>
+              <PersonName login={by.login} />
+            </strong>
             {ago ? ` · ${ago}` : ''}
           </span>
         </p>

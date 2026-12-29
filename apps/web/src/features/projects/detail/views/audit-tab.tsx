@@ -1,5 +1,6 @@
 'use client';
 
+import { useNameOf } from '@/features/people/names';
 import './audit-tab.css';
 
 import { useId, useState } from 'react';
@@ -99,6 +100,10 @@ function ActorCell({
   people,
 }: Readonly<{ row: AuditRow; people: readonly ProjectAuditPerson[] }>) {
   const { name, role, avatarUrl } = auditActor(row, people);
+  const shown = useNameOf()(name);
+  const under = [role, shown === name ? null : `@${name}`]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <td className="audit-trail__user">
       <span className="audit-trail__photo" aria-hidden="true">
@@ -106,12 +111,12 @@ function ActorCell({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={avatarUrl} alt="" loading="lazy" />
         ) : (
-          name.slice(0, 1).toUpperCase()
+          shown.slice(0, 1).toUpperCase()
         )}
       </span>
       <span className="audit-trail__who">
-        <span className="audit-trail__actor">{name}</span>
-        {role ? <small>{role}</small> : null}
+        <span className="audit-trail__actor">{shown}</span>
+        {under ? <small>{under}</small> : null}
       </span>
     </td>
   );

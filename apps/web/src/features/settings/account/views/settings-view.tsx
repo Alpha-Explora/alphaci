@@ -9,6 +9,7 @@ import { FlowBackground } from '@/shared/layout/flow-background';
 import { PipelineLoader } from '@/shared/layout/pipeline-loader';
 import { WorkspaceProvider } from '@/features/workspace/selection';
 import { useAuthSession } from '@/features/auth/session';
+import { refreshNames } from '@/features/people/names';
 
 import { settingsSectionFromSearch } from '../../model/settings-rules';
 import { SettingsContent } from './settings-content';
@@ -54,6 +55,12 @@ function SettingsRoute() {
     } catch {
       setLogoutMessage('Sign out failed. Please retry, or use the Home link.');
     }
+  }
+
+  async function handleSaveName(name: string | null) {
+    const problem = await updateName(name);
+    if (!problem) void refreshNames();
+    return problem;
   }
 
   if (status === 'loading') {
@@ -129,7 +136,7 @@ function SettingsRoute() {
         prefersReducedMotion={prefersReducedMotion}
         isCompactLayout={isCompactLayout}
         onDeleted={() => router.push('/')}
-        onSaveName={updateName}
+        onSaveName={handleSaveName}
       />
     </WorkspaceProvider>
   );

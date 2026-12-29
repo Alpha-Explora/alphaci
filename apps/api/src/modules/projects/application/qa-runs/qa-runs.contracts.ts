@@ -58,6 +58,7 @@ import type { QaVerificationStatusCounts } from '../qa-checklists/qa-requirement
 export interface QaRunActorContext {
   userId: string;
   userLogin: string;
+  userName?: string | undefined;
   oauthToken: string | null;
 }
 

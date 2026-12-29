@@ -163,6 +163,7 @@ export function deliveredBannerTitle(
   > &
     IterationTitleInput,
   locale?: string,
+  nameOf: (login: string) => string = String,
 ): string {
   const date = iterationDateLabel(iteration.deliveredAt, {
     withYear: true,
@@ -170,7 +171,7 @@ export function deliveredBannerTitle(
   });
   const on = date ? ` on ${date}` : '';
   const by = iteration.deliveredByLogin
-    ? ` by @${iteration.deliveredByLogin}`
+    ? ` by ${nameOf(iteration.deliveredByLogin)}`
     : '';
   return `${iterationTitle(iteration)} delivered${on}${by}`;
 }

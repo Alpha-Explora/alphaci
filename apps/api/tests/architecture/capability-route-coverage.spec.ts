@@ -120,6 +120,7 @@ const CAPABILITY_ROUTE_BASELINE: Readonly<Record<string, BaselineController>> =
       reason: 'identity member directory surface',
       routes: [
         { handler: 'describe', method: 'GET' },
+        { handler: 'listNames', method: 'GET' },
         { handler: 'listMembers', method: 'GET' },
       ],
     },

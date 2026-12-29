@@ -34,6 +34,11 @@ export interface SessionUser {
   isInternal: boolean;
 }
 
+export interface PersonNameEntry {
+  login: string;
+  name: string;
+}
+
 export interface UpdateProfileRequest {
   name: string | null;
 }

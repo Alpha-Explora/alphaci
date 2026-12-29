@@ -72,6 +72,45 @@ export class DirectoryAccountsRepository {
     return result.rows[0] ?? null;
   }
 
+  async listTeammateNames(
+    userId: string,
+  ): Promise<Array<{ login: string; name: string }>> {
+    const result = await this.databaseService.query<{
+      login: string;
+      name: string;
+    }>(
+      `
+        SELECT person.login, person.display_name AS name
+        FROM identity.app_users AS person
+        WHERE person.login IS NOT NULL
+          AND person.display_name <> person.login
+          AND (
+            person.id = $1
+            OR EXISTS (
+              SELECT 1 FROM identity.app_users AS viewer
+              WHERE viewer.id = $1 AND viewer.app_role = 'admin'
+            )
+            OR EXISTS (
+              SELECT 1 FROM identity.platform_admins AS admin
+              WHERE admin.user_id = $1
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM orgs.workspace_members AS mine
+              JOIN orgs.workspace_members AS theirs
+                ON theirs.workspace_id = mine.workspace_id
+              WHERE mine.user_id = $1
+                AND mine.member_status = 'active'
+                AND theirs.user_id = person.id
+            )
+          )
+        ORDER BY person.login;
+      `,
+      [userId],
+    );
+    return result.rows;
+  }
+
   async listActivePeople(): Promise<
     Array<{ login: string; avatarUrl: string | null }>
   > {

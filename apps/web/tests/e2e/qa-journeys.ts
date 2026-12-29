@@ -125,6 +125,10 @@ const PEOPLE: Record<AppRole, Person> = {
   },
 };
 
+function personById(id: string): Person {
+  return Object.values(PEOPLE).find((person) => person.id === id)!;
+}
+
 const ROLE_BADGES: Record<AppRole, string> = {
   admin: 'Admin',
   lead: 'Product owner',
@@ -1128,7 +1132,10 @@ class QaMockBackend {
           ? 'failed'
           : null,
       assignee: place?.assignee
-        ? { ...place.assignee, name: this.nameOf(place.assignee) }
+        ? {
+            ...place.assignee,
+            name: this.nameOf(personById(place.assignee.id)),
+          }
         : null,
       dueDate: item.dueDate,
       priority: item.priority,
@@ -1861,6 +1868,16 @@ class QaMockBackend {
           this.chosenName = (req.body as { name: string | null }).name;
           return { body: { user: this.authMe().user } };
         },
+      ],
+      [
+        'GET',
+        /^\/directory\/names$/,
+        () => ({
+          body: Object.values(PEOPLE).map((person) => ({
+            login: person.login,
+            name: this.nameOf(person),
+          })),
+        }),
       ],
       ['GET', /^\/capabilities$/, () => ({ body: this.capabilities() })],
       ['GET', /^\/workspaces\/me$/, () => ({ body: this.workspacesMe() })],
@@ -4412,9 +4429,15 @@ async function capabilityAbsentHidesQa({
   );
   await expectText(
     rows.nth(0).locator('.audit-trail__actor'),
-    PEOPLE.lead.login,
+    PEOPLE.lead.name,
     'who did it',
   );
+  await expectText(
+    rows.nth(0).locator('.audit-trail__who small'),
+    `@${PEOPLE.lead.login}`,
+    'the username that proves who did it',
+  );
+  await shot(page, 'name-audit');
   assert.equal(
     await rows.nth(0).locator('time').getAttribute('datetime'),
     '2026-10-01T09:00:00.000000+00:00',
@@ -5438,7 +5461,7 @@ async function developerMovesOnBoard({
   await panel.getByLabel('Assigned to').selectOption(PEOPLE.member.id);
   await visible(
     boardColumn(page, 'In QA').getByRole('img', {
-      name: `Assigned to @${PEOPLE.member.login}`,
+      name: `Assigned to ${PEOPLE.member.name}`,
     }),
     'the assignee on the card',
   );
@@ -5448,7 +5471,7 @@ async function developerMovesOnBoard({
   await groupRowsBy(page, 'Person');
   const cell = (lane: string, column: string) =>
     page.getByRole('group', { name: `${lane}, ${column}`, exact: true });
-  const mine = `@${PEOPLE.member.login}`;
+  const mine = PEOPLE.member.name;
   await expectText(cell(mine, 'In QA'), story, "the story in its person's row");
   await cell(mine, 'In QA')
     .getByRole('listitem')

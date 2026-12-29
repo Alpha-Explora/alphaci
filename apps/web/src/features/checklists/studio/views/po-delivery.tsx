@@ -1,5 +1,6 @@
 'use client';
 
+import { useNameOf, type NameOf } from '@/features/people/names';
 import './po-studio.css';
 
 import type { ReactNode } from 'react';
@@ -29,8 +30,10 @@ import { CheckIcon, MergeIcon } from './studio-icons';
 function bannerTitle(
   delivered: CurrentIteration | null,
   fallback: QaPromotionIteration | null,
+  nameOf: NameOf,
 ): string {
-  if (delivered) return deliveredBannerTitle(delivered.iteration);
+  if (delivered)
+    return deliveredBannerTitle(delivered.iteration, undefined, nameOf);
   if (fallback)
     return deliveredBannerTitle({ ...fallback, deliveredByLogin: null });
   return 'Delivered to production';
@@ -47,13 +50,14 @@ export function PoDeliveredBanner({
 }>) {
   const delivered = current?.iteration.status === 'delivered' ? current : null;
   const showRepositories = useShowRepositories();
+  const nameOf = useNameOf();
   return (
     <div className="po-delivered" role="status">
       <p className="po-delivered__title">
         <span className="po-delivered__mark" aria-hidden="true">
           <CheckIcon />
         </span>
-        {bannerTitle(delivered, fallback)}
+        {bannerTitle(delivered, fallback, nameOf)}
       </p>
       <p className="po-delivered__text">
         {showRepositories

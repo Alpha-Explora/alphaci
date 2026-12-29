@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import { type FormEvent } from 'react';
 
 import { SeverityBadge, StatusPill } from '../../items';
@@ -44,7 +45,13 @@ function AcceptedLine({ item }: Readonly<{ item: ProjectQaRunItem }>) {
   return (
     <p className="po-check__by">
       Passed by{' '}
-      <strong>@{accepted.acceptedBy?.login ?? 'a Product owner'}</strong>
+      <strong>
+        {accepted.acceptedBy ? (
+          <PersonName login={accepted.acceptedBy.login} withUsername />
+        ) : (
+          'a Product owner'
+        )}
+      </strong>
       {ago ? ` · ${ago}` : ''}
     </p>
   );

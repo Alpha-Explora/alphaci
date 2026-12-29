@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import type { AppRole } from '@/shared/api/contracts';
 import { relativeTime } from '@/features/runs';
 import type { PullRequestSummary } from '@/features/projects';
@@ -153,7 +154,13 @@ function PullRequestRow({
         <strong>{pr.title}</strong>
         <small>
           #{pr.number}
-          {pr.author ? ` by ${pr.author}` : ''}, {relativeTime(pr.updatedAt)}
+          {pr.author ? (
+            <>
+              {' '}
+              by <PersonName login={pr.author} />
+            </>
+          ) : null}
+          , {relativeTime(pr.updatedAt)}
         </small>
       </span>
       <span className="pull-row__route">

@@ -5,6 +5,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 
+import type { PersonNameEntry } from '@alphaci/api-contracts';
+
 import { MemberDirectorySource } from './member-directory.source';
 import type {
   DirectoryCaller,
@@ -33,6 +35,10 @@ export class MemberDirectoryService {
 
   describe(): DirectoryDescription {
     return this.source.describe();
+  }
+
+  listNames(userId: string): Promise<PersonNameEntry[]> {
+    return this.accounts.listTeammateNames(userId);
   }
 
   async listForCaller(

@@ -578,7 +578,7 @@ export class GroupsRepository {
     addedBy: string,
     onAdded?: (
       client: PoolClient,
-      context: { groupName: string; actorLogin: string | null },
+      context: { groupName: string; actorName: string | null },
     ) => Promise<void>,
   ): Promise<boolean> {
     return this.databaseService.withTransaction(async (client) => {
@@ -600,15 +600,15 @@ export class GroupsRepository {
       if (onAdded) {
         const context = await client.query<{
           name: string;
-          login: string | null;
+          actor: string | null;
         }>(
-          `SELECT w.name, u.login FROM orgs.workspaces w
+          `SELECT w.name, COALESCE(u.display_name, u.login) AS actor FROM orgs.workspaces w
          LEFT JOIN identity.app_users u ON u.id = $2 WHERE w.id = $1`,
           [groupId, addedBy],
         );
         const row = context.rows[0];
         if (!row) throw new Error('Added member workspace was not found');
-        await onAdded(client, { groupName: row.name, actorLogin: row.login });
+        await onAdded(client, { groupName: row.name, actorName: row.actor });
       }
       return true;
     });

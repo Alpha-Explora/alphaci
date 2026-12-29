@@ -69,6 +69,7 @@ const makeProjectsRepository = (appRole = 'admin') =>
     listProjectEnvironments: jest.fn().mockResolvedValue([]),
     findAppRole: jest.fn().mockResolvedValue(appRole),
     canCreateInWorkspace: jest.fn().mockResolvedValue(true),
+    findPeople: jest.fn().mockResolvedValue([]),
     listWorkspaceLeadAndDeveloperIds: jest
       .fn()
       .mockResolvedValue(['lead-1', 'dev-1']),
@@ -322,7 +323,7 @@ describe('ProjectProvisioningApplicationService, project_created fan-out (single
       expect.objectContaining({
         projectId: 'project-1',
         title: 'New project created: owner/repo',
-        body: expect.stringContaining('@octocat created project owner/repo'),
+        body: expect.stringContaining('octocat created project owner/repo'),
       }),
     );
   });
@@ -398,7 +399,7 @@ describe('ProjectProvisioningApplicationService, project_created fan-out (single
     expect(recipients(record)).toEqual(['dev-1', 'lead-1', 'user-1']);
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: expect.stringContaining('@tone created project owner/repo'),
+        body: expect.stringContaining('tone created project owner/repo'),
       }),
     );
   });

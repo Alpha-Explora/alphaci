@@ -118,7 +118,10 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
     const support = new ProjectProvisioningSupport({
       catalogService: {} as never,
       githubService: {} as never,
-      projectsRepository: { listWorkspaceLeadAndDeveloperIds } as never,
+      projectsRepository: {
+        listWorkspaceLeadAndDeveloperIds,
+        findPeople: jest.fn().mockResolvedValue([{ name: 'Tone' }]),
+      } as never,
       ciService: {} as never,
       projectDeploymentProvisioningService: {} as never,
       deploymentProvisioningDefaults: {} as never,
@@ -162,7 +165,7 @@ describe('ProjectProvisioningSupport.notifyProjectCreated', () => {
       projectId: 'project-1',
       eventCode: 'project_created',
       title: 'New project created: org/orders',
-      body: '@tone created project org/orders. It is now tracked and ready for development.',
+      body: 'Tone created project org/orders. It is now tracked and ready for development.',
     });
   });
 

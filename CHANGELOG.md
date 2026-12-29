@@ -6,7 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
-- **Settings:** Everyone can choose the name their team sees. Signing in with GitHub no longer changes it. Apply `20261229000000_chosen_names.sql` before deploying.
+- **Settings:** Everyone can choose the name their team sees. It shows on the Board, in QA, the audit, commits, pull requests and new notifications. Signing in no longer changes it. Apply `20261229000000_chosen_names.sql` before deploying.
 - **Board:** Add story and New Feature take the priority, person, due date, QA check and acceptance criteria of a story while creating it.
 - **Home:** Needs attention lists repositories whose pipeline or hosting is broken. AlphaCI checks each one every 6 hours when `DRIFT_DETECTION_ENABLED` is `true`. The check uses AlphaCI's own GitHub access and says when it is incomplete.
 - **Admin:** The Admin console has a System page where an admin turns notifications on or off for everyone, without a deployment. Apply `20261228010000_notification_switch.sql` before deploying.

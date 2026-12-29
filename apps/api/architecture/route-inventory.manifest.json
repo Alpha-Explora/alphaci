@@ -1,11 +1,11 @@
 {
-  "routeCount": 268,
+  "routeCount": 269,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "f83afb9a419489394cc2b31dc5ea3faca598709b039d7d41b1b750bea5b79725",
+  "referenceSha256": "75d47ed3b2312db4d1d4b9535b9a756ecab6d25ea474f1db7473357a0ae379ed",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "f83afb9a419489394cc2b31dc5ea3faca598709b039d7d41b1b750bea5b79725",
+  "baselineSha256": "75d47ed3b2312db4d1d4b9535b9a756ecab6d25ea474f1db7473357a0ae379ed",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -491,6 +491,12 @@
       "reason": "people choose their own name in Settings",
       "routes": [
         "PATCH /api/v1/auth/profile"
+      ]
+    },
+    {
+      "reason": "screens that know a username show the person's name",
+      "routes": [
+        "GET /api/v1/directory/names"
       ]
     }
   ]

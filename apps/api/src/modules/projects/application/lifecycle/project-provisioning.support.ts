@@ -701,6 +701,9 @@ export class ProjectProvisioningSupport {
           )
         : [];
       const recipients = [...new Set([...teamIds, input.creatorUserId])];
+      const [creator] = await this.projectsRepository.findPeople([
+        input.creatorUserId,
+      ]);
 
       await Promise.all(
         recipients.map((userId) =>
@@ -709,7 +712,7 @@ export class ProjectProvisioningSupport {
             projectId: input.projectId,
             eventCode: 'project_created',
             title: `New project created: ${input.repoFullName}`,
-            body: `@${input.creatorLogin} created project ${input.repoFullName}. It is now tracked and ready for development.`,
+            body: `${creator?.name ?? input.creatorLogin} created project ${input.repoFullName}. It is now tracked and ready for development.`,
           }),
         ),
       );

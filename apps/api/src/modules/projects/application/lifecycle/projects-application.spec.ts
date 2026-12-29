@@ -118,6 +118,7 @@ const makeGithubService = () =>
 
 const makeProjectsRepository = () =>
   ({
+    findPeople: jest.fn().mockResolvedValue([]),
     create: jest.fn().mockResolvedValue({
       id: 'project-1',
     }),

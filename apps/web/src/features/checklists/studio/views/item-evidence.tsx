@@ -1,5 +1,6 @@
 'use client';
 
+import { useNameOf } from '@/features/people/names';
 import './evidence.css';
 
 import { useRef, type ClipboardEvent } from 'react';
@@ -31,8 +32,9 @@ const CAPTURE_HINT =
 
 function Byline({ attachment }: Readonly<{ attachment: QaAttachment }>) {
   const ago = agoLabel(attachment.createdAt);
+  const nameOf = useNameOf();
   const who = attachment.createdByLogin
-    ? `@${attachment.createdByLogin}`
+    ? nameOf(attachment.createdByLogin)
     : null;
   const text = [who, ago].filter(Boolean).join(' · ');
   return text ? <span className="qa-evidence__by">{text}</span> : null;

@@ -65,7 +65,7 @@ describe('the History sentences', () => {
 
   it('says when and by whom a version was delivered, and when it started', () => {
     expect(historyMetaLabel(one!, 'en-GB')).toBe(
-      'Delivered 15 Oct 2026 by @ana · started 2 Oct 2026',
+      'Delivered 15 Oct 2026 by ana · started 2 Oct 2026',
     );
     expect(historyMetaLabel(two!, 'en-GB')).toBe(
       'In progress · started 16 Oct 2026',
@@ -88,7 +88,7 @@ describe('the History sentences', () => {
         { signedBy: { login: 'ana-qa' }, signedAt: '2026-10-15T04:58:07.000Z' },
         'en-GB',
       ),
-    ).toBe('Signed off by @ana-qa on 15 Oct 2026');
+    ).toBe('Signed off by ana-qa on 15 Oct 2026');
     expect(historySignoffLabel({ signedBy: null, signedAt: null })).toBe(
       'Signed off',
     );

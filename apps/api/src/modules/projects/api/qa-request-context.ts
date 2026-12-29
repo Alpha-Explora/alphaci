@@ -39,6 +39,7 @@ export function actorContext(req: Request): QaRunActorContext {
   return {
     userId: requireUserId(req),
     userLogin: requireUserLogin(req),
+    userName: req.session.user?.name,
     oauthToken: req.session.githubAccessToken ?? null,
   };
 }

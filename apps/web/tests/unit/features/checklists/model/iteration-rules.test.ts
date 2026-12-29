@@ -170,7 +170,7 @@ describe('names and dates', () => {
         { number: 3, deliveredAt: DELIVERED_AT, deliveredByLogin: 'ana' },
         'en-GB',
       ),
-    ).toBe('Version 3 delivered on 14 Oct 2026 by @ana');
+    ).toBe('Version 3 delivered on 14 Oct 2026 by ana');
     expect(
       deliveredBannerTitle({
         number: 3,

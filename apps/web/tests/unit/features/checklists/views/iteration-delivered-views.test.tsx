@@ -479,7 +479,7 @@ describe('PO Studio: a delivered iteration', () => {
     const container = await render(po(promotionVm(DELIVERED)));
     const banner = container.querySelector('.po-delivered');
     expect(banner?.textContent).toMatch(
-      /Version 3\.0\.0 delivered on .+ by @ana/,
+      /Version 3\.0\.0 delivered on .+ by ana/,
     );
     const rows = [...banner!.querySelectorAll('.po-delivery__row')].map(
       (row) => row.textContent,
@@ -503,7 +503,7 @@ describe('PO Studio: a delivered iteration', () => {
     );
     const banner = container.querySelector('.po-delivered')!;
     expect(banner.textContent).toMatch(
-      /Version 3\.0\.0 delivered on .+ by @ana/,
+      /Version 3\.0\.0 delivered on .+ by ana/,
     );
     expect(banner.textContent).toContain(
       'Main holds exactly what QA signed off.',

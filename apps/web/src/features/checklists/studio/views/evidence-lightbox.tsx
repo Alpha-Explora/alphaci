@@ -1,5 +1,6 @@
 'use client';
 
+import { PersonName } from '@/features/people/names';
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -56,7 +57,10 @@ function Byline({ attachment }: Readonly<{ attachment: QaAttachment }>) {
     <p className="qa-lightbox__by">
       {attachment.createdByLogin ? (
         <>
-          Added by <strong>@{attachment.createdByLogin}</strong>
+          Added by{' '}
+          <strong>
+            <PersonName login={attachment.createdByLogin} />
+          </strong>
         </>
       ) : (
         'Added'
