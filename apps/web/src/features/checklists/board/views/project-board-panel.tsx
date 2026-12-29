@@ -10,7 +10,11 @@ import type { AppRole } from '@/shared/api/contracts';
 
 import { boardGroups } from '../../model/board-list-rules';
 import { boardLanes } from '../../model/board-lane-rules';
-import type { ProjectBoard } from '../../model/board-rules';
+import {
+  canEditBoard,
+  needsFirstFeature,
+  type ProjectBoard,
+} from '../../model/board-rules';
 import type { ImportStory } from '../../model/qa-import-types';
 import { QaImportDialog, useQaImportViewModel } from '../../importing';
 import {
@@ -59,6 +63,10 @@ function BoardError({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
   );
 }
 
+function assignable(board: ProjectBoard): ProjectBoard['people'] {
+  return board.permissions.canAssign ? board.people : [];
+}
+
 function BoardDialogs({
   vm,
   board,
@@ -80,6 +88,7 @@ function BoardDialogs({
     return (
       <AddStoryDialog
         features={board.features}
+        people={assignable(board)}
         featureId={dialog.featureId}
         onAdd={async (story) => {
           const failure = await vm.addStory(story);
@@ -160,8 +169,8 @@ function LoadedBoard({
       vm.reload();
     },
   );
-  const canEdit =
-    board.permissions.canManage && board.iteration.status === 'active';
+  const canEdit = canEditBoard(board);
+  const shape = needsFirstFeature(board) && view === 'board' ? 'start' : view;
   useFeatureRequest(newFeatureRequest, canEdit, newFeature);
   useFeatureCount(requirements, onFeatureCount);
   const addStory = (featureId: string) =>
@@ -191,10 +200,10 @@ function LoadedBoard({
         onImport={importing.show}
         onOpenHistory={onOpenHistory}
       />
-      {view === 'board' && grouping === 'none' ? (
+      {shape === 'board' && grouping === 'none' ? (
         <BoardColumns vm={vm} board={board} folds={folds} />
       ) : null}
-      {view === 'board' && grouping !== 'none' ? (
+      {shape === 'board' && grouping !== 'none' ? (
         <BoardLanes
           lanes={boardLanes(board, vm.cards, grouping)}
           vm={vm}
@@ -203,7 +212,7 @@ function LoadedBoard({
           feature={grouping !== 'feature'}
         />
       ) : null}
-      {view === 'list' ? (
+      {shape === 'list' ? (
         <BoardList
           groups={boardGroups(
             board,
@@ -235,7 +244,7 @@ function LoadedBoard({
         onStoryAdded={requirements.reload}
         onClose={() => setDialog(null)}
       />
-      <RequirementDialog vm={features} />
+      <RequirementDialog vm={features} people={assignable(board)} />
       <QaImportDialog vm={importing} mode="requirements" />
       <ArchiveRequirementDialog vm={features} />
     </>

@@ -153,7 +153,7 @@ function DialogHarness() {
           Edit
         </button>
       ))}
-      <RequirementDialog vm={dialog} />
+      <RequirementDialog vm={dialog} people={[{ id: 'u-1', login: 'sam' }]} />
     </>
   );
 }
@@ -214,6 +214,37 @@ describe('RequirementDialog', () => {
         .click(),
     );
     expect(rows()).toHaveLength(2);
+  });
+
+  it('takes the priority on the row and the rest under it', async () => {
+    loadRequirements('lead');
+    const container = await render(<DialogHarness />);
+    await act(async () => buttonNamed(container, 'New Feature')!.click());
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const more = dialog.querySelector<HTMLButtonElement>(
+      '[aria-label="More for user story 1"]',
+    )!;
+    const choose = async (select: HTMLSelectElement, value: string) =>
+      act(async () => {
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    await choose(
+      dialog.querySelector('[aria-label="Priority of user story 1"]')!,
+      'high',
+    );
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => more.click());
+    const details = dialog.querySelector<HTMLElement>(
+      '[aria-label="Details of user story 1"]',
+    )!;
+    expect(details.textContent).toContain('Due date');
+    expect(details.textContent).toContain('QA check');
+    await choose(details.querySelector('select')!, 'u-1');
+    await act(async () => more.click());
+    expect(dialog.querySelector('.rq-story-row__note')?.textContent).toBe(
+      '@sam',
+    );
   });
 
   it('calls them items in the New system requirement dialog', async () => {

@@ -91,6 +91,18 @@ export function versionTitle(versionLabel: string): string {
   return `Version ${versionLabel.replace(/^v/i, '')}`;
 }
 
+export function canEditBoard(
+  board: Pick<ProjectBoard, 'permissions' | 'iteration'>,
+): boolean {
+  return board.permissions.canManage && board.iteration.status === 'active';
+}
+
+export function needsFirstFeature(
+  board: Pick<ProjectBoard, 'permissions' | 'iteration' | 'features'>,
+): boolean {
+  return canEditBoard(board) && board.features.length === 0;
+}
+
 export function personName(person: TodoPerson): string {
   return person.login ? `@${person.login}` : 'Someone';
 }

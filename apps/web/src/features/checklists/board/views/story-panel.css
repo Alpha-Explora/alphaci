@@ -3,14 +3,16 @@
    under the pointer or the keyboard. */
 .story-panel {
   position: fixed;
-  top: 0;
+  top: var(--strip-height);
   right: 0;
   bottom: 0;
   z-index: 130;
   width: min(27rem, 100vw);
   padding: 1rem 1.5rem 2rem;
   overflow-y: auto;
-  border-left: 1px solid var(--border-layer);
+  border: solid var(--border-layer);
+  border-width: 1px 0 0 1px;
+  border-top-left-radius: 0.9rem;
   outline: none;
   background: var(--layer-1);
   box-shadow: var(--shadow-hard);

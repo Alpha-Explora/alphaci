@@ -24,11 +24,11 @@ import {
   type BoardFilters,
   type ProjectBoard,
 } from '../../model/board-rules';
+import { newStoryPayload } from '../../model/new-story-rules';
+import type { StoryDraft } from '../../model/requirement-types';
 
-export interface NewStory {
+export interface NewStory extends StoryDraft {
   featureId: string;
-  title: string;
-  acceptanceCriteria: string;
 }
 
 export interface ProjectBoardViewModel {
@@ -173,12 +173,9 @@ export function useProjectBoardViewModel(
     move,
     assign,
     schedule,
-    addStory: ({ featureId, title, acceptanceCriteria }) =>
+    addStory: ({ featureId, ...story }) =>
       send(async () => {
-        await requirementsRepository.addItem(featureId, {
-          title: title.trim(),
-          acceptanceCriteria: acceptanceCriteria.trim() || null,
-        });
+        await requirementsRepository.addItem(featureId, newStoryPayload(story));
         return boardRepository.get(deliveryProjectId);
       }),
     saveColumns: (draft) =>

@@ -480,6 +480,8 @@ interface RequirementItemRow {
   progressAt: string | null;
   rowVersion: number;
   testCategories: TestCategoryDefinition[];
+  dueDate: string | null;
+  priority: BoardCard['priority'];
 }
 
 interface RunTestCaseResult {
@@ -766,11 +768,19 @@ class QaMockBackend {
       verificationType?: ChecklistVerificationType;
       testIdentifier?: string | null;
       progress?: RequirementProgress;
+      dueDate?: string | null;
+      priority?: BoardCard['priority'];
+      assigneeId?: string | null;
     },
     position: number,
   ): RequirementItemRow {
+    const id = this.nextId('req-item');
+    const assignee =
+      Object.values(PEOPLE).find((person) => person.id === item.assigneeId) ??
+      null;
+    if (assignee) this.boardPlaces.set(id, { assignee });
     return {
-      id: this.nextId('req-item'),
+      id,
       position,
       title: item.title,
       acceptanceCriteria: item.acceptanceCriteria ?? null,
@@ -781,6 +791,8 @@ class QaMockBackend {
       progressAt: null,
       rowVersion: 1,
       testCategories: [],
+      dueDate: item.dueDate ?? null,
+      priority: item.priority ?? null,
     };
   }
 
@@ -1116,8 +1128,8 @@ class QaMockBackend {
           ? 'failed'
           : null,
       assignee: place?.assignee ?? null,
-      dueDate: null,
-      priority: null,
+      dueDate: item.dueDate,
+      priority: item.priority,
       testCaseCount: item.testCategories.flatMap(({ testCases }) => testCases)
         .length,
       rowVersion: item.rowVersion,
@@ -3466,7 +3478,9 @@ async function expectText(
   });
 }
 
-function onlyCall<T>(calls: T[], description: string): T {
+async function onlyCall<T>(read: () => T[], description: string): Promise<T> {
+  await eventually(description, () => read().length > 0);
+  const calls = read();
   assert.equal(
     calls.length,
     1,
@@ -3634,8 +3648,13 @@ async function leadWritesProjectRequirements({
     'storefront',
     'the storefront detail',
   );
+  await visible(
+    page.getByRole('heading', { name: 'Start with a Feature' }),
+    'what to do first on an empty Board',
+  );
+  await shot(page, 'board-start');
   await page.getByRole('button', { name: 'List', exact: true }).click();
-  await page.getByRole('button', { name: 'Add the first Feature' }).click();
+  await page.getByRole('button', { name: 'New Feature' }).click();
   const dialog = page.getByRole('dialog', { name: 'New Feature' });
   await visible(dialog, 'New Feature, opened from the empty Board');
   await visible(
@@ -3663,6 +3682,14 @@ async function leadWritesProjectRequirements({
   await story(1).press('Enter');
   await story(2).fill(FEATURE.stories[1]);
   await expectText(tab(firstTab), '2 stories', 'the story count on the tab');
+  await editor.getByLabel('Priority of user story 1').selectOption('high');
+  await editor.getByRole('button', { name: 'More for user story 1' }).click();
+  const details = editor.getByRole('group', {
+    name: 'Details of user story 1',
+  });
+  await details.getByLabel('Assigned to').selectOption(PEOPLE.member.id);
+  await shot(page, 'board-new-feature');
+  await editor.getByRole('button', { name: 'More for user story 1' }).click();
   await dialog.getByRole('button', { name: 'Add feature' }).click();
   await visible(tab(/^Untitled feature/), 'the second Feature, open');
   await name.fill(SECOND_FEATURE);
@@ -3690,13 +3717,14 @@ async function leadWritesProjectRequirements({
     0,
     'never one request per Feature',
   );
-  const create = onlyCall(
-    backend.callsTo(
-      'POST',
-      new RegExp(
-        `^/delivery-projects/${STOREFRONT_FOLDER}/requirements/batch$`,
+  const create = await onlyCall(
+    () =>
+      backend.callsTo(
+        'POST',
+        new RegExp(
+          `^/delivery-projects/${STOREFRONT_FOLDER}/requirements/batch$`,
+        ),
       ),
-    ),
     'batch create',
   );
   assert.equal(create.status, 201);
@@ -3705,7 +3733,14 @@ async function leadWritesProjectRequirements({
     requirements: [
       {
         name: FEATURE.name,
-        items: FEATURE.stories.map((title) => ({ title })),
+        items: [
+          {
+            title: FEATURE.stories[0],
+            priority: 'high',
+            assigneeId: PEOPLE.member.id,
+          },
+          { title: FEATURE.stories[1] },
+        ],
       },
       { name: SECOND_FEATURE },
     ],
@@ -3725,17 +3760,43 @@ async function leadWritesProjectRequirements({
   await addStory
     .getByLabel('Acceptance criteria (optional)')
     .fill('Given a saved card\nWhen I remove it\nThen it is gone');
+  await addStory.getByLabel('Priority').selectOption('urgent');
+  await addStory.getByLabel('Assigned to').selectOption(PEOPLE.member.id);
+  await addStory.getByLabel('Due date').fill('2030-01-08');
+  await shot(page, 'board-add-story');
   await addStory.getByRole('button', { name: 'Add story' }).click();
   await absent(addStory, 'the Add story dialog');
   await expectText(group, '0 of 3 done', 'three stories now');
-  const add = onlyCall(
-    backend.callsTo('POST', /^\/requirements\/[^/]+\/items$/),
+  const add = await onlyCall(
+    () => backend.callsTo('POST', /^\/requirements\/[^/]+\/items$/),
     'story create',
   );
   assert.deepEqual(add.body, {
     title: 'As a shopper, I can remove a saved card',
     acceptanceCriteria: 'Given a saved card\nWhen I remove it\nThen it is gone',
+    priority: 'urgent',
+    dueDate: '2030-01-08',
+    assigneeId: PEOPLE.member.id,
   });
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await visible(
+    page.getByRole('button', { name: 'New Feature' }),
+    'New Feature, still there once Features exist',
+  );
+  const added = boardColumn(page, 'To do')
+    .getByRole('listitem')
+    .filter({ hasText: 'remove a saved card' });
+  await added.click();
+  const story3 = page.getByRole('dialog', { name: /remove a saved card/ });
+  await expectText(story3, 'Urgent', 'the priority chosen while creating');
+  const strip = await page.locator('.app-strip').boundingBox();
+  const panelBox = await story3.boundingBox();
+  assert.ok(
+    strip && panelBox && panelBox.y >= strip.y + strip.height - 1,
+    'the story panel starts under the top strip',
+  );
+  await shot(page, 'board-story-panel');
+  await story3.getByRole('button', { name: 'Close' }).click();
   assert.equal(
     backend.callsTo('PUT', /^\/qa-checklists\//).length,
     0,
@@ -3929,9 +3990,11 @@ async function developerMovesProgress({
     'the story in the list',
   );
   assert.deepEqual(
-    onlyCall(
-      backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
-      'story move',
+    (
+      await onlyCall(
+        () => backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+        'story move',
+      )
     ).body,
     { columnId: 'in_qa', expectedRowVersion: 1 },
   );
@@ -3941,11 +4004,12 @@ async function qaVerifiesProject({ page, backend, baseUrl }: JourneyContext) {
   await openStudio(page, baseUrl, 'QA Studio');
   await expectRoleBadge(page, 'qa');
   await page.getByRole('button', { name: 'Start QA testing' }).click();
-  const start = onlyCall(
-    backend.callsTo(
-      'POST',
-      new RegExp(`^/delivery-projects/${STOREFRONT_FOLDER}/qa-runs$`),
-    ),
+  const start = await onlyCall(
+    () =>
+      backend.callsTo(
+        'POST',
+        new RegExp(`^/delivery-projects/${STOREFRONT_FOLDER}/qa-runs$`),
+      ),
     'Project run start',
   );
   assert.deepEqual(
@@ -4040,8 +4104,8 @@ async function qaVerifiesAndSignsOff({
     'no environment picker for a single uat deployment',
   );
   await page.getByRole('button', { name: 'Start QA testing' }).click();
-  onlyCall(
-    backend.callsTo('POST', /^\/delivery-projects\/[^/]+\/qa-runs$/),
+  await onlyCall(
+    () => backend.callsTo('POST', /^\/delivery-projects\/[^/]+\/qa-runs$/),
     'Project run start',
   );
 
@@ -4082,14 +4146,20 @@ async function qaVerifiesAndSignsOff({
     'the editor saved',
   );
   assert.deepEqual(
-    onlyCall(backend.callsTo('POST', /\/test-categories$/), 'category create')
-      .body,
+    (
+      await onlyCall(
+        () => backend.callsTo('POST', /\/test-categories$/),
+        'category create',
+      )
+    ).body,
     { name: 'Happy path' },
   );
   assert.deepEqual(
-    onlyCall(
-      backend.callsTo('POST', /\/test-categories\/[^/]+\/test-cases$/),
-      'test case create',
+    (
+      await onlyCall(
+        () => backend.callsTo('POST', /\/test-categories\/[^/]+\/test-cases$/),
+        'test case create',
+      )
     ).body,
     {
       title: 'Pay with the saved Visa',
@@ -4125,11 +4195,12 @@ async function qaVerifiesAndSignsOff({
   await page
     .getByRole('combobox', { name: 'Result of Pay with the saved Visa' })
     .selectOption('passed');
-  const result = onlyCall(
-    backend.callsTo(
-      'PATCH',
-      /^\/delivery-projects\/[^/]+\/qa-runs\/[^/]+\/items\/[^/]+\/test-cases\/[^/]+$/,
-    ),
+  const result = await onlyCall(
+    () =>
+      backend.callsTo(
+        'PATCH',
+        /^\/delivery-projects\/[^/]+\/qa-runs\/[^/]+\/items\/[^/]+\/test-cases\/[^/]+$/,
+      ),
     'test case result',
   );
   assert.deepEqual(result.body, { status: 'passed', expectedRowVersion: 1 });
@@ -4150,12 +4221,15 @@ async function qaVerifiesAndSignsOff({
   await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
   await absent(dialog, 'the sign-off dialog');
   assert.deepEqual(
-    onlyCall(
-      backend.callsTo(
-        'POST',
-        /^\/delivery-projects\/[^/]+\/qa-runs\/[^/]+\/signoff$/,
-      ),
-      'Project sign-off',
+    (
+      await onlyCall(
+        () =>
+          backend.callsTo(
+            'POST',
+            /^\/delivery-projects\/[^/]+\/qa-runs\/[^/]+\/signoff$/,
+          ),
+        'Project sign-off',
+      )
     ).body,
     { verdict: 'APPROVED' },
   );
@@ -4203,9 +4277,11 @@ async function developerRequestsRetest({
     'the story back with QA',
   );
   assert.deepEqual(
-    onlyCall(
-      backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
-      'story move',
+    (
+      await onlyCall(
+        () => backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+        'story move',
+      )
     ).body,
     { columnId: 'in_qa', expectedRowVersion: 2 },
   );
@@ -4522,7 +4598,10 @@ async function leadSwitchesRepositories({
   );
 
   await tabs.getByRole('tab', { name: 'Board', exact: true }).click();
-  await visible(boardColumn(page, 'To do'), "the Project's Board");
+  await visible(
+    page.getByRole('heading', { name: 'Start with a Feature' }),
+    "the Project's Board",
+  );
 
   await page.goto(
     `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
@@ -4664,8 +4743,8 @@ async function leadOrganisesProjects({
   await newDialog.getByPlaceholder('checkout').fill('payments');
   await newDialog.getByRole('button', { name: 'Create Project' }).click();
   await absent(newDialog, 'the New Project dialog');
-  const create = onlyCall(
-    backend.callsTo('POST', /^\/groups\/ws-checkout\/projects$/),
+  const create = await onlyCall(
+    () => backend.callsTo('POST', /^\/groups\/ws-checkout\/projects$/),
     'Project create',
   );
   assert.deepEqual(create.body, { name: 'payments' });
@@ -4770,11 +4849,12 @@ async function leadOrganisesProjects({
 
   await notice.getByRole('button', { name: 'Archive storefront' }).click();
   await expectText(notice, 'Archived storefront.', 'the archive confirmation');
-  onlyCall(
-    backend.callsTo(
-      'POST',
-      new RegExp(`^/delivery-projects/${STOREFRONT_FOLDER}/archive$`),
-    ),
+  await onlyCall(
+    () =>
+      backend.callsTo(
+        'POST',
+        new RegExp(`^/delivery-projects/${STOREFRONT_FOLDER}/archive$`),
+      ),
     'Project archive',
   );
   await eventually(
@@ -5139,7 +5219,12 @@ async function leadMergesToMain({ page, backend, baseUrl }: JourneyContext) {
   await confirm.getByRole('button', { name: 'Merge to main' }).click();
   await absent(confirm, 'the merge confirmation');
   assert.deepEqual(
-    onlyCall(backend.callsTo('POST', /\/qa\/promotion\/merge$/), 'merge').body,
+    (
+      await onlyCall(
+        () => backend.callsTo('POST', /\/qa\/promotion\/merge$/),
+        'merge',
+      )
+    ).body,
     {},
     'the merge sends no body: the server picks the commit and the PR',
   );
@@ -5185,7 +5270,10 @@ async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
   );
   await absent(outcome.locator('.qa-promo__pr'), 'the pull request');
   await absent(outcome.locator('a'), 'any link out of the refusal');
-  onlyCall(backend.callsTo('POST', /\/qa\/promotion\/merge$/), 'merge request');
+  await onlyCall(
+    () => backend.callsTo('POST', /\/qa\/promotion\/merge$/),
+    'merge request',
+  );
   assert.equal(
     await merge.isDisabled(),
     false,
@@ -5268,8 +5356,8 @@ async function developerMovesOnBoard({
 
   await card.dragTo(boardColumn(page, 'In QA'));
   await expectText(boardColumn(page, 'In QA'), story, 'the story in In QA');
-  const move = onlyCall(
-    backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
+  const move = await onlyCall(
+    () => backend.callsTo('PATCH', /^\/requirements\/[^/]+\/items\/[^/]+$/),
     'board move',
   );
   assert.deepEqual(move.body, { columnId: 'in_qa', expectedRowVersion: 1 });
@@ -5332,8 +5420,8 @@ async function leadNamesDevLead({ page, backend, baseUrl }: JourneyContext) {
     page.locator('.project-members__kind--dev-lead'),
     'the Dev lead badge',
   );
-  const named = onlyCall(
-    backend.callsTo('PUT', /^\/delivery-projects\/[^/]+\/dev-lead$/),
+  const named = await onlyCall(
+    () => backend.callsTo('PUT', /^\/delivery-projects\/[^/]+\/dev-lead$/),
     'naming the dev lead',
   );
   assert.deepEqual(named.body, { userId: PEOPLE.member.id });
@@ -5448,8 +5536,8 @@ async function leadRenamesAndArchives({
   await shot(page, 'rename');
   await save.click();
   await absent(rename, 'the rename dialog');
-  const renamed = onlyCall(
-    backend.callsTo('PATCH', /^\/repositories\/repo-api$/),
+  const renamed = await onlyCall(
+    () => backend.callsTo('PATCH', /^\/repositories\/repo-api$/),
     'repository rename',
   );
   assert.deepEqual(renamed.body, { name: 'orders-service' });
@@ -5488,8 +5576,8 @@ async function leadRenamesAndArchives({
   await shot(page, 'archive-project');
   await whole.getByRole('button', { name: 'Archive' }).click();
   await absent(whole, 'the archive dialog');
-  const sent = onlyCall(
-    backend.callsTo('POST', /^\/delivery-projects\/[^/]+\/archive$/),
+  const sent = await onlyCall(
+    () => backend.callsTo('POST', /^\/delivery-projects\/[^/]+\/archive$/),
     'Project archive',
   );
   assert.deepEqual(sent.body, { archiveRepositories: true });
@@ -5527,7 +5615,10 @@ async function leadEditsBoardColumns({
   await dialog.getByRole('button', { name: 'Save columns' }).click();
   await absent(dialog, 'the columns dialog');
   await visible(boardColumn(page, 'Code review'), 'the new column');
-  onlyCall(backend.callsTo('PUT', /\/board\/columns$/), 'columns write');
+  await onlyCall(
+    () => backend.callsTo('PUT', /\/board\/columns$/),
+    'columns write',
+  );
 
   const story = FEATURE.stories[0];
   await boardColumn(page, 'To do')

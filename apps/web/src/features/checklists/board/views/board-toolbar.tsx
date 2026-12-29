@@ -10,7 +10,11 @@ import {
 
 import { BOARD_GROUPINGS } from '../../model/board-lane-rules';
 import { boardDone, type BoardView } from '../../model/board-list-rules';
-import { versionTitle, type ProjectBoard } from '../../model/board-rules';
+import {
+  canEditBoard,
+  versionTitle,
+  type ProjectBoard,
+} from '../../model/board-rules';
 import { useBoardGrouping } from '../view-models/use-board-layout';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { PlusIcon } from './board-icons';
@@ -121,15 +125,7 @@ function ViewTool({
   );
 }
 
-function WriteActions({
-  view,
-  hasFeatures,
-  actions,
-}: Readonly<{
-  view: BoardView;
-  hasFeatures: boolean;
-  actions: BoardActions;
-}>) {
+function WriteActions({ actions }: Readonly<{ actions: BoardActions }>) {
   return (
     <>
       <button
@@ -139,25 +135,21 @@ function WriteActions({
       >
         Import
       </button>
-      {view === 'list' ? (
-        <button
-          type="button"
-          className="ghost-button"
-          onClick={actions.newFeature}
-        >
-          New Feature
-        </button>
-      ) : null}
-      {hasFeatures ? (
-        <button
-          type="button"
-          className="primary-button"
-          onClick={actions.addStory}
-        >
-          <PlusIcon />
-          Add story
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className="ghost-button"
+        onClick={actions.newFeature}
+      >
+        New Feature
+      </button>
+      <button
+        type="button"
+        className="primary-button"
+        onClick={actions.addStory}
+      >
+        <PlusIcon />
+        Add story
+      </button>
     </>
   );
 }
@@ -176,7 +168,6 @@ export function BoardToolbar({
   actions: BoardActions;
 }>) {
   const { canManage } = board.permissions;
-  const canWrite = canManage && board.iteration.status === 'active';
   return (
     <div className="tool-bar">
       <h2 className="tool-bar__title">
@@ -194,12 +185,8 @@ export function BoardToolbar({
         {view === 'board' ? (
           <ViewTool editColumns={canManage ? actions.editColumns : null} />
         ) : null}
-        {canWrite ? (
-          <WriteActions
-            view={view}
-            hasFeatures={board.features.length > 0}
-            actions={actions}
-          />
+        {canEditBoard(board) && board.features.length > 0 ? (
+          <WriteActions actions={actions} />
         ) : null}
       </div>
     </div>

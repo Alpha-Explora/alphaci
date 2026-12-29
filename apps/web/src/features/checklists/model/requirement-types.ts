@@ -4,6 +4,7 @@ import type {
   ProgressCounts,
   RequirementKind,
   RequirementProgress,
+  TodoPerson,
 } from '@/shared/api/contracts';
 
 import type { QaActor } from './qa-run-types';
@@ -70,6 +71,9 @@ export interface RequirementItemInput {
   acceptanceCriteria?: string | null;
   verificationType?: ChecklistVerificationType;
   testIdentifier?: string | null;
+  dueDate?: string | null;
+  priority?: BacklogPriority | null;
+  assigneeId?: string | null;
 }
 
 export interface CreateRequirementInput {
@@ -95,7 +99,7 @@ export interface UpdateRequirementInput {
 export interface RequirementDraft {
   name: string;
   description: string;
-  stories: string[];
+  stories: StoryRowDraft[];
 }
 
 export interface RequirementCardDraft extends RequirementDraft {
@@ -108,5 +112,17 @@ export interface RequirementItemDraft {
   verificationType: ChecklistVerificationType;
   testIdentifier: string;
 }
+
+export interface StoryDraft extends RequirementItemDraft {
+  priority: BacklogPriority | '';
+  dueDate: string;
+  assigneeId: string;
+}
+
+export interface StoryRowDraft extends StoryDraft {
+  open: boolean;
+}
+
+export type StoryPerson = TodoPerson;
 
 export type RequirementsStatus = 'loading' | 'ready' | 'error';

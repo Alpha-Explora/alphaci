@@ -216,9 +216,13 @@ describe('useRequirementDialogViewModel', () => {
     expect(repo.createBatch).not.toHaveBeenCalled();
 
     act(() => vm.current().updateCard('card-1', { name: 'Wallet' }));
-    act(() => vm.current().editCardStory('card-1', 0, 'Save a card'));
+    act(() =>
+      vm.current().editCardStory('card-1', 0, { title: 'Save a card' }),
+    );
     act(() => vm.current().addCardStory('card-1', 0));
-    act(() => vm.current().editCardStory('card-1', 1, 'Pay with it'));
+    act(() =>
+      vm.current().editCardStory('card-1', 1, { title: 'Pay with it' }),
+    );
     act(() => vm.current().addCardStory('card-1'));
     let handled = false;
     act(() => {
@@ -228,7 +232,7 @@ describe('useRequirementDialogViewModel', () => {
     });
     expect(handled).toBe(true);
     act(() => vm.current().removeCardStory('card-1', 3));
-    expect(vm.current().cards[0].stories).toEqual([
+    expect(vm.current().cards[0].stories.map(({ title }) => title)).toEqual([
       'Save a card',
       'Pay with it',
       'Remove a card',
@@ -289,11 +293,13 @@ describe('useRequirementDialogViewModel', () => {
     const vm = hook();
     act(() => vm.current().openCreate('functional'));
     act(() => vm.current().updateCard('card-1', { name: 'Wallet' }));
-    act(() => vm.current().editCardStory('card-1', 0, 'y'.repeat(301)));
+    act(() =>
+      vm.current().editCardStory('card-1', 0, { title: 'y'.repeat(301) }),
+    );
     act(() => {
       vm.current().addCard();
     });
-    act(() => vm.current().editCardStory('card-2', 0, 'Pay later'));
+    act(() => vm.current().editCardStory('card-2', 0, { title: 'Pay later' }));
     expect(vm.current().selectedKey).toBe('card-2');
     await act(async () => vm.current().submit());
     expect(vm.current().selectedKey).toBe('card-1');
@@ -302,7 +308,7 @@ describe('useRequirementDialogViewModel', () => {
       field: { field: 'story', row: 0 },
       attempt: 1,
     });
-    act(() => vm.current().editCardStory('card-1', 0, 'Fine'));
+    act(() => vm.current().editCardStory('card-1', 0, { title: 'Fine' }));
     await act(async () => vm.current().submit());
     expect(vm.current().selectedKey).toBe('card-2');
     expect(vm.current().cardFocus).toEqual({

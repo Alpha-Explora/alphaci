@@ -3,7 +3,8 @@
 import type { AppRole } from '@/shared/api/contracts';
 
 import { IterationNextStep } from '../../iteration';
-import type { ProjectBoard } from '../../model/board-rules';
+import { needsFirstFeature, type ProjectBoard } from '../../model/board-rules';
+import { BoardStart } from './board-start';
 
 function Note({
   children,
@@ -55,22 +56,10 @@ export function BoardNote({
       </>
     );
   }
+  if (needsFirstFeature(board))
+    return <BoardStart onNewFeature={onNewFeature} onImport={onImport} />;
   if (!board.permissions.canManage && board.cards.length === 0)
     return <Note>No stories yet. Your Product owner writes them.</Note>;
-  if (board.features.length === 0) {
-    return (
-      <Note>
-        <button type="button" className="inline-link" onClick={onNewFeature}>
-          Add the first Feature
-        </button>{' '}
-        or{' '}
-        <button type="button" className="inline-link" onClick={onImport}>
-          import stories
-        </button>
-        .
-      </Note>
-    );
-  }
   if (board.cards.length === 0)
     return <Note>No stories yet. Add the first one to a Feature.</Note>;
   return shown > 0 ? null : <Note>No story matches these filters.</Note>;

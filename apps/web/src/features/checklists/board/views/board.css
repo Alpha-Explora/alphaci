@@ -38,6 +38,44 @@
   font-size: 0.85rem;
 }
 
+/* A Board without Features: what to do first, in place of empty columns. */
+.board-start {
+  display: grid;
+  justify-items: center;
+  margin: clamp(2rem, 12vh, 7rem) auto 3rem;
+  text-align: center;
+}
+
+.board-start h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-dash-display), Outfit, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.board-start p {
+  max-width: 26rem;
+  margin: 0.45rem 0 1.3rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.board-start > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.board-start :is(.primary-button, .ghost-button) {
+  min-height: 2.35rem;
+  padding: 0.45rem 1.05rem;
+  border-radius: 0.55rem;
+  font-size: 0.86rem;
+}
+
 .board-error {
   display: flex;
   align-items: center;
@@ -731,6 +769,10 @@
 }
 
 /* ── Edit columns, Add story ───────────────────────────────────────────── */
+.board-form {
+  margin-top: 0.9rem;
+}
+
 /* The global buttons are hero-scale, so these dialogs size their own. */
 .hier-dialog:has(.board-form) .primary-button,
 .hier-dialog:has(.board-form) .ghost-button {

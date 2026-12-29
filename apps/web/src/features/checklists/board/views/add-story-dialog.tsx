@@ -1,28 +1,35 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { FormDialog } from '@/features/groups/workspace';
 
 import type { ProjectBoard } from '../../model/board-rules';
+import { blankStory } from '../../model/new-story-rules';
+import type { StoryDraft } from '../../model/requirement-types';
+import { PrioritySelect, StoryFields } from '../../requirements';
 import type { NewStory } from '../view-models/use-project-board-view-model';
 
 export function AddStoryDialog({
   features,
+  people,
   featureId,
   onAdd,
   onClose,
 }: Readonly<{
   features: ProjectBoard['features'];
+  people: ProjectBoard['people'];
   featureId: string;
   onAdd: (story: NewStory) => Promise<string | null>;
   onClose: () => void;
 }>) {
   const [story, setStory] = useState<NewStory>({
+    ...blankStory(),
     featureId: featureId || (features[0]?.id ?? ''),
-    title: '',
-    acceptanceCriteria: '',
   });
+  const change = (patch: Partial<StoryDraft>) =>
+    setStory((current) => ({ ...current, ...patch }));
+  const priorityId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,9 +63,7 @@ export function AddStoryDialog({
             placeholder="As a shopper, I can pay with a saved card"
             autoComplete="off"
             data-autofocus
-            onChange={(event) =>
-              setStory({ ...story, title: event.target.value })
-            }
+            onChange={(event) => change({ title: event.target.value })}
           />
         </label>
         <label className="hier-field">
@@ -77,20 +82,18 @@ export function AddStoryDialog({
             ))}
           </select>
         </label>
-        <label className="hier-field">
-          <span className="hier-field-label">
-            Acceptance criteria{' '}
-            <span className="hier-field-hint">(optional)</span>
-          </span>
-          <textarea
-            className="hier-textarea"
-            value={story.acceptanceCriteria}
-            maxLength={4000}
-            onChange={(event) =>
-              setStory({ ...story, acceptanceCriteria: event.target.value })
-            }
-          />
-        </label>
+        <div className="rq-details">
+          <label className="hier-field" htmlFor={priorityId}>
+            <span className="hier-field-label">Priority</span>
+            <PrioritySelect
+              id={priorityId}
+              value={story.priority}
+              none="None"
+              onChange={change}
+            />
+          </label>
+          <StoryFields story={story} people={people} onChange={change} />
+        </div>
       </div>
     </FormDialog>
   );

@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Board:** Add story and New Feature take the priority, person, due date, QA check and acceptance criteria of a story while creating it.
 - **Home:** Needs attention lists repositories whose pipeline or hosting is broken. AlphaCI checks each one every 6 hours when `DRIFT_DETECTION_ENABLED` is `true`. The check uses AlphaCI's own GitHub access and says when it is incomplete.
 - **Admin:** The Admin console has a System page where an admin turns notifications on or off for everyone, without a deployment. Apply `20261228010000_notification_switch.sql` before deploying.
 - **Notifications:** The list loads only when something changed, the check runs every 5 seconds, and hidden tabs stop asking. This cuts most database egress. A new notification can take about 10 seconds to show.
@@ -142,6 +143,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Board:** New Feature stays in the toolbar after the first Feature, an empty Board says what to do first, and the story panel opens below the top strip.
 - **Notifications:** A person with more than five open pages gets the newest five live, where the sixth was refused before. Pages that close stop counting right away.
 - **Settings:** Health findings says when GitHub's plan leaves a private repository's branches unprotected.
 - **Audit:** Pipeline review shows as not available when GitHub refused it, where it said turned on before.

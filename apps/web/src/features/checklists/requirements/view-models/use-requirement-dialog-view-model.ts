@@ -37,6 +37,7 @@ import type {
   RequirementCardDraft,
   RequirementDraft,
   RequirementKind,
+  StoryRowDraft,
 } from '../../model/requirement-types';
 
 export type RequirementDialogStatus =
@@ -67,7 +68,11 @@ export interface RequirementDialogViewModel {
   addCard: () => string | null;
   removeCard: (key: string) => void;
   updateCard: (key: string, patch: CardText) => void;
-  editCardStory: (key: string, index: number, value: string) => void;
+  editCardStory: (
+    key: string,
+    index: number,
+    patch: Partial<StoryRowDraft>,
+  ) => void;
   addCardStory: (key: string, afterIndex?: number) => void;
   removeCardStory: (key: string, index: number) => void;
   pasteCardStories: (key: string, index: number, pasted: string) => boolean;
@@ -273,7 +278,10 @@ export function useRequirementDialogViewModel(options: {
     setCards((current) => updateCardRule(current, key, change));
   }
 
-  function setStories(key: string, next: (rows: string[]) => string[]) {
+  function setStories(
+    key: string,
+    next: (rows: StoryRowDraft[]) => StoryRowDraft[],
+  ) {
     changeCard(key, (card) => ({ ...card, stories: next(card.stories) }));
   }
 
@@ -327,8 +335,8 @@ export function useRequirementDialogViewModel(options: {
     addCard,
     removeCard,
     updateCard,
-    editCardStory: (key, index, value) =>
-      setStories(key, (rows) => editStoryRow(rows, index, value)),
+    editCardStory: (key, index, patch) =>
+      setStories(key, (rows) => editStoryRow(rows, index, patch)),
     addCardStory: (key, afterIndex) =>
       setStories(key, (rows) => addStoryRow(rows, afterIndex)),
     removeCardStory: (key, index) =>

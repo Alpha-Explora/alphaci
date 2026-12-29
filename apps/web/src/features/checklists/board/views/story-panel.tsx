@@ -7,7 +7,11 @@ import { createPortal } from 'react-dom';
 
 import { useDismiss } from '@/shared/browser/use-dismiss';
 
-import type { BoardCard, ProjectBoard } from '../../model/board-rules';
+import {
+  canEditBoard,
+  type BoardCard,
+  type ProjectBoard,
+} from '../../model/board-rules';
 import type { ProjectRequirementsViewModel } from '../../requirements';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import {
@@ -125,8 +129,7 @@ export function StoryPanel({
 }>) {
   const titleId = useId();
   const { root, close } = usePanel(() => vm.open(null));
-  const canEdit =
-    board.permissions.canManage && board.iteration.status === 'active';
+  const canEdit = canEditBoard(board);
   const story = storyRecord(requirements, card);
   const item = story?.item ?? null;
   const { title, acceptanceCriteria } = item ?? card;
