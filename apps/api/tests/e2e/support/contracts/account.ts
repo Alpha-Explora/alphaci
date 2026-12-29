@@ -45,6 +45,7 @@ export const AuthMeResponseSchema = z.strictObject({
     id: z.uuid(),
     login: z.string(),
     name: z.string().exactOptional(),
+    chosenName: z.string().exactOptional(),
     avatarUrl: z.string().exactOptional(),
     email: z.string().exactOptional(),
     onboardingCompleted: z.boolean(),
