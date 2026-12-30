@@ -2,22 +2,19 @@
 
 import '../mobile-builds.css';
 
-import type {
-  AppRole,
-  MobileBuildsResponse,
-  MobileFramework,
-} from '@/shared/api/contracts';
+import type { AppRole, MobileBuildsResponse } from '@/shared/api/contracts';
 import {
-  frameworkLabel,
   latestRunLabel,
   latestRunTone,
   mobileBuildRows,
+  platformLabel,
   RELEASE_SETTINGS,
   sizeLabel,
   versionLabel,
   type MobileBuildRow,
 } from '../model/mobile-builds-rules';
 import type { MobileBuildsViewModel } from '../view-models/use-mobile-builds-view-model';
+import { MobileSetupForm } from './mobile-setup-form';
 
 const BUILT_AT = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -134,12 +131,10 @@ function ReleaseSettings() {
 }
 
 function SetupStep({
-  framework,
   mobile,
   vm,
   onOpenPullRequest,
 }: Readonly<{
-  framework: MobileFramework;
   mobile: MobileBuildsResponse;
   vm: MobileBuildsViewModel;
   onOpenPullRequest?: (pullRequestNumber: number) => void;
@@ -149,8 +144,8 @@ function SetupStep({
     return (
       <div className="mobile-builds__setup">
         <p>
-          Pull request #{pullRequest} adds the Android workflow. Merge it to
-          start.
+          Pull request #{pullRequest} adds the Android workflow and lists what
+          the app still needs. Merge it to start.
         </p>
         {onOpenPullRequest ? (
           <button
@@ -164,24 +159,10 @@ function SetupStep({
       </div>
     );
   }
+  if (mobile.canSetUp) return <MobileSetupForm mobile={mobile} vm={vm} />;
   return (
     <div className="mobile-builds__setup">
-      <p>
-        This {frameworkLabel(framework)} app has no Android build yet.{' '}
-        {mobile.canSetUp
-          ? 'AlphaCI opens a pull request that adds the workflow.'
-          : 'A Developer or admin can set it up.'}
-      </p>
-      {mobile.canSetUp ? (
-        <button
-          type="button"
-          className="primary-button"
-          disabled={vm.busy !== null}
-          onClick={() => void vm.setUp()}
-        >
-          {vm.busy === 'setup' ? 'Opening pull request…' : 'Set up builds'}
-        </button>
-      ) : null}
+      <p>There is no Android build yet. A Developer or admin can set it up.</p>
     </div>
   );
 }
@@ -210,7 +191,7 @@ function CardBody({
   if (!mobile.framework) {
     return (
       <p className="mobile-builds__latest">
-        No mobile app was found at the root of this repository.
+        No mobile app was found in this repository.
       </p>
     );
   }
@@ -219,7 +200,6 @@ function CardBody({
     <>
       {waiting ? (
         <SetupStep
-          framework={mobile.framework}
           mobile={mobile}
           vm={vm}
           onOpenPullRequest={onOpenPullRequest}
@@ -245,7 +225,6 @@ export function MobileBuildsCard({
   onOpenPipeline?: () => void;
   onOpenPullRequest?: (pullRequestNumber: number) => void;
 }>) {
-  const framework = vm.mobile?.framework;
   return (
     <section
       className="deploy-card mobile-builds"
@@ -256,9 +235,7 @@ export function MobileBuildsCard({
           <h2 className="deploy-card__title" id="mobile-builds-title">
             Mobile builds
           </h2>
-          <p className="deploy-card__subtitle">
-            Android{framework ? `, ${frameworkLabel(framework)}` : ''}
-          </p>
+          <p className="deploy-card__subtitle">{platformLabel(vm.mobile)}</p>
         </div>
         {onOpenPipeline && vm.mobile?.setup === 'ready' ? (
           <button

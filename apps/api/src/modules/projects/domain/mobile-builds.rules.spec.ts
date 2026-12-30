@@ -1,5 +1,6 @@
 import {
   detectMobileFramework,
+  hasMobileRun,
   isMobileTemplate,
   latestMobileRun,
   MOBILE_WORKFLOW_PATH,
@@ -115,6 +116,14 @@ describe('latestMobileRun', () => {
 });
 
 describe('mobile templates', () => {
+  it('counts a mobile run only once the workflow is on a build branch', () => {
+    expect(hasMobileRun([run({ event: 'pull_request' })])).toBe(false);
+    expect(hasMobileRun([run({ headBranch: 'alphaci/mobile-builds' })])).toBe(
+      false,
+    );
+    expect(hasMobileRun([run()])).toBe(true);
+  });
+
   it('knows its own templates only', () => {
     expect(isMobileTemplate('expo-service-pipeline')).toBe(true);
     expect(isMobileTemplate('react-native-service-pipeline')).toBe(true);
@@ -123,8 +132,14 @@ describe('mobile templates', () => {
   });
 
   it('names every setting in the pull request', () => {
-    const body = setupPullRequestBody('expo');
+    const body = setupPullRequestBody(
+      { path: 'damayan', framework: 'expo', problems: ['Commit a lockfile.'] },
+      ['.github/workflows/old.yml'],
+    );
     for (const name of [
+      'damayan',
+      '- [ ] Commit a lockfile.',
+      '.github/workflows/old.yml',
       'ANDROID_APPLICATION_ID',
       'MOBILE_API_URL_UAT',
       'ANDROID_KEYSTORE_BASE64',

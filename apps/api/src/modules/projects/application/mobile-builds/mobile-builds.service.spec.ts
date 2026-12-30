@@ -36,6 +36,25 @@ function setup(files: Record<string, string | null> = {}) {
         Promise.resolve(contents[path] ?? null),
     ),
     listReleases: jest.fn().mockResolvedValue([]),
+    listRepoPaths: jest.fn(() =>
+      Promise.resolve({
+        read: true,
+        paths: Object.keys(contents),
+        truncated: false,
+      }),
+    ),
+    readRepoFiles: jest.fn(
+      (_t: string, _repo: string, _ref: string, paths: string[]) =>
+        Promise.resolve({
+          read: true,
+          files: Object.fromEntries(
+            paths.map((path) => [
+              path,
+              { exists: path in contents, content: contents[path] ?? null },
+            ]),
+          ),
+        }),
+    ),
     getLatestRelease: jest.fn().mockResolvedValue(null),
     listWorkflowRuns: jest.fn().mockResolvedValue([]),
     findOpenPullRequest: jest.fn().mockResolvedValue(null),
@@ -54,7 +73,8 @@ function setup(files: Record<string, string | null> = {}) {
   const tokens = { installationFirst: jest.fn().mockResolvedValue('tok') };
   const provisioning = {
     buildWorkflowYaml: jest.fn().mockResolvedValue({
-      generatedYaml: 'uses: x/mobile-release-publish.yml@internal-v1',
+      generatedYaml:
+        'vars.MOBILE_APP_PATH uses: x/mobile-release-publish.yml@internal-v1',
     }),
   };
   const ci = {
@@ -75,6 +95,52 @@ const code = (value: string) => ({
 });
 
 describe('MobileBuildsService.list', () => {
+  it('lists what each app must change, and other mobile workflows', async () => {
+    const { service } = setup({
+      'app.config.ts': "package: 'com.x'",
+      '.github/workflows/old.yml': 'on: [push]\nrun: npx expo export',
+    });
+
+    const { apps, otherWorkflows } = await service.list('project-1', CALLER);
+
+    expect(apps).toHaveLength(1);
+    expect(apps[0]?.problems[0]).toContain('ALPHACI_APPLICATION_ID');
+    expect(otherWorkflows).toEqual(['.github/workflows/old.yml']);
+  });
+
+  it('asks GitHub nothing about a project with a web or API pipeline', async () => {
+    const { service, repository, github } = setup();
+    repository.findByIdAndUser.mockResolvedValue({
+      id: 'project-1',
+      repo_full_name: 'acme/shop',
+      service_name: 'shop',
+      status: 'provisioned',
+      template_id: 'fe-nextjs',
+    });
+
+    await expect(service.list('project-1', CALLER)).resolves.toMatchObject({
+      framework: null,
+    });
+    expect(github.listRepoPaths).not.toHaveBeenCalled();
+    expect(github.listReleases).not.toHaveBeenCalled();
+  });
+
+  it('stays on the open pull request while its own checks run', async () => {
+    const { service, github } = setup();
+    github.findOpenPullRequest.mockResolvedValue({ number: 5 });
+    github.listWorkflowRuns.mockResolvedValue([
+      {
+        workflowPath: MOBILE_WORKFLOW_PATH,
+        headBranch: MOBILE_SETUP_BRANCH,
+        event: 'pull_request',
+      },
+    ]);
+
+    await expect(service.list('project-1', CALLER)).resolves.toMatchObject({
+      setup: 'pull_request_open',
+    });
+  });
+
   it('is 404 for a project the caller cannot see, before any GitHub call', async () => {
     const { service, repository, github } = setup();
     repository.findByIdAndUser.mockResolvedValue(null);
@@ -183,6 +249,61 @@ describe('MobileBuildsService.downloadLink', () => {
 });
 
 describe('MobileBuildsService.setUp', () => {
+  it('builds the chosen app of a repository with several', async () => {
+    const several = {
+      'package.json': null,
+      'damayan/package.json': EXPO,
+      'hope-card/package.json': EXPO,
+    };
+    const { service, github } = setup(several);
+
+    await expect(service.setUp('project-1', CALLER)).rejects.toMatchObject(
+      code('MOBILE_APP_NOT_FOUND'),
+    );
+    await expect(
+      service.setUp('project-1', CALLER, 'other'),
+    ).rejects.toMatchObject(code('MOBILE_APP_NOT_FOUND'));
+    expect(github.setActionsSecretStrict).not.toHaveBeenCalled();
+
+    await service.setUp('project-1', CALLER, 'hope-card');
+    expect(github.setActionsVariableStrict).toHaveBeenCalledWith(
+      'tok',
+      'acme',
+      'shop',
+      'MOBILE_APP_PATH',
+      'hope-card',
+    );
+  });
+
+  it('creates its branch, and builds on one left from a closed pull request', async () => {
+    const first = setup();
+    await first.service.setUp('project-1', CALLER);
+    expect(first.github.commitFilesToNewBranch).toHaveBeenCalledWith(
+      'tok',
+      'acme/shop',
+      expect.objectContaining({ fromBranch: 'dev', replaceExisting: false }),
+    );
+
+    const again = setup();
+    again.repository.findByIdAndUser.mockResolvedValue({
+      id: 'project-1',
+      repo_full_name: 'acme/shop',
+      service_name: 'shop',
+      status: 'provisioned',
+      template_id: 'expo-service-pipeline',
+    });
+    again.github.branchExists.mockResolvedValue(true);
+    await again.service.setUp('project-1', CALLER);
+    expect(again.github.commitFilesToNewBranch).toHaveBeenCalledWith(
+      'tok',
+      'acme/shop',
+      expect.objectContaining({
+        fromBranch: MOBILE_SETUP_BRANCH,
+        replaceExisting: true,
+      }),
+    );
+  });
+
   it('adds the workflow through a pull request into dev', async () => {
     const { service, repository, github } = setup();
 
@@ -246,7 +367,12 @@ describe('MobileBuildsService.setUp', () => {
     ],
     [
       'NOT_A_MOBILE_APP',
-      ({ github }) => github.getFileContent.mockResolvedValue('{}'),
+      ({ github }) =>
+        github.listRepoPaths.mockResolvedValue({
+          read: true,
+          paths: [],
+          truncated: false,
+        }),
     ],
     [
       'MOBILE_BUILDS_ALREADY_SET_UP',

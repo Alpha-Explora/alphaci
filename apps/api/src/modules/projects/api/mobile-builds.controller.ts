@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -17,6 +18,7 @@ import {
   RequiresCapability,
 } from '#kernel/composition/index.js';
 import { MobileBuildsService } from '../application/mobile-builds/mobile-builds.service';
+import { SetupMobileBuildsDto } from './dto/setup-mobile-builds.dto';
 import { requireUserId } from './qa-request-context';
 
 @Controller('projects/:projectId/mobile-builds')
@@ -42,8 +44,12 @@ export class MobileBuildsController {
   @Post('setup')
   @HttpCode(200)
   @UseGuards(SubscriptionGuard)
-  setUp(@Req() req: Request, @Param('projectId') projectId: string) {
-    return this.mobileBuilds.setUp(projectId, this.caller(req));
+  setUp(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+    @Body() body: SetupMobileBuildsDto,
+  ) {
+    return this.mobileBuilds.setUp(projectId, this.caller(req), body.appPath);
   }
 
   private caller(req: Request) {

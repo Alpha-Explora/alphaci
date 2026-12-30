@@ -26,6 +26,8 @@ const READY: MobileBuildsResponse = {
   setup: 'ready',
   setupPullRequestNumber: null,
   canSetUp: false,
+  apps: [],
+  otherWorkflows: [],
   builds: [
     {
       branch: 'uat',
@@ -41,6 +43,11 @@ const READY: MobileBuildsResponse = {
 const MISSING: MobileBuildsResponse = {
   ...READY,
   setup: 'missing',
+  apps: [
+    { path: 'damayan', framework: 'expo', problems: ['Commit a lockfile.'] },
+    { path: 'hope-card', framework: 'react-native', problems: [] },
+  ],
+  otherWorkflows: ['.github/workflows/old-mobile.yml'],
   builds: [],
   canSetUp: true,
 };
@@ -153,10 +160,23 @@ describe('MobileBuildsPanel', () => {
       onOpenPullRequest: open,
     });
     expect(container.textContent).toContain('ANDROID_APPLICATION_ID');
+    expect(container.textContent).toContain('Commit a lockfile.');
+    expect(container.textContent).toContain('old-mobile.yml');
+
+    const choice = container.querySelector('select')!;
+    expect([...choice.options].map((option) => option.text)).toEqual([
+      'damayan (Expo)',
+      'hope-card (React Native)',
+    ]);
+    act(() => {
+      choice.value = 'hope-card';
+      choice.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(container.textContent).not.toContain('Commit a lockfile.');
 
     await act(async () => button(container, 'Set up builds')?.click());
 
-    expect(api.setUp).toHaveBeenCalledWith('p1');
+    expect(api.setUp).toHaveBeenCalledWith('p1', 'hope-card');
     expect(container.textContent).toContain('Pull request #12');
     act(() => button(container, 'Open pull request')?.click());
     expect(open).toHaveBeenCalledWith(12);

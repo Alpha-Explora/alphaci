@@ -146,6 +146,26 @@
   margin: 0.8rem 0 0;
 }
 
+.mobile-builds__app {
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.mobile-builds__problems {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 860px) {
   .mobile-builds__columns {
     display: none;
@@ -188,4 +208,11 @@
     grid-template-columns: 1fr;
     gap: 0.1rem;
   }
+}
+
+.mobile-builds__app select {
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 0.45rem;
+  font-size: 0.86rem;
 }
