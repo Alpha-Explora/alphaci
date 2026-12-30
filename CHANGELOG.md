@@ -147,6 +147,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Projects:** A repository created and pushed moments ago can be imported. Before, it showed as Empty until GitHub had counted its size.
 - **Board:** New Feature stays in the toolbar after the first Feature, an empty Board says what to do first, and the story panel opens below the top strip.
 - **Notifications:** A person with more than five open pages gets the newest five live, where the sixth was refused before. Pages that close stop counting right away.
 - **Settings:** Health findings says when GitHub's plan leaves a private repository's branches unprotected.
