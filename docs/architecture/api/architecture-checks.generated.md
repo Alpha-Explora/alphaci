@@ -29,12 +29,12 @@ This snapshot is generated from the current source tree. It is descriptive evide
 |---|---:|---:|---:|---:|---:|---:|
 | `billing` | 23 | 5 | 0 | 0 | 0 | 0 |
 | `identity-access` | 161 | 37 | 10 | 5 | 0 | 0 |
-| `pipelines` | 101 | 36 | 1 | 1 | 0 | 0 |
+| `pipelines` | 102 | 37 | 1 | 1 | 0 | 0 |
 | `platform-ops` | 44 | 13 | 0 | 0 | 0 | 0 |
 | `projects` | 432 | 154 | 25 | 5 | 0 | 0 |
 | `runtime` | 242 | 87 | 11 | 4 | 0 | 0 |
 
-| Total | 1003 | 332 | 47 | 15 | 0 | 0 |
+| Total | 1004 | 333 | 47 | 15 | 0 | 0 |
 
 Dead in-process adapters measured by the source report: **0**.
 
