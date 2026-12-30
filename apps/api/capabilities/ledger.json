@@ -48,6 +48,16 @@
       "summary": "Separate managed-host and governed release controls; preserve shared edition access and default enablement.",
       "reference": "docs/capabilities/capability-contract.md",
       "compositionHash": "sha256:756460b069cd2012f29c46701a0dff95758d6417a1f71bac6d11e15eea1c3969"
+    },
+    {
+      "date": "2026-12-30",
+      "change": "added",
+      "keys": [
+        "projects.mobile-builds"
+      ],
+      "summary": "Add mobile builds, off by default.",
+      "reference": "CHANGELOG.md",
+      "compositionHash": "sha256:405017eda4a9584132e16c6a61eaca1fc2f59c56502a2ffbd19884ef322f4a93"
     }
   ]
 }

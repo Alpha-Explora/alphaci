@@ -41,6 +41,7 @@ const REGISTRY_KEYS = [
   'projects.target-management',
   'projects.qa-checklists',
   'projects.release-governance',
+  'projects.mobile-builds',
   'pipelines.ci-run-tracking',
   'pipelines.github-enterprise-server',
 ] as const;
@@ -126,6 +127,7 @@ const ENTERPRISE_KEYS = [
   'projects.target-management',
   'projects.qa-checklists',
   'projects.release-governance',
+  'projects.mobile-builds',
   'pipelines.ci-run-tracking',
   'pipelines.github-enterprise-server',
 ] as const;
@@ -156,7 +158,9 @@ const EXECUTABLE_KEYS = [
 const ENTERPRISE_EXECUTABLE_KEYS = [
   ...EXECUTABLE_KEYS.slice(0, 13),
   'runtime.client-composition',
-  ...EXECUTABLE_KEYS.slice(13),
+  ...EXECUTABLE_KEYS.slice(13, 19),
+  'projects.mobile-builds',
+  ...EXECUTABLE_KEYS.slice(19),
 ] as const;
 
 const allFlagsEnabled = {
@@ -169,6 +173,7 @@ const allFlagsEnabled = {
   },
   workflowSettingsPreview: { enabled: true },
   workflowUpdatePr: { enabled: true },
+  mobileBuilds: { enabled: true },
   projectTargetManagement: { enabled: true },
   qaChecklists: { enabled: true },
   releaseGovernance: { enabled: true },
@@ -236,8 +241,8 @@ const record = (
 });
 
 describe('declared composition catalog', () => {
-  it('keeps the 34 registry records in their declared order', () => {
-    expect(CAPABILITIES).toHaveLength(34);
+  it('keeps the 35 registry records in their declared order', () => {
+    expect(CAPABILITIES).toHaveLength(35);
     expect(CAPABILITIES.map(({ key }) => key)).toEqual(REGISTRY_KEYS);
   });
 

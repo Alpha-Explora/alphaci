@@ -67,6 +67,7 @@ This table lists every current catalog capability in package order. Status is de
 | `projects.target-management` | `available` | Project target management composition with Runtime. Frontend surface: `/projects/[projectId]`. Configuration: projectTargetManagement.enabled. |
 | `projects.qa-checklists` | `configuration-gated` | QA checklist definitions and sharing, requirements, test cases, QA runs, sign-off, and evidence; governed acceptance, iteration start, and merge actions require release-governance. Frontend surface: `/projects/[projectId]`, `/teams`. Configuration: qaChecklists.enabled. |
 | `projects.release-governance` | `configuration-gated` | PO acceptance, controlled production merges, and starting the next project iteration. Frontend surface: `/projects/[projectId]`. Configuration: releaseGovernance.enabled; existing QA and workflow safety gates remain mandatory. |
+| `projects.mobile-builds` | `configuration-gated` | Signed Android builds of a mobile repository: setup pull request, newest build per branch and APK download. Frontend surface: `/projects/[projectId]`. Configuration: mobileBuilds.enabled. |
 | `pipelines.ci-run-tracking` | `configuration-gated` | CI run report ingestion and tracking. Frontend surface: `/runs`, `/projects/[projectId]`. Configuration: ciRunTracking.enabled. |
 | `pipelines.github-enterprise-server` | `not-implemented` | GitHub Enterprise Server repository and CI integration. No frontend surface. Not implemented in the API. |
 

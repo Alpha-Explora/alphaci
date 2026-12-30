@@ -1,0 +1,136 @@
+import {
+  detectMobileFramework,
+  isMobileTemplate,
+  latestMobileRun,
+  MOBILE_WORKFLOW_PATH,
+  newestBuilds,
+  setupPullRequestBody,
+  type MobileRelease,
+  type MobileWorkflowRun,
+} from './mobile-builds.rules';
+
+const release = (
+  tagName: string,
+  publishedAt: string | null = '2026-12-01T00:00:00Z',
+  assets: MobileRelease['assets'] = [{ id: 7, name: 'app.apk', size: 1024 }],
+): MobileRelease => ({ tagName, publishedAt, assets });
+
+const run = (
+  overrides: Partial<MobileWorkflowRun> = {},
+): MobileWorkflowRun => ({
+  headBranch: 'dev',
+  workflowPath: MOBILE_WORKFLOW_PATH,
+  event: 'push',
+  status: 'completed',
+  conclusion: 'success',
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: '2026-12-01T00:30:00Z',
+  ...overrides,
+});
+
+describe('detectMobileFramework', () => {
+  it.each([
+    [{ expo: '58', 'react-native': '1' }, 'expo'],
+    [{ 'react-native': '1' }, 'react-native'],
+    [{ react: '19' }, null],
+    [{ next: '16', 'react-native': '1' }, null],
+  ])('%j -> %s', (dependencies, expected) => {
+    expect(detectMobileFramework(JSON.stringify({ dependencies }))).toBe(
+      expected,
+    );
+  });
+
+  it.each([null, '', '{', '{"dependencies":[]}', '{}'])(
+    'finds nothing in %j',
+    (raw) => {
+      expect(detectMobileFramework(raw)).toBeNull();
+    },
+  );
+});
+
+describe('newestBuilds', () => {
+  it('keeps the newest APK of each branch', () => {
+    const builds = newestBuilds([
+      release('shop-dev-v1.0.0-1', '2026-12-01T00:00:00Z'),
+      release('shop-dev-v1.1.0-2', '2026-12-03T00:00:00Z'),
+      release('shop-main-v1.0.0-3', '2026-12-02T00:00:00Z'),
+    ]);
+
+    expect(
+      builds.map(({ branch, versionName, versionCode }) => [
+        branch,
+        versionName,
+        versionCode,
+      ]),
+    ).toEqual([
+      ['dev', '1.1.0', 2],
+      ['main', '1.0.0', 3],
+    ]);
+  });
+
+  it('skips drafts, other tags and releases without an APK', () => {
+    expect(
+      newestBuilds([
+        release('shop-dev-v1.0.0-1', null),
+        release('v1.0.0'),
+        release('shop-test-v1.0.0-1'),
+        release('shop-uat-v1.0.0-1', '2026-12-01T00:00:00Z', [
+          { id: 1, name: 'notes.txt', size: 1 },
+        ]),
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe('latestMobileRun', () => {
+  it.each([
+    [{ status: 'in_progress', conclusion: null }, 'running', null],
+    [{}, 'passed', '2026-12-01T00:30:00Z'],
+    [{ conclusion: 'cancelled' }, 'cancelled', '2026-12-01T00:30:00Z'],
+    [{ conclusion: 'timed_out' }, 'failed', '2026-12-01T00:30:00Z'],
+  ])('%j -> %s', (overrides, status, finishedAt) => {
+    expect(latestMobileRun([run(overrides)])).toMatchObject({
+      status,
+      finishedAt,
+    });
+  });
+
+  it('ignores pull request runs and other branches', () => {
+    expect(
+      latestMobileRun([
+        run({ event: 'pull_request' }),
+        run({ headBranch: 'feature/x' }),
+      ]),
+    ).toBeNull();
+  });
+
+  it('prefers the mobile workflow over a newer run of another one', () => {
+    expect(
+      latestMobileRun([
+        run({ workflowPath: '.github/workflows/lint.yml', headBranch: 'main' }),
+        run({ headBranch: 'uat' }),
+      ])?.branch,
+    ).toBe('uat');
+  });
+});
+
+describe('mobile templates', () => {
+  it('knows its own templates only', () => {
+    expect(isMobileTemplate('expo-service-pipeline')).toBe(true);
+    expect(isMobileTemplate('react-native-service-pipeline')).toBe(true);
+    expect(isMobileTemplate('node-service-pipeline')).toBe(false);
+    expect(isMobileTemplate(null)).toBe(false);
+  });
+
+  it('names every setting in the pull request', () => {
+    const body = setupPullRequestBody('expo');
+    for (const name of [
+      'ANDROID_APPLICATION_ID',
+      'MOBILE_API_URL_UAT',
+      'ANDROID_KEYSTORE_BASE64',
+      'ANDROID_RELEASE_ENABLED',
+    ]) {
+      expect(body).toContain(name);
+    }
+  });
+});

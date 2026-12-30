@@ -57,6 +57,7 @@ This matrix is generated from the application-owned capability registry and pack
 | `projects.target-management` | `projects` | Project target management composition with Runtime. | stable | saas, edu, enterprise | projectTargetManagement.enabled |
 | `projects.qa-checklists` | `projects` | QA checklist definitions and sharing, requirements, test cases, QA runs, sign-off, and evidence; governed acceptance, iteration start, and merge actions require release-governance. | limited | saas, edu, enterprise | qaChecklists.enabled |
 | `projects.release-governance` | `projects` | PO acceptance, controlled production merges, and starting the next project iteration. | limited | saas, edu, enterprise | releaseGovernance.enabled; existing QA and workflow safety gates remain mandatory |
+| `projects.mobile-builds` | `projects` | Signed Android builds of a mobile repository: setup pull request, newest build per branch and APK download. | limited | enterprise | mobileBuilds.enabled |
 | `pipelines.ci-run-tracking` | `pipelines` | CI run report ingestion and tracking. | limited | saas, edu, enterprise | ciRunTracking.enabled |
 | `pipelines.github-enterprise-server` | `pipelines` | GitHub Enterprise Server repository and CI integration. | not-implemented | enterprise | Not implemented in this backend. No AppConfig flag. |
 

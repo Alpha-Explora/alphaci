@@ -35,6 +35,7 @@ export type CapabilityKey =
   | "projects.target-management"
   | "projects.qa-checklists"
   | "projects.release-governance"
+  | "projects.mobile-builds"
   | "pipelines.ci-run-tracking"
   | "pipelines.github-enterprise-server";
 

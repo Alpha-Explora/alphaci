@@ -85,6 +85,7 @@ const ENTERPRISE_KEYS = [
   'projects.target-management',
   'projects.qa-checklists',
   'projects.release-governance',
+  'projects.mobile-builds',
   'pipelines.ci-run-tracking',
   'pipelines.github-enterprise-server',
 ] as const;

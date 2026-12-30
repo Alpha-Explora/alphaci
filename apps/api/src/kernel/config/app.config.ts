@@ -46,6 +46,7 @@ function featureFlagConfig(
   | 'projectSyncSnapshots'
   | 'workflowSettingsPreview'
   | 'workflowUpdatePr'
+  | 'mobileBuilds'
   | 'projectTargetManagement'
   | 'qaChecklists'
   | 'releaseGovernance'
@@ -73,6 +74,9 @@ function featureFlagConfig(
     },
     workflowUpdatePr: {
       enabled: env['WORKFLOW_UPDATE_PR_ENABLED'] === 'true',
+    },
+    mobileBuilds: {
+      enabled: env['MOBILE_BUILDS_ENABLED'] === 'true',
     },
     projectTargetManagement: {
       enabled: env['PROJECT_TARGET_MANAGEMENT_ENABLED'] === 'true',

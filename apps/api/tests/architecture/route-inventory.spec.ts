@@ -75,6 +75,9 @@ describe('HTTP route inventory', () => {
       const baseline = baselineText.split(/\r?\n/).filter(Boolean);
       const additions = [
         'POST /api/v1/delivery-projects/{deliveryProjectId}/reopen',
+        'GET /api/v1/projects/{projectId}/mobile-builds',
+        'GET /api/v1/projects/{projectId}/mobile-builds/{assetId}/download-link',
+        'POST /api/v1/projects/{projectId}/mobile-builds/setup',
       ];
 
       expect(actual).toEqual([...baseline, ...additions].sort());

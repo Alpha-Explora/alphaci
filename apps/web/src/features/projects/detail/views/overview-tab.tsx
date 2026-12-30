@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { QaScope } from '@/features/checklists';
 import { MyQaItemsSummary } from '@/features/checklists/returned';
 import { ProductionReadinessCard } from '@/features/checklists/studio';
+import { MobileBuildsPanel } from '@/features/projects/mobile-builds';
 import { ProductionDeploymentPanel } from '@/features/projects/previews';
 import type { ProvisionedProject } from '@/features/projects';
 import {
@@ -36,15 +37,37 @@ export function OverviewTab({
       }}
     >
       <ProjectBadges status={project.status} external={external} />
-      <OverviewPreviews
-        enabled={vm.previewDeploymentsEnabled}
-        onOpenFullLogs={
-          vm.visibleTabs.includes('hosting') ? vm.openTargetLogs : undefined
+      <MobileBuildsPanel
+        projectId={project.id}
+        templateId={project.templateId}
+        enabled={vm.mobileBuildsEnabled}
+        appRole={vm.appRole}
+        clone={
+          <CloneCard
+            repoFullName={project.repoFullName}
+            repoUrl={project.repoUrl}
+          />
+        }
+        onOpenPipeline={
+          vm.visibleTabs.includes('pipeline')
+            ? () => vm.setTab('pipeline')
+            : undefined
         }
         onOpenPullRequest={
           vm.visibleTabs.includes('pulls') ? vm.openPullRequest : undefined
         }
-        project={project}
+        webOverview={
+          <OverviewPreviews
+            enabled={vm.previewDeploymentsEnabled}
+            onOpenFullLogs={
+              vm.visibleTabs.includes('hosting') ? vm.openTargetLogs : undefined
+            }
+            onOpenPullRequest={
+              vm.visibleTabs.includes('pulls') ? vm.openPullRequest : undefined
+            }
+            project={project}
+          />
+        }
       />
       <MyQaItemsSummary
         enabled={vm.qaChecklistsEnabled && Boolean(vm.appRole)}

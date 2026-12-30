@@ -685,6 +685,37 @@ export class ProjectsRepository
     );
   }
 
+  async markMobilePipeline(
+    id: string,
+    input: {
+      templateId: string;
+      projectTypeId: string;
+      workflowPath: string;
+      commitSha: string;
+    },
+  ): Promise<void> {
+    await this.databaseService.query(
+      `
+        UPDATE projects.provisioned_projects
+        SET
+          status            = 'provisioned',
+          template_id       = $2,
+          project_type_id   = $3,
+          workflow_path     = $4,
+          github_commit_sha = $5,
+          updated_at        = NOW()
+        WHERE id = $1;
+      `,
+      [
+        id,
+        input.templateId,
+        input.projectTypeId,
+        input.workflowPath,
+        input.commitSha,
+      ],
+    );
+  }
+
   async deleteByIdAndUser(
     id: string,
     userId: string,

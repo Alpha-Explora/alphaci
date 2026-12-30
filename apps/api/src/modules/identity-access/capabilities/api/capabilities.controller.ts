@@ -116,6 +116,10 @@ export class CapabilitiesController {
         ...optionsOf('projects.workflow-update-pr'),
         enabled: has('projects.workflow-update-pr'),
       },
+      mobileBuilds: {
+        ...optionsOf('projects.mobile-builds'),
+        enabled: has('projects.mobile-builds'),
+      },
       qaChecklists: {
         ...optionsOf('projects.qa-checklists'),
         enabled: has('projects.qa-checklists'),

@@ -88,6 +88,7 @@ export interface ProjectDetailTabsViewModel {
   projectTargetManagementEnabled: boolean;
   workflowSettingsPreviewEnabled: boolean;
   workflowUpdatePrEnabled: boolean;
+  mobileBuildsEnabled: boolean;
   workflowUpdateAccess: WorkflowUpdateAccess;
   ciRuns: RunsResponse | null;
   ciRunsError: string | null;
@@ -325,6 +326,7 @@ export function useProjectDetailTabsViewModel(options: {
     projectTargetManagementEnabled: caps.projectTargetManagementEnabled,
     workflowSettingsPreviewEnabled: caps.workflowSettingsPreviewEnabled,
     workflowUpdatePrEnabled: caps.workflowUpdatePrEnabled,
+    mobileBuildsEnabled: caps.mobileBuildsEnabled,
     workflowUpdateAccess: workflowUpdateAccess({
       appRole,
       workflowTabVisible: configurationAvailable,

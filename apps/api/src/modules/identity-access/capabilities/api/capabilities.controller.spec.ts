@@ -37,6 +37,9 @@ const makeConfig = (
       workflowUpdatePr: {
         enabled,
       },
+      mobileBuilds: {
+        enabled,
+      },
       projectTargetManagement: {
         enabled,
       },
@@ -281,6 +284,9 @@ describe('CapabilitiesController', () => {
       workflowUpdatePr: {
         enabled: true,
       },
+      mobileBuilds: {
+        enabled: false,
+      },
       managedHostDelivery: { enabled: false },
       releaseGovernance: { enabled: false },
       qaChecklists: {
@@ -429,6 +435,9 @@ describe('CapabilitiesController', () => {
       workflowUpdatePr: {
         enabled: false,
       },
+      mobileBuilds: {
+        enabled: false,
+      },
       managedHostDelivery: { enabled: false },
       releaseGovernance: { enabled: false },
       qaChecklists: {
@@ -491,6 +500,7 @@ describe('CapabilitiesController', () => {
         },
         workflowSettingsPreview: { enabled: true },
         workflowUpdatePr: { enabled: true },
+        mobileBuilds: { enabled: true },
         projectTargetManagement: { enabled: true },
         ciRunTracking: { enabled: true, liveGithubEnabled: true },
         deploymentHistory: { enabled: true, liveProvidersEnabled: true },

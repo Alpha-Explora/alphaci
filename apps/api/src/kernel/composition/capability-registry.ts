@@ -320,6 +320,16 @@ export const CAPABILITIES = [
     requires: ['projects.qa-checklists'],
   },
   {
+    key: 'projects.mobile-builds',
+    context: 'projects',
+    description:
+      'Signed Android builds of a mobile repository: setup pull request, newest build per branch and APK download.',
+    maturity: 'limited',
+    configuration: 'mobileBuilds.enabled',
+    configurationFlags: ['mobileBuilds.enabled'],
+    requires: [],
+  },
+  {
     key: 'pipelines.ci-run-tracking',
     context: 'pipelines',
     description: 'CI run report ingestion and tracking.',

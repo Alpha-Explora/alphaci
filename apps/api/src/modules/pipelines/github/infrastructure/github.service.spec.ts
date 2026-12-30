@@ -101,6 +101,7 @@ const appConfig: AppConfig = {
   workflowSettingsPreview: {
     enabled: false,
   },
+  mobileBuilds: { enabled: false },
   workflowUpdatePr: {
     enabled: false,
   },

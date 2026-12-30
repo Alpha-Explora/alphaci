@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Projects:** Overview shows the signed Android builds of an Expo or React Native repository, with a download for each environment, and sets up its pipeline by pull request. Off until `MOBILE_BUILDS_ENABLED` is `true`.
 - **Notifications:** An open page no longer loads the whole list again each time its live connection renews, every five minutes. It loads the list only when something changed. Update the API with the web app.
 - **Settings:** Everyone can choose the name their team sees. It shows on the Board, in QA, the audit, commits, pull requests and new notifications. Signing in no longer changes it. Apply `20261229000000_chosen_names.sql` before deploying.
 - **Board:** Add story and New Feature take the priority, person, due date, QA check and acceptance criteria of a story while creating it.
