@@ -327,6 +327,7 @@ export type {
   PreviewSurface as ProjectBranchPreviewSurface,
   ProjectPreviewDeploy,
   ProjectPreviewsResponse,
+  MobileApp,
   MobileBuild,
   MobileBuildBranch,
   MobileBuildDownloadResponse,

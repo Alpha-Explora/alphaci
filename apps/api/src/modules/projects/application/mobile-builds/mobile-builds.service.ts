@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  MobileApp,
   MobileBuildDownloadResponse,
   MobileBuildsResponse,
-  MobileFramework,
   SetupMobileBuildsResponse,
 } from '@alphaci/api-contracts';
 
@@ -11,6 +11,7 @@ import {
   conflict,
   forbidden,
   notFound,
+  unavailable,
   unprocessable,
 } from '#kernel/http/coded-errors';
 import {
@@ -23,8 +24,20 @@ import {
 } from '#kernel/ports/github.port';
 import { canManageHosting } from '#kernel/rules/persona-access.rules';
 import {
+  appFilesToRead,
+  appPathOf,
+  checkMobileApp,
+  otherMobileWorkflows,
+  packageFiles,
+  workflowFilesToRead,
+} from '../../domain/mobile-app-check.rules';
+import {
   detectMobileFramework,
+  frameworkOfTemplate,
+  hasMobileRun,
+  isMobileTemplate,
   latestMobileRun,
+  MOBILE_APP_PATH_VARIABLE,
   MOBILE_RELEASE_WORKFLOW,
   MOBILE_SETUP_BRANCH,
   MOBILE_TEMPLATES,
@@ -61,10 +74,19 @@ interface MobileProject {
   token: string;
 }
 
+interface MobileScan {
+  ref: string;
+  paths: string[];
+  complete: boolean;
+  apps: Array<Pick<MobileApp, 'path' | 'framework'>>;
+}
+
 const NOT_MOBILE: MobileBuildsState = {
   framework: null,
   setup: 'missing',
   setupPullRequestNumber: null,
+  apps: [],
+  otherWorkflows: [],
   builds: [],
   latestRun: null,
 };
@@ -124,6 +146,7 @@ export class MobileBuildsService {
   async setUp(
     projectId: string,
     caller: MobileCaller,
+    appPath?: string,
   ): Promise<SetupMobileBuildsResponse> {
     const project = await this.load(projectId, caller);
     if (
@@ -136,12 +159,21 @@ export class MobileBuildsService {
         'Only Developers and admins can set up mobile builds.',
       );
     }
+    if (
+      project.row.status !== 'connected' &&
+      !isMobileTemplate(project.row.template_id)
+    ) {
+      throw conflict(
+        'PIPELINE_ALREADY_SET_UP',
+        'This repository already has another AlphaCI pipeline. Import a repository without one to build a mobile app.',
+      );
+    }
     this.cache.delete(project.row.repo_full_name.toLowerCase());
     const state = await this.read(project);
     if (!state.framework) {
       throw conflict(
         'NOT_A_MOBILE_APP',
-        'No Expo or React Native app was found in package.json at the root of this repository.',
+        'No Expo or React Native app was found in this repository.',
       );
     }
     if (state.setupPullRequestNumber) {
@@ -153,15 +185,20 @@ export class MobileBuildsService {
         'This repository already builds its mobile app.',
       );
     }
-    if (project.row.status !== 'connected') {
+    const app =
+      appPath === undefined && state.apps.length === 1
+        ? state.apps[0]
+        : state.apps.find((candidate) => candidate.path === appPath);
+    if (!app) {
       throw conflict(
-        'PIPELINE_ALREADY_SET_UP',
-        'This repository already has another AlphaCI pipeline. Import a repository without one to build a mobile app.',
+        'MOBILE_APP_NOT_FOUND',
+        'Choose the folder of the app to build.',
       );
     }
     const pullRequestNumber = await this.openSetupPullRequest(
       project,
-      state.framework,
+      app,
+      state.otherWorkflows,
     );
     this.cache.delete(project.row.repo_full_name.toLowerCase());
     return { pullRequestNumber };
@@ -204,17 +241,11 @@ export class MobileBuildsService {
   }
 
   private async fetchState(project: MobileProject): Promise<MobileBuildsState> {
-    const { owner, repo, token } = project;
-    const { defaultBranch } = await this.github.getRepo(token, owner, repo);
-    const framework = detectMobileFramework(
-      await this.github.getFileContent(
-        token,
-        owner,
-        repo,
-        'package.json',
-        defaultBranch || 'main',
-      ),
-    );
+    const { row, token } = project;
+    const known = frameworkOfTemplate(row.template_id);
+    if (row.status !== 'connected' && !known) return NOT_MOBILE;
+    const scan = known ? null : await this.scan(project);
+    const framework = known ?? scan?.apps[0]?.framework ?? null;
     if (!framework) return NOT_MOBILE;
 
     const fullName = project.row.repo_full_name;
@@ -225,24 +256,85 @@ export class MobileBuildsService {
     ]);
     const builds = newestBuilds(latest ? [...releases, latest] : releases);
     const latestRun = latestMobileRun(runs);
-    if (
-      builds.length > 0 ||
-      runs.some((run) => run.workflowPath === MOBILE_WORKFLOW_PATH)
-    ) {
+    if (builds.length > 0 || hasMobileRun(runs)) {
       return {
         framework,
         setup: 'ready',
         setupPullRequestNumber: null,
+        apps: [],
+        otherWorkflows: [],
         builds,
         latestRun,
       };
     }
+    const setup = await this.setupState(project);
     return {
       framework,
       builds,
       latestRun: null,
-      ...(await this.setupState(project)),
+      ...setup,
+      ...(setup.setup === 'missing'
+        ? await this.inspect(project, scan ?? (await this.scan(project)))
+        : { apps: [], otherWorkflows: [] }),
     };
+  }
+
+  private async scan(project: MobileProject): Promise<MobileScan> {
+    const { row, owner, repo, token } = project;
+    const [{ defaultBranch }, hasWorkingBranch] = await Promise.all([
+      this.github.getRepo(token, owner, repo),
+      this.github.branchExists(token, owner, repo, WORKING_BRANCH),
+    ]);
+    const ref = hasWorkingBranch ? WORKING_BRANCH : defaultBranch || 'main';
+    const tree = await this.github.listRepoPaths(
+      token,
+      row.repo_full_name,
+      ref,
+    );
+    if (!tree.read) throw unavailable('GITHUB_READ_FAILED', tree.message);
+    const packages = packageFiles(tree.paths);
+    const contents = await this.readFiles(project, ref, packages);
+    const apps = packages.flatMap((file) => {
+      const framework = detectMobileFramework(contents[file] ?? null);
+      return framework ? [{ path: appPathOf(file), framework }] : [];
+    });
+    return { ref, paths: tree.paths, complete: !tree.truncated, apps };
+  }
+
+  private async inspect(
+    project: MobileProject,
+    { ref, paths, complete, apps }: MobileScan,
+  ): Promise<Pick<MobileBuildsState, 'apps' | 'otherWorkflows'>> {
+    const files = await this.readFiles(project, ref, [
+      ...new Set([
+        ...apps.flatMap((app) => appFilesToRead(app.path, paths)),
+        ...workflowFilesToRead(paths),
+      ]),
+    ]);
+    return {
+      apps: apps.map((app) =>
+        complete ? checkMobileApp(app, paths, files) : { ...app, problems: [] },
+      ),
+      otherWorkflows: otherMobileWorkflows(files),
+    };
+  }
+
+  private async readFiles(
+    { row, token }: MobileProject,
+    ref: string,
+    paths: readonly string[],
+  ): Promise<Record<string, string | null>> {
+    if (paths.length === 0) return {};
+    const result = await this.github.readRepoFiles(
+      token,
+      row.repo_full_name,
+      ref,
+      paths,
+    );
+    if (!result.read) throw unavailable('GITHUB_READ_FAILED', result.message);
+    return Object.fromEntries(
+      Object.entries(result.files).map(([path, file]) => [path, file.content]),
+    );
   }
 
   private async setupState({
@@ -279,14 +371,18 @@ export class MobileBuildsService {
 
   private async openSetupPullRequest(
     { row, owner, repo, token }: MobileProject,
-    framework: MobileFramework,
+    app: MobileApp,
+    otherWorkflows: readonly string[],
   ): Promise<number> {
-    const templateId = MOBILE_TEMPLATES[framework];
+    const templateId = MOBILE_TEMPLATES[app.framework];
     const { generatedYaml } = await this.provisioning.buildWorkflowYaml(
       templateId,
       row.service_name,
     );
-    if (!generatedYaml.includes(MOBILE_RELEASE_WORKFLOW)) {
+    if (
+      !generatedYaml.includes(MOBILE_RELEASE_WORKFLOW) ||
+      !generatedYaml.includes(MOBILE_APP_PATH_VARIABLE)
+    ) {
       throw conflict(
         'MOBILE_TEMPLATES_MISSING',
         'This AlphaCI was built without the mobile release templates. Build its API image with TEMPLATE_REPO_REF=internal-v1.',
@@ -303,21 +399,32 @@ export class MobileBuildsService {
     ] as const) {
       await this.github.setActionsSecretStrict(token, owner, repo, name, value);
     }
-    await this.github.setActionsVariableStrict(
+    for (const [name, value] of [
+      ['ALPHACI_VALIDATE_URL', ALPHACI_VALIDATE_URL],
+      [MOBILE_APP_PATH_VARIABLE, app.path],
+    ] as const) {
+      await this.github.setActionsVariableStrict(
+        token,
+        owner,
+        repo,
+        name,
+        value,
+      );
+    }
+
+    const branchLeftOver = await this.github.branchExists(
       token,
       owner,
       repo,
-      'ALPHACI_VALIDATE_URL',
-      ALPHACI_VALIDATE_URL,
+      MOBILE_SETUP_BRANCH,
     );
-
     const commit = await this.github.commitFilesToNewBranch(
       token,
       row.repo_full_name,
       {
-        fromBranch: WORKING_BRANCH,
+        fromBranch: branchLeftOver ? MOBILE_SETUP_BRANCH : WORKING_BRANCH,
         newBranch: MOBILE_SETUP_BRANCH,
-        replaceExisting: true,
+        replaceExisting: branchLeftOver,
         message: 'ci: build the Android app with AlphaCI',
         files: [{ path: MOBILE_WORKFLOW_PATH, content: generatedYaml }],
       },
@@ -330,7 +437,7 @@ export class MobileBuildsService {
     }
     await this.projectsRepository.markMobilePipeline(row.id, {
       templateId,
-      projectTypeId: framework,
+      projectTypeId: app.framework,
       workflowPath: MOBILE_WORKFLOW_PATH,
       commitSha: commit.commitSha,
     });
@@ -342,7 +449,7 @@ export class MobileBuildsService {
         title: 'Build the Android app with AlphaCI',
         head: MOBILE_SETUP_BRANCH,
         base: WORKING_BRANCH,
-        body: setupPullRequestBody(framework),
+        body: setupPullRequestBody(app, otherWorkflows),
       },
     );
     return pullRequest.number;

@@ -2,6 +2,7 @@
 
 ## 2026-12-30
 
+- **Update**: [Mobile builds](operations/mobile-builds.md) describes choosing an app, and the check of an existing app before setup.
 - **Creation**: [Mobile builds](operations/mobile-builds.md) describes the Android builds on the project page, the setup pull request, and the setting that turns them on.
 
 ## 2026-12-29

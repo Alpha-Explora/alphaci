@@ -95,6 +95,8 @@ describe('PipelineTab', () => {
         setup,
         setupPullRequestNumber: null,
         canSetUp: true,
+        apps: [],
+        otherWorkflows: [],
         builds: [],
         latestRun: null,
       });

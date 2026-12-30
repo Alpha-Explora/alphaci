@@ -1,5 +1,6 @@
 import type {
   AppRole,
+  MobileApp,
   MobileBuild,
   MobileBuildBranch,
   MobileBuildRun,
@@ -57,6 +58,22 @@ export function hasMobilePipeline(
   mobile: MobileBuildsResponse | null,
 ): boolean {
   return Boolean(mobile?.framework) && mobile?.setup === 'ready';
+}
+
+export function appLabel(app: MobileApp): string {
+  const folder = app.path === '.' ? 'Main folder' : app.path;
+  return `${folder} (${frameworkLabel(app.framework)})`;
+}
+
+export function platformLabel(mobile: MobileBuildsResponse | null): string {
+  if (!mobile?.framework) return 'Android';
+  return mobile.apps.length > 1
+    ? `Android, ${String(mobile.apps.length)} apps`
+    : `Android, ${frameworkLabel(mobile.framework)}`;
+}
+
+export function workflowName(path: string): string {
+  return path.split('/').pop() ?? path;
 }
 
 export function mobileBuildRows(

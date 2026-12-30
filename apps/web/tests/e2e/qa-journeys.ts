@@ -5490,12 +5490,16 @@ async function developerSetsUpMobileBuilds({
   await openProjectTab(page, baseUrl, 'Overview');
   const card = page.getByRole('region', { name: 'Mobile builds' });
   await expectText(card, 'ANDROID_APPLICATION_ID', 'the settings to fill in');
+  await card.getByLabel('App to build').selectOption('hope-card');
+  await expectText(card, 'app.config.ts must read', 'what the app must change');
+  await expectText(card, 'mobile-pipeline-caller.yml', 'the other workflow');
   await card.getByRole('button', { name: 'Set up builds' }).click();
   await expectText(card, 'Pull request #12', 'the setup pull request');
-  await onlyCall(
+  const setup = await onlyCall(
     () => backend.callsTo('POST', /\/mobile-builds\/setup$/),
     'mobile setup',
   );
+  assert.deepEqual(setup.body, { appPath: 'hope-card' });
   await visible(
     card.getByRole('button', { name: 'Open pull request' }),
     'a way to the pull request',
@@ -6161,6 +6165,21 @@ const MOBILE_NOT_SET_UP: MobileBuildsResponse = {
   setup: 'missing',
   setupPullRequestNumber: null,
   canSetUp: true,
+  apps: [
+    {
+      path: 'damayan',
+      framework: 'expo',
+      problems: [],
+    },
+    {
+      path: 'hope-card',
+      framework: 'expo',
+      problems: [
+        'hope-card/app.config.ts must read ALPHACI_APPLICATION_ID, ALPHACI_VERSION_CODE, ALPHACI_VERSION_NAME.',
+      ],
+    },
+  ],
+  otherWorkflows: ['.github/workflows/mobile-pipeline-caller.yml'],
   builds: [],
   latestRun: null,
 };
@@ -6169,6 +6188,8 @@ const MOBILE_READY: MobileBuildsResponse = {
   ...MOBILE_NOT_SET_UP,
   setup: 'ready',
   canSetUp: false,
+  apps: [],
+  otherWorkflows: [],
   builds: [
     {
       branch: 'uat',

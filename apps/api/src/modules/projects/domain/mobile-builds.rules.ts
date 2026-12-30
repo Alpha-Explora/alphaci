@@ -1,4 +1,5 @@
 import type {
+  MobileApp,
   MobileBuild,
   MobileBuildBranch,
   MobileBuildRun,
@@ -11,6 +12,7 @@ import { z } from 'zod';
 export const MOBILE_WORKFLOW_PATH = '.github/workflows/alphaci-mobile.yml';
 export const MOBILE_SETUP_BRANCH = 'alphaci/mobile-builds';
 export const MOBILE_RELEASE_WORKFLOW = 'mobile-release-publish.yml';
+export const MOBILE_APP_PATH_VARIABLE = 'MOBILE_APP_PATH';
 
 export const MOBILE_TEMPLATES: Readonly<Record<MobileFramework, string>> = {
   expo: 'expo-service-pipeline',
@@ -42,7 +44,16 @@ export interface MobileWorkflowRun {
 }
 
 export function isMobileTemplate(templateId: string | null | undefined) {
-  return Object.values(MOBILE_TEMPLATES).some((id) => id === templateId);
+  return frameworkOfTemplate(templateId) !== null;
+}
+
+export function frameworkOfTemplate(
+  templateId: string | null | undefined,
+): MobileFramework | null {
+  if (templateId === MOBILE_TEMPLATES.expo) return 'expo';
+  return templateId === MOBILE_TEMPLATES['react-native']
+    ? 'react-native'
+    : null;
 }
 
 function isBuildBranch(value: string | undefined): value is MobileBuildBranch {
@@ -103,13 +114,20 @@ function runStatus(run: MobileWorkflowRun): MobileBuildRun['status'] {
   return run.conclusion === 'cancelled' ? 'cancelled' : 'failed';
 }
 
+function isReleaseRun(run: MobileWorkflowRun): boolean {
+  return isBuildBranch(run.headBranch) && RELEASE_EVENTS.includes(run.event);
+}
+
+export function hasMobileRun(runs: readonly MobileWorkflowRun[]): boolean {
+  return runs.some(
+    (run) => isReleaseRun(run) && run.workflowPath === MOBILE_WORKFLOW_PATH,
+  );
+}
+
 export function latestMobileRun(
   runs: readonly MobileWorkflowRun[],
 ): MobileBuildRun | null {
-  const candidates = runs.filter(
-    (run) =>
-      isBuildBranch(run.headBranch) && RELEASE_EVENTS.includes(run.event),
-  );
+  const candidates = runs.filter(isReleaseRun);
   const run =
     candidates.find((entry) => entry.workflowPath === MOBILE_WORKFLOW_PATH) ??
     candidates[0];
@@ -123,10 +141,30 @@ export function latestMobileRun(
   };
 }
 
-export function setupPullRequestBody(framework: MobileFramework): string {
+export function setupPullRequestBody(
+  app: MobileApp,
+  otherWorkflows: readonly string[],
+): string {
+  const where = app.path === '.' ? '' : ` in \`${app.path}\``;
   return [
-    `Adds the AlphaCI workflow that checks, builds and signs this ${framework === 'expo' ? 'Expo' : 'React Native'} app for Android.`,
+    `Adds the AlphaCI workflow that checks, builds and signs the ${app.framework === 'expo' ? 'Expo' : 'React Native'} app${where} for Android.`,
     '',
+    ...(app.problems.length > 0
+      ? [
+          'Change these in the app before the first APK. Without them the release fails:',
+          '',
+          ...app.problems.map((problem) => `- [ ] ${problem}`),
+          '',
+        ]
+      : []),
+    ...(otherWorkflows.length > 0
+      ? [
+          'These workflows also run mobile jobs. Remove or disable them, or both will run:',
+          '',
+          ...otherWorkflows.map((path) => `- \`${path}\``),
+          '',
+        ]
+      : []),
     'Checks run as soon as this is merged. Set these under Settings, Secrets and variables, Actions to get an APK:',
     '',
     '- Variable `ANDROID_APPLICATION_ID`, for example `com.company.app`',

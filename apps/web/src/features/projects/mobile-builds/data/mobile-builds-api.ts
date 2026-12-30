@@ -22,9 +22,13 @@ export const mobileBuildsApi = {
     );
   },
 
-  setUp(projectId: string): Promise<SetupMobileBuildsResponse> {
+  setUp(
+    projectId: string,
+    appPath: string,
+  ): Promise<SetupMobileBuildsResponse> {
     return request<SetupMobileBuildsResponse>(`${path(projectId)}/setup`, {
       method: 'POST',
+      body: JSON.stringify({ appPath }),
     });
   },
 };

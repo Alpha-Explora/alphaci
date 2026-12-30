@@ -15,7 +15,7 @@ export interface MobileBuildsViewModel {
   message: string | null;
   reload: () => void;
   download: (assetId: number) => Promise<void>;
-  setUp: () => Promise<void>;
+  setUp: (appPath: string) => Promise<void>;
 }
 
 function reason(error: unknown, fallback: string): string {
@@ -77,11 +77,11 @@ export function useMobileBuildsViewModel({
         setBusy(null);
       }
     },
-    setUp: async () => {
+    setUp: async (appPath) => {
       setBusy('setup');
       setMessage(null);
       try {
-        await mobileBuildsApi.setUp(projectId);
+        await mobileBuildsApi.setUp(projectId, appPath);
         setNonce((value) => value + 1);
       } catch (error) {
         setMessage(reason(error, 'Setup failed. Try again.'));
