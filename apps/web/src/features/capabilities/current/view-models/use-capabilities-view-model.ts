@@ -27,6 +27,7 @@ export interface CapabilitiesViewModel {
   projectSyncSnapshotsEnabled: boolean;
   workflowSettingsPreviewEnabled: boolean;
   workflowUpdatePrEnabled: boolean;
+  mobileBuildsEnabled: boolean;
   projectTargetManagementEnabled: boolean;
   ciRunTrackingEnabled: boolean;
   deploymentHistoryEnabled: boolean;

@@ -1,0 +1,55 @@
+import {
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
+import { SubscriptionGuard } from '#kernel/auth/subscription.guard';
+import {
+  CapabilityGuard,
+  RequiresCapability,
+} from '#kernel/composition/index.js';
+import { MobileBuildsService } from '../application/mobile-builds/mobile-builds.service';
+import { requireUserId } from './qa-request-context';
+
+@Controller('projects/:projectId/mobile-builds')
+@UseGuards(SessionAuthGuard, CapabilityGuard)
+@RequiresCapability('projects.mobile-builds')
+export class MobileBuildsController {
+  constructor(private readonly mobileBuilds: MobileBuildsService) {}
+
+  @Get()
+  list(@Req() req: Request, @Param('projectId') projectId: string) {
+    return this.mobileBuilds.list(projectId, this.caller(req));
+  }
+
+  @Get(':assetId/download-link')
+  downloadLink(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+    @Param('assetId', ParseIntPipe) assetId: number,
+  ) {
+    return this.mobileBuilds.downloadLink(projectId, assetId, this.caller(req));
+  }
+
+  @Post('setup')
+  @HttpCode(200)
+  @UseGuards(SubscriptionGuard)
+  setUp(@Req() req: Request, @Param('projectId') projectId: string) {
+    return this.mobileBuilds.setUp(projectId, this.caller(req));
+  }
+
+  private caller(req: Request) {
+    return {
+      userId: requireUserId(req),
+      oauthToken: req.session.githubAccessToken ?? null,
+    };
+  }
+}

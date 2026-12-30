@@ -7,6 +7,7 @@ import type {
   AuthMeResponse,
   CapabilitiesResponse,
   DeliveryProjectMember,
+  MobileBuildsResponse,
   ProjectAuditEventsResponse,
   ProjectCommitsResponse,
   ProjectOptionsResponse,
@@ -599,6 +600,7 @@ class QaMockBackend {
     return (this.repositoryShares.get(checklist.id) ?? []).includes(projectId);
   }
   automation: QaRunAutomationWire = defaultAutomation();
+  mobileBuilds: MobileBuildsResponse | null = null;
   readonly folders: FolderRow[] = seedFolders();
   moveConflictArmed = false;
   readonly expectedErrors: string[] = [];
@@ -1880,6 +1882,28 @@ class QaMockBackend {
         }),
       ],
       ['GET', /^\/capabilities$/, () => ({ body: this.capabilities() })],
+      [
+        'GET',
+        new RegExp(`^/projects/${P}/mobile-builds$`),
+        () => ({ body: this.mobileBuilds }),
+      ],
+      [
+        'GET',
+        new RegExp(`^/projects/${P}/mobile-builds/\\d+/download-link$`),
+        () => ({ body: { url: `${PREVIEW_ORIGIN}/storefront.apk` } }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/projects/${P}/mobile-builds/setup$`),
+        () => {
+          this.mobileBuilds = {
+            ...MOBILE_NOT_SET_UP,
+            setup: 'pull_request_open',
+            setupPullRequestNumber: 12,
+          };
+          return { body: { pullRequestNumber: 12 } };
+        },
+      ],
       ['GET', /^\/workspaces\/me$/, () => ({ body: this.workspacesMe() })],
       ['GET', /^\/groups$/, () => ({ body: [this.group()] })],
       [
@@ -2376,6 +2400,7 @@ class QaMockBackend {
       workflowSettingsPreview: { enabled: true },
       workflowUpdatePr: { enabled: true },
       qaChecklists: { enabled: qa },
+      mobileBuilds: { enabled: this.mobileBuilds !== null },
       projectTargetManagement: { enabled: true },
       ciRunTracking: {
         enabled: true,
@@ -5421,6 +5446,62 @@ function boardColumn(page: Page, name: string): Locator {
   return page.getByRole('region', { name, exact: true });
 }
 
+async function qaDownloadsMobileBuild({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openProjectTab(page, baseUrl, 'Overview');
+  const card = page.getByRole('region', { name: 'Mobile builds' });
+  const download = card.getByRole('button', { name: /^Download the UAT APK/ });
+  await visible(download, 'the UAT download on a phone');
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    'the phone page does not scroll sideways',
+  );
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expectText(card, 'No build yet', 'Production without a build');
+  assert.equal(
+    await card.getByText('Not connected').count(),
+    3,
+    'Google Play is not connected for any environment',
+  );
+  await neverShown(
+    backend,
+    card.getByRole('button', { name: 'Set up builds' }),
+    'Set up builds for QA',
+  );
+  await download.click();
+  await eventually(
+    'the APK address to open',
+    async () => page.url() === `${PREVIEW_ORIGIN}/storefront.apk`,
+  );
+}
+
+async function developerSetsUpMobileBuilds({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Overview');
+  const card = page.getByRole('region', { name: 'Mobile builds' });
+  await expectText(card, 'ANDROID_APPLICATION_ID', 'the settings to fill in');
+  await card.getByRole('button', { name: 'Set up builds' }).click();
+  await expectText(card, 'Pull request #12', 'the setup pull request');
+  await onlyCall(
+    () => backend.callsTo('POST', /\/mobile-builds\/setup$/),
+    'mobile setup',
+  );
+  await visible(
+    card.getByRole('button', { name: 'Open pull request' }),
+    'a way to the pull request',
+  );
+}
+
 async function groupRowsBy(page: Page, choice: string): Promise<void> {
   await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('button', { name: choice, exact: true }).click();
@@ -6053,7 +6134,66 @@ export const JOURNEYS: Journey[] = [
     backend: () => seedBoard('member'),
     run: developerChoosesName,
   },
+  {
+    id: 'aa',
+    title: 'QA Team: downloads the UAT APK, on a phone and on a desktop',
+    backend: () => {
+      const backend = new QaMockBackend('qa');
+      backend.mobileBuilds = MOBILE_READY;
+      return backend;
+    },
+    run: qaDownloadsMobileBuild,
+  },
+  {
+    id: 'ab',
+    title: 'Developer: sets up mobile builds through a pull request',
+    backend: () => {
+      const backend = new QaMockBackend('member');
+      backend.mobileBuilds = MOBILE_NOT_SET_UP;
+      return backend;
+    },
+    run: developerSetsUpMobileBuilds,
+  },
 ];
+
+const MOBILE_NOT_SET_UP: MobileBuildsResponse = {
+  framework: 'expo',
+  setup: 'missing',
+  setupPullRequestNumber: null,
+  canSetUp: true,
+  builds: [],
+  latestRun: null,
+};
+
+const MOBILE_READY: MobileBuildsResponse = {
+  ...MOBILE_NOT_SET_UP,
+  setup: 'ready',
+  canSetUp: false,
+  builds: [
+    {
+      branch: 'uat',
+      versionName: '1.0.0',
+      versionCode: 201,
+      assetId: 42,
+      sizeBytes: 76_546_048,
+      publishedAt: ago(3 * 60 * MINUTE),
+    },
+    {
+      branch: 'dev',
+      versionName: '1.1.0',
+      versionCode: 214,
+      assetId: 43,
+      sizeBytes: 76_546_048,
+      publishedAt: ago(40 * MINUTE),
+    },
+  ],
+  latestRun: {
+    branch: 'dev',
+    status: 'passed',
+    startedAt: ago(75 * MINUTE),
+    finishedAt: ago(40 * MINUTE),
+  },
+};
 
 const HOSTED_PROVIDER_CAPABILITIES = {
   envVars: true,

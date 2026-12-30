@@ -40,6 +40,7 @@ export interface CapabilitiesResponse<
   };
   workflowSettingsPreview: CapabilityToggle;
   workflowUpdatePr: CapabilityToggle;
+  mobileBuilds: CapabilityToggle;
   qaChecklists: CapabilityToggle;
   projectTargetManagement: CapabilityToggle;
   ciRunTracking: CapabilityToggle & {

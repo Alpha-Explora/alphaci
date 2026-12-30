@@ -39,6 +39,7 @@ describe('frontend build profile resolver', () => {
       'runtime.air-gap-packaging',
       'runtime.customer-isolation',
       'runtime.client-composition',
+      'projects.mobile-builds',
       'pipelines.github-enterprise-server',
     ]);
     expect(first.excludedFeatureBarrels).toEqual([

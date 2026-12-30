@@ -57,6 +57,8 @@ import { PullRequestReviewsController } from './api/pull-request-reviews.control
 import { DevLeadReviewQueueService } from './application/workspace/dev-lead-review-queue.service';
 import { DevLeadReviewService } from './application/workspace/dev-lead-review.service';
 import { BrowserTestsService } from './application/workspace/browser-tests.service';
+import { MobileBuildsController } from './api/mobile-builds.controller';
+import { MobileBuildsService } from './application/mobile-builds/mobile-builds.service';
 import { ProjectVisualController } from './api/project-visual.controller';
 import { ProjectVisualService } from './application/visual/project-visual.service';
 import { ProjectPlaywrightLiveController } from './api/project-playwright-live.controller';
@@ -97,6 +99,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     ProjectWorkspaceController,
     PullRequestReviewsController,
     ProjectVisualController,
+    MobileBuildsController,
     ProjectPlaywrightLiveController,
     ProjectFolderController,
     ProjectActivityController,
@@ -128,6 +131,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     DevLeadReviewQueueService,
     BrowserTestsService,
     ProjectVisualService,
+    MobileBuildsService,
     ProjectPlaywrightLiveService,
     ProjectGithubTokenResolver,
     ProjectGithubActivityService,

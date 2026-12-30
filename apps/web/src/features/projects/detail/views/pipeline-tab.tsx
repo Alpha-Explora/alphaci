@@ -3,6 +3,7 @@
 import './pipeline-tab.css';
 
 import type { ProvisionedProject } from '@/features/projects';
+import { isMobileTemplate } from '@/features/projects/mobile-builds';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { RunsTab } from './runs-tab';
 import { WorkflowTab } from './workflow-tab';
@@ -34,6 +35,8 @@ export function PipelineTab({
   dangerZone?: React.ReactNode;
 }>) {
   if (project.status === 'connected') return <PipelineNotSetUp />;
+  const configurable =
+    vm.pipelineConfigurationAvailable && !isMobileTemplate(project.templateId);
   return (
     <div
       role="tabpanel"
@@ -41,7 +44,7 @@ export function PipelineTab({
       aria-labelledby="project-detail-tab-pipeline"
       className="pipeline-tab"
     >
-      {vm.pipelineConfigurationAvailable && (
+      {configurable && (
         <div
           className="pipeline-tab__views"
           role="group"
@@ -63,7 +66,7 @@ export function PipelineTab({
           </button>
         </div>
       )}
-      {vm.pipelineView === 'configuration' ? (
+      {configurable && vm.pipelineView === 'configuration' ? (
         <>
           <div className="pipeline-tab__head">
             <h2 className="pipeline-tab__name">Workflows</h2>

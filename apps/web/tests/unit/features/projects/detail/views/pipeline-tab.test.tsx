@@ -29,21 +29,43 @@ let root: Root | null = null;
 function Harness({
   initial,
   available,
-}: Readonly<{ initial: PipelineView; available: boolean }>) {
+  templateId,
+}: Readonly<{
+  initial: PipelineView;
+  available: boolean;
+  templateId?: string;
+}>) {
   const [pipelineView, setPipelineView] = useState(initial);
   const vm = {
     pipelineView,
     setPipelineView,
     pipelineConfigurationAvailable: available,
   } as unknown as ProjectDetailTabsViewModel;
-  return <PipelineTab project={PROJECT} vm={vm} />;
+  return (
+    <PipelineTab
+      project={{ ...PROJECT, templateId } as ProvisionedProject}
+      vm={vm}
+    />
+  );
 }
 
-function render(initial: PipelineView = 'runs', available = true): HTMLElement {
+function render(
+  initial: PipelineView = 'runs',
+  available = true,
+  templateId?: string,
+): HTMLElement {
   const container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
-  act(() => root!.render(<Harness initial={initial} available={available} />));
+  act(() =>
+    root!.render(
+      <Harness
+        initial={initial}
+        available={available}
+        templateId={templateId}
+      />,
+    ),
+  );
   return container;
 }
 
@@ -91,6 +113,12 @@ describe('PipelineTab', () => {
     const container = render('runs', false);
     expect(container.querySelector('[role="tablist"]')).toBeNull();
     expect(container.querySelector('.pipeline-tab__head')).toBeNull();
+    expect(container.querySelector('button')).toBeNull();
+    expect(shownView(container)).toBe('runs');
+  });
+
+  it('keeps a mobile pipeline on its runs, even from a #workflow link', () => {
+    const container = render('configuration', true, 'expo-service-pipeline');
     expect(container.querySelector('button')).toBeNull();
     expect(shownView(container)).toBe('runs');
   });

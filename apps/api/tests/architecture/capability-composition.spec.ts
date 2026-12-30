@@ -26,7 +26,7 @@ describe('capability composition architecture', () => {
     expect(
       existsSync(resolve(repositoryRoot, 'docs/capabilities/registry.ts')),
     ).toBe(false);
-    expect(CAPABILITIES).toHaveLength(34);
+    expect(CAPABILITIES).toHaveLength(35);
     expect(Object.keys(PACK_MANIFESTS)).toEqual(['saas', 'edu', 'enterprise']);
   });
 

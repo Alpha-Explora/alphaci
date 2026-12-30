@@ -30,6 +30,12 @@ const EXPECTED_RESOLVED_KEYS = [
   'pipelines.ci-run-tracking',
 ] as const;
 
+const EXPECTED_ENTERPRISE_KEYS = [
+  ...EXPECTED_RESOLVED_KEYS.slice(0, -1),
+  'projects.mobile-builds',
+  ...EXPECTED_RESOLVED_KEYS.slice(-1),
+] as const;
+
 function allEnabledConfig(
   profile: 'hosted' | 'enterprise',
   edition: 'saas' | 'edu' | 'enterprise',
@@ -46,6 +52,7 @@ function allEnabledConfig(
     projectSyncSnapshots: { enabled: true },
     workflowSettingsPreview: { enabled: true },
     workflowUpdatePr: { enabled: true },
+    mobileBuilds: { enabled: true },
     projectTargetManagement: { enabled: true },
     ciRunTracking: { enabled: true },
     usageQuotas: { enabled: true },
@@ -134,15 +141,18 @@ describe('build profiles', () => {
   });
 
   it.each([
-    ['hosted', 'saas'],
-    ['hosted', 'edu'],
-    ['enterprise', 'enterprise'],
-  ] as const)('resolves the expected key set for %s/%s', (profile, edition) => {
-    const resolved = resolveCapabilities({
-      manifest: PACK_MANIFESTS[edition],
-      config: allEnabledConfig(profile, edition),
-    });
+    ['hosted', 'saas', EXPECTED_RESOLVED_KEYS],
+    ['hosted', 'edu', EXPECTED_RESOLVED_KEYS],
+    ['enterprise', 'enterprise', EXPECTED_ENTERPRISE_KEYS],
+  ] as const)(
+    'resolves the expected key set for %s/%s',
+    (profile, edition, expected) => {
+      const resolved = resolveCapabilities({
+        manifest: PACK_MANIFESTS[edition],
+        config: allEnabledConfig(profile, edition),
+      });
 
-    expect([...resolved]).toEqual(EXPECTED_RESOLVED_KEYS);
-  });
+      expect([...resolved]).toEqual(expected);
+    },
+  );
 });

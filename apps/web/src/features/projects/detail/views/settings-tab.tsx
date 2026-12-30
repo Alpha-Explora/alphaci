@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { isMobileTemplate } from '@/features/projects/mobile-builds';
 import type { ProvisionedProject } from '@/features/projects';
 import type { AppRole } from '@/shared/api/contracts';
 import { configuredOrNot } from '../model/project-detail-tab-rules';
@@ -50,7 +51,8 @@ export function SettingsTab({
           <dd>{configuredOrNot(project.repoShape)}</dd>
         </div>
       </dl>
-      {project.status === 'connected' ? null : (
+      {project.status === 'connected' ||
+      isMobileTemplate(project.templateId) ? null : (
         <div style={{ marginTop: '1.25rem' }}>
           <ProjectDriftPanel
             projectId={project.id}

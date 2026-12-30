@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-30
+
+- **Creation**: [Mobile builds](operations/mobile-builds.md) describes the Android builds on the project page, the setup pull request, and the setting that turns them on.
+
 ## 2026-12-29
 
 - **Update**: [Workspace member notifications](operations/workspace-member-notifications.md) describes how a page that reconnects says which list it holds.

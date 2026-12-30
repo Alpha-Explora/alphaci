@@ -67,12 +67,13 @@ This table lists every current catalog capability in package order. Status is de
 | `projects.target-management` | `available` | Project target management composition with Runtime. Frontend surface: `/projects/[projectId]`. Configuration: projectTargetManagement.enabled. |
 | `projects.qa-checklists` | `configuration-gated` | QA checklist definitions and sharing, requirements, test cases, QA runs, sign-off, and evidence; governed acceptance, iteration start, and merge actions require release-governance. Frontend surface: `/projects/[projectId]`, `/teams`. Configuration: qaChecklists.enabled. |
 | `projects.release-governance` | `configuration-gated` | PO acceptance, controlled production merges, and starting the next project iteration. Frontend surface: `/projects/[projectId]`. Configuration: releaseGovernance.enabled; existing QA and workflow safety gates remain mandatory. |
+| `projects.mobile-builds` | `not-applicable` | Not part of this pack composition. |
 | `pipelines.ci-run-tracking` | `configuration-gated` | CI run report ingestion and tracking. Frontend surface: `/runs`, `/projects/[projectId]`. Configuration: ciRunTracking.enabled. |
 | `pipelines.github-enterprise-server` | `not-applicable` | Not part of this pack composition. |
 
 ## Build and exclusion
 
-- Excluded capability keys: 7
+- Excluded capability keys: 8
 - The build resolver aliases any excluded feature barrel to a `notFound()` stub. Route names may remain in the build manifest; implementation code is the excluded unit.
 
 ## Deployment scope

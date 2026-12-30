@@ -98,6 +98,9 @@ export interface AppConfig {
   workflowSettingsPreview: {
     enabled: boolean;
   };
+  mobileBuilds: {
+    enabled: boolean;
+  };
   workflowUpdatePr: {
     enabled: boolean;
   };

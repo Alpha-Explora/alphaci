@@ -59,6 +59,7 @@ import { GithubBranchesClient } from './github-branches.client';
 import { GithubOrganizationClient } from './github-organization.client';
 import { GithubPullRequestsClient } from './github-pull-requests.client';
 import { GithubRepositoriesClient } from './github-repositories.client';
+import { GithubReleasesClient } from './github-releases.client';
 import { GithubWorkflowRunsClient } from './github-workflow-runs.client';
 
 export {
@@ -88,6 +89,7 @@ export class GithubService
   private readonly pullRequests: GithubPullRequestsClient;
   private readonly actionsConfig: GithubActionsConfigClient;
   private readonly workflowRuns: GithubWorkflowRunsClient;
+  private readonly releases: GithubReleasesClient;
   private readonly activity: GithubActivityClient;
   private readonly repoFiles: GithubRepoFilesClient;
   private readonly installationLinker: GithubInstallationLinker;
@@ -139,6 +141,7 @@ export class GithubService
       this.tokens,
     );
     this.workflowRuns = new GithubWorkflowRunsClient(this.http, this.tokens);
+    this.releases = new GithubReleasesClient(this.http);
     this.activity = new GithubActivityClient(this.http);
     this.repoFiles = new GithubRepoFilesClient(this.http);
     this.installationLinker = new GithubInstallationLinker({
@@ -777,6 +780,24 @@ export class GithubService
     >
   ): ReturnType<GithubActionsConfigClient['ensureDeploymentEnvironment']> {
     return this.actionsConfig.ensureDeploymentEnvironment(...args);
+  }
+
+  listReleases(
+    ...args: Parameters<GithubReleasesClient['listReleases']>
+  ): ReturnType<GithubReleasesClient['listReleases']> {
+    return this.releases.listReleases(...args);
+  }
+
+  getLatestRelease(
+    ...args: Parameters<GithubReleasesClient['getLatestRelease']>
+  ): ReturnType<GithubReleasesClient['getLatestRelease']> {
+    return this.releases.getLatestRelease(...args);
+  }
+
+  releaseAssetUrl(
+    ...args: Parameters<GithubReleasesClient['releaseAssetUrl']>
+  ): ReturnType<GithubReleasesClient['releaseAssetUrl']> {
+    return this.releases.releaseAssetUrl(...args);
   }
 
   listWorkflowRuns(

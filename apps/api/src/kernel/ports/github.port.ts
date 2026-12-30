@@ -523,6 +523,28 @@ export interface GithubActivityPort {
   ): Promise<GitHubPullRequestHeadline | null>;
 }
 
+export interface GitHubRelease {
+  tagName: string;
+  publishedAt: string | null;
+  assets: Array<{ id: number; name: string; size: number }>;
+}
+
+export interface GithubReleasesPort {
+  listReleases(
+    accessToken: string,
+    repoFullName: string,
+  ): Promise<GitHubRelease[]>;
+  getLatestRelease(
+    accessToken: string,
+    repoFullName: string,
+  ): Promise<GitHubRelease | null>;
+  releaseAssetUrl(
+    accessToken: string,
+    repoFullName: string,
+    assetId: number,
+  ): Promise<string | null>;
+}
+
 export interface GithubProjectPort
   extends
     GithubRepositoriesPort,
@@ -530,6 +552,7 @@ export interface GithubProjectPort
     GithubBranchesPort,
     GithubPullRequestsPort,
     GithubActionsPort,
+    GithubReleasesPort,
     GithubGovernancePort,
     GithubActivityPort {}
 
