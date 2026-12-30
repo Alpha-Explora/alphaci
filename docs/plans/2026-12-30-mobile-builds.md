@@ -32,7 +32,8 @@ A **Mobile builds** card on Overview, the one tab every role can open. For a mob
 - For those types, register the project and open a pull request with the mobile template. Do not commit the staged web pipeline.
 - Install `CI_TOKEN` and `ALPHACI_VALIDATE_URL`, which the template's access check needs.
 - List what the Developer still has to set: app ID, API addresses and signing key.
-- Build the internal API image with `TEMPLATE_REPO_REF=internal-v1` and set `CENTRAL_WORKFLOW_REF=internal-v1`. The `v1` templates have no signed release.
+- Build the internal API image with `TEMPLATE_REPO_REF=internal-v1`, because the `v1` mobile templates have no signed release. Only the two mobile templates differ between the refs today.
+- Leave `CENTRAL_WORKFLOW_REF` on `v1`. The mobile templates name `internal-v1` themselves, so web and API pipelines do not move.
 
 ### 2. API
 
@@ -63,5 +64,5 @@ A **Mobile builds** card on Overview, the one tab every role can open. For a mob
 
 ## Risks
 
-- Moving the internal instance to `internal-v1` affects every new internal project, so that branch must keep receiving updates from `main`.
+- The internal image takes its whole template catalog from `internal-v1`, so that branch must keep receiving updates from `main`.
 - The GitHub App must be installed on the app's repository.
