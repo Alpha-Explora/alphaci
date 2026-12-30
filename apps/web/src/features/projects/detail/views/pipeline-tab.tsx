@@ -3,7 +3,10 @@
 import './pipeline-tab.css';
 
 import type { ProvisionedProject } from '@/features/projects';
-import { isMobileTemplate } from '@/features/projects/mobile-builds';
+import {
+  isMobileTemplate,
+  MobileBuildsGate,
+} from '@/features/projects/mobile-builds';
 import type { ProjectDetailTabsViewModel } from '../view-models/use-project-detail-tabs-view-model';
 import { RunsTab } from './runs-tab';
 import { WorkflowTab } from './workflow-tab';
@@ -25,18 +28,42 @@ function PipelineNotSetUp() {
   );
 }
 
-export function PipelineTab({
-  project,
-  vm,
-  dangerZone,
-}: Readonly<{
+interface PipelineTabProps {
   project: ProvisionedProject;
   vm: ProjectDetailTabsViewModel;
   dangerZone?: React.ReactNode;
-}>) {
-  if (project.status === 'connected') return <PipelineNotSetUp />;
-  const configurable =
-    vm.pipelineConfigurationAvailable && !isMobileTemplate(project.templateId);
+}
+
+export function PipelineTab(props: Readonly<PipelineTabProps>) {
+  const { project, vm } = props;
+  if (project.status === 'connected') {
+    return (
+      <MobileBuildsGate
+        projectId={project.id}
+        enabled={vm.mobileBuildsEnabled}
+        fallback={<PipelineNotSetUp />}
+      >
+        <PipelinePanel {...props} configurable={false} />
+      </MobileBuildsGate>
+    );
+  }
+  return (
+    <PipelinePanel
+      {...props}
+      configurable={
+        vm.pipelineConfigurationAvailable &&
+        !isMobileTemplate(project.templateId)
+      }
+    />
+  );
+}
+
+function PipelinePanel({
+  project,
+  vm,
+  dangerZone,
+  configurable,
+}: Readonly<PipelineTabProps & { configurable: boolean }>) {
   return (
     <div
       role="tabpanel"

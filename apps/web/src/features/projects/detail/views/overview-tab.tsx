@@ -36,12 +36,21 @@ export function OverviewTab({
         gap: '1rem',
       }}
     >
-      <ProjectBadges status={project.status} external={external} />
       <MobileBuildsPanel
         projectId={project.id}
         templateId={project.templateId}
         enabled={vm.mobileBuildsEnabled}
         appRole={vm.appRole}
+        badges={(hasPipeline) => (
+          <ProjectBadges
+            status={
+              hasPipeline && project.status === 'connected'
+                ? 'provisioned'
+                : project.status
+            }
+            external={external}
+          />
+        )}
         clone={
           <CloneCard
             repoFullName={project.repoFullName}

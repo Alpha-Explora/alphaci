@@ -75,6 +75,7 @@ async function show({
         templateId={templateId}
         enabled={enabled}
         appRole={appRole}
+        badges={(hasPipeline) => (hasPipeline ? null : <i>no pipeline</i>)}
         clone={<p>clone</p>}
         webOverview={<p>web overview</p>}
         onOpenPullRequest={onOpenPullRequest}
@@ -96,17 +97,17 @@ describe('MobileBuildsPanel', () => {
       enabled: false,
       templateId: 'expo-service-pipeline',
     });
-    expect(container.textContent).toBe('web overview');
+    expect(container.textContent).toBe('no pipelineweb overview');
     expect(api.list).not.toHaveBeenCalled();
   });
 
   it('leaves the web overview alone for other apps and failed reads', async () => {
     api.list.mockResolvedValue({ ...READY, framework: null, builds: [] });
-    expect((await show()).textContent).toBe('web overview');
+    expect((await show()).textContent).toBe('no pipelineweb overview');
     act(() => root?.unmount());
 
     api.list.mockRejectedValue(new Error('offline'));
-    expect((await show()).textContent).toBe('web overview');
+    expect((await show()).textContent).toBe('no pipelineweb overview');
   });
 
   it('lists every environment, with Google Play not connected', async () => {
@@ -123,6 +124,7 @@ describe('MobileBuildsPanel', () => {
     for (const row of rows) expect(row).toContain('Not connected');
     expect(container.textContent).toContain('clone');
     expect(container.textContent).not.toContain('web overview');
+    expect(container.textContent).not.toContain('no pipeline');
   });
 
   it('asks for the download link of the chosen build and shows a refusal', async () => {
@@ -164,6 +166,7 @@ describe('MobileBuildsPanel', () => {
     api.list.mockResolvedValue({ ...MISSING, canSetUp: false });
     const container = await show();
     expect(button(container, 'Set up builds')).toBeUndefined();
+    expect(container.textContent).toContain('no pipeline');
     expect(container.textContent).toContain(
       'A Developer or admin can set it up',
     );
