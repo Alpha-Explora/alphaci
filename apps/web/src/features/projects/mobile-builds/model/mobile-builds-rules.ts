@@ -3,6 +3,7 @@ import type {
   MobileBuild,
   MobileBuildBranch,
   MobileBuildRun,
+  MobileBuildsResponse,
   MobileFramework,
 } from '@/shared/api/contracts';
 
@@ -50,6 +51,12 @@ export function isMobileTemplate(
 
 export function frameworkLabel(framework: MobileFramework): string {
   return framework === 'expo' ? 'Expo' : 'React Native';
+}
+
+export function hasMobilePipeline(
+  mobile: MobileBuildsResponse | null,
+): boolean {
+  return Boolean(mobile?.framework) && mobile?.setup === 'ready';
 }
 
 export function mobileBuildRows(

@@ -42,6 +42,8 @@ Everyone who can open the project can download its APKs, without a GitHub accoun
 
 Keep a backup of the signing key. An APK signed with another key cannot update an installed one.
 
+A repository that already saves signed APKs with its own workflow needs only the import. Its builds and runs show at once, although AlphaCI added no pipeline.
+
 The web and API pipeline tools answer `409 MOBILE_PIPELINE` for these repositories, and Pipeline shows only the runs.
 
 ## API

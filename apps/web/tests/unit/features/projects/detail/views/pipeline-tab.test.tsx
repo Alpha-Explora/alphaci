@@ -2,6 +2,7 @@ import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { PipelineTab } from '../../../../../../src/features/projects/detail/views/pipeline-tab';
+import { mobileBuildsApi } from '../../../../../../src/features/projects/mobile-builds/data/mobile-builds-api';
 import type { PipelineView } from '../../../../../../src/features/projects/detail/model/project-detail-tab-rules';
 import type { ProjectDetailTabsViewModel } from '../../../../../../src/features/projects/detail/view-models/use-project-detail-tabs-view-model';
 import type { ProvisionedProject } from '../../../../../../src/shared/api/contracts';
@@ -82,6 +83,45 @@ afterEach(() => {
 });
 
 describe('PipelineTab', () => {
+  it.each([
+    ['ready', true, 'runs', false],
+    ['missing', true, null, true],
+    ['ready', false, null, true],
+  ] as const)(
+    'an imported repository with mobile builds %s (feature on: %s) shows %s',
+    async (setup, mobileBuildsEnabled, view, notSetUp) => {
+      jest.spyOn(mobileBuildsApi, 'list').mockResolvedValue({
+        framework: 'expo',
+        setup,
+        setupPullRequestNumber: null,
+        canSetUp: true,
+        builds: [],
+        latestRun: null,
+      });
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () => {
+        root!.render(
+          <PipelineTab
+            project={{ ...PROJECT, status: 'connected' }}
+            vm={
+              {
+                pipelineView: 'configuration',
+                pipelineConfigurationAvailable: true,
+                mobileBuildsEnabled,
+              } as unknown as ProjectDetailTabsViewModel
+            }
+          />,
+        );
+      });
+      expect(shownView(container)).toBe(view);
+      expect(container.textContent?.includes('Pipeline not set up')).toBe(
+        notSetUp,
+      );
+    },
+  );
+
   it('opens the runs list and lets users switch to Configuration', () => {
     const container = render();
     const panel = container.querySelector('#project-detail-panel-pipeline')!;
