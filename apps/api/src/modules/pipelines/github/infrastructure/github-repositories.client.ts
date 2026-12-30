@@ -42,11 +42,22 @@ interface InstallationRepositoryResponse {
   language: string | null;
   default_branch: string;
   html_url: string;
+  created_at: string;
   pushed_at: string | null;
 }
 
 const REPOSITORIES_PER_PAGE = 100;
 const MAX_REPOSITORY_PAGES = 5;
+const CREATION_MS = 2_000;
+
+function isEmptyRepository(repository: InstallationRepositoryResponse) {
+  if (repository.size > 0) return false;
+  if (!repository.pushed_at) return true;
+  return (
+    Date.parse(repository.pushed_at) - Date.parse(repository.created_at) <=
+    CREATION_MS
+  );
+}
 const READ_PERMISSIONS: ReadonlySet<string> = new Set([
   'read',
   'write',
@@ -119,7 +130,7 @@ export class GithubRepositoriesClient {
           name: repository.name,
           private: repository.private,
           archived: repository.archived,
-          empty: repository.size === 0,
+          empty: isEmptyRepository(repository),
           language: repository.language,
           defaultBranch: repository.default_branch,
           htmlUrl: repository.html_url,
