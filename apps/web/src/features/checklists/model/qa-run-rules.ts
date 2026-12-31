@@ -229,10 +229,13 @@ export function signoffBlockedReason(run: SignoffItems): string | null {
   return `${plural(open, 'item is', 'items are')} failed or blocked. Sign off once QA has verified the ${open === 1 ? 'fix' : 'fixes'}.`;
 }
 
-export function signoffEligibility(run: SignoffItems): VerdictEligibility[] {
+export function signoffEligibility(
+  run: SignoffItems,
+  approvalHold: string | null = null,
+): VerdictEligibility[] {
   const blocked = signoffBlockedReason(run);
   const reasons: Record<QaVerdict, string | null> = {
-    APPROVED: blocked ?? approvedReason(run.items),
+    APPROVED: blocked ?? approvedReason(run.items) ?? approvalHold,
     CONDITIONAL: blocked ?? conditionalReason(run.items),
     REJECTED: blocked,
   };
@@ -243,10 +246,13 @@ export function signoffEligibility(run: SignoffItems): VerdictEligibility[] {
   }));
 }
 
-export function defaultVerdict(run: SignoffItems): QaVerdict {
+export function defaultVerdict(
+  run: SignoffItems,
+  approvalHold: string | null = null,
+): QaVerdict {
   return (
-    signoffEligibility(run).find((entry) => entry.allowed)?.verdict ??
-    'REJECTED'
+    signoffEligibility(run, approvalHold).find((entry) => entry.allowed)
+      ?.verdict ?? 'REJECTED'
   );
 }
 
@@ -254,8 +260,9 @@ export function signoffError(
   run: SignoffItems,
   verdict: QaVerdict,
   conditions: string,
+  approvalHold: string | null = null,
 ): string | null {
-  const entry = signoffEligibility(run).find(
+  const entry = signoffEligibility(run, approvalHold).find(
     (candidate) => candidate.verdict === verdict,
   );
   if (entry && !entry.allowed) return entry.reason;

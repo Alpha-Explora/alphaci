@@ -7,6 +7,7 @@ import type {
   AuthMeResponse,
   CapabilitiesResponse,
   DeliveryProjectMember,
+  QaMobileAppsResponse,
   MobileBuildsResponse,
   ProjectAuditEventsResponse,
   ProjectCommitsResponse,
@@ -601,6 +602,8 @@ class QaMockBackend {
   }
   automation: QaRunAutomationWire = defaultAutomation();
   mobileBuilds: MobileBuildsResponse | null = null;
+  mobileApps: QaMobileAppsResponse = { apps: [], approvalHold: null };
+  hasWebsite = true;
   readonly folders: FolderRow[] = seedFolders();
   moveConflictArmed = false;
   readonly expectedErrors: string[] = [];
@@ -2095,7 +2098,11 @@ class QaMockBackend {
       [
         'GET',
         new RegExp(`^/projects/${P}/previews$`),
-        (m) => ({ body: this.previews(m[1]) }),
+        (m) => ({
+          body: this.hasWebsite
+            ? this.previews(m[1])
+            : { ...this.previews(m[1]), branches: [] },
+        }),
       ],
       [
         'GET',
@@ -2151,6 +2158,11 @@ class QaMockBackend {
         'GET',
         new RegExp(`^/delivery-projects/${P}/qa/my-items$`),
         (m) => this.projectMyItems(m[1]),
+      ],
+      [
+        'GET',
+        new RegExp(`^/delivery-projects/${P}/mobile-apps$`),
+        () => ({ body: this.mobileApps }),
       ],
       [
         'GET',
@@ -5490,6 +5502,119 @@ async function qaDownloadsMobileBuild({
   );
 }
 
+function mobileAppUnderTest(state: 'ready' | 'building'): QaMobileAppsResponse {
+  const build = MOBILE_READY.builds[0];
+  return {
+    apps: [
+      {
+        projectId: PROJECT_ID,
+        repoFullName: 'tone/storefront-mobile',
+        commitSha: UAT_SHA,
+        state,
+        build: {
+          ...build,
+          commitSha: state === 'ready' ? UAT_SHA : 'e'.repeat(40),
+        },
+      },
+    ],
+    approvalHold:
+      state === 'ready'
+        ? null
+        : 'The APK of storefront-mobile is still building. Approve once it is ready.',
+  };
+}
+
+function seedMobileQa(state: 'ready' | 'building'): QaMockBackend {
+  const backend = new QaMockBackend('qa');
+  backend.mobileBuilds = MOBILE_READY;
+  backend.mobileApps = mobileAppUnderTest(state);
+  backend.seedRequirement(STOREFRONT_FOLDER, {
+    kind: 'functional',
+    name: FEATURE.name,
+    items: FEATURE.stories.map((title) => ({ title, progress: 'done' })),
+  });
+  return backend;
+}
+
+async function qaTestsMobileApp({ page, backend, baseUrl }: JourneyContext) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openProjectTab(page, baseUrl, 'QA Studio');
+  const apps = page.getByRole('region', { name: 'Mobile apps under test' });
+  await expectText(apps, 'A newer build is running', 'the older APK');
+  await page.getByRole('button', { name: 'Start QA testing' }).click();
+  for (const position of [1, 2])
+    await page
+      .getByRole('combobox', { name: `Verification of item ${position}` })
+      .selectOption('passed');
+  await expectText(
+    page.locator('.qa-studio__run'),
+    '2/2 passed',
+    'both stories passed',
+  );
+  const box = async (selector: string) => {
+    const found = await page.locator(selector).boundingBox();
+    assert.ok(found, `${selector} is drawn`);
+    return found;
+  };
+  const card = await box('.qa-app');
+  assert.ok(
+    (await box('.qa-studio__run')).y >= card.y + card.height,
+    'the checklist follows under the build on a phone',
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    'the phone page does not scroll sideways',
+  );
+  await shot(page, 'ac-phone-building');
+
+  const dialog = page.getByRole('dialog', { name: 'Sign off this run' });
+  const approved = dialog.getByRole('radio', { name: /Approved/ });
+  await page.getByRole('button', { name: 'Sign off', exact: true }).click();
+  await expectText(dialog, 'is still building', 'why approval waits');
+  assert.ok(await approved.isDisabled(), 'Approved waits for the APK');
+
+  backend.mobileApps = mobileAppUnderTest('ready');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openProjectTab(page, baseUrl, 'QA Studio');
+  await expectText(apps, 'This is the build you are testing', 'the new APK');
+  await visible(
+    page.getByRole('img', { name: 'QR code of this page' }),
+    'the QR code on a desktop',
+  );
+  assert.ok(
+    (await box('.qa-studio__run')).x > (await box('.qa-app')).x,
+    'the checklist is beside the build on a desktop',
+  );
+  await shot(page, 'ac-desktop-ready');
+  await page.getByRole('button', { name: 'Sign off', exact: true }).click();
+  await approved.check();
+  await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
+  await visible(page.locator('.qa-signoff-banner'), 'the signed-off banner');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot(page, 'ac-phone-ready');
+
+  await apps.getByRole('button', { name: /^Download APK of/ }).click();
+  await eventually(
+    'the APK address to open',
+    async () => page.url() === `${PREVIEW_ORIGIN}/storefront.apk`,
+  );
+}
+
+async function qaSwitchesToMobileApp({ page, baseUrl }: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'QA Studio');
+  const choice = page.getByRole('group', { name: 'What to test' });
+  const apps = page.getByRole('region', { name: 'Mobile apps under test' });
+  await visible(choice, 'the choice of what to test');
+  await absent(apps, 'the mobile app before it is chosen');
+  await choice.getByRole('button', { name: 'Mobile app' }).click();
+  await visible(apps, 'the mobile app');
+  await shot(page, 'ad-mobile-app');
+  await choice.getByRole('button', { name: 'Website' }).click();
+  await absent(apps, 'the mobile app after the website is chosen');
+}
+
 async function developerSetsUpMobileBuilds({
   page,
   backend,
@@ -6176,6 +6301,22 @@ export const JOURNEYS: Journey[] = [
     },
     run: developerSetsUpMobileBuilds,
   },
+  {
+    id: 'ac',
+    title: 'QA Team: tests the UAT APK, and approves once it matches',
+    backend: () => {
+      const backend = seedMobileQa('building');
+      backend.hasWebsite = false;
+      return backend;
+    },
+    run: qaTestsMobileApp,
+  },
+  {
+    id: 'ad',
+    title: 'QA Team: switches between the website and the mobile app',
+    backend: () => seedMobileQa('ready'),
+    run: qaSwitchesToMobileApp,
+  },
 ];
 
 const MOBILE_NOT_SET_UP: MobileBuildsResponse = {
@@ -6220,6 +6361,7 @@ const MOBILE_READY: MobileBuildsResponse = {
   builds: [
     {
       branch: 'uat',
+      commitSha: UAT_SHA,
       versionName: '1.0.0',
       versionCode: 201,
       assetId: 42,
@@ -6228,6 +6370,7 @@ const MOBILE_READY: MobileBuildsResponse = {
     },
     {
       branch: 'dev',
+      commitSha: 'd'.repeat(40),
       versionName: '1.1.0',
       versionCode: 214,
       assetId: 43,

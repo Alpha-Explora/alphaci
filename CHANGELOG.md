@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **QA Studio:** Mobile projects show the UAT APK to download, with a QR code for the phone, in QA Studio and PO Studio. Approval waits until the APK matches the version under test.
 - **Projects:** Mobile setup lets you choose the branch `dev` starts from, and finds a broken lockfile and packages the security check would refuse. Apps can have their own settings for each branch in `MOBILE_ENV_DEV`, `MOBILE_ENV_UAT` and `MOBILE_ENV_MAIN`.
 - **Projects:** Setting up mobile builds works for repositories with several apps, and lists what an existing app must change before its first APK. It also names older mobile workflows that would run too.
 - **Projects:** Overview shows the signed Android builds of an Expo or React Native repository, with a download for each environment, and sets up its pipeline by pull request. Off until `MOBILE_BUILDS_ENABLED` is `true`.

@@ -114,7 +114,7 @@ export function ColumnTabs({
                 />
               ) : null}
             </span>
-            <span className="sr-only">{LABELS[tab]}</span>
+            <span className="qa-coltab__label sr-only">{LABELS[tab]}</span>
             {playwright ? (
               <>
                 <TabStatus

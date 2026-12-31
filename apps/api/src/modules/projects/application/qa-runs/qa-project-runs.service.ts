@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 
 import { QA_BRANCH } from '#kernel/config/pipeline-branches';
-import { forbidden } from '#kernel/http/coded-errors';
+import { conflict, forbidden } from '#kernel/http/coded-errors';
 import {
   CAPABILITY_OPTIONS,
   type CapabilityOptionsPort,
@@ -82,6 +82,7 @@ import { QaRequirementsService } from '../qa-checklists/qa-requirements.service'
 import type { QaProgress } from '../qa-checklists/qa-requirements.contracts';
 import { testCaseAuthorsOf } from '../qa-checklists/test-case-authors';
 import { QaAutomationService } from './qa-automation.service';
+import { QaMobileAppsService } from './qa-mobile-apps.service';
 import { QaRunAttachmentsService } from './qa-run-attachments.service';
 import { matchAutomatedResult } from './qa-automation-matching';
 import { buildQaProjectReport } from './qa-project-report';
@@ -208,6 +209,7 @@ export class QaProjectRunsService {
     private readonly attachments: QaRunAttachmentsService,
     private readonly iterations: ProjectIterationsService,
     private readonly testCases: QaTestCasesRepository,
+    private readonly mobileApps: QaMobileAppsService,
     @Inject(AuditEventPublisher)
     private readonly auditEventsService: AuditEventSink,
     @Inject(NotificationEventPublisher)
@@ -735,19 +737,27 @@ export class QaProjectRunsService {
 
     const items = await this.runs.listItemsByRunId(run.id);
     this.validateVerdict(dto, items);
+    const coverage = await this.coverageOf(run.id);
     if (dto.verdict === 'APPROVED') {
       const openTestCases = await this.testCases.countOpenForRun(run.id);
       if (openTestCases > 0) {
         throw qaTestCasesOpen(openTestCases, 'run');
       }
       await this.assertRunCoversIteration(run);
+      const hold = await this.mobileApps.approvalHold(
+        project.repositories,
+        coverage,
+        actor,
+      );
+      if (hold) {
+        throw conflict('QA_MOBILE_BUILD_NOT_READY', hold);
+      }
     }
 
     const now = new Date().toISOString();
     const signoffId = randomUUID();
     const summary = dto.summary ?? null;
     const conditions = dto.conditions ?? null;
-    const coverage = await this.coverageOf(run.id);
     const readings = await this.heads.readHeads(project.repositories, actor);
 
     const attachmentRefs = await this.attachments.referencesForRun(run.id);

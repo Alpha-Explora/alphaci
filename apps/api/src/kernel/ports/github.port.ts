@@ -525,6 +525,7 @@ export interface GithubActivityPort {
 
 export interface GitHubRelease {
   tagName: string;
+  commitSha: string | null;
   publishedAt: string | null;
   assets: Array<{ id: number; name: string; size: number }>;
 }

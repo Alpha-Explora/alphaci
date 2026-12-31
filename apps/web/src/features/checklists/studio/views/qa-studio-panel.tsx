@@ -16,6 +16,10 @@ import {
   type StudioColumnTab,
 } from '../../model/playwright-tab-rules';
 import { UNFILED_REASON } from '../../model/qa-promotion-rules';
+import {
+  studioContent,
+  type StudioContent,
+} from '../../model/qa-mobile-app-rules';
 import { passedLabel } from '../../model/qa-run-rules';
 import type { ProjectQaRun } from '../../model/project-run-types';
 import {
@@ -40,6 +44,10 @@ import {
 } from '../view-models/preview-capture-target';
 import { ShowRepositoriesContext } from '../view-models/repository-visibility';
 import { useFloatingChecklistFocus } from '../view-models/use-floating-checklist-focus';
+import {
+  useMobileAppsViewModel,
+  type MobileAppsViewModel,
+} from '../view-models/use-mobile-apps-view-model';
 import {
   useRailWidth,
   type RailWidthViewModel,
@@ -67,6 +75,7 @@ import {
   ColumnTabs,
   type ColumnTabBadges,
 } from './column-tabs';
+import { MobileAppsPane, StudioContentSwitch } from './mobile-apps-pane';
 import {
   PlaywrightPanel,
   type PlaywrightSource,
@@ -149,8 +158,13 @@ function RunSkeletonCard() {
 function PreviewColumn({
   vm,
   frameRef,
-}: Readonly<{ vm: StudioViewportViewModel; frameRef: PreviewCaptureTarget }>) {
-  if (vm.status === 'loading')
+  mobile,
+}: Readonly<{
+  vm: StudioViewportViewModel;
+  frameRef: PreviewCaptureTarget;
+  mobile: MobileAppsViewModel;
+}>) {
+  if (vm.status === 'loading' || waitsForMobileApps(vm, mobile))
     return (
       <div className="hier-skeleton qa-skeleton-stage" aria-hidden="true" />
     );
@@ -165,6 +179,16 @@ function PreviewColumn({
     );
   }
   if (vm.environments.length === 0) {
+    if (mobile.status === 'error') {
+      return (
+        <StudioNotice
+          title="Mobile builds did not load"
+          text="GitHub could not be read. Try again in a moment."
+          tone="danger"
+          onRetry={mobile.retry}
+        />
+      );
+    }
     return (
       <StudioNotice
         title={
@@ -177,6 +201,33 @@ function PreviewColumn({
     );
   }
   return <PreviewPane vm={vm} frameRef={frameRef} />;
+}
+
+function waitsForMobileApps(
+  vm: StudioViewportViewModel,
+  mobile: MobileAppsViewModel,
+): boolean {
+  return vm.environments.length === 0 && mobile.status === 'loading';
+}
+
+function ContentColumn({
+  content,
+  viewport,
+  mobile,
+  frameRef,
+  projectId,
+  studio,
+}: Readonly<{
+  content: StudioContent;
+  viewport: StudioViewportViewModel;
+  mobile: MobileAppsViewModel;
+  frameRef: PreviewCaptureTarget;
+  projectId: string;
+  studio: StudioKind;
+}>) {
+  if (content === 'apps')
+    return <MobileAppsPane vm={mobile} projectId={projectId} studio={studio} />;
+  return <PreviewColumn vm={viewport} frameRef={frameRef} mobile={mobile} />;
 }
 
 type DrawerRun = Pick<ProjectQaRun, 'summary' | 'automation'>;
@@ -359,6 +410,7 @@ function StudioColumn({
   appRole,
   promotion,
   delivery,
+  approvalHold,
 }: Readonly<{
   studio: StudioKind;
   qaScope: QaScope;
@@ -367,6 +419,7 @@ function StudioColumn({
   appRole: AppRole | null | undefined;
   promotion: QaPromotionViewModel;
   delivery: PoDeliveryViewModel;
+  approvalHold: string | null;
 }>) {
   if (qaScope.kind === 'pending') return <RunSkeletonCard />;
   if (studio === 'po' && projectMode) {
@@ -398,6 +451,7 @@ function StudioColumn({
           vm={projectRun}
           appRole={appRole}
           summaryShown={false}
+          approvalHold={approvalHold}
         />
         {projectRun.run ? (
           <SemanticCoverageCard deliveryProjectId={qaScope.deliveryProjectId} />
@@ -418,16 +472,18 @@ function toolbarPlacement(
 
 function StudioControls({
   vm,
+  content,
   commit,
   fullScreenRef,
   slot,
 }: Readonly<{
   vm: StudioViewportViewModel;
+  content: StudioContent;
   commit: CommitChip;
   fullScreenRef: Ref<HTMLButtonElement>;
   slot: HTMLElement | null | undefined;
 }>) {
-  if (vm.environments.length === 0) return null;
+  if (vm.environments.length === 0 || content === 'apps') return null;
   const placement = toolbarPlacement(vm.isFullScreen, slot);
   if (placement === 'pending') return null;
   const toolbar = (
@@ -620,6 +676,43 @@ function previewFramed(vm: StudioViewportViewModel): 'true' | 'false' {
   return vm.status === 'loading' || vm.canFrame ? 'true' : 'false';
 }
 
+function testedRunId(run: ProjectRunViewModel): string | null {
+  return projectProgressRun(run) && run.run ? run.run.id : null;
+}
+
+function useStudioContent(options: {
+  qaScope: QaScope;
+  projectRun: ProjectRunViewModel;
+  projectId: string;
+  viewport: StudioViewportViewModel;
+  enabled: boolean;
+}) {
+  const { qaScope, projectRun, projectId, viewport, enabled } = options;
+  const mobile = useMobileAppsViewModel({
+    deliveryProjectId:
+      qaScope.kind === 'project' ? qaScope.deliveryProjectId : null,
+    runId: testedRunId(projectRun),
+    projectId,
+    enabled:
+      enabled &&
+      projectRun.status !== 'idle' &&
+      projectRun.status !== 'loading',
+  });
+  const hasPage = viewport.environments.length > 0;
+  const hasApps = mobile.apps.length > 0;
+  const content = studioContent({
+    hasPage: hasPage || viewport.status === 'loading',
+    hasApps,
+    chosen: mobile.chosen,
+  });
+  return {
+    mobile,
+    content,
+    choice: hasPage && hasApps,
+    rail: content === 'apps' ? { ...viewport, isRailPinned: true } : viewport,
+  };
+}
+
 export function QaStudioPanel({
   projectId,
   appRole,
@@ -628,6 +721,7 @@ export function QaStudioPanel({
   studio = 'qa',
   toolbarSlot,
   renderRepositoryChecks,
+  mobileBuildsEnabled = false,
 }: Readonly<{
   projectId: string;
   appRole: AppRole | null | undefined;
@@ -636,6 +730,7 @@ export function QaStudioPanel({
   studio?: StudioKind;
   toolbarSlot?: HTMLElement | null;
   renderRepositoryChecks?: RenderRepositoryChecks;
+  mobileBuildsEnabled?: boolean;
 }>) {
   const viewport = useStudioViewportViewModel({
     projectId,
@@ -645,6 +740,13 @@ export function QaStudioPanel({
   const railWidth = useRailWidth(studio);
   const runs = useStudioRunsViewModel({ projectId, appRole, qaScope });
   const { projectMode, projectRun, promotion, delivery } = runs;
+  const { mobile, content, choice, rail } = useStudioContent({
+    qaScope,
+    projectRun,
+    projectId,
+    viewport,
+    enabled: mobileBuildsEnabled,
+  });
   const focus = useFloatingChecklistFocus({
     isFullScreen: viewport.isFullScreen,
   });
@@ -675,27 +777,39 @@ export function QaStudioPanel({
         aria-labelledby={`project-detail-tab-${studio}`}
         className="qa-studio"
         data-studio={studio}
+        data-content={content}
         data-full-screen={String(viewport.isFullScreen)}
-        data-rail={viewport.isRailPinned ? 'pinned' : 'collapsed'}
+        data-rail={rail.isRailPinned ? 'pinned' : 'collapsed'}
         data-capturing={String(capture.capturing)}
         data-resizing={String(railWidth.resizing)}
         style={railWidth.style}
       >
         <StudioControls
           vm={viewport}
+          content={content}
           commit={snapshot.commit}
           fullScreenRef={focus.toggleRef}
           slot={toolbarSlot}
         />
+        {choice ? (
+          <StudioContentSwitch content={content} onChoose={mobile.choose} />
+        ) : null}
         <div className="qa-studio__panes" ref={attachPanes} style={panesStyle}>
           <div
             className="qa-studio__preview"
-            data-framed={previewFramed(viewport)}
+            data-framed={content === 'apps' ? 'false' : previewFramed(viewport)}
           >
-            <PreviewColumn vm={viewport} frameRef={capture.target} />
+            <ContentColumn
+              content={content}
+              viewport={viewport}
+              mobile={mobile}
+              frameRef={capture.target}
+              projectId={projectId}
+              studio={studio}
+            />
           </div>
           <RunRail
-            vm={viewport}
+            vm={rail}
             run={snapshot.current}
             title={DRAWER_TITLES[studio]}
             panelTitle={panelTitleFor(rules, columnTab.tab, studio)}
@@ -748,6 +862,7 @@ export function QaStudioPanel({
                     appRole={appRole}
                     promotion={promotion}
                     delivery={delivery}
+                    approvalHold={mobile.approvalHold}
                   />
                 </PreviewCaptureContext.Provider>
               }

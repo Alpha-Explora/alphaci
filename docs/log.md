@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2027-01-01
+
+- **Update**: [Mobile builds](operations/mobile-builds.md) describes testing the UAT APK in QA Studio and PO Studio, and when approval waits for it.
+
 ## 2026-12-31
 
 - **Update**: [Mobile builds](operations/mobile-builds.md) describes the branch `dev` starts from, app settings for each branch, and the check of lockfiles and security issues.

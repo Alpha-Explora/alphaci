@@ -22,6 +22,7 @@ import type {
 import type { QaProgress } from '../qa-checklists/qa-requirements.contracts';
 import { QaRequirementsService } from '../qa-checklists/qa-requirements.service';
 import type { QaAutomationService } from './qa-automation.service';
+import type { QaMobileAppsService } from './qa-mobile-apps.service';
 import type { QaRunAttachmentsService } from './qa-run-attachments.service';
 import { QaProjectRunsService } from './qa-project-runs.service';
 import type { QaRunItemStatus, QaRunStatus } from './qa-runs.contracts';
@@ -215,6 +216,7 @@ async function bothCounts(run: QaRunStatus | null, moved: boolean) {
     {
       listForRun: jest.fn().mockResolvedValue([]),
     } as unknown as QaTestCasesRepository,
+    { approvalHold: jest.fn() } as unknown as QaMobileAppsService,
     { recordBestEffort: jest.fn() },
     { record: jest.fn() },
     capabilityOptionsFrom({

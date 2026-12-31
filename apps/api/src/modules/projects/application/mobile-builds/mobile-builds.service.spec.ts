@@ -10,6 +10,7 @@ const CALLER = { userId: 'user-1', oauthToken: 'oauth' };
 const EXPO = JSON.stringify({ dependencies: { expo: '58' } });
 const RELEASE = {
   tagName: 'shop-uat-v1.0.0-201',
+  commitSha: 'a'.repeat(40),
   publishedAt: '2026-12-01T00:00:00Z',
   assets: [{ id: 42, name: 'shop.apk', size: 2048 }],
 };
@@ -376,6 +377,22 @@ describe('MobileBuildsService.downloadLink', () => {
       service.downloadLink('project-1', 42, CALLER),
     ).resolves.toEqual({ url: 'https://files.example/apk' });
     expect(github.releaseAssetUrl).toHaveBeenCalledWith('tok', 'acme/shop', 42);
+  });
+
+  it('returns an earlier build, which a QA run may still test', async () => {
+    const { service, github } = setup();
+    github.listReleases.mockResolvedValue([
+      { ...RELEASE, publishedAt: '2026-12-05T00:00:00Z' },
+      {
+        ...RELEASE,
+        tagName: 'shop-uat-v1.0.0-101',
+        assets: [{ id: 41, name: 'shop.apk', size: 2048 }],
+      },
+    ]);
+
+    await expect(
+      service.downloadLink('project-1', 41, CALLER),
+    ).resolves.toEqual({ url: 'https://files.example/apk' });
   });
 
   it('refuses a file that is not one of the listed builds', async () => {

@@ -334,6 +334,8 @@ export type {
   MobileBuildRun,
   MobileBuildsResponse,
   MobileFramework,
+  QaMobileApp,
+  QaMobileAppsResponse,
   SetupMobileBuildsResponse,
   DeploymentDriftFinding as ProjectDriftFinding,
   DeploymentDriftResponse as ProjectDriftResponse,

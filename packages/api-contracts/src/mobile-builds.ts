@@ -4,6 +4,7 @@ export type MobileBuildBranch = 'dev' | 'uat' | 'main';
 
 export interface MobileBuild {
   branch: MobileBuildBranch;
+  commitSha: string | null;
   versionName: string;
   versionCode: number;
   assetId: number;
@@ -41,6 +42,21 @@ export interface MobileBuildsResponse {
 
 export interface MobileBuildDownloadResponse {
   url: string;
+}
+
+export type QaMobileAppState = 'ready' | 'building' | 'failed' | 'missing';
+
+export interface QaMobileApp {
+  projectId: string;
+  repoFullName: string;
+  commitSha: string | null;
+  state: QaMobileAppState;
+  build: MobileBuild | null;
+}
+
+export interface QaMobileAppsResponse {
+  apps: QaMobileApp[];
+  approvalHold: string | null;
 }
 
 export interface SetupMobileBuildsRequest {

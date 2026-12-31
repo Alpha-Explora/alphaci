@@ -344,6 +344,33 @@ describe('Hosting tab: header and the one provider notice', () => {
   });
 });
 
+describe('Hosting tab: a mobile app', () => {
+  const render = (vm: Partial<ProjectDetailTabsViewModel>) =>
+    act(() =>
+      root!.render(
+        <HostingTab
+          project={{ ...PROJECT, templateId: 'expo-service-pipeline' }}
+          vm={vmFor('admin', vm)}
+        />,
+      ),
+    );
+
+  it('points to Mobile builds in place of a web service', () => {
+    const setTab = jest.fn();
+    render({ mobileBuildsEnabled: true, deploymentTargets: [], setTab });
+
+    expect(container.textContent).toContain('A mobile app needs no hosting');
+    act(() => container.querySelector('button')?.click());
+    expect(setTab).toHaveBeenCalledWith('overview');
+  });
+
+  it('keeps a service that already exists', () => {
+    render({ mobileBuildsEnabled: true });
+
+    expect(container.textContent).not.toContain('needs no hosting');
+  });
+});
+
 describe('Hosting tab: environment switcher', () => {
   it('offers Production, UAT and Previews (n) as tabs with a state line each', () => {
     render(vmFor('member'));
