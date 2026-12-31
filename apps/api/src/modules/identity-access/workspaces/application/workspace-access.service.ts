@@ -12,6 +12,10 @@ import {
 } from '../infrastructure/workspaces.repository';
 import type { WorkspaceAccessPort } from '#kernel/ports/workspaces.port';
 import {
+  ACCESS_DIRECTORY,
+  type AccessDirectoryPort,
+} from '#kernel/ports/access-directory.port';
+import {
   PROJECT_OWNERSHIP,
   type ProjectOwnershipLookup,
 } from '#kernel/ports/project-ownership.port';
@@ -29,6 +33,8 @@ export class WorkspaceAccessService implements WorkspaceAccessPort {
     private readonly repository: WorkspacesRepository,
     @Inject(PROJECT_OWNERSHIP)
     private readonly projectOwnership: ProjectOwnershipLookup,
+    @Inject(ACCESS_DIRECTORY)
+    private readonly directory: Pick<AccessDirectoryPort, 'resolveAccessScope'>,
   ) {}
 
   async assertWorkspaceRole(
@@ -36,10 +42,7 @@ export class WorkspaceAccessService implements WorkspaceAccessPort {
     userId: string,
     allowedRoles: WorkspaceRole[],
   ): Promise<WorkspaceMembership> {
-    const membership = await this.repository.findMembership(
-      workspaceId,
-      userId,
-    );
+    const membership = await this.membershipOf(workspaceId, userId);
     if (!membership) {
       throw new NotFoundException('Workspace not found');
     }
@@ -54,13 +57,28 @@ export class WorkspaceAccessService implements WorkspaceAccessPort {
   ): Promise<WorkspaceMembership | null> {
     const ownership = await this.projectOwnership.findOwnership(projectId);
     const membership = ownership?.workspaceId
-      ? await this.repository.findMembership(ownership.workspaceId, userId)
+      ? await this.membershipOf(ownership.workspaceId, userId)
       : null;
     if (!membership) {
       return null;
     }
     this.assertRole(membership.role, allowedRoles);
     return membership;
+  }
+
+  private async membershipOf(
+    workspaceId: string,
+    userId: string,
+  ): Promise<WorkspaceMembership | null> {
+    const membership = await this.repository.findMembership(
+      workspaceId,
+      userId,
+    );
+    if (membership) return membership;
+    const { platformAdmin } = await this.directory.resolveAccessScope(userId);
+    return platformAdmin && (await this.repository.isTeam(workspaceId))
+      ? { workspaceId, userId, role: 'admin' }
+      : null;
   }
 
   private assertRole(role: WorkspaceRole, allowedRoles: WorkspaceRole[]): void {

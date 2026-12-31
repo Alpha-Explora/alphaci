@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useId } from 'react';
+import { Children, useId, useState, type ReactNode } from 'react';
 
 import { PageTitle } from '@/shared/layout/page-strip';
 import { ProjectStories } from '@/features/checklists/board';
@@ -45,16 +45,41 @@ function scrollToMembers() {
     ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 }
 
-function RenameProjectButton({
-  show,
-  onClick,
-}: Readonly<{ show: boolean; onClick: () => void }>) {
-  if (!show) return null;
+function MoreActions({ children }: Readonly<{ children: ReactNode }>) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const actions = Children.toArray(children);
+  if (actions.length < 2) return actions;
+  return (
+    <>
+      <button
+        type="button"
+        className="ghost-button pf-more__toggle"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? 'Fewer actions' : 'More actions'}
+      </button>
+      <div className="pf-more" id={id} data-open={open}>
+        {actions}
+      </div>
+    </>
+  );
+}
+
+function RenameProjectButton({ onClick }: Readonly<{ onClick: () => void }>) {
   return (
     <button type="button" className="ghost-button" onClick={onClick}>
       Rename Project
     </button>
   );
+}
+
+function studioLinkOf(vm: ProjectFoldersViewModel, folder: ProjectFolder) {
+  if (!vm.canVerifyInQaStudio || !canOpenProjectQa(vm, folder)) return null;
+  const projectId = verifyProjectId(folder);
+  return projectId ? studioLinkFor(vm.appRole, projectId) : null;
 }
 
 function DetailActions({
@@ -70,41 +95,39 @@ function DetailActions({
   noteId: string;
   onRename: () => void;
 }>) {
-  const verifyId =
-    vm.canVerifyInQaStudio && canOpenProjectQa(vm, folder)
-      ? verifyProjectId(folder)
-      : null;
-  const studio = verifyId ? studioLinkFor(vm.appRole, verifyId) : null;
+  const studio = studioLinkOf(vm, folder);
   const members = canManageProjectMembers(vm.appRole);
   if (!studio && !members && gate.addRepository === 'hidden') return null;
   return (
     <div className="pf-detail__actions">
-      {studio ? (
-        <Link className="ghost-button" href={studio.href}>
-          <StudioIcon />
-          {studio.label}
-        </Link>
-      ) : null}
-      {members ? (
-        <button
-          type="button"
-          className="ghost-button"
-          aria-controls={PROJECT_MEMBERS_ANCHOR}
-          onClick={scrollToMembers}
-        >
-          <PeopleIcon />
-          Members
-        </button>
-      ) : null}
-      <RenameProjectButton show={vm.canManage} onClick={onRename} />
-      {gate.addRepository === 'enabled' ? (
-        <Link
-          className="ghost-button"
-          href={importRepositoriesHref(vm.groupId, folder.deliveryProjectId)}
-        >
-          Import existing
-        </Link>
-      ) : null}
+      <MoreActions>
+        {studio ? (
+          <Link className="ghost-button" href={studio.href}>
+            <StudioIcon />
+            {studio.label}
+          </Link>
+        ) : null}
+        {members ? (
+          <button
+            type="button"
+            className="ghost-button"
+            aria-controls={PROJECT_MEMBERS_ANCHOR}
+            onClick={scrollToMembers}
+          >
+            <PeopleIcon />
+            Members
+          </button>
+        ) : null}
+        {vm.canManage ? <RenameProjectButton onClick={onRename} /> : null}
+        {gate.addRepository === 'enabled' ? (
+          <Link
+            className="ghost-button"
+            href={importRepositoriesHref(vm.groupId, folder.deliveryProjectId)}
+          >
+            Import existing
+          </Link>
+        ) : null}
+      </MoreActions>
       <AddRepositoryAction
         state={gate.addRepository}
         href={createRepositoryHref(vm.groupId, folder.deliveryProjectId)}

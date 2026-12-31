@@ -247,6 +247,7 @@
 
 .pipe-list ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   margin: 0;
   padding: 0;
@@ -255,6 +256,7 @@
 
 .pipe-pick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
   width: 100%;
   padding: 0.7rem 0.8rem;
@@ -1396,6 +1398,11 @@
 
   .pipe-split__back {
     display: block;
+  }
+
+  .pipe-pick__title {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

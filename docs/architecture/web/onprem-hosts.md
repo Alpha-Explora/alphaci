@@ -35,7 +35,8 @@ application health.
 ## Enrollment
 
 Enrollment and revoke controls follow application hosting roles and non-viewer
-workspace membership. A code remains only in the mounted view state, expires at
+workspace membership. A platform admin has the same access in every team without
+being a member. A code remains only in the mounted view state, expires at
 the server timestamp, and can be hidden. The browser can also save an install
 file for the machine (`.sh` on Ubuntu, `.cmd` on Windows). It is offered only
 for installer 0.2.0 and later, compared as numbers. It is built from the receipt

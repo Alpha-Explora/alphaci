@@ -36,7 +36,10 @@ import type {
 } from '../../src/features/teams/project-folders/model/project-folder-types';
 import type { ProjectFolderWire } from '../../src/features/projects/detail/model/project-folder-types';
 import type { NotificationsListResponse } from '../../src/features/notifications/model/notifications-types';
-import type { NotificationSwitch } from '../../src/features/admin/model/admin-types';
+import type {
+  AdminUsersPage,
+  NotificationSwitch,
+} from '../../src/features/admin/model/admin-types';
 import type { WorkspacesMeResponse } from '../../src/features/workspace/selection/model/workspace-types';
 import type {
   ChecklistTargetPersona,
@@ -604,6 +607,7 @@ class QaMockBackend {
   mobileBuilds: MobileBuildsResponse | null = null;
   mobileApps: QaMobileAppsResponse = { apps: [], approvalHold: null };
   hasWebsite = true;
+  workspaceRuns: Array<Record<string, unknown>> = [];
   readonly folders: FolderRow[] = seedFolders();
   moveConflictArmed = false;
   readonly expectedErrors: string[] = [];
@@ -1946,6 +1950,34 @@ class QaMockBackend {
       ],
       [
         'GET',
+        /^\/admin\/users$/,
+        () => ({
+          body: {
+            items: (['admin', 'qa'] as const).map((appRole) => ({
+              id: `user-${appRole}`,
+              login: appRole === 'qa' ? 'mia-qa' : 'alex-admin',
+              displayName: appRole === 'qa' ? 'Mia Reyes' : 'Alex Cruz',
+              email: `${appRole}.with.a.long.address@example.com`,
+              avatarUrl: null,
+              provider: 'github',
+              createdAt: ago(60 * 24 * 60 * MINUTE),
+              lastLoginAt: null,
+              archivedAt: null,
+              onboardingCompleted: true,
+              appRole,
+              appRoleSource: 'github_team',
+              specialAccess: [],
+              projectCount: 3,
+              errorCount: 0,
+            })),
+            total: 2,
+            limit: 50,
+            offset: 0,
+          } satisfies AdminUsersPage,
+        }),
+      ],
+      [
+        'GET',
         /^\/admin\/notification-switch$/,
         () => ({ body: this.notificationSwitch() }),
       ],
@@ -2033,7 +2065,7 @@ class QaMockBackend {
           body: {
             repoFullName: this.requireProject(m[1]).repoFullName,
             actionsUrl: `https://github.com/${this.requireProject(m[1]).repoFullName}/actions`,
-            runs: [],
+            runs: this.workspaceRuns,
           },
         }),
       ],
@@ -5417,6 +5449,68 @@ async function leadMergeRefused({ page, backend, baseUrl }: JourneyContext) {
   );
 }
 
+async function adminUsesPhone({ page, backend, baseUrl }: JourneyContext) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fits = async (name: string) =>
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      `${name} does not scroll sideways`,
+    );
+  const inView = async (target: Locator, name: string) => {
+    await visible(target, name);
+    const box = await target.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 390, `${name} fits`);
+  };
+
+  await page.goto(`${baseUrl}/admin`, { waitUntil: 'domcontentloaded' });
+  const person = page.locator('tbody tr').filter({ hasText: 'mia-qa' });
+  await inView(person.getByText('QA Team'), 'the role of a user');
+  await inView(person.getByRole('link', { name: 'View mia-qa' }), 'View');
+  await inView(page.getByRole('button', { name: 'Search' }), 'Search');
+  await fits('Admin');
+  await shot(page, 'ae-admin');
+
+  await page.goto(
+    `${baseUrl}/workflows?group=${WORKSPACE.id}&project=${STOREFRONT_FOLDER}`,
+    { waitUntil: 'domcontentloaded' },
+  );
+  const more = page.getByRole('button', { name: 'More actions' });
+  const rename = page.getByRole('button', { name: 'Rename Project' });
+  await inView(more, 'More actions');
+  assert.equal(await rename.isVisible(), false, 'Rename waits under More');
+  await shot(page, 'ae-project');
+  await more.click();
+  await inView(rename, 'Rename Project');
+  await fits('The Project page');
+  await shot(page, 'ae-project-open');
+
+  backend.workspaceRuns = [
+    {
+      id: 1,
+      name: 'Storefront pipeline',
+      displayTitle: 'feat: a long commit title that would push its state away',
+      headBranch: 'dev',
+      headSha: UAT_SHA,
+      workflowPath: '.github/workflows/ci.yml',
+      event: 'push',
+      status: 'completed',
+      conclusion: 'failure',
+      runNumber: 1,
+      runAttempt: 1,
+      htmlUrl: 'https://github.com/tone/storefront-web/actions/runs/1',
+      actor: 'a-developer-with-a-long-name',
+      createdAt: ago(30 * MINUTE),
+      updatedAt: ago(20 * MINUTE),
+    },
+  ];
+  await openProjectTab(page, baseUrl, 'Pipeline');
+  await inView(page.locator('.pipe-pick__state').first(), 'the state of a run');
+  await fits('Pipeline');
+  await shot(page, 'ae-pipeline');
+}
+
 async function adminWalksProjectTabs({ page, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Pipeline');
   await expectRoleBadge(page, 'admin');
@@ -6323,6 +6417,12 @@ export const JOURNEYS: Journey[] = [
     title: 'QA Team: switches between the website and the mobile app',
     backend: () => seedMobileQa('ready'),
     run: qaSwitchesToMobileApp,
+  },
+  {
+    id: 'ae',
+    title: 'Admin: users, a Project and its pipeline fit a phone',
+    backend: () => new QaMockBackend('admin'),
+    run: adminUsesPhone,
   },
 ];
 
