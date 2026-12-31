@@ -17,6 +17,7 @@ import {
   CapabilityGuard,
   RequiresCapability,
 } from '#kernel/composition/index.js';
+import { QueryString } from '#kernel/http/query-string.decorator';
 import { MobileBuildsService } from '../application/mobile-builds/mobile-builds.service';
 import { SetupMobileBuildsDto } from './dto/setup-mobile-builds.dto';
 import { requireUserId } from './qa-request-context';
@@ -28,8 +29,12 @@ export class MobileBuildsController {
   constructor(private readonly mobileBuilds: MobileBuildsService) {}
 
   @Get()
-  list(@Req() req: Request, @Param('projectId') projectId: string) {
-    return this.mobileBuilds.list(projectId, this.caller(req));
+  list(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+    @QueryString('branch') branch?: string,
+  ) {
+    return this.mobileBuilds.list(projectId, this.caller(req), branch);
   }
 
   @Get(':assetId/download-link')
@@ -49,7 +54,7 @@ export class MobileBuildsController {
     @Param('projectId') projectId: string,
     @Body() body: SetupMobileBuildsDto,
   ) {
-    return this.mobileBuilds.setUp(projectId, this.caller(req), body.appPath);
+    return this.mobileBuilds.setUp(projectId, this.caller(req), body);
   }
 
   private caller(req: Request) {

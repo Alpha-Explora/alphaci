@@ -40,6 +40,9 @@ const API_ADDRESS: Readonly<Record<MobileFramework, string>> = {
   expo: 'EXPO_PUBLIC_API_BASE_URL',
   'react-native': 'RN_PUBLIC_API_BASE_URL',
 };
+const PUBLIC_SETTING = /\b(?:EXPO|RN)_PUBLIC_[A-Z0-9_]+\b/g;
+const MANAGED_SETTING = /_PUBLIC_(?:API_BASE_URL|APP_ENV)$/;
+const EXAMPLE_FILE = '.env.example';
 
 function inApp(appPath: string, file: string): string {
   return appPath === '.' ? file : `${appPath}/${file}`;
@@ -69,6 +72,26 @@ export function appPathOf(packageFile: string): string {
   return packageFile === 'package.json'
     ? '.'
     : packageFile.slice(0, -'/package.json'.length);
+}
+
+export function npmLockfileOf(
+  appPath: string,
+  paths: readonly string[],
+): string | null {
+  const file = inApp(appPath, 'package-lock.json');
+  return paths.includes(file) ? file : null;
+}
+
+export function packageFileOf(appPath: string): string {
+  return inApp(appPath, 'package.json');
+}
+
+export function exampleFileOf(
+  appPath: string,
+  paths: readonly string[],
+): string[] {
+  const file = inApp(appPath, EXAMPLE_FILE);
+  return paths.includes(file) ? [file] : [];
 }
 
 export function appFilesToRead(
@@ -154,7 +177,7 @@ export function checkMobileApp(
   app: Pick<MobileApp, 'path' | 'framework'>,
   paths: readonly string[],
   files: RepoFiles,
-): MobileApp {
+): Pick<MobileApp, 'path' | 'framework' | 'problems' | 'settings'> {
   const known = new Set(paths);
   const problems = releaseProblems(app.path, app.framework, known, files);
   const address = API_ADDRESS[app.framework];
@@ -169,5 +192,8 @@ export function checkMobileApp(
       `Commit a lockfile, such as ${inApp(app.path, 'package-lock.json')}.`,
     );
   }
-  return { ...app, problems };
+  const settings = [...reads, ...exampleFileOf(app.path, paths)]
+    .flatMap((file) => files[file]?.match(PUBLIC_SETTING) ?? [])
+    .filter((name) => !MANAGED_SETTING.test(name));
+  return { ...app, problems, settings: [...new Set(settings)].sort() };
 }

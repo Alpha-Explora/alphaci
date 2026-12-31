@@ -1885,7 +1885,14 @@ class QaMockBackend {
       [
         'GET',
         new RegExp(`^/projects/${P}/mobile-builds$`),
-        () => ({ body: this.mobileBuilds }),
+        (_m, req) => {
+          const branch = req.query.get('branch');
+          return {
+            body: branch
+              ? { ...this.mobileBuilds, sourceBranch: branch }
+              : this.mobileBuilds,
+          };
+        },
       ],
       [
         'GET',
@@ -1900,6 +1907,7 @@ class QaMockBackend {
             ...MOBILE_NOT_SET_UP,
             setup: 'pull_request_open',
             setupPullRequestNumber: 12,
+            branches: [],
           };
           return { body: { pullRequestNumber: 12 } };
         },
@@ -5490,6 +5498,13 @@ async function developerSetsUpMobileBuilds({
   await openProjectTab(page, baseUrl, 'Overview');
   const card = page.getByRole('region', { name: 'Mobile builds' });
   await expectText(card, 'ANDROID_APPLICATION_ID', 'the settings to fill in');
+  const source = card.getByLabel('Start dev from');
+  await source.selectOption('test');
+  await eventually(
+    'the chosen branch',
+    async () =>
+      (await source.isEnabled()) && (await source.inputValue()) === 'test',
+  );
   await card.getByLabel('App to build').selectOption('hope-card');
   await expectText(card, 'app.config.ts must read', 'what the app must change');
   await expectText(card, 'mobile-pipeline-caller.yml', 'the other workflow');
@@ -5499,7 +5514,10 @@ async function developerSetsUpMobileBuilds({
     () => backend.callsTo('POST', /\/mobile-builds\/setup$/),
     'mobile setup',
   );
-  assert.deepEqual(setup.body, { appPath: 'hope-card' });
+  assert.deepEqual(setup.body, {
+    appPath: 'hope-card',
+    sourceBranch: 'test',
+  });
   await visible(
     card.getByRole('button', { name: 'Open pull request' }),
     'a way to the pull request',
@@ -6165,18 +6183,25 @@ const MOBILE_NOT_SET_UP: MobileBuildsResponse = {
   setup: 'missing',
   setupPullRequestNumber: null,
   canSetUp: true,
+  sourceBranch: 'main',
+  branches: ['main', 'develop', 'test'],
   apps: [
     {
       path: 'damayan',
       framework: 'expo',
       problems: [],
+      settings: [],
+      securityChecked: true,
     },
     {
       path: 'hope-card',
       framework: 'expo',
       problems: [
         'hope-card/app.config.ts must read ALPHACI_APPLICATION_ID, ALPHACI_VERSION_CODE, ALPHACI_VERSION_NAME.',
+        'Update packages with high or critical security issues (tar, image-size). The security check fails on them.',
       ],
+      settings: ['EXPO_PUBLIC_SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_URL'],
+      securityChecked: true,
     },
   ],
   otherWorkflows: ['.github/workflows/mobile-pipeline-caller.yml'],
@@ -6188,6 +6213,8 @@ const MOBILE_READY: MobileBuildsResponse = {
   ...MOBILE_NOT_SET_UP,
   setup: 'ready',
   canSetUp: false,
+  sourceBranch: null,
+  branches: [],
   apps: [],
   otherWorkflows: [],
   builds: [

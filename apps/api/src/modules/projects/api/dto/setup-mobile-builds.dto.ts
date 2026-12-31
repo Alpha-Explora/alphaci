@@ -7,4 +7,10 @@ export class SetupMobileBuildsDto implements SetupMobileBuildsRequest {
   @MinLength(1)
   @MaxLength(200)
   appPath?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  sourceBranch?: string;
 }

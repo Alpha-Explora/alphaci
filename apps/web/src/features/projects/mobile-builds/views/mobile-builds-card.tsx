@@ -188,7 +188,7 @@ function CardBody({
     );
   }
   if (!mobile) return <p className="mobile-builds__latest">Loading builds…</p>;
-  if (!mobile.framework) {
+  if (!mobile.framework && mobile.branches.length === 0) {
     return (
       <p className="mobile-builds__latest">
         No mobile app was found in this repository.

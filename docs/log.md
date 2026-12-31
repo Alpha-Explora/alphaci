@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-31
+
+- **Update**: [Mobile builds](operations/mobile-builds.md) describes the branch `dev` starts from, app settings for each branch, and the check of lockfiles and security issues.
+
 ## 2026-12-30
 
 - **Update**: [Mobile builds](operations/mobile-builds.md) describes choosing an app, and the check of an existing app before setup.

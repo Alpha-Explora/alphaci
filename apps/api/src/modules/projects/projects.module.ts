@@ -58,6 +58,8 @@ import { DevLeadReviewQueueService } from './application/workspace/dev-lead-revi
 import { DevLeadReviewService } from './application/workspace/dev-lead-review.service';
 import { BrowserTestsService } from './application/workspace/browser-tests.service';
 import { MobileBuildsController } from './api/mobile-builds.controller';
+import { NpmAdvisoriesClient } from './infrastructure/npm-advisories.client';
+import { NPM_ADVISORIES_PORT } from './application/mobile-builds/npm-advisories.port';
 import { MobileBuildsService } from './application/mobile-builds/mobile-builds.service';
 import { ProjectVisualController } from './api/project-visual.controller';
 import { ProjectVisualService } from './application/visual/project-visual.service';
@@ -132,6 +134,7 @@ import { ProjectVisibilityModule } from './project-visibility.module';
     BrowserTestsService,
     ProjectVisualService,
     MobileBuildsService,
+    { provide: NPM_ADVISORIES_PORT, useClass: NpmAdvisoriesClient },
     ProjectPlaywrightLiveService,
     ProjectGithubTokenResolver,
     ProjectGithubActivityService,

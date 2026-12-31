@@ -33,7 +33,8 @@ export function MobileBuildsPanel({
 }>) {
   const vm = useMobileBuildsViewModel({ projectId, enabled });
   const knownMobile = enabled && isMobileTemplate(templateId);
-  if (!knownMobile && !vm.mobile?.framework) {
+  const choosing = Boolean(vm.mobile?.branches.length);
+  if (!knownMobile && !choosing && !vm.mobile?.framework) {
     return (
       <>
         {badges(false)}

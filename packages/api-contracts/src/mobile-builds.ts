@@ -22,6 +22,8 @@ export interface MobileApp {
   path: string;
   framework: MobileFramework;
   problems: string[];
+  settings: string[];
+  securityChecked: boolean;
 }
 
 export interface MobileBuildsResponse {
@@ -29,6 +31,8 @@ export interface MobileBuildsResponse {
   setup: 'missing' | 'pull_request_open' | 'ready';
   setupPullRequestNumber: number | null;
   canSetUp: boolean;
+  sourceBranch: string | null;
+  branches: string[];
   apps: MobileApp[];
   otherWorkflows: string[];
   builds: MobileBuild[];
@@ -41,6 +45,7 @@ export interface MobileBuildDownloadResponse {
 
 export interface SetupMobileBuildsRequest {
   appPath?: string;
+  sourceBranch?: string;
 }
 
 export interface SetupMobileBuildsResponse {

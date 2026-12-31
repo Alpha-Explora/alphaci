@@ -146,6 +146,12 @@
   margin: 0.8rem 0 0;
 }
 
+.mobile-builds__checked {
+  margin: 0.9rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
 .mobile-builds__app {
   display: flex;
   white-space: nowrap;

@@ -26,6 +26,8 @@ const READY: MobileBuildsResponse = {
   setup: 'ready',
   setupPullRequestNumber: null,
   canSetUp: false,
+  sourceBranch: null,
+  branches: [],
   apps: [],
   otherWorkflows: [],
   builds: [
@@ -44,8 +46,20 @@ const MISSING: MobileBuildsResponse = {
   ...READY,
   setup: 'missing',
   apps: [
-    { path: 'damayan', framework: 'expo', problems: ['Commit a lockfile.'] },
-    { path: 'hope-card', framework: 'react-native', problems: [] },
+    {
+      path: 'damayan',
+      framework: 'expo',
+      problems: ['Commit a lockfile.'],
+      settings: ['EXPO_PUBLIC_MAP_KEY'],
+      securityChecked: true,
+    },
+    {
+      path: 'hope-card',
+      framework: 'react-native',
+      problems: [],
+      settings: [],
+      securityChecked: false,
+    },
   ],
   otherWorkflows: ['.github/workflows/old-mobile.yml'],
   builds: [],
@@ -162,6 +176,7 @@ describe('MobileBuildsPanel', () => {
     expect(container.textContent).toContain('ANDROID_APPLICATION_ID');
     expect(container.textContent).toContain('Commit a lockfile.');
     expect(container.textContent).toContain('old-mobile.yml');
+    expect(container.textContent).toContain('EXPO_PUBLIC_MAP_KEY');
 
     const choice = container.querySelector('select')!;
     expect([...choice.options].map((option) => option.text)).toEqual([
@@ -173,16 +188,53 @@ describe('MobileBuildsPanel', () => {
       choice.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(container.textContent).not.toContain('Commit a lockfile.');
+    expect(container.textContent).toContain('could not be checked');
 
     await act(async () => button(container, 'Set up builds')?.click());
 
-    expect(api.setUp).toHaveBeenCalledWith('p1', 'hope-card');
+    expect(api.setUp).toHaveBeenCalledWith('p1', { appPath: 'hope-card' });
     expect(container.textContent).toContain('Pull request #12');
     act(() => button(container, 'Open pull request')?.click());
     expect(open).toHaveBeenCalledWith(12);
   });
 
   it('offers no setup to roles that cannot do it', async () => {
+    api.list.mockResolvedValue({ ...MISSING, canSetUp: false });
+    const container = await show();
+    expect(button(container, 'Set up builds')).toBeUndefined();
+  });
+
+  it('starts from the chosen branch, and stays open on one without an app', async () => {
+    const choice = { ...MISSING, branches: ['main', 'docs', 'test'] };
+    api.list.mockImplementation((_id, branch = 'main') =>
+      Promise.resolve(
+        branch === 'docs'
+          ? { ...choice, framework: null, apps: [], sourceBranch: branch }
+          : { ...choice, sourceBranch: branch },
+      ),
+    );
+    api.setUp.mockResolvedValue({ pullRequestNumber: 3 });
+    const container = await show({ appRole: 'member' });
+    const choose = (branch: string) =>
+      act(async () => {
+        const select = container.querySelector('select')!;
+        select.value = branch;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+
+    await choose('docs');
+    expect(container.textContent).toContain('found on this branch');
+    expect(button(container, 'Set up builds')).toBeUndefined();
+
+    await choose('test');
+    await act(async () => button(container, 'Set up builds')?.click());
+    expect(api.setUp).toHaveBeenCalledWith('p1', {
+      appPath: 'damayan',
+      sourceBranch: 'test',
+    });
+  });
+
+  it('tells other roles who can set it up', async () => {
     api.list.mockResolvedValue({ ...MISSING, canSetUp: false });
     const container = await show();
     expect(button(container, 'Set up builds')).toBeUndefined();

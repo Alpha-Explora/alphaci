@@ -9,8 +9,9 @@ const path = (projectId: string) =>
   `/projects/${encodeURIComponent(projectId)}/mobile-builds`;
 
 export const mobileBuildsApi = {
-  list(projectId: string): Promise<MobileBuildsResponse> {
-    return request<MobileBuildsResponse>(path(projectId));
+  list(projectId: string, branch?: string): Promise<MobileBuildsResponse> {
+    const query = branch ? `?branch=${encodeURIComponent(branch)}` : '';
+    return request<MobileBuildsResponse>(`${path(projectId)}${query}`);
   },
 
   downloadLink(
@@ -24,11 +25,11 @@ export const mobileBuildsApi = {
 
   setUp(
     projectId: string,
-    appPath: string,
+    choice: { appPath: string; sourceBranch?: string },
   ): Promise<SetupMobileBuildsResponse> {
     return request<SetupMobileBuildsResponse>(`${path(projectId)}/setup`, {
       method: 'POST',
-      body: JSON.stringify({ appPath }),
+      body: JSON.stringify(choice),
     });
   },
 };
