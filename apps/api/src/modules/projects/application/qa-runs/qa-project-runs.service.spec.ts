@@ -34,6 +34,7 @@ import type {
 } from '../qa-checklists/qa-project-context.service';
 import type { QaRequirementsService } from '../qa-checklists/qa-requirements.service';
 import type { QaAutomationService } from './qa-automation.service';
+import type { QaMobileAppsService } from './qa-mobile-apps.service';
 import type { QaRunAttachmentsService } from './qa-run-attachments.service';
 import {
   QaProjectRunsService,
@@ -293,6 +294,9 @@ function setup({
 
   const { service: iterations, repository: iterationRepository } =
     fakeIterations(iteration);
+  const mobileApps = {
+    approvalHold: jest.fn().mockResolvedValue(null),
+  } as unknown as jest.Mocked<QaMobileAppsService>;
   const service = new QaProjectRunsService(
     runs,
     projectRuns,
@@ -306,6 +310,7 @@ function setup({
     attachments,
     iterations,
     testCases,
+    mobileApps,
     audit,
     notifications,
     capabilityOptionsFrom({
@@ -315,6 +320,7 @@ function setup({
   return {
     service,
     iterationRepository,
+    mobileApps,
     attachments,
     testCases,
     requirementsService,
@@ -726,6 +732,23 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
     expect(runs.createSignoff).not.toHaveBeenCalled();
   });
 
+  it('refuses APPROVED while a mobile app has no APK of the version under test', async () => {
+    const { service, runs, mobileApps } = setup({
+      items: [itemRow({ status: 'passed' })],
+    });
+    mobileApps.approvalHold.mockResolvedValue('The APK is still building.');
+
+    await expect(
+      service.signoff(DP, actor(), 'run-1', { verdict: 'APPROVED' }),
+    ).rejects.toMatchObject({
+      response: {
+        code: 'QA_MOBILE_BUILD_NOT_READY',
+        message: 'The APK is still building.',
+      },
+    });
+    expect(runs.createSignoff).not.toHaveBeenCalled();
+  });
+
   it.each(['APPROVED', 'REJECTED', 'CONDITIONAL'] as const)(
     'refuses a %s sign-off while an item is failed or blocked',
     async (verdict) => {
@@ -750,7 +773,7 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
   );
 
   it('a REJECTED sign-off does not need every item of the Iteration', async () => {
-    const { service, runs, projectRuns, notifications } = setup({
+    const { service, runs, projectRuns, notifications, mobileApps } = setup({
       items: [itemRow({ status: 'pending' })],
     });
     projectRuns.countIterationItemsNotPassed.mockResolvedValue(3);
@@ -762,6 +785,7 @@ describe('QaProjectRunsService sign-off, reopen, current', () => {
     await service.signoff(DP, actor(), 'run-1', { verdict: 'REJECTED' });
 
     expect(projectRuns.countIterationItemsNotPassed).not.toHaveBeenCalled();
+    expect(mobileApps.approvalHold).not.toHaveBeenCalled();
     expect(runs.createSignoff).toHaveBeenCalled();
     expect(notifications.record).toHaveBeenCalledWith(
       expect.objectContaining({

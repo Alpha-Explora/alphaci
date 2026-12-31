@@ -1,0 +1,295 @@
+/* QA Studio and PO Studio for a mobile app: the APK under test takes the place
+   of the deployed page. Wide, the checklist stays open beside it. Below 1100px
+   it follows under it and the page scrolls as one. */
+.qa-apps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem;
+  align-items: start;
+  gap: 1rem 1.5rem;
+  max-width: 60rem;
+}
+
+.qa-apps__list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qa-app {
+  display: grid;
+  justify-items: start;
+  padding: 1.25rem;
+  border: 1px solid var(--border-layer);
+  border-radius: 0.875rem;
+  background: var(--layer-1);
+}
+
+.qa-app__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.8rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.qa-app__status > span {
+  flex-shrink: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.qa-app__status[data-tone='ok'] {
+  color: var(--success);
+}
+
+.qa-app__status[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.qa-app__status[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.qa-studio .qa-app__version {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.qa-app__name {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.qa-app__facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0 0;
+  font-size: 0.84rem;
+}
+
+.qa-app__facts > div {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.qa-app__facts dt {
+  color: var(--text-muted);
+}
+
+.qa-app__facts dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.qa-app__note {
+  margin: 1rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.qa-app__note[data-tone='warn'] {
+  color: var(--warning);
+}
+
+.qa-app__note[data-tone='danger'] {
+  color: var(--danger);
+}
+
+.qa-app__download {
+  justify-content: center;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 1.1rem;
+}
+
+.qa-app__size {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.qa-apps__phone {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.qa-apps__qr-code {
+  display: block;
+  width: 100%;
+  border-radius: 0.625rem;
+}
+
+.qa-apps__phone p {
+  margin: 0.6rem 0 1.2rem;
+}
+
+.qa-studio .qa-apps__phone h3 {
+  margin: 0 0 0.3rem;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+
+.qa-apps__phone ol {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: decimal;
+}
+
+.qa-content-switch {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.6rem;
+  background: var(--bg-soft);
+}
+
+.qa-content-switch button {
+  min-height: 2rem;
+  padding: 0.3rem 0.8rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qa-content-switch button:hover {
+  color: var(--text-primary);
+}
+
+.qa-content-switch button[aria-pressed='true'] {
+  background: var(--layer-2);
+  color: var(--text-primary);
+}
+
+/* The checklist is always open here, so there is nothing to pin. */
+.qa-studio[data-content='apps'] .qa-rail__pin,
+.qa-studio[data-content='apps'] .qa-rail__divider {
+  display: none;
+}
+
+@media (max-width: 1400px) {
+  .qa-apps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qa-apps__phone {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-content: start;
+    gap: 0 1.2rem;
+  }
+
+  .qa-apps__qr-code {
+    grid-row: span 3;
+  }
+
+  .qa-apps__phone p {
+    margin: 0 0 0.7rem;
+  }
+}
+
+@media (max-width: 1100px) {
+  .qa-studio[data-content='apps'][data-rail] {
+    margin-right: 0;
+    padding-bottom: 1.5rem;
+  }
+
+  .qa-studio[data-content='apps'][data-rail] .qa-studio__panes {
+    min-height: 0;
+    padding-right: 0;
+  }
+
+  .qa-studio[data-content='apps'][data-rail] .qa-studio__preview {
+    height: auto;
+  }
+
+  .qa-studio[data-content='apps'] .qa-rail[data-pinned] {
+    position: static;
+    flex-direction: column;
+    width: 100%;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .qa-studio[data-content='apps'] .qa-rail__strip {
+    width: 100%;
+    padding: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .qa-studio[data-content='apps'] .qa-coltabs {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .qa-studio[data-content='apps'] .qa-coltab {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+
+  .qa-studio[data-content='apps'] .qa-coltab__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .qa-studio[data-content='apps'] .qa-coltab::after {
+    inset: auto 0 0;
+    width: auto;
+    height: 2px;
+    transform: scaleX(0);
+  }
+
+  .qa-studio[data-content='apps'] .qa-coltab[aria-selected='true']::after {
+    transform: scaleX(1);
+  }
+
+  .qa-studio[data-content='apps'] .qa-studio__run {
+    border-right: 0;
+    animation: none;
+  }
+
+  .qa-studio[data-content='apps'] .qa-rail__resize {
+    display: none;
+  }
+
+  .qa-studio[data-content='apps'] .qa-studio__run > .qa-colpanel,
+  .qa-studio[data-content='apps'] .qa-run > .qa-run__items {
+    overflow: visible;
+  }
+}
+
+/* On the phone itself there is nothing to scan. */
+@media (max-width: 860px) {
+  .qa-apps__phone {
+    display: none;
+  }
+}

@@ -28,6 +28,7 @@ export function PoStudioTabPanel({
       projectName={project.repoFullName}
       qaScope={qaScope}
       toolbarSlot={studioToolbarSlot}
+      mobileBuildsEnabled={vm.mobileBuildsEnabled}
       renderRepositoryChecks={studioChecksRenderer(project.id, vm)}
       studio="po"
     />

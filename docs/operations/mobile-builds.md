@@ -11,6 +11,9 @@ sources:
   - id: mobile-builds-card
     resource: "apps/web/src/features/projects/mobile-builds/views/mobile-builds-card.tsx"
     title: "Mobile builds card"
+  - id: qa-mobile-apps-service
+    resource: "apps/api/src/modules/projects/application/qa-runs/qa-mobile-apps.service.ts"
+    title: "Mobile apps under test"
 ---
 
 # Mobile builds
@@ -26,6 +29,25 @@ The workflow in the repository builds and signs the APK and saves it in GitHub R
 - The latest pipeline run. A failed run leaves the last good APK in place.
 
 Everyone who can open the project can download its APKs, without a GitHub account.
+
+Hosting offers no web service for these repositories. It points to Mobile builds.
+
+## Testing an app in QA Studio
+
+QA Studio and PO Studio show the UAT APK of each mobile app of the Project where a website shows its page. A Project with both has a switch between **Website** and **Mobile app**. On a computer, a QR code opens the page on a phone, which asks to sign in.
+
+AlphaCI compares the commit an APK was built from with the `uat` commit of the QA run, or with the newest `uat` commit before a run starts:
+
+| The page says | When |
+|---|---|
+| This is the build you are testing | The APK was built from that commit, or the pipeline passed on it and had nothing to build |
+| A newer build is running | The pipeline still runs on that commit. The page looks again every 30 seconds |
+| The newest build did not finish | The pipeline failed or was cancelled on that commit |
+| No APK of this version | The pipeline did not run on that commit, or saved no APK |
+
+QA can sign off **Approved** only when every mobile app of the run is in the first state. Other verdicts do not wait. The API checks this again when QA signs off and answers `409 QA_MOBILE_BUILD_NOT_READY`, or `503 QA_MOBILE_BUILDS_UNREADABLE` when GitHub does not answer. Merging to `main` needs that approval, and an admin can still merge without it by recording a reason.
+
+A mobile repository without a pipeline is not shown there and does not hold the approval.
 
 ## Turn on
 
@@ -66,5 +88,6 @@ The web and API pipeline tools answer `409 MOBILE_PIPELINE` for these repositori
 | `GET /api/v1/projects/:projectId/mobile-builds` | Framework, setup state, newest build of each branch, latest run. Before setup, also the branches to start from, each app with what it must change, and other mobile workflows. Takes `?branch=` |
 | `GET /api/v1/projects/:projectId/mobile-builds/:assetId/download-link` | A temporary GitHub address for one listed build |
 | `POST /api/v1/projects/:projectId/mobile-builds/setup` | The number of the setup pull request. Takes `appPath`, needed when there are several apps, and `sourceBranch` |
+| `GET /api/v1/delivery-projects/:deliveryProjectId/mobile-apps` | The UAT APK of each mobile app of a Project, its state, and what holds the approval. Takes `?runId=` |
 
 Access to the project is checked on every request. What GitHub answered is kept in memory for 60 seconds per repository. The APK goes from GitHub to the browser and does not pass through the API.

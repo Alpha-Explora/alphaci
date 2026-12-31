@@ -5,6 +5,7 @@ import './hosting.css';
 import { useId } from 'react';
 
 import { ProjectDomainsPanel } from '@/features/projects/domains';
+import { isMobileTemplate } from '@/features/projects/mobile-builds';
 import type {
   DeploymentTarget,
   EnvVarMetadata,
@@ -65,6 +66,12 @@ type TabProps = Readonly<{
 }>;
 
 export function HostingTab({ project, vm }: TabProps) {
+  if (
+    vm.mobileBuildsEnabled &&
+    isMobileTemplate(project.templateId) &&
+    vm.deploymentTargets.length === 0
+  )
+    return <MobileHosting onOpenBuilds={() => vm.setTab('overview')} />;
   return (
     <div className="hosting-tab">
       <EnvironmentOperationsPanel
@@ -75,6 +82,29 @@ export function HostingTab({ project, vm }: TabProps) {
       />
       <HostingContent project={project} vm={vm} />
     </div>
+  );
+}
+
+function MobileHosting({
+  onOpenBuilds,
+}: Readonly<{ onOpenBuilds: () => void }>) {
+  return (
+    <section
+      className="hosting-card hosting-empty"
+      aria-labelledby="hosting-mobile-heading"
+    >
+      <h3 className="hosting-empty__title" id="hosting-mobile-heading">
+        A mobile app needs no hosting
+      </h3>
+      <p className="hosting-quiet">
+        Its APKs are under Mobile builds on Overview.
+      </p>
+      <div>
+        <button type="button" className="primary-button" onClick={onOpenBuilds}>
+          Open Mobile builds
+        </button>
+      </div>
+    </section>
   );
 }
 

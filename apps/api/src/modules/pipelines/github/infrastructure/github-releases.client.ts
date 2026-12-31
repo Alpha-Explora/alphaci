@@ -4,14 +4,19 @@ import type { GithubHttp } from './github-http';
 
 interface GitHubReleaseRow {
   tag_name?: string;
+  target_commitish?: string;
   draft?: boolean;
   published_at?: string | null;
   assets?: Array<{ id: number; name?: string; size?: number }>;
 }
 
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+
 function release(row: GitHubReleaseRow): GitHubRelease {
+  const target = row.target_commitish ?? '';
   return {
     tagName: row.tag_name ?? '',
+    commitSha: COMMIT_SHA.test(target) ? target : null,
     publishedAt: row.draft ? null : (row.published_at ?? null),
     assets: (row.assets ?? []).map((asset) => ({
       id: asset.id,

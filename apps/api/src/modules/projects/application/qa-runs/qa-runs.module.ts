@@ -10,6 +10,7 @@ import { DeliveryProjectIterationsController } from '../../api/project-iteration
 import { QaAttachmentContentController } from '../../api/qa-attachment-content.controller';
 import { DeliveryProjectQaAttachmentsController } from '../../api/qa-run-attachments.controller';
 import {
+  DeliveryProjectMobileAppsController,
   DeliveryProjectQaMyItemsController,
   DeliveryProjectQaRunsController,
 } from '../../api/qa-project-runs.controller';
@@ -40,6 +41,7 @@ import { StoryImportRepository } from '../../infrastructure/story-import.reposit
 import { QaAutomationDispatchService } from './qa-automation-dispatch.service';
 import { QaAutomationService } from './qa-automation.service';
 import { QaCommitResolutionService } from './qa-commit-resolution.service';
+import { QaMobileAppsService } from './qa-mobile-apps.service';
 import { ProjectIterationStartService } from './project-iteration-start.service';
 import { QaProjectRunsService } from './qa-project-runs.service';
 import { QaRunAttachmentsService } from './qa-run-attachments.service';
@@ -74,6 +76,7 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     ProjectQaPromotionController,
     DeliveryProjectPromotionController,
     DeliveryProjectIterationsController,
+    DeliveryProjectMobileAppsController,
     DeliveryProjectQaRunsController,
     DeliveryProjectQaMyItemsController,
     DeliveryProjectQaAttachmentsController,
@@ -113,6 +116,7 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     QaProjectRunsService,
     QaRunAttachmentsService,
     QaCommitResolutionService,
+    QaMobileAppsService,
     QaAutomationService,
     QaAutomationDispatchService,
     QaProjectDeliveryService,

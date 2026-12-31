@@ -33,6 +33,7 @@ const READY: MobileBuildsResponse = {
   builds: [
     {
       branch: 'uat',
+      commitSha: null,
       versionName: '1.0.0',
       versionCode: 201,
       assetId: 42,

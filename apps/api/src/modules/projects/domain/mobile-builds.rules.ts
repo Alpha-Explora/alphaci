@@ -4,8 +4,10 @@ import type {
   MobileBuildBranch,
   MobileBuildRun,
   MobileFramework,
+  QaMobileApp,
 } from '@alphaci/api-contracts';
 
+import { QA_BRANCH } from '#kernel/config/pipeline-branches';
 import { parseJson } from '#kernel/text/json';
 import { z } from 'zod';
 
@@ -29,12 +31,14 @@ const PackageJsonSchema = z.object({
 
 export interface MobileRelease {
   tagName: string;
+  commitSha: string | null;
   publishedAt: string | null;
   assets: ReadonlyArray<{ id: number; name: string; size: number }>;
 }
 
 export interface MobileWorkflowRun {
   headBranch: string;
+  headSha: string;
   workflowPath: string | null;
   event: string;
   status: string;
@@ -88,6 +92,7 @@ function buildOf(release: MobileRelease): MobileBuild | null {
   }
   return {
     branch,
+    commitSha: release.commitSha,
     versionName,
     versionCode: Number(versionCode),
     assetId: apk.id,
@@ -96,13 +101,17 @@ function buildOf(release: MobileRelease): MobileBuild | null {
   };
 }
 
-export function newestBuilds(
-  releases: readonly MobileRelease[],
-): MobileBuild[] {
-  const builds = releases
+export function savedBuilds(releases: readonly MobileRelease[]): MobileBuild[] {
+  return releases
     .map(buildOf)
     .filter((build): build is MobileBuild => build !== null)
     .sort((left, right) => right.publishedAt.localeCompare(left.publishedAt));
+}
+
+export function newestBuilds(
+  releases: readonly MobileRelease[],
+): MobileBuild[] {
+  const builds = savedBuilds(releases);
   return BRANCHES.flatMap(
     (branch) => builds.find((build) => build.branch === branch) ?? [],
   );
@@ -139,6 +148,57 @@ export function latestMobileRun(
     startedAt: run.createdAt,
     finishedAt: status === 'running' ? null : run.updatedAt,
   };
+}
+
+function qaRunOf(
+  runs: readonly MobileWorkflowRun[],
+  commitSha: string | null,
+): MobileWorkflowRun | undefined {
+  const candidates = runs.filter(
+    (run) =>
+      isReleaseRun(run) &&
+      run.headBranch === QA_BRANCH &&
+      run.headSha === commitSha,
+  );
+  return (
+    candidates.find((run) => run.workflowPath === MOBILE_WORKFLOW_PATH) ??
+    candidates[0]
+  );
+}
+
+export function qaBuildOf(
+  releases: readonly MobileRelease[],
+  runs: readonly MobileWorkflowRun[],
+  commitSha: string | null,
+): Pick<QaMobileApp, 'state' | 'build'> {
+  const builds = savedBuilds(releases).filter(
+    (build) => build.branch === QA_BRANCH,
+  );
+  const exact = builds.find(
+    (build) => commitSha !== null && build.commitSha === commitSha,
+  );
+  if (exact) return { state: 'ready', build: exact };
+  const newest = builds[0] ?? null;
+  const run = qaRunOf(runs, commitSha);
+  if (!run) return { state: 'missing', build: newest };
+  const status = runStatus(run);
+  if (status === 'running') return { state: 'building', build: newest };
+  if (status !== 'passed') return { state: 'failed', build: newest };
+  return { state: newest ? 'ready' : 'missing', build: newest };
+}
+
+export function qaApprovalHold(
+  apps: ReadonlyArray<Pick<QaMobileApp, 'repoFullName' | 'state'>>,
+): string | null {
+  const waiting = apps.find((app) => app.state !== 'ready');
+  if (!waiting) return null;
+  const name = waiting.repoFullName.split('/').pop() ?? waiting.repoFullName;
+  if (waiting.state === 'building') {
+    return `The APK of ${name} is still building. Approve once it is ready.`;
+  }
+  return waiting.state === 'failed'
+    ? `The build of ${name} did not finish. Run it again on ${QA_BRANCH} before you approve.`
+    : `${name} has no APK of this version. Run its pipeline on ${QA_BRANCH} before you approve.`;
 }
 
 export function setupPullRequestBody(

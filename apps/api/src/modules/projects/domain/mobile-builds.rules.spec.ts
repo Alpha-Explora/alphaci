@@ -5,6 +5,8 @@ import {
   latestMobileRun,
   MOBILE_WORKFLOW_PATH,
   newestBuilds,
+  qaApprovalHold,
+  qaBuildOf,
   setupPullRequestBody,
   type MobileRelease,
   type MobileWorkflowRun,
@@ -14,12 +16,14 @@ const release = (
   tagName: string,
   publishedAt: string | null = '2026-12-01T00:00:00Z',
   assets: MobileRelease['assets'] = [{ id: 7, name: 'app.apk', size: 1024 }],
-): MobileRelease => ({ tagName, publishedAt, assets });
+  commitSha: string | null = null,
+): MobileRelease => ({ tagName, commitSha, publishedAt, assets });
 
 const run = (
   overrides: Partial<MobileWorkflowRun> = {},
 ): MobileWorkflowRun => ({
   headBranch: 'dev',
+  headSha: 'c0ffee',
   workflowPath: MOBILE_WORKFLOW_PATH,
   event: 'push',
   status: 'completed',
@@ -27,6 +31,61 @@ const run = (
   createdAt: '2026-12-01T00:00:00Z',
   updatedAt: '2026-12-01T00:30:00Z',
   ...overrides,
+});
+
+describe('qaBuildOf', () => {
+  const uat = (commitSha: string | null, code: number) =>
+    release(
+      `shop-uat-v1.0.0-${String(code)}`,
+      `2026-12-0${String(code)}T00:00:00Z`,
+      undefined,
+      commitSha,
+    );
+  const uatRun = (overrides: Partial<MobileWorkflowRun> = {}) =>
+    run({ headBranch: 'uat', headSha: 'new', ...overrides });
+
+  it('picks the APK of the commit, even when a newer one exists', () => {
+    expect(qaBuildOf([uat('old', 1), uat('new', 2)], [], 'old')).toMatchObject({
+      state: 'ready',
+      build: { versionCode: 1 },
+    });
+  });
+
+  it.each([
+    ['building', uatRun({ status: 'queued', conclusion: null })],
+    ['failed', uatRun({ conclusion: 'failure' })],
+    ['failed', uatRun({ conclusion: 'cancelled' })],
+    ['ready', uatRun()],
+    ['missing', uatRun({ headBranch: 'dev' })],
+    ['missing', uatRun({ event: 'pull_request' })],
+  ])('is %s with the last APK for %j', (state, workflowRun) => {
+    expect(qaBuildOf([uat('old', 1)], [workflowRun], 'new')).toMatchObject({
+      state,
+      build: { versionCode: 1 },
+    });
+  });
+
+  it('is missing without any APK, or without a uat commit', () => {
+    expect(qaBuildOf([], [uatRun()], 'new')).toEqual({
+      state: 'missing',
+      build: null,
+    });
+    expect(qaBuildOf([uat(null, 1)], [], null).state).toBe('missing');
+  });
+});
+
+describe('qaApprovalHold', () => {
+  it('names the first app that is not ready', () => {
+    const app = (name: string, state: 'ready' | 'building') => ({
+      repoFullName: `acme/${name}`,
+      state,
+    });
+    expect(qaApprovalHold([app('a', 'ready')])).toBeNull();
+    expect(qaApprovalHold([])).toBeNull();
+    expect(qaApprovalHold([app('a', 'ready'), app('b', 'building')])).toBe(
+      'The APK of b is still building. Approve once it is ready.',
+    );
+  });
 });
 
 describe('detectMobileFramework', () => {

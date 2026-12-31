@@ -47,6 +47,7 @@ import {
   MOBILE_TEMPLATES,
   MOBILE_WORKFLOW_PATH,
   newestBuilds,
+  savedBuilds,
   setupPullRequestBody,
 } from '../../domain/mobile-builds.rules';
 import {
@@ -154,8 +155,21 @@ export class MobileBuildsService {
     caller: MobileCaller,
   ): Promise<MobileBuildDownloadResponse> {
     const project = await this.load(projectId, caller);
-    const { builds } = await this.read(project);
-    const url = builds.some((build) => build.assetId === assetId)
+    const { builds, framework } = await this.read(project);
+    const listed = (candidates: MobileBuildsState['builds']) =>
+      candidates.some((build) => build.assetId === assetId);
+    const known =
+      listed(builds) ||
+      (framework !== null &&
+        listed(
+          savedBuilds(
+            await this.github.listReleases(
+              project.token,
+              project.row.repo_full_name,
+            ),
+          ),
+        ));
+    const url = known
       ? await this.github.releaseAssetUrl(
           project.token,
           project.row.repo_full_name,

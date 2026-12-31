@@ -17,6 +17,7 @@ import type {
 } from '#kernel/ports/repository-name.port';
 import type { SpecialAccess } from '#kernel/rules/special-access.rules';
 import type { ProjectVisibilityLookup } from '#kernel/ports/project-visibility.port';
+import { MOBILE_TEMPLATES } from '../domain/mobile-builds.rules';
 import type {
   ProjectEnvironmentInput,
   ProjectEnvironmentRecord,
@@ -495,6 +496,25 @@ export class ProjectsRepository
       [wanted],
     );
     return new Set(result.rows.map((row) => row.project_id));
+  }
+
+  async listMobileCandidates(
+    projectIds: readonly string[],
+  ): Promise<Array<{ id: string; template_id: string | null }>> {
+    if (projectIds.length === 0) return [];
+    const result = await this.databaseService.query<{
+      id: string;
+      template_id: string | null;
+    }>(
+      `
+        SELECT id, template_id
+        FROM projects.provisioned_projects
+        WHERE id = ANY($1::uuid[])
+          AND (status = 'connected' OR template_id = ANY($2::text[]));
+      `,
+      [projectIds, Object.values(MOBILE_TEMPLATES)],
+    );
+    return result.rows;
   }
 
   async findOwnerId(projectId: string): Promise<string | null> {

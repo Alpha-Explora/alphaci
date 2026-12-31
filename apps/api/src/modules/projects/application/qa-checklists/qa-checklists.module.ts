@@ -50,6 +50,7 @@ import { QaProjectContextService } from './qa-project-context.service';
     },
   ],
   exports: [
+    ProjectsRepository,
     QaChecklistsService,
     QaAccessService,
     QaChecklistsRepository,

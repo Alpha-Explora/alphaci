@@ -14,12 +14,14 @@ export function useProjectSignoffViewModel(options: {
   deliveryProjectId: string;
   run: ProjectQaRun;
   permissions: Pick<ProjectQaRunPermissions, 'canSignOff'>;
+  approvalHold?: string | null;
   onRun: (run: ProjectQaRun) => void;
 }): QaSignoffViewModel {
-  const { deliveryProjectId, run, permissions, onRun } = options;
+  const { deliveryProjectId, run, permissions, approvalHold, onRun } = options;
   return useSignoffViewModel({
     canSignOff: permissions.canSignOff && run.status === 'open',
     run,
+    approvalHold,
     send: async (input) =>
       onRun(
         await projectQaRunsRepository.signoff(deliveryProjectId, run.id, input),

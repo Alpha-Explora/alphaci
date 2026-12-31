@@ -11,6 +11,7 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import { isUUID } from 'class-validator';
 import type { Request, Response } from 'express';
 
 import {
@@ -18,6 +19,7 @@ import {
   RequiresCapability,
 } from '#kernel/composition/index.js';
 import { SessionAuthGuard } from '#kernel/auth/session-auth.guard';
+import { badRequest } from '#kernel/http/coded-errors';
 import { AcceptQaRunItemDto } from '../application/qa-runs/dto/accept-qa-run-item.dto';
 import { DispatchProjectRunDto } from '../application/qa-runs/dto/dispatch-project-run.dto';
 import { PatchQaRunItemDto } from '../application/qa-runs/dto/patch-qa-run-item.dto';
@@ -28,6 +30,7 @@ import {
   buildQaProjectReportFilename,
   renderQaProjectReportMarkdown,
 } from '../application/qa-runs/qa-project-report';
+import { QaMobileAppsService } from '../application/qa-runs/qa-mobile-apps.service';
 import { QaProjectRunsService } from '../application/qa-runs/qa-project-runs.service';
 import {
   QA_REPORT_XLSX_CONTENT_TYPE,
@@ -40,6 +43,25 @@ import {
   requireUserId,
 } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
+
+@Controller('delivery-projects/:deliveryProjectId/mobile-apps')
+@UseGuards(SessionAuthGuard, CapabilityGuard)
+@RequiresCapability('projects.qa-checklists', 'projects.mobile-builds')
+export class DeliveryProjectMobileAppsController {
+  constructor(private readonly mobileApps: QaMobileAppsService) {}
+
+  @Get()
+  list(
+    @Req() req: Request,
+    @Param('deliveryProjectId') deliveryProjectId: string,
+    @QueryString('runId') runId?: string,
+  ) {
+    if (runId !== undefined && !isUUID(runId)) {
+      throw badRequest('RUN_ID_INVALID', 'runId must be a UUID.');
+    }
+    return this.mobileApps.list(deliveryProjectId, actorContext(req), runId);
+  }
+}
 
 @Controller('delivery-projects/:deliveryProjectId/qa-runs')
 @UseGuards(SessionAuthGuard, CapabilityGuard)

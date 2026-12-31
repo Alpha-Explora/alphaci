@@ -467,6 +467,7 @@ function RunBody({
   appRole,
   next,
   summaryShown,
+  approvalHold,
 }: Readonly<{
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
@@ -474,6 +475,7 @@ function RunBody({
   appRole: AppRole | null | undefined;
   next: StartIterationViewModel;
   summaryShown: boolean;
+  approvalHold?: string | null;
 }>) {
   const [testCaseEditorOpen, setTestCaseEditorOpen] = useState(false);
   const permissions = resolveProjectRunPermissions(run, appRole);
@@ -487,6 +489,7 @@ function RunBody({
     deliveryProjectId,
     run,
     permissions,
+    approvalHold,
     onRun: vm.applyRun,
   });
   const reopen = useProjectReopenViewModel({
@@ -644,12 +647,14 @@ export function ProjectRunPanel({
   appRole,
   onOpenHistory,
   summaryShown,
+  approvalHold,
 }: Readonly<{
   deliveryProjectId: string;
   vm: ProjectRunViewModel;
   appRole: AppRole | null | undefined;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
+  approvalHold?: string | null;
 }>) {
   const next = useNextIterationViewModel({
     deliveryProjectId,
@@ -662,6 +667,7 @@ export function ProjectRunPanel({
     appRole,
     onOpenHistory,
     summaryShown,
+    approvalHold,
     next,
   });
   return <div className="pqa-run">{body}</div>;
@@ -678,6 +684,7 @@ function projectRunBody({
   appRole,
   onOpenHistory,
   summaryShown,
+  approvalHold,
   next,
 }: Readonly<{
   deliveryProjectId: string;
@@ -685,6 +692,7 @@ function projectRunBody({
   appRole: AppRole | null | undefined;
   onOpenHistory?: () => void;
   summaryShown?: boolean;
+  approvalHold?: string | null;
   next: StartIterationViewModel;
 }>) {
   const delivered = deliveredIterationOf(vm.run);
@@ -721,6 +729,7 @@ function projectRunBody({
         appRole={appRole}
         next={next}
         summaryShown={summaryShown !== false}
+        approvalHold={approvalHold}
       />
     );
   }

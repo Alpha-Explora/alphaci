@@ -43,9 +43,10 @@ const SIGNOFF_ERROR = 'The run could not be signed off. Try again in a moment.';
 export function useSignoffViewModel(options: {
   canSignOff: boolean;
   run: SignoffItems;
+  approvalHold?: string | null;
   send: (input: QaSignoffInput) => Promise<void>;
 }): QaSignoffViewModel {
-  const { canSignOff, run, send } = options;
+  const { canSignOff, run, approvalHold = null, send } = options;
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [verdict, setVerdict] = useState<QaVerdict>('REJECTED');
@@ -57,7 +58,7 @@ export function useSignoffViewModel(options: {
 
   function openDialog() {
     if (!canSignOff || blockedReason) return;
-    setVerdict(defaultVerdict(run));
+    setVerdict(defaultVerdict(run, approvalHold));
     setSummary('');
     setConditions('');
     setAttempted(false);
@@ -73,7 +74,7 @@ export function useSignoffViewModel(options: {
   async function submit() {
     if (!canSignOff || submitting) return;
     setAttempted(true);
-    if (signoffError(run, verdict, conditions)) return;
+    if (signoffError(run, verdict, conditions, approvalHold)) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -95,14 +96,16 @@ export function useSignoffViewModel(options: {
     status: dialogStatus(),
     canSignOff,
     blockedReason,
-    eligibility: signoffEligibility(run),
+    eligibility: signoffEligibility(run, approvalHold),
     verdict,
     setVerdict: chooseVerdict,
     summary,
     setSummary,
     conditions,
     setConditions,
-    validationError: attempted ? signoffError(run, verdict, conditions) : null,
+    validationError: attempted
+      ? signoffError(run, verdict, conditions, approvalHold)
+      : null,
     error,
     openDialog,
     closeDialog: () => {
