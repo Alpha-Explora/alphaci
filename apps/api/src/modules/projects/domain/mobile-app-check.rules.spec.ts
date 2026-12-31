@@ -127,6 +127,33 @@ describe('checkMobileApp', () => {
         .problems[0],
     ).toContain('Commit the rn/android folder');
   });
+
+  it('lists the other public settings an app reads', () => {
+    const files = {
+      'app.config.ts': EXPO_CONFIG,
+      'src/lib/apiClient.ts':
+        'EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_APP_ENV EXPO_PUBLIC_SUPABASE_URL SECRET',
+      '.env.example': 'EXPO_PUBLIC_MAP_KEY=',
+    };
+    expect(
+      checkMobileApp(
+        { path: '.', framework: 'expo' },
+        Object.keys(files),
+        files,
+      ).settings,
+    ).toEqual(['EXPO_PUBLIC_MAP_KEY', 'EXPO_PUBLIC_SUPABASE_URL']);
+  });
+
+  it('does not count an address that only the example file names', () => {
+    const files = { '.env.example': 'EXPO_PUBLIC_API_BASE_URL=' };
+    expect(
+      checkMobileApp(
+        { path: '.', framework: 'expo' },
+        Object.keys(files),
+        files,
+      ).problems.join(),
+    ).toContain('No use of EXPO_PUBLIC_API_BASE_URL');
+  });
 });
 
 describe('otherMobileWorkflows', () => {

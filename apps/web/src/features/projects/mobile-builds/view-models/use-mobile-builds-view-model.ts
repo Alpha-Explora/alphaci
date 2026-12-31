@@ -11,9 +11,10 @@ type MobileBuildsStatus = 'loading' | 'ready' | 'error';
 export interface MobileBuildsViewModel {
   status: MobileBuildsStatus;
   mobile: MobileBuildsResponse | null;
-  busy: number | 'setup' | null;
+  busy: number | 'setup' | 'branch' | null;
   message: string | null;
   reload: () => void;
+  chooseBranch: (branch: string) => Promise<void>;
   download: (assetId: number) => Promise<void>;
   setUp: (appPath: string) => Promise<void>;
 }
@@ -33,7 +34,7 @@ export function useMobileBuildsViewModel({
 }): MobileBuildsViewModel {
   const [status, setStatus] = useState<MobileBuildsStatus>('loading');
   const [mobile, setMobile] = useState<MobileBuildsResponse | null>(null);
-  const [busy, setBusy] = useState<number | 'setup' | null>(null);
+  const [busy, setBusy] = useState<MobileBuildsViewModel['busy']>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const requests = useLatestRequestSequence();
@@ -66,6 +67,17 @@ export function useMobileBuildsViewModel({
     busy,
     message,
     reload,
+    chooseBranch: async (branch) => {
+      setBusy('branch');
+      setMessage(null);
+      try {
+        setMobile(await mobileBuildsApi.list(projectId, branch));
+      } catch (error) {
+        setMessage(reason(error, 'This branch could not be read. Try again.'));
+      } finally {
+        setBusy(null);
+      }
+    },
     download: async (assetId) => {
       setBusy(assetId);
       setMessage(null);
@@ -81,7 +93,12 @@ export function useMobileBuildsViewModel({
       setBusy('setup');
       setMessage(null);
       try {
-        await mobileBuildsApi.setUp(projectId, appPath);
+        await mobileBuildsApi.setUp(projectId, {
+          appPath,
+          ...(mobile?.sourceBranch && mobile.branches.length > 0
+            ? { sourceBranch: mobile.sourceBranch }
+            : {}),
+        });
         setNonce((value) => value + 1);
       } catch (error) {
         setMessage(reason(error, 'Setup failed. Try again.'));

@@ -133,12 +133,20 @@ describe('mobile templates', () => {
 
   it('names every setting in the pull request', () => {
     const body = setupPullRequestBody(
-      { path: 'damayan', framework: 'expo', problems: ['Commit a lockfile.'] },
+      {
+        path: 'damayan',
+        framework: 'expo',
+        problems: ['Commit a lockfile.'],
+        settings: ['EXPO_PUBLIC_MAP_KEY'],
+        securityChecked: true,
+      },
       ['.github/workflows/old.yml'],
     );
     for (const name of [
       'damayan',
       '- [ ] Commit a lockfile.',
+      'EXPO_PUBLIC_MAP_KEY',
+      'MOBILE_ENV_UAT',
       '.github/workflows/old.yml',
       'ANDROID_APPLICATION_ID',
       'MOBILE_API_URL_UAT',

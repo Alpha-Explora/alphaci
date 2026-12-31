@@ -3,6 +3,7 @@ import type {
   MobileApp,
   MobileBuildDownloadResponse,
   MobileBuildsResponse,
+  SetupMobileBuildsRequest,
   SetupMobileBuildsResponse,
 } from '@alphaci/api-contracts';
 
@@ -27,7 +28,10 @@ import {
   appFilesToRead,
   appPathOf,
   checkMobileApp,
+  exampleFileOf,
+  npmLockfileOf,
   otherMobileWorkflows,
+  packageFileOf,
   packageFiles,
   workflowFilesToRead,
 } from '../../domain/mobile-app-check.rules';
@@ -46,6 +50,12 @@ import {
   setupPullRequestBody,
 } from '../../domain/mobile-builds.rules';
 import {
+  lockfileProblem,
+  named,
+  parseNpmLockfile,
+  publicPackages,
+} from '../../domain/npm-lockfile.rules';
+import {
   ProjectsRepository,
   type ProvisionedProjectRow,
 } from '../../infrastructure/projects.repository';
@@ -56,9 +66,21 @@ import {
   ALPHACI_REPORT_URL,
   ALPHACI_VALIDATE_URL,
 } from '../workflows/staged-workflow/constants';
+import {
+  NPM_ADVISORIES_PORT,
+  type NpmAdvisoriesPort,
+} from './npm-advisories.port';
 
 const CACHE_MS = 60_000;
 const CACHE_ENTRIES = 200;
+const MORE_BRANCHES_TO_SEARCH = 5;
+const LIKELY_BRANCHES = [
+  'develop',
+  'development',
+  'test',
+  'staging',
+  QA_BRANCH,
+];
 
 type MobileBuildsState = Omit<MobileBuildsResponse, 'canSetUp'>;
 
@@ -76,6 +98,7 @@ interface MobileProject {
 
 interface MobileScan {
   ref: string;
+  branches: string[];
   paths: string[];
   complete: boolean;
   apps: Array<Pick<MobileApp, 'path' | 'framework'>>;
@@ -85,6 +108,8 @@ const NOT_MOBILE: MobileBuildsState = {
   framework: null,
   setup: 'missing',
   setupPullRequestNumber: null,
+  sourceBranch: null,
+  branches: [],
   apps: [],
   otherWorkflows: [],
   builds: [],
@@ -106,15 +131,18 @@ export class MobileBuildsService {
     private readonly github: GithubProjectPort,
     @Inject(CI_PROJECT_PORT)
     private readonly ci: CiProjectPort,
+    @Inject(NPM_ADVISORIES_PORT)
+    private readonly advisories: NpmAdvisoriesPort,
   ) {}
 
   async list(
     projectId: string,
     caller: MobileCaller,
+    branch?: string,
   ): Promise<MobileBuildsResponse> {
     const project = await this.load(projectId, caller);
     const [state, role] = await Promise.all([
-      this.read(project),
+      this.read(project, branch),
       this.projectsRepository.findAppRole(caller.userId),
     ]);
     return { ...state, canSetUp: canManageHosting(role) };
@@ -146,7 +174,7 @@ export class MobileBuildsService {
   async setUp(
     projectId: string,
     caller: MobileCaller,
-    appPath?: string,
+    { appPath, sourceBranch }: SetupMobileBuildsRequest = {},
   ): Promise<SetupMobileBuildsResponse> {
     const project = await this.load(projectId, caller);
     if (
@@ -168,12 +196,12 @@ export class MobileBuildsService {
         'This repository already has another AlphaCI pipeline. Import a repository without one to build a mobile app.',
       );
     }
-    this.cache.delete(project.row.repo_full_name.toLowerCase());
-    const state = await this.read(project);
+    this.forget(project);
+    const state = await this.read(project, sourceBranch);
     if (!state.framework) {
       throw conflict(
         'NOT_A_MOBILE_APP',
-        'No Expo or React Native app was found in this repository.',
+        'No Expo or React Native app was found on this branch.',
       );
     }
     if (state.setupPullRequestNumber) {
@@ -198,9 +226,9 @@ export class MobileBuildsService {
     const pullRequestNumber = await this.openSetupPullRequest(
       project,
       app,
-      state.otherWorkflows,
+      state,
     );
-    this.cache.delete(project.row.repo_full_name.toLowerCase());
+    this.forget(project);
     return { pullRequestNumber };
   }
 
@@ -230,23 +258,44 @@ export class MobileBuildsService {
     return { row, owner, repo, token };
   }
 
-  private async read(project: MobileProject): Promise<MobileBuildsState> {
-    const key = project.row.repo_full_name.toLowerCase();
+  private cacheKey(project: MobileProject, branch = ''): string {
+    return `${project.row.repo_full_name.toLowerCase()} ${branch}`;
+  }
+
+  private forget(project: MobileProject): void {
+    const prefix = this.cacheKey(project);
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(prefix)) this.cache.delete(key);
+    }
+  }
+
+  private async read(
+    project: MobileProject,
+    branch?: string,
+  ): Promise<MobileBuildsState> {
+    const key = this.cacheKey(project, branch);
     const cached = this.cache.get(key);
     if (cached && cached.expiresAt > Date.now()) return cached.state;
-    const state = await this.fetchState(project);
+    const state = await this.fetchState(project, branch);
     if (this.cache.size >= CACHE_ENTRIES) this.cache.clear();
     this.cache.set(key, { expiresAt: Date.now() + CACHE_MS, state });
     return state;
   }
 
-  private async fetchState(project: MobileProject): Promise<MobileBuildsState> {
+  private async fetchState(
+    project: MobileProject,
+    branch?: string,
+  ): Promise<MobileBuildsState> {
     const { row, token } = project;
     const known = frameworkOfTemplate(row.template_id);
     if (row.status !== 'connected' && !known) return NOT_MOBILE;
-    const scan = known ? null : await this.scan(project);
+    const scan = known ? null : await this.scan(project, branch);
     const framework = known ?? scan?.apps[0]?.framework ?? null;
-    if (!framework) return NOT_MOBILE;
+    if (!framework) {
+      return scan && branch !== undefined
+        ? { ...NOT_MOBILE, sourceBranch: scan.ref, branches: scan.branches }
+        : NOT_MOBILE;
+    }
 
     const fullName = project.row.repo_full_name;
     const [releases, latest, runs] = await Promise.all([
@@ -258,37 +307,75 @@ export class MobileBuildsService {
     const latestRun = latestMobileRun(runs);
     if (builds.length > 0 || hasMobileRun(runs)) {
       return {
+        ...NOT_MOBILE,
         framework,
         setup: 'ready',
-        setupPullRequestNumber: null,
-        apps: [],
-        otherWorkflows: [],
         builds,
         latestRun,
       };
     }
     const setup = await this.setupState(project);
     return {
+      ...NOT_MOBILE,
       framework,
       builds,
-      latestRun: null,
       ...setup,
       ...(setup.setup === 'missing'
-        ? await this.inspect(project, scan ?? (await this.scan(project)))
-        : { apps: [], otherWorkflows: [] }),
+        ? await this.inspect(
+            project,
+            scan ?? (await this.scan(project, branch)),
+          )
+        : {}),
     };
   }
 
-  private async scan(project: MobileProject): Promise<MobileScan> {
+  private async scan(
+    project: MobileProject,
+    requested?: string,
+  ): Promise<MobileScan> {
     const { row, owner, repo, token } = project;
     const [{ defaultBranch }, hasWorkingBranch] = await Promise.all([
       this.github.getRepo(token, owner, repo),
       this.github.branchExists(token, owner, repo, WORKING_BRANCH),
     ]);
-    const ref = hasWorkingBranch ? WORKING_BRANCH : defaultBranch || 'main';
+    if (hasWorkingBranch) {
+      return this.scanBranch(project, WORKING_BRANCH, []);
+    }
+    const first = defaultBranch || 'main';
+    const others = (await this.github.listBranches(token, row.repo_full_name))
+      .map(({ name }) => name)
+      .filter((name) => name !== first && name !== MOBILE_SETUP_BRANCH);
+    const branches = [first, ...others];
+    if (requested !== undefined) {
+      if (!branches.includes(requested)) {
+        throw notFound(
+          'BRANCH_NOT_FOUND',
+          'This branch no longer exists. Choose another one.',
+        );
+      }
+      return this.scanBranch(project, requested, branches);
+    }
+    const start = await this.scanBranch(project, first, branches);
+    if (start.apps.length > 0) return start;
+    const likely = [
+      ...LIKELY_BRANCHES.filter((name) => others.includes(name)),
+      ...others.filter((name) => !LIKELY_BRANCHES.includes(name)),
+    ].slice(0, MORE_BRANCHES_TO_SEARCH);
+    for (const name of likely) {
+      const scan = await this.scanBranch(project, name, branches);
+      if (scan.apps.length > 0) return scan;
+    }
+    return start;
+  }
+
+  private async scanBranch(
+    project: MobileProject,
+    ref: string,
+    branches: string[],
+  ): Promise<MobileScan> {
     const tree = await this.github.listRepoPaths(
-      token,
-      row.repo_full_name,
+      project.token,
+      project.row.repo_full_name,
       ref,
     );
     if (!tree.read) throw unavailable('GITHUB_READ_FAILED', tree.message);
@@ -298,24 +385,85 @@ export class MobileBuildsService {
       const framework = detectMobileFramework(contents[file] ?? null);
       return framework ? [{ path: appPathOf(file), framework }] : [];
     });
-    return { ref, paths: tree.paths, complete: !tree.truncated, apps };
+    return {
+      ref,
+      branches,
+      paths: tree.paths,
+      complete: !tree.truncated,
+      apps,
+    };
   }
 
   private async inspect(
     project: MobileProject,
-    { ref, paths, complete, apps }: MobileScan,
-  ): Promise<Pick<MobileBuildsState, 'apps' | 'otherWorkflows'>> {
+    { ref, branches, paths, complete, apps }: MobileScan,
+  ): Promise<
+    Pick<
+      MobileBuildsState,
+      'sourceBranch' | 'branches' | 'apps' | 'otherWorkflows'
+    >
+  > {
     const files = await this.readFiles(project, ref, [
       ...new Set([
-        ...apps.flatMap((app) => appFilesToRead(app.path, paths)),
+        ...apps.flatMap((app) => [
+          ...appFilesToRead(app.path, paths),
+          ...exampleFileOf(app.path, paths),
+        ]),
         ...workflowFilesToRead(paths),
       ]),
     ]);
+    const checked = await Promise.all(
+      apps.map(async (app): Promise<MobileApp> => {
+        const packages = await this.checkPackages(
+          project,
+          ref,
+          app.path,
+          paths,
+        );
+        const result = complete
+          ? checkMobileApp(app, paths, files)
+          : { ...app, problems: [], settings: [] };
+        return {
+          ...result,
+          problems: [...result.problems, ...packages.problems],
+          securityChecked: packages.securityChecked,
+        };
+      }),
+    );
     return {
-      apps: apps.map((app) =>
-        complete ? checkMobileApp(app, paths, files) : { ...app, problems: [] },
-      ),
+      sourceBranch: ref,
+      branches,
+      apps: checked,
       otherWorkflows: otherMobileWorkflows(files),
+    };
+  }
+
+  private async checkPackages(
+    project: MobileProject,
+    ref: string,
+    appPath: string,
+    paths: readonly string[],
+  ): Promise<Pick<MobileApp, 'problems' | 'securityChecked'>> {
+    const file = npmLockfileOf(appPath, paths);
+    if (!file) return { problems: [], securityChecked: false };
+    const manifest = packageFileOf(appPath);
+    const files = await this.readFiles(project, ref, [file, manifest]);
+    const lockfile = parseNpmLockfile(files[file]);
+    if (!lockfile) return { problems: [], securityChecked: false };
+    const outdated = lockfileProblem(file, lockfile, files[manifest]);
+    const blocking = await this.advisories.blockingPackages(
+      publicPackages(lockfile),
+    );
+    return {
+      problems: [
+        ...(outdated ? [outdated] : []),
+        ...(blocking && blocking.length > 0
+          ? [
+              `Update packages with high or critical security issues (${named(blocking)}). Run npm audit fix, or move to a newer Expo or React Native version.`,
+            ]
+          : []),
+      ],
+      securityChecked: blocking !== null,
     };
   }
 
@@ -372,7 +520,7 @@ export class MobileBuildsService {
   private async openSetupPullRequest(
     { row, owner, repo, token }: MobileProject,
     app: MobileApp,
-    otherWorkflows: readonly string[],
+    { sourceBranch, otherWorkflows }: MobileBuildsState,
   ): Promise<number> {
     const templateId = MOBILE_TEMPLATES[app.framework];
     const { generatedYaml } = await this.provisioning.buildWorkflowYaml(
@@ -389,7 +537,7 @@ export class MobileBuildsService {
       );
     }
 
-    await this.ensureBranches(token, owner, repo);
+    await this.ensureBranches(token, owner, repo, sourceBranch);
     const { token: ciToken } = await this.ci.issueProjectToken(row.id);
     for (const [name, value] of [
       ['CI_TOKEN', ciToken],
@@ -459,17 +607,16 @@ export class MobileBuildsService {
     token: string,
     owner: string,
     repo: string,
+    sourceBranch: string | null,
   ): Promise<void> {
     const { defaultBranch } = await this.github.getRepo(token, owner, repo);
+    const source =
+      sourceBranch && sourceBranch !== WORKING_BRANCH
+        ? sourceBranch
+        : defaultBranch || 'main';
     for (const branch of [WORKING_BRANCH, QA_BRANCH]) {
       if (!(await this.github.branchExists(token, owner, repo, branch))) {
-        await this.github.createBranch(
-          token,
-          owner,
-          repo,
-          branch,
-          defaultBranch || 'main',
-        );
+        await this.github.createBranch(token, owner, repo, branch, source);
       }
     }
   }

@@ -172,6 +172,12 @@ export function setupPullRequestBody(
     '- Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`',
     '- Variable `ANDROID_RELEASE_ENABLED` set to `true`',
     '',
+    ...(app.settings.length > 0
+      ? [
+          `The app also reads ${app.settings.map((name) => `\`${name}\``).join(', ')}. Set them in the variables \`MOBILE_ENV_DEV\`, \`MOBILE_ENV_UAT\` and \`MOBILE_ENV_MAIN\`, one \`NAME=value\` a line. Anyone can read them in the app, so use public values only.`,
+          '',
+        ]
+      : []),
     'Keep a backup of the keystore. Without it, a new APK cannot update an installed one.',
   ].join('\n');
 }

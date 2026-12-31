@@ -36,6 +36,9 @@ function setup(files: Record<string, string | null> = {}) {
         Promise.resolve(contents[path] ?? null),
     ),
     listReleases: jest.fn().mockResolvedValue([]),
+    listBranches: jest
+      .fn()
+      .mockResolvedValue([{ name: 'main' }, { name: 'dev' }]),
     listRepoPaths: jest.fn(() =>
       Promise.resolve({
         read: true,
@@ -80,14 +83,16 @@ function setup(files: Record<string, string | null> = {}) {
   const ci = {
     issueProjectToken: jest.fn().mockResolvedValue({ token: 'ci-token' }),
   };
+  const advisories = { blockingPackages: jest.fn().mockResolvedValue([]) };
   const service = new MobileBuildsService(
     repository as never,
     tokens as never,
     provisioning as never,
     github as never,
     ci,
+    advisories,
   );
-  return { service, repository, github, tokens, provisioning, ci };
+  return { service, repository, github, tokens, provisioning, advisories };
 }
 
 const code = (value: string) => ({
@@ -226,6 +231,142 @@ describe('MobileBuildsService.list', () => {
   });
 });
 
+describe('MobileBuildsService package check', () => {
+  const LOCKFILE = JSON.stringify({
+    packages: {
+      '': { dependencies: { expo: '58' } },
+      'node_modules/expo': {
+        version: '58.0.0',
+        resolved: 'https://registry.npmjs.org/expo.tgz',
+        optionalDependencies: { 'only-linux': '1' },
+      },
+    },
+  });
+
+  it('reports a broken lockfile and packages the security check fails on', async () => {
+    const { service, advisories } = setup({ 'package-lock.json': LOCKFILE });
+    advisories.blockingPackages.mockResolvedValue(['tar', 'image-size']);
+
+    const [app] = (await service.list('project-1', CALLER)).apps;
+
+    expect(advisories.blockingPackages).toHaveBeenCalledWith({
+      expo: ['58.0.0'],
+    });
+    expect(app?.problems.join('\n')).toContain('only-linux');
+    expect(app?.problems.join('\n')).toContain('tar, image-size');
+    expect(app?.securityChecked).toBe(true);
+  });
+
+  it('says when npm could not be asked, and adds no problem for it', async () => {
+    const { service, advisories } = setup({ 'package-lock.json': LOCKFILE });
+    advisories.blockingPackages.mockResolvedValue(null);
+
+    const [app] = (await service.list('project-1', CALLER)).apps;
+
+    expect(app?.securityChecked).toBe(false);
+    expect(app?.problems.join()).not.toContain('security');
+  });
+});
+
+describe('MobileBuildsService source branch', () => {
+  function branches(trees: Record<string, string[]>) {
+    const fixture = setup({ 'src/pakipark/package.json': EXPO });
+    fixture.github.branchExists.mockResolvedValue(false);
+    fixture.github.listBranches.mockResolvedValue(
+      [...Object.keys(trees), MOBILE_SETUP_BRANCH].map((name) => ({ name })),
+    );
+    fixture.github.listRepoPaths.mockImplementation(((
+      _token: string,
+      _repo: string,
+      ref: string,
+    ) =>
+      Promise.resolve({
+        read: true,
+        paths: trees[ref] ?? [],
+        truncated: false,
+      })) as never);
+    return fixture;
+  }
+
+  it('starts at the default branch and offers the others', async () => {
+    const { service } = branches({
+      feature: [],
+      main: ['package.json'],
+      test: ['package.json', 'src/pakipark/package.json'],
+    });
+
+    const first = await service.list('project-1', CALLER);
+    expect(first).toMatchObject({
+      sourceBranch: 'main',
+      branches: ['main', 'feature', 'test'],
+    });
+    expect(first.apps.map((app) => app.path)).toEqual(['.']);
+
+    const chosen = await service.list('project-1', CALLER, 'test');
+    expect(chosen.sourceBranch).toBe('test');
+    expect(chosen.apps.map((app) => app.path)).toEqual(['.', 'src/pakipark']);
+  });
+
+  it('looks on likely branches when the default one has no app', async () => {
+    const { service } = branches({
+      main: ['README.md'],
+      zzz: [],
+      develop: ['package.json'],
+    });
+    await expect(service.list('project-1', CALLER)).resolves.toMatchObject({
+      framework: 'expo',
+      sourceBranch: 'develop',
+    });
+  });
+
+  it('keeps the choice open on a branch without an app, and refuses to set it up', async () => {
+    const { service, github } = branches({
+      main: ['package.json'],
+      docs: ['README.md'],
+    });
+    await expect(
+      service.list('project-1', CALLER, 'docs'),
+    ).resolves.toMatchObject({
+      framework: null,
+      sourceBranch: 'docs',
+      branches: ['main', 'docs'],
+    });
+    await expect(
+      service.setUp('project-1', CALLER, { sourceBranch: 'docs' }),
+    ).rejects.toMatchObject(code('NOT_A_MOBILE_APP'));
+    await expect(
+      service.list('project-1', CALLER, 'gone'),
+    ).rejects.toMatchObject(code('BRANCH_NOT_FOUND'));
+    expect(github.createBranch).not.toHaveBeenCalled();
+  });
+
+  it('creates dev and uat from the chosen branch', async () => {
+    const { service, github } = branches({
+      main: ['package.json'],
+      test: ['src/pakipark/package.json'],
+    });
+
+    await service.setUp('project-1', CALLER, {
+      appPath: 'src/pakipark',
+      sourceBranch: 'test',
+    });
+
+    expect(github.createBranch.mock.calls).toEqual([
+      ['tok', 'acme', 'shop', 'dev', 'test'],
+      ['tok', 'acme', 'shop', 'uat', 'test'],
+    ]);
+  });
+
+  it('offers no choice once dev exists', async () => {
+    const { service, github } = setup();
+    await expect(service.list('project-1', CALLER)).resolves.toMatchObject({
+      sourceBranch: 'dev',
+      branches: [],
+    });
+    expect(github.listBranches).not.toHaveBeenCalled();
+  });
+});
+
 describe('MobileBuildsService.downloadLink', () => {
   it('returns the temporary link of a listed build', async () => {
     const { service, github } = setup();
@@ -261,11 +402,11 @@ describe('MobileBuildsService.setUp', () => {
       code('MOBILE_APP_NOT_FOUND'),
     );
     await expect(
-      service.setUp('project-1', CALLER, 'other'),
+      service.setUp('project-1', CALLER, { appPath: 'other' }),
     ).rejects.toMatchObject(code('MOBILE_APP_NOT_FOUND'));
     expect(github.setActionsSecretStrict).not.toHaveBeenCalled();
 
-    await service.setUp('project-1', CALLER, 'hope-card');
+    await service.setUp('project-1', CALLER, { appPath: 'hope-card' });
     expect(github.setActionsVariableStrict).toHaveBeenCalledWith(
       'tok',
       'acme',
