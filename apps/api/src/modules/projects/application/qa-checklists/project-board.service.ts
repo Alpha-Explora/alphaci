@@ -224,6 +224,7 @@ export class ProjectBoardService {
       dueDate: toDateOnly(story.due_date),
       priority: story.priority,
       testCaseCount: story.test_case_count,
+      imageCount: story.image_count,
       rowVersion: story.row_version,
     };
   }

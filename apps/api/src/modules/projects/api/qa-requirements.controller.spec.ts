@@ -14,6 +14,7 @@ import { QaRequirementsService } from '../application/qa-checklists/qa-requireme
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
 import { StoryImportService } from '../application/qa-checklists/story-import.service';
 import { StoryUpdateService } from '../application/qa-checklists/story-update.service';
+import { StoryImagesService } from '../application/qa-runs/story-images.service';
 import {
   DeliveryProjectQaMyItemsController,
   DeliveryProjectQaRunsController,
@@ -88,6 +89,15 @@ async function createApp() {
       { provide: QaTestCasesService, useValue: testCases },
       { provide: StoryImportService, useValue: storyImport },
       { provide: StoryUpdateService, useValue: stories },
+      {
+        provide: StoryImagesService,
+        useValue: {
+          removeWithStory: (
+            _itemId: string,
+            deleteStory: () => Promise<void>,
+          ) => deleteStory(),
+        },
+      },
       { provide: QaProjectRunsService, useValue: projectRuns },
       { provide: QaAutomationDispatchService, useValue: dispatch },
     ],

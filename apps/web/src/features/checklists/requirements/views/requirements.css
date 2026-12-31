@@ -143,11 +143,16 @@
   grid-column: 1 / -1;
 }
 
-.rq-details input[type='date'] {
+.rq-details__hint {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+:is(.rq-details, .story-form) input[type='date'] {
   color-scheme: dark;
 }
 
-[data-theme='light'] .rq-details input[type='date'] {
+[data-theme='light'] :is(.rq-details, .story-form) input[type='date'] {
   color-scheme: light;
 }
 

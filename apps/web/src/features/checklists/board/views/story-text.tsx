@@ -10,7 +10,9 @@ import {
   ACCEPTANCE_CRITERIA_MAX,
   REQUIREMENT_ITEM_TITLE_MAX,
 } from '../../model/requirement-rules';
+import { CRITERIA_PLACEHOLDER } from '../../requirements';
 import type { StoryEditing } from '../view-models/use-story-editing';
+import { CriteriaList } from './criteria-list';
 
 function StoryEditor({
   editing,
@@ -161,8 +163,10 @@ function CriteriaText({
   editing,
 }: Readonly<{ criteria: string | null; editing: StoryEditing | null }>) {
   if (!editing)
-    return (
-      <p className="story-panel__text">{criteria ?? 'None written yet.'}</p>
+    return criteria ? (
+      <CriteriaList criteria={criteria} />
+    ) : (
+      <p className="story-panel__text">None written yet.</p>
     );
   if (!criteria)
     return (
@@ -175,16 +179,16 @@ function CriteriaText({
       </button>
     );
   return (
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the Edit button beside the heading is for the keyboard, the text is a larger target for the pointer
-    <p
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Edit button beside the heading is for the keyboard, the text is a larger target for the pointer
+    <div
       className="story-panel__text"
       data-editable="true"
       onClick={() => {
         if (!window.getSelection()?.toString()) editing.start('criteria');
       }}
     >
-      {criteria}
-    </p>
+      <CriteriaList criteria={criteria} />
+    </div>
   );
 }
 
@@ -221,9 +225,7 @@ export function StoryCriteria({
             ),
           )}
           max={ACCEPTANCE_CRITERIA_MAX}
-          placeholder={
-            'Given a saved card\nWhen I pay\nThen the order is confirmed'
-          }
+          placeholder={CRITERIA_PLACEHOLDER}
           onChange={(value) => editing.change({ acceptanceCriteria: value })}
         />
       ) : (

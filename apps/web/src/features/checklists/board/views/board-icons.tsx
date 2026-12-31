@@ -28,6 +28,14 @@ export function PlusIcon() {
   );
 }
 
+export function ImageIcon() {
+  return (
+    <Icon>
+      <path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM4 16l4.5-4.5 5 5M13 14l2.5-2.5L20 16M9 8.5h.01" />
+    </Icon>
+  );
+}
+
 export function UrgentIcon() {
   return (
     <Icon>

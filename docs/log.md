@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2027-01-02
+
+- **Update**: [Project requirements](design/project-requirements.md) describes the images of a story, its three routes, and how Add story asks for the Feature. The [checklist import](runbooks/runbook-qa-checklist-imports.md) runbook describes the dates and CSV files the story import reads.
+
 ## 2027-01-01
 
 - **Update**: [Mobile builds](operations/mobile-builds.md) describes testing the UAT APK in QA Studio and PO Studio, and when approval waits for it.

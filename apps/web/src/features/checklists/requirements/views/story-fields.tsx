@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import {
   BACKLOG_PRIORITIES,
   priorityLabel,
@@ -51,15 +53,59 @@ export function PrioritySelect({
   );
 }
 
-export function StoryFields({
-  story,
-  people,
+export const CRITERIA_PLACEHOLDER =
+  'The order is confirmed\nThe card is saved for next time\nA declined card shows the reason';
+
+export function CriteriaField({
+  value,
+  rows = 4,
   onChange,
-}: Readonly<{
+}: Readonly<{ value: string; rows?: number; onChange: Change }>) {
+  const hintId = useId();
+  return (
+    <label className="hier-field rq-details__wide">
+      <span className="hier-field-label">Acceptance criteria (optional)</span>
+      <textarea
+        className="hier-textarea"
+        aria-describedby={hintId}
+        rows={rows}
+        value={value}
+        maxLength={ACCEPTANCE_CRITERIA_MAX}
+        placeholder={CRITERIA_PLACEHOLDER}
+        onChange={(event) =>
+          onChange({ acceptanceCriteria: event.target.value })
+        }
+      />
+      <small className="rq-details__hint" id={hintId}>
+        One result per line. QA checks each line.
+      </small>
+    </label>
+  );
+}
+
+interface FieldsProps {
   story: StoryDraft;
   people: readonly StoryPerson[];
   onChange: Change;
-}>) {
+}
+
+export function StoryFields(props: Readonly<FieldsProps>) {
+  return (
+    <>
+      <StoryPlanFields {...props} />
+      <CriteriaField
+        value={props.story.acceptanceCriteria}
+        onChange={props.onChange}
+      />
+    </>
+  );
+}
+
+export function StoryPlanFields({
+  story,
+  people,
+  onChange,
+}: Readonly<FieldsProps>) {
   return (
     <>
       {people.length > 0 ? (
@@ -123,21 +169,6 @@ export function StoryFields({
           />
         </label>
       ) : null}
-      <label className="hier-field rq-details__wide">
-        <span className="hier-field-label">Acceptance criteria (optional)</span>
-        <textarea
-          className="hier-textarea"
-          rows={4}
-          value={story.acceptanceCriteria}
-          maxLength={ACCEPTANCE_CRITERIA_MAX}
-          placeholder={
-            'Given a saved card\nWhen I pay\nThen the order is confirmed'
-          }
-          onChange={(event) =>
-            onChange({ acceptanceCriteria: event.target.value })
-          }
-        />
-      </label>
     </>
   );
 }

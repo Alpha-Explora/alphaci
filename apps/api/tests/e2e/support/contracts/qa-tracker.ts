@@ -6,6 +6,7 @@ import type {
   QaHistoryPage,
   QaImportPreviewResponse,
   SpecialAccessResponse,
+  StoryImageList,
   StoryImportResult,
 } from '@alphaci/api-contracts';
 import { z } from 'zod';
@@ -90,6 +91,7 @@ export const ProjectBoardSchema = z.strictObject({
       dueDate: dateOnly.nullable(),
       priority: z.enum(['low', 'medium', 'high', 'urgent']).nullable(),
       testCaseCount: z.number().int().nonnegative(),
+      imageCount: z.number().int().nonnegative(),
       rowVersion: z.number().int().positive(),
     }),
   ),
@@ -183,6 +185,22 @@ export const SpecialAccessResponseSchema = z.strictObject({
   specialAccess: z.array(z.enum(['qa_release', 'deployment_override'])),
 });
 
+export const StoryImageSchema = z.strictObject({
+  id: z.uuid(),
+  contentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  byteSize: z.number().int().positive(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  createdByLogin: z.string().nullable(),
+  createdAt: timestamp,
+  url: z.string(),
+  urlExpiresAt: timestamp,
+});
+
+export const StoryImageListSchema = z.strictObject({
+  items: z.array(StoryImageSchema),
+});
+
 export const StoryImportResultSchema = z.strictObject({
   added: count,
   skipped: count,
@@ -212,6 +230,10 @@ export const _importPreview: Matches<
 export const _specialAccess: Matches<
   typeof SpecialAccessResponseSchema,
   SpecialAccessResponse
+> = true;
+export const _storyImages: Matches<
+  typeof StoryImageListSchema,
+  StoryImageList
 > = true;
 export const _storyImport: Matches<
   typeof StoryImportResultSchema,

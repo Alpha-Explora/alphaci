@@ -1,11 +1,11 @@
 {
-  "routeCount": 269,
+  "routeCount": 272,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "75d47ed3b2312db4d1d4b9535b9a756ecab6d25ea474f1db7473357a0ae379ed",
+  "referenceSha256": "0bf9f7a47d2be4933a689cd575cb3127e9046277b7761897249b062a33935a8b",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "75d47ed3b2312db4d1d4b9535b9a756ecab6d25ea474f1db7473357a0ae379ed",
+  "baselineSha256": "0bf9f7a47d2be4933a689cd575cb3127e9046277b7761897249b062a33935a8b",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -497,6 +497,14 @@
       "reason": "screens that know a username show the person's name",
       "routes": [
         "GET /api/v1/directory/names"
+      ]
+    },
+    {
+      "reason": "Images on a story of the Board",
+      "routes": [
+        "GET /api/v1/requirements/{id}/items/{itemId}/images",
+        "POST /api/v1/requirements/{id}/items/{itemId}/images",
+        "DELETE /api/v1/requirements/{id}/items/{itemId}/images/{imageId}"
       ]
     }
   ]

@@ -82,6 +82,7 @@ import {
   type BoardStage,
   type ProjectBoard,
 } from '../../src/features/checklists/model/board-rules';
+import { fullBoardFeatures } from './full-board';
 import { json, text } from './support';
 
 interface QaChecklistItemInput {
@@ -586,6 +587,36 @@ const DEFAULT_COLUMNS: BoardColumn[] = [
   { id: 'done', stage: 'done', name: 'Done', color: 'green' },
 ];
 
+const STORY_IMAGE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300"><rect width="480" height="300" fill="#f4efe9"/><rect x="28" y="28" width="180" height="20" rx="4" fill="#3a3532"/><rect x="28" y="72" width="424" height="60" rx="8" fill="#fff" stroke="#d8cfc6"/><rect x="28" y="146" width="424" height="60" rx="8" fill="#fff" stroke="#c8502f" stroke-width="3"/><rect x="28" y="236" width="150" height="38" rx="8" fill="#c8502f"/></svg>`;
+
+const IMPORT_SHEET = {
+  name: 'Stories',
+  headers: [
+    'Feature',
+    'User story',
+    'Acceptance criteria',
+    'Priority',
+    'Due date',
+  ],
+  rows: [
+    [
+      'Checkout with saved cards',
+      'As a shopper, I can pay in two parts',
+      'Both parts add up to the total\nEach part has its own receipt',
+      'High',
+      '31/01/2027',
+    ],
+    ['', 'As a shopper, I can see my last payment', '', '', '05/02/2027'],
+    [
+      'Gift cards',
+      'As a shopper, I can buy a gift card',
+      'The code arrives by email',
+      'medium',
+      '',
+    ],
+  ],
+};
+
 class QaMockBackend {
   private boardColumns: BoardColumn[] = DEFAULT_COLUMNS;
   private readonly boardPlaces = new Map<
@@ -687,6 +718,9 @@ class QaMockBackend {
         title: string;
         acceptanceCriteria?: string;
         progress?: RequirementProgress;
+        priority?: BoardCard['priority'];
+        assigneeId?: string | null;
+        dueDate?: string | null;
       }>;
     },
   ): RequirementRow {
@@ -1107,6 +1141,54 @@ class QaMockBackend {
     };
   }
 
+  readonly storyImages = new Map<string, string[]>();
+
+  private storyImageWire(id: string) {
+    return {
+      id,
+      contentType: 'image/webp',
+      byteSize: 48_000,
+      width: 1440,
+      height: 900,
+      createdByLogin: PEOPLE.lead.login,
+      createdAt: ago(5 * MINUTE),
+      url: `http://localhost:4173/api/v1/story-image/${id}`,
+      urlExpiresAt: ago(-5 * MINUTE),
+    };
+  }
+
+  seedStoryImages(itemId: string, count: number) {
+    this.storyImages.set(
+      itemId,
+      Array.from({ length: count }, () => this.nextId('image')),
+    );
+  }
+
+  private importStories(
+    folderId: string,
+    rows: Array<{ feature: string; title: string }>,
+  ): ApiReply {
+    let newFeatures = 0;
+    for (const { feature, ...story } of rows) {
+      const known = this.liveRequirements(folderId).find(
+        ({ name }) => name.toLowerCase() === feature.toLowerCase(),
+      );
+      if (!known) newFeatures += 1;
+      const row =
+        known ??
+        this.seedRequirement(folderId, {
+          kind: 'functional',
+          name: feature,
+          items: [],
+        });
+      row.items.push(this.requirementItemRow(story, row.items.length));
+    }
+    return {
+      status: 201,
+      body: { added: rows.length, skipped: 0, newFeatures },
+    };
+  }
+
   private boardCard(row: RequirementRow, item: RequirementItemRow): BoardCard {
     const result = this.projectRuns
       .filter((run) => run.deliveryProjectId === row.deliveryProjectId)
@@ -1144,6 +1226,7 @@ class QaMockBackend {
         : null,
       dueDate: item.dueDate,
       priority: item.priority,
+      imageCount: this.storyImages.get(item.id)?.length ?? 0,
       testCaseCount: item.testCategories.flatMap(({ testCases }) => testCases)
         .length,
       rowVersion: item.rowVersion,
@@ -2138,6 +2221,59 @@ class QaMockBackend {
         'POST',
         new RegExp(`^/requirements/${P}/items$`),
         (m, req) => this.addRequirementItem(m[1], req.body),
+      ],
+      [
+        'GET',
+        new RegExp(`^/requirements/${P}/items/${P}/images$`),
+        (m) => ({
+          body: {
+            items: (this.storyImages.get(m[2]) ?? []).map((id) =>
+              this.storyImageWire(id),
+            ),
+          },
+        }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/requirements/${P}/items/${P}/images$`),
+        (m) => {
+          const id = this.nextId('image');
+          this.storyImages.set(m[2], [
+            ...(this.storyImages.get(m[2]) ?? []),
+            id,
+          ]);
+          return { status: 201, body: this.storyImageWire(id) };
+        },
+      ],
+      [
+        'DELETE',
+        new RegExp(`^/requirements/${P}/items/${P}/images/${P}$`),
+        (m) => {
+          this.storyImages.set(
+            m[2],
+            (this.storyImages.get(m[2]) ?? []).filter((id) => id !== m[3]),
+          );
+          return { status: 204, body: '', contentType: 'text/plain' };
+        },
+      ],
+      [
+        'GET',
+        new RegExp(`^/story-image/${P}$`),
+        () => ({ body: STORY_IMAGE, contentType: 'image/svg+xml' }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/delivery-projects/${P}/qa-import-preview$`),
+        () => ({ body: { sheets: [IMPORT_SHEET] } }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/delivery-projects/${P}/requirements/import$`),
+        (m, req) =>
+          this.importStories(
+            m[1],
+            req.body.rows as Array<{ feature: string; title: string }>,
+          ),
       ],
       [
         'DELETE',
@@ -6002,6 +6138,183 @@ function seedDevLead(role: AppRole): QaMockBackend {
   return backend;
 }
 
+function seedFullBoard(role: AppRole): QaMockBackend {
+  const backend = new QaMockBackend(role);
+  for (const feature of fullBoardFeatures([PEOPLE.member.id, PEOPLE.lead.id])) {
+    const { items } = backend.seedRequirement(STOREFRONT_FOLDER, feature);
+    for (const [index, { id }] of items.entries())
+      if (index % 4 === 0) backend.seedStoryImages(id, 3);
+  }
+  return backend;
+}
+
+async function leadReadsFullBoard({ page, baseUrl }: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  const todo = boardColumn(page, 'To do');
+  await visible(todo, 'the To do column');
+  await shot(page, 'full-board');
+  await todo.getByRole('listitem').last().scrollIntoViewIfNeeded();
+  await inViewport(
+    todo.getByRole('heading', { name: 'To do' }),
+    'the column name over the last story',
+  );
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await shot(page, 'full-filter');
+  await page.keyboard.press('Escape');
+  await groupRowsBy(page, 'Feature');
+  await page
+    .getByRole('region', { name: 'Returns and refunds' })
+    .scrollIntoViewIfNeeded();
+  await inViewport(
+    page.getByRole('heading', { name: 'To do' }),
+    'the column name over the rows',
+  );
+  await shot(page, 'full-rows');
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await shot(page, 'full-list');
+  await page.getByRole('button', { name: 'Board', exact: true }).click();
+  await page.getByRole('button', { name: 'Add story', exact: true }).click();
+  await shot(page, 'full-add');
+  const dialog = page.getByRole('dialog', { name: 'Add story' });
+  await dialog
+    .getByRole('textbox', { name: 'Story' })
+    .fill('As a shopper, I can split a payment');
+  assert.equal(
+    await dialog.getByRole('button', { name: 'Add story' }).isEnabled(),
+    false,
+    'a story needs a Feature',
+  );
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Pay with a' })
+    .first()
+    .click();
+  const panel = page.getByRole('dialog', { name: /pay with a saved card/ });
+  await visible(panel.getByRole('button', { name: 'Open image 3' }), 'image 3');
+  await shot(page, 'full-panel');
+}
+
+async function leadAddsStoryWithImages({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  await groupRowsBy(page, 'Feature');
+  await page
+    .getByRole('button', { name: `Add a story to ${FEATURE.name}` })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Add story' });
+  assert.equal(
+    await dialog.getByLabel('Feature').locator('option:checked').innerText(),
+    FEATURE.name,
+    'the row chose its Feature',
+  );
+  await dialog
+    .getByRole('textbox', { name: 'Story' })
+    .fill('As a shopper, I can split a payment');
+  await dialog
+    .getByLabel(/^Acceptance criteria/)
+    .fill('Both parts add up to the total\nEach part has its own receipt');
+  await dialog.getByLabel('Priority').selectOption('high');
+  const picture = {
+    name: 'mockup.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot(),
+  };
+  await dialog.getByLabel('Add images').setInputFiles([picture, picture]);
+  await visible(
+    dialog.getByRole('button', { name: 'Remove image 2' }),
+    'the second image',
+  );
+  await shot(page, 'story-add');
+  await dialog.getByRole('button', { name: 'Remove image 2' }).click();
+  await dialog.getByRole('button', { name: 'Add story' }).click();
+  await absent(dialog, 'the Add story dialog');
+  await onlyCall(
+    () => backend.callsTo('POST', /\/items\/[^/]+\/images$/),
+    'image upload',
+  );
+
+  const card = page
+    .getByRole('listitem')
+    .filter({ hasText: 'Split a payment' });
+  await visible(card.getByRole('img', { name: '1 image' }), 'the image count');
+  await card.click();
+  const panel = page.getByRole('dialog', { name: /split a payment/ });
+  await panel.getByLabel('Add images').setInputFiles(picture);
+  await panel.getByRole('button', { name: 'Open image 2' }).click();
+  const viewer = page.getByRole('dialog', { name: /^Images/ });
+  await visible(viewer, 'the image viewer');
+  await shot(page, 'story-image');
+  await viewer.getByRole('button', { name: 'Close' }).click();
+  await visible(panel, 'the story panel behind the viewer');
+  await shot(page, 'story-panel');
+  await panel.getByRole('button', { name: 'Remove image 2' }).click();
+  await panel
+    .getByRole('group', { name: 'Remove image 2?' })
+    .getByRole('button', { name: 'Remove' })
+    .click();
+  await absent(
+    panel.getByRole('button', { name: 'Open image 2' }),
+    'the removed image',
+  );
+}
+
+async function leadImportsStories({ page, backend, baseUrl }: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import stories' });
+  await visible(dialog, 'the import dialog');
+  await shot(page, 'import-start');
+  const href = await dialog
+    .getByRole('link', { name: 'Download the template' })
+    .getAttribute('href');
+  const template = await page.request.get(`${baseUrl}${href ?? ''}`);
+  assert.equal(template.status(), 200, 'the template downloads');
+  await dialog.getByLabel('File').setInputFiles({
+    name: 'stories.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Feature,User story'),
+  });
+  await dialog.getByLabel(/When Feature is blank/).check();
+  await expectText(dialog, '3 stories in 2 Features', 'what will be imported');
+  await shot(page, 'import-preview');
+  await dialog.getByRole('button', { name: 'Import 3 stories' }).click();
+  await expectText(
+    dialog,
+    '3 stories added, with 1 new Feature.',
+    'the result',
+  );
+  const call = await onlyCall(
+    () => backend.callsTo('POST', /\/requirements\/import$/),
+    'story import',
+  );
+  assert.deepEqual(
+    (call.body as { rows: Array<{ dueDate: string | null }> }).rows.map(
+      ({ dueDate }) => dueDate,
+    ),
+    ['2027-01-31', '2027-02-05', null],
+    'dates written day first are read day first',
+  );
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expectText(
+    boardColumn(page, 'To do'),
+    'buy a gift card',
+    'an imported story',
+  );
+}
+
+async function inViewport(locator: Locator, description: string) {
+  await eventually(`${description} is in view`, () =>
+    locator.evaluate((element) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return top >= 0 && bottom <= window.innerHeight;
+    }),
+  );
+}
+
 function seedBoard(role: AppRole): QaMockBackend {
   const backend = new QaMockBackend(role);
   backend.seedRequirement(STOREFRONT_FOLDER, {
@@ -6013,6 +6326,24 @@ function seedBoard(role: AppRole): QaMockBackend {
 }
 
 export const JOURNEYS: Journey[] = [
+  {
+    id: 'images',
+    title: 'Product owner: adds a story with images from its Feature row',
+    backend: () => seedBoard('lead'),
+    run: leadAddsStoryWithImages,
+  },
+  {
+    id: 'import',
+    title: 'Product owner: imports stories from a file',
+    backend: () => seedBoard('lead'),
+    run: leadImportsStories,
+  },
+  {
+    id: 'full',
+    title: 'Product owner: a Board with eight Features and 72 stories',
+    backend: () => seedFullBoard('lead'),
+    run: leadReadsFullBoard,
+  },
   {
     id: 'a',
     title:

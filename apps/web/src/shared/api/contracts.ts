@@ -421,6 +421,8 @@ export type {
   QaHistoryPage,
   QaImportPreviewResponse,
   ImportStoryRow,
+  StoryImage as StoryImageWire,
+  StoryImageList as StoryImageListWire,
   StoryImportResult,
   SpecialAccessResponse,
 } from '@alphaci/api-contracts';

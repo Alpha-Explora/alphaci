@@ -1,5 +1,7 @@
 'use client';
 
+import './evidence.css';
+
 import { PersonName } from '@/features/people/names';
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,6 +10,11 @@ import { evidenceAlt, positionLabel } from '../../model/qa-attachment-rules';
 import type { QaAttachment } from '../../model/qa-attachment-types';
 import { agoLabel } from '../../model/qa-run-rules';
 import { ChevronLeftIcon, ChevronRightIcon, CrossIcon } from './studio-icons';
+
+export type LightboxImage = Pick<
+  QaAttachment,
+  'id' | 'url' | 'caption' | 'createdByLogin' | 'createdAt'
+>;
 
 const FOCUSABLE =
   'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
@@ -50,7 +57,7 @@ function keyHandler(
   };
 }
 
-function Byline({ attachment }: Readonly<{ attachment: QaAttachment }>) {
+function Byline({ attachment }: Readonly<{ attachment: LightboxImage }>) {
   const ago = agoLabel(attachment.createdAt);
   if (!attachment.createdByLogin && !ago) return null;
   return (
@@ -74,13 +81,15 @@ export function EvidenceLightbox({
   attachments,
   index,
   itemTitle,
+  heading = 'Evidence',
   onClose,
   onStep,
   onImageError,
 }: Readonly<{
-  attachments: ReadonlyArray<QaAttachment>;
+  attachments: ReadonlyArray<LightboxImage>;
   index: number;
   itemTitle: string;
+  heading?: string;
   onClose: () => void;
   onStep: (delta: number) => void;
   onImageError: () => void;
@@ -116,7 +125,7 @@ export function EvidenceLightbox({
       >
         <div className="qa-lightbox__head">
           <h2 className="qa-lightbox__title" id={titleId}>
-            Evidence · {itemTitle}
+            {heading} · {itemTitle}
           </h2>
           {many ? (
             <span className="qa-lightbox__position">

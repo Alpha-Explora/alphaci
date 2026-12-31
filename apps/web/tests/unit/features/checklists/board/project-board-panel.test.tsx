@@ -6,6 +6,8 @@ import { boardRepository } from '@/features/checklists/data/board-repository';
 import { projectQaRunsRepository } from '@/features/checklists/data/project-qa-runs-repository';
 import { qaHistoryRepository } from '@/features/checklists/data/qa-history-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
+import { storyImagesRepository } from '@/features/checklists/data/story-images-repository';
+import type { StoryImage } from '@/features/checklists/model/story-image-rules';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
 import type { RequirementItem } from '@/features/checklists/model/requirement-types';
 
@@ -36,6 +38,18 @@ jest.mock('@/features/checklists/data/project-qa-runs-repository', () => ({
   projectQaRunsRepository: { current: jest.fn() },
 }));
 
+jest.mock('@/features/checklists/data/story-images-repository', () => ({
+  storyImagesRepository: { list: jest.fn(), add: jest.fn(), remove: jest.fn() },
+}));
+jest.mock('@/features/checklists/data/evidence-capture-repository', () => ({
+  imageFromFile: async (file: File) => ({
+    blob: file,
+    type: 'image/webp',
+    width: 4,
+    height: 3,
+  }),
+}));
+
 const repo = boardRepository as jest.Mocked<typeof boardRepository>;
 const history = qaHistoryRepository as jest.Mocked<typeof qaHistoryRepository>;
 const runs = projectQaRunsRepository as jest.Mocked<
@@ -44,11 +58,46 @@ const runs = projectQaRunsRepository as jest.Mocked<
 const requirements = requirementsRepository as jest.Mocked<
   typeof requirementsRepository
 >;
+const images = storyImagesRepository as jest.Mocked<
+  typeof storyImagesRepository
+>;
+const storyPicture = (id: string): StoryImage => ({
+  id,
+  contentType: 'image/webp',
+  byteSize: 10,
+  width: 4,
+  height: 3,
+  createdByLogin: 'lead',
+  createdAt: '2027-01-02T00:00:00.000Z',
+  url: `https://files.test/${id}`,
+  urlExpiresAt: '2999-01-01T00:00:00.000Z',
+  caption: null,
+});
+
+async function choosePictures(count: number) {
+  const input = document.querySelector<HTMLInputElement>(
+    'input[aria-label="Add images"]',
+  )!;
+  const files = Array.from(
+    { length: count },
+    (_, index) =>
+      new File(['x'], `${String(index)}.png`, { type: 'image/png' }),
+  );
+  Object.defineProperty(input, 'files', { configurable: true, value: files });
+  await settle(() =>
+    input.dispatchEvent(new Event('change', { bubbles: true })),
+  );
+  await settle();
+}
+
 const MANAGER = { canManage: true, canAssign: true };
 const CHECKOUT = {
   ...requirementFor('feature-1', 'Checkout', ['story-1']),
   description: 'Pay faster',
 };
+
+URL.createObjectURL = () => 'blob:picture';
+URL.revokeObjectURL = () => undefined;
 
 let host: HTMLDivElement;
 let root: Root;
@@ -536,6 +585,12 @@ describe('for a Product owner', () => {
     await mount(board);
     await settle(() => button('Add story').click());
     await fill('Story', 'Refund an order');
+    const add = document.querySelector<HTMLButtonElement>(
+      '.hier-dialog [type="submit"]',
+    )!;
+    expect(add.disabled).toBe(true);
+    await fill('Feature', board.features[0].id);
+    expect(add.disabled).toBe(false);
     await fill('Priority', 'high');
     await fill('Assigned to', person.id);
     await fill('Due date', '2027-01-08');
@@ -551,6 +606,54 @@ describe('for a Product owner', () => {
       verificationType: 'playwright',
       testIdentifier: 'refund.spec.ts',
     });
+  });
+
+  it('saves the images with the new story, and says when one was not saved', async () => {
+    const board = projectBoard({ permissions: MANAGER });
+    requirements.addItem.mockResolvedValue({ id: 'new' } as RequirementItem);
+    images.add.mockRejectedValueOnce(new Error('offline'));
+    images.add.mockResolvedValueOnce(storyPicture('saved'));
+    await mount(board);
+    await settle(() => button('Add story').click());
+    await fill('Feature', 'feature-2');
+    await fill('Story', 'Refund an order');
+    await choosePictures(2);
+    const form = document.querySelector<HTMLFormElement>('.hier-dialog form')!;
+    await settle(() => form.requestSubmit());
+    expect(images.add.mock.calls.map(([story]) => story)).toEqual([
+      { requirementId: 'feature-2', itemId: 'new' },
+      { requirementId: 'feature-2', itemId: 'new' },
+    ]);
+    expect(host.textContent).toContain(
+      'The story was added, but one image could not be saved.',
+    );
+  });
+
+  it('shows the images of a story, adds one and removes one', async () => {
+    const board = projectBoard({ permissions: MANAGER });
+    board.cards = [{ ...board.cards[0], imageCount: 1 }];
+    images.list.mockResolvedValue([storyPicture('one')]);
+    images.add.mockResolvedValue(storyPicture('two'));
+    await mount(board);
+    expect(host.querySelector('[aria-label="1 image"]')).not.toBeNull();
+    await settle(() => host.querySelector<HTMLElement>('.board-card')!.click());
+    await settle();
+    await choosePictures(1);
+    expect(document.querySelectorAll('.image-tile')).toHaveLength(2);
+    const remove = document.querySelector<HTMLButtonElement>(
+      '[aria-label="Remove image 1"]',
+    )!;
+    await settle(() => remove.click());
+    expect(images.remove).not.toHaveBeenCalled();
+    await settle(() => button('Remove').click());
+    expect(images.remove).toHaveBeenCalledWith(
+      {
+        requirementId: board.cards[0].requirementId,
+        itemId: board.cards[0].id,
+      },
+      'one',
+    );
+    expect(document.querySelectorAll('.image-tile')).toHaveLength(1);
   });
 
   it('adds a story to a Feature', async () => {

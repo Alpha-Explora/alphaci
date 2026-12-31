@@ -9,7 +9,7 @@ import { LoadingRows } from '@/features/groups/workspace';
 import type { AppRole } from '@/shared/api/contracts';
 
 import { boardGroups } from '../../model/board-list-rules';
-import { boardLanes } from '../../model/board-lane-rules';
+import { boardLanes, type BoardGrouping } from '../../model/board-lane-rules';
 import {
   canEditBoard,
   needsFirstFeature,
@@ -63,6 +63,16 @@ function BoardError({ vm }: Readonly<{ vm: ProjectBoardViewModel }>) {
   );
 }
 
+type AddToFeature = (featureId: string) => void;
+
+function rowAdd(
+  canEdit: boolean,
+  grouping: BoardGrouping,
+  addStory: AddToFeature,
+): AddToFeature | null {
+  return canEdit && grouping === 'feature' ? addStory : null;
+}
+
 function assignable(board: ProjectBoard): ProjectBoard['people'] {
   return board.permissions.canAssign ? board.people : [];
 }
@@ -90,8 +100,8 @@ function BoardDialogs({
         features={board.features}
         people={assignable(board)}
         featureId={dialog.featureId}
-        onAdd={async (story) => {
-          const failure = await vm.addStory(story);
+        onAdd={async (story, images) => {
+          const failure = await vm.addStory(story, images);
           if (!failure) onStoryAdded();
           return failure;
         }}
@@ -210,6 +220,7 @@ function LoadedBoard({
           board={board}
           folds={folds}
           feature={grouping !== 'feature'}
+          onAddStory={rowAdd(canEdit, grouping, addStory)}
         />
       ) : null}
       {shape === 'list' ? (

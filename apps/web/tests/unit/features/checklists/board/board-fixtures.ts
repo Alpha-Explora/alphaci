@@ -22,6 +22,7 @@ export function boardCard(overrides: Partial<BoardCard> = {}): BoardCard {
     dueDate: null,
     priority: null,
     testCaseCount: 0,
+    imageCount: 0,
     rowVersion: 4,
     ...overrides,
   };

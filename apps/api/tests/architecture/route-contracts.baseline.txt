@@ -15,6 +15,7 @@ DELETE /api/v1/provider-connections/{id}
 DELETE /api/v1/repositories/{repositoryId}/assignments/{assignmentId}
 DELETE /api/v1/repositories/{repositoryId}/configuration/{configurationType}/{name}
 DELETE /api/v1/requirements/{id}/items/{itemId}
+DELETE /api/v1/requirements/{id}/items/{itemId}/images/{imageId}
 DELETE /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}
 DELETE /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}
 DELETE /api/v1/workspaces/{workspaceId}/onprem-certificates/{certificateId}

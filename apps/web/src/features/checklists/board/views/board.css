@@ -216,11 +216,18 @@
   background: var(--board-color);
 }
 
+/* A full Board stays inside the window: the column names stay in view while the
+   stories under them scroll. */
+:is(.board-columns, .board-lanes) {
+  --board-height: calc(100dvh - var(--strip-height) - 9.5rem);
+}
+
 /* The columns share the width, and scroll sideways once each reaches its
    narrowest. */
 .board-columns {
   display: flex;
   gap: 1.25rem;
+  height: var(--board-height);
   min-height: 24rem;
   padding-bottom: 0.6rem;
   overflow-x: auto;
@@ -361,18 +368,33 @@
   list-style: none;
 }
 
+.board-column > .board-column__cards {
+  min-height: 0;
+  margin: 0 -0.25rem;
+  padding: 0.1rem 0.25rem 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* ── Rows ──────────────────────────────────────────────────────────────── */
 /* One grid: the column names once at the top, then a row per group whose
    cells line up under them. */
 .board-lanes {
   display: grid;
   gap: 1.1rem 1.25rem;
+  align-content: start;
+  max-height: max(24rem, var(--board-height));
   padding-bottom: 0.6rem;
-  overflow-x: auto;
+  overflow: auto;
 }
 
 .board-lanes__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   min-width: 0;
+  padding-bottom: 0.4rem;
+  background: var(--bg-base);
 }
 
 .board-lanes__head .board-column__head {
@@ -401,9 +423,21 @@
   gap: 0.6rem 1.25rem;
 }
 
-.board-lane__head {
+.board-lane__bar {
   display: flex;
   grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.board-lane__bar .board-text-button {
+  flex: none;
+  margin: 0;
+}
+
+.board-lane__head {
+  display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.45rem;
   padding: 0.2rem 0;
@@ -457,6 +491,7 @@
 /* ── Cards ─────────────────────────────────────────────────────────────── */
 .board-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   min-width: 0;
   padding: 0.8rem 0.85rem 0.75rem;
@@ -577,11 +612,39 @@
 }
 
 .board-note-line {
+  display: flex;
+  flex: 0 1 auto;
   min-width: 0;
   color: var(--text-muted);
   font-size: 0.75rem;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+/* The Feature's name gives way first, so a date is never cut or broken. */
+.board-note-line > span {
+  flex: none;
+}
+
+.board-note-line > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.board-images {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.board-images svg {
+  width: 0.85rem;
+  height: 0.85rem;
 }
 
 .board-note-line > span + span::before {
@@ -896,7 +959,12 @@
   }
 
   .board-columns {
+    height: auto;
     scroll-snap-type: x proximity;
+  }
+
+  .board-lanes {
+    max-height: none;
   }
 
   .board-column:not([data-folded='true']) {
