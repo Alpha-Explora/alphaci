@@ -188,7 +188,18 @@
   display: none;
 }
 
-@media (max-width: 1400px) {
+.qa-studio[data-content='apps'] .qa-studio__preview {
+  container: qa-apps / inline-size;
+}
+
+@container qa-apps (max-width: 50rem) {
+  .qa-apps {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+    gap: 1rem;
+  }
+}
+
+@container qa-apps (max-width: 34rem) {
   .qa-apps {
     grid-template-columns: minmax(0, 1fr);
   }

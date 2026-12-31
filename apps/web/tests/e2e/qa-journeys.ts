@@ -5588,6 +5588,13 @@ async function qaTestsMobileApp({ page, backend, baseUrl }: JourneyContext) {
     'the checklist is beside the build on a desktop',
   );
   await shot(page, 'ac-desktop-ready');
+  await page.setViewportSize({ width: 1384, height: 800 });
+  const code = await box('.qa-apps__qr-code');
+  assert.ok(
+    code.y < (await box('.qa-app')).y + 40 && code.width >= 120,
+    'the QR code stays beside the build in a smaller window',
+  );
+  await shot(page, 'ac-laptop-ready');
   await page.getByRole('button', { name: 'Sign off', exact: true }).click();
   await approved.check();
   await dialog.getByRole('button', { name: 'Sign off', exact: true }).click();
