@@ -689,6 +689,14 @@ describe('QA release-tracker response contracts', () => {
       .expect(expectStatus(415));
     await agent.delete(`${item}/images/${first.id}`).expect(expectStatus(204));
     expect(await stored()).toHaveLength(1);
+
+    await agent.delete(item).expect(expectStatus(409));
+    expect(await stored()).toHaveLength(1);
+    await e2e.query(
+      `UPDATE projects.qa_verification_runs SET status = 'signed_off'
+        WHERE delivery_project_id = $1`,
+      [projectId],
+    );
     await agent.delete(item).expect(expectStatus(204));
     expect(await stored()).toHaveLength(0);
   });
