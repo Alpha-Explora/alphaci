@@ -50,6 +50,42 @@ describe('QA import preview', () => {
       ).sheets[0]?.rows,
     ).toEqual([['007', '1.10']]);
   });
+  it('reads what Excel saves: semicolons, its own text encoding, and styled empty cells', async () => {
+    const semicolons = await parseQaImportFile(
+      csv('Feature;User story\nCheckout;"Pay, then; wait"\n'),
+    );
+    expect(semicolons.sheets[0]).toMatchObject({
+      headers: ['Feature', 'User story'],
+      rows: [['Checkout', 'Pay, then; wait']],
+    });
+
+    const ansi = await parseQaImportFile({
+      originalname: 'stories.csv',
+      buffer: Buffer.from(
+        'Feature,User story\nNi\xf1o,Shopper\x92s cart\n',
+        'latin1',
+      ),
+    });
+    expect(ansi.sheets[0]?.rows).toEqual([['Niño', 'Shopper’s cart']]);
+
+    const workbook = new Workbook();
+    const sheet = workbook.addWorksheet('Stories');
+    sheet.addRows([
+      ['Feature', 'User story'],
+      ['Checkout', 'Pay'],
+    ]);
+    sheet.getCell('DZ1').font = { bold: true };
+    sheet.getCell('A1500').font = { bold: true };
+    const styled = await parseQaImportFile({
+      originalname: 'stories.xlsx',
+      buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
+    });
+    expect(styled.sheets[0]).toEqual({
+      name: 'Stories',
+      headers: ['Feature', 'User story'],
+      rows: [['Checkout', 'Pay']],
+    });
+  });
   it('rejects actual workbook formulas rather than trusting their cached result', async () => {
     const file = await xlsx([
       ['Feature', 'Story'],
@@ -85,8 +121,8 @@ describe('QA import preview', () => {
       parseQaImportFile(csv('a,b\n' + 'x,y\n'.repeat(1001))),
     ).rejects.toThrow('1000');
     await expect(
-      parseQaImportFile(await xlsx([Array(13).fill('Header'), ['x', 'y']])),
-    ).rejects.toThrow('12 columns');
+      parseQaImportFile(await xlsx([Array(101).fill('Header'), ['x', 'y']])),
+    ).rejects.toThrow('100 columns');
   });
   it('does not silently truncate long CSV files', async () => {
     await expect(

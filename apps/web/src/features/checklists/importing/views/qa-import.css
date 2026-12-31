@@ -1,3 +1,12 @@
+/* Before a file is chosen there is little to show, so the dialog is small. */
+.hier-dialog--wide:has(.qa-import):not(:has(.qa-import__mapping)) {
+  max-width: 44rem;
+}
+
+.qa-import {
+  --input-measure: none;
+}
+
 .qa-import .hier-dialog-body {
   display: grid;
   gap: 1rem;

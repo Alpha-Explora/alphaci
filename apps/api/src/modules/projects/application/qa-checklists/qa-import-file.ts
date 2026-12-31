@@ -3,7 +3,7 @@ import type {
   QaImportPreviewResponse,
 } from '@alphaci/api-contracts';
 import { badRequest } from '#kernel/http/coded-errors';
-import { Workbook, type CellValue } from 'exceljs';
+import { Workbook, type CellValue, type Worksheet } from 'exceljs';
 import { Readable } from 'node:stream';
 import { inflateRawSync } from 'node:zlib';
 import { isPlaywrightFile, playwrightSheet } from './qa-import-playwright';
@@ -16,7 +16,7 @@ export type { ImportSheet, QaImportPreviewResponse };
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_EXPANDED = 10 * 1024 * 1024;
 const MAX_ROWS = 1000;
-const MAX_COLUMNS = 12;
+const MAX_COLUMNS = 100;
 
 function checkXlsxZip(data: Buffer): void {
   let end = -1;
@@ -100,6 +100,68 @@ function cellText(value: CellValue): string {
   return String(value);
 }
 
+function decodeText(data: Buffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(data);
+  } catch {
+    return new TextDecoder('windows-1252').decode(data);
+  }
+}
+
+function delimiterOf(text: string): string {
+  const [header = ''] = text.replace(/"[^"]*"/g, '').split(/\r?\n/, 1);
+  const count = (mark: string) => header.split(mark).length;
+  return [',', ';', '\t'].reduce((best, mark) =>
+    count(mark) > count(best) ? mark : best,
+  );
+}
+
+async function readText(
+  workbook: Workbook,
+  data: Buffer,
+  extension: string,
+): Promise<void> {
+  const text = decodeText(data);
+  await workbook.csv.read(Readable.from([text]), {
+    map: (value: string) => value,
+    parserOptions: {
+      delimiter: extension === 'tsv' ? '\t' : delimiterOf(text),
+      maxRows: MAX_ROWS + 2,
+    },
+  });
+}
+
+function filledSize(worksheet: Worksheet): { rows: number; columns: number } {
+  const size = { rows: 0, columns: 0 };
+  worksheet.eachRow((row, rowNumber) => {
+    row.eachCell((cell, column) => {
+      if (cellText(cell.value).trim() === '') return;
+      size.rows = rowNumber;
+      size.columns = Math.max(size.columns, column);
+    });
+  });
+  return size;
+}
+
+function readSheet(worksheet: Worksheet): ImportSheet | null {
+  const size = filledSize(worksheet);
+  if (size.rows > MAX_ROWS + 1 || size.columns > MAX_COLUMNS)
+    throw new Error(
+      `At most ${String(MAX_ROWS)} rows and ${String(MAX_COLUMNS)} columns`,
+    );
+  const values = Array.from({ length: size.rows }, (_, row) =>
+    Array.from({ length: size.columns }, (_, column) =>
+      cellText(worksheet.getCell(row + 1, column + 1).value).trim(),
+    ),
+  );
+  if (values.flat().some((cell) => cell.length > 4000))
+    throw new Error('Cell exceeds 4000 characters');
+  const [headers, ...rows] = values;
+  return headers && rows.length > 0
+    ? { name: worksheet.name, headers, rows }
+    : null;
+}
+
 function parsePlaywrightFile(file: QaImportFile): { sheets: ImportSheet[] } {
   try {
     return {
@@ -144,39 +206,14 @@ export async function parseQaImportFile(
         file.buffer as unknown as Parameters<typeof workbook.xlsx.load>[0],
       );
     } else {
-      await workbook.csv.read(Readable.from([file.buffer]), {
-        map: (value: string) => value,
-        parserOptions: {
-          delimiter: extension === 'tsv' ? '\t' : ',',
-          maxRows: MAX_ROWS + 2,
-        },
-      });
+      await readText(workbook, file.buffer, extension);
     }
     if (workbook.worksheets.length > 20) throw new Error('At most 20 sheets');
-    let total = 0;
-    const sheets: ImportSheet[] = [];
-    for (const worksheet of workbook.worksheets) {
-      if (
-        worksheet.rowCount > MAX_ROWS + 1 ||
-        worksheet.columnCount > MAX_COLUMNS
-      )
-        throw new Error('At most 1000 rows and 12 columns');
-      const values: string[][] = [];
-      worksheet.eachRow({ includeEmpty: true }, (row) => {
-        const cells = Array.from({ length: worksheet.columnCount }, (_, i) =>
-          cellText(row.getCell(i + 1).value).trim(),
-        );
-        if (cells.some((cell) => cell.length > 4000))
-          throw new Error('Cell exceeds 4000 characters');
-        values.push(cells);
-      });
-      const headers = values.shift();
-      if (!headers || values.length === 0) continue;
-      total += values.length;
-      if (total > MAX_ROWS)
-        throw new Error('At most 1000 data rows across sheets');
-      sheets.push({ name: worksheet.name, headers, rows: values });
-    }
+    const sheets = workbook.worksheets.flatMap(
+      (worksheet) => readSheet(worksheet) ?? [],
+    );
+    if (sheets.reduce((sum, { rows }) => sum + rows.length, 0) > MAX_ROWS)
+      throw new Error('At most 1000 data rows across sheets');
     if (sheets.length === 0)
       throw new Error('Include a header and at least one data row');
     return { sheets };

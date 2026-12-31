@@ -127,8 +127,33 @@ function cellAt(cells: string[], index: number | undefined): string {
   return index === undefined || index < 0 ? '' : (cells[index]?.trim() ?? '');
 }
 
-function dateOnly(value: string): string {
-  return value.replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1');
+type DateOrder = 'day' | 'month' | null;
+const LOCAL_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
+
+function dateOrder(values: readonly string[]): DateOrder {
+  const dates = values.flatMap((value) => {
+    const parts = LOCAL_DATE.exec(value);
+    return parts ? [{ first: Number(parts[1]), second: Number(parts[2]) }] : [];
+  });
+  const dayFirst = dates.some(({ first }) => first > 12);
+  const monthFirst = dates.some(({ second }) => second > 12);
+  if (dayFirst === monthFirst) return null;
+  return dayFirst ? 'day' : 'month';
+}
+
+function dateOnly(value: string, order: DateOrder): string {
+  const parts = LOCAL_DATE.exec(value);
+  if (!parts) return value.replace(/^(\d{4}-\d{2}-\d{2})T.*$/, '$1');
+  const [, first = '', second = '', year = ''] = parts;
+  if (!order && first !== second) return value;
+  const [day, month] = order === 'month' ? [second, first] : [first, second];
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
+function dateProblem(value: string): string {
+  return LOCAL_DATE.test(value)
+    ? `"${value}" could be day first or month first. Write the due date as YYYY-MM-DD.`
+    : 'Write the due date as YYYY-MM-DD.';
 }
 
 function mappedRow(
@@ -137,6 +162,7 @@ function mappedRow(
   mapping: ImportMapping,
   mode: ImportMode,
   previousGroup: string,
+  order: DateOrder,
 ): ImportRow {
   const entry: ImportRow = {
     row,
@@ -148,7 +174,7 @@ function mappedRow(
   return {
     ...entry,
     priority: cellAt(cells, mapping.priority).toLowerCase(),
-    dueDate: dateOnly(cellAt(cells, mapping.dueDate)),
+    dueDate: dateOnly(cellAt(cells, mapping.dueDate), order),
   };
 }
 
@@ -175,7 +201,7 @@ function rowProblem(entry: ImportRow, mode: ImportMode): string | null {
   if (entry.priority && !isPriority(entry.priority))
     return 'Priority must be low, medium, high or urgent.';
   if (entry.dueDate && !isRealDate(entry.dueDate))
-    return 'Write the due date as YYYY-MM-DD.';
+    return dateProblem(entry.dueDate);
   return null;
 }
 
@@ -230,6 +256,9 @@ export function previewImport(
       ],
     };
   }
+  const order = dateOrder(
+    sheet.rows.map((cells) => cellAt(cells, mapping.dueDate)),
+  );
   let previousGroup = '';
   const seen = new Map<string, ImportRow>();
   for (const [index, cells] of sheet.rows.entries()) {
@@ -240,6 +269,7 @@ export function previewImport(
       mapping,
       mode,
       carryGroup ? previousGroup : '',
+      order,
     );
     previousGroup = entry.group;
     const problem = rowProblem(entry, mode);
