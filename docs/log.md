@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+- **Update**: [On-prem host enrollment and assignment](architecture/web/onprem-hosts.md) says that a platform admin manages the hosts of every team without being a member.
 - **Update**: [Mobile builds](operations/mobile-builds.md) describes testing the UAT APK in QA Studio and PO Studio, and when approval waits for it.
 
 ## 2026-12-31

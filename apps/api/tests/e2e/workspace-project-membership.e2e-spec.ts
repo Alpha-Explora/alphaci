@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import type { DatabaseService } from '../../src/kernel/db/database.service';
 import type { AccessDirectoryPort } from '../../src/kernel/ports/access-directory.port';
 import { WorkspaceAccessService } from '../../src/modules/identity-access/workspaces/application/workspace-access.service';
+import { AccessDirectoryRepository } from '../../src/modules/identity-access/access-directory/access-directory.repository';
 import { WorkspacesRepository } from '../../src/modules/identity-access/workspaces/infrastructure/workspaces.repository';
 import { ProjectsRepository } from '../../src/modules/projects/infrastructure/projects.repository';
 
@@ -17,6 +18,7 @@ describe('Workspace membership through a project', () => {
   const access = new WorkspaceAccessService(
     repository,
     new ProjectsRepository(database, {} as AccessDirectoryPort),
+    new AccessDirectoryRepository(database),
   );
   const ownerId = randomUUID(),
     memberId = randomUUID();
@@ -80,5 +82,18 @@ describe('Workspace membership through a project', () => {
     await expect(
       repository.findMembership(workspaceId, memberId),
     ).resolves.toBeNull();
+  });
+
+  it('lets them back in as a platform admin', async () => {
+    await pool.query(
+      "UPDATE identity.app_users SET app_role = 'admin' WHERE id = $1",
+      [memberId],
+    );
+    await expect(
+      access.assertWorkspaceRole(workspaceId, memberId, ['admin']),
+    ).resolves.toMatchObject({ workspaceId, role: 'admin' });
+    await expect(
+      access.assertWorkspaceRole(randomUUID(), memberId, ['admin']),
+    ).rejects.toThrow('Workspace not found');
   });
 });

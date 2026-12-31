@@ -149,6 +149,8 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Hosts:** An admin who is not a member of a team can open and manage its hosts and certificates. Before, the page showed "Workspace not found".
+- **Web:** On a phone, Pipeline shows the state of each run without swiping, Admin lists users as cards with their role, and a Project's actions fold under one button.
 - **Projects:** A repository created and pushed moments ago can be imported. Before, it showed as Empty until GitHub had counted its size.
 - **Board:** New Feature stays in the toolbar after the first Feature, an empty Board says what to do first, and the story panel opens below the top strip.
 - **Notifications:** A person with more than five open pages gets the newest five live, where the sixth was refused before. Pages that close stop counting right away.

@@ -7,16 +7,30 @@ import type { ProjectOwnershipLookup } from '#kernel/ports/project-ownership.por
 describe('WorkspaceAccessService', () => {
   const repository = {
     findMembership: jest.fn(),
+    isTeam: jest.fn(),
   } as unknown as jest.Mocked<WorkspacesRepository>;
   const projectOwnership: jest.Mocked<ProjectOwnershipLookup> = {
     findOwnership: jest.fn(),
   };
+  const directory = { resolveAccessScope: jest.fn() };
+  const asPlatformAdmin = (platformAdmin: boolean) =>
+    directory.resolveAccessScope.mockResolvedValue({
+      userId: 'user-1',
+      platformAdmin,
+      memberships: [],
+      assignedProjectIds: [],
+    });
 
   let service: WorkspaceAccessService;
 
   beforeEach(() => {
     jest.resetAllMocks();
-    service = new WorkspaceAccessService(repository, projectOwnership);
+    asPlatformAdmin(false);
+    service = new WorkspaceAccessService(
+      repository,
+      projectOwnership,
+      directory,
+    );
   });
 
   it('allows owners to manage members', async () => {
@@ -58,6 +72,30 @@ describe('WorkspaceAccessService', () => {
 
     await expect(
       service.assertWorkspaceRole('workspace-1', 'user-1', ['viewer']),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('lets a platform admin into a team they are not a member of', async () => {
+    repository.findMembership.mockResolvedValue(null);
+    repository.isTeam.mockResolvedValue(true);
+    asPlatformAdmin(true);
+
+    await expect(
+      service.assertWorkspaceRole('workspace-1', 'admin-1', ['admin']),
+    ).resolves.toEqual({
+      workspaceId: 'workspace-1',
+      userId: 'admin-1',
+      role: 'admin',
+    });
+  });
+
+  it('answers not found to a platform admin when there is no such team', async () => {
+    repository.findMembership.mockResolvedValue(null);
+    repository.isTeam.mockResolvedValue(false);
+    asPlatformAdmin(true);
+
+    await expect(
+      service.assertWorkspaceRole('missing', 'admin-1', ['viewer']),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
