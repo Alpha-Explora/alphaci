@@ -225,6 +225,7 @@ export class ProjectBoardService {
       priority: story.priority,
       testCaseCount: story.test_case_count,
       imageCount: story.image_count,
+      commentCount: story.comment_count,
       rowVersion: story.row_version,
     };
   }

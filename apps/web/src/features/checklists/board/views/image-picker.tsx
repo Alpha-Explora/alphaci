@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { QA_IMAGE_TYPES } from '../../model/qa-attachment-rules';
 import { CloseIcon, ImageIcon } from './board-icons';
 
-function imagesOf(data: DataTransfer | null): File[] {
+export function imagesOf(data: DataTransfer | null): File[] {
   return [...(data?.files ?? [])].filter((file) =>
     file.type.startsWith('image/'),
   );
@@ -21,6 +21,7 @@ function usePastedImages(onFiles: (files: File[]) => void, active: boolean) {
   useEffect(() => {
     if (!active) return;
     function onPaste(event: ClipboardEvent) {
+      if (event.defaultPrevented) return;
       const files = imagesOf(event.clipboardData);
       const text = event.clipboardData?.types.includes('text/plain');
       if (files.length === 0 || text) return;

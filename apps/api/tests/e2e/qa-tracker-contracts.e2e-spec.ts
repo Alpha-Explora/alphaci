@@ -690,8 +690,43 @@ describe('QA release-tracker response contracts', () => {
     await agent.delete(`${item}/images/${first.id}`).expect(expectStatus(204));
     expect(await stored()).toHaveLength(1);
 
+    const say = async (text: string) => {
+      const post = agent.post(`${item}/comments`).field('body', text);
+      return conforms(
+        'POST /api/v1/requirements/{id}/items/{itemId}/comments',
+        (
+          await post
+            .attach('images', picture, 'a.png')
+            .attach('images', picture, 'b.png')
+            .expect(expectStatus(201))
+        ).body,
+      );
+    };
+    const asked = await say('Which amount is returned?');
+    expect(asked.images).toHaveLength(2);
+    await say('The full amount.');
+    const thread = conforms(
+      'GET /api/v1/requirements/{id}/items/{itemId}/comments',
+      (await agent.get(`${item}/comments`).expect(expectStatus(200))).body,
+    );
+    expect(
+      thread.items.map(({ body, canDelete }) => [body, canDelete]),
+    ).toEqual([
+      ['Which amount is returned?', true],
+      ['The full amount.', true],
+    ]);
+    await agent
+      .post(`${item}/comments`)
+      .send({ body: '  ' })
+      .expect(expectStatus(400));
+    expect((await list()).map(({ id }) => id)).toEqual([second.id]);
+    await agent
+      .delete(`${item}/comments/${asked.id}`)
+      .expect(expectStatus(204));
+    expect(await stored()).toHaveLength(3);
+
     await agent.delete(item).expect(expectStatus(409));
-    expect(await stored()).toHaveLength(1);
+    expect(await stored()).toHaveLength(3);
     await e2e.query(
       `UPDATE projects.qa_verification_runs SET status = 'signed_off'
         WHERE delivery_project_id = $1`,

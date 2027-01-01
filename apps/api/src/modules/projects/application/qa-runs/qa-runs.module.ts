@@ -54,6 +54,11 @@ import { ProjectBoardController } from '../../api/project-board.controller';
 import { StoryImagesController } from '../../api/story-images.controller';
 import { StoryImagesRepository } from '../../infrastructure/story-images.repository';
 import { StoryImagesService } from './story-images.service';
+import { StoryCommentsController } from '../../api/story-comments.controller';
+import { StoryCommentsRepository } from '../../infrastructure/story-comments.repository';
+import { StoryAccess } from './story-access';
+import { StoryCommentsService } from './story-comments.service';
+import { StoryImageFiles } from './story-image-files';
 import { ProjectTodosController } from '../../api/project-todos.controller';
 import { SemanticCoverageController } from '../../api/semantic-coverage.controller';
 import { QaSemanticCoverageService } from '../qa-checklists/qa-semantic-coverage.service';
@@ -92,6 +97,7 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     ProjectTodosController,
     ProjectBoardController,
     StoryImagesController,
+    StoryCommentsController,
     SemanticCoverageController,
   ],
   providers: [
@@ -119,6 +125,10 @@ import { QaUatHeadsService } from './qa-uat-heads.service';
     StoryUpdateService,
     StoryImagesRepository,
     StoryImagesService,
+    StoryAccess,
+    StoryImageFiles,
+    StoryCommentsRepository,
+    StoryCommentsService,
     QaProjectRunsService,
     QaRunAttachmentsService,
     QaCommitResolutionService,

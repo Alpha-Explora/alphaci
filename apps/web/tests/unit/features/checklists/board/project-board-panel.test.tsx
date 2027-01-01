@@ -6,6 +6,7 @@ import { boardRepository } from '@/features/checklists/data/board-repository';
 import { projectQaRunsRepository } from '@/features/checklists/data/project-qa-runs-repository';
 import { qaHistoryRepository } from '@/features/checklists/data/qa-history-repository';
 import { requirementsRepository } from '@/features/checklists/data/requirements-repository';
+import { storyCommentsRepository } from '@/features/checklists/data/story-comments-repository';
 import { storyImagesRepository } from '@/features/checklists/data/story-images-repository';
 import type { StoryImage } from '@/features/checklists/model/story-image-rules';
 import type { ProjectBoard } from '@/features/checklists/model/board-rules';
@@ -41,6 +42,13 @@ jest.mock('@/features/checklists/data/project-qa-runs-repository', () => ({
 jest.mock('@/features/checklists/data/story-images-repository', () => ({
   storyImagesRepository: { list: jest.fn(), add: jest.fn(), remove: jest.fn() },
 }));
+jest.mock('@/features/checklists/data/story-comments-repository', () => ({
+  storyCommentsRepository: {
+    list: jest.fn(),
+    add: jest.fn(),
+    remove: jest.fn(),
+  },
+}));
 jest.mock('@/features/checklists/data/evidence-capture-repository', () => ({
   imageFromFile: async (file: File) => ({
     blob: file,
@@ -57,6 +65,9 @@ const runs = projectQaRunsRepository as jest.Mocked<
 >;
 const requirements = requirementsRepository as jest.Mocked<
   typeof requirementsRepository
+>;
+const comments = storyCommentsRepository as jest.Mocked<
+  typeof storyCommentsRepository
 >;
 const images = storyImagesRepository as jest.Mocked<
   typeof storyImagesRepository
@@ -654,6 +665,46 @@ describe('for a Product owner', () => {
       'one',
     );
     expect(document.querySelectorAll('.image-tile')).toHaveLength(1);
+  });
+
+  it('keeps a comment that was not sent, and shows it once it is', async () => {
+    const board = projectBoard({
+      permissions: { canManage: false, canAssign: true },
+    });
+    await mount(board);
+    await settle(() => host.querySelector<HTMLElement>('.board-card')!.click());
+    expect(comments.list).not.toHaveBeenCalled();
+    comments.add.mockRejectedValueOnce(new Error('offline'));
+    await fill('Write a comment', ' Which card? ');
+    await settle(() => button('Comment').click());
+    const box = document.querySelector<HTMLTextAreaElement>(
+      '.comment-box textarea',
+    )!;
+    expect(box.value).toBe(' Which card? ');
+    expect(document.body.textContent).toContain(
+      'The comment could not be saved.',
+    );
+    comments.add.mockResolvedValueOnce({
+      id: 'comment-1',
+      body: 'Which card?',
+      createdByLogin: 'ana',
+      createdAt: '2027-01-03T00:00:00.000Z',
+      canDelete: false,
+      images: [],
+    });
+    await settle(() => button('Comment').click());
+    expect(comments.add).toHaveBeenLastCalledWith(
+      {
+        requirementId: board.cards[0].requirementId,
+        itemId: board.cards[0].id,
+      },
+      'Which card?',
+      [],
+    );
+    expect(box.value).toBe('');
+    expect(document.querySelector('.story-comment')?.textContent).toContain(
+      'Which card?',
+    );
   });
 
   it('adds a story to a Feature', async () => {

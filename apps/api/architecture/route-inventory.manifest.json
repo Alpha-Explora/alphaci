@@ -1,11 +1,11 @@
 {
-  "routeCount": 272,
+  "routeCount": 275,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "0bf9f7a47d2be4933a689cd575cb3127e9046277b7761897249b062a33935a8b",
+  "referenceSha256": "83eef80371b37947c30fff5641e4b979cf6ee6e6aae2566ae0a4c92990fef962",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "0bf9f7a47d2be4933a689cd575cb3127e9046277b7761897249b062a33935a8b",
+  "baselineSha256": "83eef80371b37947c30fff5641e4b979cf6ee6e6aae2566ae0a4c92990fef962",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -505,6 +505,14 @@
         "GET /api/v1/requirements/{id}/items/{itemId}/images",
         "POST /api/v1/requirements/{id}/items/{itemId}/images",
         "DELETE /api/v1/requirements/{id}/items/{itemId}/images/{imageId}"
+      ]
+    },
+    {
+      "reason": "Comments on a story of the Board",
+      "routes": [
+        "GET /api/v1/requirements/{id}/items/{itemId}/comments",
+        "POST /api/v1/requirements/{id}/items/{itemId}/comments",
+        "DELETE /api/v1/requirements/{id}/items/{itemId}/comments/{commentId}"
       ]
     }
   ]

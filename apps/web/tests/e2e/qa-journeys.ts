@@ -9,6 +9,8 @@ import type {
   DeliveryProjectMember,
   QaMobileAppsResponse,
   MobileBuildsResponse,
+  StoryCommentWire as StoryComment,
+  StoryImageWire as StoryImage,
   ProjectAuditEventsResponse,
   ProjectCommitsResponse,
   ProjectOptionsResponse,
@@ -467,6 +469,7 @@ interface ApiRequest {
   path: string;
   query: URLSearchParams;
   body: Record<string, unknown>;
+  raw: string;
 }
 
 interface ApiReply {
@@ -1147,7 +1150,7 @@ class QaMockBackend {
 
   readonly storyImages = new Map<string, string[]>();
 
-  private storyImageWire(id: string) {
+  private storyImageWire(id: string): StoryImage {
     return {
       id,
       contentType: 'image/webp',
@@ -1159,6 +1162,33 @@ class QaMockBackend {
       url: `http://localhost:4173/api/v1/story-image/${id}`,
       urlExpiresAt: ago(-5 * MINUTE),
     };
+  }
+
+  readonly storyComments = new Map<string, StoryComment[]>();
+
+  addStoryComment(
+    itemId: string,
+    login: string,
+    body: string,
+    pictures = 0,
+    minutesAgo = 0,
+  ): StoryComment {
+    const comment: StoryComment = {
+      id: this.nextId('comment'),
+      body,
+      createdByLogin: login,
+      createdAt: ago(minutesAgo * MINUTE),
+      canDelete:
+        this.canManageRequirements() || login === PEOPLE[this.role].login,
+      images: Array.from({ length: pictures }, () =>
+        this.storyImageWire(this.nextId('image')),
+      ),
+    };
+    this.storyComments.set(itemId, [
+      ...(this.storyComments.get(itemId) ?? []),
+      comment,
+    ]);
+    return comment;
   }
 
   seedStoryImages(itemId: string, count: number) {
@@ -1231,6 +1261,7 @@ class QaMockBackend {
       dueDate: item.dueDate,
       priority: item.priority,
       imageCount: this.storyImages.get(item.id)?.length ?? 0,
+      commentCount: this.storyComments.get(item.id)?.length ?? 0,
       testCaseCount: item.testCategories.flatMap(({ testCases }) => testCases)
         .length,
       rowVersion: item.rowVersion,
@@ -1907,6 +1938,7 @@ class QaMockBackend {
       path,
       query: url.searchParams,
       body,
+      raw: request.postDataBuffer()?.toString('latin1') ?? '',
     };
     const reply = this.dispatch(apiRequest);
     const status = reply.status ?? 200;
@@ -2284,6 +2316,37 @@ class QaMockBackend {
           this.storyImages.set(
             m[2],
             (this.storyImages.get(m[2]) ?? []).filter((id) => id !== m[3]),
+          );
+          return { status: 204, body: '', contentType: 'text/plain' };
+        },
+      ],
+      [
+        'GET',
+        new RegExp(`^/requirements/${P}/items/${P}/comments$`),
+        (m) => ({ body: { items: this.storyComments.get(m[2]) ?? [] } }),
+      ],
+      [
+        'POST',
+        new RegExp(`^/requirements/${P}/items/${P}/comments$`),
+        (m, req) => ({
+          status: 201,
+          body: this.addStoryComment(
+            m[2],
+            PEOPLE[this.role].login,
+            /name="body"\r\n\r\n([\s\S]*?)\r\n--/.exec(req.raw)?.[1] ?? '',
+            req.raw.split('name="images"').length - 1,
+          ),
+        }),
+      ],
+      [
+        'DELETE',
+        new RegExp(`^/requirements/${P}/items/${P}/comments/${P}$`),
+        (m) => {
+          this.storyComments.set(
+            m[2],
+            (this.storyComments.get(m[2]) ?? []).filter(
+              ({ id }) => id !== m[3],
+            ),
           );
           return { status: 204, body: '', contentType: 'text/plain' };
         },
@@ -6237,7 +6300,10 @@ function seedFullBoard(role: AppRole): QaMockBackend {
   for (const feature of fullBoardFeatures([PEOPLE.member.id, PEOPLE.lead.id])) {
     const { items } = backend.seedRequirement(STOREFRONT_FOLDER, feature);
     for (const [index, { id }] of items.entries())
-      if (index % 4 === 0) backend.seedStoryImages(id, 3);
+      if (index % 4 === 0) {
+        backend.seedStoryImages(id, 3);
+        backend.addStoryComment(id, PEOPLE.lead.login, 'Is this in scope?');
+      }
   }
   return backend;
 }
@@ -6356,6 +6422,77 @@ async function leadAddsStoryWithImages({
   );
 }
 
+function seedDiscussion(role: AppRole): QaMockBackend {
+  const backend = seedBoard(role);
+  const [story] = backend.requirements[0]!.items;
+  backend.addStoryComment(
+    story!.id,
+    PEOPLE.lead.login,
+    'Please keep the card form on the same page as the cart. The mockup shows where.',
+    1,
+    180,
+  );
+  backend.addStoryComment(
+    story!.id,
+    PEOPLE.qa.login,
+    'Should an expired card show an error before or after I press Save?',
+    0,
+    45,
+  );
+  return backend;
+}
+
+async function developerDiscussesStory({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await openProjectTab(page, baseUrl, 'Board');
+  const card = page.getByRole('listitem').filter({ hasText: 'Save a card' });
+  await visible(
+    card.getByRole('img', { name: '2 comments' }),
+    'the comment count',
+  );
+  await card.click();
+  const panel = page.getByRole('dialog', { name: /save a card/ });
+  const thread = panel.getByRole('region', { name: 'Comments' });
+  await expectText(thread, 'Should an expired card show', 'the last comment');
+  await absent(
+    thread.getByRole('button', { name: 'Delete' }),
+    "Delete on other people's comments",
+  );
+  await thread
+    .getByLabel('Write a comment')
+    .fill('Before. I check the date while you type.');
+  await thread.getByLabel('Pictures of the comment').setInputFiles({
+    name: 'field.png',
+    mimeType: 'image/png',
+    buffer: await page.screenshot(),
+  });
+  await visible(
+    thread.getByRole('button', { name: 'Remove picture 1' }),
+    'the picture to send',
+  );
+  await page.mouse.click(300, 600);
+  await visible(panel, 'the panel, which keeps an unsent comment');
+  await shot(page, 'comment-write');
+  await thread.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expectText(
+    thread,
+    'I check the date while you type',
+    'the new comment',
+  );
+  await onlyCall(() => backend.callsTo('POST', /\/comments$/), 'comment');
+  await shot(page, 'comment-thread');
+  await visible(
+    card.getByRole('img', { name: '3 comments' }),
+    'the new comment count',
+  );
+  await thread.getByRole('button', { name: 'Delete', exact: true }).click();
+  await thread.getByRole('button', { name: 'Delete it' }).click();
+  await absent(thread.getByText('I check the date'), 'the deleted comment');
+}
+
 async function leadImportsStories({ page, backend, baseUrl }: JourneyContext) {
   await openProjectTab(page, baseUrl, 'Board');
   await page.getByRole('button', { name: 'Import', exact: true }).click();
@@ -6425,6 +6562,12 @@ export const JOURNEYS: Journey[] = [
     title: 'Product owner: adds a story with images from its Feature row',
     backend: () => seedBoard('lead'),
     run: leadAddsStoryWithImages,
+  },
+  {
+    id: 'comments',
+    title: 'Developer: answers a comment with a picture, and deletes it',
+    backend: () => seedDiscussion('member'),
+    run: developerDiscussesStory,
   },
   {
     id: 'import',

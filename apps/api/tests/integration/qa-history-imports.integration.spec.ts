@@ -8,6 +8,7 @@ import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { QaRunsRepository } from '../../src/modules/projects/infrastructure/qa-runs.repository';
 import { QaHistoryRepository } from '../../src/modules/projects/infrastructure/qa-history.repository';
 import { QaRequirementsRepository } from '../../src/modules/projects/infrastructure/qa-requirements.repository';
+import { StoryCommentsRepository } from '../../src/modules/projects/infrastructure/story-comments.repository';
 import { StoryImagesRepository } from '../../src/modules/projects/infrastructure/story-images.repository';
 import { StoryImportRepository } from '../../src/modules/projects/infrastructure/story-import.repository';
 import { QaTestCasesRepository } from '../../src/modules/projects/infrastructure/qa-test-cases.repository';
@@ -107,7 +108,9 @@ describeDatabase('QA import and history transactions', () => {
       '20261021010000_qa_po_acceptance.sql',
       '20261027000000_qa_progress_history.sql',
       '20261028030000_backlog_schedule.sql',
+      '20261225000000_project_board.sql',
       '20270102000000_story_images.sql',
+      '20270103000000_story_comments.sql',
     ]);
     for (const file of orderedFiles) {
       if (!embeddedModule || qaMigrations.has(basename(file))) {
@@ -321,6 +324,56 @@ describeDatabase('QA import and history transactions', () => {
       [itemId],
     );
     await expect(images.listByItem(itemId)).resolves.toEqual([]);
+  });
+
+  it('keeps comments with their own images, apart from the images of the story', async () => {
+    const comments = new StoryCommentsRepository(asDatabaseService());
+    const images = new StoryImagesRepository(asDatabaseService());
+    const itemId = (
+      await client.query<{ id: string }>(
+        `INSERT INTO projects.qa_checklist_items (checklist_id, "position", title)
+         VALUES ($1, 9, 'With comments') RETURNING id;`,
+        [await requirementId()],
+      )
+    ).rows[0]!.id;
+    const picture = (name: string) => ({
+      id: randomUUID(),
+      storagePath: `stories/${itemId}/${name}.png`,
+      contentType: 'image/png' as const,
+      byteSize: 10,
+      width: 1,
+      height: 1,
+    });
+    const say = (body: string, createdBy: string, pictures: string[] = []) =>
+      comments.insert({
+        itemId,
+        body,
+        createdBy,
+        createdByLogin: 'qa',
+        images: pictures.map(picture),
+      });
+    const writer = randomUUID();
+    const asked = await say('Which card?', owner, ['a', 'b']);
+    await say('Any card', writer);
+    expect((await comments.listByItem(itemId)).map(({ body }) => body)).toEqual(
+      ['Which card?', 'Any card'],
+    );
+    expect(
+      (await comments.listImages(itemId)).map((image) => image.comment_id),
+    ).toEqual([asked.id, asked.id]);
+    await expect(images.listByItem(itemId)).resolves.toEqual([]);
+    await expect(images.pathsOfStory(itemId)).resolves.toHaveLength(2);
+    expect((await comments.peopleInvolved(itemId)).sort()).toEqual(
+      [owner, writer].sort(),
+    );
+    await expect(comments.delete(randomUUID(), asked.id)).resolves.toBeNull();
+    await expect(comments.delete(itemId, asked.id)).resolves.toHaveLength(2);
+    await expect(images.pathsOfStory(itemId)).resolves.toEqual([]);
+    await client.query(
+      'DELETE FROM projects.qa_checklist_items WHERE id = $1',
+      [itemId],
+    );
+    await expect(comments.listByItem(itemId)).resolves.toEqual([]);
   });
 
   it('rolls back additions when a later definition conflicts', async () => {

@@ -633,7 +633,7 @@
   text-overflow: ellipsis;
 }
 
-.board-images {
+.board-count {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -642,7 +642,7 @@
   font-size: 0.75rem;
 }
 
-.board-images svg {
+.board-count svg {
   width: 0.85rem;
   height: 0.85rem;
 }

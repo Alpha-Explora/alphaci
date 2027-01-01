@@ -10,18 +10,20 @@ import type { ProjectBoard } from '../../model/board-rules';
 import { blankStory } from '../../model/new-story-rules';
 import type { EvidenceImage } from '../../model/qa-attachment-types';
 import type { StoryDraft } from '../../model/requirement-types';
+import { STORY_IMAGES_MAX } from '../../model/story-image-rules';
 import {
   CriteriaField,
   PrioritySelect,
   StoryPlanFields,
 } from '../../requirements';
-import { useImageDrafts } from '../view-models/use-image-drafts';
+import {
+  useImageDrafts,
+  type ImageDrafts,
+} from '../view-models/use-image-drafts';
 import type { NewStory } from '../view-models/use-project-board-view-model';
 import { ImagePicker, ImageTile } from './image-picker';
 
-function StoryImageDrafts({
-  images,
-}: Readonly<{ images: ReturnType<typeof useImageDrafts> }>) {
+function StoryImageDrafts({ images }: Readonly<{ images: ImageDrafts }>) {
   return (
     <div className="hier-field" role="group" aria-label="Images">
       <span className="hier-field-label">Images (optional)</span>
@@ -110,7 +112,7 @@ export function AddStoryDialog({
   });
   const change = (patch: Partial<StoryDraft>) =>
     setStory((current) => ({ ...current, ...patch }));
-  const images = useImageDrafts();
+  const images = useImageDrafts(STORY_IMAGES_MAX);
   const priorityId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

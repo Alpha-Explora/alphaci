@@ -22,6 +22,7 @@ import {
 import { CloseIcon } from './board-icons';
 import { MoreMenu } from './more-menu';
 import { StoryActivity, StoryQa } from './story-details';
+import { StoryComments } from './story-comments';
 import { StoryFacts } from './story-facts';
 import { StoryImages } from './story-images';
 import { StoryCriteria, StoryTest, StoryTitle } from './story-text';
@@ -110,7 +111,9 @@ function usePanel(onClose: () => void) {
     return () => opener?.focus();
   }, []);
   useDismiss(true, root, () => {
-    const busy = root.current?.querySelector('form, .board-menu__panel');
+    const busy = root.current?.querySelector(
+      'form, .board-menu__panel, [data-draft]',
+    );
     if (!busy && !document.querySelector('.qa-lightbox')) close();
   });
   return { root, close };
@@ -179,6 +182,11 @@ export function StoryPanel({
       <StoryCriteria criteria={acceptanceCriteria} editing={editing} />
       <StoryImages card={card} canEdit={canEdit} onChanged={vm.reload} />
       <StoryQa deliveryProjectId={deliveryProjectId} card={card} item={item} />
+      <StoryComments
+        card={card}
+        canComment={board.iteration.status === 'active'}
+        onChanged={vm.reload}
+      />
       <StoryActivity
         key={String(card.rowVersion) + (card.qaResult ?? '')}
         deliveryProjectId={deliveryProjectId}

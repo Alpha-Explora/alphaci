@@ -15,14 +15,17 @@ export interface StoryImageRow {
   created_at: string | Date;
 }
 
-export interface NewStoryImage {
+export interface StoredImage {
   id: string;
-  itemId: string;
   storagePath: string;
   contentType: QaAttachmentContentType;
   byteSize: number;
   width: number;
   height: number;
+}
+
+export interface NewStoryImage extends StoredImage {
+  itemId: string;
   createdBy: string;
   createdByLogin: string;
   maxPerStory: number;
@@ -40,12 +43,20 @@ export class StoryImagesRepository {
       `
         SELECT ${COLUMNS}
         FROM projects.story_images
-        WHERE item_id = $1
+        WHERE item_id = $1 AND comment_id IS NULL
         ORDER BY created_at, id;
       `,
       [itemId],
     );
     return result.rows;
+  }
+
+  async pathsOfStory(itemId: string): Promise<string[]> {
+    const result = await this.databaseService.query<{ storage_path: string }>(
+      'SELECT storage_path FROM projects.story_images WHERE item_id = $1;',
+      [itemId],
+    );
+    return result.rows.map((row) => row.storage_path);
   }
 
   async insert(image: NewStoryImage): Promise<StoryImageRow | null> {
@@ -64,7 +75,8 @@ export class StoryImagesRepository {
           FROM projects.qa_checklist_items story
           WHERE story.id = $2
             AND (
-              SELECT COUNT(*) FROM projects.story_images WHERE item_id = $2
+              SELECT COUNT(*) FROM projects.story_images
+              WHERE item_id = $2 AND comment_id IS NULL
             ) < $10
           RETURNING ${COLUMNS};
         `,
@@ -89,7 +101,7 @@ export class StoryImagesRepository {
     const result = await this.databaseService.query<StoryImageRow>(
       `
         DELETE FROM projects.story_images
-        WHERE id = $2 AND item_id = $1
+        WHERE id = $2 AND item_id = $1 AND comment_id IS NULL
         RETURNING ${COLUMNS};
       `,
       [itemId, imageId],

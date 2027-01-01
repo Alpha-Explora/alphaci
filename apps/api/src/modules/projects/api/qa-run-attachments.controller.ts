@@ -44,6 +44,12 @@ const UploadInterceptor = FileInterceptor('file', {
   },
 });
 
+export function codedUploadError(error: unknown): unknown {
+  return error instanceof PayloadTooLargeException
+    ? qaAttachmentTooLarge('A screenshot may be at most 3 MB.')
+    : error;
+}
+
 @Injectable()
 export class QaAttachmentFileInterceptor
   extends UploadInterceptor
@@ -56,10 +62,7 @@ export class QaAttachmentFileInterceptor
     try {
       return await super.intercept(context, next);
     } catch (error) {
-      if (error instanceof PayloadTooLargeException) {
-        throw qaAttachmentTooLarge('A screenshot may be at most 3 MB.');
-      }
-      throw error;
+      throw codedUploadError(error);
     }
   }
 }

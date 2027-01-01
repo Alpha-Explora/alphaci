@@ -40,6 +40,7 @@ const storyRow = (over: Partial<BoardStoryRow> = {}): BoardStoryRow => ({
   accepted: false,
   test_case_count: 2,
   image_count: 1,
+  comment_count: 3,
   ...over,
 });
 
@@ -122,6 +123,7 @@ describe('ProjectBoardService', () => {
       dueDate: '2027-01-08',
       testCaseCount: 2,
       imageCount: 1,
+      commentCount: 3,
       moveStages: ['todo', 'in_progress', 'in_qa'],
     });
     expect(result.permissions).toEqual({ canManage: false, canAssign: true });

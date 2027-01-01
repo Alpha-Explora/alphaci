@@ -1,4 +1,6 @@
 import { pngBytes } from '../../__fixtures__/qa-attachment-images';
+import { StoryAccess } from './story-access';
+import { StoryImageFiles } from './story-image-files';
 import { STORY_IMAGES_MAX, StoryImagesService } from './story-images.service';
 
 const PNG_1X1 = pngBytes(1, 1);
@@ -22,6 +24,9 @@ function setup(
 ) {
   const images = {
     listByItem: jest.fn().mockResolvedValue([row('one'), row('two')]),
+    pathsOfStory: jest
+      .fn()
+      .mockResolvedValue([row('one').storage_path, row('two').storage_path]),
     insert: jest.fn(async (image: { id: string }) => row(image.id)),
     delete: jest.fn().mockResolvedValue(row('one')),
   };
@@ -35,9 +40,7 @@ function setup(
     ),
   };
   const audit = { recordBestEffort: jest.fn().mockResolvedValue(undefined) };
-  const service = new StoryImagesService(
-    images as never,
-    storage as never,
+  const stories = new StoryAccess(
     {
       findById: jest.fn().mockResolvedValue({
         id: 'req-1',
@@ -55,6 +58,11 @@ function setup(
       canManage: jest.fn().mockResolvedValue(options.manage ?? true),
     } as never,
     { assertRowWritable: jest.fn().mockResolvedValue(undefined) } as never,
+  );
+  const service = new StoryImagesService(
+    images as never,
+    new StoryImageFiles(storage as never),
+    stories,
     audit,
   );
   return { service, images, storage, audit };
