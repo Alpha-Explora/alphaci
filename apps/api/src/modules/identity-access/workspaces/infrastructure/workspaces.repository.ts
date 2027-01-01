@@ -101,6 +101,19 @@ export class WorkspacesRepository {
     return result.rows.map((row) => this.toMemberSummary(row));
   }
 
+  async isTeam(workspaceId: string): Promise<boolean> {
+    const result = await this.databaseService.query<{ found: 1 }>(
+      `
+        SELECT 1 AS found
+        FROM orgs.workspaces
+        WHERE id = $1
+          AND kind = 'team';
+      `,
+      [workspaceId],
+    );
+    return result.rows.length > 0;
+  }
+
   async findMembership(
     workspaceId: string,
     userId: string,

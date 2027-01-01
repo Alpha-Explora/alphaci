@@ -733,6 +733,16 @@ a.pf-chip:focus-visible {
   min-width: 0;
 }
 
+/* On a phone the actions fold under one button, so the repositories stay near
+   the top. Wider, they sit in the row as if the wrapper were not there. */
+.pf-more {
+  display: contents;
+}
+
+.pf-more__toggle {
+  display: none;
+}
+
 .pf-repos,
 .pf-checklists {
   list-style: none;
@@ -1133,6 +1143,43 @@ a.pf-chip:focus-visible {
   }
 
   .pf-detail__actions > * {
+    justify-content: center;
+  }
+
+  .pf-detail__actions > .primary-button {
+    order: -1;
+  }
+
+  .pf-detail__actions > .pf-more__toggle {
+    display: inline-flex;
+  }
+
+  .pf-detail__actions > .pf-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .pf-detail__actions > .pf-more[data-open='false'] {
+    display: none;
+  }
+
+  .pf-more > * {
+    justify-content: center;
+  }
+
+  .pf-repo__aside {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .pf-repo__aside > :first-child {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .pf-repo__aside > button {
     justify-content: center;
   }
 
