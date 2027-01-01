@@ -86,7 +86,7 @@ export class StoryCommentsController {
   ) {
     return this.comments.add({ requirementId, itemId }, actorContext(req), {
       body: body?.['body'],
-      files: files ?? [],
+      files: Array.isArray(files) ? files : [],
     });
   }
 
