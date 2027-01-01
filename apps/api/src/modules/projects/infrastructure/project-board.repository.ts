@@ -28,6 +28,7 @@ export interface BoardStoryRow {
   accepted: boolean;
   test_case_count: number;
   image_count: number;
+  comment_count: number;
 }
 
 export interface BoardCardChange {
@@ -99,8 +100,13 @@ export class ProjectBoardRepository {
           (
             SELECT COUNT(*)::int
             FROM projects.story_images image
-            WHERE image.item_id = story.id
-          ) AS image_count
+            WHERE image.item_id = story.id AND image.comment_id IS NULL
+          ) AS image_count,
+          (
+            SELECT COUNT(*)::int
+            FROM projects.story_comments comment
+            WHERE comment.item_id = story.id
+          ) AS comment_count
         FROM projects.qa_checklist_items story
         JOIN projects.qa_checklists requirement
           ON requirement.id = story.checklist_id

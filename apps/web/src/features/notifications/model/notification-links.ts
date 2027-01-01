@@ -24,6 +24,7 @@ function projectPath(projectId: string): string {
 const PROJECT_TAB_EVENTS: Readonly<Record<string, string>> = {
   'project.todo.assigned': 'board',
   'project.story.assigned': 'board',
+  'project.story.commented': 'board',
   'pull_request.review_requested': 'pulls',
   'pull_request.approved': 'pulls',
   'pull_request.changes_requested': 'pulls',

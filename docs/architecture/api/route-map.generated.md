@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 272 current API routes."
+description: "Generated inventory of the 275 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,7 +15,7 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **272 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **275 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
@@ -36,6 +36,7 @@ The current compiled API exposes **272 routes** under the global `/api/v1` prefi
 - `DELETE /api/v1/repositories/{repositoryId}/assignments/{assignmentId}`
 - `DELETE /api/v1/repositories/{repositoryId}/configuration/{configurationType}/{name}`
 - `DELETE /api/v1/requirements/{id}/items/{itemId}`
+- `DELETE /api/v1/requirements/{id}/items/{itemId}/comments/{commentId}`
 - `DELETE /api/v1/requirements/{id}/items/{itemId}/images/{imageId}`
 - `DELETE /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}`
 - `DELETE /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}`
@@ -156,6 +157,7 @@ The current compiled API exposes **272 routes** under the global `/api/v1` prefi
 - `GET /api/v1/repositories/{repositoryId}/configuration`
 - `GET /api/v1/repository-imports/repositories`
 - `GET /api/v1/requirements/{id}`
+- `GET /api/v1/requirements/{id}/items/{itemId}/comments`
 - `GET /api/v1/requirements/{id}/items/{itemId}/images`
 - `GET /api/v1/subscription/me`
 - `GET /api/v1/systems/{systemId}`
@@ -272,6 +274,7 @@ The current compiled API exposes **272 routes** under the global `/api/v1` prefi
 - `POST /api/v1/repository-imports`
 - `POST /api/v1/requirements/{id}/archive`
 - `POST /api/v1/requirements/{id}/items`
+- `POST /api/v1/requirements/{id}/items/{itemId}/comments`
 - `POST /api/v1/requirements/{id}/items/{itemId}/images`
 - `POST /api/v1/requirements/{id}/items/{itemId}/test-cases/import`
 - `POST /api/v1/requirements/{id}/items/{itemId}/test-categories`

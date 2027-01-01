@@ -6,6 +6,7 @@ import type {
   QaHistoryPage,
   QaImportPreviewResponse,
   SpecialAccessResponse,
+  StoryCommentList,
   StoryImageList,
   StoryImportResult,
 } from '@alphaci/api-contracts';
@@ -92,6 +93,7 @@ export const ProjectBoardSchema = z.strictObject({
       priority: z.enum(['low', 'medium', 'high', 'urgent']).nullable(),
       testCaseCount: z.number().int().nonnegative(),
       imageCount: z.number().int().nonnegative(),
+      commentCount: z.number().int().nonnegative(),
       rowVersion: z.number().int().positive(),
     }),
   ),
@@ -201,6 +203,19 @@ export const StoryImageListSchema = z.strictObject({
   items: z.array(StoryImageSchema),
 });
 
+export const StoryCommentSchema = z.strictObject({
+  id: z.uuid(),
+  body: z.string(),
+  createdByLogin: z.string(),
+  createdAt: timestamp,
+  canDelete: z.boolean(),
+  images: z.array(StoryImageSchema),
+});
+
+export const StoryCommentListSchema = z.strictObject({
+  items: z.array(StoryCommentSchema),
+});
+
 export const StoryImportResultSchema = z.strictObject({
   added: count,
   skipped: count,
@@ -234,6 +249,10 @@ export const _specialAccess: Matches<
 export const _storyImages: Matches<
   typeof StoryImageListSchema,
   StoryImageList
+> = true;
+export const _storyComments: Matches<
+  typeof StoryCommentListSchema,
+  StoryCommentList
 > = true;
 export const _storyImport: Matches<
   typeof StoryImportResultSchema,

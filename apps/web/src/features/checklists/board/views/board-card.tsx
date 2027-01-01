@@ -1,6 +1,6 @@
 'use client';
 
-import type { DragEvent } from 'react';
+import type { DragEvent, ReactNode } from 'react';
 
 import { todayDateOnly } from '../../model/backlog-schedule-rules';
 import {
@@ -12,7 +12,7 @@ import {
   type BoardCard,
   type BoardStage,
 } from '../../model/board-rules';
-import { ImageIcon, UrgentIcon } from './board-icons';
+import { CommentIcon, ImageIcon, UrgentIcon } from './board-icons';
 
 type Shown = Readonly<{ card: BoardCard; stage: BoardStage }>;
 
@@ -73,13 +73,17 @@ export function CardPerson({ card }: Readonly<{ card: BoardCard }>) {
   );
 }
 
-export function CardImages({ card }: Readonly<{ card: BoardCard }>) {
-  if (card.imageCount === 0) return null;
-  const label = `${String(card.imageCount)} ${card.imageCount === 1 ? 'image' : 'images'}`;
+function CardCount({
+  count,
+  one,
+  children,
+}: Readonly<{ count: number; one: string; children: ReactNode }>) {
+  if (count === 0) return null;
+  const label = `${String(count)} ${count === 1 ? one : `${one}s`}`;
   return (
-    <span className="board-images" title={label} aria-label={label} role="img">
-      <ImageIcon />
-      {card.imageCount}
+    <span className="board-count" title={label} aria-label={label} role="img">
+      {children}
+      {count}
     </span>
   );
 }
@@ -92,7 +96,12 @@ export function CardFoot({
   return (
     <span className="board-card__foot">
       <CardNote card={card} stage={stage} feature={feature} />
-      <CardImages card={card} />
+      <CardCount count={card.imageCount} one="image">
+        <ImageIcon />
+      </CardCount>
+      <CardCount count={card.commentCount} one="comment">
+        <CommentIcon />
+      </CardCount>
       <CardPerson card={card} />
     </span>
   );

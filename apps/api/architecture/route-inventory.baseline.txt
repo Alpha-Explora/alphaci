@@ -15,6 +15,7 @@ DELETE /api/v1/provider-connections/{id}
 DELETE /api/v1/repositories/{repositoryId}/assignments/{assignmentId}
 DELETE /api/v1/repositories/{repositoryId}/configuration/{configurationType}/{name}
 DELETE /api/v1/requirements/{id}/items/{itemId}
+DELETE /api/v1/requirements/{id}/items/{itemId}/comments/{commentId}
 DELETE /api/v1/requirements/{id}/items/{itemId}/images/{imageId}
 DELETE /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}
 DELETE /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}
@@ -135,6 +136,7 @@ GET /api/v1/repositories/{repositoryId}/assignments
 GET /api/v1/repositories/{repositoryId}/configuration
 GET /api/v1/repository-imports/repositories
 GET /api/v1/requirements/{id}
+GET /api/v1/requirements/{id}/items/{itemId}/comments
 GET /api/v1/requirements/{id}/items/{itemId}/images
 GET /api/v1/subscription/me
 GET /api/v1/systems/{systemId}
@@ -251,6 +253,7 @@ POST /api/v1/repositories/{repositoryId}/restore
 POST /api/v1/repository-imports
 POST /api/v1/requirements/{id}/archive
 POST /api/v1/requirements/{id}/items
+POST /api/v1/requirements/{id}/items/{itemId}/comments
 POST /api/v1/requirements/{id}/items/{itemId}/images
 POST /api/v1/requirements/{id}/items/{itemId}/test-cases/import
 POST /api/v1/requirements/{id}/items/{itemId}/test-categories

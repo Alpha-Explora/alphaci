@@ -421,6 +421,8 @@ export type {
   QaHistoryPage,
   QaImportPreviewResponse,
   ImportStoryRow,
+  StoryComment as StoryCommentWire,
+  StoryCommentList as StoryCommentListWire,
   StoryImage as StoryImageWire,
   StoryImageList as StoryImageListWire,
   StoryImportResult,

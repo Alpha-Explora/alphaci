@@ -67,6 +67,8 @@ const EVENT_LABELS: Readonly<Record<string, string>> = {
   'qa.iteration.delivered': 'Version delivered',
   'project.story.assigned': 'Story assigned',
   'project.story.moved': 'Story moved',
+  'project.story.commented': 'Comment added',
+  'project.story.comment_removed': 'Comment deleted',
   'project.board.columns_changed': 'Board columns changed',
   'qa.item.returned_to_dev': 'QA item returned to development',
   'qa.item.blocked': 'QA item blocked',

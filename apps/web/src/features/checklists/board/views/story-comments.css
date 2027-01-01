@@ -1,0 +1,119 @@
+/* ── Comments of a story ──────────────────────────────────────────────── */
+.story-panel__section .story-comments {
+  gap: 0.95rem;
+  margin: 0.35rem 0 1rem;
+}
+
+.story-comment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.story-comment .board-person {
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: 0;
+  font-size: 0.65rem;
+}
+
+.story-comment__by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0;
+}
+
+.story-comment__by strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.story-comment__by time {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.story-comment__by > :last-child:not(time) {
+  margin-left: auto;
+}
+
+.story-comment__action {
+  padding: 0 0.2rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.story-comment__action:hover {
+  color: var(--text-primary);
+}
+
+.story-comment__action[data-danger='true'] {
+  color: var(--status-danger-text);
+  font-weight: 600;
+}
+
+.story-comment__text {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.story-comment .image-tiles {
+  margin-top: 0.45rem;
+}
+
+.comment-box {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.65rem;
+}
+
+.comment-box:focus-within {
+  border-color: var(--brand);
+}
+
+.comment-box textarea {
+  width: 100%;
+  max-width: none;
+  min-height: 2.6rem;
+  max-height: 14rem;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.comment-box textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.comment-box__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.comment-box .board-icon-button {
+  margin-left: -0.35rem;
+  color: var(--text-muted);
+}
+
+.story-comment__action:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

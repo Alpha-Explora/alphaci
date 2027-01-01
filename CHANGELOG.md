@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Board:** Everyone in a Project can comment on a story, with up to 4 pictures. The person assigned, the Feature's creator and earlier commenters get a notification. Apply `20270103000000_story_comments.sql` before deploying.
 - **Board:** Stories hold up to 10 images. Add them while creating a story or in its panel: choose, drop or paste. Cards show how many there are. Apply `20270102000000_story_images.sql` before deploying.
 - **Board:** Add story is wider and asks for the Feature first. Rows grouped by Feature have their own Add story. Acceptance criteria show as a list, and column names stay in view on a full Board.
 - **Board:** Import reads dates as Excel writes them, CSV files with semicolons, and files with up to 100 columns. The template is now an Excel file.

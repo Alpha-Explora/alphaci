@@ -144,7 +144,7 @@ The relay rejects a lease that is not longer than its handler timeout. Users rec
 
 ## API surface
 
-The current compiled API route inventory contains 272 routes under `/api/v1`. The [route map](/architecture/api/route-map.generated.md) is generated from the checked-in route reference and is protected by the route inventory test.
+The current compiled API route inventory contains 275 routes under `/api/v1`. The [route map](/architecture/api/route-map.generated.md) is generated from the checked-in route reference and is protected by the route inventory test.
 
 ## Verification
 

@@ -205,11 +205,15 @@ const RULES: Readonly<Record<string, Rule>> = {
       edited: ['Story edited', 'plain'],
       scheduled: ['Rescheduled', 'plain'],
       deleted: ['Story deleted', 'plain'],
+      image_added: ['Image added', 'plain'],
+      image_removed: ['Image removed', 'plain'],
     },
     ['Requirement updated', 'plain'],
   ),
   'project.story.assigned': named('Assigned'),
   'project.story.moved': named('Moved'),
+  'project.story.commented': named('Commented'),
+  'project.story.comment_removed': named('Comment deleted'),
   'qa.item.status_changed': byValue(
     'toStatus',
     {

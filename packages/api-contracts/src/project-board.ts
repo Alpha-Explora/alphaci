@@ -29,6 +29,7 @@ export interface BoardCard {
   priority: BacklogPriority | null;
   testCaseCount: number;
   imageCount: number;
+  commentCount: number;
   rowVersion: number;
 }
 
