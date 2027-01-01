@@ -38,8 +38,8 @@
     "@alphaci/api-contracts": "*",
     "@alphaci/capability-catalog": "*",
     "@alphaci/persona-rules": "*",
-    "framer-motion": "^14.10.0",
-    "next": "^16.4.5",
+    "framer-motion": "^15.0.3",
+    "next": "^16.5.3",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "uqr": "^0.1.3"
