@@ -28,6 +28,7 @@ export interface BoardCard {
   dueDate: string | null;
   priority: BacklogPriority | null;
   testCaseCount: number;
+  imageCount: number;
   rowVersion: number;
 }
 

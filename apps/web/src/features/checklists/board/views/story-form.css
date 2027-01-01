@@ -1,0 +1,42 @@
+/* ── Add story ────────────────────────────────────────────────────────────
+   What the story is at the left, how it is planned at the right. */
+.hier-dialog--wide:has(.story-form) {
+  max-width: 60rem;
+}
+
+.story-form {
+  --input-measure: none;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 1.75rem;
+}
+
+.story-form :is(.story-form__main, .story-form__side) {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.story-form .hier-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.story-form__side {
+  padding-left: 1.75rem;
+  border-left: 1px solid var(--border-soft);
+}
+
+@media (max-width: 720px) {
+  .story-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .story-form__side {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

@@ -6,6 +6,9 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Board:** Stories hold up to 10 images. Add them while creating a story or in its panel: choose, drop or paste. Cards show how many there are. Apply `20270102000000_story_images.sql` before deploying.
+- **Board:** Add story is wider and asks for the Feature first. Rows grouped by Feature have their own Add story. Acceptance criteria show as a list, and column names stay in view on a full Board.
+- **Board:** Import reads dates as Excel writes them, CSV files with semicolons, and files with up to 100 columns. The template is now an Excel file.
 - **QA Studio:** Mobile projects show the UAT APK to download, with a QR code for the phone, in QA Studio and PO Studio. Approval waits until the APK matches the version under test.
 - **Projects:** Mobile setup lets you choose the branch `dev` starts from, and finds a broken lockfile and packages the security check would refuse. Apps can have their own settings for each branch in `MOBILE_ENV_DEV`, `MOBILE_ENV_UAT` and `MOBILE_ENV_MAIN`.
 - **Projects:** Setting up mobile builds works for repositories with several apps, and lists what an existing app must change before its first APK. It also names older mobile workflows that would run too.

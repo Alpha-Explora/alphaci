@@ -36,6 +36,11 @@ export class PostgresQaAttachmentOrphanSweep {
                FROM projects.qa_run_item_attachments AS attachment
                WHERE attachment.storage_path = candidate.storage_path
              )
+             AND NOT EXISTS (
+               SELECT 1
+               FROM projects.story_images AS image
+               WHERE image.storage_path = candidate.storage_path
+             )
            ORDER BY candidate.created_at, candidate.storage_path
            LIMIT $2::int
          )`,

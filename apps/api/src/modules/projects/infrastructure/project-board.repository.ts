@@ -27,6 +27,7 @@ export interface BoardStoryRow {
   verification: StoryState['verification'];
   accepted: boolean;
   test_case_count: number;
+  image_count: number;
 }
 
 export interface BoardCardChange {
@@ -94,7 +95,12 @@ export class ProjectBoardRepository {
             JOIN projects.qa_test_case_categories category
               ON category.id = test_case.category_id
             WHERE category.item_id = story.id
-          ) AS test_case_count
+          ) AS test_case_count,
+          (
+            SELECT COUNT(*)::int
+            FROM projects.story_images image
+            WHERE image.item_id = story.id
+          ) AS image_count
         FROM projects.qa_checklist_items story
         JOIN projects.qa_checklists requirement
           ON requirement.id = story.checklist_id

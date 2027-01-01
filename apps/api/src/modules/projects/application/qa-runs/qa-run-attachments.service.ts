@@ -1,22 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { QA_BRANCH } from '#kernel/config/pipeline-branches';
 import { AuditEventPublisher } from '#kernel/events/platform-event-publisher.js';
 import type { PlatformAppRole } from '#kernel/ports/platform-admin.port';
-import {
-  QA_ATTACHMENT_MAX_BYTES,
-  QA_ATTACHMENT_MAX_DIMENSION,
-  inspectQaAttachmentImage,
-  type QaAttachmentImageInfo,
-} from '../../domain/qa-attachment-image.rules';
 import {
   canAddEvidence,
   canRemoveAnyAttachment,
@@ -42,8 +30,6 @@ import {
 import {
   qaAttachmentForbidden,
   qaAttachmentLimit,
-  qaAttachmentTooLarge,
-  qaAttachmentType,
   qaAttachmentsUnavailable,
   qaRunSignedOff,
 } from '../qa-checklists/qa-errors';
@@ -58,6 +44,7 @@ import {
   type QaAttachmentUploadFields,
   type UploadedQaAttachmentFile,
 } from './qa-attachments.fields';
+import { uploadedImage } from './uploaded-image';
 import type {
   QaAttachment,
   QaAttachmentList,
@@ -169,8 +156,7 @@ export class QaRunAttachmentsService {
     await this.iterations.assertRowWritable(run);
     this.requireRunOpen(run);
     this.requireConfigured();
-    const image = this.inspect(file);
-    const bytes = (file as UploadedQaAttachmentFile).buffer;
+    const { bytes, ...image } = uploadedImage(file);
 
     const existing = await this.attachments.listByItem(run.id, item.id);
     const humans = existing.filter((row) => row.kind !== 'automated').length;
@@ -307,30 +293,6 @@ export class QaRunAttachmentsService {
     if (!this.storage.isConfigured()) {
       throw qaAttachmentsUnavailable();
     }
-  }
-
-  private inspect(
-    file: UploadedQaAttachmentFile | undefined,
-  ): QaAttachmentImageInfo {
-    if (!file?.buffer || file.buffer.length === 0) {
-      throw new BadRequestException('file is required.');
-    }
-    if (file.buffer.length > QA_ATTACHMENT_MAX_BYTES) {
-      throw qaAttachmentTooLarge('A screenshot may be at most 3 MB.');
-    }
-    const image = inspectQaAttachmentImage(file.buffer);
-    if (!image) {
-      throw qaAttachmentType();
-    }
-    if (
-      image.width > QA_ATTACHMENT_MAX_DIMENSION ||
-      image.height > QA_ATTACHMENT_MAX_DIMENSION
-    ) {
-      throw qaAttachmentTooLarge(
-        `A screenshot may be at most ${QA_ATTACHMENT_MAX_DIMENSION}x${QA_ATTACHMENT_MAX_DIMENSION} pixels.`,
-      );
-    }
-    return image;
   }
 
   private mayRemove(

@@ -16,6 +16,7 @@ Apply these additive migrations, in order, before deploying this backend and its
 2. `supabase/migrations/projects/20261028030000_backlog_schedule.sql` adds nullable `due_date` and `priority` to `projects.qa_checklist_items`.
 3. `supabase/migrations/projects/20261028040000_project_todos.sql` creates `projects.project_todos` with row level security on and no grants to `anon` or `authenticated`.
 4. `supabase/migrations/projects/20261225000000_project_board.sql` creates `projects.project_board_columns` and `projects.project_board_cards`, locked down the same way. Apply it before the backend that serves the board: that backend also reads `project_board_columns` when it deletes a Project.
+5. `supabase/migrations/projects/20270102000000_story_images.sql` creates `projects.story_images`, locked down the same way. Apply it before the backend that serves story images: the board counts them, and the sweep of orphaned QA screenshots reads the table to keep them. Its rollback refuses to run while any story has an image.
 
 A backend running before these migrations keeps working; the frontend hides versions, schedules and to-dos when the server does not send them.
 

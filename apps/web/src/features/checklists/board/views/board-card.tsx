@@ -12,7 +12,7 @@ import {
   type BoardCard,
   type BoardStage,
 } from '../../model/board-rules';
-import { UrgentIcon } from './board-icons';
+import { ImageIcon, UrgentIcon } from './board-icons';
 
 type Shown = Readonly<{ card: BoardCard; stage: BoardStage }>;
 
@@ -45,7 +45,9 @@ export function CardNote({
   return (
     <span className="board-note-line">
       {texts.map((text) => (
-        <span key={text}>{text}</span>
+        <span key={text} title={text}>
+          {text}
+        </span>
       ))}
       {alert.texts.map((text) => (
         <span key={text} data-alert="true">
@@ -71,6 +73,17 @@ export function CardPerson({ card }: Readonly<{ card: BoardCard }>) {
   );
 }
 
+export function CardImages({ card }: Readonly<{ card: BoardCard }>) {
+  if (card.imageCount === 0) return null;
+  const label = `${String(card.imageCount)} ${card.imageCount === 1 ? 'image' : 'images'}`;
+  return (
+    <span className="board-images" title={label} aria-label={label} role="img">
+      <ImageIcon />
+      {card.imageCount}
+    </span>
+  );
+}
+
 export function CardFoot({
   card,
   stage,
@@ -79,6 +92,7 @@ export function CardFoot({
   return (
     <span className="board-card__foot">
       <CardNote card={card} stage={stage} feature={feature} />
+      <CardImages card={card} />
       <CardPerson card={card} />
     </span>
   );

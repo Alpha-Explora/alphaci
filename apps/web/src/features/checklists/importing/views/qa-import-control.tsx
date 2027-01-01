@@ -19,9 +19,8 @@ const COPY = {
     title: 'Import stories',
     file: 'File',
     formats: 'Excel, CSV or TSV, up to 1,000 rows.',
-    fileName: 'stories-template.csv',
-    template:
-      'Feature,User story,Acceptance criteria,Priority,Due date\nCheckout,"As a shopper, I can pay with a saved card",The order is confirmed,high,2027-01-31\n',
+    fileName: 'stories-template.xlsx',
+    template: '/stories-template.xlsx',
     description:
       'Stories join the Feature they name, and a new Feature is created when there is none. A story that is already in its Feature is skipped.',
     row: ['story', 'stories'],
@@ -33,8 +32,7 @@ const COPY = {
     formats:
       'Excel, CSV or TSV, up to 1,000 rows, or a Playwright spec file or JSON report.',
     fileName: 'test-cases-template.csv',
-    template:
-      'Category,Test case,Expected result\nHappy path,Sign in with a saved password,The profile is displayed\n',
+    template: `data:text/csv;charset=utf-8,${encodeURIComponent('Category,Test case,Expected result\nHappy path,Sign in with a saved password,The profile is displayed\n')}`,
     description:
       'Identical cases are skipped, and a conflicting case stops the import. Open QA results need another look after new cases arrive. Signed-off reports stay as they are.',
     row: ['test case', 'test cases'],
@@ -237,7 +235,7 @@ export function QaImportDialog({
             {copy.formats}{' '}
             <a
               className="inline-link"
-              href={`data:text/csv;charset=utf-8,${encodeURIComponent(copy.template)}`}
+              href={copy.template}
               download={copy.fileName}
             >
               Download the template

@@ -8,6 +8,8 @@ import type { DatabaseService } from '../../src/kernel/db/database.service';
 import { QaRunsRepository } from '../../src/modules/projects/infrastructure/qa-runs.repository';
 import { QaHistoryRepository } from '../../src/modules/projects/infrastructure/qa-history.repository';
 import { QaRequirementsRepository } from '../../src/modules/projects/infrastructure/qa-requirements.repository';
+import { StoryImagesRepository } from '../../src/modules/projects/infrastructure/story-images.repository';
+import { StoryImportRepository } from '../../src/modules/projects/infrastructure/story-import.repository';
 import { QaTestCasesRepository } from '../../src/modules/projects/infrastructure/qa-test-cases.repository';
 
 const dbUrl = process.env['MIGRATION_TEST_DB_URL'];
@@ -104,6 +106,8 @@ describeDatabase('QA import and history transactions', () => {
       '20261020010000_qa_test_cases.sql',
       '20261021010000_qa_po_acceptance.sql',
       '20261027000000_qa_progress_history.sql',
+      '20261028030000_backlog_schedule.sql',
+      '20270102000000_story_images.sql',
     ]);
     for (const file of orderedFiles) {
       if (!embeddedModule || qaMigrations.has(basename(file))) {
@@ -221,6 +225,102 @@ describeDatabase('QA import and history transactions', () => {
     ).resolves.toEqual({ added: 0, skipped: 2 });
     expect(await version()).toBe(before);
     expect(await copies()).toHaveLength(2);
+  });
+
+  it('imports stories into Features by name, keeps their details and adds nothing twice', async () => {
+    const stories = new StoryImportRepository(asDatabaseService());
+    const target = {
+      workspaceId,
+      deliveryProjectId: deliveryProject,
+      iterationId,
+      createdBy: owner,
+      maxStories: 200,
+    };
+    const story = (title: string) => ({
+      title,
+      acceptanceCriteria: 'Given a card\nThen it is saved',
+      priority: 'high' as const,
+      dueDate: '2027-01-31',
+    });
+    const file = [
+      {
+        name: 'customer authentication',
+        stories: [story('Resets a password')],
+      },
+      {
+        name: 'Imported cards',
+        stories: [story('Pays'), story('Saves a card')],
+      },
+    ];
+    const first = await stories.importFeatures(target, file);
+    expect(first).toMatchObject([
+      { name: 'Customer Authentication', created: false, added: 1, skipped: 0 },
+      { name: 'Imported cards', created: true, added: 2, skipped: 0 },
+    ]);
+    const again = await stories.importFeatures(target, file);
+    expect(again.map(({ added, skipped }) => [added, skipped])).toEqual([
+      [0, 1],
+      [0, 2],
+    ]);
+    const saved = await client.query(
+      `SELECT "position", title, acceptance_criteria, priority, due_date::text
+       FROM projects.qa_checklist_items WHERE checklist_id = $1 ORDER BY "position"`,
+      [first[1]!.requirementId],
+    );
+    expect(saved.rows).toEqual([
+      {
+        position: 0,
+        title: 'Pays',
+        acceptance_criteria: 'Given a card\nThen it is saved',
+        priority: 'high',
+        due_date: '2027-01-31',
+      },
+      expect.objectContaining({ position: 1, title: 'Saves a card' }),
+    ]);
+    await client.query('DELETE FROM projects.qa_checklists WHERE id = $1', [
+      first[1]!.requirementId,
+    ]);
+    await client.query(
+      "DELETE FROM projects.qa_checklist_items WHERE title = 'Resets a password'",
+    );
+  });
+
+  it('holds up to the limit of images on a story, and they go with the story', async () => {
+    const images = new StoryImagesRepository(asDatabaseService());
+    const itemId = (
+      await client.query<{ id: string }>(
+        `INSERT INTO projects.qa_checklist_items (checklist_id, "position", title)
+         VALUES ($1, 9, 'With images') RETURNING id;`,
+        [await requirementId()],
+      )
+    ).rows[0]!.id;
+    const insert = (id: string) =>
+      images.insert({
+        id,
+        itemId,
+        storagePath: `stories/${itemId}/${id}.png`,
+        contentType: 'image/png',
+        byteSize: 10,
+        width: 1,
+        height: 1,
+        createdBy: owner,
+        createdByLogin: 'qa',
+        maxPerStory: 2,
+      });
+    const [first, second] = [randomUUID(), randomUUID()];
+    await expect(insert(first)).resolves.toMatchObject({ id: first });
+    await expect(insert(second)).resolves.toMatchObject({ id: second });
+    await expect(insert(randomUUID())).resolves.toBeNull();
+    await expect(images.delete(randomUUID(), first)).resolves.toBeNull();
+    await expect(images.delete(itemId, first)).resolves.toMatchObject({
+      storage_path: `stories/${itemId}/${first}.png`,
+    });
+    await expect(images.listByItem(itemId)).resolves.toHaveLength(1);
+    await client.query(
+      'DELETE FROM projects.qa_checklist_items WHERE id = $1',
+      [itemId],
+    );
+    await expect(images.listByItem(itemId)).resolves.toEqual([]);
   });
 
   it('rolls back additions when a later definition conflicts', async () => {

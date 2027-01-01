@@ -77,7 +77,7 @@ describe('Grouped checklist imports', () => {
     expect(
       preview([
         ['Account', 'A', '', 'soon', ''],
-        ['Account', 'B', '', '', '31/01/2027'],
+        ['Account', 'B', '', '', 'next week'],
         ['Account', 'C', '', '', '2027-02-31'],
       ]).errors,
     ).toEqual([
@@ -85,6 +85,33 @@ describe('Grouped checklist imports', () => {
       'Row 3: Write the due date as YYYY-MM-DD.',
       'Row 4: Write the due date as YYYY-MM-DD.',
     ]);
+  });
+  it('reads dates the way the rest of the column writes them, and never guesses', () => {
+    const dates = (...values: string[]) => {
+      const { rows, errors } = preview(
+        values.map((value, index) => [
+          'Account',
+          `S${String(index)}`,
+          '',
+          '',
+          value,
+        ]),
+      );
+      return { dates: rows.map(({ dueDate }) => dueDate), errors };
+    };
+    expect(dates('31/01/2027', '5/2/2027').dates).toEqual([
+      '2027-01-31',
+      '2027-02-05',
+    ]);
+    expect(dates('01/31/2027', '5/2/2027').dates).toEqual([
+      '2027-01-31',
+      '2027-05-02',
+    ]);
+    expect(dates('05/05/2027').dates).toEqual(['2027-05-05']);
+    expect(dates('05/02/2027').errors).toEqual([
+      'Row 2: "05/02/2027" could be day first or month first. Write the due date as YYYY-MM-DD.',
+    ]);
+    expect(dates('31/01/2027', '01/31/2027').errors).toHaveLength(2);
   });
   it('names the Feature that is too large and refuses too many', () => {
     const rows = (features: number, stories: number) =>

@@ -35,6 +35,7 @@ import { QaRequirementsService } from '../application/qa-checklists/qa-requireme
 import { QaTestCasesService } from '../application/qa-checklists/qa-test-cases.service';
 import { StoryImportService } from '../application/qa-checklists/story-import.service';
 import { StoryUpdateService } from '../application/qa-checklists/story-update.service';
+import { StoryImagesService } from '../application/qa-runs/story-images.service';
 import { actorContext, requireUserId } from './qa-request-context';
 import { QueryString } from '#kernel/http/query-string.decorator';
 
@@ -114,6 +115,7 @@ export class RequirementsController {
     private readonly requirementsService: QaRequirementsService,
     private readonly testCasesService: QaTestCasesService,
     private readonly stories: StoryUpdateService,
+    private readonly images: StoryImagesService,
   ) {}
 
   @Post(':id/items/:itemId/test-cases/import')
@@ -187,7 +189,10 @@ export class RequirementsController {
     @Param('id') id: string,
     @Param('itemId') itemId: string,
   ): Promise<void> {
-    await this.requirementsService.deleteItem(id, itemId, requireUserId(req));
+    const userId = requireUserId(req);
+    await this.images.removeWithStory(itemId, () =>
+      this.requirementsService.deleteItem(id, itemId, userId),
+    );
   }
 
   @Post(':id/items/:itemId/test-categories')

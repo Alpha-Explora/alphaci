@@ -83,6 +83,7 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     await admin.query(
       `SET session_replication_role = replica;
        DELETE FROM projects.qa_run_item_attachments;
+       DELETE FROM projects.story_images;
        DELETE FROM projects.qa_attachment_objects;
        SET session_replication_role = origin;`,
     );
@@ -120,6 +121,20 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     }
   }
 
+  async function seedStoryImage(path: string): Promise<void> {
+    await admin.query('SET session_replication_role = replica');
+    try {
+      await admin.query(
+        `INSERT INTO projects.story_images
+           (item_id, storage_path, content_type, byte_size, width, height)
+         VALUES (gen_random_uuid(), $1, 'image/png', 4, 10, 10)`,
+        [path],
+      );
+    } finally {
+      await admin.query('SET session_replication_role = origin');
+    }
+  }
+
   async function remaining(): Promise<string[]> {
     const result = await admin.query<{ storage_path: string }>(
       `SELECT storage_path FROM projects.qa_attachment_objects
@@ -134,12 +149,14 @@ describeDatabase('QA attachment orphan sweep (postgres)', () => {
     const orphanOlder = await seedObject('orphan-older', TWO_HOURS * 3);
     const referencedOld = await seedObject('referenced-old', TWO_HOURS);
     await seedAttachment(referencedOld);
+    const storyImage = await seedObject('story-image', TWO_HOURS);
+    await seedStoryImage(storyImage);
     const orphanFresh = await seedObject('orphan-fresh', 60);
 
     await expect(sweep.sweepOnce(500, ONE_HOUR)).resolves.toBe(2);
 
     const left = await remaining();
-    expect(left).toEqual([referencedOld, orphanFresh].sort());
+    expect(left).toEqual([referencedOld, storyImage, orphanFresh].sort());
     expect(left).not.toContain(orphanOld);
     expect(left).not.toContain(orphanOlder);
   });

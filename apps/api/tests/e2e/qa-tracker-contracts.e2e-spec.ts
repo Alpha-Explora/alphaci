@@ -1,4 +1,7 @@
+import type { ProjectBoard } from '@alphaci/api-contracts';
 import type { z } from 'zod';
+
+import { pngBytes } from '#modules/projects/__fixtures__/qa-attachment-images';
 
 import { startApplication, type E2eApplication } from './support/application';
 import {
@@ -632,6 +635,70 @@ describe('QA release-tracker response contracts', () => {
       .expect(409);
     expect(tooMany.body).toMatchObject({ code: 'STORY_IMPORT_LIMIT' });
     expect(await stories()).toEqual(imported);
+  });
+
+  it('keeps an image with its story until the image or the story is deleted', async () => {
+    const [story] = await e2e.query<{ id: string; checklist_id: string }>(
+      `SELECT item.id, item.checklist_id
+         FROM projects.qa_checklist_items AS item
+         JOIN projects.qa_checklists AS feature ON feature.id = item.checklist_id
+        WHERE feature.delivery_project_id = $1 AND item.title = 'Ask for a refund'`,
+      [projectId],
+    );
+    if (!story) throw new Error('the imported story is missing');
+    const item = `/api/v1/requirements/${story.checklist_id}/items/${story.id}`;
+    const picture = pngBytes(40, 30);
+    const upload = async () =>
+      conforms(
+        'POST /api/v1/requirements/{id}/items/{itemId}/images',
+        (
+          await agent
+            .post(`${item}/images`)
+            .attach('file', picture, 'mockup.png')
+            .expect(expectStatus(201))
+        ).body,
+      );
+    const list = async () =>
+      conforms(
+        'GET /api/v1/requirements/{id}/items/{itemId}/images',
+        (await agent.get(`${item}/images`).expect(expectStatus(200))).body,
+      ).items;
+    const stored = () =>
+      e2e.query('SELECT storage_path FROM projects.qa_attachment_objects');
+
+    const first = await upload();
+    const second = await upload();
+    expect(first).toMatchObject({ width: 40, height: 30 });
+    expect((await list()).map(({ id }) => id)).toEqual([first.id, second.id]);
+    const { pathname, search } = new URL(first.url);
+    const file = await agent
+      .get(`${pathname}${search}`)
+      .expect(expectStatus(200));
+    expect(file.body).toEqual(picture);
+
+    const board = await agent.get(
+      `/api/v1/delivery-projects/${projectId}/board`,
+    );
+    expect((board.body as ProjectBoard).cards).toContainEqual(
+      expect.objectContaining({ id: story.id, imageCount: 2 }),
+    );
+
+    await agent
+      .post(`${item}/images`)
+      .attach('file', Buffer.from('not a picture'), 'mockup.png')
+      .expect(expectStatus(415));
+    await agent.delete(`${item}/images/${first.id}`).expect(expectStatus(204));
+    expect(await stored()).toHaveLength(1);
+
+    await agent.delete(item).expect(expectStatus(409));
+    expect(await stored()).toHaveLength(1);
+    await e2e.query(
+      `UPDATE projects.qa_verification_runs SET status = 'signed_off'
+        WHERE delivery_project_id = $1`,
+      [projectId],
+    );
+    await agent.delete(item).expect(expectStatus(204));
+    expect(await stored()).toHaveLength(0);
   });
 
   it('special access: an admin grants QA release', async () => {

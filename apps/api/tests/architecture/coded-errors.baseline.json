@@ -92,7 +92,7 @@
   "src/modules/projects/application/qa-runs/qa-automation-dispatch.service.ts": 5,
   "src/modules/projects/application/qa-runs/qa-project-runs.service.ts": 23,
   "src/modules/projects/application/qa-runs/qa-promotion.service.ts": 3,
-  "src/modules/projects/application/qa-runs/qa-run-attachments.service.ts": 6,
+  "src/modules/projects/application/qa-runs/qa-run-attachments.service.ts": 5,
   "src/modules/projects/application/visual/project-visual.service.ts": 2,
   "src/modules/projects/application/workflows/project-workflow-files.service.ts": 5,
   "src/modules/projects/application/workflows/project-workflows.service.ts": 7,

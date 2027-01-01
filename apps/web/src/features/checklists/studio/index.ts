@@ -2,6 +2,7 @@ export { QaStudioPanel } from './views/qa-studio-panel';
 export type { RenderRepositoryChecks } from './views/playwright-panel';
 export type { RepositoryRef } from '../model/playwright-tab-rules';
 export { ProductionReadinessCard } from './views/production-readiness-card';
+export { EvidenceLightbox } from './views/evidence-lightbox';
 export { ProjectRunPanel } from './views/project-run-panel';
 export {
   useProjectRunViewModel,

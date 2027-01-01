@@ -15,7 +15,7 @@ import { useDropTarget } from '../view-models/use-drop-target';
 import type { ProjectBoardViewModel } from '../view-models/use-project-board-view-model';
 import { CardStack, ColumnHead } from './board-columns';
 import { BoardGhost } from './board-ghost';
-import { DownIcon } from './board-icons';
+import { DownIcon, PlusIcon } from './board-icons';
 
 function laneMove(
   lane: BoardLane,
@@ -81,6 +81,7 @@ function LaneRow({
   drag,
   folds,
   feature,
+  onAddStory,
 }: Readonly<{
   lane: BoardLane;
   board: ProjectBoard;
@@ -88,20 +89,34 @@ function LaneRow({
   drag: BoardDrag;
   folds: FoldedColumns;
   feature: boolean;
+  onAddStory: ((featureId: string) => void) | null;
 }>) {
   const [open, setOpen] = useState(true);
   return (
     <section className="board-lane" aria-label={lane.name}>
-      <button
-        type="button"
-        className="board-lane__head"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <DownIcon />
-        <span>{lane.name}</span>
-        <span className="board-column__count">{lane.cards.length}</span>
-      </button>
+      <div className="board-lane__bar">
+        <button
+          type="button"
+          className="board-lane__head"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <DownIcon />
+          <span>{lane.name}</span>
+          <span className="board-column__count">{lane.cards.length}</span>
+        </button>
+        {onAddStory ? (
+          <button
+            type="button"
+            className="board-text-button"
+            aria-label={`Add a story to ${lane.name}`}
+            onClick={() => onAddStory(lane.id)}
+          >
+            <PlusIcon />
+            Add story
+          </button>
+        ) : null}
+      </div>
       {open
         ? board.columns.map((column) => (
             <LaneCell
@@ -125,12 +140,14 @@ export function BoardLanes({
   board,
   folds,
   feature,
+  onAddStory,
 }: Readonly<{
   lanes: BoardLane[];
   vm: ProjectBoardViewModel;
   board: ProjectBoard;
   folds: FoldedColumns;
   feature: boolean;
+  onAddStory: ((featureId: string) => void) | null;
 }>) {
   const drag = useBoardDrag();
   const gridTemplateColumns = board.columns
@@ -164,6 +181,7 @@ export function BoardLanes({
           drag={drag}
           folds={folds}
           feature={feature}
+          onAddStory={onAddStory}
         />
       ))}
       <BoardGhost held={drag.held} columns={board.columns} feature={feature} />

@@ -14,4 +14,9 @@ export {
   ArchiveRequirementDialog,
   RequirementDialog,
 } from './views/requirement-dialog';
-export { PrioritySelect, StoryFields } from './views/story-fields';
+export {
+  CRITERIA_PLACEHOLDER,
+  CriteriaField,
+  PrioritySelect,
+  StoryPlanFields,
+} from './views/story-fields';

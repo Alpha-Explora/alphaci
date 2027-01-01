@@ -26,6 +26,8 @@ import {
   QaHistoryPageSchema,
   QaImportPreviewSchema,
   SpecialAccessResponseSchema,
+  StoryImageListSchema,
+  StoryImageSchema,
   StoryImportResultSchema,
 } from './qa-tracker';
 
@@ -64,6 +66,8 @@ export const QA_TRACKER_CONTRACTS = {
     QaImportPreviewSchema,
   'POST /api/v1/delivery-projects/{deliveryProjectId}/requirements/import':
     StoryImportResultSchema,
+  'GET /api/v1/requirements/{id}/items/{itemId}/images': StoryImageListSchema,
+  'POST /api/v1/requirements/{id}/items/{itemId}/images': StoryImageSchema,
   'PATCH /api/v1/admin/users/{id}/special-access': SpecialAccessResponseSchema,
 } as const;
 

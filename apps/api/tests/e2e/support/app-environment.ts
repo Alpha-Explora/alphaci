@@ -19,6 +19,7 @@ Object.assign(process.env, {
   SESSION_STORE_DRIVER: 'memory',
   SESSION_SECURE: 'false',
   SUPABASE_URL: 'http://127.0.0.1:9',
+  STORAGE_DRIVER: 'postgres',
   SUPABASE_ANON_KEY: 'e2e-anon-key',
   SUPABASE_SERVICE_ROLE_KEY: 'e2e-service-role-key',
   DATABASE_URL: databaseUrl,

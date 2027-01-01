@@ -7,6 +7,7 @@ import { useLatestRequestSequence } from '@shared/async/latest-request-sequence'
 
 import { boardRepository } from '../../data/board-repository';
 import { requirementsRepository } from '../../data/requirements-repository';
+import { storyImagesRepository } from '../../data/story-images-repository';
 import { useIterationEpoch } from '../../iteration';
 import type { SetScheduleInput } from '../../model/backlog-schedule-rules';
 import {
@@ -25,7 +26,9 @@ import {
   type ProjectBoard,
 } from '../../model/board-rules';
 import { newStoryPayload } from '../../model/new-story-rules';
+import type { EvidenceImage } from '../../model/qa-attachment-types';
 import type { StoryDraft } from '../../model/requirement-types';
+import { imagesNotSaved } from '../../model/story-image-rules';
 
 export interface NewStory extends StoryDraft {
   featureId: string;
@@ -46,7 +49,10 @@ export interface ProjectBoardViewModel {
   move: (cardId: string, columnId: string) => void;
   assign: (cardId: string, assigneeId: string) => void;
   schedule: (cardId: string, input: SetScheduleInput) => void;
-  addStory: (story: NewStory) => Promise<string | null>;
+  addStory: (
+    story: NewStory,
+    images: readonly EvidenceImage[],
+  ) => Promise<string | null>;
   saveColumns: (draft: ColumnsDraft) => Promise<string | null>;
   reload: () => void;
 }
@@ -130,6 +136,29 @@ export function useProjectBoardViewModel(
     if (problem) setError(problem);
   }
 
+  async function addStory(
+    { featureId, ...story }: NewStory,
+    images: readonly EvidenceImage[],
+  ): Promise<string | null> {
+    let unsaved = 0;
+    const problem = await send(async () => {
+      const { id } = await requirementsRepository.addItem(
+        featureId,
+        newStoryPayload(story),
+      );
+      for (const image of images) {
+        await storyImagesRepository
+          .add({ requirementId: featureId, itemId: id }, image)
+          .catch(() => {
+            unsaved += 1;
+          });
+      }
+      return boardRepository.get(deliveryProjectId);
+    });
+    if (!problem && unsaved > 0) setError(imagesNotSaved(unsaved));
+    return problem;
+  }
+
   function findCard(cardId: string): BoardCard | null {
     return board?.cards.find(({ id }) => id === cardId) ?? null;
   }
@@ -173,11 +202,7 @@ export function useProjectBoardViewModel(
     move,
     assign,
     schedule,
-    addStory: ({ featureId, ...story }) =>
-      send(async () => {
-        await requirementsRepository.addItem(featureId, newStoryPayload(story));
-        return boardRepository.get(deliveryProjectId);
-      }),
+    addStory,
     saveColumns: (draft) =>
       send(() =>
         boardRepository.saveColumns(deliveryProjectId, columnsRequest(draft)),
