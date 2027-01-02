@@ -33,6 +33,7 @@ describe('frontend build profile resolver', () => {
     expect(first).toEqual(second);
     expect(first.packs).toEqual(['saas', 'edu']);
     expect(first.excludedCapabilityKeys).toEqual([
+      'identity.github-organizations',
       'identity.sso-scim',
       'platform.data-residency',
       'runtime.managed-secrets',

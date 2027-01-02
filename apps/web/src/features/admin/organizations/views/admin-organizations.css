@@ -1,0 +1,130 @@
+.admin-orgs {
+  max-width: 46rem;
+}
+
+.admin-orgs h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.admin-orgs h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.admin-orgs p,
+.admin-orgs ol {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.admin-orgs p.admin-orgs__note {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.admin-orgs p.error-text {
+  margin-top: 0.75rem;
+  color: var(--danger);
+}
+
+.admin-orgs__add + .admin-orgs__note {
+  margin-top: 0.75rem;
+}
+
+.admin-orgs__list {
+  margin: 1.25rem 0 1.75rem;
+  padding: 0;
+  border-bottom: 1px solid var(--border-layer);
+  list-style: none;
+}
+
+.admin-orgs__row,
+.admin-orgs__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border-layer);
+}
+
+.admin-orgs__about {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 0.3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-orgs__about a {
+  color: var(--text-primary);
+}
+
+.admin-orgs__actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.admin-orgs .ghost-button,
+.admin-orgs .primary-button {
+  min-height: 2.3rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.admin-orgs__add {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.admin-orgs__add ol {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+
+.admin-orgs__add a {
+  color: var(--brand);
+}
+
+.admin-orgs__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-orgs__field label {
+  flex: 1 0 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-orgs__field input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.admin-orgs__field input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

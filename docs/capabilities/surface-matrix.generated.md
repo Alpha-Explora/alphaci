@@ -21,6 +21,7 @@ This matrix is generated from the versioned `@alphaci/capability-catalog` packag
 |---|---|---|---|---|---|
 | `identity.workspaces` | `identity-access` | stable | `workspaces` | `workspacesEnabled` | `/settings` |
 | `identity.hierarchy` | `identity-access` | stable | `hierarchy` | `hierarchyEnabled` | `/teams`, `/groups/[groupId]` |
+| `identity.github-organizations` | `identity-access` | limited | `githubOrganizations` | `githubOrganizationsEnabled` | `/admin/organizations` |
 | `identity.sso-scim` | `identity-access` | not-implemented | none | none | none |
 | `identity.lms-lti` | `identity-access` | not-implemented | none | none | none |
 | `identity.cohort-policy` | `identity-access` | not-implemented | none | none | none |

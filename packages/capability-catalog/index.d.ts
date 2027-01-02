@@ -5,6 +5,7 @@ export type CapabilityMaturity = "stable" | "limited" | "not-implemented";
 export type CapabilityKey =
   | "identity.workspaces"
   | "identity.hierarchy"
+  | "identity.github-organizations"
   | "identity.sso-scim"
   | "identity.lms-lti"
   | "identity.cohort-policy"

@@ -9,6 +9,7 @@ import type {
   DeliveryProjectMember,
   QaMobileAppsResponse,
   MobileBuildsResponse,
+  GithubOrganization,
   StoryCommentWire as StoryComment,
   StoryImageWire as StoryImage,
   ProjectAuditEventsResponse,
@@ -2097,6 +2098,28 @@ class QaMockBackend {
         () => ({ body: this.notificationSwitch() }),
       ],
       [
+        'GET',
+        /^\/admin\/github-organizations$/,
+        () => ({
+          body: {
+            items: this.githubOrganizations,
+            installUrl: 'https://github.com/apps/alphaci/installations/new',
+          },
+        }),
+      ],
+      [
+        'POST',
+        /^\/admin\/github-organizations$/,
+        (_m, req) => {
+          const { login } = req.body as { login: string };
+          const added = githubOrganization(login, {
+            access: 'selected_repositories',
+          });
+          this.githubOrganizations.push(added);
+          return { status: 201, body: added };
+        },
+      ],
+      [
         'PUT',
         /^\/admin\/notification-switch$/,
         (_m, req) => {
@@ -2652,6 +2675,7 @@ class QaMockBackend {
       workflowUpdatePr: { enabled: true },
       qaChecklists: { enabled: qa },
       mobileBuilds: { enabled: this.mobileBuilds !== null },
+      githubOrganizations: { enabled: this.githubOrganizations.length > 0 },
       projectTargetManagement: { enabled: true },
       ciRunTracking: {
         enabled: true,
@@ -3124,6 +3148,7 @@ class QaMockBackend {
   devLeadId: string | null = null;
   stalePipelineId: string | null = null;
   notificationsOn = false;
+  githubOrganizations: GithubOrganization[] = [];
   private chosenName: string | null = null;
 
   private nameOf(person: Person): string {
@@ -4133,6 +4158,21 @@ const LONG_PROJECT_FEATURES = [
   'Geofenced delivery handoff & digital proof of delivery (POD)',
 ];
 
+function githubOrganization(
+  login: string,
+  change: Partial<GithubOrganization> = {},
+): GithubOrganization {
+  return {
+    id: `organization-${login}`,
+    login,
+    isMain: false,
+    access: 'ready',
+    checkedAt: ago(5 * MINUTE),
+    addedAt: ago(60 * MINUTE),
+    ...change,
+  };
+}
+
 function seedLongProject(backend: QaMockBackend) {
   for (const name of LONG_PROJECT_FEATURES) {
     backend.seedRequirement(STOREFRONT_FOLDER, {
@@ -4856,6 +4896,41 @@ async function leadFindsBrokenPipeline({ page, baseUrl }: JourneyContext) {
     'the Repair button',
   );
   await shot(page, 'health-settings');
+}
+
+async function adminAddsGithubOrganization({ page, baseUrl }: JourneyContext) {
+  await page.goto(`${baseUrl}/admin`, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('link', { name: 'Organizations' }).click();
+  const main = page.getByRole('listitem').filter({ hasText: 'storefront-hq' });
+  await visible(main.getByText('Connected'), 'the main organization');
+  await shot(page, 'organizations');
+
+  const name = page.getByLabel('Organization name');
+  await name.fill('client a');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await visible(
+    page.getByText('Enter the name as it shows in github.com/name.'),
+    'why the name was refused',
+  );
+
+  await name.fill('https://github.com/client-a');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const added = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: 'client-a', exact: true }) });
+  await visible(added.getByText('Limited access'), 'the added organization');
+  assert.equal(
+    await main.getByRole('button', { name: /^Remove/ }).count(),
+    0,
+    'the main organization has no Remove',
+  );
+  await shot(page, 'organizations-added');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  assert.ok(overflow <= 0, `the phone page is ${String(overflow)}px too wide`);
+  await shot(page, 'organizations-phone');
 }
 
 async function adminSwitchesNotifications({
@@ -6849,6 +6924,18 @@ export const JOURNEYS: Journey[] = [
     title: 'Admin: turns notifications on for everyone from the System page',
     backend: () => new QaMockBackend('admin'),
     run: adminSwitchesNotifications,
+  },
+  {
+    id: 'github-organizations',
+    title: 'Admin: approves another GitHub organization',
+    backend: () => {
+      const backend = new QaMockBackend('admin');
+      backend.githubOrganizations = [
+        githubOrganization('storefront-hq', { isMain: true }),
+      ];
+      return backend;
+    },
+    run: adminAddsGithubOrganization,
   },
   {
     id: 'z',

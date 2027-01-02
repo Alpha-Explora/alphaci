@@ -578,8 +578,19 @@ export interface GithubOrganizationMember {
   avatarUrl: string | null;
 }
 
+export interface GithubOrganizationInstallation {
+  installationId: number;
+  organizationId: number;
+  login: string;
+  allRepositories: boolean;
+  suspended: boolean;
+}
+
 export interface GithubOrganizationPort {
   getEnforcedOrg(): string;
+  readOrganizationInstallation(
+    orgLogin: string,
+  ): Promise<GithubOrganizationInstallation | null>;
   onTeamMembershipChanged(
     listener: (event: GithubTeamMembershipChangedEvent) => void,
   ): void;

@@ -101,6 +101,9 @@ export interface AppConfig {
   mobileBuilds: {
     enabled: boolean;
   };
+  githubOrganizations: {
+    enabled: boolean;
+  };
   workflowUpdatePr: {
     enabled: boolean;
   };

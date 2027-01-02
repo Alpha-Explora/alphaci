@@ -1,11 +1,11 @@
 {
-  "routeCount": 275,
+  "routeCount": 279,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "83eef80371b37947c30fff5641e4b979cf6ee6e6aae2566ae0a4c92990fef962",
+  "referenceSha256": "d31910cacc38f3fa7a0700bb41ba538e244845c8ffb530174af1e3ab1ca7940c",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "83eef80371b37947c30fff5641e4b979cf6ee6e6aae2566ae0a4c92990fef962",
+  "baselineSha256": "d31910cacc38f3fa7a0700bb41ba538e244845c8ffb530174af1e3ab1ca7940c",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -513,6 +513,15 @@
         "GET /api/v1/requirements/{id}/items/{itemId}/comments",
         "POST /api/v1/requirements/{id}/items/{itemId}/comments",
         "DELETE /api/v1/requirements/{id}/items/{itemId}/comments/{commentId}"
+      ]
+    },
+    {
+      "reason": "Admins approve the GitHub organizations an instance may use.",
+      "routes": [
+        "GET /api/v1/admin/github-organizations",
+        "POST /api/v1/admin/github-organizations",
+        "POST /api/v1/admin/github-organizations/{id}/check",
+        "DELETE /api/v1/admin/github-organizations/{id}"
       ]
     }
   ]

@@ -120,6 +120,10 @@ export class CapabilitiesController {
         ...optionsOf('projects.mobile-builds'),
         enabled: has('projects.mobile-builds'),
       },
+      githubOrganizations: {
+        ...optionsOf('identity.github-organizations'),
+        enabled: has('identity.github-organizations'),
+      },
       qaChecklists: {
         ...optionsOf('projects.qa-checklists'),
         enabled: has('projects.qa-checklists'),

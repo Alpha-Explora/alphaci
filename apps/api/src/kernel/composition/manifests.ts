@@ -61,6 +61,7 @@ const EDU_KEYS = [
 const ENTERPRISE_KEYS = [
   'identity.workspaces',
   'identity.hierarchy',
+  'identity.github-organizations',
   'identity.sso-scim',
   'identity.edition-entitlements',
   'platform.audit-events',

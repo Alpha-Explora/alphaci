@@ -24,6 +24,16 @@ export const CAPABILITIES = [
     requires: [],
   },
   {
+    key: 'identity.github-organizations',
+    context: 'identity-access',
+    description:
+      'More than one GitHub organization on an instance: the list an admin approves, next to the main organization.',
+    maturity: 'limited',
+    configuration: 'githubOrganizations.enabled',
+    configurationFlags: ['githubOrganizations.enabled'],
+    requires: [],
+  },
+  {
     key: 'identity.sso-scim',
     context: 'identity-access',
     description: 'Single sign-on and SCIM user provisioning.',

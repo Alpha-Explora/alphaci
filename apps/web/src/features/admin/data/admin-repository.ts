@@ -1,8 +1,12 @@
 import {
+  addGithubOrganization,
+  checkGithubOrganization,
   getAdminFeedback,
   getAdminUser,
   getAdminUsers,
+  getGithubOrganizations,
   getNotificationSwitch,
+  removeGithubOrganization,
   resetUserAppRoleToGithub,
   setNotificationSwitch,
   setUserAppRole,
@@ -17,6 +21,8 @@ import type {
   AppRole,
   FeedbackRecord,
   FeedbackStatus,
+  GithubOrganization,
+  GithubOrganizationsResponse,
   NotificationSwitch,
 } from '../model/admin-types';
 
@@ -57,5 +63,21 @@ export const adminRepository = {
 
   setNotifications(enabled: boolean): Promise<NotificationSwitch> {
     return setNotificationSwitch(enabled);
+  },
+
+  githubOrganizations(): Promise<GithubOrganizationsResponse> {
+    return getGithubOrganizations();
+  },
+
+  addGithubOrganization(login: string): Promise<GithubOrganization> {
+    return addGithubOrganization(login);
+  },
+
+  checkGithubOrganization(id: string): Promise<GithubOrganization> {
+    return checkGithubOrganization(id);
+  },
+
+  removeGithubOrganization(id: string): Promise<void> {
+    return removeGithubOrganization(id);
   },
 };

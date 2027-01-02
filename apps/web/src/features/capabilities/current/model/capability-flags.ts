@@ -14,6 +14,7 @@ export type CapabilityViewFlags = {
   workflowSettingsPreviewEnabled: boolean;
   workflowUpdatePrEnabled: boolean;
   mobileBuildsEnabled: boolean;
+  githubOrganizationsEnabled: boolean;
   projectTargetManagementEnabled: boolean;
   ciRunTrackingEnabled: boolean;
   deploymentHistoryEnabled: boolean;
@@ -40,6 +41,7 @@ const DISABLED_CAPABILITY_FLAGS: CapabilityViewFlags = {
   workflowSettingsPreviewEnabled: false,
   workflowUpdatePrEnabled: false,
   mobileBuildsEnabled: false,
+  githubOrganizationsEnabled: false,
   projectTargetManagementEnabled: false,
   ciRunTrackingEnabled: false,
   deploymentHistoryEnabled: false,
@@ -79,6 +81,8 @@ export function capabilityViewFlags(
       capabilities.workflowSettingsPreview.enabled,
     workflowUpdatePrEnabled: capabilities.workflowUpdatePr.enabled,
     mobileBuildsEnabled: capabilities.mobileBuilds?.enabled ?? false,
+    githubOrganizationsEnabled:
+      capabilities.githubOrganizations?.enabled ?? false,
     projectTargetManagementEnabled:
       capabilities.projectTargetManagement.enabled,
     ciRunTrackingEnabled: capabilities.ciRunTracking.enabled,

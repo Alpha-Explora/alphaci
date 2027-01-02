@@ -5,7 +5,11 @@ import {
   ServiceUnavailableException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import type { GitHubTokenPermissions } from '#kernel/ports/github.port';
+import { unavailable } from '#kernel/http/coded-errors';
+import type {
+  GithubOrganizationInstallation,
+  GitHubTokenPermissions,
+} from '#kernel/ports/github.port';
 import type { GithubHttp } from './github-http';
 import type { GithubInstallationsRepository } from './github-installations.repository';
 import { createSign } from 'node:crypto';
@@ -15,6 +19,14 @@ export interface GithubAppSettings {
   readonly appPrivateKey: string;
   readonly appSlug: string;
   readonly enforcedOrg: string;
+}
+
+interface OrganizationInstallationPayload {
+  id: number;
+  account?: { id?: number; login?: string };
+  target_type?: string;
+  repository_selection?: string;
+  suspended_at?: string | null;
 }
 
 export class GithubAppTokens {
@@ -218,12 +230,9 @@ export class GithubAppTokens {
     return Boolean(appId && appPrivateKey);
   }
 
-  private async getInstallationForOrg(orgLogin: string): Promise<{
-    id: number;
-    accountLogin: string;
-    targetType: string;
-    repositorySelection: string;
-  }> {
+  private async fetchOrganizationInstallation(
+    orgLogin: string,
+  ): Promise<OrganizationInstallationPayload | null> {
     const response = await this.http.fetchWithRetry(
       `https://api.github.com/orgs/${encodeURIComponent(orgLogin)}/installation`,
       {
@@ -235,7 +244,50 @@ export class GithubAppTokens {
       },
     );
 
-    if (response.status === 404) {
+    if (response.status === 404) return null;
+    if (!response.ok) {
+      const body = await response.text();
+      throw new BadGatewayException(
+        `GitHub org installation lookup failed (${String(response.status)}): ${body}`,
+      );
+    }
+    return (await response.json()) as OrganizationInstallationPayload;
+  }
+
+  async readOrganizationInstallation(
+    orgLogin: string,
+  ): Promise<GithubOrganizationInstallation | null> {
+    if (!this.hasAppCredentials()) {
+      throw unavailable(
+        'GITHUB_APP_NOT_CONFIGURED',
+        'This deployment has no GitHub App credentials. Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY and restart the service.',
+      );
+    }
+    const payload = await this.fetchOrganizationInstallation(orgLogin);
+    if (!payload) return null;
+    if (!payload.account?.id || !payload.account.login) {
+      throw unavailable(
+        'GITHUB_ORGANIZATION_UNREADABLE',
+        `GitHub did not say which organization the installation on ${orgLogin} belongs to.`,
+      );
+    }
+    return {
+      installationId: payload.id,
+      organizationId: payload.account.id,
+      login: payload.account.login,
+      allRepositories: payload.repository_selection === 'all',
+      suspended: Boolean(payload.suspended_at),
+    };
+  }
+
+  private async getInstallationForOrg(orgLogin: string): Promise<{
+    id: number;
+    accountLogin: string;
+    targetType: string;
+    repositorySelection: string;
+  }> {
+    const payload = await this.fetchOrganizationInstallation(orgLogin);
+    if (!payload) {
       const appSlug = this.settings().appSlug;
       throw new ForbiddenException(
         `The GitHub App is not installed on the ${orgLogin} organization. ` +
@@ -245,20 +297,6 @@ export class GithubAppTokens {
             : `Install it on ${orgLogin} with access to all repositories, then try again.`),
       );
     }
-
-    if (!response.ok) {
-      const body = await response.text();
-      throw new BadGatewayException(
-        `GitHub org installation lookup failed (${String(response.status)}): ${body}`,
-      );
-    }
-
-    const payload = (await response.json()) as {
-      id: number;
-      account?: { login?: string };
-      target_type?: string;
-      repository_selection?: string;
-    };
 
     return {
       id: payload.id,

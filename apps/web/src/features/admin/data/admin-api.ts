@@ -5,6 +5,8 @@ import type {
   AppRoleSource,
   FeedbackRecord,
   FeedbackStatus,
+  GithubOrganization,
+  GithubOrganizationsResponse,
   NotificationSwitch,
   SpecialAccessResponse,
 } from '@/shared/api/contracts';
@@ -23,6 +25,9 @@ export type {
   FeedbackCategory,
   FeedbackRecord,
   FeedbackStatus,
+  GithubOrganization,
+  GithubOrganizationAccess,
+  GithubOrganizationsResponse,
   NotificationSwitch,
 } from '@/shared/api/contracts';
 
@@ -90,6 +95,32 @@ export async function triageAdminFeedback(
 
 export function getNotificationSwitch(): Promise<NotificationSwitch> {
   return request<NotificationSwitch>('/admin/notification-switch');
+}
+
+export function getGithubOrganizations(): Promise<GithubOrganizationsResponse> {
+  return request<GithubOrganizationsResponse>('/admin/github-organizations');
+}
+
+export function addGithubOrganization(
+  login: string,
+): Promise<GithubOrganization> {
+  return request<GithubOrganization>('/admin/github-organizations', {
+    method: 'POST',
+    body: JSON.stringify({ login }),
+  });
+}
+
+export function checkGithubOrganization(
+  id: string,
+): Promise<GithubOrganization> {
+  return request<GithubOrganization>(
+    `/admin/github-organizations/${id}/check`,
+    { method: 'POST' },
+  );
+}
+
+export async function removeGithubOrganization(id: string): Promise<void> {
+  await request(`/admin/github-organizations/${id}`, { method: 'DELETE' });
 }
 
 export function setNotificationSwitch(

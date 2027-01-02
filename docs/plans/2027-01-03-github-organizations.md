@@ -1,6 +1,6 @@
 # Several GitHub organizations in one workspace
 
-Date: 2027-01-03. Step 1, the role fix, is done. The rest is planned.
+Date: 2027-01-03. Steps 1 and 2 are done. [GitHub organizations](../operations/github-organizations.md) describes the Admin page. The rest is planned.
 
 ## Goal
 
@@ -69,7 +69,7 @@ Project teams, pipeline owners, branch protection, repository secrets and CI rep
 
 ## Data
 
-- `orgs.github_organizations` holds the GitHub organization ID, login, installation ID, status and whether it is the main one. The ID is the key because a login can change.
+- `orgs.github_organizations` holds the GitHub organization ID, login, installation ID, status and whether it is the main one. The ID identifies the organization because a login can change. This table exists.
 - `orgs.workspace_github_organizations` links workspaces to organizations and marks the default.
 - `hierarchy.delivery_projects` gets a `github_organization_id` column.
 - The API fills the main organization from `GITHUB_ENFORCED_ORG`, and existing workspaces and Projects are linked to it.

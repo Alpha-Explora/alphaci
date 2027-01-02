@@ -102,6 +102,7 @@ const appConfig: AppConfig = {
     enabled: false,
   },
   mobileBuilds: { enabled: false },
+  githubOrganizations: { enabled: false },
   workflowUpdatePr: {
     enabled: false,
   },
@@ -1043,6 +1044,46 @@ describe('GithubService', () => {
       await expect(
         service.getOrganizationProvisioningContextByLogin('TONE'),
       ).rejects.toThrow('requires "All repositories"');
+    });
+
+    it('reads which organization the App is installed on and what it may open', async () => {
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: 12345,
+          account: { id: 77, login: 'Tone' },
+          target_type: 'Organization',
+          repository_selection: 'selected',
+          suspended_at: '2027-01-01T00:00:00Z',
+        }),
+      });
+
+      await expect(
+        service.readOrganizationInstallation('tone'),
+      ).resolves.toEqual({
+        installationId: 12345,
+        organizationId: 77,
+        login: 'Tone',
+        allRepositories: false,
+        suspended: true,
+      });
+    });
+
+    it('answers null when the App is not installed, and fails when GitHub does', async () => {
+      fetchMock.mockResolvedValueOnce({ ok: false, status: 404 });
+      await expect(
+        service.readOrganizationInstallation('tone'),
+      ).resolves.toBeNull();
+
+      fetchMock.mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        text: async () => 'Bad credentials',
+      });
+      await expect(
+        service.readOrganizationInstallation('tone'),
+      ).rejects.toThrow('lookup failed (401)');
     });
   });
 

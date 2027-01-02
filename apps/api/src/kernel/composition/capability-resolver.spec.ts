@@ -11,6 +11,7 @@ import type { AppConfig } from '#kernel/config/app.config.js';
 const REGISTRY_KEYS = [
   'identity.workspaces',
   'identity.hierarchy',
+  'identity.github-organizations',
   'identity.sso-scim',
   'identity.lms-lti',
   'identity.cohort-policy',
@@ -103,6 +104,7 @@ const EDU_KEYS = [
 const ENTERPRISE_KEYS = [
   'identity.workspaces',
   'identity.hierarchy',
+  'identity.github-organizations',
   'identity.sso-scim',
   'identity.edition-entitlements',
   'platform.audit-events',
@@ -156,7 +158,9 @@ const EXECUTABLE_KEYS = [
 ] as const;
 
 const ENTERPRISE_EXECUTABLE_KEYS = [
-  ...EXECUTABLE_KEYS.slice(0, 13),
+  ...EXECUTABLE_KEYS.slice(0, 2),
+  'identity.github-organizations',
+  ...EXECUTABLE_KEYS.slice(2, 13),
   'runtime.client-composition',
   ...EXECUTABLE_KEYS.slice(13, 19),
   'projects.mobile-builds',
@@ -174,6 +178,7 @@ const allFlagsEnabled = {
   workflowSettingsPreview: { enabled: true },
   workflowUpdatePr: { enabled: true },
   mobileBuilds: { enabled: true },
+  githubOrganizations: { enabled: true },
   projectTargetManagement: { enabled: true },
   qaChecklists: { enabled: true },
   releaseGovernance: { enabled: true },
@@ -241,8 +246,8 @@ const record = (
 });
 
 describe('declared composition catalog', () => {
-  it('keeps the 35 registry records in their declared order', () => {
-    expect(CAPABILITIES).toHaveLength(35);
+  it('keeps the 36 registry records in their declared order', () => {
+    expect(CAPABILITIES).toHaveLength(36);
     expect(CAPABILITIES.map(({ key }) => key)).toEqual(REGISTRY_KEYS);
   });
 

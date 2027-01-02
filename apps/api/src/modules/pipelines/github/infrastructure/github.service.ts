@@ -520,6 +520,12 @@ export class GithubService
     return this.organization.readOrganizationMembers(...args);
   }
 
+  readOrganizationInstallation(
+    ...args: Parameters<GithubAppTokens['readOrganizationInstallation']>
+  ): ReturnType<GithubAppTokens['readOrganizationInstallation']> {
+    return this.tokens.readOrganizationInstallation(...args);
+  }
+
   getTeamMembership(
     ...args: Parameters<GithubOrganizationClient['getTeamMembership']>
   ): ReturnType<GithubOrganizationClient['getTeamMembership']> {
