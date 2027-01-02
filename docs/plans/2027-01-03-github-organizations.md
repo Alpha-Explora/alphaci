@@ -1,6 +1,6 @@
 # Several GitHub organizations in one workspace
 
-Date: 2027-01-03. Status is planned. Only step 1, the role fix, is approved to start alongside this document.
+Date: 2027-01-03. Step 1, the role fix, is done. The rest is planned.
 
 ## Goal
 
@@ -14,6 +14,30 @@ Internal, St. Peter and enterprise each get the same feature. Each instance keep
 - Each workspace has a list of approved organizations and a default.
 - A Project picks one organization from its workspace's list. Its repositories are created and imported there.
 - Existing workspaces and Projects stay on the main organization.
+
+## Who is missing from an organization
+
+Admins and the Product owner of a workspace see which members are not in a GitHub organization, and which repositories that affects. Admins see it for every workspace, and a Product owner for the workspaces they manage. Developers and QA do not see it for other people.
+
+Each member has one status for each organization of the workspace:
+
+| Status | Meaning |
+|---|---|
+| In organization | GitHub confirms the membership |
+| Invited | GitHub sent an invitation that is not accepted yet |
+| Not in organization | GitHub confirms the person is not a member |
+| Could not check | AlphaCI cannot read the organization. It is never shown as missing |
+
+It shows in four places:
+
+- The workspace's Members page names the organizations each person is missing from. Opening a name lists the repositories there, grouped by Project.
+- The Project members panel shows the status for the Project's organization.
+- The Add member window says before saving that the person is not in the organization, and that GitHub will invite them.
+- A repository's page names its organization and lists the members of its Project who are not in it.
+
+A missing organization is a warning only when the person belongs to a Project there. Otherwise it is plain information, because nobody has to join every organization of the workspace.
+
+Adding someone to a Project already makes GitHub send the invitation, through the repository's team. AlphaCI does not read the pending state of that invitation today, so it looks like an access problem. An accepted invitation can use a paid seat, so viewing the status never invites anyone.
 
 ## Rules
 
@@ -37,7 +61,7 @@ Checked on `main` at `59f49b46`.
 | Sync | `repository-sync.service.ts` checks one organization, and a transfer to another owner keeps the old name | Check each approved organization on its own |
 | Cleanup | `project-reconciliation.service.ts` deletes records of repositories it cannot find, and skips other organizations | Act only after the right organization confirms the repository is gone |
 | Roles | A `membership` webhook is handled without checking which organization sent it | Step 1 below |
-| Member list | `github-org.directory-source.ts` reads one organization into one shared cache | Cache by organization, and warn when a person is missing from the Project's organization |
+| Member list | `github-org.directory-source.ts` reads one organization into one shared cache | Cache by organization, and read pending invitations |
 | SonarCloud | One token and one SonarCloud organization are copied into repositories as secrets | Separate settings for each organization |
 | Render and Vercel | One account for the instance | Check that their GitHub apps can reach the organization |
 
@@ -61,10 +85,11 @@ Each step is its own pull request. Everything after step 1 sits behind `MULTIPLE
 2. Add the organization list and the Admin page.
 3. Replace the repeated access checks with one resolver. Behaviour stays the same with one organization.
 4. Add the workspace list, the Project's organization, and the move and removal rules.
-5. Create and import repositories in the Project's organization.
-6. Sync, renames, transfers and cleanup for each organization.
-7. Member list, hosting and SonarCloud checks for each organization, with clear messages when access is missing.
-8. Tests with two organizations, a decision record, a runbook and the internal trial.
+5. Show admins and Product owners who is missing from each organization, and the repositories it affects.
+6. Create and import repositories in the Project's organization.
+7. Sync, renames, transfers and cleanup for each organization.
+8. Hosting and SonarCloud checks for each organization, with clear messages when access is missing.
+9. Tests with two organizations, a decision record, a runbook and the internal trial.
 
 ## Before adding an organization
 
@@ -96,6 +121,8 @@ The trial passes when
 - a Project in the second organization can create and import a repository, run its pipeline, deploy and go through QA
 - Projects in the main organization behave as before
 - removing the GitHub App from the second organization shows a clear message and deletes nothing
+- a member outside the second organization shows as missing with the right repositories, then as invited, then as in the organization
+- a Developer cannot see the organization status of other people
 - team changes in the second organization change no roles in AlphaCI.
 
 St. Peter follows through a release. Enterprise follows once its deployments work again.
