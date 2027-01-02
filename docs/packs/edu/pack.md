@@ -46,6 +46,7 @@ This table lists every current catalog capability in package order. Status is de
 | `identity.edition-entitlements` | `not-implemented` | Runtime edition and pack entitlement resolution. No frontend surface. Not implemented in the API. |
 | `platform.audit-events` | `available` | Project audit event recording through the application outbox. Compatibility flag is loaded by the capabilities view-model. No dedicated route yet hides or shows a panel from this flag. Configuration: auditEvents.enabled. |
 | `platform.notifications` | `available` | In-app notification persistence and live recipient-scoped workspace membership delivery. Frontend surface: `/inbox`, `/settings`. Configuration: notifications.enabled. |
+| `platform.instances` | `not-applicable` | Not part of this pack composition. |
 | `platform.data-residency` | `not-applicable` | Not part of this pack composition. |
 | `platform.public-site` | `not-applicable` | Not part of this pack composition. |
 | `billing.subscription-gate` | `available` | Subscription entitlement gating for authenticated access and CI run validation. No paywall or `/subscribe` route. Access gating is enforced by the backend session. Configuration: subscription.gateEnabled. |
@@ -74,7 +75,7 @@ This table lists every current catalog capability in package order. Status is de
 
 ## Build and exclusion
 
-- Excluded capability keys: 9
+- Excluded capability keys: 10
 - The build resolver aliases any excluded feature barrel to a `notFound()` stub. Route names may remain in the build manifest; implementation code is the excluded unit.
 
 ## Deployment scope

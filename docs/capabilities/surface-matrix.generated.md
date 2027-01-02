@@ -30,6 +30,7 @@ This matrix is generated from the versioned `@alphaci/capability-catalog` packag
 | `identity.edition-entitlements` | `identity-access` | not-implemented | none | none | none |
 | `platform.audit-events` | `platform-ops` | stable | `auditEvents` | `auditEventsEnabled` | none |
 | `platform.notifications` | `platform-ops` | stable | `notifications` | `notificationsEnabled` | `/inbox`, `/settings` |
+| `platform.instances` | `platform-ops` | limited | `instanceOverview` | `instanceOverviewEnabled` | `/admin/instances` |
 | `platform.data-residency` | `platform-ops` | not-implemented | none | none | none |
 | `platform.public-site` | `platform-ops` | not-implemented | none | `publicSiteEnabled` | `/`, `/pricing`, `/guide` |
 | `billing.subscription-gate` | `billing` | stable | none | none | none |

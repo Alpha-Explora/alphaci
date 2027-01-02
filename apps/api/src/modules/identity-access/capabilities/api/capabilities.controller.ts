@@ -124,6 +124,10 @@ export class CapabilitiesController {
         ...optionsOf('identity.github-organizations'),
         enabled: has('identity.github-organizations'),
       },
+      instanceOverview: {
+        ...optionsOf('platform.instances'),
+        enabled: has('platform.instances'),
+      },
       qaChecklists: {
         ...optionsOf('projects.qa-checklists'),
         enabled: has('projects.qa-checklists'),

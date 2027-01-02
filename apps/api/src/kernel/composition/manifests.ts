@@ -66,6 +66,7 @@ const ENTERPRISE_KEYS = [
   'identity.edition-entitlements',
   'platform.audit-events',
   'platform.notifications',
+  'platform.instances',
   'platform.data-residency',
   'billing.subscription-gate',
   'billing.usage-quotas',

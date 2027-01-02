@@ -1,11 +1,11 @@
 {
-  "routeCount": 279,
+  "routeCount": 284,
   "referenceFile": "route-inventory.baseline.txt",
-  "referenceSha256": "d31910cacc38f3fa7a0700bb41ba538e244845c8ffb530174af1e3ab1ca7940c",
+  "referenceSha256": "1915eddcb95ba9eb2adf6b79652702ede58459980b322137cbebcdaa95534946",
   "referenceKind": "pre-pr-baseline-equals-current",
   "baselineAvailable": true,
   "baselineFile": "route-inventory.baseline.txt",
-  "baselineSha256": "d31910cacc38f3fa7a0700bb41ba538e244845c8ffb530174af1e3ab1ca7940c",
+  "baselineSha256": "1915eddcb95ba9eb2adf6b79652702ede58459980b322137cbebcdaa95534946",
   "baselineSourceCommit": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "capturedAtCheckpoint": "e3751eb857ca8f8172da26f8ae61c26f333af19b",
   "amendments": [
@@ -522,6 +522,16 @@
         "POST /api/v1/admin/github-organizations",
         "POST /api/v1/admin/github-organizations/{id}/check",
         "DELETE /api/v1/admin/github-organizations/{id}"
+      ]
+    },
+    {
+      "reason": "A super admin sees whether each AlphaCI instance works.",
+      "routes": [
+        "GET /api/v1/admin/instances",
+        "POST /api/v1/admin/instances",
+        "PATCH /api/v1/admin/instances/{id}",
+        "POST /api/v1/admin/instances/{id}/check",
+        "DELETE /api/v1/admin/instances/{id}"
       ]
     }
   ]

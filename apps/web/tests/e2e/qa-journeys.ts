@@ -10,6 +10,7 @@ import type {
   QaMobileAppsResponse,
   MobileBuildsResponse,
   GithubOrganization,
+  Instance,
   StoryCommentWire as StoryComment,
   StoryImageWire as StoryImage,
   ProjectAuditEventsResponse,
@@ -2145,6 +2146,23 @@ class QaMockBackend {
       ],
       ['GET', /^\/admin\/feedback$/, () => ({ body: this.feedback })],
       [
+        'GET',
+        /^\/admin\/instances$/,
+        () => ({ body: { items: this.instances } }),
+      ],
+      [
+        'POST',
+        /^\/admin\/instances$/,
+        (_m, req) => {
+          const added = watchedInstance(
+            (req.body as Pick<Instance, 'name'>).name,
+            { upPercent: null, answeredAt: ago(0) },
+          );
+          this.instances.push(added);
+          return { status: 201, body: added };
+        },
+      ],
+      [
         'PATCH',
         /^\/admin\/feedback\/([\w-]+)$/,
         (match, req) => {
@@ -2737,6 +2755,7 @@ class QaMockBackend {
       qaChecklists: { enabled: qa },
       mobileBuilds: { enabled: this.mobileBuilds !== null },
       githubOrganizations: { enabled: this.githubOrganizations.length > 0 },
+      instanceOverview: { enabled: this.instances.length > 0 },
       projectTargetManagement: { enabled: true },
       ciRunTracking: {
         enabled: true,
@@ -3210,6 +3229,7 @@ class QaMockBackend {
   stalePipelineId: string | null = null;
   notificationsOn = false;
   superAdmin = false;
+  instances: Instance[] = [];
   superAdminIds = new Set<string>();
   githubOrganizations: GithubOrganization[] = [];
   feedback: FeedbackRecord[] = [
@@ -4251,6 +4271,27 @@ const LONG_PROJECT_FEATURES = [
   'Geofenced delivery handoff & digital proof of delivery (POD)',
 ];
 
+function watchedInstance(
+  name: string,
+  change: Partial<Instance> = {},
+): Instance {
+  const host = name.toLowerCase().replaceAll(/[^a-z]+/g, '-');
+  return {
+    id: `instance-${host}`,
+    name,
+    url: `https://${host}.example.com`,
+    state: 'working',
+    checkedAt: ago(1),
+    answeredAt: ago(MINUTE),
+    runningSince: ago(3 * 24 * 60 * MINUTE),
+    version: UAT_SHA,
+    upPercent: 99.98,
+    outages: [],
+    addedAt: ago(40 * 24 * 60 * MINUTE),
+    ...change,
+  };
+}
+
 function adminUser(appRole: 'admin' | 'qa'): AdminUsersPage['items'][number] {
   return {
     id: `user-${appRole}`,
@@ -5024,6 +5065,44 @@ async function developerCannotOpenAdmin({ page, baseUrl }: JourneyContext) {
   );
   await page.getByRole('link', { name: 'Go to Home' }).click();
   await eventually('Home', () => new URL(page.url()).pathname === '/home');
+}
+
+async function superAdminSeesInstances({
+  page,
+  backend,
+  baseUrl,
+}: JourneyContext) {
+  await page.goto(`${baseUrl}/admin`, { waitUntil: 'domcontentloaded' });
+  const tabs = page.getByRole('navigation', { name: 'Admin pages' });
+  await tabs.getByRole('link', { name: 'Instances' }).click();
+  await visible(
+    page.getByRole('heading', { name: '2 of 3 working' }),
+    'how many instances work',
+  );
+  const rows = page.locator('.admin-instances__list > li');
+  await expectText(rows.first(), 'Not answering', 'the problem comes first');
+  await rows.first().getByText('Down 2 times').click();
+  await shot(page, 'instances');
+
+  await page.getByLabel('Name').fill('New client');
+  await page.getByLabel('Address').fill('new-client.example.com');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await visible(
+    page.getByText('New client is on the list.'),
+    'the new instance',
+  );
+  assert.equal(backend.instances.length, 4);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const wide = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  assert.ok(wide <= 0, `the phone page is ${String(wide)}px too wide`);
+  assert.ok(
+    await tabs.evaluate((nav) => nav.scrollWidth <= nav.clientWidth),
+    'every tab fits a phone',
+  );
+  await shot(page, 'instances-phone');
 }
 
 async function superAdminGivesRole({ page, backend, baseUrl }: JourneyContext) {
@@ -7175,6 +7254,40 @@ export const JOURNEYS: Journey[] = [
       return backend;
     },
     run: superAdminGivesRole,
+  },
+  {
+    id: 'instances',
+    title: 'Super admin: sees which instance is down, and adds one',
+    backend: () => {
+      const backend = new QaMockBackend('admin');
+      backend.superAdmin = true;
+      backend.githubOrganizations = [
+        githubOrganization('storefront-hq', { isMain: true }),
+      ];
+      backend.instances = [
+        watchedInstance('Internal'),
+        watchedInstance('Client A', { upPercent: 100, version: 'v1.4.0' }),
+        watchedInstance('Client B', {
+          state: 'not_answering',
+          answeredAt: ago(25 * MINUTE),
+          upPercent: 99.71,
+          outages: [
+            {
+              state: 'not_answering',
+              startedAt: ago(24 * MINUTE),
+              endedAt: null,
+            },
+            {
+              state: 'problem',
+              startedAt: ago(5 * 24 * 60 * MINUTE),
+              endedAt: ago(5 * 24 * 60 * MINUTE - 100 * MINUTE),
+            },
+          ],
+        }),
+      ];
+      return backend;
+    },
+    run: superAdminSeesInstances,
   },
   {
     id: 'z',

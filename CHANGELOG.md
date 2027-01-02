@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Admin:** An Instances page shows a super admin whether each AlphaCI instance works and when it was down. It checks them every minute. Off until `INSTANCE_OVERVIEW_ENABLED` is `true`. Apply `20270105000000_instances.sql` first.
 - **Admin:** A super admin gives or removes the super admin role on a person's page, after a confirmation. Before, it needed the command line. The last super admin cannot be removed.
 - **Admin:** An Organizations page lists the GitHub organizations this AlphaCI may use and checks their access. Projects cannot choose one yet. Off until `MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED` is `true`. Apply `20270104000000_github_organizations.sql` first.
 - **Board:** Everyone in a Project can comment on a story, with up to 4 pictures. The person assigned, the Feature's creator and earlier commenters get a notification. Apply `20270103000000_story_comments.sql` before deploying.

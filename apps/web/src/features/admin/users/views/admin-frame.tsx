@@ -86,10 +86,16 @@ function AdminRoute({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function AdminTabs({ pathname }: Readonly<{ pathname: string }>) {
-  const { githubOrganizationsEnabled } = useCapabilities();
+  const { isSuperAdmin } = useAdminContext();
+  const { githubOrganizationsEnabled, instanceOverviewEnabled } =
+    useCapabilities();
+  const tabs = adminTabs({
+    organizations: githubOrganizationsEnabled,
+    instances: instanceOverviewEnabled && isSuperAdmin,
+  });
   return (
     <nav className="admin-tabs" aria-label="Admin pages">
-      {adminTabs({ organizations: githubOrganizationsEnabled }).map((tab) => (
+      {tabs.map((tab) => (
         <Link
           key={tab.href}
           href={tab.href}

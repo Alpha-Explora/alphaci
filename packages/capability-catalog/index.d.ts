@@ -14,6 +14,7 @@ export type CapabilityKey =
   | "identity.edition-entitlements"
   | "platform.audit-events"
   | "platform.notifications"
+  | "platform.instances"
   | "platform.data-residency"
   | "platform.public-site"
   | "billing.subscription-gate"

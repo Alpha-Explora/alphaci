@@ -49,6 +49,17 @@
   font-weight: 700;
 }
 
+@media (max-width: 480px) {
+  .admin-tabs {
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .admin-tab {
+    font-size: 0.78rem;
+  }
+}
+
 .admin-page h3 {
   margin: 0;
   color: var(--text-primary);

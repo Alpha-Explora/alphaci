@@ -20,6 +20,7 @@ const REGISTRY_KEYS = [
   'identity.edition-entitlements',
   'platform.audit-events',
   'platform.notifications',
+  'platform.instances',
   'platform.data-residency',
   'platform.public-site',
   'billing.subscription-gate',
@@ -109,6 +110,7 @@ const ENTERPRISE_KEYS = [
   'identity.edition-entitlements',
   'platform.audit-events',
   'platform.notifications',
+  'platform.instances',
   'platform.data-residency',
   'billing.subscription-gate',
   'billing.usage-quotas',
@@ -160,7 +162,9 @@ const EXECUTABLE_KEYS = [
 const ENTERPRISE_EXECUTABLE_KEYS = [
   ...EXECUTABLE_KEYS.slice(0, 2),
   'identity.github-organizations',
-  ...EXECUTABLE_KEYS.slice(2, 13),
+  ...EXECUTABLE_KEYS.slice(2, 4),
+  'platform.instances',
+  ...EXECUTABLE_KEYS.slice(4, 13),
   'runtime.client-composition',
   ...EXECUTABLE_KEYS.slice(13, 19),
   'projects.mobile-builds',
@@ -179,6 +183,7 @@ const allFlagsEnabled = {
   workflowUpdatePr: { enabled: true },
   mobileBuilds: { enabled: true },
   githubOrganizations: { enabled: true },
+  instanceOverview: { enabled: true },
   projectTargetManagement: { enabled: true },
   qaChecklists: { enabled: true },
   releaseGovernance: { enabled: true },
@@ -246,8 +251,8 @@ const record = (
 });
 
 describe('declared composition catalog', () => {
-  it('keeps the 36 registry records in their declared order', () => {
-    expect(CAPABILITIES).toHaveLength(36);
+  it('keeps the 37 registry records in their declared order', () => {
+    expect(CAPABILITIES).toHaveLength(37);
     expect(CAPABILITIES.map(({ key }) => key)).toEqual(REGISTRY_KEYS);
   });
 

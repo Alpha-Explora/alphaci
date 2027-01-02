@@ -108,6 +108,16 @@ export const CAPABILITIES = [
     requires: [],
   },
   {
+    key: 'platform.instances',
+    context: 'platform-ops',
+    description:
+      'One page where a super admin sees whether each AlphaCI instance works, and when each was down.',
+    maturity: 'limited',
+    configuration: 'instanceOverview.enabled',
+    configurationFlags: ['instanceOverview.enabled'],
+    requires: [],
+  },
+  {
     key: 'platform.data-residency',
     context: 'platform-ops',
     description: 'Customer-specific data-location controls.',

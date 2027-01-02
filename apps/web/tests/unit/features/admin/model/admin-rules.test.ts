@@ -56,7 +56,7 @@ describe('admin access rules', () => {
 describe('admin tabs', () => {
   it('hides Organizations until the server allows more than one', () => {
     const labels = (organizations: boolean) =>
-      adminTabs({ organizations }).map(({ label }) => label);
+      adminTabs({ organizations, instances: false }).map(({ label }) => label);
 
     expect(labels(false)).toEqual(['Users', 'Feedback', 'System']);
     expect(labels(true)).toEqual([
@@ -67,6 +67,12 @@ describe('admin tabs', () => {
     ]);
   });
 
+  it('ends with Instances for a super admin', () => {
+    expect(
+      adminTabs({ organizations: false, instances: true }).at(-1)?.label,
+    ).toBe('Instances');
+  });
+
   it.each([
     ['/admin', 'Users'],
     ['/admin/users/user-1', 'Users'],
@@ -74,7 +80,7 @@ describe('admin tabs', () => {
     ['/admin/organizations', 'Organizations'],
   ])('marks one tab for %s', (pathname, label) => {
     expect(
-      adminTabs({ organizations: true })
+      adminTabs({ organizations: true, instances: true })
         .filter((tab) => tab.isActive(pathname))
         .map((tab) => tab.label),
     ).toEqual([label]);

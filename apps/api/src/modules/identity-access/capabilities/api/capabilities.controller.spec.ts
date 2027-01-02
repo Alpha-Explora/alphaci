@@ -43,6 +43,9 @@ const makeConfig = (
       githubOrganizations: {
         enabled,
       },
+      instanceOverview: {
+        enabled,
+      },
       projectTargetManagement: {
         enabled,
       },
@@ -293,6 +296,9 @@ describe('CapabilitiesController', () => {
       githubOrganizations: {
         enabled: false,
       },
+      instanceOverview: {
+        enabled: false,
+      },
       managedHostDelivery: { enabled: false },
       releaseGovernance: { enabled: false },
       qaChecklists: {
@@ -447,6 +453,9 @@ describe('CapabilitiesController', () => {
       githubOrganizations: {
         enabled: false,
       },
+      instanceOverview: {
+        enabled: false,
+      },
       managedHostDelivery: { enabled: false },
       releaseGovernance: { enabled: false },
       qaChecklists: {
@@ -511,6 +520,7 @@ describe('CapabilitiesController', () => {
         workflowUpdatePr: { enabled: true },
         mobileBuilds: { enabled: true },
         githubOrganizations: { enabled: true },
+        instanceOverview: { enabled: true },
         projectTargetManagement: { enabled: true },
         ciRunTracking: { enabled: true, liveGithubEnabled: true },
         deploymentHistory: { enabled: true, liveProvidersEnabled: true },

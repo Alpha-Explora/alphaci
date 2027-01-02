@@ -7,6 +7,9 @@ export type {
   GithubOrganization,
   GithubOrganizationAccess,
   GithubOrganizationsResponse,
+  Instance,
+  InstanceOutage,
+  InstanceState,
   NotificationSwitch,
 } from '@/features/admin/data/admin-api';
 export { APP_ROLE_LABELS } from '@/features/admin/data/admin-api';

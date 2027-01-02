@@ -103,6 +103,7 @@ const appConfig: AppConfig = {
   },
   mobileBuilds: { enabled: false },
   githubOrganizations: { enabled: false },
+  instanceOverview: { enabled: false },
   workflowUpdatePr: {
     enabled: false,
   },

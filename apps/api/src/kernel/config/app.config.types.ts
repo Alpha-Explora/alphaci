@@ -104,6 +104,9 @@ export interface AppConfig {
   githubOrganizations: {
     enabled: boolean;
   };
+  instanceOverview: {
+    enabled: boolean;
+  };
   workflowUpdatePr: {
     enabled: boolean;
   };

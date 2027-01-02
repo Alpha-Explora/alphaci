@@ -1,6 +1,6 @@
 # See every AlphaCI instance and switch its features
 
-Date: 2027-01-03. Planned. Nothing here is built.
+Date: 2027-01-03. Step 1 is done. [Instances overview](../operations/instances.md) describes the page. The rest is planned.
 
 ## Goal
 
@@ -82,7 +82,7 @@ AlphaCI already has a list of features for each client that are turned off (ADR-
 
 ## How the overview works
 
-1. Internal asks for the public health of each instance every minute and keeps the answers for 90 days. Every instance already answers this, so it works without updating them.
+1. Internal asks for the public health of each instance every minute and keeps each down time for 90 days. Every instance already answers this, so it works without updating them.
 2. The version and the counts arrive with the request for the switches, so they need an updated instance.
 3. After three failed checks the instance counts as not answering, and super admins get a notification. They get another when it works again.
 

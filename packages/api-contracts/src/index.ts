@@ -16,6 +16,7 @@ export type * from './github-app.js';
 export type * from './github-organizations.js';
 export type * from './groups.js';
 export type * from './hierarchy.js';
+export type * from './instances.js';
 export type * from './mobile-builds.js';
 export type * from './notifications.js';
 export type * from './onprem.js';

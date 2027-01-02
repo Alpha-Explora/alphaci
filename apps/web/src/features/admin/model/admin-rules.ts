@@ -25,7 +25,8 @@ export interface AdminTab {
 
 export function adminTabs({
   organizations,
-}: Readonly<{ organizations: boolean }>): AdminTab[] {
+  instances,
+}: Readonly<{ organizations: boolean; instances: boolean }>): AdminTab[] {
   const page = (href: string, label: string): AdminTab => ({
     href,
     label,
@@ -40,6 +41,7 @@ export function adminTabs({
     ...(organizations ? [page('/admin/organizations', 'Organizations')] : []),
     page('/admin/feedback', 'Feedback'),
     page('/admin/system', 'System'),
+    ...(instances ? [page('/admin/instances', 'Instances')] : []),
   ];
 }
 
