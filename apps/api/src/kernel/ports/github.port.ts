@@ -570,6 +570,7 @@ export interface GithubTeamMembershipChangedEvent {
   login: string;
   teamSlug: string;
   installationId: number;
+  organizationLogin: string | null;
 }
 
 export interface GithubOrganizationMember {
