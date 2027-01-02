@@ -138,9 +138,10 @@ export class QaCommitResolutionService {
     userId: string,
     oauthToken: string | null,
   ): Promise<string | null> {
-    const enforcedToken = await this.enforcedOrgToken(repoFullName);
-    if (enforcedToken) {
-      return enforcedToken;
+    const approvedToken =
+      await this.githubService.getApprovedOrganizationToken(repoFullName);
+    if (approvedToken) {
+      return approvedToken;
     }
 
     const installationToken =
@@ -153,30 +154,5 @@ export class QaCommitResolutionService {
     }
 
     return oauthToken;
-  }
-
-  private async enforcedOrgToken(repoFullName: string): Promise<string | null> {
-    const enforcedOrg = this.githubService.getEnforcedOrg();
-    if (!enforcedOrg) {
-      return null;
-    }
-
-    const owner = repoFullName.split('/')[0];
-    if (owner?.toLowerCase() !== enforcedOrg.toLowerCase()) {
-      return null;
-    }
-
-    try {
-      const context =
-        await this.githubService.getOrganizationProvisioningContextByLogin(
-          enforcedOrg,
-        );
-      return context.accessToken;
-    } catch (error) {
-      this.logger.warn(
-        `Could not resolve the ${enforcedOrg} installation for ${repoFullName}: ${(error as Error).message}`,
-      );
-      return null;
-    }
   }
 }

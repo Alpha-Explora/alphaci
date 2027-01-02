@@ -38,12 +38,8 @@ function build(
 
   const github = {
     getInstallationAccessTokenForUserRepo,
-    getEnforcedOrg: jest.fn(() => ''),
-    getOrganizationProvisioningContextByLogin: jest.fn(() =>
-      Promise.resolve({
-        accessToken: 'ghs_enforced_org',
-        ownerLogin: 'Alpha-Explora',
-      }),
+    getApprovedOrganizationToken: jest.fn((): Promise<string | null> =>
+      Promise.resolve(null),
     ),
     listBranches: jest.fn(() =>
       Promise.resolve([
@@ -261,55 +257,37 @@ describe('ProjectWorkspaceService', () => {
       );
     });
 
-    it('reads through the enforced org installation with nothing linked to the user', async () => {
+    it('reads through an approved organization with nothing linked to the user', async () => {
       const { service, github } = build({
         installationToken: null,
-        github: { getEnforcedOrg: jest.fn(() => 'Alpha-Explora') },
-      });
-
-      await service.listBranches('p1', 'u1', null);
-
-      expect(
-        github.getOrganizationProvisioningContextByLogin,
-      ).toHaveBeenCalledWith('Alpha-Explora');
-      expect(github.listBranches).toHaveBeenCalledWith(
-        'ghs_enforced_org',
-        'Alpha-Explora/orders-api',
-      );
-    });
-
-    it('leaves a repository outside the enforced org to the other strategies', async () => {
-      const { service, github } = build({
-        row: { repo_full_name: 'other-co/orders-api' },
-        github: { getEnforcedOrg: jest.fn(() => 'Alpha-Explora') },
-      });
-
-      await service.listBranches('p1', 'u1', null);
-
-      expect(
-        github.getOrganizationProvisioningContextByLogin,
-      ).not.toHaveBeenCalled();
-      expect(github.listBranches).toHaveBeenCalledWith(
-        'ghs_install',
-        'other-co/orders-api',
-      );
-    });
-
-    it('falls through to the other strategies when the enforced org lookup fails', async () => {
-      const { service, github } = build({
         github: {
-          getEnforcedOrg: jest.fn(() => 'Alpha-Explora'),
-          getOrganizationProvisioningContextByLogin: jest.fn(() =>
-            Promise.reject(new Error('App not installed')),
+          getApprovedOrganizationToken: jest.fn(() =>
+            Promise.resolve('ghs_organization'),
           ),
         },
       });
 
       await service.listBranches('p1', 'u1', null);
 
+      expect(github.getApprovedOrganizationToken).toHaveBeenCalledWith(
+        'Alpha-Explora/orders-api',
+      );
+      expect(github.listBranches).toHaveBeenCalledWith(
+        'ghs_organization',
+        'Alpha-Explora/orders-api',
+      );
+    });
+
+    it('leaves a repository of another owner to the other strategies', async () => {
+      const { service, github } = build({
+        row: { repo_full_name: 'other-co/orders-api' },
+      });
+
+      await service.listBranches('p1', 'u1', null);
+
       expect(github.listBranches).toHaveBeenCalledWith(
         'ghs_install',
-        'Alpha-Explora/orders-api',
+        'other-co/orders-api',
       );
     });
   });

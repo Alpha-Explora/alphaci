@@ -234,6 +234,7 @@ export interface GithubAccessPort {
     repoFullName: string,
     permissions: GitHubTokenPermissions,
   ): Promise<string | null>;
+  getApprovedOrganizationToken(repoFullName: string): Promise<string | null>;
 }
 
 export interface GithubBranchesPort {

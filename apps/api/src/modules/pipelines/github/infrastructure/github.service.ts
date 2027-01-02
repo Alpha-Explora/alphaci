@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 
 import {
+  Inject,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -8,6 +9,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 import type { AppConfig } from '#kernel/config/app.config';
+import {
+  APPROVED_GITHUB_ORGANIZATIONS,
+  type ApprovedGithubOrganizationsPort,
+} from '#kernel/ports/approved-github-organizations.port';
 import {
   type GitHubCommitFilesInput,
   type GitHubCommitFilesResult,
@@ -98,6 +103,8 @@ export class GithubService
   constructor(
     private readonly configService: ConfigService,
     private readonly githubInstallationsRepository: GithubInstallationsRepository,
+    @Inject(APPROVED_GITHUB_ORGANIZATIONS)
+    approvedOrganizations: ApprovedGithubOrganizationsPort,
   ) {
     super();
     const config = this.configService.get<AppConfig>('app');
@@ -121,6 +128,7 @@ export class GithubService
       this.githubInstallationsRepository,
       settings,
       (userId, installationId) => this.linkInstallation(userId, installationId),
+      approvedOrganizations,
     );
     this.organization = new GithubOrganizationClient(
       this.http,
@@ -518,6 +526,12 @@ export class GithubService
     ...args: Parameters<GithubOrganizationClient['readOrganizationMembers']>
   ): ReturnType<GithubOrganizationClient['readOrganizationMembers']> {
     return this.organization.readOrganizationMembers(...args);
+  }
+
+  getApprovedOrganizationToken(
+    ...args: Parameters<GithubAppTokens['getApprovedOrganizationToken']>
+  ): ReturnType<GithubAppTokens['getApprovedOrganizationToken']> {
+    return this.tokens.getApprovedOrganizationToken(...args);
   }
 
   readOrganizationInstallation(

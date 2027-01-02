@@ -9,9 +9,8 @@ function setup(
   branches: Record<string, Array<{ name: string; commitSha: string }> | Error>,
 ) {
   const github = {
-    getEnforcedOrg: jest.fn().mockReturnValue(null),
+    getApprovedOrganizationToken: jest.fn().mockResolvedValue(null),
     getInstallationAccessTokenForUserRepo: jest.fn().mockResolvedValue(null),
-    getOrganizationProvisioningContextByLogin: jest.fn(),
     listBranches: jest
       .fn()
       .mockImplementation((_token: string, repo: string) => {
@@ -47,17 +46,14 @@ describe('QaUatHeadsService', () => {
     expect(readings[0]).toMatchObject({ sha: 'a'.repeat(40) });
   });
 
-  it('prefers the enforced-org installation token, then the per-repo installation, then the OAuth token', async () => {
+  it('prefers the approved organization, then the per-repo installation, then the OAuth token', async () => {
     const { service, github } = setup({});
-    github.getEnforcedOrg.mockReturnValue('acme');
-    github.getOrganizationProvisioningContextByLogin.mockResolvedValue({
-      accessToken: 'org-token',
-    } as never);
+    github.getApprovedOrganizationToken.mockResolvedValue('org-token');
     expect(await service.resolveReadToken('acme/api', 'u1', 'oauth')).toBe(
       'org-token',
     );
 
-    github.getEnforcedOrg.mockReturnValue(null as never);
+    github.getApprovedOrganizationToken.mockResolvedValue(null);
     github.getInstallationAccessTokenForUserRepo.mockResolvedValue(
       'inst-token',
     );
@@ -74,10 +70,7 @@ describe('QaUatHeadsService', () => {
 
   it('resolves the write credential as the App first, the caller token only as fallback, null with neither', async () => {
     const { service, github } = setup({});
-    github.getEnforcedOrg.mockReturnValue('acme');
-    github.getOrganizationProvisioningContextByLogin.mockResolvedValue({
-      accessToken: 'org-token',
-    } as never);
+    github.getApprovedOrganizationToken.mockResolvedValue('org-token');
     expect(
       await service.resolveWriteCredential('acme/api', 'u1', 'oauth'),
     ).toEqual({ token: 'org-token', via: 'github_app' });
@@ -85,7 +78,7 @@ describe('QaUatHeadsService', () => {
       await service.resolveWriteCredential('acme/api', 'u1', null),
     ).toEqual({ token: 'org-token', via: 'github_app' });
 
-    github.getEnforcedOrg.mockReturnValue(null as never);
+    github.getApprovedOrganizationToken.mockResolvedValue(null);
     github.getInstallationAccessTokenForUserRepo.mockRejectedValue(
       new Error('no installation'),
     );

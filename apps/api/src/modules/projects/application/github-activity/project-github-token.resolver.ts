@@ -42,8 +42,9 @@ export class ProjectGithubTokenResolver {
     repoFullName: string,
     userId: string,
   ): Promise<string | null> {
-    const enforced = await this.enforcedOrgToken(repoFullName);
-    if (enforced) return enforced;
+    const approved =
+      await this.githubService.getApprovedOrganizationToken(repoFullName);
+    if (approved) return approved;
     try {
       return await this.githubService.getInstallationAccessTokenForUserRepo(
         userId,
@@ -52,25 +53,6 @@ export class ProjectGithubTokenResolver {
     } catch (error) {
       this.logger.debug(
         `No installation token for ${repoFullName}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-      return null;
-    }
-  }
-
-  private async enforcedOrgToken(repoFullName: string): Promise<string | null> {
-    const enforcedOrg = this.githubService.getEnforcedOrg();
-    if (!enforcedOrg) return null;
-    const owner = repoFullName.split('/')[0];
-    if (owner?.toLowerCase() !== enforcedOrg.toLowerCase()) return null;
-    try {
-      const context =
-        await this.githubService.getOrganizationProvisioningContextByLogin(
-          enforcedOrg,
-        );
-      return context.accessToken;
-    } catch (error) {
-      this.logger.warn(
-        `Could not resolve the ${enforcedOrg} installation for ${repoFullName}: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
     }

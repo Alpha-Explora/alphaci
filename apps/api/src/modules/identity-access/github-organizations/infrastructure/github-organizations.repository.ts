@@ -5,6 +5,7 @@ import type {
 import { Injectable } from '@nestjs/common';
 
 import { DatabaseService } from '#kernel/db/database.service';
+import type { ApprovedGithubOrganizationsPort } from '#kernel/ports/approved-github-organizations.port';
 
 export interface StoredGithubOrganization extends GithubOrganization {
   githubId: string | null;
@@ -27,6 +28,8 @@ interface GithubOrganizationRow {
   checked_at: string | Date | null;
 }
 
+const UNDEFINED_TABLE = '42P01';
+
 const COLUMNS = 'id, github_id, login, access, is_main, added_at, checked_at';
 
 function toOrganization(row: GithubOrganizationRow): StoredGithubOrganization {
@@ -42,8 +45,21 @@ function toOrganization(row: GithubOrganizationRow): StoredGithubOrganization {
 }
 
 @Injectable()
-export class GithubOrganizationsRepository {
+export class GithubOrganizationsRepository implements ApprovedGithubOrganizationsPort {
   constructor(private readonly database: DatabaseService) {}
+
+  async findApprovedId(login: string): Promise<string | null> {
+    try {
+      const { rows } = await this.database.query<{ github_id: string | null }>(
+        `SELECT github_id FROM orgs.github_organizations WHERE LOWER(login) = LOWER($1);`,
+        [login],
+      );
+      return rows[0]?.github_id ?? null;
+    } catch (error) {
+      if ((error as { code?: unknown }).code === UNDEFINED_TABLE) return null;
+      throw error;
+    }
+  }
 
   async list(): Promise<StoredGithubOrganization[]> {
     const { rows } = await this.database.query<GithubOrganizationRow>(

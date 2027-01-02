@@ -6,6 +6,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { unavailable } from '#kernel/http/coded-errors';
+import type { ApprovedGithubOrganizationsPort } from '#kernel/ports/approved-github-organizations.port';
 import type {
   GithubOrganizationInstallation,
   GitHubTokenPermissions,
@@ -39,6 +40,7 @@ export class GithubAppTokens {
       userId: string,
       installationId: number,
     ) => Promise<unknown>,
+    private readonly approvedOrganizations: ApprovedGithubOrganizationsPort,
   ) {}
 
   createAppJwt(nowSeconds = Math.floor(Date.now() / 1000)): string {
@@ -372,21 +374,41 @@ export class GithubAppTokens {
     });
   }
 
-  private async enforcedOrgInstallationToken(
+  async getApprovedOrganizationToken(
     repoFullName: string,
   ): Promise<string | null> {
-    const org = this.settings().enforcedOrg;
-    if (!org || repoFullName.split('/')[0]?.toLowerCase() !== org.toLowerCase())
-      return null;
+    const owner = repoFullName.split('/')[0];
+    if (!owner) return null;
+    const main = this.settings().enforcedOrg;
     try {
-      return (await this.getOrganizationProvisioningContextByLogin(org))
-        .accessToken;
+      return main && owner.toLowerCase() === main.toLowerCase()
+        ? (await this.getOrganizationProvisioningContextByLogin(main))
+            .accessToken
+        : await this.otherApprovedOrganizationToken(owner);
     } catch (error) {
       this.logger.warn(
-        `Could not resolve the ${org} installation for ${repoFullName}: ${(error as Error).message}`,
+        `Could not resolve the ${owner} installation for ${repoFullName}: ${(error as Error).message}`,
       );
       return null;
     }
+  }
+
+  private async otherApprovedOrganizationToken(
+    owner: string,
+  ): Promise<string | null> {
+    const approvedId = await this.approvedOrganizations.findApprovedId(owner);
+    if (!approvedId) return null;
+    const installation = await this.readOrganizationInstallation(owner);
+    if (
+      !installation?.allRepositories ||
+      String(installation.organizationId) !== approvedId
+    ) {
+      this.logger.warn(
+        `${owner} is approved, but its GitHub App access is missing, limited or belongs to another organization.`,
+      );
+      return null;
+    }
+    return this.createInstallationAccessToken(installation.installationId);
   }
 
   async requireInstallationToken(
@@ -395,7 +417,7 @@ export class GithubAppTokens {
     consequence: string,
   ): Promise<string> {
     const token =
-      (await this.enforcedOrgInstallationToken(repoFullName)) ??
+      (await this.getApprovedOrganizationToken(repoFullName)) ??
       (await this.getInstallationAccessTokenForUserRepo(userId, repoFullName));
     if (!token) {
       throw new BadGatewayException(
