@@ -2,6 +2,7 @@
 
 ## 2027-01-03
 
+- **Update**: [Visual identity](design/visual-identity.md) describes the Admin pages, which now use the shared page frame.
 - **Creation**: [GitHub organizations](operations/github-organizations.md) describes the list an admin approves and the setting that turns it on.
 - **Update**: [Project requirements](design/project-requirements.md) describes the comments of a story, their three routes and who is told about a new one.
 

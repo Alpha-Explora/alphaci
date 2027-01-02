@@ -56,6 +56,10 @@ Home has no cards and few words. Figures, short rows and bars sit on the page, w
 - From 1024px wide and 650px tall, Home is laid out to fit the window. The window's height sets how many rows a list shows, and arrows turn its pages. Narrower screens scroll.
 - Home has no keyboard shortcuts.
 
+## Admin
+
+The Admin pages sit in the page frame, with one tab each for Users, Organizations, Feedback and System. Organizations shows only when more than one GitHub organization is allowed. Lists and settings are cards with thin lines between their rows, and each row has its status beside its name and its buttons at the right. A row of Users opens the person, whose page has their role and special access first and their history below. On a phone the tabs still fit, each user becomes a card, and buttons move under the text.
+
 ## Page frame
 
 `AppFrame` in `apps/web/src/features/workspace/selection/` draws every signed-in page. Its rules are in `apps/web/src/styles/app-shell.css`.

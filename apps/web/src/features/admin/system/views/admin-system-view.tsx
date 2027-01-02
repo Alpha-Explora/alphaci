@@ -2,7 +2,9 @@
 
 import './admin-system.css';
 
+import { PageTitle } from '@/shared/layout/page-strip';
 import type { NotificationSwitch } from '../../model/admin-types';
+import { AdminError } from '../../views/admin-error';
 import { useAdminSystemViewModel } from '../view-models/use-admin-system-view-model';
 
 function lastChange(notifications: NotificationSwitch): string | null {
@@ -21,17 +23,17 @@ export function AdminSystemView() {
   const vm = useAdminSystemViewModel();
   return (
     <section className="admin-system" aria-labelledby="admin-system-title">
-      <h1 id="admin-system-title">System</h1>
-      {vm.status === 'loading' ? (
-        <p className="admin-system__note">Loading…</p>
-      ) : null}
+      <PageTitle>Admin</PageTitle>
+      <div className="admin-head">
+        <h2 id="admin-system-title">System</h2>
+      </div>
+      {vm.status === 'loading' ? <p className="admin-text">Loading…</p> : null}
       {vm.status === 'error' ? (
-        <div className="admin-system__row" role="alert">
-          <p>Could not load the system settings.</p>
-          <button type="button" className="ghost-button" onClick={vm.retry}>
+        <AdminError message="Could not load the system settings.">
+          <button type="button" className="error-retry-btn" onClick={vm.retry}>
             Retry
           </button>
-        </div>
+        </AdminError>
       ) : null}
       {vm.status === 'ready' && vm.notifications ? (
         <NotificationsRow
@@ -61,14 +63,14 @@ function NotificationsRow({
   const on = notifications.available && notifications.enabled;
   const change = lastChange(notifications);
   return (
-    <div className="admin-system__row">
+    <div className="admin-card admin-system__row">
       <div>
-        <h2 id="notifications-switch">Notifications</h2>
-        <p id="notifications-switch-about">
+        <h3 id="notifications-switch">Notifications</h3>
+        <p id="notifications-switch-about" className="admin-text">
           The Inbox and alerts, for everyone. What happens while this is off is
           not saved for later.
         </p>
-        {change ? <p className="admin-system__note">{change}</p> : null}
+        {change ? <p className="admin-note">{change}</p> : null}
       </div>
       <button
         type="button"

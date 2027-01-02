@@ -1,6 +1,5 @@
 export { AdminUsersView } from './views/admin-users-view';
-export { AdminGate, useAdminContext } from './views/admin-gate';
-export { AdminHeader } from './views/admin-header';
+export { AdminFrame, useAdminContext } from './views/admin-frame';
 export {
   useAdminUsersViewModel,
   type AdminUsersViewModel,

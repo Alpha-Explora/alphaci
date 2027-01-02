@@ -96,6 +96,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Changed
 
+- **Admin:** The Admin pages use the same sidebar, title bar and layout as the rest of AlphaCI, with a tab for each page. A person's page explains each role and shows activity in plain words.
 - **API:** 11 routes that no screen used are gone. One route now changes any part of a story. Scripts that called the old routes need the replacements in the pull request.
 - **Projects:** The Board replaces the Checklists tab, and old Checklists links open it. Team to-dos are gone from the web app, their saved data stays. Test coverage is in QA Studio and PO Studio.
 - **Projects:** A Project's repositories are a dropdown beside its name, with full names and a search for long lists, so every tab fits. Tabs about the whole Project do not show it.

@@ -40,7 +40,9 @@ import type {
 import type { ProjectFolderWire } from '../../src/features/projects/detail/model/project-folder-types';
 import type { NotificationsListResponse } from '../../src/features/notifications/model/notifications-types';
 import type {
+  AdminUserDetail,
   AdminUsersPage,
+  FeedbackRecord,
   NotificationSwitch,
 } from '../../src/features/admin/model/admin-types';
 import type { WorkspacesMeResponse } from '../../src/features/workspace/selection/model/workspace-types';
@@ -2070,27 +2072,64 @@ class QaMockBackend {
         () => ({
           body: {
             items: (['admin', 'qa'] as const).map((appRole) => ({
-              id: `user-${appRole}`,
-              login: appRole === 'qa' ? 'mia-qa' : 'alex-admin',
-              displayName: appRole === 'qa' ? 'Mia Reyes' : 'Alex Cruz',
-              email: `${appRole}.with.a.long.address@example.com`,
-              avatarUrl: null,
-              provider: 'github',
-              createdAt: ago(60 * 24 * 60 * MINUTE),
-              lastLoginAt: null,
-              archivedAt: null,
-              onboardingCompleted: true,
-              appRole,
-              appRoleSource: 'github_team',
-              specialAccess: [],
-              projectCount: 3,
-              errorCount: 0,
+              ...adminUser(appRole),
             })),
             total: 2,
             limit: 50,
             offset: 0,
           } satisfies AdminUsersPage,
         }),
+      ],
+      [
+        'GET',
+        /^\/admin\/users\/user-qa$/,
+        () => ({
+          body: {
+            ...adminUser('qa'),
+            subscription: null,
+            projects: [
+              {
+                id: 'project-1',
+                repo_full_name: 'storefront-hq/storefront-web',
+                service_name: 'storefront-web',
+                status: 'provisioned',
+                is_example: false,
+                created_at: ago(20 * 24 * 60 * MINUTE),
+              },
+            ],
+            workflows: [],
+            recentErrors: [
+              {
+                id: 'error-1',
+                repo_full_name: 'storefront-hq/storefront-web',
+                branch: 'uat',
+                run_id: '1',
+                stage: 'verify',
+                status: 'failure',
+                friendly_messages: null,
+                created_at: ago(90 * MINUTE),
+              },
+            ],
+            recentActivity: [
+              {
+                id: 'activity-1',
+                event_code: 'qa.run.signed_off',
+                message: 'Signed off QA run 12',
+                created_at: ago(30 * MINUTE),
+              },
+            ],
+          } satisfies AdminUserDetail,
+        }),
+      ],
+      ['GET', /^\/admin\/feedback$/, () => ({ body: this.feedback })],
+      [
+        'PATCH',
+        /^\/admin\/feedback\/([\w-]+)$/,
+        (match, req) => {
+          const item = this.feedback.find(({ id }) => id === match[1])!;
+          item.status = (req.body as Pick<FeedbackRecord, 'status'>).status;
+          return { body: item };
+        },
       ],
       [
         'GET',
@@ -3149,6 +3188,36 @@ class QaMockBackend {
   stalePipelineId: string | null = null;
   notificationsOn = false;
   githubOrganizations: GithubOrganization[] = [];
+  feedback: FeedbackRecord[] = [
+    {
+      id: 'feedback-1',
+      userId: 'user-member',
+      userLogin: 'miguel-dev',
+      category: 'feature_request',
+      subject: 'Show the failed step in the notification',
+      body: 'I open the pipeline each time to see which step failed.\nThe name of the step would be enough.',
+      status: 'open',
+      adminResponse: null,
+      respondedBy: null,
+      respondedAt: null,
+      createdAt: ago(3 * 60 * MINUTE),
+      updatedAt: ago(3 * 60 * MINUTE),
+    },
+    {
+      id: 'feedback-2',
+      userId: 'user-qa',
+      userLogin: 'mia-qa',
+      category: 'bug',
+      subject: 'Export is empty on Safari',
+      body: 'The CSV has only its headers.',
+      status: 'resolved',
+      adminResponse: null,
+      respondedBy: null,
+      respondedAt: null,
+      createdAt: ago(50 * 60 * MINUTE),
+      updatedAt: ago(20 * 60 * MINUTE),
+    },
+  ];
   private chosenName: string | null = null;
 
   private nameOf(person: Person): string {
@@ -4158,6 +4227,26 @@ const LONG_PROJECT_FEATURES = [
   'Geofenced delivery handoff & digital proof of delivery (POD)',
 ];
 
+function adminUser(appRole: 'admin' | 'qa'): AdminUsersPage['items'][number] {
+  return {
+    id: `user-${appRole}`,
+    login: appRole === 'qa' ? 'mia-qa' : 'alex-admin',
+    displayName: appRole === 'qa' ? 'Mia Reyes' : 'Alex Cruz',
+    email: `${appRole}.with.a.long.address@example.com`,
+    avatarUrl: null,
+    provider: 'github',
+    createdAt: ago(60 * 24 * 60 * MINUTE),
+    lastLoginAt: appRole === 'qa' ? ago(45 * MINUTE) : null,
+    archivedAt: null,
+    onboardingCompleted: true,
+    appRole,
+    appRoleSource: 'github_team',
+    specialAccess: [],
+    projectCount: 3,
+    errorCount: appRole === 'qa' ? 1 : 0,
+  };
+}
+
 function githubOrganization(
   login: string,
   change: Partial<GithubOrganization> = {},
@@ -4896,6 +4985,90 @@ async function leadFindsBrokenPipeline({ page, baseUrl }: JourneyContext) {
     'the Repair button',
   );
   await shot(page, 'health-settings');
+}
+
+async function developerCannotOpenAdmin({ page, baseUrl }: JourneyContext) {
+  await page.goto(`${baseUrl}/admin`, { waitUntil: 'domcontentloaded' });
+  await visible(
+    page.getByRole('heading', { name: 'Only admins can open this page' }),
+    'why the page is closed',
+  );
+  assert.equal(
+    await page.getByRole('navigation', { name: 'Admin pages' }).count(),
+    0,
+    'no Admin tabs for a Developer',
+  );
+  await page.getByRole('link', { name: 'Go to Home' }).click();
+  await eventually('Home', () => new URL(page.url()).pathname === '/home');
+}
+
+async function adminOpensEveryPage({ page, backend, baseUrl }: JourneyContext) {
+  const tabs = page.getByRole('navigation', { name: 'Admin pages' });
+  const open = async (tab: string, settled: Locator) => {
+    await tabs.getByRole('link', { name: tab, exact: true }).click();
+    await visible(settled, `the ${tab} page`);
+    assert.equal(
+      await tabs.locator('[aria-current="page"]').textContent(),
+      tab,
+      `${tab} is the current tab`,
+    );
+    await shot(page, `admin-${tab.toLowerCase().replaceAll(' ', '-')}`);
+  };
+
+  await page.goto(`${baseUrl}/home`, { waitUntil: 'domcontentloaded' });
+  await openSidebarPage(page, 'Admin', '/admin');
+  await visible(page.getByRole('heading', { name: '2 users' }), 'the users');
+  await shot(page, 'admin-users');
+
+  await page.getByRole('link', { name: 'View mia-qa' }).click();
+  await visible(page.getByLabel('Global role'), 'the role of the user');
+  await visible(page.getByText('Signed off QA run 12'), 'the activity');
+  assert.equal(
+    await tabs.locator('[aria-current="page"]').textContent(),
+    'Users',
+    'a user belongs to the Users tab',
+  );
+  await shot(page, 'admin-user');
+
+  await open('Feedback', page.getByText('Export is empty on Safari'));
+  await page.getByRole('button', { name: /^Start review/ }).click();
+  await visible(
+    page.getByRole('button', { name: /^Mark resolved/ }),
+    'the next step of the feedback',
+  );
+  assert.equal(backend.feedback[0]?.status, 'in_review');
+  await open('System', page.getByRole('switch', { name: 'Notifications' }));
+  await open(
+    'Organizations',
+    page.getByRole('heading', { name: 'Add an organization' }),
+  );
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of [
+    '',
+    '/users/user-qa',
+    '/feedback',
+    '/system',
+    '/organizations',
+  ]) {
+    await page.goto(`${baseUrl}/admin${path}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await visible(
+      page.locator('.admin-card').first(),
+      `the content of /admin${path}`,
+    );
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    assert.ok(wide <= 0, `/admin${path} is ${String(wide)}px too wide`);
+    const last = await tabs.getByRole('link').last().boundingBox();
+    assert.ok(
+      last && last.x + last.width <= 390,
+      `every tab of /admin${path} fits`,
+    );
+    await shot(page, `admin-phone${path.replaceAll('/', '-')}`);
+  }
 }
 
 async function adminAddsGithubOrganization({ page, baseUrl }: JourneyContext) {
@@ -6936,6 +7109,25 @@ export const JOURNEYS: Journey[] = [
       return backend;
     },
     run: adminAddsGithubOrganization,
+  },
+  {
+    id: 'admin-pages',
+    title: 'Admin: opens every Admin page from the sidebar',
+    backend: () => {
+      const backend = new QaMockBackend('admin');
+      backend.githubOrganizations = [
+        githubOrganization('storefront-hq', { isMain: true }),
+        githubOrganization('client-a', { access: 'not_installed' }),
+      ];
+      return backend;
+    },
+    run: adminOpensEveryPage,
+  },
+  {
+    id: 'admin-closed',
+    title: 'Developer: is told that Admin is for admins',
+    backend: () => new QaMockBackend('member'),
+    run: developerCannotOpenAdmin,
   },
   {
     id: 'z',

@@ -4,8 +4,10 @@ import './admin-organizations.css';
 
 import { useState, type FormEvent } from 'react';
 
+import { PageTitle } from '@/shared/layout/page-strip';
 import type { GithubOrganization } from '../../model/admin-types';
 import { ORGANIZATION_ACCESS } from '../../model/organization-rules';
+import { AdminError } from '../../views/admin-error';
 import {
   useAdminOrganizationsViewModel,
   type AdminOrganizationsViewModel,
@@ -20,37 +22,38 @@ export function AdminOrganizationsView() {
   const vm = useAdminOrganizationsViewModel();
   return (
     <section className="admin-orgs" aria-labelledby="admin-orgs-title">
-      <h1 id="admin-orgs-title">GitHub organizations</h1>
+      <PageTitle>Admin</PageTitle>
+      <div className="admin-head">
+        <h2 id="admin-orgs-title">GitHub organizations</h2>
+      </div>
       <Content vm={vm} />
     </section>
   );
 }
 
 function Content({ vm }: Readonly<{ vm: AdminOrganizationsViewModel }>) {
-  if (vm.status === 'loading')
-    return <p className="admin-orgs__note">Loading…</p>;
+  if (vm.status === 'loading') return <p className="admin-text">Loading…</p>;
   if (vm.status === 'off')
     return (
-      <p className="admin-orgs__note">
+      <p className="admin-text">
         The server settings have more GitHub organizations turned off.
       </p>
     );
   if (vm.status === 'error' || !vm.organizations)
     return (
-      <div className="admin-orgs__failed" role="alert">
-        <p>Could not load the organizations.</p>
-        <button type="button" className="ghost-button" onClick={vm.retry}>
+      <AdminError message="Could not load the organizations.">
+        <button type="button" className="error-retry-btn" onClick={vm.retry}>
           Retry
         </button>
-      </div>
+      </AdminError>
     );
   return (
     <>
-      <p className="admin-orgs__intro">
+      <p className="admin-text">
         The organizations this AlphaCI may use. Workspaces and Projects cannot
         choose one yet, so everything still goes to the main organization.
       </p>
-      <ul className="admin-orgs__list">
+      <ul className="admin-card admin-orgs__list">
         {vm.organizations.items.map((organization) => (
           <OrganizationRow
             key={organization.id}
@@ -66,7 +69,7 @@ function Content({ vm }: Readonly<{ vm: AdminOrganizationsViewModel }>) {
         </p>
       ) : null}
       {vm.notice ? (
-        <p className="admin-orgs__note" role="status">
+        <p className="admin-text" role="status">
           {vm.notice}
         </p>
       ) : null}
@@ -87,7 +90,7 @@ function OrganizationRow({
   return (
     <li className="admin-orgs__row">
       <div className="admin-orgs__about">
-        <h2>
+        <h3>
           <a
             href={`https://github.com/${login}`}
             target="_blank"
@@ -101,10 +104,10 @@ function OrganizationRow({
           <span className={`status-chip status-chip-${access.tone}`}>
             {access.label}
           </span>
-        </h2>
-        {access.fix ? <p>{access.fix}</p> : null}
+        </h3>
+        {access.fix ? <p className="admin-text">{access.fix}</p> : null}
         {organization.checkedAt ? (
-          <p className="admin-orgs__note">
+          <p className="admin-note">
             Checked {CHECKED.format(new Date(organization.checkedAt))}
           </p>
         ) : null}
@@ -172,9 +175,12 @@ function AddOrganization({
     if (await vm.add(name)) setName('');
   };
   return (
-    <form className="admin-orgs__add" onSubmit={(event) => void submit(event)}>
-      <h2>Add an organization</h2>
-      <ol>
+    <form
+      className="admin-card admin-orgs__add"
+      onSubmit={(event) => void submit(event)}
+    >
+      <h3>Add an organization</h3>
+      <ol className="admin-text">
         <li>
           {installUrl ? (
             <a href={installUrl} target="_blank" rel="noreferrer">
@@ -188,10 +194,6 @@ function AddOrganization({
         </li>
         <li>Enter its name here.</li>
       </ol>
-      <p id="admin-orgs-one-instance">
-        Use each organization in one AlphaCI only. This page cannot see what
-        other AlphaCI instances use.
-      </p>
       <div className="admin-orgs__field">
         <label htmlFor="admin-orgs-name">Organization name</label>
         <input
@@ -211,6 +213,10 @@ function AddOrganization({
           {vm.busy === 'add' ? 'Adding…' : 'Add'}
         </button>
       </div>
+      <p id="admin-orgs-one-instance" className="admin-note">
+        Use each organization in one AlphaCI only. This page cannot see what
+        other AlphaCI instances use.
+      </p>
     </form>
   );
 }
