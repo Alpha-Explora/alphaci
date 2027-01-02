@@ -195,12 +195,19 @@ const makeInstallationsRepository = () =>
 describe('GithubService', () => {
   let service: GithubService;
   let installationsRepository: GithubInstallationsRepository;
+  const findApprovedId = jest.fn<Promise<string | null>, [string]>();
+  const approvedOrganizations = { findApprovedId };
   let fetchMock: jest.Mock;
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
     installationsRepository = makeInstallationsRepository();
-    service = new GithubService(makeConfigService(), installationsRepository);
+    findApprovedId.mockReset().mockResolvedValue(null);
+    service = new GithubService(
+      makeConfigService(),
+      installationsRepository,
+      approvedOrganizations,
+    );
     fetchMock = jest.fn();
     globalThis.fetch = fetchMock;
   });
@@ -571,6 +578,7 @@ describe('GithubService', () => {
       const dynamicService = new GithubService(
         configService,
         installationsRepository,
+        approvedOrganizations,
       );
 
       (configService.get as jest.Mock).mockReturnValue({
@@ -590,6 +598,7 @@ describe('GithubService', () => {
           github: { ...appConfig.github, appSlug: '' },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
 
       expect(() => unconfigured.getAppInstallUrl()).toThrow(
@@ -608,6 +617,7 @@ describe('GithubService', () => {
           },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
 
       expect(() => unconfigured.createAppJwt()).toThrow(
@@ -960,6 +970,89 @@ describe('GithubService', () => {
   });
 
   describe('organization provisioning', () => {
+    describe('access by the owner of a repository', () => {
+      const withMain = (enforcedOrg: string) =>
+        new GithubService(
+          makeConfigService({
+            ...appConfig,
+            github: { ...appConfig.github, enforcedOrg },
+          }),
+          installationsRepository,
+          approvedOrganizations,
+        );
+      const installed = (change: Record<string, unknown> = {}) => {
+        fetchMock.mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: 50,
+            account: { id: 77, login: 'client-a' },
+            target_type: 'Organization',
+            repository_selection: 'all',
+            ...change,
+          }),
+        });
+        fetchMock.mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ token: 'organization-token' }),
+        });
+      };
+
+      it('opens the main organization without reading the approved list', async () => {
+        installed();
+
+        await expect(
+          withMain('Main-Org').getApprovedOrganizationToken('main-org/api'),
+        ).resolves.toBe('organization-token');
+        expect(findApprovedId).not.toHaveBeenCalled();
+      });
+
+      it('opens another organization only when it is approved', async () => {
+        const github = withMain('main-org');
+        await expect(
+          github.getApprovedOrganizationToken('client-a/api'),
+        ).resolves.toBeNull();
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        findApprovedId.mockResolvedValue('77');
+        installed();
+        await expect(
+          github.getApprovedOrganizationToken('client-a/api'),
+        ).resolves.toBe('organization-token');
+      });
+
+      it.each([
+        [
+          'another organization took the name',
+          { account: { id: 9, login: 'client-a' } },
+        ],
+        [
+          'only some repositories are open',
+          { repository_selection: 'selected' },
+        ],
+      ])('refuses when %s', async (_reason, change) => {
+        findApprovedId.mockResolvedValue('77');
+        installed(change);
+
+        await expect(
+          withMain('main-org').getApprovedOrganizationToken('client-a/api'),
+        ).resolves.toBeNull();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      });
+
+      it('answers null when GitHub or the list fails, so callers use their other access', async () => {
+        fetchMock.mockResolvedValue({ ok: false, status: 404 });
+        await expect(
+          withMain('main-org').getApprovedOrganizationToken('main-org/api'),
+        ).resolves.toBeNull();
+
+        findApprovedId.mockRejectedValue(new Error('database is down'));
+        await expect(
+          withMain('main-org').getApprovedOrganizationToken('client-a/api'),
+        ).resolves.toBeNull();
+      });
+    });
+
     it('uses the explicitly selected linked organization installation', async () => {
       fetchMock.mockResolvedValueOnce({
         ok: true,
@@ -1005,6 +1098,7 @@ describe('GithubService', () => {
           github: { ...appConfig.github, appId: '', appPrivateKey: '' },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
 
       await expect(
@@ -1590,6 +1684,7 @@ describe('GithubService', () => {
           github: { ...appConfig.github, enforcedOrg: '' },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
 
       await expect(
@@ -1609,6 +1704,7 @@ describe('GithubService', () => {
           github: { ...appConfig.github, enforcedOrg: '' },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
       expect(noOrgService.getEnforcedOrg()).toBe('');
     });
@@ -1643,6 +1739,7 @@ describe('GithubService', () => {
           github: { ...appConfig.github, enforcedOrg: 'Alpha-Explora' },
         }),
         installationsRepository,
+        approvedOrganizations,
       );
       fetchMock.mockResolvedValueOnce({
         ok: true,

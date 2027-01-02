@@ -1,6 +1,6 @@
 # Several GitHub organizations in one workspace
 
-Date: 2027-01-03. Steps 1 and 2 are done. [GitHub organizations](../operations/github-organizations.md) describes the Admin page. The rest is planned.
+Date: 2027-01-03. Steps 1 to 3 are done. [GitHub organizations](../operations/github-organizations.md) describes the Admin page. The rest is planned.
 
 ## Goal
 
@@ -56,7 +56,7 @@ Checked on `main` at `59f49b46`.
 | Area | Today | Change |
 |---|---|---|
 | GitHub access | `getInstallationForOrg` and `getRepoInstallationAccessToken` work for any organization that has the GitHub App | Allow only approved organizations |
-| Access tokens | The same single-organization check is repeated in `github-app-tokens.ts`, `project-github-token.resolver.ts`, `qa-uat-heads.service.ts`, `qa-commit-resolution.service.ts` and `project-workspace.service.ts` | One shared resolver, chosen by the repository's owner |
+| Access tokens | Done in step 3. `getApprovedOrganizationToken` in `github-app-tokens.ts` picks the access from the repository's owner, and only for the main organization or an approved one | Setup, existing repositories, workflow updates and the secrets broker still pick it from the person. Step 6 moves them |
 | Create and import | The provisioners, `provisioning-token.service.ts`, `repository-import.service.ts` and the catalog use or require the single organization | Use the Project's organization |
 | Sync | `repository-sync.service.ts` checks one organization, and a transfer to another owner keeps the old name | Check each approved organization on its own |
 | Cleanup | `project-reconciliation.service.ts` deletes records of repositories it cannot find, and skips other organizations | Act only after the right organization confirms the repository is gone |

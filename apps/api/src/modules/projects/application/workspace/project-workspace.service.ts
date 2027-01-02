@@ -786,7 +786,9 @@ export class ProjectWorkspaceService {
     }
 
     const token =
-      (await this.enforcedOrgToken(row.repo_full_name)) ??
+      (await this.githubService.getApprovedOrganizationToken(
+        row.repo_full_name,
+      )) ??
       (await this.githubService.getInstallationAccessTokenForUserRepo(
         userId,
         row.repo_full_name,
@@ -830,31 +832,6 @@ export class ProjectWorkspaceService {
       throw new BadRequestException(
         'Choose two different branches to compare.',
       );
-    }
-  }
-
-  private async enforcedOrgToken(repoFullName: string): Promise<string | null> {
-    const enforcedOrg = this.githubService.getEnforcedOrg();
-    if (!enforcedOrg) {
-      return null;
-    }
-
-    const owner = repoFullName.split('/')[0];
-    if (owner?.toLowerCase() !== enforcedOrg.toLowerCase()) {
-      return null;
-    }
-
-    try {
-      const context =
-        await this.githubService.getOrganizationProvisioningContextByLogin(
-          enforcedOrg,
-        );
-      return context.accessToken;
-    } catch (error) {
-      this.logger.warn(
-        `Could not resolve the ${enforcedOrg} installation for ${repoFullName}: ${(error as Error).message}`,
-      );
-      return null;
     }
   }
 

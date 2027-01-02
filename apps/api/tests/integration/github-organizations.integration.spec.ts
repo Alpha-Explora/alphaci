@@ -99,6 +99,22 @@ describeDatabase('github organizations', () => {
     ).resolves.toBeNull();
   });
 
+  it('finds an approved organization whatever the case of its name', async () => {
+    await repository.add(ready(2, 'Client-A'), randomUUID());
+
+    await expect(repository.findApprovedId('client-a')).resolves.toBe('2');
+    await expect(repository.findApprovedId('other')).resolves.toBeNull();
+  });
+
+  it('approves nobody while the table does not exist', async () => {
+    const missing = new GithubOrganizationsRepository({
+      query: () =>
+        pool.query('SELECT github_id FROM orgs.no_such_organizations'),
+    } as unknown as DatabaseService);
+
+    await expect(missing.findApprovedId('client-a')).resolves.toBeNull();
+  });
+
   it('keeps the GitHub id when access is lost, and removes only added ones', async () => {
     await repository.setMain(ready(1, 'main-org'));
     const added = await repository.add(ready(2, 'client-a'), randomUUID());

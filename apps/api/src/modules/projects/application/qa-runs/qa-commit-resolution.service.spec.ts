@@ -34,9 +34,8 @@ const makeDeploymentHistory = (
 
 const makeGithub = (overrides: Partial<jest.Mocked<GithubProjectPort>> = {}) =>
   ({
-    getEnforcedOrg: jest.fn().mockReturnValue(''),
+    getApprovedOrganizationToken: jest.fn().mockResolvedValue(null),
     getInstallationAccessTokenForUserRepo: jest.fn().mockResolvedValue(null),
-    getOrganizationProvisioningContextByLogin: jest.fn(),
     listBranches: jest.fn().mockResolvedValue([]),
     ...overrides,
   }) as unknown as jest.Mocked<GithubProjectPort>;
@@ -218,14 +217,10 @@ describe('QaCommitResolutionService — resolution order', () => {
     expect(github.listBranches).toHaveBeenCalledWith('oauth-token', 'org/repo');
   });
 
-  it('prefers the enforced-org installation token when the repo belongs to that org', async () => {
+  it('prefers the access of an approved organization', async () => {
     const deploymentHistory = makeDeploymentHistory();
     const github = makeGithub({
-      getEnforcedOrg: jest.fn().mockReturnValue('org'),
-      getOrganizationProvisioningContextByLogin: jest.fn().mockResolvedValue({
-        accessToken: 'enforced-token',
-        ownerLogin: 'org',
-      }),
+      getApprovedOrganizationToken: jest.fn().mockResolvedValue('org-token'),
       listBranches: jest
         .fn()
         .mockResolvedValue([
@@ -240,10 +235,7 @@ describe('QaCommitResolutionService — resolution order', () => {
 
     await service.resolve(project, 'main', 'oauth-token');
 
-    expect(github.listBranches).toHaveBeenCalledWith(
-      'enforced-token',
-      'org/repo',
-    );
+    expect(github.listBranches).toHaveBeenCalledWith('org-token', 'org/repo');
     expect(github.getInstallationAccessTokenForUserRepo).not.toHaveBeenCalled();
   });
 

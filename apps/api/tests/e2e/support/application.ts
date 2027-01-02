@@ -103,7 +103,21 @@ export async function startApplication(
     .overrideProvider(GITHUB_PROJECT_PORT)
     .useValue(
       recordingPort('github', externalCalls, {
-        ...GITHUB_SYNC_MEMBERS,
+        silent: {
+          ...GITHUB_SYNC_MEMBERS.silent,
+          getApprovedOrganizationToken: async (repoFullName) => {
+            const context =
+              options.githubAnswers?.[
+                'getOrganizationProvisioningContextByLogin'
+              ];
+            if (!context || !String(repoFullName).startsWith('e2e-org/'))
+              return null;
+            const { accessToken } = (await context('e2e-org')) as {
+              accessToken: string;
+            };
+            return accessToken;
+          },
+        },
         answers: options.githubAnswers ?? {},
       }),
     )
