@@ -153,6 +153,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Fixed
 
+- **Roles:** A team change in another GitHub organization no longer changes anyone's AlphaCI role. Before, it could turn a Product owner or QA into a Developer.
 - **Hosts:** An admin who is not a member of a team can open and manage its hosts and certificates. Before, the page showed "Workspace not found".
 - **Web:** On a phone, Pipeline shows the state of each run without swiping, Admin lists users as cards with their role, and a Project's actions fold under one button.
 - **Projects:** A repository created and pushed moments ago can be imported. Before, it showed as Empty until GitHub had counted its size.

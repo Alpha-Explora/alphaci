@@ -23,6 +23,7 @@ export interface TeamMembershipChangedEvent {
   login: string;
   teamSlug: string;
   installationId: number;
+  organizationLogin: string | null;
 }
 
 export interface GithubWebhookTokenOps {
@@ -149,6 +150,7 @@ export class GithubWebhookProcessor {
     const action = body['action'];
     const member = body['member'];
     const team = body['team'];
+    const organization = body['organization'];
     const login =
       member && typeof member === 'object'
         ? (member as Record<string, unknown>)['login']
@@ -156,6 +158,10 @@ export class GithubWebhookProcessor {
     const teamSlug =
       team && typeof team === 'object'
         ? (team as Record<string, unknown>)['slug']
+        : undefined;
+    const organizationLogin =
+      organization && typeof organization === 'object'
+        ? (organization as Record<string, unknown>)['login']
         : undefined;
 
     if (
@@ -169,6 +175,8 @@ export class GithubWebhookProcessor {
         login,
         teamSlug,
         installationId,
+        organizationLogin:
+          typeof organizationLogin === 'string' ? organizationLogin : null,
       };
       this.deps.emit(TEAM_MEMBERSHIP_CHANGED_EVENT, event);
     } else {

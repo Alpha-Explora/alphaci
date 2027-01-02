@@ -709,6 +709,7 @@ describe('GithubTeamRoleService', () => {
             login: string;
             teamSlug: string;
             installationId: number;
+            organizationLogin: string | null;
           }) => Promise<void>;
         }
       ).handleMembershipEvent.bind(service);
@@ -718,8 +719,61 @@ describe('GithubTeamRoleService', () => {
         login: 'ada',
         teamSlug: 'some-repo-developers',
         installationId: 1,
+        organizationLogin: 'Alpha-Explora',
       });
       expect(setAppRole).not.toHaveBeenCalled();
+    });
+
+    describe('by organization', () => {
+      const deliver = async (organizationLogin: string | null) => {
+        const built = build({
+          current: { role: 'lead', source: 'github_team' },
+          memberships: {
+            [LEAD_TEAM]: false,
+            [QA_TEAM]: false,
+            [DEV_TEAM]: false,
+          },
+        });
+        await (
+          built.service as unknown as {
+            handleMembershipEvent: (event: {
+              action: string;
+              login: string;
+              teamSlug: string;
+              installationId: number;
+              organizationLogin: string | null;
+            }) => Promise<void>;
+          }
+        ).handleMembershipEvent({
+          action: 'added',
+          login: 'ada',
+          teamSlug: LEAD_TEAM,
+          installationId: 7,
+          organizationLogin,
+        });
+        return built;
+      };
+
+      it.each(['Client-Org', null])(
+        'keeps the role when the event comes from %s',
+        async (organizationLogin) => {
+          const { setAppRole, createInstallationAccessToken } =
+            await deliver(organizationLogin);
+
+          expect(createInstallationAccessToken).not.toHaveBeenCalled();
+          expect(setAppRole).not.toHaveBeenCalled();
+        },
+      );
+
+      it('follows the main organization whatever the case of its name', async () => {
+        const { setAppRole } = await deliver('alpha-explora');
+
+        expect(setAppRole).toHaveBeenCalledWith(
+          'user-1',
+          'member',
+          'github_team',
+        );
+      });
     });
   });
 });

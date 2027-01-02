@@ -168,6 +168,7 @@ describe('GithubWebhookProcessor', () => {
       member: { login: 'octocat' },
       team: { slug: 'team-lead' },
       installation: { id: 99 },
+      organization: { login: 'Alpha-Explora' },
     };
     const { rawBody, signature } = sign(payload);
 
@@ -184,7 +185,33 @@ describe('GithubWebhookProcessor', () => {
       login: 'octocat',
       teamSlug: 'team-lead',
       installationId: 99,
+      organizationLogin: 'Alpha-Explora',
     });
+  });
+
+  it('reports a missing organization on team.membership.changed as null', async () => {
+    const emit = jest.fn();
+    const processor = makeProcessor(makeInstallations(), emit);
+    const payload = {
+      action: 'added',
+      member: { login: 'octocat' },
+      team: { slug: 'team-lead' },
+      installation: { id: 99 },
+    };
+    const { rawBody, signature } = sign(payload);
+
+    await processor.handleWebhook(
+      signature,
+      'membership',
+      'delivery-mem-2',
+      rawBody,
+      payload,
+    );
+
+    expect(emit).toHaveBeenCalledWith(
+      'team.membership.changed',
+      expect.objectContaining({ organizationLogin: null }),
+    );
   });
 
   it('deletes an installation on installation.deleted', async () => {

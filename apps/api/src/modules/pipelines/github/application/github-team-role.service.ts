@@ -92,6 +92,14 @@ export class GithubTeamRoleService {
     );
     if (!roleTeams.includes(slug)) return;
 
+    const roleOrg = this.githubService.getEnforcedOrg();
+    if (event.organizationLogin?.toLowerCase() !== roleOrg.toLowerCase()) {
+      this.logger.log(
+        `Ignoring membership webhook for ${event.login}: it came from ${event.organizationLogin ?? 'an unnamed organization'}, and roles follow ${roleOrg}.`,
+      );
+      return;
+    }
+
     await this.syncFromMembershipEvent({
       login: event.login,
       installationId: event.installationId,
