@@ -28,5 +28,6 @@ This bundle describes AlphaCI as it is today: a NestJS API (`apps/api`) and a Ne
 * [Feature composition improvements](plans/2026-11-05-feature-composition-improvements.md) - delivered authoring and inventory repairs, industry comparison, and remaining proposals.
 * [Mobile builds: remaining work](plans/2026-12-30-mobile-builds.md) - internal first, the next steps, and the settings form that is on hold.
 * [Several GitHub organizations in one workspace](plans/2027-01-03-github-organizations.md) - how it works, what the code needs, the build order, and open questions.
+* [One super admin for every AlphaCI instance](plans/2027-01-03-super-admin.md) - roles, options, security, the build order, and open questions.
 
 The bundle uses OKF v0.2 Markdown and YAML frontmatter. `index.md` files are directory listings and `log.md` is update history; all other Markdown files are typed concepts. `plans/` and `specs/` hold dated plans and designs that are not built yet; they are not current-state concepts and the bundle checks skip them.
