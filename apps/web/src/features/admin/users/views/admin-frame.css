@@ -51,11 +51,12 @@
 
 @media (max-width: 480px) {
   .admin-tabs {
-    gap: 0.8rem;
+    justify-content: space-between;
+    gap: 0.4rem;
   }
 
   .admin-tab {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 }
 

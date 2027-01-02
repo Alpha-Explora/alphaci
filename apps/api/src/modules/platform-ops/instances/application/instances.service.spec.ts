@@ -43,11 +43,11 @@ function build() {
   };
   const read = jest.fn().mockResolvedValue(WORKING);
   const recordAlwaysOn = jest.fn().mockResolvedValue(undefined);
-  const audit: Pick<AuditSecurityPort, 'recordAlwaysOn'> = { recordAlwaysOn };
+  const audit: AuditSecurityPort = { recordAlwaysOn };
   const service = new InstancesService(
     repository as unknown as InstancesRepository,
     { read } as unknown as InstanceHealthClient,
-    audit as AuditSecurityPort,
+    audit,
   );
   return { service, repository, read, recordAlwaysOn };
 }

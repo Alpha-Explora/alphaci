@@ -5098,8 +5098,10 @@ async function superAdminSeesInstances({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   assert.ok(wide <= 0, `the phone page is ${String(wide)}px too wide`);
-  const last = await tabs.getByRole('link').last().boundingBox();
-  assert.ok(last && last.x + last.width <= 390, 'every tab fits a phone');
+  assert.ok(
+    await tabs.evaluate((nav) => nav.scrollWidth <= nav.clientWidth),
+    'every tab fits a phone',
+  );
   await shot(page, 'instances-phone');
 }
 
