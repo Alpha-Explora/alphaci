@@ -1,266 +1,205 @@
 'use client';
 
+import './admin-user-detail.css';
+
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { useAdminContext } from '@/features/admin/users';
 import {
   SPECIAL_ACCESS,
   SPECIAL_ACCESS_LABELS,
-  type SpecialAccess,
 } from '@/shared/api/special-access';
+import { PageTitle } from '@/shared/layout/page-strip';
 
-import { ROLE_ORDER } from '../../model/admin-rules';
+import { ROLE_ABOUT, ROLE_ORDER } from '../../model/admin-rules';
 import { APP_ROLE_LABELS, type AppRole } from '../../model/admin-types';
-import { useAdminUserDetailViewModel } from '../view-models/use-admin-user-detail-view-model';
+import { AdminError } from '../../views/admin-error';
+import {
+  useAdminUserDetailViewModel,
+  type AdminUserDetailViewModel,
+} from '../view-models/use-admin-user-detail-view-model';
 
-type UserDetail = NonNullable<
-  ReturnType<typeof useAdminUserDetailViewModel>['detail']
->;
+type UserDetail = NonNullable<AdminUserDetailViewModel['detail']>;
+
+const PATH = [{ label: 'Admin', href: '/admin' }];
+const DAY = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' });
+const TIME = new Intl.DateTimeFormat('en-PH', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+const time = (iso: string) => TIME.format(new Date(iso));
 
 export function AdminUserDetailView() {
-  const params = useParams<{ id: string }>();
-  const id = params.id;
-  const { currentUserId, isSuperAdmin } = useAdminContext();
+  const { id } = useParams<{ id: string }>();
   const vm = useAdminUserDetailViewModel(id);
 
-  const detail = vm.detail;
-  const loading = vm.status === 'loading';
-  const error = vm.error;
-  const roleBusy = vm.roleBusy;
-  const roleMessage = vm.roleMessage;
-  const handleSetRole = (next: AppRole) => void vm.setRole(next);
-  const handleResetRole = () => void vm.resetRoleToGithub();
-
-  if (loading)
-    return <p style={{ color: 'var(--text-secondary)' }}>Loading user…</p>;
-  if (error || !detail) {
-    return (
-      <div
-        className="error-inline glass-panel"
-        role="alert"
-        style={{
-          background: 'color-mix(in srgb, var(--tint-danger) 5%, transparent)',
-        }}
-      >
-        <span className="error-inline-icon" aria-hidden="true">
-          !
-        </span>
-        <p className="error-inline-msg">{error ?? 'User not found.'}</p>
-        <Link className="error-retry-btn" href="/admin">
-          Back to users
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <section
-      aria-label="User detail"
-      style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
-    >
-      <Link
-        href="/admin"
-        style={{
-          color: 'var(--text-secondary)',
-          textDecoration: 'none',
-          fontSize: '0.85rem',
-        }}
-      >
-        ← All users
-      </Link>
-
-      <UserHeader detail={detail} />
-      <RoleControl
-        detail={detail}
-        currentUserId={currentUserId}
-        isSuperAdmin={isSuperAdmin}
-        roleBusy={roleBusy}
-        roleMessage={roleMessage}
-        onSetRole={handleSetRole}
-        onResetRole={handleResetRole}
-      />
-      <SpecialAccessControl
-        granted={vm.specialAccess}
-        isSuperAdmin={isSuperAdmin}
-        busy={vm.accessBusy}
-        message={vm.accessMessage}
-        onToggle={(grant, on) => void vm.toggleSpecialAccess(grant, on)}
-      />
-      <DetailPanels detail={detail} />
+    <section aria-label="User detail" className="admin-user">
+      <PageTitle path={PATH}>{vm.detail?.login ?? 'User'}</PageTitle>
+      <UserContent vm={vm} />
     </section>
   );
 }
 
-function UserHeader({ detail }: Readonly<{ detail: UserDetail }>) {
+function UserContent({ vm }: Readonly<{ vm: AdminUserDetailViewModel }>) {
+  if (vm.status === 'loading' && !vm.detail)
+    return <p className="admin-text">Loading user…</p>;
+  if (vm.error || !vm.detail)
+    return (
+      <AdminError message={vm.error ?? 'User not found.'}>
+        <Link className="error-retry-btn" href="/admin">
+          Back to users
+        </Link>
+      </AdminError>
+    );
   return (
-    <header
-      className="glass-panel"
-      style={{ padding: '1.25rem 1.5rem', borderRadius: '0.75rem' }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-            {detail.login}
-          </h1>
-          <p
-            style={{
-              color: 'var(--text-secondary)',
-              fontSize: '0.85rem',
-              margin: '0.35rem 0 0',
-            }}
-          >
-            {detail.displayName ?? '—'}
-            {detail.email ? ` · ${detail.email}` : ''}
-          </p>
-          <p
-            style={{
-              color: 'var(--text-muted)',
-              fontSize: '0.75rem',
-              margin: '0.35rem 0 0',
-              fontFamily: 'ui-monospace, monospace',
-            }}
-          >
-            {detail.id}
-          </p>
-        </div>
-        {detail.subscription && (
-          <span
-            className="status-chip status-chip-brand"
-            style={{ alignSelf: 'start' }}
-          >
-            {detail.subscription.plan} · {detail.subscription.status}
-          </span>
-        )}
+    <>
+      <UserHeader detail={vm.detail} />
+      <div className="admin-user__access">
+        <RoleCard detail={vm.detail} vm={vm} />
+        <SpecialAccessCard vm={vm} />
       </div>
+      <UserHistory detail={vm.detail} />
+    </>
+  );
+}
+
+function UserHeader({ detail }: Readonly<{ detail: UserDetail }>) {
+  const about = [detail.displayName, detail.email].filter(Boolean).join(' · ');
+  const facts: Array<[string, string]> = [
+    [
+      'Signs in with',
+      detail.provider === 'github' ? 'GitHub' : detail.provider,
+    ],
+    ['Joined', DAY.format(new Date(detail.createdAt))],
+    [
+      'Last sign-in',
+      detail.lastLoginAt ? time(detail.lastLoginAt) : 'Not recorded',
+    ],
+    ['User ID', detail.id],
+  ];
+  if (detail.subscription)
+    facts.push([
+      'Plan',
+      `${detail.subscription.plan}, ${detail.subscription.status}`,
+    ]);
+  return (
+    <header className="admin-user__header">
+      <div>
+        <h2>
+          {detail.login}
+          {detail.archivedAt ? (
+            <span className="status-chip status-chip-amber">Archived</span>
+          ) : null}
+        </h2>
+        {about ? <p className="admin-text">{about}</p> : null}
+      </div>
+      <dl>
+        {facts.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </header>
   );
 }
 
-function RoleControl({
+function roleLock(
+  detail: UserDetail,
+  currentUserId: string,
+  isSuperAdmin: boolean,
+): string | null {
+  if (detail.id === currentUserId) return 'You cannot change your own role.';
+  if (!isSuperAdmin && detail.appRole === 'admin')
+    return 'Only the super-admin can change the role of an Admin.';
+  return null;
+}
+
+function RoleCard({
   detail,
-  currentUserId,
-  isSuperAdmin,
-  roleBusy,
-  roleMessage,
-  onSetRole,
-  onResetRole,
-}: Readonly<{
-  detail: UserDetail;
-  currentUserId: string | null;
-  isSuperAdmin: boolean;
-  roleBusy: boolean;
-  roleMessage: string | null;
-  onSetRole: (role: AppRole) => void;
-  onResetRole: () => void;
-}>) {
+  vm,
+}: Readonly<{ detail: UserDetail; vm: AdminUserDetailViewModel }>) {
+  const { currentUserId, isSuperAdmin } = useAdminContext();
+  const lock = roleLock(detail, currentUserId, isSuperAdmin);
+  const manual = detail.appRoleSource === 'manual';
   return (
-    <div
-      className="glass-panel"
-      style={{
-        padding: '1rem 1.25rem',
-        borderRadius: '0.75rem',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '1rem',
-        flexWrap: 'wrap',
-      }}
-    >
-      <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Role</span>
-      <RoleSelect
-        detail={detail}
-        currentUserId={currentUserId}
-        isSuperAdmin={isSuperAdmin}
-        roleBusy={roleBusy}
-        onSetRole={onSetRole}
-      />
-      <RoleProvenance
-        detail={detail}
-        currentUserId={currentUserId}
-        isSuperAdmin={isSuperAdmin}
-        roleBusy={roleBusy}
-        onResetRole={onResetRole}
-      />
-      <RoleMessages
-        detail={detail}
-        currentUserId={currentUserId}
-        isSuperAdmin={isSuperAdmin}
-        roleMessage={roleMessage}
-      />
+    <div className="admin-card admin-user__card">
+      <h3>Role</h3>
+      <div className="admin-user__role">
+        <select
+          aria-label="Global role"
+          value={detail.appRole}
+          disabled={vm.roleBusy || lock !== null}
+          onChange={(event) => void vm.setRole(event.target.value as AppRole)}
+        >
+          {ROLE_ORDER.map((role) => (
+            <option
+              key={role}
+              value={role}
+              disabled={
+                role === 'admin' && !isSuperAdmin && detail.appRole !== 'admin'
+              }
+            >
+              {APP_ROLE_LABELS[role]}
+            </option>
+          ))}
+        </select>
+        {manual && detail.id !== currentUserId ? (
+          <button
+            type="button"
+            className="ghost-button"
+            disabled={vm.roleBusy || lock !== null}
+            onClick={() => void vm.resetRoleToGithub()}
+          >
+            Use the GitHub team
+          </button>
+        ) : null}
+      </div>
+      <p className="admin-text">{ROLE_ABOUT[detail.appRole]}</p>
+      <p className="admin-note">
+        {manual
+          ? 'Set here by an admin. Changes to GitHub teams do not affect it.'
+          : 'Follows the GitHub teams. Choosing a role here stops that for this person.'}
+      </p>
+      {lock ? <p className="admin-note">{lock}</p> : null}
+      {vm.roleMessage ? (
+        <p className="admin-text" role="status">
+          {vm.roleMessage}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function SpecialAccessControl({
-  granted,
-  isSuperAdmin,
-  busy,
-  message,
-  onToggle,
-}: Readonly<{
-  granted: readonly SpecialAccess[];
-  isSuperAdmin: boolean;
-  busy: boolean;
-  message: string | null;
-  onToggle: (grant: SpecialAccess, on: boolean) => void;
-}>) {
+function SpecialAccessCard({ vm }: Readonly<{ vm: AdminUserDetailViewModel }>) {
+  const { isSuperAdmin } = useAdminContext();
   return (
-    <fieldset
-      className="glass-panel"
-      style={{
-        padding: '1rem 1.25rem',
-        borderRadius: '0.75rem',
-        border: 0,
-        margin: 0,
-        display: 'grid',
-        gap: '0.6rem',
-      }}
+    <div
+      className="admin-card admin-user__card"
+      role="group"
+      aria-labelledby="admin-special-access"
     >
-      <legend
-        style={{
-          fontWeight: 600,
-          fontSize: '0.9rem',
-          padding: 0,
-          marginBottom: '0.4rem',
-        }}
-      >
-        Special access
-      </legend>
+      <h3 id="admin-special-access">Special access</h3>
       {SPECIAL_ACCESS.map((grant) => {
         const locked = grant === 'deployment_override' && !isSuperAdmin;
         return (
-          <label
-            key={grant}
-            style={{
-              display: 'flex',
-              gap: '0.6rem',
-              alignItems: 'flex-start',
-              fontSize: '0.85rem',
-            }}
-          >
+          <label key={grant} className="admin-user__grant">
             <input
               type="checkbox"
-              checked={granted.includes(grant)}
-              disabled={busy || locked}
-              onChange={(event) => onToggle(grant, event.target.checked)}
-              style={{ marginTop: '0.2rem', width: 'auto', flex: 'none' }}
+              checked={vm.specialAccess.includes(grant)}
+              disabled={vm.accessBusy || locked}
+              onChange={(event) =>
+                void vm.toggleSpecialAccess(grant, event.target.checked)
+              }
             />
             <span>
               <strong>{SPECIAL_ACCESS_LABELS[grant].title}</strong>
-              <span
-                style={{
-                  display: 'block',
-                  color: 'var(--text-muted)',
-                  fontSize: '0.78rem',
-                }}
-              >
+              <span className="admin-note">
                 {SPECIAL_ACCESS_LABELS[grant].description}
                 {locked ? ' Only the super-admin can change this.' : ''}
               </span>
@@ -268,299 +207,104 @@ function SpecialAccessControl({
           </label>
         );
       })}
-      {message && (
-        <span
-          role="status"
-          style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}
-        >
-          {message}
-        </span>
-      )}
-    </fieldset>
-  );
-}
-
-function RoleSelect({
-  detail,
-  currentUserId,
-  isSuperAdmin,
-  roleBusy,
-  onSetRole,
-}: Readonly<{
-  detail: UserDetail;
-  currentUserId: string | null;
-  isSuperAdmin: boolean;
-  roleBusy: boolean;
-  onSetRole: (role: AppRole) => void;
-}>) {
-  const disabled =
-    roleBusy ||
-    detail.id === currentUserId ||
-    (!isSuperAdmin && detail.appRole === 'admin');
-  return (
-    <select
-      aria-label="Global role"
-      value={detail.appRole}
-      disabled={disabled}
-      onChange={(event) => onSetRole(event.target.value as AppRole)}
-      style={{
-        padding: '0.4rem 0.75rem',
-        fontSize: '0.85rem',
-        borderRadius: '0.5rem',
-        minWidth: '9rem',
-      }}
-    >
-      {ROLE_ORDER.map((role) => (
-        <option
-          key={role}
-          value={role}
-          disabled={
-            role === 'admin' && !isSuperAdmin && detail.appRole !== 'admin'
-          }
-        >
-          {APP_ROLE_LABELS[role]}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function RoleProvenance({
-  detail,
-  currentUserId,
-  isSuperAdmin,
-  roleBusy,
-  onResetRole,
-}: Readonly<{
-  detail: UserDetail;
-  currentUserId: string | null;
-  isSuperAdmin: boolean;
-  roleBusy: boolean;
-  onResetRole: () => void;
-}>) {
-  const manual = detail.appRoleSource === 'manual';
-  return (
-    <>
-      <span
-        className={`status-chip ${manual ? 'status-chip-amber' : 'status-chip-muted'}`}
-        title={
-          manual
-            ? 'Set in the Console. GitHub team sync skips this user until it is reset.'
-            : 'Follows the GitHub org teams (team-lead / developers). Re-derived on each sign-in.'
-        }
-      >
-        {manual ? 'pinned manually' : 'from GitHub teams'}
-      </span>
-      {manual && detail.id !== currentUserId && (
-        <button
-          type="button"
-          className="ghost-button"
-          disabled={roleBusy || (!isSuperAdmin && detail.appRole === 'admin')}
-          onClick={onResetRole}
-          style={{
-            padding: '0.35rem 0.85rem',
-            fontSize: '0.78rem',
-            minHeight: '2rem',
-          }}
-        >
-          Reset to GitHub
-        </button>
-      )}
-    </>
-  );
-}
-
-function RoleMessages({
-  detail,
-  currentUserId,
-  isSuperAdmin,
-  roleMessage,
-}: Readonly<{
-  detail: UserDetail;
-  currentUserId: string | null;
-  isSuperAdmin: boolean;
-  roleMessage: string | null;
-}>) {
-  return (
-    <>
-      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-        Admin = full access · Lead = create/manage groups & invite · Member =
-        assigned repos only
-      </span>
-      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-        Setting a role here pins it — GitHub team changes stop applying to this
-        user until you reset it.
-      </span>
-      {detail.id === currentUserId && (
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-          You can&apos;t change your own role.
-        </span>
-      )}
-      {!isSuperAdmin && detail.id !== currentUserId && (
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Only the super-admin can change Admin-level roles.
-        </span>
-      )}
-      {roleMessage && (
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-          {roleMessage}
-        </span>
-      )}
-    </>
-  );
-}
-
-function DetailPanels({ detail }: Readonly<{ detail: UserDetail }>) {
-  return (
-    <div
-      style={{
-        display: 'grid',
-        gap: '1.5rem',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(18rem, 1fr))',
-      }}
-    >
-      <RecentErrorsPanel detail={detail} />
-      <ProjectsPanel detail={detail} />
-      <WorkflowsPanel detail={detail} />
-      <ActivityPanel detail={detail} />
+      {vm.accessMessage ? (
+        <p className="admin-text" role="status">
+          {vm.accessMessage}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function RecentErrorsPanel({ detail }: Readonly<{ detail: UserDetail }>) {
+function UserHistory({ detail }: Readonly<{ detail: UserDetail }>) {
   return (
-    <Panel title={`Recent errors (${detail.recentErrors.length})`}>
-      {detail.recentErrors.length === 0 ? (
-        <Empty label="No recent failures." />
-      ) : (
-        detail.recentErrors.map((err) => (
-          <div key={err.id} style={rowStyle}>
-            <span className="status-chip status-chip-danger">{err.stage}</span>
-            <span style={{ fontSize: '0.8rem' }}>{err.repo_full_name}</span>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-              {err.branch} · {fmt(err.created_at)}
-            </span>
-          </div>
-        ))
-      )}
-    </Panel>
+    <div className="admin-user__history">
+      <HistoryCard
+        title="Recent errors"
+        empty="No recent failures."
+        rows={detail.recentErrors.map((error) => ({
+          id: error.id,
+          name: error.repo_full_name,
+          note: `${error.branch} · ${time(error.created_at)}`,
+          chip: { label: error.stage, tone: 'danger' },
+        }))}
+      />
+      <HistoryCard
+        title="Repositories"
+        empty="No repositories."
+        rows={detail.projects.map((project) => ({
+          id: project.id,
+          name: project.repo_full_name,
+          note: project.is_example
+            ? `Example · ${time(project.created_at)}`
+            : time(project.created_at),
+          chip: {
+            label: project.status,
+            tone: project.status === 'provisioned' ? 'success' : 'muted',
+          },
+        }))}
+      />
+      <HistoryCard
+        title="Generated workflows"
+        empty="No workflows generated."
+        rows={detail.workflows.map((workflow) => ({
+          id: workflow.id,
+          name: workflow.service_name,
+          note: `${workflow.stack} · ${time(workflow.created_at)}`,
+        }))}
+      />
+      <HistoryCard
+        title="Activity"
+        empty="No recent activity."
+        rows={detail.recentActivity.map((activity) => ({
+          id: activity.id,
+          name: activity.message || activity.event_code,
+          note: time(activity.created_at),
+        }))}
+      />
+    </div>
   );
 }
 
-function ProjectsPanel({ detail }: Readonly<{ detail: UserDetail }>) {
-  return (
-    <Panel title={`Projects (${detail.projects.length})`}>
-      {detail.projects.length === 0 ? (
-        <Empty label="No projects." />
-      ) : (
-        detail.projects.map((project) => (
-          <div key={project.id} style={rowStyle}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-              {project.repo_full_name}
-            </span>
-            <span
-              className={`status-chip ${project.status === 'provisioned' ? 'status-chip-success' : 'status-chip-muted'}`}
-            >
-              {project.status}
-            </span>
-            {project.is_example && (
-              <span className="status-chip status-chip-muted">example</span>
-            )}
-          </div>
-        ))
-      )}
-    </Panel>
-  );
+interface HistoryRow {
+  id: string;
+  name: ReactNode;
+  note: string;
+  chip?: { label: string; tone: 'danger' | 'success' | 'muted' };
 }
 
-function WorkflowsPanel({ detail }: Readonly<{ detail: UserDetail }>) {
-  return (
-    <Panel title={`Workflows (${detail.workflows.length})`}>
-      {detail.workflows.length === 0 ? (
-        <Empty label="No workflows generated." />
-      ) : (
-        detail.workflows.map((workflow) => (
-          <div key={workflow.id} style={rowStyle}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
-              {workflow.service_name}
-            </span>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-              {workflow.stack} · {fmt(workflow.created_at)}
-            </span>
-          </div>
-        ))
-      )}
-    </Panel>
-  );
-}
-
-function ActivityPanel({ detail }: Readonly<{ detail: UserDetail }>) {
-  return (
-    <Panel title={`Activity (${detail.recentActivity.length})`}>
-      {detail.recentActivity.length === 0 ? (
-        <Empty label="No recent activity." />
-      ) : (
-        detail.recentActivity.map((activity) => (
-          <div key={activity.id} style={rowStyle}>
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontFamily: 'ui-monospace, monospace',
-              }}
-            >
-              {activity.event_code}
-            </span>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-              {fmt(activity.created_at)}
-            </span>
-          </div>
-        ))
-      )}
-    </Panel>
-  );
-}
-
-function Panel({
+function HistoryCard({
   title,
-  children,
-}: Readonly<{ title: string; children: React.ReactNode }>) {
+  empty,
+  rows,
+}: Readonly<{ title: string; empty: string; rows: HistoryRow[] }>) {
   return (
-    <div
-      className="glass-panel"
-      style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem' }}
-    >
-      <h2
-        style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.75rem' }}
-      >
+    <div className="admin-card admin-user__card">
+      <h3>
         {title}
-      </h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        {children}
-      </div>
+        {rows.length > 0 ? (
+          <span className="admin-user__count">{rows.length}</span>
+        ) : null}
+      </h3>
+      {rows.length === 0 ? (
+        <p className="admin-note">{empty}</p>
+      ) : (
+        <ul className="admin-user__rows">
+          {rows.map((row) => (
+            <li key={row.id}>
+              <span>
+                <span>{row.name}</span>
+                <span className="admin-note">{row.note}</span>
+              </span>
+              {row.chip ? (
+                <span className={`status-chip status-chip-${row.chip.tone}`}>
+                  {row.chip.label}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
-}
-
-function Empty({ label }: Readonly<{ label: string }>) {
-  return (
-    <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>
-      {label}
-    </p>
-  );
-}
-
-const rowStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.5rem',
-  flexWrap: 'wrap',
-  paddingBottom: '0.4rem',
-  borderBottom: '1px solid var(--border-soft)',
-};
-
-function fmt(iso: string): string {
-  return new Intl.DateTimeFormat('en-PH', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(iso));
 }

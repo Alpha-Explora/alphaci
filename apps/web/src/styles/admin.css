@@ -1,23 +1,8 @@
 /**
- * Admin console surface: the admin shell and its status chips.
+ * Status chips, shared by the signed-in pages.
  * 
  * Extracted from globals.css by usage. See src/features/README.md.
  */
-
-/* ── Admin console: use the same typography as the signed-in dashboard ──── */
-.admin-shell {
-  font-family: var(--font-dash-body), 'Plus Jakarta Sans', sans-serif;
-  letter-spacing: 0;
-  line-height: 1.55;
-}
-
-.admin-shell h1,
-.admin-shell h2,
-.admin-shell h3,
-.admin-shell h4 {
-  font-family: var(--font-dash-display), Outfit, sans-serif;
-  letter-spacing: -0.02em;
-}
 
 /* ── Status chip variants — consolidated from inline styles ─────────────── */
 .status-chip {

@@ -1,0 +1,129 @@
+.admin-page {
+  gap: 1.25rem;
+}
+
+.admin-page > section {
+  width: 100%;
+  max-width: 76rem;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 1.35rem;
+  margin-top: -0.5rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-layer);
+  scrollbar-width: none;
+}
+
+.admin-tab {
+  flex: none;
+  padding: 0.5rem 0 0.6rem;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin-tab:hover {
+  color: var(--text-primary);
+}
+
+.admin-tab[aria-current='page'] {
+  border-bottom-color: var(--brand);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.admin-tab:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.admin-page h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.admin-page h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  min-height: 2.3rem;
+  margin-bottom: 1rem;
+}
+
+.admin-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.admin-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.admin-card {
+  border: 1px solid var(--border-layer);
+  border-radius: 12px;
+  background: var(--layer-1);
+}
+
+.admin-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 3.5rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.admin-empty p {
+  margin: 0;
+}
+
+.admin-page :is(.ghost-button, .primary-button) {
+  min-height: 2.3rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.admin-page .ghost-button:disabled {
+  opacity: 0.55;
+}
+
+.admin-page :is(input:not([type='checkbox']), select) {
+  min-width: 0;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--layer-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.admin-page :is(input, select):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}

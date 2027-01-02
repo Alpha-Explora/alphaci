@@ -24,11 +24,6 @@
   border-color: rgba(0, 0, 0, 0.08);
 }
 
-[data-theme='light'] .admin-shell {
-  background: var(--bg-base);
-  color: var(--text-primary);
-}
-
 [data-theme='light'] .ghost-button {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.12);

@@ -1,160 +1,116 @@
 'use client';
 
+import './admin-feedback.css';
+
+import { PageTitle } from '@/shared/layout/page-strip';
 import {
+  FEEDBACK_CATEGORY_LABELS,
   FEEDBACK_STATUS_FILTERS,
-  NEXT_FEEDBACK_STATUS,
+  FEEDBACK_STATUS_TEXT,
 } from '../../model/admin-rules';
-import { useAdminFeedbackViewModel } from '../view-models/use-admin-feedback-view-model';
+import type { FeedbackRecord } from '../../model/admin-types';
+import { AdminError } from '../../views/admin-error';
+import {
+  useAdminFeedbackViewModel,
+  type AdminFeedbackViewModel,
+} from '../view-models/use-admin-feedback-view-model';
+
+const SENT = new Intl.DateTimeFormat('en-PH', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 export function AdminFeedbackView() {
   const vm = useAdminFeedbackViewModel();
-
-  const items = vm.items;
-  const loading = vm.status === 'loading';
-  const error = vm.error;
-  const filter = vm.filter;
-  const setFilter = vm.setFilter;
-  const busyId = vm.busyId;
-  const load = (_status?: typeof filter) => vm.retry();
-  const advance = (item: (typeof items)[number]) => void vm.advance(item);
-  const NEXT_STATUS = NEXT_FEEDBACK_STATUS;
-  const STATUS_FILTERS = FEEDBACK_STATUS_FILTERS;
-
   return (
-    <section aria-label="Feedback triage">
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          marginBottom: '1.25rem',
-        }}
-      >
-        <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>
-          Feedback
-        </h1>
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-          {STATUS_FILTERS.map((f) => (
+    <section aria-label="Feedback">
+      <PageTitle>Admin</PageTitle>
+      <div className="admin-head">
+        <h2>Feedback</h2>
+        <div
+          className="admin-feedback__filters"
+          role="group"
+          aria-label="Show feedback by status"
+        >
+          {FEEDBACK_STATUS_FILTERS.map((option) => (
             <button
-              key={f.value}
+              key={option.value}
               type="button"
-              onClick={() => setFilter(f.value)}
-              className={filter === f.value ? 'primary-button' : 'ghost-button'}
-              style={{ padding: '0.35rem 0.85rem', fontSize: '0.8rem' }}
+              aria-pressed={vm.filter === option.value}
+              onClick={() => vm.setFilter(option.value)}
             >
-              {f.label}
+              {option.label}
             </button>
           ))}
         </div>
       </div>
-
-      {loading ? (
-        <p style={{ color: 'var(--text-secondary)' }}>Loading feedback…</p>
-      ) : error ? (
-        <div
-          className="error-inline glass-panel"
-          role="alert"
-          style={{
-            background:
-              'color-mix(in srgb, var(--tint-danger) 5%, transparent)',
-          }}
-        >
-          <span className="error-inline-icon" aria-hidden="true">
-            !
-          </span>
-          <p className="error-inline-msg">{error}</p>
-          <button
-            className="error-retry-btn"
-            type="button"
-            onClick={() => void load(filter)}
-          >
-            Retry
-          </button>
-        </div>
-      ) : items.length === 0 ? (
-        <p style={{ color: 'var(--text-secondary)' }}>
-          No feedback in this view.
-        </p>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="glass-panel"
-              style={{ padding: '1rem 1.25rem', borderRadius: '0.75rem' }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <span className="status-chip status-chip-brand">
-                    {item.category}
-                  </span>
-                  <span style={{ fontWeight: 700 }}>{item.subject}</span>
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                  }}
-                >
-                  <span className="status-chip status-chip-muted">
-                    {item.status}
-                  </span>
-                  <button
-                    type="button"
-                    className="ghost-button"
-                    disabled={busyId === item.id}
-                    onClick={() => void advance(item)}
-                    style={{ padding: '0.35rem 0.85rem', fontSize: '0.78rem' }}
-                  >
-                    → {NEXT_STATUS[item.status]}
-                  </button>
-                </div>
-              </div>
-              <p
-                style={{
-                  color: 'var(--text-secondary)',
-                  fontSize: '0.85rem',
-                  margin: '0.75rem 0 0',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {item.body}
-              </p>
-              <p
-                style={{
-                  color: 'var(--text-muted)',
-                  fontSize: '0.72rem',
-                  margin: '0.6rem 0 0',
-                }}
-              >
-                {item.userLogin ?? item.userId} ·{' '}
-                {new Intl.DateTimeFormat('en-PH', {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                }).format(new Date(item.createdAt))}
-              </p>
-            </article>
-          ))}
-        </div>
-      )}
+      <FeedbackContent vm={vm} />
     </section>
+  );
+}
+
+function FeedbackContent({ vm }: Readonly<{ vm: AdminFeedbackViewModel }>) {
+  if (vm.status === 'loading')
+    return <p className="admin-text">Loading feedback…</p>;
+  if (vm.error)
+    return (
+      <AdminError message={vm.error}>
+        <button className="error-retry-btn" type="button" onClick={vm.retry}>
+          Retry
+        </button>
+      </AdminError>
+    );
+  if (vm.items.length === 0)
+    return (
+      <p className="admin-card admin-empty">
+        {vm.filter === 'all' ? 'No feedback yet.' : 'Nothing with this status.'}
+      </p>
+    );
+  return (
+    <ul className="admin-card admin-feedback__list">
+      {vm.items.map((item) => (
+        <FeedbackRow
+          key={item.id}
+          item={item}
+          busy={vm.busyId === item.id}
+          onAdvance={() => void vm.advance(item)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function FeedbackRow({
+  item,
+  busy,
+  onAdvance,
+}: Readonly<{ item: FeedbackRecord; busy: boolean; onAdvance: () => void }>) {
+  const status = FEEDBACK_STATUS_TEXT[item.status];
+  return (
+    <li>
+      <div className="admin-feedback__main">
+        <h3>
+          {item.subject}
+          <span className={`status-chip status-chip-${status.tone}`}>
+            {status.label}
+          </span>
+        </h3>
+        <p className="admin-text admin-feedback__body">{item.body}</p>
+        <p className="admin-note">
+          {FEEDBACK_CATEGORY_LABELS[item.category]} ·{' '}
+          {item.userLogin ?? item.userId} ·{' '}
+          {SENT.format(new Date(item.createdAt))}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="ghost-button"
+        disabled={busy}
+        onClick={onAdvance}
+        aria-label={`${status.next}: ${item.subject}`}
+      >
+        {status.next}
+      </button>
+    </li>
   );
 }

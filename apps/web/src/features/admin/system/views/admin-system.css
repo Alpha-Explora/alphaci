@@ -1,11 +1,5 @@
-.admin-system {
+.admin-page > .admin-system {
   max-width: 46rem;
-}
-
-.admin-system h1 {
-  margin: 0 0 1.25rem;
-  font-size: 1.35rem;
-  font-weight: 800;
 }
 
 .admin-system__row {
@@ -13,26 +7,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem 2rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--border-layer);
-  border-bottom: 1px solid var(--border-layer);
+  padding: 1rem 1.15rem;
 }
 
-.admin-system__row h2 {
-  margin: 0 0 0.25rem;
-  font-size: 0.95rem;
-}
-
-.admin-system__row p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-}
-
-.admin-system p.admin-system__note {
-  margin-top: 0.4rem;
-  color: var(--text-muted);
-  font-size: 0.78rem;
+.admin-system__row > div {
+  display: grid;
+  gap: 0.3rem;
 }
 
 .admin-system__switch {

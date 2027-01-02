@@ -1,6 +1,8 @@
 import {
+  adminTabs,
   canAccessAdmin,
   describeRoleError,
+  FEEDBACK_STATUS_TEXT,
   isSuperAdmin,
   NEXT_FEEDBACK_STATUS,
   ROLE_ORDER,
@@ -51,7 +53,40 @@ describe('admin access rules', () => {
   });
 });
 
+describe('admin tabs', () => {
+  it('hides Organizations until the server allows more than one', () => {
+    const labels = (organizations: boolean) =>
+      adminTabs({ organizations }).map(({ label }) => label);
+
+    expect(labels(false)).toEqual(['Users', 'Feedback', 'System']);
+    expect(labels(true)).toEqual([
+      'Users',
+      'Organizations',
+      'Feedback',
+      'System',
+    ]);
+  });
+
+  it.each([
+    ['/admin', 'Users'],
+    ['/admin/users/user-1', 'Users'],
+    ['/admin/feedback', 'Feedback'],
+    ['/admin/organizations', 'Organizations'],
+  ])('marks one tab for %s', (pathname, label) => {
+    expect(
+      adminTabs({ organizations: true })
+        .filter((tab) => tab.isActive(pathname))
+        .map((tab) => tab.label),
+    ).toEqual([label]);
+  });
+});
+
 describe('feedback triage cycle', () => {
+  it('names the step its button takes', () => {
+    expect(FEEDBACK_STATUS_TEXT.open.next).toBe('Start review');
+    expect(FEEDBACK_STATUS_TEXT.dismissed.next).toBe('Reopen');
+  });
+
   it('advances every status and wraps from dismissed', () => {
     expect(NEXT_FEEDBACK_STATUS.open).toBe('in_review');
     expect(NEXT_FEEDBACK_STATUS.in_review).toBe('resolved');
