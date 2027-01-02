@@ -6,6 +6,7 @@ Notable changes to AlphaCI, both images. One line per change, written for the pe
 
 ### Added
 
+- **Admin:** A super admin gives or removes the super admin role on a person's page, after a confirmation. Before, it needed the command line. The last super admin cannot be removed.
 - **Admin:** An Organizations page lists the GitHub organizations this AlphaCI may use and checks their access. Projects cannot choose one yet. Off until `MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED` is `true`. Apply `20270104000000_github_organizations.sql` first.
 - **Board:** Everyone in a Project can comment on a story, with up to 4 pictures. The person assigned, the Feature's creator and earlier commenters get a notification. Apply `20270103000000_story_comments.sql` before deploying.
 - **Board:** Stories hold up to 10 images. Add them while creating a story or in its panel: choose, drop or paste. Cards show how many there are. Apply `20270102000000_story_images.sql` before deploying.

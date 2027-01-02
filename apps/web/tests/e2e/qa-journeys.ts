@@ -2121,6 +2121,28 @@ class QaMockBackend {
           } satisfies AdminUserDetail,
         }),
       ],
+      [
+        'GET',
+        /^\/admin\/admins$/,
+        () => ({
+          body: [...this.superAdminIds].map((userId) => ({
+            userId,
+            login: userId,
+            displayName: null,
+            role: 'super_admin',
+            grantedBy: null,
+            grantedAt: ago(60 * MINUTE),
+          })),
+        }),
+      ],
+      [
+        'POST',
+        /^\/admin\/users\/([\w-]+)\/role$/,
+        (match) => {
+          this.superAdminIds.add(match[1]!);
+          return { status: 201, body: {} };
+        },
+      ],
       ['GET', /^\/admin\/feedback$/, () => ({ body: this.feedback })],
       [
         'PATCH',
@@ -2677,7 +2699,7 @@ class QaMockBackend {
         provider: 'manual',
         updatedAt: ago(90 * 24 * 60 * MINUTE),
       },
-      platformRole: null,
+      platformRole: this.superAdmin ? 'super_admin' : null,
       appRole: this.role,
       appRoleSource: 'github_team',
       specialAccess: [],
@@ -3187,6 +3209,8 @@ class QaMockBackend {
   devLeadId: string | null = null;
   stalePipelineId: string | null = null;
   notificationsOn = false;
+  superAdmin = false;
+  superAdminIds = new Set<string>();
   githubOrganizations: GithubOrganization[] = [];
   feedback: FeedbackRecord[] = [
     {
@@ -5000,6 +5024,19 @@ async function developerCannotOpenAdmin({ page, baseUrl }: JourneyContext) {
   );
   await page.getByRole('link', { name: 'Go to Home' }).click();
   await eventually('Home', () => new URL(page.url()).pathname === '/home');
+}
+
+async function superAdminGivesRole({ page, backend, baseUrl }: JourneyContext) {
+  await page.goto(`${baseUrl}/admin/users/user-qa`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await page.getByRole('button', { name: 'Make super admin' }).click();
+  await shot(page, 'super-admin-confirm');
+  assert.equal(backend.superAdminIds.size, 0, 'nothing changes before yes');
+  await page.getByRole('button', { name: 'Yes, make super admin' }).click();
+  await visible(page.getByText('Is now a super admin.'), 'the confirmation');
+  assert.ok(backend.superAdminIds.has('user-qa'));
+  await shot(page, 'super-admin-on');
 }
 
 async function adminOpensEveryPage({ page, backend, baseUrl }: JourneyContext) {
@@ -7128,6 +7165,16 @@ export const JOURNEYS: Journey[] = [
     title: 'Developer: is told that Admin is for admins',
     backend: () => new QaMockBackend('member'),
     run: developerCannotOpenAdmin,
+  },
+  {
+    id: 'super-admin',
+    title: 'Super admin: gives the role to another person',
+    backend: () => {
+      const backend = new QaMockBackend('admin');
+      backend.superAdmin = true;
+      return backend;
+    },
+    run: superAdminGivesRole,
   },
   {
     id: 'z',

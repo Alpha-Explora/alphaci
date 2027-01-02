@@ -68,6 +68,20 @@
   font-size: 0.85rem;
 }
 
+.admin-user__super {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--border-layer);
+}
+
+.admin-user__super h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .admin-user__grant input {
   flex: none;
   width: auto;
