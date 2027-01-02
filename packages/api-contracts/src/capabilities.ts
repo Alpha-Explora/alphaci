@@ -42,6 +42,7 @@ export interface CapabilitiesResponse<
   workflowUpdatePr: CapabilityToggle;
   mobileBuilds: CapabilityToggle;
   githubOrganizations: CapabilityToggle;
+  instanceOverview: CapabilityToggle;
   qaChecklists: CapabilityToggle;
   projectTargetManagement: CapabilityToggle;
   ciRunTracking: CapabilityToggle & {

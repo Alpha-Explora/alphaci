@@ -36,6 +36,7 @@ This matrix is generated from the application-owned capability registry and pack
 | `identity.edition-entitlements` | `identity-access` | Runtime edition and pack entitlement resolution. | not-implemented | saas, edu, enterprise | Not implemented in this backend. No AppConfig flag. |
 | `platform.audit-events` | `platform-ops` | Project audit event recording through the application outbox. | stable | saas, edu, enterprise | auditEvents.enabled |
 | `platform.notifications` | `platform-ops` | In-app notification persistence and live recipient-scoped workspace membership delivery. | stable | saas, edu, enterprise | notifications.enabled |
+| `platform.instances` | `platform-ops` | One page where a super admin sees whether each AlphaCI instance works, and when each was down. | limited | enterprise | instanceOverview.enabled |
 | `platform.data-residency` | `platform-ops` | Customer-specific data-location controls. | not-implemented | enterprise | Not implemented in this backend. No AppConfig flag. |
 | `platform.public-site` | `platform-ops` | Public marketing site: landing, pricing, and guide pages served to unauthenticated visitors. | not-implemented | saas | Not implemented in this backend. No AppConfig flag. |
 | `billing.subscription-gate` | `billing` | Subscription entitlement gating for authenticated access and CI run validation. | stable | saas, edu, enterprise | subscription.gateEnabled |

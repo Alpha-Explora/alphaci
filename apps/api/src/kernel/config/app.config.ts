@@ -48,6 +48,7 @@ function featureFlagConfig(
   | 'workflowUpdatePr'
   | 'mobileBuilds'
   | 'githubOrganizations'
+  | 'instanceOverview'
   | 'projectTargetManagement'
   | 'qaChecklists'
   | 'releaseGovernance'
@@ -81,6 +82,9 @@ function featureFlagConfig(
     },
     githubOrganizations: {
       enabled: env['MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED'] === 'true',
+    },
+    instanceOverview: {
+      enabled: env['INSTANCE_OVERVIEW_ENABLED'] === 'true',
     },
     projectTargetManagement: {
       enabled: env['PROJECT_TARGET_MANAGEMENT_ENABLED'] === 'true',

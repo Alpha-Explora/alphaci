@@ -58,7 +58,7 @@ Home has no cards and few words. Figures, short rows and bars sit on the page, w
 
 ## Admin
 
-The Admin pages sit in the page frame, with one tab each for Users, Organizations, Feedback and System. Organizations shows only when more than one GitHub organization is allowed. Lists and settings are cards with thin lines between their rows, and each row has its status beside its name and its buttons at the right. A row of Users opens the person, whose page has their role and special access first and their history below. On a phone the tabs still fit, each user becomes a card, and buttons move under the text.
+The Admin pages sit in the page frame, with one tab each for Users, Organizations, Feedback, System and Instances. Organizations shows only when more than one GitHub organization is allowed, and Instances only to a super admin where the overview is on. Lists and settings are cards with thin lines between their rows, and each row has its status beside its name and its buttons at the right. A row of Users opens the person, whose page has their role and special access first and their history below. On a phone the tabs still fit, each user becomes a card, and buttons move under the text.
 
 ## Page frame
 

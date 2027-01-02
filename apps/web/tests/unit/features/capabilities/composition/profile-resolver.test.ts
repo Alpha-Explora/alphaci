@@ -35,6 +35,7 @@ describe('frontend build profile resolver', () => {
     expect(first.excludedCapabilityKeys).toEqual([
       'identity.github-organizations',
       'identity.sso-scim',
+      'platform.instances',
       'platform.data-residency',
       'runtime.managed-secrets',
       'runtime.air-gap-packaging',

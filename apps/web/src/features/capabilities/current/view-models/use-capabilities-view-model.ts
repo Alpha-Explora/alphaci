@@ -29,6 +29,7 @@ export interface CapabilitiesViewModel {
   workflowUpdatePrEnabled: boolean;
   mobileBuildsEnabled: boolean;
   githubOrganizationsEnabled: boolean;
+  instanceOverviewEnabled: boolean;
   projectTargetManagementEnabled: boolean;
   ciRunTrackingEnabled: boolean;
   deploymentHistoryEnabled: boolean;

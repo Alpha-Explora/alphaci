@@ -68,6 +68,16 @@
       "summary": "Add the list of approved GitHub organizations, off by default.",
       "reference": "CHANGELOG.md",
       "compositionHash": "sha256:bf89f6049e224ce3c67ffb364e3ed8b1c76c3c28e70f8795d882803ff31abc15"
+    },
+    {
+      "date": "2027-01-03",
+      "change": "added",
+      "keys": [
+        "platform.instances"
+      ],
+      "summary": "Add the overview of AlphaCI instances, off by default.",
+      "reference": "CHANGELOG.md",
+      "compositionHash": "sha256:f51b779cd0ed625eb7456ea653231a823307d67a181b424e00dfe9f7eac89bb7"
     }
   ]
 }

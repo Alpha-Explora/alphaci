@@ -14,6 +14,7 @@ import {
 } from './repository-imports';
 import { DeploymentProvidersResponseSchema } from './deployment-providers';
 import { GithubOrganizationsResponseSchema } from './github-organizations';
+import { InstancesResponseSchema } from './instances';
 import {
   DeliveryProjectSchema,
   GroupMemberSchema,
@@ -105,6 +106,10 @@ export const GITHUB_ORGANIZATION_CONTRACTS = {
   'GET /api/v1/admin/github-organizations': GithubOrganizationsResponseSchema,
 } as const;
 
+export const INSTANCE_CONTRACTS = {
+  'GET /api/v1/admin/instances': InstancesResponseSchema,
+} as const;
+
 export const ROUTE_CONTRACTS = {
   ...HIERARCHY_CONTRACTS,
   ...QA_TRACKER_CONTRACTS,
@@ -113,6 +118,7 @@ export const ROUTE_CONTRACTS = {
   ...CI_RUNS_CONTRACTS,
   ...DEPLOYMENT_PROVIDER_CONTRACTS,
   ...GITHUB_ORGANIZATION_CONTRACTS,
+  ...INSTANCE_CONTRACTS,
 } as const;
 
 export type ContractRoute = keyof typeof ROUTE_CONTRACTS;

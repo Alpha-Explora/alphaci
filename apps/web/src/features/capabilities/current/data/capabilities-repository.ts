@@ -34,6 +34,7 @@ export function disabledCapabilities(): CapabilitiesResponse {
     workflowUpdatePr: { enabled: false },
     mobileBuilds: { enabled: false },
     githubOrganizations: { enabled: false },
+    instanceOverview: { enabled: false },
     projectTargetManagement: { enabled: false },
     ciRunTracking: {
       enabled: false,

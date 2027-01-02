@@ -19,6 +19,7 @@ This bundle describes AlphaCI as it is today: a NestJS API (`apps/api`) and a Ne
 * [Workspace member notifications](operations/workspace-member-notifications.md) - live delivery, settings, and recipient verification.
 * [Mobile builds](operations/mobile-builds.md) - signed Android builds on the project page, repository setup, and how to turn it on.
 * [GitHub organizations](operations/github-organizations.md) - the list of organizations an admin approves, what each access status means, and how to turn it on.
+* [Instances overview](operations/instances.md) - how a super admin sees whether each AlphaCI instance works, and how to turn it on.
 
 ## Maintenance
 

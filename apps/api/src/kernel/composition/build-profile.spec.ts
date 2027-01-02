@@ -33,7 +33,9 @@ const EXPECTED_RESOLVED_KEYS = [
 const EXPECTED_ENTERPRISE_KEYS = [
   ...EXPECTED_RESOLVED_KEYS.slice(0, 2),
   'identity.github-organizations',
-  ...EXPECTED_RESOLVED_KEYS.slice(2, -1),
+  ...EXPECTED_RESOLVED_KEYS.slice(2, 4),
+  'platform.instances',
+  ...EXPECTED_RESOLVED_KEYS.slice(4, -1),
   'projects.mobile-builds',
   ...EXPECTED_RESOLVED_KEYS.slice(-1),
 ] as const;
@@ -56,6 +58,7 @@ function allEnabledConfig(
     workflowUpdatePr: { enabled: true },
     mobileBuilds: { enabled: true },
     githubOrganizations: { enabled: true },
+    instanceOverview: { enabled: true },
     projectTargetManagement: { enabled: true },
     ciRunTracking: { enabled: true },
     usageQuotas: { enabled: true },

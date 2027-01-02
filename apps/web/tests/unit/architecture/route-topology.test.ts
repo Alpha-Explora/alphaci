@@ -23,6 +23,7 @@ const routeFiles: Record<string, string> = {
     '(platform)/qa/project-report/[deliveryProjectId]/[runId]/page.tsx',
   '/admin': '(platform)/admin/page.tsx',
   '/admin/feedback': '(platform)/admin/feedback/page.tsx',
+  '/admin/instances': '(platform)/admin/instances/page.tsx',
   '/admin/organizations': '(platform)/admin/organizations/page.tsx',
   '/admin/system': '(platform)/admin/system/page.tsx',
   '/admin/users/[id]': '(platform)/admin/users/[id]/page.tsx',

@@ -7,8 +7,11 @@ import type {
   FeedbackStatus,
   GithubOrganization,
   GithubOrganizationsResponse,
+  Instance,
+  InstancesResponse,
   NotificationSwitch,
   PlatformAdminRecord,
+  SaveInstanceRequest,
   SpecialAccessResponse,
 } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
@@ -29,6 +32,9 @@ export type {
   GithubOrganization,
   GithubOrganizationAccess,
   GithubOrganizationsResponse,
+  Instance,
+  InstanceOutage,
+  InstanceState,
   NotificationSwitch,
 } from '@/shared/api/contracts';
 
@@ -79,6 +85,35 @@ export async function setUserSpecialAccess(
 
 export function getSuperAdmins(): Promise<PlatformAdminRecord[]> {
   return request<PlatformAdminRecord[]>('/admin/admins');
+}
+
+export function getInstances(): Promise<InstancesResponse> {
+  return request<InstancesResponse>('/admin/instances');
+}
+
+export function addInstance(input: SaveInstanceRequest): Promise<Instance> {
+  return request<Instance>('/admin/instances', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateInstance(
+  id: string,
+  input: SaveInstanceRequest,
+): Promise<Instance> {
+  return request<Instance>(`/admin/instances/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export function checkInstance(id: string): Promise<Instance> {
+  return request<Instance>(`/admin/instances/${id}/check`, { method: 'POST' });
+}
+
+export async function removeInstance(id: string): Promise<void> {
+  await request(`/admin/instances/${id}`, { method: 'DELETE' });
 }
 
 export async function grantSuperAdmin(id: string): Promise<void> {
