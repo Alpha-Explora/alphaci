@@ -1,10 +1,13 @@
-# See every AlphaCI instance in one place
+# See every AlphaCI instance and switch its features
 
-Date: 2027-01-03. Planned. Nothing here is built. This replaces the earlier super admin plan, which went further than what was asked.
+Date: 2027-01-03. Planned. Nothing here is built.
 
 ## Goal
 
-Alpha Explora has several AlphaCI instances, such as internal, enterprise and St. Peter. A super admin sees on one page whether each one works, which version it runs and what needs attention.
+Alpha Explora has several AlphaCI instances, such as internal, enterprise and St. Peter. A super admin gets one page that
+
+- shows whether each instance works, and
+- turns features on or off for each instance. A company that does not need the kanban board does not get it.
 
 The instances stay separate. Each keeps its own database, users, GitHub access and admins, as today.
 
@@ -12,84 +15,112 @@ The instances stay separate. Each keeps its own database, users, GitHub access a
 
 | Part of this plan | Left out |
 |---|---|
-| See every instance on one page | Joining clients into one instance |
-| A history of when each was down | Changing anything in another instance |
-| An alert when one stops working | Signing in to another instance from the page |
-| | Reading a client's code, secrets, names or test data |
+| An overview of every instance | Joining companies into one instance |
+| On and off switches for features, for each instance | Access to any repository, code or pipeline of an instance |
+| A history of when each was down, and alerts | Signing in to another instance from the page |
+| | Names of people, Projects or repositories |
 
-A super admin views every instance. An Admin manages their own instance and does not see this page.
+## Roles
+
+| Can | Super admin | Admin of one instance |
+|---|---|---|
+| See every instance | Yes | No |
+| Turn features on or off | Every instance | No, but sees what is on in their own |
+| Manage users, teams and GitHub organizations | Not from this page | Own instance |
+| Open repositories | Not from this page | Own instance |
+
+A super admin who also has an account in an instance keeps the access that account has there. This page adds none.
 
 ## What the page shows
 
-It lives on the internal instance, in the Admin pages, as an **Instances** tab. Each instance is one row, with problems first. Opening a row shows its history and details.
+It is an **Instances** tab in the Admin pages of the internal instance. Each instance is one row, with problems first.
 
-| Information | Needs a change in the other instance |
+- **Overview.** Working, has a problem, not answering or turned off, its version, its last answer, its down time over 30 days, and the number of users and Projects.
+- **Features.** Opening a row lists the features with a switch each. Every switch says what people lose when it is off.
+
+A switch has four states:
+
+| State | Meaning |
 |---|---|
-| Working, has a problem, or not answering | No |
-| Whether its database works | No |
-| How long it has been running | No |
-| Down time over the last 30 days | No |
-| Which version it runs, and how far behind it is | Yes. Only an instance on Render reports it today |
-| Failed pipelines and deployments in the last day | Yes |
-| Background work that is stuck or failed | Yes |
-| Number of users, Projects and repositories | Yes |
-| GitHub organizations and whether their access works | Yes |
+| On | People can use it |
+| Off | Its pages are hidden and its requests are refused. Its data is kept |
+| Waiting | The change is saved, and the instance has not confirmed it yet |
+| Needs setup | The server lacks a setting, such as a key. It cannot be turned on from here |
 
-The first four use `GET /api/v1/health`, which every instance already answers. So the first version can work without updating the others.
+## Features that can have a switch
 
-An instance that is stopped on purpose, such as the enterprise server at night, can be marked **Turned off**. It then raises no alert.
+| Feature | Today | When it is off |
+|---|---|---|
+| Kanban board | **Cannot be switched alone.** It shares one setting with stories, QA Studio, PO Studio and Release | The columns are hidden. The list of Features and stories stays, because QA and repository creation need it |
+| Stories and QA, as a whole | Ready | The board, stories, QA Studio, PO Studio and Release are hidden. Nobody signs off a build before production |
+| Release approval | Ready | The Product owner's acceptance and the controlled production merge are gone |
+| Mobile builds | Ready | The Android builds and their setup are hidden |
+| Notifications | Ready. Admins have their own switch too | The Inbox and alerts stop |
+| Hosting | Ready | Setting up and changing hosting is hidden. Running services stay up |
+| Company servers (Hosts) | Ready. Needs Hosting | Machines cannot be added or deployed to |
+| Preview deployments, deployment history | Ready | Their lists are hidden |
+| Health checks of repositories | Ready | Problems stop showing on Home |
+| Several GitHub organizations | Ready | Nobody can add or choose another organization |
 
-## How it works
+Sign-in, teams, roles, the audit log and the security checks have no switch. An instance is not safe without them.
 
-1. A super admin adds an instance by its name and address.
-2. Internal asks each instance for its health every minute and keeps the answers for 90 days.
-3. After three failed checks in a row the instance counts as not answering. Super admins get a notification, and another when it works again.
-4. For the details, an instance has a read key. Internal sends it with its request, and gets back counts and states.
+Turning off a feature that others need also turns those off, and the page says so first. Turning off QA or release approval asks for confirmation, because work can then reach production with fewer checks.
+
+## How the switches work
+
+AlphaCI already has a list of features for each client that are turned off (ADR-0009). It is read from a file when the server starts. That decision allows a list from the database in its place, and the checks on pages and requests already follow the list.
+
+1. The list moves to the database of the instance, and the server reads it again every minute. No restart is needed.
+2. Each instance asks internal for its own switches once a minute and confirms what it applied. Internal never connects into an instance to change it, so a company does not open anything to us.
+3. If internal is down, each instance keeps its last switches.
+4. Server settings stay the upper limit. A switch can turn off what the server has, and turn it back on. It cannot add what the server lacks.
+
+## How the overview works
+
+1. Internal asks for the public health of each instance every minute and keeps the answers for 90 days. Every instance already answers this, so it works without updating them.
+2. The version and the counts arrive with the request for the switches, so they need an updated instance.
+3. After three failed checks the instance counts as not answering, and super admins get a notification. They get another when it works again.
+
+An instance that is stopped on purpose can be marked **Turned off** and raises no alert.
 
 ## Security
 
-- The read key opens one summary and nothing else. It cannot change anything or sign anyone in.
-- Each instance has its own key, stored encrypted on internal. A client can remove it at any time, and the basic health stays visible as it is today.
-- The summary has numbers and states. Names of people, Projects and repositories stay in the instance.
-- Only a super admin adds an instance. The address must be public and use HTTPS, and the request has a short time limit and a size limit.
+- Each instance has its own key. It can read its own switches and send its own numbers, and nothing else.
+- Someone who took over this page could turn features off and on. They could not read code, sign in or reach a repository.
+- Every change is recorded with the person, the instance, the feature and the time, on internal and in the instance.
+- Only a super admin adds an instance. Its address must be public and use HTTPS, and requests have a time limit and a size limit.
+- At least two people should be super admins.
 
 ## Limits
 
-- Internal cannot report that internal itself is down. A free outside monitor on its health address covers that.
-- Not answering can also mean a network problem between the two servers. The page says when the last answer came.
-- An instance on an old version shows its health only, until it is updated.
-
-## What exists today
-
-Checked on `main` at `9ac98b3c`.
-
-- `GET /api/v1/health` is public on every instance.
-- The super admin role exists in `identity.platform_admins`. It is given from the command line or by an API call, and no page does it.
-- Notifications and the Admin tabs exist and can be used here.
-- Nothing stores health over time, and no instance knows about another.
+- Internal cannot report that internal itself is down. A free outside monitor covers that.
+- Not answering can also mean a network problem between the servers. The page says when the last answer came.
+- An instance on an old version shows its health, and its switches show Waiting, until it is updated.
+- People with a page open see a change after they reload it.
 
 ## Build order
 
 Each step is its own pull request, off by default, and on internal first.
 
-1. **Instances page.** Add, edit and remove an instance, check its health every minute, and show the history. Visible to super admins only. A super admin can also give that role from a person's page.
-2. **Alerts.** Notifications when an instance stops and when it works again, and the Turned off mark.
-3. **Version.** Every build carries its version, and the page shows which instances are behind.
-4. **Details.** The read key and the summary of pipelines, deployments, background work, counts and GitHub organizations.
-5. **Roll out the details.** Enterprise after its deployments work again. St. Peter through a release, after the client agrees.
-
-Steps 1 and 2 already answer "is every instance working?" for all of them.
+1. **Overview.** The Instances page with the health and history of each instance, for super admins only. A super admin can also give that role from a person's page, which no page does today.
+2. **Switches on internal.** The list in the database, the switches on the page, and the audit records. Internal is the only instance that obeys them in this step.
+3. **The board on its own.** Split the kanban board from stories and QA, so it gets its own switch.
+4. **Switches for the others.** The key, the request once a minute, the confirmation, the version and the counts.
+5. **Alerts.** Notifications, and the Turned off mark.
+6. **Roll out.** Enterprise after it is reachable and its deployments work. St. Peter through a release, after the company agrees.
 
 ## Done when
 
 - A super admin sees all instances on one page, and an Admin does not.
-- Stopping a test instance shows within five minutes and sends one notification.
-- One slow or broken instance does not delay the checks of the others.
-- A removed or wrong read key hides the details and keeps the health.
-- The summary holds no names, code or secrets, which a test checks.
+- Turning the board off in one test instance hides it there within two minutes, and the other instances keep it.
+- Turning it on again brings back the same stories.
+- An instance keeps its switches while internal is down.
+- A key of one instance cannot read or change another.
+- The page and its requests hold no repository, code or name, which a test checks.
 
 ## Open questions
 
 1. Who are the super admins?
-2. What is the address of the St. Peter instance, and does the client agree to share the details in step 4?
-3. Is a notification in AlphaCI enough, or should alerts also go to email or chat?
+2. When a company does not want the kanban board, should the list of stories stay? This plan keeps it, because QA uses it.
+3. What is the address of the St. Peter instance, and does the company agree to be switched from here?
+4. Is a notification in AlphaCI enough for alerts, or should they also go to email or chat?
