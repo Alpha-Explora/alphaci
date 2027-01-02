@@ -47,6 +47,7 @@ function featureFlagConfig(
   | 'workflowSettingsPreview'
   | 'workflowUpdatePr'
   | 'mobileBuilds'
+  | 'githubOrganizations'
   | 'projectTargetManagement'
   | 'qaChecklists'
   | 'releaseGovernance'
@@ -77,6 +78,9 @@ function featureFlagConfig(
     },
     mobileBuilds: {
       enabled: env['MOBILE_BUILDS_ENABLED'] === 'true',
+    },
+    githubOrganizations: {
+      enabled: env['MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED'] === 'true',
     },
     projectTargetManagement: {
       enabled: env['PROJECT_TARGET_MANAGEMENT_ENABLED'] === 'true',

@@ -13,6 +13,7 @@ export type * from './domains.js';
 export type * from './drift.js';
 export type * from './env-vars.js';
 export type * from './github-app.js';
+export type * from './github-organizations.js';
 export type * from './groups.js';
 export type * from './hierarchy.js';
 export type * from './mobile-builds.js';

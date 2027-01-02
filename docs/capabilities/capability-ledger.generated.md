@@ -24,6 +24,7 @@ Entries are newest first. A ledger entry is required whenever a capability key, 
 
 | Date | Change | Keys | Summary | Reference |
 |---|---|---|---|---|
+| 2027-01-03 | added | `identity.github-organizations` | Add the list of approved GitHub organizations, off by default. | CHANGELOG.md |
 | 2026-12-30 | added | `projects.mobile-builds` | Add mobile builds, off by default. | CHANGELOG.md |
 | 2026-11-05 | added | `runtime.managed-host-delivery`, `projects.release-governance` | Separate managed-host and governed release controls; preserve shared edition access and default enablement. | docs/capabilities/capability-contract.md |
 | 2026-09-25 | added | `projects.qa-checklists` | Added the projects.qa-checklists capability for QA checklist definitions, items, and per-project sharing (Slice 2). | CHANGELOG.md |
@@ -33,7 +34,7 @@ Entries are newest first. A ledger entry is required whenever a capability key, 
 
 ## Current catalog
 
-- Capabilities: **35**
-- Composition hash: `sha256:405017eda4a9584132e16c6a61eaca1fc2f59c56502a2ffbd19884ef322f4a93`
+- Capabilities: **36**
+- Composition hash: `sha256:bf89f6049e224ce3c67ffb364e3ed8b1c76c3c28e70f8795d882803ff31abc15`
 
 The hash covers every capability key, maturity, dependency edge, configuration flag, and edition membership in registry order. `npm run check:capability-ledger` recomputes it and rejects a catalog that moved without a ledger entry. `npm run ledger:record` appends an entry with the correct hash.

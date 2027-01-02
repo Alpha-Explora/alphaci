@@ -27,9 +27,9 @@ This snapshot is generated from the current source tree. It is descriptive evide
 
 | Area | Source files |
 |---|---:|
-| Feature domains | 828 |
+| Feature domains | 832 |
 | `src/shared` | 30 |
-| `src/app` | 35 |
+| `src/app` | 36 |
 
 ## Executable gates
 

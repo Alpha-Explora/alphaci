@@ -26,6 +26,7 @@ describe('appConfig factory', () => {
     delete process.env['WORKFLOW_SETTINGS_PREVIEW_ENABLED'];
     delete process.env['WORKFLOW_UPDATE_PR_ENABLED'];
     delete process.env['MOBILE_BUILDS_ENABLED'];
+    delete process.env['MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED'];
     delete process.env['PROJECT_TARGET_MANAGEMENT_ENABLED'];
     delete process.env['CI_RUN_TRACKING_ENABLED'];
     delete process.env['CI_RUN_LIVE_GITHUB_ENABLED'];
@@ -56,6 +57,7 @@ describe('appConfig factory', () => {
     expect(config.workflowSettingsPreview.enabled).toBe(false);
     expect(config.workflowUpdatePr.enabled).toBe(false);
     expect(config.mobileBuilds.enabled).toBe(false);
+    expect(config.githubOrganizations.enabled).toBe(false);
     expect(config.projectTargetManagement.enabled).toBe(false);
     expect(config.ciRunTracking.enabled).toBe(false);
     expect(config.ciRunTracking.liveGithubEnabled).toBe(true);
@@ -380,6 +382,12 @@ describe('appConfig factory', () => {
     process.env['MOBILE_BUILDS_ENABLED'] = 'true';
 
     expect(appConfig().mobileBuilds.enabled).toBe(true);
+  });
+
+  it('enables more GitHub organizations when explicitly flagged', () => {
+    process.env['MULTIPLE_GITHUB_ORGANIZATIONS_ENABLED'] = 'true';
+
+    expect(appConfig().githubOrganizations.enabled).toBe(true);
   });
 
   it('enables project target management when explicitly flagged', () => {

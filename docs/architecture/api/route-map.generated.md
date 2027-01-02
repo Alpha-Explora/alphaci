@@ -1,7 +1,7 @@
 ---
 type: "Route Map"
 title: "HTTP route map"
-description: "Generated inventory of the 275 current API routes."
+description: "Generated inventory of the 279 current API routes."
 tags: [architecture, http, routes, map]
 status: stable
 sources:
@@ -15,10 +15,11 @@ sources:
 
 # HTTP route map
 
-The current compiled API exposes **275 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
+The current compiled API exposes **279 routes** under the global `/api/v1` prefix. The list below is generated from the checked-in pre-PR baseline used by the route inventory test.
 
 ## Routes
 
+- `DELETE /api/v1/admin/github-organizations/{id}`
 - `DELETE /api/v1/admin/users/{id}/role`
 - `DELETE /api/v1/auth/account`
 - `DELETE /api/v1/delivery-projects/{deliveryProjectId}`
@@ -45,6 +46,7 @@ The current compiled API exposes **275 routes** under the global `/api/v1` prefi
 - `GET /api/v1/admin/access-log`
 - `GET /api/v1/admin/admins`
 - `GET /api/v1/admin/feedback`
+- `GET /api/v1/admin/github-organizations`
 - `GET /api/v1/admin/notification-switch`
 - `GET /api/v1/admin/users`
 - `GET /api/v1/admin/users/{id}`
@@ -190,6 +192,8 @@ The current compiled API exposes **275 routes** under the global `/api/v1` prefi
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-cases/{testCaseId}`
 - `PATCH /api/v1/requirements/{id}/items/{itemId}/test-categories/{categoryId}`
 - `POST /api/v1/admin/branch-protection/apply`
+- `POST /api/v1/admin/github-organizations`
+- `POST /api/v1/admin/github-organizations/{id}/check`
 - `POST /api/v1/admin/users/{id}/app-role/reset`
 - `POST /api/v1/admin/users/{id}/role`
 - `POST /api/v1/auth/account/restore`

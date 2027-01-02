@@ -27,6 +27,7 @@ This matrix is generated from the application-owned capability registry and pack
 |---|---|---|---|---|---|
 | `identity.workspaces` | `identity-access` | Workspace membership and access management. | stable | saas, edu, enterprise | workspaces.enabled |
 | `identity.hierarchy` | `identity-access` | Hierarchy groups, systems, repositories, and assignments. | stable | saas, edu, enterprise | hierarchy.enabled |
+| `identity.github-organizations` | `identity-access` | More than one GitHub organization on an instance: the list an admin approves, next to the main organization. | limited | enterprise | githubOrganizations.enabled |
 | `identity.sso-scim` | `identity-access` | Single sign-on and SCIM user provisioning. | not-implemented | enterprise | Not implemented in this backend. No AppConfig flag. |
 | `identity.lms-lti` | `identity-access` | LMS and LTI education-platform integrations. | not-implemented | edu | Not implemented in this backend. No AppConfig flag. |
 | `identity.cohort-policy` | `identity-access` | Cohort-specific access and policy rules. | not-implemented | edu | Not implemented in this backend. No AppConfig flag. |

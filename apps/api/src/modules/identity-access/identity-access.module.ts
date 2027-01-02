@@ -5,6 +5,7 @@ import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
 import { CapabilitiesModule } from './capabilities/capabilities.module';
 import { DirectoryModule } from './directory/directory.module';
+import { GithubOrganizationsModule } from './github-organizations/github-organizations.module';
 import { HierarchyModule } from './hierarchy/hierarchy.module';
 import { HierarchyProjectLinkModule } from './hierarchy/project-link/hierarchy-project-link.module';
 import { GithubRoleAccessModule } from './admin/github-role-access.module';
@@ -18,6 +19,7 @@ import { ProjectProvisioningModule } from '#modules/projects/project-provisionin
     AdminModule,
     CapabilitiesModule,
     DirectoryModule,
+    GithubOrganizationsModule,
     WorkspacesModule,
     HierarchyModule,
     HierarchyProjectLinkModule,

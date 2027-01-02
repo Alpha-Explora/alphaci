@@ -37,6 +37,7 @@ This table lists every current catalog capability in package order. Status is de
 |---|---|---|
 | `identity.workspaces` | `available` | Workspace membership and access management. Frontend surface: `/settings`. Configuration: workspaces.enabled. |
 | `identity.hierarchy` | `available` | Hierarchy groups, systems, repositories, and assignments. Frontend surface: `/teams`, `/groups/[groupId]`. The hierarchy compatibility flag is loaded; Teams and group routes currently remain visible to authenticated users. Configuration: hierarchy.enabled. |
+| `identity.github-organizations` | `not-applicable` | Not part of this pack composition. |
 | `identity.sso-scim` | `not-applicable` | Not part of this pack composition. |
 | `identity.lms-lti` | `not-implemented` | LMS and LTI education-platform integrations. No frontend surface. Not implemented in the API. |
 | `identity.cohort-policy` | `not-implemented` | Cohort-specific access and policy rules. No frontend surface. Not implemented in the API. |
@@ -73,7 +74,7 @@ This table lists every current catalog capability in package order. Status is de
 
 ## Build and exclusion
 
-- Excluded capability keys: 8
+- Excluded capability keys: 9
 - The build resolver aliases any excluded feature barrel to a `notFound()` stub. Route names may remain in the build manifest; implementation code is the excluded unit.
 
 ## Deployment scope

@@ -2,7 +2,10 @@
 
 import Link from 'next/link';
 
+import { useCapabilities } from '@/features/capabilities/current';
+
 export function AdminHeader() {
+  const { githubOrganizationsEnabled } = useCapabilities();
   return (
     <header
       style={{
@@ -27,7 +30,14 @@ export function AdminHeader() {
         >
           Admin Console
         </Link>
-        <nav style={{ display: 'flex', gap: '1rem', fontSize: '0.85rem' }}>
+        <nav
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '0.4rem 1rem',
+            fontSize: '0.85rem',
+          }}
+        >
           <Link
             href="/admin"
             style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
@@ -40,6 +50,14 @@ export function AdminHeader() {
           >
             Feedback
           </Link>
+          {githubOrganizationsEnabled ? (
+            <Link
+              href="/admin/organizations"
+              style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}
+            >
+              Organizations
+            </Link>
+          ) : null}
           <Link
             href="/admin/system"
             style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}

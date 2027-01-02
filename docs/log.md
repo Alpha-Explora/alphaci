@@ -2,6 +2,7 @@
 
 ## 2027-01-03
 
+- **Creation**: [GitHub organizations](operations/github-organizations.md) describes the list an admin approves and the setting that turns it on.
 - **Update**: [Project requirements](design/project-requirements.md) describes the comments of a story, their three routes and who is told about a new one.
 
 ## 2027-01-02

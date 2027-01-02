@@ -12,7 +12,7 @@ sources:
 
 # Frontend route map
 
-The current App Router exposes **29 pages**. Routes under `src/app/` are a routing table. Feature code lives in `src/features/`.
+The current App Router exposes **30 pages**. Routes under `src/app/` are a routing table. Feature code lives in `src/features/`.
 
 | Route | Page module | Feature composition |
 |---|---|---|
@@ -20,6 +20,7 @@ The current App Router exposes **29 pages**. Routes under `src/app/` are a routi
 | `/activity` | `src/app/(platform)/activity/page.tsx` | `@/features/teams/activity` |
 | `/admin` | `src/app/(platform)/admin/page.tsx` | `@/features/admin/users` |
 | `/admin/feedback` | `src/app/(platform)/admin/feedback/page.tsx` | `@/features/admin/feedback` |
+| `/admin/organizations` | `src/app/(platform)/admin/organizations/page.tsx` | `@/features/admin/organizations` |
 | `/admin/system` | `src/app/(platform)/admin/system/page.tsx` | `@/features/admin/system` |
 | `/admin/users/[id]` | `src/app/(platform)/admin/users/[id]/page.tsx` | `@/features/admin/user-detail` |
 | `/auth/callback` | `src/app/(access)/auth/callback/page.tsx` | `@/features/auth/callback` |

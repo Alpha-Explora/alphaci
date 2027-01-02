@@ -37,6 +37,7 @@ This table lists every current catalog capability in package order. Status is de
 |---|---|---|
 | `identity.workspaces` | `available` | Workspace membership and access management. Frontend surface: `/settings`. Configuration: workspaces.enabled. |
 | `identity.hierarchy` | `available` | Hierarchy groups, systems, repositories, and assignments. Frontend surface: `/teams`, `/groups/[groupId]`. The hierarchy compatibility flag is loaded; Teams and group routes currently remain visible to authenticated users. Configuration: hierarchy.enabled. |
+| `identity.github-organizations` | `configuration-gated` | More than one GitHub organization on an instance: the list an admin approves, next to the main organization. Frontend surface: `/admin/organizations`. Configuration: githubOrganizations.enabled. |
 | `identity.sso-scim` | `not-implemented` | Single sign-on and SCIM user provisioning. No frontend surface. Not implemented in the API. |
 | `identity.lms-lti` | `not-applicable` | Not part of this pack composition. |
 | `identity.cohort-policy` | `not-applicable` | Not part of this pack composition. |

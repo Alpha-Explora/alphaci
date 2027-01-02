@@ -54,6 +54,7 @@
   "enterprise": [
     "identity.workspaces",
     "identity.hierarchy",
+    "identity.github-organizations",
     "identity.sso-scim",
     "identity.edition-entitlements",
     "platform.audit-events",
