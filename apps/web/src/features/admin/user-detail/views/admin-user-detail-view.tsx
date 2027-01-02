@@ -16,6 +16,7 @@ import { PageTitle } from '@/shared/layout/page-strip';
 import { ROLE_ABOUT, ROLE_ORDER } from '../../model/admin-rules';
 import { APP_ROLE_LABELS, type AppRole } from '../../model/admin-types';
 import { AdminError } from '../../views/admin-error';
+import { SuperAdminControl } from './super-admin-control';
 import {
   useAdminUserDetailViewModel,
   type AdminUserDetailViewModel,
@@ -171,6 +172,12 @@ function RoleCard({
         <p className="admin-text" role="status">
           {vm.roleMessage}
         </p>
+      ) : null}
+      {isSuperAdmin ? (
+        <SuperAdminControl
+          detail={detail}
+          isSelf={detail.id === currentUserId}
+        />
       ) : null}
     </div>
   );

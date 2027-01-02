@@ -334,6 +334,7 @@ export type {
   GithubOrganization,
   GithubOrganizationAccess,
   GithubOrganizationsResponse,
+  PlatformAdminRecord,
   MobileBuildRun,
   MobileBuildsResponse,
   MobileFramework,

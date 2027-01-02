@@ -6,8 +6,11 @@ import {
   getAdminUsers,
   getGithubOrganizations,
   getNotificationSwitch,
+  getSuperAdmins,
+  grantSuperAdmin,
   removeGithubOrganization,
   resetUserAppRoleToGithub,
+  revokeSuperAdmin,
   setNotificationSwitch,
   setUserAppRole,
   setUserSpecialAccess,
@@ -47,6 +50,14 @@ export const adminRepository = {
 
   setUserSpecialAccess(id: string, access: SpecialAccess[]): Promise<void> {
     return setUserSpecialAccess(id, access);
+  },
+
+  async superAdminIds(): Promise<string[]> {
+    return (await getSuperAdmins()).map(({ userId }) => userId);
+  },
+
+  setSuperAdmin(id: string, on: boolean): Promise<void> {
+    return on ? grantSuperAdmin(id) : revokeSuperAdmin(id);
   },
 
   feedback(status: FeedbackStatus | 'all'): Promise<FeedbackRecord[]> {

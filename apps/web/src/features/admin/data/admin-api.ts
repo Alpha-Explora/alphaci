@@ -8,6 +8,7 @@ import type {
   GithubOrganization,
   GithubOrganizationsResponse,
   NotificationSwitch,
+  PlatformAdminRecord,
   SpecialAccessResponse,
 } from '@/shared/api/contracts';
 import { request } from '@/shared/api/request';
@@ -74,6 +75,21 @@ export async function setUserSpecialAccess(
     method: 'PATCH',
     body: JSON.stringify({ access }),
   });
+}
+
+export function getSuperAdmins(): Promise<PlatformAdminRecord[]> {
+  return request<PlatformAdminRecord[]>('/admin/admins');
+}
+
+export async function grantSuperAdmin(id: string): Promise<void> {
+  await request(`/admin/users/${id}/role`, {
+    method: 'POST',
+    body: JSON.stringify({ role: 'super_admin' }),
+  });
+}
+
+export async function revokeSuperAdmin(id: string): Promise<void> {
+  await request(`/admin/users/${id}/role`, { method: 'DELETE' });
 }
 
 export async function getAdminFeedback(
